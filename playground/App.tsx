@@ -16,6 +16,7 @@ import {
   Moon,
   BarChart3,
   Info,
+  Check,
 } from "lucide-react";
 import {
   Button,
@@ -31,10 +32,18 @@ import {
   Dialog,
   Tooltip,
   Command,
+  Badge,
+  Avatar,
+  ToastProvider,
+  toast,
 } from "../src";
 
 const VARIANTS = ["primary", "secondary", "tertiary", "destructive", "link"] as const;
 const SIZES = ["sm", "md", "lg"] as const;
+
+const BADGE_COLORS = ["gray", "brand", "success", "warning", "error"] as const;
+const BADGE_VARIANTS = ["subtle", "outline", "solid"] as const;
+const AVATAR_SIZES = ["xs", "sm", "md", "lg", "xl"] as const;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -65,6 +74,9 @@ export function App() {
   const [showArchived, setShowArchived] = useState(true);
   const [density, setDensity] = useState("comfortable");
   const [cmdOpen, setCmdOpen] = useState(false);
+
+  // Phase 4 — display & feedback
+  const [filterBadge, setFilterBadge] = useState(true);
 
   // ⌘K / Ctrl+K toggles the command palette
   useEffect(() => {
@@ -491,8 +503,92 @@ export function App() {
               </Command.List>
             </Command.Dialog>
           </Section>
+
+          <Section title="Badge">
+            <div className="flex flex-col gap-3">
+              {BADGE_COLORS.map((color) => (
+                <div key={color} className="flex flex-wrap items-center gap-3">
+                  {BADGE_VARIANTS.map((variant) => (
+                    <Badge key={variant} color={color} variant={variant}>
+                      {color} {variant}
+                    </Badge>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge color="success" dot>
+                Active
+              </Badge>
+              <Badge color="warning" leadingIcon={<Check />}>
+                Pending
+              </Badge>
+              {filterBadge ? (
+                <Badge
+                  color="brand"
+                  onDismiss={() => setFilterBadge(false)}
+                  dismissLabel="Remove status filter"
+                >
+                  Status
+                </Badge>
+              ) : (
+                <Button variant="tertiary" size="sm" onClick={() => setFilterBadge(true)}>
+                  Restore badge
+                </Button>
+              )}
+            </div>
+          </Section>
+
+          <Section title="Avatar">
+            <div className="flex flex-wrap items-center gap-4">
+              {AVATAR_SIZES.map((size) => (
+                <Avatar key={size} name="Ada Lovelace" size={size} />
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <Avatar
+                src="https://i.pravatar.cc/120?img=12"
+                name="Ada Lovelace"
+                status="online"
+              />
+              <Avatar name="Grace Hopper" />
+              <Avatar name="Alan Turing" status="offline" />
+              <Avatar shape="square" name="Linus Torvalds" />
+              <Avatar shape="square" size="lg" />
+            </div>
+          </Section>
+
+          <Section title="Toast">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="secondary" onClick={() => toast("Saved as draft")}>
+                Default
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  toast.success("Changes saved", {
+                    description: "Your profile was updated.",
+                  })
+                }
+              >
+                Success
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  toast.error("Upload failed", {
+                    description: "The file exceeds the 25 MB limit.",
+                    action: { label: "Retry", onClick: () => toast("Retrying…") },
+                  })
+                }
+              >
+                Error
+              </Button>
+            </div>
+          </Section>
         </div>
       </main>
+      <ToastProvider />
     </div>
   );
 }

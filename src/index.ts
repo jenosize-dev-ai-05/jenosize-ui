@@ -19,3 +19,8 @@ export * from "./components/dropdown-menu/DropdownMenu";
 export * from "./components/tooltip/Tooltip";
 export * from "./components/tabs/Tabs";
 export * from "./components/command/Command";
+
+// Phase 4 — display & feedback
+export * from "./components/badge/Badge";
+export * from "./components/avatar/Avatar";
+export * from "./components/toast/Toast";
