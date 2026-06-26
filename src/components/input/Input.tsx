@@ -139,7 +139,9 @@ export function Input(props: InputProps) {
       ) : null}
 
       {showError ? (
-        <Field.Error className="font-sans text-sm text-fg-error">{error}</Field.Error>
+        <Field.Error match className="font-sans text-sm text-fg-error">
+          {error}
+        </Field.Error>
       ) : null}
     </Field.Root>
   );
