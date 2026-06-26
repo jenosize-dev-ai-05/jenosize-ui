@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Plus,
   ArrowRight,
@@ -8,6 +8,14 @@ import {
   Flag,
   Globe,
   Tag,
+  User,
+  Settings,
+  LogOut,
+  Copy,
+  FileText,
+  Moon,
+  BarChart3,
+  Info,
 } from "lucide-react";
 import {
   Button,
@@ -18,6 +26,11 @@ import {
   Checkbox,
   RadioGroup,
   Switch,
+  Tabs,
+  DropdownMenu,
+  Dialog,
+  Tooltip,
+  Command,
 } from "../src";
 
 const VARIANTS = ["primary", "secondary", "tertiary", "destructive", "link"] as const;
@@ -47,6 +60,23 @@ export function App() {
   const [subscribe, setSubscribe] = useState(true);
   const [plan, setPlan] = useState("pro");
   const [notifications, setNotifications] = useState(true);
+
+  // Phase 3 — overlays & navigation
+  const [showArchived, setShowArchived] = useState(true);
+  const [density, setDensity] = useState("comfortable");
+  const [cmdOpen, setCmdOpen] = useState(false);
+
+  // ⌘K / Ctrl+K toggles the command palette
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setCmdOpen((o) => !o);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   return (
     <div className={dark ? "dark" : ""}>
@@ -299,6 +329,167 @@ export function App() {
               <Switch size="sm" label="Compact mode" />
               <Switch label="Maintenance mode" disabled />
             </div>
+          </Section>
+
+          <Section title="Tabs">
+            <Tabs defaultValue="overview">
+              <Tabs.List aria-label="Project sections">
+                <Tabs.Tab value="overview" leadingIcon={<Info />}>
+                  Overview
+                </Tabs.Tab>
+                <Tabs.Tab value="analytics" leadingIcon={<BarChart3 />} count={3}>
+                  Analytics
+                </Tabs.Tab>
+                <Tabs.Tab value="settings" leadingIcon={<Settings />}>
+                  Settings
+                </Tabs.Tab>
+              </Tabs.List>
+              <Tabs.Panel value="overview" className="text-sm text-fg-muted">
+                A quick summary of your project. Switch tabs to see other panels.
+              </Tabs.Panel>
+              <Tabs.Panel value="analytics" className="text-sm text-fg-muted">
+                Traffic, conversions, and engagement charts would live here.
+              </Tabs.Panel>
+              <Tabs.Panel value="settings" className="text-sm text-fg-muted">
+                Configure project name, members, and danger-zone actions.
+              </Tabs.Panel>
+            </Tabs>
+          </Section>
+
+          <Section title="Dropdown menu">
+            <DropdownMenu.Root size="md">
+              <DropdownMenu.Trigger render={<Button variant="secondary">Options</Button>} />
+              <DropdownMenu.Content align="start" side="bottom">
+                <DropdownMenu.Label>My account</DropdownMenu.Label>
+                <DropdownMenu.Group>
+                  <DropdownMenu.Item leadingIcon={<User />} shortcut="⌘P">
+                    Profile
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item leadingIcon={<Settings />}>Settings</DropdownMenu.Item>
+                </DropdownMenu.Group>
+
+                <DropdownMenu.Separator />
+
+                <DropdownMenu.CheckboxItem
+                  checked={showArchived}
+                  onCheckedChange={(checked) => setShowArchived(checked)}
+                >
+                  Show archived
+                </DropdownMenu.CheckboxItem>
+
+                <DropdownMenu.Separator />
+
+                <DropdownMenu.RadioGroup
+                  value={density}
+                  onValueChange={(value) => setDensity(value)}
+                >
+                  <DropdownMenu.Label>Density</DropdownMenu.Label>
+                  <DropdownMenu.RadioItem value="comfortable">Comfortable</DropdownMenu.RadioItem>
+                  <DropdownMenu.RadioItem value="compact">Compact</DropdownMenu.RadioItem>
+                </DropdownMenu.RadioGroup>
+
+                <DropdownMenu.Separator />
+
+                <DropdownMenu.Item variant="destructive" leadingIcon={<LogOut />}>
+                  Sign out
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
+          </Section>
+
+          <Section title="Dialog">
+            <Dialog.Root>
+              <Dialog.Trigger render={<Button variant="secondary">Delete project</Button>} />
+              <Dialog.Content size="md">
+                <Dialog.Header>
+                  <Dialog.Title>Delete project</Dialog.Title>
+                  <Dialog.Description>
+                    This permanently removes the project and all of its data. This action cannot
+                    be undone.
+                  </Dialog.Description>
+                </Dialog.Header>
+
+                <Dialog.Body>
+                  <p>Type the project name to confirm you want to proceed.</p>
+                </Dialog.Body>
+
+                <Dialog.Footer>
+                  <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+                  <Dialog.Close render={<Button variant="destructive">Delete</Button>} />
+                </Dialog.Footer>
+              </Dialog.Content>
+            </Dialog.Root>
+          </Section>
+
+          <Section title="Tooltip">
+            <Tooltip.Provider>
+              <Tooltip.Root>
+                <Tooltip.Trigger
+                  render={
+                    <Button
+                      variant="secondary"
+                      iconOnly
+                      leadingIcon={<Info />}
+                      aria-label="More information"
+                    />
+                  }
+                />
+                <Tooltip.Content side="top">Shows extra details</Tooltip.Content>
+              </Tooltip.Root>
+            </Tooltip.Provider>
+          </Section>
+
+          <Section title="Command palette">
+            <Button variant="secondary" leadingIcon={<Search />} onClick={() => setCmdOpen(true)}>
+              Search… ⌘K
+            </Button>
+            <Command.Dialog
+              open={cmdOpen}
+              onOpenChange={setCmdOpen}
+              size="md"
+              label="Command palette"
+            >
+              <Command.Input placeholder="Type a command or search…" />
+              <Command.List>
+                <Command.Empty>No results found.</Command.Empty>
+
+                <Command.Group heading="Navigation">
+                  <Command.Item
+                    icon={<User />}
+                    shortcut="G P"
+                    onSelect={() => setCmdOpen(false)}
+                  >
+                    Go to profile
+                  </Command.Item>
+                  <Command.Item
+                    icon={<Settings />}
+                    shortcut="G S"
+                    onSelect={() => setCmdOpen(false)}
+                  >
+                    Go to settings
+                  </Command.Item>
+                </Command.Group>
+
+                <Command.Separator />
+
+                <Command.Group heading="Actions">
+                  <Command.Item
+                    icon={<FileText />}
+                    shortcut="⌘N"
+                    keywords={["create", "add"]}
+                    onSelect={() => setCmdOpen(false)}
+                  >
+                    New document
+                  </Command.Item>
+                  <Command.Item icon={<Copy />} onSelect={() => setCmdOpen(false)}>
+                    Copy link
+                  </Command.Item>
+                  <Command.Item icon={<Moon />} onSelect={() => setCmdOpen(false)}>
+                    Toggle dark mode
+                  </Command.Item>
+                </Command.Group>
+              </Command.List>
+            </Command.Dialog>
           </Section>
         </div>
       </main>

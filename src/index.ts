@@ -12,3 +12,10 @@ export * from "./components/combobox/Combobox";
 export * from "./components/checkbox/Checkbox";
 export * from "./components/radio/Radio";
 export * from "./components/switch/Switch";
+
+// Phase 3 — overlays & navigation
+export * from "./components/dialog/Dialog";
+export * from "./components/dropdown-menu/DropdownMenu";
+export * from "./components/tooltip/Tooltip";
+export * from "./components/tabs/Tabs";
+export * from "./components/command/Command";
