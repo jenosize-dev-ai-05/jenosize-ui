@@ -10,10 +10,12 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./theme.css": "./dist/theme.css"
+    "./theme.css": "./dist/theme.css",
+    "./styles.css": "./dist/styles.css"
   },
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && pnpm build:css",
+    "build:css": "tailwindcss -i src/styles/styles.css -o dist/styles.css --minify",
     "typecheck": "tsc --noEmit",
     "dev": "vite",
     "preview": "vite preview"
@@ -36,6 +38,7 @@
   },
   "devDependencies": {
     "@base-ui/react": "^1.6.0",
+    "@tailwindcss/cli": "^4.0.0",
     "@tailwindcss/vite": "^4.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",

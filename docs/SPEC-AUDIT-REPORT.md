@@ -24,7 +24,7 @@ Audit ของ 16 component specs + foundation (theme/typography/install/README
 ## [S2] dim C — (cross) — Command's required `cmdk` peer is missing from the package.json peer manifest
 - **file:** `/Users/kkatana/Projects/jenosize/jenosizeui/docs/install.md`
 - **where:** section (c) — package.json snippet, peerDependencies / peerDependenciesMeta (lines 105-110)
-- **evidence:** "peerDependencies": { "react": ">=18", "react-dom": ">=18", "tailwindcss": ">=4", "@base-ui-components/react": ">=1.0.0-alpha" }, "peerDependenciesMeta": { "sonner": { "optional": true } }  — no cmdk in either field, yet command.md line 8 states Peer deps: `cmdk` **and** `@base-ui-components/react` (cmdk is the one extra peer this component adds beyond Base UI).
+- **evidence:** "peerDependencies": { "react": ">=18", "react-dom": ">=18", "tailwindcss": ">=4", "@base-ui/react": ">=1" }, "peerDependenciesMeta": { "sonner": { "optional": true } }  — no cmdk in either field, yet command.md line 8 states Peer deps: `cmdk` **and** `@base-ui/react` (cmdk is the one extra peer this component adds beyond Base UI).
 - **fix:** Add `cmdk` to the manifest as an optional, Command-only peer: list it in `peerDependencies` (e.g. "cmdk": ">=1") AND mark it `peerDependenciesMeta: { "cmdk": { "optional": true } }` alongside sonner. Without it a consumer importing `Command` hits a runtime 'Cannot find module cmdk'.
 
 ## [S2] dim E — avatar — Root aria-label not exposed because no ARIA role is specified
@@ -117,7 +117,7 @@ Audit ของ 16 component specs + foundation (theme/typography/install/README
 ## [S3] dim C — (cross) — Peer-deps guide omits `cmdk`, so Command users are never told to install it
 - **file:** `/Users/kkatana/Projects/jenosize/jenosizeui/docs/install.md`
 - **where:** section (e) Peer dependencies — table (lines 164-169) and install commands (lines 157-162); also quick start (f)
-- **evidence:** Peer table ends at: "| `sonner` | optional | only for the Sonner-backed Toast |" and the commands list only `react react-dom`, `tailwindcss`, `@base-ui-components/react`, `sonner` — there is no cmdk row or `pnpm add cmdk`, despite command.md / README.md (line 71: "command | `cmdk` + Base UI `Dialog`") requiring it.
+- **evidence:** Peer table ends at: "| `sonner` | optional | only for the Sonner-backed Toast |" and the commands list only `react react-dom`, `tailwindcss`, `@base-ui/react`, `sonner` — there is no cmdk row or `pnpm add cmdk`, despite command.md / README.md (line 71: "command | `cmdk` + Base UI `Dialog`") requiring it.
 - **fix:** Add a `cmdk` row to the peer table mirroring sonner (Required?: optional — only for the Command palette) and a guarded command `pnpm add cmdk  # ONLY if you use Command`. Keep it parallel to the existing sonner/toast treatment.
 - **verify:** adjusted → S3
 
@@ -264,17 +264,17 @@ Audit ของ 16 component specs + foundation (theme/typography/install/README
 - **fix:** Adopt one canonical sentence for the className contract (e.g. "Layout/spacing only (margins, placement, width); merged via cn(); never restyles internals") and reuse it verbatim. The intent is identical everywhere; the varied phrasing ("Layout-only overrides" vs "Layout/spacing overrides only" vs "Layout/spacing only") just adds noise and ambiguity about whether the contracts differ.
 - **verify:** adjusted → S4
 
-## [S4] dim C — (cross) — Base UI version drift: manifest pins `>=1.0.0-alpha` but the peer table states no version
+## [S4] dim C — (cross) — Base UI version drift: manifest pins `>=1` but the peer table states no version
 - **file:** `/Users/kkatana/Projects/jenosize/jenosizeui/docs/install.md`
 - **where:** section (e) peer table (line 168) vs section (c) package.json snippet (line 107)
-- **evidence:** package.json (line 107): "@base-ui-components/react": ">=1.0.0-alpha"  but the human peer table (line 168) lists "| `@base-ui-components/react` | yes | headless primitive behind every interactive component |" with no version — even though the same table DOES pin react ("yes (>=18)", line 166) and tailwind ("`tailwindcss` (v4)", line 167). The install command (line 160) `pnpm add @base-ui-components/react` is likewise unpinned, so consumers get the latest alpha, which for an alpha-stage primitive with breaking changes between releases can mismatch what the components were authored against.
-- **fix:** State the `>=1.0.0-alpha` constraint in the peer table row and in the install command (e.g. `pnpm add @base-ui-components/react@>=1.0.0-alpha`), matching how react and tailwind versions are already shown, so the docs and manifest agree.
+- **evidence:** package.json (line 107): "@base-ui/react": ">=1"  but the human peer table (line 168) lists "| `@base-ui/react` | yes | headless primitive behind every interactive component |" with no version — even though the same table DOES pin react ("yes (>=18)", line 166) and tailwind ("`tailwindcss` (v4)", line 167). The install command (line 160) `pnpm add @base-ui/react` is likewise unpinned, so consumers get the latest alpha, which for an alpha-stage primitive with breaking changes between releases can mismatch what the components were authored against.
+- **fix:** State the `>=1` constraint in the peer table row and in the install command (e.g. `pnpm add @base-ui/react@>=1`), matching how react and tailwind versions are already shown, so the docs and manifest agree.
 - **verify:** adjusted → S4
 
 ## [S4] dim C — (cross) — `sonner` is declared only in `peerDependenciesMeta`, not in `peerDependencies`
 - **file:** `/Users/kkatana/Projects/jenosize/jenosizeui/docs/install.md`
 - **where:** section (c) — package.json snippet (lines 105-110)
-- **evidence:** "peerDependencies": { "react": ">=18", "react-dom": ">=18", "tailwindcss": ">=4", "@base-ui-components/react": ">=1.0.0-alpha" }, "peerDependenciesMeta": { "sonner": { "optional": true } } — sonner appears in peerDependenciesMeta but is absent from peerDependencies. (Note: prose treats sonner correctly as optional/toast-only in toast.md line 8 and the section (e) table, so it is not 'treated as required' anywhere — the issue is the manifest shape.)
+- **evidence:** "peerDependencies": { "react": ">=18", "react-dom": ">=18", "tailwindcss": ">=4", "@base-ui/react": ">=1" }, "peerDependenciesMeta": { "sonner": { "optional": true } } — sonner appears in peerDependenciesMeta but is absent from peerDependencies. (Note: prose treats sonner correctly as optional/toast-only in toast.md line 8 and the section (e) table, so it is not 'treated as required' anywhere — the issue is the manifest shape.)
 - **fix:** Per npm semantics, `peerDependenciesMeta` only annotates peers already listed in `peerDependencies`; a meta-only entry is effectively undeclared. Add `"sonner": ">=1"` to `peerDependencies` while keeping the `peerDependenciesMeta.sonner.optional` flag, so the optional Toast peer is actually expressed (and apply the same both-fields pattern when adding cmdk).
 - **verify:** adjusted → S4
 

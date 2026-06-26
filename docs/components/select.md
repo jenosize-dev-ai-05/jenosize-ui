@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI Select (`Select.Root`, `Select.Trigger`, `Select.Value`, `Select.Icon`, `Select.Portal`, `Select.Positioner`, `Select.Popup`, `Select.Item`, `Select.ItemText`, `Select.ItemIndicator`, `Select.Group`, `Select.GroupLabel`, `Select.ScrollUpArrow`/`Select.ScrollDownArrow`) — _best-in-slot: full listbox a11y, typeahead, keyboard nav, focus management, hidden native form input, and collision-aware positioning out of the box._
 - **Import:** `import { Select } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react` (already a required peer; nothing extra)
+- **Peer deps:** `@base-ui/react` (already a required peer; nothing extra)
 
 ## Anatomy
 

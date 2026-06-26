@@ -4,10 +4,9 @@ Building the library from the (audited + remediated) specs in `./components/`. F
 each ending in a buildable, reviewable checkpoint. Phase 1 validates the whole
 spec → code → render pipeline on two pilot components before scaling to the other 14.
 
-**Primitive package:** the specs name `@base-ui-components/react`, which npm has **deprecated and
-renamed to `@base-ui/react`** (both are MUI Base UI). Implementation targets the current official
-package **`@base-ui/react` (1.6.x)**. _Follow-up: sync `install.md` + every spec's "Peer deps" to the
-new name (tracked as a spec-audit item)._
+**Primitive package:** **`@base-ui/react` (1.6.x)** — the current official MUI Base UI package.
+It was formerly published as `@base-ui-components/react` (now npm-deprecated and renamed); the specs,
+`install.md`, and code were all synced to the new name in Phase 5.
 
 **Toolchain:** Tailwind CSS v4 (CSS-first `@theme`), `tsup` for the library build (ESM `.js` + `.d.ts`),
 Vite + `@tailwindcss/vite` for the dev playground, `tailwind-merge` + `clsx` for `cn()`. Node 22 / pnpm.

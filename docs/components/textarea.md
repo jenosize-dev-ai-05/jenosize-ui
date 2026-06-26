@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI `Field` (`Field.Root`, `Field.Label`, `Field.Control`, `Field.Description`, `Field.Error`) rendering a native `<textarea>` — _Field wires label↔control ids, `aria-describedby`, `aria-invalid`, disabled + validation state for free; the textarea behavior is the platform's._
 - **Import:** `import { Textarea } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react`
+- **Peer deps:** `@base-ui/react`
 
 ## Anatomy
 A single styled `Textarea` component composes the Field parts internally. There is no public compound API — you pass `label`, `hint`, and `error` as props and the parts render conditionally.

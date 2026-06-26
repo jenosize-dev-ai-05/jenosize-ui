@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI Toast (`Toast.Provider`, `Toast.Portal`, `Toast.Viewport`, `Toast.Root`, `Toast.Title`, `Toast.Description`, `Toast.Action`, `Toast.Close`) + `Toast.createToastManager()` — _the Provider owns the queue, auto-dismiss timeout, limit, pause-on-hover/focus, swipe-to-dismiss, focus management, and a single persistent `aria-live` region; we only supply styling and a Sonner-like `toast()` facade._
 - **Import:** `import { ToastProvider, toast } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react` (required) · `sonner` (optional)
+- **Peer deps:** `@base-ui/react` (required) · `sonner` (optional)
 
 > **Sonner alternative:** the default implementation is Base UI Toast (above). As a pragmatic alternative, the same `ToastProvider` + `toast()` facade can be backed by [Sonner](https://sonner.emilkowal.ski/) — install the optional `sonner` peer (`pnpm add sonner`, see install.md) only if you opt into the Sonner-backed Toast. The public API (`ToastProvider`, `toast.*`, `ToastOptions`, `ToastType`) is identical either way.
 

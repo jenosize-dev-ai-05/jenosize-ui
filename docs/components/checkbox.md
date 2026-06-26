@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI `Checkbox.Root` + `Checkbox.Indicator` — _gives us correct role, `aria-checked` (incl. `mixed`), Space-toggle, hidden form input, and indeterminate handling for free; we only own the look._
 - **Import:** `import { Checkbox } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react`
+- **Peer deps:** `@base-ui/react`
 
 ## Anatomy
 

@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI `useRender` over a native `<button>` — _polymorphic rendering (swap to `<a>`/router link) without losing native button semantics, focus, and disabled handling; styling stays entirely ours._
 - **Import:** `import { Button } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react` (provides `useRender`)
+- **Peer deps:** `@base-ui/react` (provides `useRender`)
 
 ## Anatomy
 

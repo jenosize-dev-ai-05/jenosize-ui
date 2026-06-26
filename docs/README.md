@@ -6,7 +6,7 @@ mimics the visual *feel* of Untitled UI — it is **not** a copy-paste registry,
 
 The whole library follows one shape: **styled-on-headless**. Every interactive component
 ships **fixed styling that is ours**, built **on a best-in-slot headless primitive**
-(almost always [Base UI](https://base-ui.com) — `@base-ui-components/react`). Behavior and
+(almost always [Base UI](https://base-ui.com) — `@base-ui/react`). Behavior and
 accessibility come from the primitive; the look comes from us.
 
 It is **opinionated, not flexible**: few, fixed variants, strong defaults, no arbitrary
@@ -48,7 +48,7 @@ small variant-map / cva-like pattern over `@theme` tokens; styling is Tailwind C
 
 ## Primitive matrix
 
-Base UI (`@base-ui-components/react`) is the **primary** primitive. A few exceptions: `badge`
+Base UI (`@base-ui/react`) is the **primary** primitive. A few exceptions: `badge`
 is a pure styled element (no primitive), `toast` can use Base UI Toast or, pragmatically,
 Sonner, and `command` combines `cmdk` with Base UI `Dialog` (so "almost always Base UI" still
 holds).

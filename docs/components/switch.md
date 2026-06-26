@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI `Switch.Root` + `Switch.Thumb` — gives `role="switch"`, `aria-checked`, keyboard toggle, and a hidden form input for free; styling is ours.
 - **Import:** `import { Switch } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react`
+- **Peer deps:** `@base-ui/react`
 
 ## Anatomy
 The consumer renders a single `<Switch>`. Internally it composes the Base UI primitive parts plus an optional label; those internal parts are NOT re-exported.

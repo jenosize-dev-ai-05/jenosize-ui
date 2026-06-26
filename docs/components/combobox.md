@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI Combobox / Autocomplete (`Combobox.Root`, `Combobox.Input`, `Combobox.Trigger`, `Combobox.Icon`, `Combobox.Clear`, `Combobox.Value`, `Combobox.Chips`, `Combobox.Chip`, `Combobox.ChipRemove`, `Combobox.Portal`, `Combobox.Positioner`, `Combobox.Popup`, `Combobox.List`, `Combobox.Empty`, `Combobox.Status`, `Combobox.Item`, `Combobox.ItemText`, `Combobox.ItemIndicator`, `Combobox.Group`, `Combobox.GroupLabel`) — _best-in-slot: type-ahead filtering, virtualization-ready list, full listbox a11y, keyboard nav, type-while-open focus management, hidden native form input, and collision-aware positioning out of the box._
 - **Import:** `import { Combobox } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react` (already a required peer; nothing extra)
+- **Peer deps:** `@base-ui/react` (already a required peer; nothing extra)
 
 ## Anatomy
 

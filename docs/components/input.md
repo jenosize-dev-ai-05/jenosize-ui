@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI `Field` (`Field.Root` / `Field.Label` / `Field.Control` / `Field.Description` / `Field.Error`) wrapping a native `<input>` — best-in-slot because Field gives us label/description/error a11y wiring and validity state for free while the control stays a real native input.
 - **Import:** `import { Input } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react`
+- **Peer deps:** `@base-ui/react`
 
 ## Anatomy
 

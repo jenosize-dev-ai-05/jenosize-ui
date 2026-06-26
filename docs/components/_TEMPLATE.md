@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** <headless lib + sub-components used> — _why best-in-slot (1 line)_
 - **Import:** `import { <Name> } from "jenosizeui"`
-- **Peer deps:** <e.g. @base-ui-components/react> (none extra if pure styled)
+- **Peer deps:** <e.g. @base-ui/react> (none extra if pure styled)
 
 ## Anatomy
 List the parts / sub-components and how they compose. Use a small tree, e.g.

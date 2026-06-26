@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI `RadioGroup` + `Radio` (`Radio.Root`, `Radio.Indicator`) — gives roving focus, arrow-key navigation, `role="radio"`/`aria-checked`, and native form integration for free.
 - **Import:** `import { RadioGroup } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react`
+- **Peer deps:** `@base-ui/react`
 
 ## Anatomy
 

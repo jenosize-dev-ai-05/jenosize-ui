@@ -1,0 +1,47 @@
+name: release
+
+# Build the prebuilt dist/ and attach it at each version tag, so the git-dependency
+# install (see docs/install.md) is zero-build and reproducible for consumers.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-dist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+      - run: pnpm build # ESM .js + .d.ts + theme.css + styles.css -> dist/
+
+      # Commit the freshly built dist/ onto the tagged ref so `#v1.2.3` installs carry it.
+      - name: Commit prebuilt dist to the tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f dist
+          git commit -m "chore(release): prebuilt dist for ${GITHUB_REF_NAME}"
+          git tag -f "${GITHUB_REF_NAME}"
+          git push -f origin "${GITHUB_REF_NAME}"
+
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true

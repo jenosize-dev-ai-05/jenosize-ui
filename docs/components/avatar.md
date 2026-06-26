@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI Avatar (`Avatar.Root`, `Avatar.Image`, `Avatar.Fallback`) — best-in-slot: it tracks image `loading | loaded | error` status and swaps to the fallback with a flicker-free `delay`, so we never reimplement load detection.
 - **Import:** `import { Avatar } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react`
+- **Peer deps:** `@base-ui/react`
 
 ## Anatomy
 We expose a **single flat component** (`<Avatar>`), not a compound API. Internally it composes the Base UI parts plus our status element:

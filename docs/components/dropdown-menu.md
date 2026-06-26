@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI Menu (`Menu.Root`, `Trigger`, `Portal`, `Positioner`, `Popup`, `Item`, `Group`, `GroupLabel`, `CheckboxItem` + `CheckboxItemIndicator`, `RadioGroup`, `RadioItem` + `RadioItemIndicator`, `Separator`, `SubmenuRoot`, `SubmenuTrigger`) — best-in-slot: full keyboard nav, typeahead, focus trap, scroll-lock, nested submenu timing and ARIA roles are handled for us.
 - **Import:** `import { DropdownMenu } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react`
+- **Peer deps:** `@base-ui/react`
 
 ## Anatomy
 `DropdownMenu.Content` wraps Base UI's `Portal` + `Positioner` + `Popup` into one styled surface. The same `Content` is reused inside `DropdownMenu.Sub` for submenu popups (pass `side="right"`). `Group`/`Label`, `CheckboxItem`, `RadioGroup`/`RadioItem`, `Separator`, and `Sub`/`SubTrigger` compose freely inside any `Content`.

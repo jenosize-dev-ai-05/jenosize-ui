@@ -1,0 +1,10 @@
+/* Build input for the PRECOMPILED, self-contained stylesheet shipped as
+ * `jenosizeui/styles.css`. It bundles Tailwind's base + the @theme token layer +
+ * exactly the utility classes the library's components use (scanned from
+ * ../components). Consumers who prefer not to run Tailwind themselves can import
+ * this single file instead of the `@source` approach (see install.md §d). */
+@import "tailwindcss";
+@import "./theme.css";
+
+/* Scan the library's component sources so every utility they use is emitted. */
+@source "../components";

@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** Base UI Tooltip (`Tooltip.Provider`, `Tooltip.Root`, `Tooltip.Trigger`, `Tooltip.Portal`, `Tooltip.Positioner`, `Tooltip.Popup`, `Tooltip.Arrow`) — best-in-slot: handles hover/focus/keyboard timing, the hoverable bridge, dismissal, ARIA wiring, and collision-aware positioning for free.
 - **Import:** `import { Tooltip } from "jenosizeui"`
-- **Peer deps:** `@base-ui-components/react`
+- **Peer deps:** `@base-ui/react`
 
 ## Anatomy
 `Tooltip.Content` is our styled wrapper that renders the Base UI `Portal → Positioner → Popup → Arrow` chain internally — consumers never touch those parts.

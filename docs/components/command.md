@@ -5,7 +5,7 @@
 - **Status:** draft
 - **Primitive:** **cmdk** (`Command`, `Command.Input`, `Command.List`, `Command.Empty`, `Command.Loading`, `Command.Group`, `Command.Item`, `Command.Separator`) for the search/list engine, wrapped in **Base UI `Dialog`** (`Dialog.Root` → `Portal` → `Backdrop` → `Popup`) for the modal shell — _a deliberate multi-primitive choice: cmdk owns the best-in-slot command model (fuzzy ranking, composable list, combobox/listbox keyboard nav) while Base UI Dialog owns modal a11y (focus trap, scroll-lock, backdrop, Esc/outside dismiss). Neither does the other's job well, so we use each for its strength._
 - **Import:** `import { Command } from "jenosizeui"`
-- **Peer deps:** `cmdk` **and** `@base-ui-components/react` (cmdk is the one extra peer this component adds beyond Base UI).
+- **Peer deps:** `cmdk` **and** `@base-ui/react` (cmdk is the one extra peer this component adds beyond Base UI).
 
 ## Anatomy
 
