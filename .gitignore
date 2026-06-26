@@ -11,6 +11,10 @@ build/
 *.log
 .DS_Store
 
+# verification artifacts (local-only screenshots / playwright output)
+*.png
+.playwright-mcp/
+
 # editor / tooling local state
 .claude/
 .vscode/
