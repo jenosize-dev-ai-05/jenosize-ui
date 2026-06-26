@@ -1,0 +1,144 @@
+# jenosizeui — design-system specs
+
+`jenosizeui` is a **personal, me-only React component library**. It is **original code** that
+mimics the visual *feel* of Untitled UI — it is **not** a copy-paste registry, and it is
+**not** shadcn or Untitled UI used as a base.
+
+The whole library follows one shape: **styled-on-headless**. Every interactive component
+ships **fixed styling that is ours**, built **on a best-in-slot headless primitive**
+(almost always [Base UI](https://base-ui.com) — `@base-ui-components/react`). Behavior and
+accessibility come from the primitive; the look comes from us.
+
+It is **opinionated, not flexible**: few, fixed variants, strong defaults, no arbitrary
+color/style props. `className` is allowed **only** for layout/spacing overrides (merged via
+`cn()`), never to restyle internals.
+
+It is **distributed via git dependency** (gitlab / github / local / `git+ssh` / `git+file`),
+pinned by tag — **never published to the npm registry**. See [`./install.md`](./install.md).
+
+---
+
+## How to read these specs
+
+Each component lives in `./components/<name>.md` and follows the exact contract shape defined
+in **[`./components/_TEMPLATE.md`](./components/_TEMPLATE.md)**. Read that template first — it
+is the source of truth for section order and intent. Every spec has, in order:
+
+1. **Title + one-line purpose**
+2. **Status / Primitive / Import / Peer deps**
+3. **Anatomy** — parts and how they compose
+4. **Usage** — the fixed public API in TSX
+5. **Props** — one table per part (`Prop | Type | Default | Description`); variant types are
+   concrete unions, never `string`
+6. **Variants** — the fixed axes, default in bold, and which tokens drive each
+7. **States** — hover / focus-visible / active / disabled / loading / error / open / selected
+8. **Tokens used** — exact `@theme` token names consumed
+9. **Accessibility** — what the primitive gives for free vs. what we add
+10. **Fixed by design** — the flexibility we deliberately drop
+11. **Do / Don't**
+
+**Rules for spec authors:** reference **only** the token names in the Foundation reference
+(see [`./theme.md`](./theme.md)) — never hardcode hex/oklch. Prefer **semantic role** tokens
+(`--color-bg`, `--color-fg`, `--color-ring`, …) over raw ramp stops. Implement variants with a
+small variant-map / cva-like pattern over `@theme` tokens; styling is Tailwind CSS v4
+(CSS-first, `@theme` tokens, **no** `tailwind.config.js`) plus the `cn()` helper
+(`clsx` + `tailwind-merge`).
+
+---
+
+## Primitive matrix
+
+Base UI (`@base-ui-components/react`) is the **primary** primitive. A few exceptions: `badge`
+is a pure styled element (no primitive), `toast` can use Base UI Toast or, pragmatically,
+Sonner, and `command` combines `cmdk` with Base UI `Dialog` (so "almost always Base UI" still
+holds).
+
+| Component | Primitive | Notes |
+|---|---|---|
+| **button** | Base UI `useRender` over native `<button>` | Polymorphic render via `useRender`; styling + variants are ours. |
+| **input** | native `<input>` + Base UI `Field` | `Field` wires label / description / error association. |
+| **textarea** | native `<textarea>` + Base UI `Field` | Same `Field` wiring as input; auto-/fixed-size styling ours. |
+| **select** | Base UI `Select` | Listbox behavior, keyboard nav, positioning from the primitive. |
+| **combobox** | Base UI `Combobox` (Autocomplete) | Type-ahead filtering, listbox a11y, positioning from the primitive; the "searchable select". |
+| **checkbox** | Base UI `Checkbox` | Indeterminate + checked states handled by primitive. |
+| **radio** | Base UI `RadioGroup` | Roving focus and group semantics from the primitive. |
+| **switch** | Base UI `Switch` | Toggle semantics + thumb state from the primitive. |
+| **badge** | **none** — pure styled `<span>` | No behavior; purely presentational. |
+| **avatar** | Base UI `Avatar` | Image load + fallback handling from the primitive. |
+| **tooltip** | Base UI `Tooltip` (+ `Provider`) | Hover/focus delay, positioning, a11y from the primitive. |
+| **dialog** | Base UI `Dialog` | Focus trap, scroll lock, backdrop from the primitive. |
+| **dropdown-menu** | Base UI `Menu` | Menu roles, keyboard nav, positioning from the primitive. |
+| **command** | `cmdk` + Base UI `Dialog` | Fuzzy command palette (⌘K); cmdk filtering + Dialog modal a11y. (Multi-primitive by design.) |
+| **tabs** | Base UI `Tabs` | Tab roles, roving focus, panel association from the primitive. |
+| **toast** | Base UI `Toast` (`Provider` + `Viewport`) | **Sonner** as a pragmatic alternative. |
+
+---
+
+## Component index
+
+`combobox` and `command` are the **searchable family** — the components that `select` and
+`dropdown-menu` delegate filtering to.
+
+- [button](./components/button.md)
+- [input](./components/input.md)
+- [textarea](./components/textarea.md)
+- [select](./components/select.md)
+- [combobox](./components/combobox.md)
+- [checkbox](./components/checkbox.md)
+- [radio](./components/radio.md)
+- [switch](./components/switch.md)
+- [badge](./components/badge.md)
+- [avatar](./components/avatar.md)
+- [tooltip](./components/tooltip.md)
+- [dialog](./components/dialog.md)
+- [dropdown-menu](./components/dropdown-menu.md)
+- [command](./components/command.md)
+- [tabs](./components/tabs.md)
+- [toast](./components/toast.md)
+
+---
+
+## Foundation
+
+- **[`./theme.md`](./theme.md)** — full `@theme` token reference (colors, radii, shadows,
+  dark-mode strategy).
+- **[`./typography.md`](./typography.md)** — font families, weights, type scale, named text
+  styles.
+- **[`./install.md`](./install.md)** — consuming `jenosizeui` as a git dependency + Tailwind
+  v4 setup.
+
+---
+
+## Foundation tokens at a glance
+
+The full names and values live in [`./theme.md`](./theme.md) and
+[`./typography.md`](./typography.md). Component specs reference token **names** only and prefer
+semantic roles. The groups:
+
+- **Primitive color ramps** (`25`–`950` each, raw values — avoid using directly): `gray`
+  (cool neutral, H≈264), `brand` (indigo-violet, H≈272), `success` (green), `warning`
+  (amber), `error` (red).
+- **Semantic roles** (~29 tokens, light → dark; **use these in components**):
+  - *Surfaces:* `--color-bg`, `--color-bg-subtle`, `--color-bg-muted`, `--color-bg-muted-hover`,
+    `--color-bg-brand`, `--color-bg-brand-hover`, `--color-bg-brand-soft`.
+  - *Foreground:* `--color-fg`, `--color-fg-muted`, `--color-fg-subtle`, `--color-fg-disabled`,
+    `--color-fg-brand`, `--color-fg-on-brand`.
+  - *Borders:* `--color-border`, `--color-border-strong`, `--color-border-brand`,
+    `--color-border-error`, `--color-border-success`, `--color-border-warning`.
+  - *Focus ring:* `--color-ring`, `--color-ring-error`.
+  - *Feedback fg + soft surfaces:* `--color-fg-success`, `--color-fg-warning`,
+    `--color-fg-error`, `--color-bg-success-soft`, `--color-bg-warning-soft`,
+    `--color-bg-error-soft`.
+- **Radii:** `--radius-xs … --radius-2xl` + `--radius-full`. `--radius-md` (8px) is the default
+  control radius.
+- **Shadows:** `--shadow-xs … --shadow-xl` — cool-gray tint (≈ gray-900), low opacity,
+  two-layer.
+- **Typography:** font families (`--font-sans`, `--font-mono`), weights
+  (`--font-weight-normal … bold`), type scale (`--text-xs … --text-3xl`, each with
+  `--line-height` / `--letter-spacing`), and named text styles (Display, H1–H4, Body,
+  Body Small, Label, Caption).
+- **Sizing constants** (conventions, *not* tokens — Tailwind's default spacing scale):
+  control sizes `sm` (h-9), **`md` (h-10, default)**, `lg` (h-11).
+- **Dark mode:** `.dark` class on `<html>` re-points only the ~29 semantic role tokens;
+  primitive ramps never change. `theme.css` declares
+  `@custom-variant dark (&:where(.dark, .dark *))` so raw `dark:` utilities follow the class.

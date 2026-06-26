@@ -1,0 +1,210 @@
+# Installing `jenosizeui` in a downstream project
+
+`jenosizeui` is **never published to the npm registry**. It is consumed as a **git dependency**, pinned by
+tag, across projects. This guide covers: (a) install forms, (b) private-repo auth, (c) packaging,
+(d) Tailwind v4 setup, (e) peer deps, (f) quick start.
+
+The repo's `package.json` `name` is **`jenosizeui`** — that is the name you import from, regardless of
+the dependency key you use.
+
+---
+
+## a) Install via git (pin by tag)
+
+Add to the consumer's `package.json` `dependencies`. The fragment after `#` is the **ref**:
+`#v1.0.0` (tag, recommended), `#main` (branch), `#<commit-sha>`, or `#semver:^1.0.0`.
+
+| Source | `package.json` value |
+|---|---|
+| **GitLab** shorthand | `"jenosizeui": "gitlab:group/jenosizeui#v1.0.0"` |
+| **GitHub** shorthand | `"jenosizeui": "github:owner/jenosizeui#v1.0.0"` |
+| **Bitbucket** shorthand | `"jenosizeui": "bitbucket:owner/jenosizeui#v1.0.0"` |
+| Generic **git+ssh** | `"jenosizeui": "git+ssh://git@gitlab.example.com/group/jenosizeui.git#v1.0.0"` |
+| Generic **git+https** | `"jenosizeui": "git+https://gitlab.example.com/group/jenosizeui.git#v1.0.0"` |
+| git+https + **semver range** | `"jenosizeui": "git+https://gitlab.example.com/group/jenosizeui.git#semver:^1.0.0"` |
+| Local **path** (npm/yarn) | `"jenosizeui": "file:../jenosizeui"` |
+| Local **link** (pnpm workspace) | `"jenosizeui": "link:../jenosizeui"` |
+| Local **git** (file URL) | `"jenosizeui": "git+file:///abs/path/jenosizeui#v1.0.0"` |
+
+Or from the CLI (writes the same entry):
+
+```bash
+# tag-pinned (recommended)
+pnpm add jenosizeui@"git+ssh://git@gitlab.example.com/group/jenosizeui.git#v1.0.0"
+npm  i   github:owner/jenosizeui#v1.0.0
+yarn add jenosizeui@github:owner/jenosizeui#v1.0.0
+
+# local dev against a sibling checkout
+pnpm add jenosizeui@link:../jenosizeui   # pnpm: symlink, live edits
+npm  i   jenosizeui@file:../jenosizeui   # npm: copies into node_modules
+```
+
+> **Always pin to a tag** (`#v1.0.0`) for reproducible installs. Branch refs (`#main`) re-resolve on
+> every fresh install and will drift. `semver:` ranges require the repo to publish git **tags** that
+> are valid semver (`v1.2.3`).
+
+---
+
+## b) Private-repo authentication
+
+### SSH key (recommended)
+Use the `git+ssh://` (or `gitlab:` / `github:` shorthand over SSH) form and let your SSH agent
+authenticate. No tokens in files.
+
+```bash
+ssh-add ~/.ssh/id_ed25519           # local
+ssh -T git@gitlab.example.com       # verify access
+```
+
+CI: add a **deploy key** (read-only) for the `jenosizeui` repo and load it into the agent before install.
+
+### Token (HTTPS) — CI or no-SSH environments
+Use a Personal/Project Access Token with `read_repository` scope and inject it via git config so it is
+never committed:
+
+```bash
+# GitLab
+git config --global url."https://oauth2:${JENOSIZEUI_TOKEN}@gitlab.example.com/".insteadOf \
+  "https://gitlab.example.com/"
+
+# GitHub
+git config --global url."https://${GH_TOKEN}:x-oauth-basic@github.com/".insteadOf \
+  "https://github.com/"
+```
+
+Then keep the dependency as a normal `git+https://…#v1.0.0` URL. Equivalent inline form (avoid in
+committed files): `git+https://oauth2:TOKEN@gitlab.example.com/group/jenosizeui.git#v1.0.0`.
+
+> `.npmrc` auth only covers registry/tarball fetches — it does **not** authenticate git-protocol
+> dependencies. For git deps, configure **git** auth (SSH agent or the `insteadOf` token rewrite
+> above), not `.npmrc`.
+
+---
+
+## c) Packaging: prebuilt dist on tag (default) vs ship-source
+
+### Default — prebuilt `dist/` committed at each release tag (recommended)
+The release pipeline builds **ESM `.js` + `.d.ts` (+ precompiled `styles.css`)** into `dist/` and that
+`dist/` is present at the tagged commit. Consumers get a **zero-build, reproducible** install that
+works with any bundler.
+
+`jenosizeui`'s `package.json`:
+
+```jsonc
+{
+  "name": "jenosizeui",
+  "version": "1.0.0",
+  "type": "module",
+  "sideEffects": ["*.css"],
+  "files": ["dist"],
+  "exports": {
+    ".":           { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./theme.css": "./dist/theme.css",   // the @theme token layer (colors+type)
+    "./styles.css":"./dist/styles.css"   // precompiled utilities (dist path only)
+  },
+  "peerDependencies": {
+    "react": ">=18", "react-dom": ">=18",
+    "tailwindcss": ">=4", "@base-ui-components/react": ">=1.0.0-alpha",
+    "sonner": ">=1", "cmdk": ">=1"
+  },
+  "peerDependenciesMeta": { "sonner": { "optional": true }, "cmdk": { "optional": true } }
+}
+```
+
+Pros: nothing to transpile, fastest, deterministic. Cons: release step must build before tagging.
+
+### Alternative — ship TS/TSX source, consumer transpiles
+Omit the build; `exports` points at `src/*.tsx`. The consumer's bundler compiles it.
+
+- **Next.js:** add to `transpilePackages`:
+  ```ts
+  // next.config.ts
+  export default { transpilePackages: ["jenosizeui"] };
+  ```
+- **Vite:** works out of the box; for SSR add `ssr: { noExternal: ["jenosizeui"] }`.
+
+Pros: trivial releases. Cons: consumer must transpile TSX, builds are slower, and the consumer's
+TS/JSX settings must be compatible. **Prefer the prebuilt-dist path** for reproducibility.
+
+---
+
+## d) Tailwind v4 setup in the consumer
+
+`jenosizeui` ships styling as a **Tailwind v4 `@theme` token layer**, not a JS preset. The consumer must be
+on **Tailwind v4** (no `tailwind.config.js` needed). In your global stylesheet:
+
+```css
+/* app/global.css */
+@import "tailwindcss";              /* 1. Tailwind v4 engine                       */
+@import "jenosizeui/theme.css";     /* 2. our @theme tokens + .dark remap          */
+
+/* 3. let Tailwind SCAN the lib's class strings (node_modules is ignored by default) */
+@source "../node_modules/jenosizeui/dist";
+```
+
+- `@source` is **required**: Tailwind does not scan `node_modules`, so without it the utility classes
+  used inside `jenosizeui` produce no CSS. Point it at the installed package's `dist` (or `src` if you ship
+  source). Adjust the relative path to your CSS file's location.
+- `theme.css` already includes `@custom-variant dark (&:where(.dark, .dark *))`, so **class-based dark
+  mode** works: toggle `class="dark"` on `<html>`.
+- If you took the **prebuilt-dist** path and prefer not to let Tailwind regenerate utilities, you may
+  instead `@import "jenosizeui/styles.css";` for the precompiled CSS. Most apps want the `@source`
+  approach so lib + app utilities are merged and de-duplicated by one Tailwind pass.
+
+---
+
+## e) Peer dependencies (consumer installs these)
+
+```bash
+pnpm add react react-dom
+pnpm add -D tailwindcss @tailwindcss/postcss       # or @tailwindcss/vite
+pnpm add @base-ui-components/react@>=1.0.0-alpha    # headless behavior/a11y
+pnpm add sonner                                    # ONLY if you use the Sonner-backed Toast
+pnpm add cmdk                                      # ONLY if you use Command
+```
+
+| Peer | Required? | Why |
+|---|---|---|
+| `react`, `react-dom` | yes (>=18) | runtime |
+| `tailwindcss` (v4) | yes | generates the utilities from our classes + tokens |
+| `@base-ui-components/react` | yes (>=1.0.0-alpha) | headless primitive behind every interactive component |
+| `sonner` | optional | only for the Sonner-backed Toast |
+| `cmdk` | optional | only for the Command palette |
+
+---
+
+## f) Quick start
+
+```bash
+# 1. install the library (tag-pinned) + peers
+pnpm add jenosizeui@"git+ssh://git@gitlab.example.com/group/jenosizeui.git#v1.0.0"
+pnpm add react react-dom @base-ui-components/react@>=1.0.0-alpha
+pnpm add -D tailwindcss @tailwindcss/postcss
+```
+
+```css
+/* 2. app/global.css */
+@import "tailwindcss";
+@import "jenosizeui/theme.css";
+@source "../node_modules/jenosizeui/dist";
+```
+
+```tsx
+// 3. app/page.tsx — first component
+import { Button } from "jenosizeui";
+
+export default function Page() {
+  return (
+    <main className="min-h-dvh bg-bg text-fg p-8">
+      <Button variant="primary" size="md">Get started</Button>
+    </main>
+  );
+}
+```
+
+```tsx
+// 4. (optional) enable dark mode — toggle the class on <html>
+<html className="dark">…</html>
+```
+
+That's it: install by tag, import `theme.css`, add `@source`, render a `<Button/>`.
