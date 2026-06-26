@@ -1,0 +1,221 @@
+/* jenosizeui — theme.css (the @theme token layer: colors + radii + shadows + typography).
+ * Consumed as `jenosizeui/theme.css`. The consumer imports Tailwind itself:
+ *   @import "tailwindcss";
+ *   @import "jenosizeui/theme.css";
+ * so this file does NOT import tailwindcss. */
+
+/* Class-based dark mode (so `dark:` utilities track the .dark class, not the OS). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* ─────────────────────────── Primitive: Neutral (cool gray, H≈264) ─────────── */
+  --color-gray-25: oklch(0.988 0.002 264);
+  --color-gray-50: oklch(0.985 0.003 264);
+  --color-gray-100: oklch(0.967 0.004 264);
+  --color-gray-200: oklch(0.928 0.006 264);
+  --color-gray-300: oklch(0.872 0.008 264);
+  --color-gray-400: oklch(0.707 0.014 264);
+  --color-gray-500: oklch(0.566 0.018 264);
+  --color-gray-600: oklch(0.470 0.018 264);
+  --color-gray-700: oklch(0.396 0.016 264);
+  --color-gray-800: oklch(0.290 0.014 264);
+  --color-gray-900: oklch(0.226 0.013 264);
+  --color-gray-950: oklch(0.157 0.012 264);
+
+  /* ─────────────────────────── Primitive: Brand (indigo-violet, H≈272) ────────── */
+  --color-brand-25: oklch(0.984 0.008 272);
+  --color-brand-50: oklch(0.969 0.016 272);
+  --color-brand-100: oklch(0.942 0.032 272);
+  --color-brand-200: oklch(0.894 0.060 272);
+  --color-brand-300: oklch(0.820 0.100 272);
+  --color-brand-400: oklch(0.700 0.160 272);
+  --color-brand-500: oklch(0.606 0.205 272);
+  --color-brand-600: oklch(0.535 0.224 272);
+  --color-brand-700: oklch(0.472 0.205 272);
+  --color-brand-800: oklch(0.400 0.170 272);
+  --color-brand-900: oklch(0.345 0.135 272);
+  --color-brand-950: oklch(0.255 0.100 272);
+
+  /* ─────────────────────────── Primitive: Success (green, H≈156) ──────────────── */
+  --color-success-25: oklch(0.984 0.010 156);
+  --color-success-50: oklch(0.974 0.020 156);
+  --color-success-100: oklch(0.945 0.045 156);
+  --color-success-200: oklch(0.900 0.075 156);
+  --color-success-300: oklch(0.825 0.110 156);
+  --color-success-400: oklch(0.730 0.140 156);
+  --color-success-500: oklch(0.640 0.150 156);
+  --color-success-600: oklch(0.560 0.140 156);
+  --color-success-700: oklch(0.475 0.118 156);
+  --color-success-800: oklch(0.400 0.095 156);
+  --color-success-900: oklch(0.340 0.075 156);
+  --color-success-950: oklch(0.255 0.055 156);
+
+  /* ─────────────────────────── Primitive: Warning (amber, H≈70) ───────────────── */
+  --color-warning-25: oklch(0.987 0.012 85);
+  --color-warning-50: oklch(0.975 0.025 82);
+  --color-warning-100: oklch(0.945 0.055 80);
+  --color-warning-200: oklch(0.905 0.090 78);
+  --color-warning-300: oklch(0.855 0.125 75);
+  --color-warning-400: oklch(0.805 0.150 72);
+  --color-warning-500: oklch(0.760 0.155 70);
+  --color-warning-600: oklch(0.685 0.155 62);
+  --color-warning-700: oklch(0.560 0.130 52);
+  --color-warning-800: oklch(0.470 0.105 48);
+  --color-warning-900: oklch(0.400 0.085 48);
+  --color-warning-950: oklch(0.290 0.060 48);
+
+  /* ─────────────────────────── Primitive: Error (red, H≈25) ───────────────────── */
+  --color-error-25: oklch(0.985 0.007 20);
+  --color-error-50: oklch(0.971 0.015 20);
+  --color-error-100: oklch(0.936 0.032 20);
+  --color-error-200: oklch(0.885 0.060 22);
+  --color-error-300: oklch(0.810 0.110 24);
+  --color-error-400: oklch(0.710 0.175 25);
+  --color-error-500: oklch(0.637 0.220 25);
+  --color-error-600: oklch(0.575 0.225 27);
+  --color-error-700: oklch(0.505 0.200 27);
+  --color-error-800: oklch(0.430 0.165 27);
+  --color-error-900: oklch(0.375 0.135 27);
+  --color-error-950: oklch(0.270 0.095 27);
+
+  /* ─────────────────────────── Semantic roles — LIGHT defaults ────────────────── */
+  /* Surfaces */
+  --color-bg: #ffffff;
+  --color-bg-subtle: var(--color-gray-50);
+  --color-bg-muted: var(--color-gray-100);
+  --color-bg-muted-hover: var(--color-gray-200);
+  --color-bg-brand: var(--color-brand-600);
+  --color-bg-brand-hover: var(--color-brand-700);
+  --color-bg-brand-soft: var(--color-brand-50);
+
+  /* Foreground (text + icons) */
+  --color-fg: var(--color-gray-900);
+  --color-fg-muted: var(--color-gray-600);
+  --color-fg-subtle: var(--color-gray-500);
+  --color-fg-disabled: var(--color-gray-400);
+  --color-fg-brand: var(--color-brand-700);
+  --color-fg-on-brand: #ffffff;
+
+  /* Borders */
+  --color-border: var(--color-gray-200);
+  --color-border-strong: var(--color-gray-300);
+  --color-border-brand: var(--color-brand-500);
+  --color-border-error: var(--color-error-300);
+  --color-border-success: var(--color-success-300);
+  --color-border-warning: var(--color-warning-300);
+
+  /* Focus ring */
+  --color-ring: var(--color-brand-500);
+  --color-ring-error: var(--color-error-500);
+
+  /* Feedback foreground / soft surfaces */
+  --color-fg-success: var(--color-success-600);
+  --color-fg-warning: var(--color-warning-700);
+  --color-fg-error: var(--color-error-600);
+  --color-bg-success-soft: var(--color-success-50);
+  --color-bg-warning-soft: var(--color-warning-50);
+  --color-bg-error-soft: var(--color-error-50);
+  --color-bg-error: var(--color-error-600);
+  --color-bg-error-hover: var(--color-error-700);
+
+  /* ─────────────────────────── Radii ──────────────────────────────────────────── */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-full: 9999px;
+
+  /* ─────────────────────────── Shadows (cool gray, low opacity) ───────────────── */
+  --shadow-xs: 0 1px 2px 0 oklch(0.226 0.013 264 / 0.05);
+  --shadow-sm: 0 1px 3px 0 oklch(0.226 0.013 264 / 0.10),
+    0 1px 2px -1px oklch(0.226 0.013 264 / 0.06);
+  --shadow-md: 0 4px 8px -2px oklch(0.226 0.013 264 / 0.10),
+    0 2px 4px -2px oklch(0.226 0.013 264 / 0.06);
+  --shadow-lg: 0 12px 16px -4px oklch(0.226 0.013 264 / 0.08),
+    0 4px 6px -2px oklch(0.226 0.013 264 / 0.03);
+  --shadow-xl: 0 20px 24px -4px oklch(0.226 0.013 264 / 0.08),
+    0 8px 8px -4px oklch(0.226 0.013 264 / 0.03);
+
+  /* ─────────────────────────── Typography ─────────────────────────────────────── */
+  --font-sans: "Inter", "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-xs--letter-spacing: 0em;
+
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-sm--letter-spacing: 0em;
+
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-md--letter-spacing: 0em;
+
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-lg--letter-spacing: -0.01em;
+
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.875rem;
+  --text-xl--letter-spacing: -0.01em;
+
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-2xl--letter-spacing: -0.018em;
+
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.375rem;
+  --text-3xl--letter-spacing: -0.02em;
+}
+
+/* ─────────────────────────── Semantic roles — DARK remap (.dark) ─────────────── */
+.dark {
+  /* Surfaces */
+  --color-bg: var(--color-gray-950);
+  --color-bg-subtle: var(--color-gray-900);
+  --color-bg-muted: var(--color-gray-800);
+  --color-bg-muted-hover: var(--color-gray-700);
+  --color-bg-brand: var(--color-brand-600);
+  --color-bg-brand-hover: var(--color-brand-500);
+  --color-bg-brand-soft: oklch(0.345 0.135 272 / 0.30);
+
+  /* Foreground */
+  --color-fg: var(--color-gray-50);
+  --color-fg-muted: var(--color-gray-400);
+  --color-fg-subtle: var(--color-gray-500);
+  --color-fg-disabled: var(--color-gray-600);
+  --color-fg-brand: var(--color-brand-300);
+  --color-fg-on-brand: #ffffff;
+
+  /* Borders */
+  --color-border: var(--color-gray-800);
+  --color-border-strong: var(--color-gray-700);
+  --color-border-brand: var(--color-brand-400);
+  --color-border-error: var(--color-error-700);
+  --color-border-success: var(--color-success-700);
+  --color-border-warning: var(--color-warning-700);
+
+  /* Focus ring */
+  --color-ring: var(--color-brand-400);
+  --color-ring-error: var(--color-error-500);
+
+  /* Feedback */
+  --color-fg-success: var(--color-success-400);
+  --color-fg-warning: var(--color-warning-400);
+  --color-fg-error: var(--color-error-400);
+  --color-bg-success-soft: oklch(0.340 0.075 156 / 0.30);
+  --color-bg-warning-soft: oklch(0.400 0.085 48 / 0.30);
+  --color-bg-error-soft: oklch(0.375 0.135 27 / 0.30);
+  --color-bg-error: var(--color-error-600);
+  --color-bg-error-hover: var(--color-error-500);
+}

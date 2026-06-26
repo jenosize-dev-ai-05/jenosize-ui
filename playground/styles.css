@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "../src/styles/theme.css";
+
+/* Tailwind ignores node_modules / sibling dirs by default — scan the lib source so the
+   utility classes used inside jenosizeui components actually emit CSS. */
+@source "../src";
