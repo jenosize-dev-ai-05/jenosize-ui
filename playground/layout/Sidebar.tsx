@@ -41,10 +41,6 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               })}
             </div>
           ))}
-
-          <div className="flex flex-col gap-1 border-t border-border pt-4">
-            <SidebarLink to="/legacy" label="All (legacy)" active={route === "/legacy"} onNavigate={onClose} />
-          </div>
         </nav>
       </aside>
     </>
