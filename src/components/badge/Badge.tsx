@@ -5,12 +5,15 @@ import { cn } from "../../lib/cn";
 export type BadgeColor = "gray" | "brand" | "success" | "warning" | "error";
 export type BadgeVariant = "subtle" | "solid" | "outline";
 export type BadgeSize = "sm" | "md";
+export type BadgeShape = "badge" | "pill";
 
 export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">, "color"> {
   /** Semantic palette. Drives fill, text, border, and dot color. @default "gray" */
   color?: BadgeColor;
   /** Fill style: `subtle` soft surface · `solid` filled · `outline` 1px border. @default "subtle" */
   variant?: BadgeVariant;
+  /** Corner treatment: `badge` rounded chip · `pill` fully rounded (Untitled UI's signature shape). @default "badge" */
+  shape?: BadgeShape;
   /** Two fixed sizes (`sm` = text-xs, `md` = text-sm). @default "md" */
   size?: BadgeSize;
   /** Leading filled dot in the current text color. Ignored if `leadingIcon` is set. @default false */
@@ -27,35 +30,42 @@ export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">,
   className?: string;
 }
 
-const BASE = "inline-flex items-center align-middle whitespace-nowrap select-none font-sans font-medium rounded-sm";
+const BASE = "inline-flex items-center align-middle whitespace-nowrap select-none font-sans font-medium";
 
-// color × variant → (bg | border) / fg tokens (see badge spec "Variants").
-// Solid fills map to semantic roles only: neutral/success/warning use the
-// dedicated --color-bg-*-solid roles; brand/error reuse --color-bg-brand /
-// --color-bg-error. No raw ramp stops here.
+// Untitled UI: badge = rounded chip; pill = fully rounded (UUI's signature shape).
+const SHAPE: Record<BadgeShape, string> = {
+  badge: "rounded-sm",
+  pill: "rounded-full",
+};
+
+// color × variant → (bg | border | ring) / fg tokens (see badge spec "Variants").
+// Untitled UI soft (`subtle`) badges carry a 1px inset hairline ring in the palette's
+// border color over a tinted surface. Solid fills map to semantic roles only:
+// neutral/success/warning use the dedicated --color-bg-*-solid roles; brand/error
+// reuse --color-bg-brand / --color-bg-error. No raw ramp stops here.
 const COLOR_VARIANT: Record<BadgeColor, Record<BadgeVariant, string>> = {
   gray: {
-    subtle: "bg-bg-muted text-fg",
+    subtle: "bg-bg-subtle text-fg-secondary ring-1 ring-inset ring-border",
     solid: "bg-bg-neutral-solid text-fg-on-brand",
     outline: "border border-border-strong text-fg",
   },
   brand: {
-    subtle: "bg-bg-brand-soft text-fg-brand",
+    subtle: "bg-bg-brand-soft text-fg-brand ring-1 ring-inset ring-border-brand",
     solid: "bg-bg-brand text-fg-on-brand",
     outline: "border border-border-brand text-fg-brand",
   },
   success: {
-    subtle: "bg-bg-success-soft text-fg-success",
+    subtle: "bg-bg-success-soft text-fg-success ring-1 ring-inset ring-border-success",
     solid: "bg-bg-success-solid text-fg-on-brand",
     outline: "border border-fg-success text-fg-success",
   },
   warning: {
-    subtle: "bg-bg-warning-soft text-fg-warning",
+    subtle: "bg-bg-warning-soft text-fg-warning ring-1 ring-inset ring-border-warning",
     solid: "bg-bg-warning-solid text-fg-on-brand",
     outline: "border border-fg-warning text-fg-warning",
   },
   error: {
-    subtle: "bg-bg-error-soft text-fg-error",
+    subtle: "bg-bg-error-soft text-fg-error ring-1 ring-inset ring-border-error",
     solid: "bg-bg-error text-fg-on-brand",
     outline: "border border-fg-error text-fg-error",
   },
@@ -90,6 +100,7 @@ export function Badge(props: BadgeProps) {
   const {
     color = "gray",
     variant = "subtle",
+    shape = "badge",
     size = "md",
     dot = false,
     leadingIcon,
@@ -114,7 +125,7 @@ export function Badge(props: BadgeProps) {
   ) : null;
 
   return (
-    <span className={cn(BASE, COLOR_VARIANT[color][variant], SIZE[size], className)} {...rest}>
+    <span className={cn(BASE, SHAPE[shape], COLOR_VARIANT[color][variant], SIZE[size], className)} {...rest}>
       {leading}
       {children}
       {onDismiss ? (

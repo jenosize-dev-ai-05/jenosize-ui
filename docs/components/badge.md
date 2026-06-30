@@ -1,6 +1,6 @@
 # Badge
 
-> Small non-interactive status/label chip: fixed 5-color palette, three fill styles, optional dot, leading icon, or dismiss button.
+> Small non-interactive status/label chip: fixed 5-color palette, three fill styles, two shapes (chip / pill), optional dot, leading icon, or dismiss button.
 
 - **Status:** draft
 - **Primitive:** none — pure styled `<span>`. A badge is non-interactive status/label text; it needs no behavior, focus management, or ARIA wiring, so a headless primitive would add weight without value. The only interactive affordance (dismiss) is a native `<button>` we add directly.
@@ -52,7 +52,8 @@ export function Example() {
 | Prop           | Type                                                     | Default     | Description                                                                                                                              |
 | -------------- | -------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `color`        | `"gray" \| "brand" \| "success" \| "warning" \| "error"` | `"gray"`    | Semantic palette. Drives fill, text, border, and dot color via the token matrix in [Variants](#variants).                                |
-| `variant`      | `"subtle" \| "solid" \| "outline"`                       | `"subtle"`  | Fill style. `subtle` = soft tinted surface; `solid` = filled; `outline` = transparent with a 1px border.                                 |
+| `variant`      | `"subtle" \| "solid" \| "outline"`                       | `"subtle"`  | Fill style. `subtle` = soft tinted surface with a 1px inset hairline ring; `solid` = filled; `outline` = transparent with a 1px border.  |
+| `shape`        | `"badge" \| "pill"`                                      | `"badge"`   | Corner treatment. `badge` = rounded chip (`--radius-sm`); `pill` = fully rounded (`rounded-full`, Untitled UI's signature badge shape).  |
 | `size`         | `"sm" \| "md"`                                           | `"md"`      | Two fixed sizes. `sm` = `--text-xs`; `md` = `--text-sm`.                                                                                 |
 | `dot`          | `boolean`                                                | `false`     | Shows a leading filled dot in the current text color. Ignored if `leadingIcon` is set (mutually exclusive).                              |
 | `leadingIcon`  | `ReactNode`                                              | `—`         | Optional leading icon. Auto-sized (12px `sm` / 14px `md`) and tinted to the current text color; forced `aria-hidden`.                    |
@@ -73,15 +74,15 @@ Selects the palette only; the actual fill/text/border tokens are picked by `vari
 
 Token matrix per `color`:
 
-| color    | **subtle** (bg / fg)                             | solid (bg / fg)                               | outline (border / fg)                       |
-| -------- | ------------------------------------------------ | --------------------------------------------- | ------------------------------------------- |
-| **gray** | `--color-bg-muted` / `--color-fg`                | `--color-gray-600` / `--color-fg-on-brand`    | `--color-border-strong` / `--color-fg`      |
-| brand    | `--color-bg-brand-soft` / `--color-fg-brand`     | `--color-bg-brand` / `--color-fg-on-brand`    | `--color-border-brand` / `--color-fg-brand` |
-| success  | `--color-bg-success-soft` / `--color-fg-success` | `--color-success-600` / `--color-fg-on-brand` | `--color-fg-success` / `--color-fg-success` |
-| warning  | `--color-bg-warning-soft` / `--color-fg-warning` | `--color-warning-600` / `--color-fg-on-brand` | `--color-fg-warning` / `--color-fg-warning` |
-| error    | `--color-bg-error-soft` / `--color-fg-error`     | `--color-bg-error` / `--color-fg-on-brand`    | `--color-fg-error` / `--color-fg-error`     |
+| color    | **subtle** (bg / fg / ring)                                                 | solid (bg / fg)                               | outline (border / fg)                       |
+| -------- | --------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------- |
+| **gray** | `--color-bg-subtle` / `--color-fg-secondary` / `--color-border`             | `--color-gray-600` / `--color-fg-on-brand`    | `--color-border-strong` / `--color-fg`      |
+| brand    | `--color-bg-brand-soft` / `--color-fg-brand` / `--color-border-brand`       | `--color-bg-brand` / `--color-fg-on-brand`    | `--color-border-brand` / `--color-fg-brand` |
+| success  | `--color-bg-success-soft` / `--color-fg-success` / `--color-border-success` | `--color-success-600` / `--color-fg-on-brand` | `--color-fg-success` / `--color-fg-success` |
+| warning  | `--color-bg-warning-soft` / `--color-fg-warning` / `--color-border-warning` | `--color-warning-600` / `--color-fg-on-brand` | `--color-fg-warning` / `--color-fg-warning` |
+| error    | `--color-bg-error-soft` / `--color-fg-error` / `--color-border-error`       | `--color-bg-error` / `--color-fg-on-brand`    | `--color-fg-error` / `--color-fg-error`     |
 
-- **subtle** has no border (transparent). **outline** has a transparent background + 1px border. **solid** has no border. Solid `error` uses the semantic `--color-bg-error` role (defined in theme.md as error-600 and explicitly scoped for the solid-error badge). The raw `-600` ramp stops are referenced only for solid `gray`/`success`/`warning`, where no semantic "solid fill" role exists.
+- **subtle** has a tinted surface + a 1px **inset hairline ring** in the palette's border color (Untitled UI's soft-badge signature). **outline** has a transparent background + 1px border. **solid** has no border. Solid `error` uses the semantic `--color-bg-error` role (defined in theme.md as error-600 and explicitly scoped for the solid-error badge). The raw `-600` ramp stops are referenced only for solid `gray`/`success`/`warning`, where no semantic "solid fill" role exists.
 
 ### size — `sm` · **`md`**
 
@@ -90,7 +91,14 @@ Token matrix per `color`:
 | `sm`     | `--text-xs` | px-2 / py-0.5   | gap-1   | 6px | 12px | `--radius-sm` |
 | **`md`** | `--text-sm` | px-2.5 / py-0.5 | gap-1.5 | 8px | 14px | `--radius-sm` |
 
-Font weight is `--font-weight-medium` at both sizes. Radius is fixed at `--radius-sm` (the foundation's badge radius) — not configurable.
+Font weight is `--font-weight-medium` at both sizes. Radius follows the `shape` prop (see below), not `size`.
+
+### shape — **`badge`** · `pill`
+
+- **`badge`** (default) — a rounded chip at `--radius-sm`, the foundation's badge radius.
+- **`pill`** — fully rounded (`rounded-full`), Untitled UI's signature badge shape. Use it for status/label chips that should read as soft pills; the chip `badge` shape suits denser, more tabular contexts.
+
+Shape is orthogonal to `color`, `variant`, and `size`.
 
 ## States
 
@@ -102,11 +110,11 @@ The badge body is **non-interactive** — it has no hover, focus, active, disabl
 
 ## Tokens used
 
-- Surfaces / fills: `--color-bg-muted`, `--color-bg-brand-soft`, `--color-bg-brand`, `--color-bg-success-soft`, `--color-bg-warning-soft`, `--color-bg-error-soft`, `--color-bg-error`, `--color-gray-600`, `--color-success-600`, `--color-warning-600`
-- Foreground: `--color-fg`, `--color-fg-brand`, `--color-fg-success`, `--color-fg-warning`, `--color-fg-error`, `--color-fg-on-brand`
-- Borders: `--color-border-strong`, `--color-border-brand`
+- Surfaces / fills: `--color-bg-subtle`, `--color-bg-brand-soft`, `--color-bg-brand`, `--color-bg-success-soft`, `--color-bg-warning-soft`, `--color-bg-error-soft`, `--color-bg-error`, `--color-bg-neutral-solid`, `--color-bg-success-solid`, `--color-bg-warning-solid`
+- Foreground: `--color-fg`, `--color-fg-secondary`, `--color-fg-brand`, `--color-fg-success`, `--color-fg-warning`, `--color-fg-error`, `--color-fg-on-brand`
+- Borders / rings (subtle hairline + outline): `--color-border`, `--color-border-strong`, `--color-border-brand`, `--color-border-success`, `--color-border-warning`, `--color-border-error`, `--color-fg-success`, `--color-fg-warning`, `--color-fg-error`
 - Focus ring: `--color-ring`
-- Radius: `--radius-sm`
+- Radius: `--radius-sm` (`shape="badge"`) or `rounded-full` (`shape="pill"`)
 - Type: `--text-xs`, `--text-sm`, `--font-weight-medium`
 
 ## Accessibility
@@ -120,9 +128,9 @@ The badge body is **non-interactive** — it has no hover, focus, active, disabl
 ## Fixed by design (what we deliberately do NOT expose)
 
 - **No polymorphic `as` prop** — always a `<span>`; the dismiss control is always a `<button>`.
-- **No custom colors** — only the 5-value `color` enum; no arbitrary `bg`/`text`/`border` props.
+- **No custom colors** — only the 5-value `color` enum; no arbitrary `bg`/`text`/`border` props. (Untitled UI's multi-hue _utility_ palette — blue/indigo/purple/pink/orange/teal — is intentionally **not** wired here yet; it needs a `utility-*-solid` token tier before the `solid` variant can support it.)
 - **Only two sizes** (`sm`, `md`) — no `lg`/`xs`.
-- **Fixed radius** (`--radius-sm`) — no pill/square toggle.
+- **Two shapes only** (`badge`, `pill`) — no per-corner control; radius is `--radius-sm` or `rounded-full`, nothing in between.
 - **Dot and icon are mutually exclusive** — never both; if both are passed, `leadingIcon` wins and `dot` is ignored.
 - **Non-interactive body** — no `onClick`, `href`, or `as="a"` on the badge itself. For a clickable chip use `Button`; the only interactive affordance is the optional dismiss button.
 - **No numeric / count notification mode**, no avatar-in-badge, no country/flag badges (Untitled UI ships these; we trim them out).

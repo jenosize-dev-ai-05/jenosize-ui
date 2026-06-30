@@ -1,8 +1,8 @@
 import { AvatarPage } from "./pages/AvatarPage";
+import { BadgePage } from "./pages/BadgePage";
 import { ButtonPage } from "./pages/ButtonPage";
 import { CheckboxPage } from "./pages/CheckboxPage";
 import { ComboboxPage } from "./pages/ComboboxPage";
-import { ComingSoon } from "./pages/ComingSoon";
 import { CommandPage } from "./pages/CommandPage";
 import { DialogPage } from "./pages/DialogPage";
 import { DropdownMenuPage } from "./pages/DropdownMenuPage";
@@ -13,6 +13,7 @@ import { SelectPage } from "./pages/SelectPage";
 import { SwitchPage } from "./pages/SwitchPage";
 import { TabsPage } from "./pages/TabsPage";
 import { TextareaPage } from "./pages/TextareaPage";
+import { ToastPage } from "./pages/ToastPage";
 import { TooltipPage } from "./pages/TooltipPage";
 
 import type { ComponentType } from "react";
@@ -30,11 +31,6 @@ export interface RegistryEntry {
 export interface RegistryGroup {
   label: string;
   items: RegistryEntry[];
-}
-
-/** Helper for not-yet-ported components — renders the ComingSoon placeholder. */
-function todo(slug: string, title: string): RegistryEntry {
-  return { slug, title, page: ComingSoon, status: "todo" };
 }
 
 /** Groups mirror the phase comments in `src/index.ts`. The single source for
@@ -70,7 +66,11 @@ export const REGISTRY: RegistryGroup[] = [
   },
   {
     label: "Display & feedback",
-    items: [todo("badge", "Badge"), { slug: "avatar", title: "Avatar", page: AvatarPage, status: "ready" }, todo("toast", "Toast")],
+    items: [
+      { slug: "badge", title: "Badge", page: BadgePage, status: "ready" },
+      { slug: "avatar", title: "Avatar", page: AvatarPage, status: "ready" },
+      { slug: "toast", title: "Toast", page: ToastPage, status: "ready" },
+    ],
   },
   {
     label: "Forms",

@@ -18,11 +18,21 @@ describe("Badge", () => {
     expect(el.className).not.toMatch(/-(success|gray)-\d{2,3}\b/);
   });
 
-  it("subtle gray is the default", () => {
+  it("subtle gray is the default, with the Untitled UI soft hairline ring", () => {
     render(<Badge>Tag</Badge>);
     const el = screen.getByText("Tag");
-    expect(el.className).toContain("bg-bg-muted");
-    expect(el.className).toContain("text-fg");
+    expect(el.className).toContain("bg-bg-subtle");
+    expect(el.className).toContain("text-fg-secondary");
+    expect(el.className).toContain("ring-1");
+    expect(el.className).toContain("ring-inset");
+    expect(el.className).toContain("ring-border");
+    // default shape is the rounded chip, not the pill
+    expect(el.className).toContain("rounded-sm");
+  });
+
+  it("shape='pill' renders fully rounded", () => {
+    render(<Badge shape="pill">Tag</Badge>);
+    expect(screen.getByText("Tag").className).toContain("rounded-full");
   });
 
   it("size sm uses the xs text scale", () => {
