@@ -3,12 +3,17 @@ import { ButtonPage } from "./pages/ButtonPage";
 import { CheckboxPage } from "./pages/CheckboxPage";
 import { ComboboxPage } from "./pages/ComboboxPage";
 import { ComingSoon } from "./pages/ComingSoon";
+import { CommandPage } from "./pages/CommandPage";
+import { DialogPage } from "./pages/DialogPage";
+import { DropdownMenuPage } from "./pages/DropdownMenuPage";
 import { FormPage } from "./pages/FormPage";
 import { InputPage } from "./pages/InputPage";
 import { RadioPage } from "./pages/RadioPage";
 import { SelectPage } from "./pages/SelectPage";
 import { SwitchPage } from "./pages/SwitchPage";
+import { TabsPage } from "./pages/TabsPage";
 import { TextareaPage } from "./pages/TextareaPage";
+import { TooltipPage } from "./pages/TooltipPage";
 
 import type { ComponentType } from "react";
 
@@ -55,7 +60,13 @@ export const REGISTRY: RegistryGroup[] = [
   },
   {
     label: "Overlays & navigation",
-    items: [todo("dialog", "Dialog"), todo("dropdown-menu", "Dropdown menu"), todo("tooltip", "Tooltip"), todo("tabs", "Tabs"), todo("command", "Command")],
+    items: [
+      { slug: "dialog", title: "Dialog", page: DialogPage, status: "ready" },
+      { slug: "dropdown-menu", title: "Dropdown menu", page: DropdownMenuPage, status: "ready" },
+      { slug: "tooltip", title: "Tooltip", page: TooltipPage, status: "ready" },
+      { slug: "tabs", title: "Tabs", page: TabsPage, status: "ready" },
+      { slug: "command", title: "Command", page: CommandPage, status: "ready" },
+    ],
   },
   {
     label: "Display & feedback",

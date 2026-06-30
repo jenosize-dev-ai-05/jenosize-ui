@@ -1,0 +1,346 @@
+import { Trash2 } from "lucide-react";
+import * as React from "react";
+
+import { Button, Dialog, type DialogSize } from "../../src";
+import { CodeBlock } from "../ui/CodeBlock";
+import { ControlPanel } from "../ui/controls/ControlPanel";
+import { ControlToggle } from "../ui/controls/ControlToggle";
+import { Field } from "../ui/controls/Field";
+import { SegmentedControl } from "../ui/controls/SegmentedControl";
+import { ExampleBlock } from "../ui/ExampleBlock";
+import { PageHeader } from "../ui/PageHeader";
+
+/* ---------------------------------------------------------------- shared data */
+
+const SIZE_OPTIONS = [
+  { value: "sm", label: "sm" },
+  { value: "md", label: "md" },
+  { value: "lg", label: "lg" },
+] as const;
+
+const SIZE_META: Record<DialogSize, { label: string; width: string }> = {
+  sm: { label: "Small", width: "384px" },
+  md: { label: "Medium", width: "512px" },
+  lg: { label: "Large", width: "672px" },
+};
+
+/** Long body copy so the scrollable `Dialog.Body` actually overflows. */
+const LONG_PARAGRAPHS = [
+  "We've refreshed our terms of service and data-processing agreement. Please read through the summary below before you continue using your workspace.",
+  "Your content stays yours. We never sell personal data, and you can export or delete everything you've created from the privacy dashboard at any time.",
+  "We now process a small amount of usage telemetry to improve reliability. This is aggregated and anonymized, and you can opt out from Settings → Privacy.",
+  "Billing is unchanged. Your current plan, seats, and renewal date all carry over, and you'll get a 30-day notice before any pricing change takes effect.",
+  "Support response times are now backed by a service-level commitment for paid workspaces, with priority routing for security and availability incidents.",
+  "By continuing you agree to the updated terms. If you have questions, reach out to legal@untitledui.com and our team will walk you through the specifics.",
+  "These changes take effect immediately for new workspaces and in 14 days for existing ones, giving your administrators time to review and roll them out.",
+];
+
+function LongBody() {
+  return (
+    <div className="flex flex-col gap-4">
+      {LONG_PARAGRAPHS.map((para, idx) => (
+        <p key={idx}>{para}</p>
+      ))}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- demo helper */
+
+interface DemoDialogProps {
+  /** The element passed to `Dialog.Trigger`'s `render` prop (a jenosizeui Button). */
+  trigger: React.ReactElement;
+  size?: DialogSize;
+  showClose?: boolean;
+  dismissible?: boolean;
+  title: string;
+  description?: string;
+  body: React.ReactNode;
+  footer: React.ReactNode;
+  /** Marks a canonical example for the visual-eval harness (set on the wrapper). */
+  fidelity?: string;
+}
+
+/** A self-contained, uncontrolled dialog opened from its own trigger button.
+ *  Dialogs are portaled + modal, so they can't be shown statically open inside a
+ *  card — the correct demo is a trigger that opens the real overlay. */
+function DemoDialog({ trigger, size, showClose, dismissible, title, description, body, footer, fidelity }: DemoDialogProps) {
+  return (
+    <span data-fidelity={fidelity}>
+      <Dialog.Root dismissible={dismissible}>
+        <Dialog.Trigger render={trigger} />
+        <Dialog.Content size={size} showClose={showClose}>
+          <Dialog.Header>
+            <Dialog.Title>{title}</Dialog.Title>
+            {description ? <Dialog.Description>{description}</Dialog.Description> : null}
+          </Dialog.Header>
+          <Dialog.Body>{body}</Dialog.Body>
+          <Dialog.Footer>{footer}</Dialog.Footer>
+        </Dialog.Content>
+      </Dialog.Root>
+    </span>
+  );
+}
+
+/* ---------------------------------------------------------------- playground */
+
+type Cfg = {
+  size: DialogSize;
+  showClose: boolean;
+  dismissible: boolean;
+  longBody: boolean;
+};
+
+function buildDialogCode(c: Cfg): string {
+  const rootProps = c.dismissible ? "" : " dismissible={false}";
+  const contentProps: string[] = [];
+  if (c.size !== "md") contentProps.push(`size="${c.size}"`);
+  if (!c.showClose) contentProps.push("showClose={false}");
+  const contentAttrs = contentProps.length > 0 ? ` ${contentProps.join(" ")}` : "";
+  const body = c.longBody
+    ? "      {/* Long content scrolls inside the body; header and footer stay pinned. */}\n      {paragraphs.map((p) => (\n        <p key={p}>{p}</p>\n      ))}"
+    : "      <p>Update your profile details and we'll keep everything in sync across your team.</p>";
+  return `<Dialog.Root${rootProps}>
+  <Dialog.Trigger render={<Button>Open dialog</Button>} />
+  <Dialog.Content${contentAttrs}>
+    <Dialog.Header>
+      <Dialog.Title>Edit profile</Dialog.Title>
+      <Dialog.Description>Make changes to your profile here. Click save when you're done.</Dialog.Description>
+    </Dialog.Header>
+    <Dialog.Body>
+${body}
+    </Dialog.Body>
+    <Dialog.Footer>
+      <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+      <Button>Save changes</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>`;
+}
+
+function DialogPlayground() {
+  const [cfg, setCfg] = React.useState<Cfg>({
+    size: "md",
+    showClose: true,
+    dismissible: true,
+    longBody: false,
+  });
+  const [open, setOpen] = React.useState(false);
+
+  function set<K extends keyof Cfg>(key: K, value: Cfg[K]) {
+    setCfg((c) => ({ ...c, [key]: value }));
+  }
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-fg">Dialog playground</h3>
+        <p className="text-sm text-fg-muted">Configure the dialog, open it from the trigger, and copy the code.</p>
+      </div>
+
+      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg" data-fidelity="trigger">
+          <Dialog.Root open={open} onOpenChange={(next) => setOpen(next)} dismissible={cfg.dismissible}>
+            <Dialog.Trigger render={<Button>Open dialog</Button>} />
+            <Dialog.Content size={cfg.size} showClose={cfg.showClose}>
+              <Dialog.Header>
+                <Dialog.Title>Edit profile</Dialog.Title>
+                <Dialog.Description>Make changes to your profile here. Click save when you're done.</Dialog.Description>
+              </Dialog.Header>
+              <Dialog.Body>{cfg.longBody ? <LongBody /> : <p>Update your profile details and we'll keep everything in sync across your team.</p>}</Dialog.Body>
+              <Dialog.Footer>
+                <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+                <Dialog.Close render={<Button>Save changes</Button>} />
+              </Dialog.Footer>
+            </Dialog.Content>
+          </Dialog.Root>
+        </div>
+
+        <ControlPanel>
+          <Field label="Size">
+            <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
+          </Field>
+          <ControlToggle label="Show close icon" checked={cfg.showClose} onChange={(v) => set("showClose", v)} />
+          <ControlToggle label="Dismissible (Esc / backdrop)" checked={cfg.dismissible} onChange={(v) => set("dismissible", v)} />
+          <ControlToggle label="Long, scrolling body" checked={cfg.longBody} onChange={(v) => set("longBody", v)} />
+        </ControlPanel>
+      </div>
+
+      <CodeBlock code={buildDialogCode(cfg)} />
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- page */
+
+export function DialogPage() {
+  return (
+    <div className="flex flex-col gap-12">
+      <PageHeader
+        title="Dialog"
+        description="A modal, focus-trapping dialog with fixed header / body / footer slots and three width sizes. Behavior + a11y come from Base UI; the trigger and close compose onto our Button via the render prop."
+        importLine={'import { Dialog } from "jenosizeui"'}
+      />
+
+      <DialogPlayground />
+
+      <ExampleBlock
+        title="Sizes"
+        description="sm (384px) · md (512px, default) · lg (672px). Size drives only the popup max-width — padding, radius, and elevation are fixed."
+      >
+        {(["sm", "md", "lg"] as const).map((s) => (
+          <DemoDialog
+            key={s}
+            fidelity={s === "md" ? "trigger" : undefined}
+            size={s}
+            trigger={<Button variant="secondary">{SIZE_META[s].label} dialog</Button>}
+            title={`${SIZE_META[s].label} dialog`}
+            description={`The ${s} surface caps at ${SIZE_META[s].width}, centered with side gutters on small viewports.`}
+            body={<p>Same padding, radius, and shadow at every size — only the maximum width changes.</p>}
+            footer={
+              <>
+                <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+                <Button>Confirm</Button>
+              </>
+            }
+          />
+        ))}
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Anatomy"
+        description="Header (Title + Description) + scrollable Body + right-aligned Footer. The dismiss action uses Dialog.Close wrapped around a secondary Button."
+      >
+        <DemoDialog
+          fidelity="open"
+          trigger={<Button>Edit profile</Button>}
+          title="Edit profile"
+          description="Make changes to your profile here. Click save when you're done."
+          body={
+            <div className="flex flex-col gap-3">
+              <p>Update your display name, role, and notification preferences.</p>
+              <p>
+                Title labels the dialog (aria-labelledby), the description labels it for screen readers (aria-describedby), and the body holds the form or
+                content.
+              </p>
+            </div>
+          }
+          footer={
+            <>
+              <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+              <Button>Save changes</Button>
+            </>
+          }
+        />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Close icon"
+        description="showClose toggles the auto top-right close button. Header reserves room for it; without it, a footer action must dismiss."
+      >
+        <DemoDialog
+          trigger={<Button variant="secondary">With close icon</Button>}
+          title="With close icon"
+          description="The default — an icon-only Close button sits in the top-right corner."
+          body={<p>Hover, focus, and active states on the close icon match Untitled UI 1:1.</p>}
+          footer={
+            <>
+              <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+              <Button>Confirm</Button>
+            </>
+          }
+        />
+        <DemoDialog
+          showClose={false}
+          trigger={<Button variant="secondary">Without close icon</Button>}
+          title="Without close icon"
+          description="No top-right icon — the header drops its reserved padding and the footer carries the dismiss action."
+          body={<p>Use this when you want the user's eyes on the footer choices rather than a quick escape hatch.</p>}
+          footer={
+            <>
+              <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+              <Button>Confirm</Button>
+            </>
+          }
+        />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Dismissible"
+        description="By default Esc and a backdrop click close the dialog. Set dismissible={false} to force an explicit footer choice — Esc and the backdrop are ignored."
+      >
+        <DemoDialog
+          trigger={<Button variant="secondary">Dismissible (default)</Button>}
+          title="Unsaved changes"
+          description="You can press Esc or click outside to dismiss this dialog."
+          body={<p>Casual or non-blocking confirmations can let the user bail out with Esc or a backdrop click.</p>}
+          footer={
+            <>
+              <Dialog.Close render={<Button variant="secondary">Discard</Button>} />
+              <Button>Keep editing</Button>
+            </>
+          }
+        />
+        <DemoDialog
+          dismissible={false}
+          trigger={<Button variant="secondary">Not dismissible</Button>}
+          title="Confirm your choice"
+          description="Esc and backdrop clicks are disabled — you must pick an action below."
+          body={<p>Use this for flows that must not be dismissed by accident. The close icon and footer buttons still work.</p>}
+          footer={
+            <>
+              <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+              <Dialog.Close render={<Button>I understand</Button>} />
+            </>
+          }
+        />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Scrollable body"
+        description="When content overflows, Dialog.Body scrolls internally while the header and footer stay pinned; page scroll is locked by the primitive."
+      >
+        <DemoDialog
+          size="lg"
+          trigger={<Button variant="secondary">Review updated terms</Button>}
+          title="Updated terms of service"
+          description="Scroll to read the summary, then accept to continue."
+          body={<LongBody />}
+          footer={
+            <>
+              <Dialog.Close render={<Button variant="secondary">Decline</Button>} />
+              <Dialog.Close render={<Button>Accept</Button>} />
+            </>
+          }
+        />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Destructive confirm"
+        description="A delete-confirmation pattern: not dismissible, with a destructive primary action in the footer to force a deliberate choice."
+      >
+        <DemoDialog
+          fidelity="destructive"
+          size="sm"
+          dismissible={false}
+          trigger={<Button variant="secondary">Delete project</Button>}
+          title="Delete project"
+          description="This permanently removes the project and all of its data. This action cannot be undone."
+          body={<p>Everyone with access will lose it immediately, and any integrations pointing at this project will stop working.</p>}
+          footer={
+            <>
+              <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+              <Dialog.Close
+                render={
+                  <Button variant="destructive" leadingIcon={<Trash2 />}>
+                    Delete
+                  </Button>
+                }
+              />
+            </>
+          }
+        />
+      </ExampleBlock>
+    </div>
+  );
+}
