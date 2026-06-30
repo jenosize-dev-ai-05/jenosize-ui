@@ -1,0 +1,20 @@
+import * as React from "react";
+
+import { CodeBlock } from "./CodeBlock";
+
+export interface PageHeaderProps {
+  title: string;
+  description?: React.ReactNode;
+  /** Optional import line shown as a small code block, e.g. `import { Avatar } from "jenosizeui"`. */
+  importLine?: string;
+}
+
+export function PageHeader({ title, description, importLine }: PageHeaderProps) {
+  return (
+    <header className="flex flex-col gap-3">
+      <h1 className="text-3xl font-semibold tracking-tight text-fg">{title}</h1>
+      {description ? <p className="max-w-2xl text-md text-fg-muted">{description}</p> : null}
+      {importLine ? <CodeBlock code={importLine} className="max-w-md" /> : null}
+    </header>
+  );
+}

@@ -1,0 +1,45 @@
+import * as React from "react";
+
+import { cn } from "../../lib/cn";
+
+export type __NAME__Variant = "default";
+export type __NAME__Size = "sm" | "md" | "lg";
+
+export interface __NAME__Props extends React.ComponentPropsWithoutRef<"div"> {
+  /** Visual intent. @default "default" */
+  variant?: __NAME__Variant;
+  /** Control size. @default "md" */
+  size?: __NAME__Size;
+  /** **Layout/spacing only** (margin, alignment), merged via `cn()`. Never restyles internals. */
+  className?: string;
+}
+
+// ── Untitled UI 1:1 TODO (primitive: __PRIMITIVE__) ──────────────────────────
+//  [ ] Read the MIT Untitled UI React source for this component.
+//  [ ] Map every raw Tailwind class -> a semantic @theme role (src/styles/theme.css).
+//      NO raw ramp stops (bg-gray-600 …); add a token if one is missing.
+//  [ ] Match height/padding/radius/shadow/typography 1:1, in light AND .dark.
+//  [ ] Cover hover / focus-visible / active / disabled states.
+//  Workflow: .claude/skills/new-component/references/reference-workflow.md
+// ─────────────────────────────────────────────────────────────────────────────
+
+const BASE = "inline-flex items-center font-sans"; // TODO: port base styles
+
+const VARIANT: Record<__NAME__Variant, string> = {
+  default: "text-fg", // TODO
+};
+
+const SIZE: Record<__NAME__Size, string> = {
+  sm: "text-sm", // TODO
+  md: "text-sm",
+  lg: "text-md",
+};
+
+export function __NAME__(props: __NAME__Props) {
+  const { variant = "default", size = "md", className, children, ...rest } = props;
+  return (
+    <div className={cn(BASE, VARIANT[variant], SIZE[size], className)} {...rest}>
+      {children}
+    </div>
+  );
+}

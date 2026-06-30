@@ -1,0 +1,48 @@
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+
+import { cn } from "../../lib/cn";
+
+export type __NAME__Variant = "primary" | "secondary";
+export type __NAME__Size = "sm" | "md" | "lg";
+
+export interface __NAME__Props extends useRender.ComponentProps<"button"> {
+  /** Visual intent. @default "primary" */
+  variant?: __NAME__Variant;
+  /** Control height/padding/text size. @default "md" */
+  size?: __NAME__Size;
+  /** Base UI polymorphic render (NO `as` prop). */
+  render?: useRender.RenderProp;
+}
+
+// ── Untitled UI 1:1 TODO (primitive: __PRIMITIVE__) ──────────────────────────
+//  [ ] Read the MIT Untitled UI React source for this component.
+//  [ ] Map every raw Tailwind class -> a semantic @theme role (src/styles/theme.css).
+//      NO raw ramp stops; add a token if one is missing.
+//  [ ] Match height/padding/radius/shadow/typography 1:1, in light AND .dark.
+//  [ ] Cover hover / focus-visible / active / disabled states.
+//  Workflow: .claude/skills/new-component/references/reference-workflow.md
+// ─────────────────────────────────────────────────────────────────────────────
+
+const BASE = "inline-flex items-center justify-center font-sans font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"; // TODO
+
+const VARIANT: Record<__NAME__Variant, string> = {
+  primary: "bg-bg-brand text-fg-on-brand hover:bg-bg-brand-hover", // TODO
+  secondary: "bg-bg text-fg border border-border-strong hover:bg-bg-subtle", // TODO
+};
+
+const SIZE: Record<__NAME__Size, string> = {
+  sm: "h-9 px-3 text-sm rounded-md", // TODO
+  md: "h-10 px-3.5 text-sm rounded-md",
+  lg: "h-11 px-4 text-md rounded-lg",
+};
+
+export function __NAME__(props: __NAME__Props) {
+  const { render, variant = "primary", size = "md", className, ...rest } = props;
+  const className_ = cn(BASE, VARIANT[variant], SIZE[size], className);
+  return useRender({
+    defaultTagName: "button",
+    render,
+    props: mergeProps<"button">({ className: className_ }, rest),
+  });
+}

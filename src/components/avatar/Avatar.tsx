@@ -1,10 +1,13 @@
-import * as React from "react";
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
+import * as React from "react";
+
 import { cn } from "../../lib/cn";
 
-export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
-export type AvatarShape = "circle" | "square";
-export type AvatarStatus = "online" | "offline";
+import { UserIcon, AvatarIndicator } from "./indicators";
+import { AVATAR_SIZE, AVATAR_SHAPE, INDICATOR_BOX, getInitials } from "./shared";
+
+export type { AvatarSize, AvatarShape, AvatarStatus } from "./shared";
+import type { AvatarSize, AvatarShape, AvatarStatus } from "./shared";
 
 export interface AvatarProps {
   /** Image URL. When omitted or it fails to load, the fallback (initials/icon) renders. */
@@ -17,8 +20,14 @@ export interface AvatarProps {
   size?: AvatarSize;
   /** Outer corner radius. @default "circle" */
   shape?: AvatarShape;
-  /** Renders a presence dot at bottom-right. Omit for no dot. */
+  /** Presence dot in the single bottom-right indicator slot. Hidden when `verified` or `badge` is set. */
   status?: AvatarStatus;
+  /** Brand verification check in the bottom-right slot. Wins over `status`; hidden when `badge` is set. */
+  verified?: boolean;
+  /** Overrides the default user-icon fallback (shown when there is no image and no initials). Auto-sized; forced `aria-hidden`. */
+  placeholderIcon?: React.ReactNode;
+  /** Custom node (e.g. a company logo) in the bottom-right slot. Highest priority — wins over `verified`/`status`. Circular-cropped + contrast-ringed. */
+  badge?: React.ReactNode;
   /** **Layout/spacing only** (margins, positioning), merged via `cn()`. Never restyles internals. */
   className?: string;
 }
@@ -27,70 +36,22 @@ export interface AvatarProps {
  *  cached image that resolves instantly never flashes the initials/icon. */
 const FALLBACK_DELAY = 600;
 
-const SIZE: Record<
-  AvatarSize,
-  { box: string; text: string; icon: string; dot: string }
-> = {
-  xs: { box: "size-6", text: "text-xs", icon: "size-3.5", dot: "size-1.5" },
-  sm: { box: "size-8", text: "text-sm", icon: "size-4", dot: "size-2" },
-  md: { box: "size-10", text: "text-sm", icon: "size-5", dot: "size-2.5" },
-  lg: { box: "size-12", text: "text-md", icon: "size-6", dot: "size-3" },
-  xl: { box: "size-14", text: "text-lg", icon: "size-7", dot: "size-3.5" },
-};
-
-const SHAPE: Record<AvatarShape, string> = {
-  circle: "rounded-full",
-  square: "rounded-md",
-};
-
-const STATUS: Record<AvatarStatus, { dot: string; label: string }> = {
-  online: { dot: "bg-fg-success", label: "Online" },
-  offline: { dot: "bg-fg-subtle", label: "Offline" },
-};
-
-/** First letter of the first and last word, uppercased (up to 2 letters). */
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "";
-  if (parts.length === 1) return parts[0]!.charAt(0).toUpperCase();
-  return (
-    parts[0]!.charAt(0) + parts[parts.length - 1]!.charAt(0)
-  ).toUpperCase();
-}
-
-function UserIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-      <circle cx="12" cy="7" r="4" />
-    </svg>
-  );
-}
-
 export function Avatar(props: AvatarProps) {
-  const {
-    src,
-    alt,
-    name,
-    size = "md",
-    shape = "circle",
-    status,
-    className,
-  } = props;
+  const { src, alt, name, size = "md", shape = "circle", status, verified = false, placeholderIcon, badge, className } = props;
 
   const hasName = typeof name === "string" && name.trim().length > 0;
+  // At 16px there is no legible room for two-letter initials, so xxs always
+  // falls back to the icon — but the accessible name (role/aria-label) is kept.
+  const useInitials = hasName && size !== "xxs";
   const initials = hasName ? getInitials(name!) : "";
-  const sizing = SIZE[size];
-  const radius = SHAPE[shape];
+  const sizing = AVATAR_SIZE[size];
+  const radius = AVATAR_SHAPE[shape];
+
+  // Indicator placement mirrors Untitled UI: a custom badge sits slightly outset
+  // (its ring would otherwise clip the avatar edge), the verified seal is flush
+  // except at the smallest boxes where it nudges out a hair; the presence dot
+  // stays flush. Precedence here matches AvatarIndicator's (badge > verified).
+  const indicatorPosition = badge != null ? "-right-0.5 -bottom-0.5" : verified && (size === "xxs" || size === "xs") ? "-right-px -bottom-px" : undefined;
 
   return (
     <AvatarPrimitive.Root
@@ -101,58 +62,38 @@ export function Avatar(props: AvatarProps) {
       // decorative with no role/label.
       role={hasName ? "img" : undefined}
       aria-label={hasName ? name : undefined}
-      className={cn(
-        "relative inline-flex shrink-0 select-none align-middle",
-        sizing.box,
-        radius,
-        className,
-      )}
+      className={cn("relative inline-flex shrink-0 align-middle select-none", sizing.box, radius, className)}
     >
-      {src ? (
-        <AvatarPrimitive.Image
-          src={src}
-          alt={alt ?? name ?? ""}
-          className={cn("absolute inset-0 size-full object-cover", radius)}
-        />
-      ) : null}
+      {src ? <AvatarPrimitive.Image src={src} alt={alt ?? name ?? ""} className={cn("absolute inset-0 size-full object-cover", radius)} /> : null}
 
       <AvatarPrimitive.Fallback
         delay={src ? FALLBACK_DELAY : undefined}
-        className={cn(
-          "absolute inset-0 flex items-center justify-center overflow-hidden",
-          "bg-bg-muted font-medium text-fg-muted",
-          sizing.text,
-          radius,
-        )}
+        className={cn("absolute inset-0 flex items-center justify-center overflow-hidden", "bg-bg-muted font-semibold text-fg-subtle", sizing.text, radius)}
       >
-        {initials ? initials : <UserIcon className={sizing.icon} />}
+        {useInitials ? (
+          initials
+        ) : (
+          <span aria-hidden="true" className={cn("inline-flex items-center justify-center text-fg-quaternary [&_svg]:size-full", sizing.icon)}>
+            {placeholderIcon ?? <UserIcon />}
+          </span>
+        )}
       </AvatarPrimitive.Fallback>
 
-      {/* 1px inset hairline over the avatar in every state so light images /
-          initials stay separated from the page background. Decorative top layer
-          so it paints above the image/fallback. */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute inset-0 ring-1 ring-inset ring-border",
-          radius,
-        )}
-      />
+      {/* Untitled UI double contrast ring: outer black/10% + inner white/30 so the
+          avatar pops over pale images / backgrounds in both themes. Decorative top
+          layers (paint above the image/fallback). */}
+      <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0 ring-1 ring-black/10 ring-inset", radius)} />
+      <span aria-hidden="true" className={cn("pointer-events-none absolute inset-px ring-1 ring-white/30 ring-inset", radius)} />
 
-      {status ? (
-        <>
-          <span
-            aria-hidden="true"
-            data-status={status}
-            className={cn(
-              "absolute right-0 bottom-0 block rounded-full ring-2 ring-bg",
-              sizing.dot,
-              STATUS[status].dot,
-            )}
-          />
-          <span className="sr-only">{STATUS[status].label}</span>
-        </>
-      ) : null}
+      {/* Single bottom-right indicator slot — badge > verified > status. */}
+      <AvatarIndicator
+        badge={badge}
+        verified={verified}
+        status={status}
+        boxClass={INDICATOR_BOX[size]}
+        dotClass={sizing.dot}
+        positionClass={indicatorPosition}
+      />
     </AvatarPrimitive.Root>
   );
 }

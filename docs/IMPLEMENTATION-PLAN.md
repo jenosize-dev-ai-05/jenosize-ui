@@ -13,7 +13,7 @@ Vite + `@tailwindcss/vite` for the dev playground, `tailwind-merge` + `clsx` for
 
 ---
 
-## Phase 1 — Foundation & pipeline validation  ← _this phase_
+## Phase 1 — Foundation & pipeline validation ← _this phase_
 
 Goal: prove the pipeline end-to-end with the smallest real slice.
 

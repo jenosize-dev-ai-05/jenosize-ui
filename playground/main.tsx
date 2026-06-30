@@ -1,10 +1,15 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./styles.css";
-import { App } from "./App";
 
-createRoot(document.getElementById("root")!).render(
+import { ThemeProvider } from "../src";
+
+import { App } from "./App";
+import "./styles.css";
+
+createRoot(document.querySelector("#root")!).render(
   <StrictMode>
-    <App />
-  </StrictMode>,
+    <ThemeProvider defaultTheme="system" storageKey="jz-theme">
+      <App />
+    </ThemeProvider>
+  </StrictMode>
 );

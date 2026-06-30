@@ -8,75 +8,75 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* ─────────────────────────── Primitive: Neutral (cool gray, H≈264) ─────────── */
-  --color-gray-25: oklch(0.988 0.002 264);
-  --color-gray-50: oklch(0.985 0.003 264);
-  --color-gray-100: oklch(0.967 0.004 264);
-  --color-gray-200: oklch(0.928 0.006 264);
-  --color-gray-300: oklch(0.872 0.008 264);
-  --color-gray-400: oklch(0.707 0.014 264);
-  --color-gray-500: oklch(0.566 0.018 264);
-  --color-gray-600: oklch(0.470 0.018 264);
-  --color-gray-700: oklch(0.396 0.016 264);
-  --color-gray-800: oklch(0.290 0.014 264);
-  --color-gray-900: oklch(0.226 0.013 264);
-  --color-gray-950: oklch(0.157 0.012 264);
+  /* ─────────────────────────── Primitive: Neutral (gray) ─────────────────────── */
+  --color-gray-25: #fcfcfd;
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f2f4f7;
+  --color-gray-200: #eaecf0;
+  --color-gray-300: #d0d5dd;
+  --color-gray-400: #98a2b3;
+  --color-gray-500: #667085;
+  --color-gray-600: #475467;
+  --color-gray-700: #344054;
+  --color-gray-800: #1d2939;
+  --color-gray-900: #101828;
+  --color-gray-950: #0c111d;
 
-  /* ─────────────────────────── Primitive: Brand (indigo-violet, H≈272) ────────── */
-  --color-brand-25: oklch(0.984 0.008 272);
-  --color-brand-50: oklch(0.969 0.016 272);
-  --color-brand-100: oklch(0.942 0.032 272);
-  --color-brand-200: oklch(0.894 0.060 272);
-  --color-brand-300: oklch(0.820 0.100 272);
-  --color-brand-400: oklch(0.700 0.160 272);
-  --color-brand-500: oklch(0.606 0.205 272);
-  --color-brand-600: oklch(0.535 0.224 272);
-  --color-brand-700: oklch(0.472 0.205 272);
-  --color-brand-800: oklch(0.400 0.170 272);
-  --color-brand-900: oklch(0.345 0.135 272);
-  --color-brand-950: oklch(0.255 0.100 272);
+  /* ─────────────────────────── Primitive: Brand (purple) ──────────────────────── */
+  --color-brand-25: #fcfaff;
+  --color-brand-50: #f9f5ff;
+  --color-brand-100: #f4ebff;
+  --color-brand-200: #e9d7fe;
+  --color-brand-300: #d6bbfb;
+  --color-brand-400: #b692f6;
+  --color-brand-500: #9e77ed;
+  --color-brand-600: #7f56d9;
+  --color-brand-700: #6941c6;
+  --color-brand-800: #53389e;
+  --color-brand-900: #42307d;
+  --color-brand-950: #2c1c5f;
 
-  /* ─────────────────────────── Primitive: Success (green, H≈156) ──────────────── */
-  --color-success-25: oklch(0.984 0.010 156);
-  --color-success-50: oklch(0.974 0.020 156);
-  --color-success-100: oklch(0.945 0.045 156);
-  --color-success-200: oklch(0.900 0.075 156);
-  --color-success-300: oklch(0.825 0.110 156);
-  --color-success-400: oklch(0.730 0.140 156);
-  --color-success-500: oklch(0.640 0.150 156);
-  --color-success-600: oklch(0.560 0.140 156);
-  --color-success-700: oklch(0.475 0.118 156);
-  --color-success-800: oklch(0.400 0.095 156);
-  --color-success-900: oklch(0.340 0.075 156);
-  --color-success-950: oklch(0.255 0.055 156);
+  /* ─────────────────────────── Primitive: Success (green) ─────────────────────── */
+  --color-success-25: #f6fef9;
+  --color-success-50: #ecfdf3;
+  --color-success-100: #dcfae6;
+  --color-success-200: #abefc6;
+  --color-success-300: #75e0a7;
+  --color-success-400: #47cd89;
+  --color-success-500: #17b26a;
+  --color-success-600: #079455;
+  --color-success-700: #067647;
+  --color-success-800: #085d3a;
+  --color-success-900: #074d31;
+  --color-success-950: #053321;
 
-  /* ─────────────────────────── Primitive: Warning (amber, H≈70) ───────────────── */
-  --color-warning-25: oklch(0.987 0.012 85);
-  --color-warning-50: oklch(0.975 0.025 82);
-  --color-warning-100: oklch(0.945 0.055 80);
-  --color-warning-200: oklch(0.905 0.090 78);
-  --color-warning-300: oklch(0.855 0.125 75);
-  --color-warning-400: oklch(0.805 0.150 72);
-  --color-warning-500: oklch(0.760 0.155 70);
-  --color-warning-600: oklch(0.685 0.155 62);
-  --color-warning-700: oklch(0.560 0.130 52);
-  --color-warning-800: oklch(0.470 0.105 48);
-  --color-warning-900: oklch(0.400 0.085 48);
-  --color-warning-950: oklch(0.290 0.060 48);
+  /* ─────────────────────────── Primitive: Warning (amber) ─────────────────────── */
+  --color-warning-25: #fffcf5;
+  --color-warning-50: #fffaeb;
+  --color-warning-100: #fef0c7;
+  --color-warning-200: #fedf89;
+  --color-warning-300: #fec84b;
+  --color-warning-400: #fdb022;
+  --color-warning-500: #f79009;
+  --color-warning-600: #dc6803;
+  --color-warning-700: #b54708;
+  --color-warning-800: #93370d;
+  --color-warning-900: #7a2e0e;
+  --color-warning-950: #4e1d09;
 
-  /* ─────────────────────────── Primitive: Error (red, H≈25) ───────────────────── */
-  --color-error-25: oklch(0.985 0.007 20);
-  --color-error-50: oklch(0.971 0.015 20);
-  --color-error-100: oklch(0.936 0.032 20);
-  --color-error-200: oklch(0.885 0.060 22);
-  --color-error-300: oklch(0.810 0.110 24);
-  --color-error-400: oklch(0.710 0.175 25);
-  --color-error-500: oklch(0.637 0.220 25);
-  --color-error-600: oklch(0.575 0.225 27);
-  --color-error-700: oklch(0.505 0.200 27);
-  --color-error-800: oklch(0.430 0.165 27);
-  --color-error-900: oklch(0.375 0.135 27);
-  --color-error-950: oklch(0.270 0.095 27);
+  /* ─────────────────────────── Primitive: Error (red) ─────────────────────────── */
+  --color-error-25: #fffbfa;
+  --color-error-50: #fef3f2;
+  --color-error-100: #fee4e2;
+  --color-error-200: #fecdca;
+  --color-error-300: #fda29b;
+  --color-error-400: #f97066;
+  --color-error-500: #f04438;
+  --color-error-600: #d92d20;
+  --color-error-700: #b42318;
+  --color-error-800: #912018;
+  --color-error-900: #7a271a;
+  --color-error-950: #55160c;
 
   /* ─────────────────────────── Semantic roles — LIGHT defaults ────────────────── */
   /* Surfaces */
@@ -95,11 +95,24 @@
   --color-fg-disabled: var(--color-gray-400);
   --color-fg-brand: var(--color-brand-700);
   --color-fg-on-brand: #ffffff;
+  /* Untitled UI finer text shades: secondary = form labels (gray-700);
+   * quaternary = resting icons / placeholder glyphs (gray-400). */
+  --color-fg-secondary: var(--color-gray-700);
+  --color-fg-quaternary: var(--color-gray-400);
+  /* Hover-darkened text — Untitled UI's *_hover pairs: secondary button label
+   * (gray-700→800), link/link-color label (brand-700→800). One ramp step darker. */
+  --color-fg-secondary-hover: var(--color-gray-800);
+  --color-fg-brand-hover: var(--color-brand-800);
+  /* Inverse surface — Untitled UI's dark tooltip / solid-dark chip + its on-color. */
+  --color-bg-inverse: var(--color-gray-900);
+  --color-fg-on-inverse: #ffffff;
 
   /* Borders */
   --color-border: var(--color-gray-200);
   --color-border-strong: var(--color-gray-300);
   --color-border-brand: var(--color-brand-500);
+  /* Seamless checked rim for checkbox/radio: matches the brand-600 solid FILL (--color-bg-brand). */
+  --color-border-brand-solid: var(--color-brand-600);
   --color-border-error: var(--color-error-300);
   --color-border-success: var(--color-success-300);
   --color-border-warning: var(--color-warning-300);
@@ -107,6 +120,13 @@
   /* Focus ring */
   --color-ring: var(--color-brand-500);
   --color-ring-error: var(--color-error-500);
+
+  /* Avatar online presence dot — Untitled UI uses success-500 (one step brighter than fg-success). */
+  --color-status-online: var(--color-success-500);
+
+  /* Verification badge — a conventional "verified blue" seal, independent of the
+   * brand palette (so a verified avatar reads the same across themes). */
+  --color-verified: #2e90fa;
 
   /* Feedback foreground / soft surfaces */
   --color-fg-success: var(--color-success-600);
@@ -118,6 +138,41 @@
   --color-bg-error: var(--color-error-600);
   --color-bg-error-hover: var(--color-error-700);
 
+  /* Solid feedback fills (Badge `solid` variant) — the -600 stops promoted to
+   * semantic roles so components never reach past the token layer. brand/error
+   * already have solid roles (--color-bg-brand / --color-bg-error).
+   * Intentionally constant across themes (no .dark remap): a -600 solid pill keeps
+   * sufficient contrast on the dark surface, matching Untitled UI's solid badges. */
+  --color-bg-neutral-solid: var(--color-gray-600);
+  --color-bg-success-solid: var(--color-success-600);
+  --color-bg-warning-solid: var(--color-warning-600);
+
+  /* Modal/scrim overlay — gray-950 at 50% (matches Tailwind's `/50` oklab mix).
+   * Stays dark in both themes; no .dark remap. */
+  --color-bg-overlay: color-mix(in oklab, var(--color-gray-950) 50%, transparent);
+
+  /* ── Utility (categorical) colors — Untitled UI classic ramps, for badges/tags/charts.
+   * Semantic per-color triplet: -soft (surface) · -fg (text/icon/dot) · -border (ring).
+   * Light defaults here; .dark remaps below. Hexes from UUI's classic palette. */
+  --color-utility-blue-soft: #f5faff;
+  --color-utility-blue-fg: #175cd3;
+  --color-utility-blue-border: #b2ddff;
+  --color-utility-indigo-soft: #f5f8ff;
+  --color-utility-indigo-fg: #353dc5;
+  --color-utility-indigo-border: #c7d7fe;
+  --color-utility-purple-soft: #faf8ff;
+  --color-utility-purple-fg: #5925dc;
+  --color-utility-purple-border: #d9d6fe;
+  --color-utility-pink-soft: #fdf6fb;
+  --color-utility-pink-fg: #c11574;
+  --color-utility-pink-border: #fcceee;
+  --color-utility-orange-soft: #fef6ed;
+  --color-utility-orange-fg: #b93815;
+  --color-utility-orange-border: #f9dbaf;
+  --color-utility-teal-soft: #f6fefc;
+  --color-utility-teal-fg: #107569;
+  --color-utility-teal-border: #99f6e0;
+
   /* ─────────────────────────── Radii ──────────────────────────────────────────── */
   --radius-xs: 0.25rem;
   --radius-sm: 0.375rem;
@@ -127,22 +182,22 @@
   --radius-2xl: 1rem;
   --radius-full: 9999px;
 
-  /* ─────────────────────────── Shadows (cool gray, low opacity) ───────────────── */
-  --shadow-xs: 0 1px 2px 0 oklch(0.226 0.013 264 / 0.05);
-  --shadow-sm: 0 1px 3px 0 oklch(0.226 0.013 264 / 0.10),
-    0 1px 2px -1px oklch(0.226 0.013 264 / 0.06);
-  --shadow-md: 0 4px 8px -2px oklch(0.226 0.013 264 / 0.10),
-    0 2px 4px -2px oklch(0.226 0.013 264 / 0.06);
-  --shadow-lg: 0 12px 16px -4px oklch(0.226 0.013 264 / 0.08),
-    0 4px 6px -2px oklch(0.226 0.013 264 / 0.03);
-  --shadow-xl: 0 20px 24px -4px oklch(0.226 0.013 264 / 0.08),
-    0 8px 8px -4px oklch(0.226 0.013 264 / 0.03);
+  /* ─────────────────────────── Shadows (Untitled UI — pure black, low opacity) ──── */
+  --shadow-xs: 0 1px 2px 0 oklch(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 oklch(0 0 0 / 0.1), 0 1px 2px -1px oklch(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px oklch(0 0 0 / 0.1), 0 2px 4px -2px oklch(0 0 0 / 0.06);
+  --shadow-lg: 0 12px 16px -4px oklch(0 0 0 / 0.08), 0 4px 6px -2px oklch(0 0 0 / 0.03), 0 2px 2px -1px oklch(0 0 0 / 0.04);
+  --shadow-xl: 0 20px 24px -4px oklch(0 0 0 / 0.08), 0 8px 8px -4px oklch(0 0 0 / 0.03), 0 3px 3px -1.5px oklch(0 0 0 / 0.04);
+  --shadow-2xl: 0 24px 48px -12px oklch(0 0 0 / 0.18), 0 4px 4px -2px oklch(0 0 0 / 0.04);
+  --shadow-3xl: 0 32px 64px -12px oklch(0 0 0 / 0.14), 0 5px 5px -2.5px oklch(0 0 0 / 0.04);
+  /* Skeuomorphic solid-button elevation — Untitled UI's recipe: shadow-xs + a 1px dark
+   * inset ring + a 2px dark bottom inner line. The white top gloss is a separate
+   * `before:` overlay on the solid Button variants, not baked in here. */
+  --shadow-skeuomorphic: 0 1px 2px 0 oklch(0 0 0 / 0.05), inset 0 0 0 1px oklch(0 0 0 / 0.18), inset 0 -2px 0 0 oklch(0 0 0 / 0.05);
 
   /* ─────────────────────────── Typography ─────────────────────────────────────── */
-  --font-sans: "Inter", "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto,
-    Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
-    "Liberation Mono", monospace;
+  --font-sans: "Inter", "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   --font-weight-normal: 400;
   --font-weight-medium: 500;
@@ -187,7 +242,7 @@
   --color-bg-muted-hover: var(--color-gray-700);
   --color-bg-brand: var(--color-brand-600);
   --color-bg-brand-hover: var(--color-brand-500);
-  --color-bg-brand-soft: oklch(0.345 0.135 272 / 0.30);
+  --color-bg-brand-soft: color-mix(in oklab, var(--color-brand-500) 24%, transparent);
 
   /* Foreground */
   --color-fg: var(--color-gray-50);
@@ -196,26 +251,55 @@
   --color-fg-disabled: var(--color-gray-600);
   --color-fg-brand: var(--color-brand-300);
   --color-fg-on-brand: #ffffff;
+  --color-fg-secondary: var(--color-gray-300);
+  --color-fg-quaternary: var(--color-gray-500);
+  --color-fg-secondary-hover: var(--color-gray-200);
+  --color-fg-brand-hover: var(--color-brand-200);
+  /* Inverse surface stays lighter than the dark page so it reads as a raised chip. */
+  --color-bg-inverse: var(--color-gray-700);
+  --color-fg-on-inverse: #ffffff;
 
   /* Borders */
   --color-border: var(--color-gray-800);
   --color-border-strong: var(--color-gray-700);
   --color-border-brand: var(--color-brand-400);
+  /* Seamless checked rim for checkbox/radio: matches the brand-600 solid FILL (--color-bg-brand). */
+  --color-border-brand-solid: var(--color-brand-600);
   --color-border-error: var(--color-error-700);
   --color-border-success: var(--color-success-700);
   --color-border-warning: var(--color-warning-700);
 
   /* Focus ring */
-  --color-ring: var(--color-brand-400);
+  --color-ring: var(--color-brand-500);
   --color-ring-error: var(--color-error-500);
 
   /* Feedback */
   --color-fg-success: var(--color-success-400);
   --color-fg-warning: var(--color-warning-400);
   --color-fg-error: var(--color-error-400);
-  --color-bg-success-soft: oklch(0.340 0.075 156 / 0.30);
-  --color-bg-warning-soft: oklch(0.400 0.085 48 / 0.30);
-  --color-bg-error-soft: oklch(0.375 0.135 27 / 0.30);
+  --color-bg-success-soft: color-mix(in oklab, var(--color-success-500) 24%, transparent);
+  --color-bg-warning-soft: color-mix(in oklab, var(--color-warning-500) 24%, transparent);
+  --color-bg-error-soft: color-mix(in oklab, var(--color-error-500) 24%, transparent);
   --color-bg-error: var(--color-error-600);
   --color-bg-error-hover: var(--color-error-500);
+
+  /* Utility colors — dark flip: soft = -500 @ 24%, fg = -300, border = -500 @ 40%. */
+  --color-utility-blue-soft: color-mix(in oklab, #2e90fa 24%, transparent);
+  --color-utility-blue-fg: #84d4ff;
+  --color-utility-blue-border: color-mix(in oklab, #2e90fa 40%, transparent);
+  --color-utility-indigo-soft: color-mix(in oklab, #6172f3 24%, transparent);
+  --color-utility-indigo-fg: #a4bafd;
+  --color-utility-indigo-border: color-mix(in oklab, #6172f3 40%, transparent);
+  --color-utility-purple-soft: color-mix(in oklab, #7a5af8 24%, transparent);
+  --color-utility-purple-fg: #bdb4fe;
+  --color-utility-purple-border: color-mix(in oklab, #7a5af8 40%, transparent);
+  --color-utility-pink-soft: color-mix(in oklab, #ee46bc 24%, transparent);
+  --color-utility-pink-fg: #faa7e0;
+  --color-utility-pink-border: color-mix(in oklab, #ee46bc 40%, transparent);
+  --color-utility-orange-soft: color-mix(in oklab, #ef6820 24%, transparent);
+  --color-utility-orange-fg: #f7b27a;
+  --color-utility-orange-border: color-mix(in oklab, #ef6820 40%, transparent);
+  --color-utility-teal-soft: color-mix(in oklab, #15b39e 24%, transparent);
+  --color-utility-teal-fg: #5feae0;
+  --color-utility-teal-border: color-mix(in oklab, #15b39e 40%, transparent);
 }

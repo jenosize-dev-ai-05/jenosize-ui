@@ -1,6 +1,7 @@
-import * as React from "react";
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { Field } from "@base-ui/react/field";
+import * as React from "react";
+
 import { cn } from "../../lib/cn";
 
 export type CheckboxSize = "sm" | "md";
@@ -58,21 +59,17 @@ const ROW_GAP: Record<CheckboxSize, string> = {
   md: "gap-3",
 };
 
+// Untitled UI OUTSET focus: a true CSS outline (2px brand at a 2px transparent
+// offset) — never clipped, no painted gap — matching button/radio/switch.
 const BOX_BASE =
   "inline-flex shrink-0 items-center justify-center border text-fg-on-brand " +
-  "transition-colors outline-none select-none " +
-  "focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
+  "transition-colors select-none outline-ring " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2";
 
 function CheckGlyph({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <path
-        d="m5 12.5 4.5 4.5L19 7.5"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -112,32 +109,30 @@ export function Checkbox(props: CheckboxProps) {
   const showError = error != null && error !== "";
   const isInvalid = invalid || showError;
 
-  // Brand fill is fixed; only the box's border/ring shift with validity, and the
-  // disabled branch drops all `data-[checked]` fills so disabled wins cleanly.
-  const boxState = disabled
-    ? "cursor-not-allowed bg-bg-muted border-border text-fg-disabled"
-    : cn(
-        "cursor-pointer bg-bg",
-        "data-[checked]:bg-bg-brand data-[indeterminate]:bg-bg-brand",
-        "data-[checked]:hover:bg-bg-brand-hover data-[indeterminate]:hover:bg-bg-brand-hover",
-        isInvalid
-          ? "border-border-error focus-visible:ring-ring-error"
-          : cn(
-              "border-border-strong focus-visible:ring-ring",
-              "data-[unchecked]:hover:border-border-brand data-[unchecked]:hover:bg-bg-brand-soft",
-              "data-[unchecked]:active:bg-bg-brand-soft",
-              "data-[checked]:border-border-brand data-[indeterminate]:border-border-brand",
-            ),
-      );
+  // Untitled UI: disabled is a faded `opacity-50` (the brand FILL is preserved and
+  // simply dimmed — disabled+checked stays brand, not a gray swap), matching every
+  // other control. The checked rim uses brand-600 (the fill color) for a seamless edge.
+  const boxState = cn(
+    "bg-bg",
+    "data-[checked]:bg-bg-brand data-[indeterminate]:bg-bg-brand",
+    "data-[checked]:border-border-brand-solid data-[indeterminate]:border-border-brand-solid",
+    disabled
+      ? "cursor-not-allowed opacity-50 data-[unchecked]:border-border data-[unchecked]:bg-bg-muted"
+      : cn(
+          "cursor-pointer",
+          "data-[checked]:hover:bg-bg-brand-hover data-[indeterminate]:hover:bg-bg-brand-hover",
+          isInvalid
+            ? "border-border-error outline-ring-error"
+            : cn(
+                "border-border-strong",
+                "data-[unchecked]:hover:border-border-brand data-[unchecked]:hover:bg-bg-brand-soft",
+                "data-[unchecked]:active:bg-bg-brand-soft"
+              )
+        )
+  );
 
-  const labelTextCls = cn(
-    "font-sans text-sm font-medium",
-    disabled ? "text-fg-disabled" : "text-fg",
-  );
-  const descCls = cn(
-    "block font-sans text-sm font-normal",
-    disabled ? "text-fg-disabled" : "text-fg-muted",
-  );
+  const labelTextCls = cn("font-sans text-sm font-medium", disabled ? "text-fg-disabled" : "text-fg");
+  const descCls = cn("block font-sans text-sm font-normal", disabled ? "text-fg-disabled" : "text-fg-muted");
 
   const control = (
     <BaseCheckbox.Root
@@ -148,21 +143,13 @@ export function Checkbox(props: CheckboxProps) {
       indeterminate={indeterminate}
       required={required}
       inputRef={inputRef}
-      onCheckedChange={
-        onCheckedChange
-          ? (next, details) => onCheckedChange(next, details.event)
-          : undefined
-      }
+      onCheckedChange={onCheckedChange ? (next, details) => onCheckedChange(next, details.event) : undefined}
       aria-labelledby={label != null ? labelId : undefined}
       {...rest}
       className={cn(BOX_BASE, BOX_SIZE[size], boxState)}
     >
       <BaseCheckbox.Indicator className="inline-flex items-center justify-center">
-        {indeterminate ? (
-          <DashGlyph className={ICON_SIZE[size]} />
-        ) : (
-          <CheckGlyph className={ICON_SIZE[size]} />
-        )}
+        {indeterminate ? <DashGlyph className={ICON_SIZE[size]} /> : <CheckGlyph className={ICON_SIZE[size]} />}
       </BaseCheckbox.Indicator>
     </BaseCheckbox.Root>
   );
@@ -173,13 +160,7 @@ export function Checkbox(props: CheckboxProps) {
     // hidden input is natively associated. `aria-labelledby` keeps the accessible
     // name to the label text only (the description is wired via aria-describedby).
     body = (
-      <label
-        className={cn(
-          "inline-flex items-start select-none",
-          ROW_GAP[size],
-          disabled ? "cursor-not-allowed" : "cursor-pointer",
-        )}
-      >
+      <label className={cn("inline-flex items-start select-none", ROW_GAP[size], disabled ? "cursor-not-allowed" : "cursor-pointer")}>
         {control}
         <span className="flex flex-col gap-0.5">
           <span id={labelId} className={labelTextCls}>
@@ -207,12 +188,7 @@ export function Checkbox(props: CheckboxProps) {
   }
 
   return (
-    <Field.Root
-      name={name}
-      disabled={disabled}
-      invalid={isInvalid}
-      className={cn("flex flex-col gap-1.5", className)}
-    >
+    <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", className)}>
       {body}
       {showError ? (
         <Field.Error match className="font-sans text-sm text-fg-error">

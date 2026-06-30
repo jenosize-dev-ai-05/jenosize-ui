@@ -1,0 +1,31 @@
+import { Badge, cn } from "../../src";
+
+export interface SidebarLinkProps {
+  to: string;
+  label: string;
+  active: boolean;
+  soon?: boolean;
+  onNavigate?: () => void;
+}
+
+export function SidebarLink({ to, label, active, soon, onNavigate }: SidebarLinkProps) {
+  return (
+    <a
+      href={`#${to}`}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex items-center justify-between gap-2 rounded-md px-3 py-1.5 font-sans text-sm transition-colors outline-none",
+        "focus-visible:ring-2 focus-visible:ring-ring",
+        active ? "bg-bg-muted font-medium text-fg" : "text-fg-muted hover:bg-bg-muted-hover hover:text-fg"
+      )}
+    >
+      <span className="truncate">{label}</span>
+      {soon ? (
+        <Badge color="gray" variant="subtle" size="sm">
+          soon
+        </Badge>
+      ) : null}
+    </a>
+  );
+}

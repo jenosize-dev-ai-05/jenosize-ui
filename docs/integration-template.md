@@ -1,0 +1,151 @@
+# Using `jenosizeui` inside a `jenosize-template` app
+
+This is a **setup guide** for consuming `jenosizeui` from an app scaffolded by
+`jenosize-template` (Next 16 or Vite). It changes only the **consuming app** — there
+are no changes to the `jenosize-template` repo itself. For the general install
+matrix (auth, packaging), see [`install.md`](./install.md).
+
+> If you later want a one-command `jenosize add jenosizeui` codemod, that belongs
+> in the `jenosize-template` CLI (`modules/`) and is out of scope here.
+
+## 1. Install
+
+```bash
+pnpm add jenosizeui@"git+ssh://git@github.com/<owner>/jenosizeui.git#v0.1.0"
+pnpm add @base-ui/react@>=1
+# optional peers, only if you use them:
+pnpm add react-hook-form @hookform/resolvers zod   # jenosizeui/form
+pnpm add cmdk        # Command
+pnpm add sonner      # Sonner-backed Toast
+```
+
+React + Tailwind v4 are already present in the template.
+
+## 2. Wire Tailwind v4
+
+The template's `src/styles/globals.css` starts with `@import "tailwindcss";` and
+`@import "tw-animate-css";`. Add jenosizeui's token layer + a `@source` so Tailwind
+emits the classes the library uses (it does not scan `node_modules` by default):
+
+```css
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "jenosizeui/theme.css"; /* + .dark remap via @custom-variant */
+@source "../../node_modules/jenosizeui/dist"; /* adjust depth to this file */
+
+@layer base {
+  /* …existing shadcn :root OkLCH vars… */
+}
+```
+
+### Token coexistence (read this)
+
+The two systems mostly **do not collide** because their utilities live in different
+namespaces:
+
+|         | shadcn (template)                   | jenosizeui                   |
+| ------- | ----------------------------------- | ---------------------------- |
+| surface | `bg-background` / `text-foreground` | `bg-bg` / `text-fg`          |
+| brand   | `bg-primary`                        | `bg-bg-brand`                |
+| radius  | `rounded-[--radius]`                | `rounded-md` (`--radius-md`) |
+
+The only real overlap is the generic **`border-border`** name (both define a
+`border` color). Whichever `@theme` is imported **last** wins for that one utility.
+Recommendation: treat **jenosizeui's `theme.css` as the source of truth** for any
+view built with jenosizeui, and swap the template's lone shadcn `Button` for
+jenosizeui's (next section) so you don't depend on two token systems in one tree.
+If you must keep both, import `jenosizeui/theme.css` last and verify the `* { @apply
+border-border }` base rule still looks right.
+
+## 3. Mount ThemeProvider + ThemeScript
+
+jenosizeui ships SSR-safe, no-flash theming. Two pieces:
+
+**a) No-flash script** — in the Next **server** root layout `<head>`, plus
+`suppressHydrationWarning` on `<html>` (the script mutates the class before React
+hydrates):
+
+```tsx
+// src/app/layout.tsx (server component)
+import { ThemeScript } from "jenosizeui";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang={locale} suppressHydrationWarning>
+      <head>
+        <ThemeScript storageKey="jz-theme" defaultTheme="system" />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+**b) ThemeProvider** — splice it in at the template's `jenosize:providers-anchor`
+in `src/components/layout/provider/index.tsx` (those providers are already client
+components, which is the boundary ThemeProvider needs):
+
+```tsx
+import { ThemeProvider } from "jenosizeui";
+
+// …inside RootProviders, at the // jenosize:providers-anchor line:
+<EnvProvider env={env}>
+  <ThemeProvider defaultTheme="system" storageKey="jz-theme">
+    {/* jenosize:providers-anchor */}
+    <QueryProvider>{/* … */}</QueryProvider>
+  </ThemeProvider>
+</EnvProvider>;
+```
+
+Then anywhere in client code: `const { resolvedTheme, toggle } = useTheme()`, or drop
+in `<ThemeToggle />`.
+
+> **`"use client"`:** jenosizeui ships as a single bundle without per-file client
+> directives, so mount `ThemeProvider`/`ThemeToggle` inside a client boundary (the
+> providers file above qualifies). If Next complains about the package in a server
+> graph, add `transpilePackages: ["jenosizeui"]` to `next.config.ts`. `ThemeScript`
+> is plain markup and is safe in the server layout.
+
+## 4. Swap the shadcn Button for jenosizeui
+
+The template ships one shadcn primitive, `src/components/ui/button.tsx`. To
+standardize on jenosizeui:
+
+```tsx
+// before
+import { Button } from "@/components/ui/button";
+// after
+import { Button } from "jenosizeui";
+
+<Button variant="primary" size="md">
+  Save
+</Button>;
+```
+
+jenosizeui's `Button` is polymorphic via Base UI's `render` prop (no `asChild`):
+
+```tsx
+import Link from "next/link";
+<Button render={<Link href="/dashboard" />}>Go to dashboard</Button>;
+```
+
+You can delete `src/components/ui/button.tsx` (and its `components.json` entry) once
+no imports remain, or keep both side by side during migration.
+
+## 5. Forms (optional)
+
+The template enforces React Hook Form + Zod. jenosizeui's `jenosizeui/form` subpath
+binds them to the Field-based controls:
+
+```tsx
+import { Form } from "jenosizeui/form";
+import { Select } from "jenosizeui";
+
+<Form schema={schema} defaultValues={defaults} onSubmit={onSubmit}>
+  <Form.Input name="email" label="Email" type="email" fullWidth />
+  <Form.Submit>Save</Form.Submit>
+</Form>;
+```
+
+Keep `react-hook-form`, `@hookform/resolvers`, and `zod` installed (they are optional
+peers; the main `jenosizeui` entry never imports them).

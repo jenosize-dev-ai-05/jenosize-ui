@@ -1,5 +1,6 @@
-import * as React from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import * as React from "react";
+
 import { cn } from "../../lib/cn";
 
 export type DialogSize = "sm" | "md" | "lg";
@@ -73,8 +74,7 @@ function DialogRoot(props: DialogRootProps) {
 /*  Dialog.Trigger — behavior-only; wrap your own element via `render`.       */
 /* -------------------------------------------------------------------------- */
 
-export interface DialogTriggerProps
-  extends Omit<BaseDialog.Trigger.Props, "className"> {
+export interface DialogTriggerProps extends Omit<BaseDialog.Trigger.Props, "className"> {
   /** Layout/spacing overrides only (merged via `cn()`). No styling applied. */
   className?: string;
 }
@@ -114,15 +114,14 @@ function DialogContent(props: DialogContentProps) {
   return (
     <BaseDialog.Portal>
       {/*
-        Scrim: spec mandates `--color-gray-950` at reduced opacity. There is no
-        semantic scrim token (a scrim must stay dark in both light and dark
-        themes), so this is the one documented raw-ramp exception.
+        Scrim: the semantic --color-bg-overlay role (gray-950 @ 50%, dark in both
+        themes). Utility name is `bg-bg-overlay` per the @theme color convention.
       */}
       <BaseDialog.Backdrop
         className={cn(
-          "fixed inset-0 z-50 bg-gray-950/50",
+          "fixed inset-0 z-50 bg-bg-overlay",
           "transition-opacity duration-200 ease-out",
-          "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
+          "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
         )}
       />
 
@@ -142,18 +141,18 @@ function DialogContent(props: DialogContentProps) {
               "data-[starting-style]:translate-y-2 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
               "data-[ending-style]:translate-y-2 data-[ending-style]:scale-95 data-[ending-style]:opacity-0",
               SIZE[size],
-              className,
+              className
             )}
           >
             {showClose ? (
               <BaseDialog.Close
                 aria-label="Close"
                 className={cn(
-                  "absolute right-4 top-4 inline-flex size-8 items-center justify-center rounded-md",
-                  "text-fg-subtle outline-none transition-colors",
+                  "absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-md",
+                  "text-fg-subtle transition-colors outline-none",
                   "hover:bg-bg-muted hover:text-fg active:bg-bg-muted",
                   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
-                  "[&_svg]:size-5",
+                  "[&_svg]:size-5"
                 )}
               >
                 <XIcon />
@@ -182,11 +181,7 @@ export interface DialogHeaderProps {
 function DialogHeader(props: DialogHeaderProps) {
   const { className, children } = props;
   const { showClose } = React.useContext(DialogContentContext);
-  return (
-    <div className={cn("flex shrink-0 flex-col gap-1.5", showClose && "pr-9", className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn("flex shrink-0 flex-col gap-1.5", showClose && "pr-9", className)}>{children}</div>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -202,11 +197,7 @@ export interface DialogTitleProps {
 
 function DialogTitle(props: DialogTitleProps) {
   const { className, children } = props;
-  return (
-    <BaseDialog.Title className={cn("text-lg font-semibold text-fg", className)}>
-      {children}
-    </BaseDialog.Title>
-  );
+  return <BaseDialog.Title className={cn("text-lg font-semibold text-fg", className)}>{children}</BaseDialog.Title>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -222,11 +213,7 @@ export interface DialogDescriptionProps {
 
 function DialogDescription(props: DialogDescriptionProps) {
   const { className, children } = props;
-  return (
-    <BaseDialog.Description className={cn("text-sm font-normal text-fg-muted", className)}>
-      {children}
-    </BaseDialog.Description>
-  );
+  return <BaseDialog.Description className={cn("text-sm font-normal text-fg-muted", className)}>{children}</BaseDialog.Description>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -242,11 +229,7 @@ export interface DialogBodyProps {
 
 function DialogBody(props: DialogBodyProps) {
   const { className, children } = props;
-  return (
-    <div className={cn("min-h-0 flex-1 overflow-y-auto text-sm font-normal text-fg-muted", className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn("min-h-0 flex-1 overflow-y-auto text-sm font-normal text-fg-muted", className)}>{children}</div>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -262,19 +245,14 @@ export interface DialogFooterProps {
 
 function DialogFooter(props: DialogFooterProps) {
   const { className, children } = props;
-  return (
-    <div className={cn("flex shrink-0 flex-wrap items-center justify-end gap-3", className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn("flex shrink-0 flex-wrap items-center justify-end gap-3", className)}>{children}</div>;
 }
 
 /* -------------------------------------------------------------------------- */
 /*  Dialog.Close — behavior-only; wrap your own element via `render`.         */
 /* -------------------------------------------------------------------------- */
 
-export interface DialogCloseProps
-  extends Omit<BaseDialog.Close.Props, "className"> {
+export interface DialogCloseProps extends Omit<BaseDialog.Close.Props, "className"> {
   /** Layout/spacing overrides only (merged via `cn()`). No styling applied. */
   className?: string;
 }

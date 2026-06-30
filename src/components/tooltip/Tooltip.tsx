@@ -1,5 +1,6 @@
-import * as React from "react";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
+import * as React from "react";
+
 import { cn } from "../../lib/cn";
 
 /* -------------------------------------------------------------------------- */
@@ -43,11 +44,7 @@ function TooltipRoot(props: TooltipRootProps) {
       defaultOpen={defaultOpen}
       open={open}
       disabled={disabled}
-      onOpenChange={
-        onOpenChange
-          ? (nextOpen, details) => onOpenChange(nextOpen, details.event)
-          : undefined
-      }
+      onOpenChange={onOpenChange ? (nextOpen, details) => onOpenChange(nextOpen, details.event) : undefined}
     >
       {children}
     </BaseTooltip.Root>
@@ -61,10 +58,7 @@ function TooltipRoot(props: TooltipRootProps) {
 /*  delay is intentionally not exposed.                                        */
 /* -------------------------------------------------------------------------- */
 
-export type TooltipTriggerProps = Omit<
-  BaseTooltip.Trigger.Props,
-  "delay" | "closeDelay" | "payload" | "handle"
->;
+export type TooltipTriggerProps = Omit<BaseTooltip.Trigger.Props, "delay" | "closeDelay" | "payload" | "handle">;
 
 // Pure behavioral primitive: re-exported as-is so `render` composition and ref
 // forwarding keep full fidelity. The narrowed `TooltipTriggerProps` documents
@@ -72,25 +66,15 @@ export type TooltipTriggerProps = Omit<
 const TooltipTrigger = BaseTooltip.Trigger;
 
 /* -------------------------------------------------------------------------- */
-/*  Arrow (fixed by design — fill = --color-bg, edge = --color-border).        */
+/*  Arrow (fixed by design — single dark fill = --color-bg-inverse, no edge).   */
 /* -------------------------------------------------------------------------- */
 
 function ArrowSvg() {
   return (
-    <svg
-      width="20"
-      height="10"
-      viewBox="0 0 20 10"
-      fill="none"
-      aria-hidden="true"
-    >
+    <svg width="20" height="10" viewBox="0 0 20 10" fill="none" aria-hidden="true">
       <path
         d="M9.66437 2.60207L4.80758 6.97318C4.07308 7.63423 3.11989 8 2.13172 8H0V10H20V8H18.5349C17.5468 8 16.5936 7.63423 15.8591 6.97318L11.0023 2.60207C10.622 2.25979 10.0421 2.25979 9.66437 2.60207Z"
-        fill="var(--color-bg)"
-      />
-      <path
-        d="M10.3333 3.34539L5.47654 7.71648C4.55842 8.54279 3.36693 9 2.13172 9H0V8H2.13172C3.11989 8 4.07308 7.63423 4.80758 6.97318L9.66437 2.60207C10.0421 2.25979 10.622 2.25979 11.0023 2.60207L15.8591 6.97318C16.5936 7.63423 17.5468 8 18.5349 8H20V9H18.5349C17.2997 9 16.1082 8.54279 15.1901 7.71648L10.3333 3.34539Z"
-        fill="var(--color-border)"
+        fill="var(--color-bg-inverse)"
       />
     </svg>
   );
@@ -105,16 +89,16 @@ function ArrowSvg() {
 export type TooltipSide = "top" | "right" | "bottom" | "left";
 
 const POPUP = cn(
-  // Surface (fixed): single small neutral popup.
-  "max-w-xs select-none rounded-md border border-border bg-bg px-2.5 py-1.5 shadow-lg",
-  "font-sans text-xs font-medium text-fg",
+  // Surface (fixed): Untitled UI's DARK tooltip — inverse surface, white text, no border.
+  "max-w-xs rounded-md bg-bg-inverse px-2.5 py-1.5 shadow-lg select-none",
+  "font-sans text-xs font-medium text-fg-on-inverse",
   // Enter/exit: fade + ~2px slide-in from the `data-side` direction.
   "transition-[opacity,transform] duration-150 ease-out",
-  "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
-  "data-[side=top]:data-[starting-style]:translate-y-0.5 data-[side=top]:data-[ending-style]:translate-y-0.5",
-  "data-[side=bottom]:data-[starting-style]:-translate-y-0.5 data-[side=bottom]:data-[ending-style]:-translate-y-0.5",
-  "data-[side=left]:data-[starting-style]:translate-x-0.5 data-[side=left]:data-[ending-style]:translate-x-0.5",
-  "data-[side=right]:data-[starting-style]:-translate-x-0.5 data-[side=right]:data-[ending-style]:-translate-x-0.5",
+  "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
+  "data-[side=top]:data-[ending-style]:translate-y-0.5 data-[side=top]:data-[starting-style]:translate-y-0.5",
+  "data-[side=bottom]:data-[ending-style]:-translate-y-0.5 data-[side=bottom]:data-[starting-style]:-translate-y-0.5",
+  "data-[side=left]:data-[ending-style]:translate-x-0.5 data-[side=left]:data-[starting-style]:translate-x-0.5",
+  "data-[side=right]:data-[ending-style]:-translate-x-0.5 data-[side=right]:data-[starting-style]:-translate-x-0.5"
 );
 
 // Arrow edge placement + rotation so the tip always points at the trigger.
@@ -122,7 +106,7 @@ const ARROW = cn(
   "data-[side=bottom]:top-[-8px]",
   "data-[side=top]:bottom-[-8px] data-[side=top]:rotate-180",
   "data-[side=left]:right-[-13px] data-[side=left]:rotate-90",
-  "data-[side=right]:left-[-13px] data-[side=right]:-rotate-90",
+  "data-[side=right]:left-[-13px] data-[side=right]:-rotate-90"
 );
 
 export interface TooltipContentProps {
@@ -141,11 +125,7 @@ function TooltipContent(props: TooltipContentProps) {
 
   return (
     <BaseTooltip.Portal>
-      <BaseTooltip.Positioner
-        side={side}
-        sideOffset={8}
-        className="z-50 outline-none"
-      >
+      <BaseTooltip.Positioner side={side} sideOffset={8} className="z-50 outline-none">
         <BaseTooltip.Popup className={cn(POPUP, className)}>
           {showArrow ? (
             <BaseTooltip.Arrow className={ARROW}>

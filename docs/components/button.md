@@ -62,54 +62,54 @@ export function Example() {
 
 `Button` — also accepts all native `<button>` attributes (`onClick`, `name`, `form`, `aria-*`, …) via `useRender`, except the ones owned below.
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `variant` | `"primary" \| "secondary" \| "tertiary" \| "destructive" \| "link"` | `"primary"` | Visual intent. See Variants. |
-| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Control height/padding/text/icon size. Ignored when `variant="link"` (link is inline). |
-| `leadingIcon` | `React.ReactNode` | `undefined` | Icon element rendered before the label; we size it via the slot. Also the icon source when `iconOnly`. |
-| `trailingIcon` | `React.ReactNode` | `undefined` | Icon element rendered after the label. Ignored when `iconOnly`. |
-| `iconOnly` | `boolean` | `false` | Square button showing only `leadingIcon`; visually hides children. **Requires `aria-label`.** |
-| `loading` | `boolean` | `false` | Shows a spinner in the leading slot, sets `aria-busy`, and disables interaction. Width stays stable. |
-| `fullWidth` | `boolean` | `false` | Stretches to `w-full` of the container. |
-| `disabled` | `boolean` | `false` | Native disabled state. Non-interactive, dimmed. |
-| `type` | `"button" \| "submit" \| "reset"` | `"button"` | Native button type (explicit default avoids accidental form submits). |
-| `render` | `useRender.RenderProp` | `<button>` | Base UI render prop to swap the underlying element (e.g. `<a>` / router link). Styling is unchanged. |
-| `className` | `string` | `undefined` | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
-| `children` | `React.ReactNode` | `undefined` | Button label. Omitted/visually hidden when `iconOnly`. |
+| Prop           | Type                                                                | Default     | Description                                                                                                |
+| -------------- | ------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `variant`      | `"primary" \| "secondary" \| "tertiary" \| "destructive" \| "link"` | `"primary"` | Visual intent. See Variants.                                                                               |
+| `size`         | `"sm" \| "md" \| "lg"`                                              | `"md"`      | Control height/padding/text/icon size. Ignored when `variant="link"` (link is inline).                     |
+| `leadingIcon`  | `React.ReactNode`                                                   | `undefined` | Icon element rendered before the label; we size it via the slot. Also the icon source when `iconOnly`.     |
+| `trailingIcon` | `React.ReactNode`                                                   | `undefined` | Icon element rendered after the label. Ignored when `iconOnly`.                                            |
+| `iconOnly`     | `boolean`                                                           | `false`     | Square button showing only `leadingIcon`; visually hides children. **Requires `aria-label`.**              |
+| `loading`      | `boolean`                                                           | `false`     | Shows a spinner in the leading slot, sets `aria-busy`, and disables interaction. Width stays stable.       |
+| `fullWidth`    | `boolean`                                                           | `false`     | Stretches to `w-full` of the container.                                                                    |
+| `disabled`     | `boolean`                                                           | `false`     | Native disabled state. Non-interactive, dimmed.                                                            |
+| `type`         | `"button" \| "submit" \| "reset"`                                   | `"button"`  | Native button type (explicit default avoids accidental form submits).                                      |
+| `render`       | `useRender.RenderProp`                                              | `<button>`  | Base UI render prop to swap the underlying element (e.g. `<a>` / router link). Styling is unchanged.       |
+| `className`    | `string`                                                            | `undefined` | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| `children`     | `React.ReactNode`                                                   | `undefined` | Button label. Omitted/visually hidden when `iconOnly`.                                                     |
 
 ## Variants
 
 **Axis 1 — `variant`** (default **`primary`**):
 
-| Value | Look | Tokens |
-|---|---|---|
-| **`primary`** | Solid brand fill, white label, subtle lift. | bg `--color-bg-brand`, hover `--color-bg-brand-hover`, text `--color-fg-on-brand`, `--shadow-xs` |
-| `secondary` | Neutral surface with hairline border. | bg `--color-bg`, hover `--color-bg-subtle`, border `--color-border-strong`, text `--color-fg`, `--shadow-xs` |
-| `tertiary` | Ghost — no fill/border at rest, tinted on hover. | text `--color-fg-muted`, hover bg `--color-bg-muted`, hover text `--color-fg` |
-| `destructive` | Solid error fill, white label. | bg `--color-bg-error`, hover `--color-bg-error-hover`, text `--color-fg-on-brand`, ring `--color-ring-error`, `--shadow-xs` |
-| `link` | Inline brand link, no fill/padding/height; underline on hover. | text `--color-fg-brand`, hover underline |
+| Value         | Look                                                           | Tokens                                                                                                                      |
+| ------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **`primary`** | Solid brand fill, white label, subtle lift.                    | bg `--color-bg-brand`, hover `--color-bg-brand-hover`, text `--color-fg-on-brand`, `--shadow-xs`                            |
+| `secondary`   | Neutral surface with hairline border.                          | bg `--color-bg`, hover `--color-bg-subtle`, border `--color-border-strong`, text `--color-fg`, `--shadow-xs`                |
+| `tertiary`    | Ghost — no fill/border at rest, tinted on hover.               | text `--color-fg-muted`, hover bg `--color-bg-muted`, hover text `--color-fg`                                               |
+| `destructive` | Solid error fill, white label.                                 | bg `--color-bg-error`, hover `--color-bg-error-hover`, text `--color-fg-on-brand`, ring `--color-ring-error`, `--shadow-xs` |
+| `link`        | Inline brand link, no fill/padding/height; underline on hover. | text `--color-fg-brand`, hover underline                                                                                    |
 
 **Axis 2 — `size`** (default **`md`**; not applied to `link`):
 
-| Value | Height | Padding | Text | Icon | Gap | Radius |
-|---|---|---|---|---|---|---|
-| `sm` | `h-9` (36px) | `px-3` | `--text-sm` | 16px | `gap-1.5` | `--radius-md` |
-| **`md`** | `h-10` (40px) | `px-3.5` | `--text-sm` | 20px | `gap-2` | `--radius-md` |
-| `lg` | `h-11` (44px) | `px-4` | `--text-md` | 20px | `gap-2` | `--radius-lg` |
+| Value    | Height        | Padding  | Text        | Icon | Gap       | Radius        |
+| -------- | ------------- | -------- | ----------- | ---- | --------- | ------------- |
+| `sm`     | `h-9` (36px)  | `px-3`   | `--text-sm` | 20px | `gap-1`   | `--radius-md` |
+| **`md`** | `h-10` (40px) | `px-3.5` | `--text-sm` | 20px | `gap-1`   | `--radius-md` |
+| `lg`     | `h-11` (44px) | `px-4`   | `--text-md` | 20px | `gap-1.5` | `--radius-md` |
 
-When `iconOnly`, horizontal padding is dropped and width equals height (square): `sm → 36px`, `md → 40px`, `lg → 44px`. Label font-weight is always `--font-weight-medium` (Label text style).
+When `iconOnly`, horizontal padding is dropped and width equals height (square): `sm → 36px`, `md → 40px`, `lg → 44px`. The label is always `--font-weight-semibold` (matching Untitled UI's button label), and the 8px `--radius-md` control radius is uniform across all sizes.
 
 **Modifier axes** (booleans, not separate visual themes): `iconOnly`, `loading`, `fullWidth` — described in Props/States.
 
 ## States
 
-| State | Visual change | Token |
-|---|---|---|
-| hover | primary/destructive darken fill; secondary/tertiary gain a tinted surface; link underlines | `--color-bg-brand-hover` / `--color-bg-error-hover` / `--color-bg-subtle` / `--color-bg-muted` |
-| focus-visible | 2px ring + 2px offset (offset color = page bg); from `useRender`'s native focus | `--color-ring` (destructive → `--color-ring-error`) |
-| active | Slightly deeper fill/surface (pressed); no layout shift | same hover tokens, intensified |
-| disabled | Dimmed, no shadow, `cursor-not-allowed`; solid variants flatten to muted fill | text `--color-fg-disabled`, fill `--color-bg-muted` |
-| loading | Spinner (currentColor) replaces leading slot, label dimmed/locked width, `aria-busy="true"`, interaction disabled | inherits text color; behaves like disabled |
+| State         | Visual change                                                                                                     | Token                                                                                          |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| hover         | primary/destructive darken fill; secondary/tertiary gain a tinted surface; link underlines                        | `--color-bg-brand-hover` / `--color-bg-error-hover` / `--color-bg-subtle` / `--color-bg-muted` |
+| focus-visible | 2px ring + 2px offset (offset color = page bg); from `useRender`'s native focus                                   | `--color-ring` (destructive → `--color-ring-error`)                                            |
+| active        | Slightly deeper fill/surface (pressed); no layout shift                                                           | same hover tokens, intensified                                                                 |
+| disabled      | Faded to `opacity-50` (the variant's own color is retained — no gray-muted swap), no shadow, `cursor-not-allowed` | `disabled:opacity-50` (matches Untitled UI)                                                    |
+| loading       | Spinner (currentColor) replaces leading slot, label dimmed/locked width, `aria-busy="true"`, interaction disabled | inherits text color; behaves like disabled                                                     |
 
 ## Tokens used
 

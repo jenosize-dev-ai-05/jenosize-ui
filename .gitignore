@@ -13,10 +13,22 @@ build/
 
 # verification artifacts (local-only screenshots / playwright output)
 *.png
+# ...but DO commit the visual-fidelity goldens + Playwright baselines
+!tests/visual/**/*.png
+!tests/visual/__screenshots__/**
 .playwright-mcp/
+test-results/
+playwright-report/
+tests/visual/candidates/
 
 # editor / tooling local state
-.claude/
+# Track the shared harness (settings.json, hooks, skills); ignore personal/runtime state.
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/skills/
+!.claude/commands/
+.claude/settings.local.json
 .vscode/
 .idea/
 

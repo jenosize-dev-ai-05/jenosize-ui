@@ -1,6 +1,6 @@
 # jenosizeui
 
-A **personal, opinionated** React component library — original code that mimics the visual *feel*
+A **personal, opinionated** React component library — original code that mimics the visual _feel_
 of Untitled UI. Every interactive component ships **fixed styling that is ours**, built on a
 best-in-slot **headless primitive** ([Base UI](https://base-ui.com) — `@base-ui/react`); behavior +
 accessibility come from the primitive, the look comes from us.
@@ -31,8 +31,8 @@ pnpm add -D tailwindcss @tailwindcss/postcss      # or @tailwindcss/vite
 ```css
 /* app/global.css — Tailwind v4 (CSS-first, no tailwind.config.js) */
 @import "tailwindcss";
-@import "jenosizeui/theme.css";                    /* @theme tokens + .dark remap   */
-@source "../node_modules/jenosizeui/dist";         /* let Tailwind scan the lib      */
+@import "jenosizeui/theme.css"; /* @theme tokens + .dark remap   */
+@source "../node_modules/jenosizeui/dist"; /* let Tailwind scan the lib      */
 /* …or skip @source and use the precompiled bundle: @import "jenosizeui/styles.css"; */
 ```
 
@@ -41,7 +41,7 @@ import { Button } from "jenosizeui";
 
 export default function Page() {
   return (
-    <main className="min-h-dvh bg-bg text-fg p-8">
+    <main className="min-h-dvh bg-bg p-8 text-fg">
       <Button variant="primary">Get started</Button>
     </main>
   );

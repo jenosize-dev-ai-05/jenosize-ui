@@ -1,5 +1,6 @@
-import * as React from "react";
 import { Menu } from "@base-ui/react/menu";
+import * as React from "react";
+
 import { cn } from "../../lib/cn";
 
 export type DropdownMenuSize = "sm" | "md" | "lg";
@@ -21,6 +22,15 @@ const DropdownMenuContext = React.createContext<DropdownMenuContextValue>({
 });
 
 const useDropdownMenuContext = () => React.useContext(DropdownMenuContext);
+
+/* -------------------------------------------------------------------------- */
+/*  Group presence flag.                                                       */
+/*  Base UI's `Menu.GroupLabel` throws unless it sits inside a `Menu.Group` /  */
+/*  `Menu.RadioGroup`. We mirror that with our own flag so `Label` can render  */
+/*  a plain heading when used standalone instead of crashing the whole tree.   */
+/* -------------------------------------------------------------------------- */
+
+const DropdownMenuInGroupContext = React.createContext(false);
 
 /* -------------------------------------------------------------------------- */
 /*  Icons (fixed by design — no custom check/chevron slots).                  */
@@ -70,21 +80,9 @@ const ITEM_VARIANT: Record<DropdownMenuItemVariant, string> = {
 const LABEL_SLOT = "min-w-0 flex-1 truncate text-left font-medium";
 
 /** Leading-icon wrapper; tone follows the item variant, dims when disabled. */
-function LeadingIcon({
-  children,
-  destructive = false,
-}: {
-  children: React.ReactNode;
-  destructive?: boolean;
-}) {
+function LeadingIcon({ children, destructive = false }: { children: React.ReactNode; destructive?: boolean }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "inline-flex shrink-0 group-data-[disabled]:text-fg-disabled",
-        destructive ? "text-fg-error" : "text-fg-muted",
-      )}
-    >
+    <span aria-hidden="true" className={cn("inline-flex shrink-0 group-data-[disabled]:text-fg-disabled", destructive ? "text-fg-error" : "text-fg-muted")}>
       {children}
     </span>
   );
@@ -120,9 +118,7 @@ function DropdownMenuRoot(props: DropdownMenuRootProps) {
         open={open}
         defaultOpen={defaultOpen}
         modal={modal}
-        onOpenChange={
-          onOpenChange ? (nextOpen, details) => onOpenChange(nextOpen, details.event) : undefined
-        }
+        onOpenChange={onOpenChange ? (nextOpen, details) => onOpenChange(nextOpen, details.event) : undefined}
       >
         {children}
       </Menu.Root>
@@ -134,8 +130,7 @@ function DropdownMenuRoot(props: DropdownMenuRootProps) {
 /*  DropdownMenu.Trigger (Base UI Trigger — render-composes with Button)      */
 /* -------------------------------------------------------------------------- */
 
-export interface DropdownMenuTriggerProps
-  extends Omit<Menu.Trigger.Props, "className" | "children"> {
+export interface DropdownMenuTriggerProps extends Omit<Menu.Trigger.Props, "className" | "children"> {
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
   className?: string;
   /** Trigger label when not using `render`. */
@@ -170,13 +165,13 @@ function DropdownMenuContent(props: DropdownMenuContentProps) {
       <Menu.Positioner side={side} align={align} sideOffset={6} className="z-50 outline-none">
         <Menu.Popup
           className={cn(
-            "min-w-[8rem] max-h-[var(--available-height)] overflow-y-auto",
+            "max-h-[var(--available-height)] min-w-[8rem] overflow-y-auto",
             "rounded-xl border border-border bg-bg p-1 shadow-lg",
             "font-sans text-fg outline-none",
             "origin-[var(--transform-origin)] transition-[opacity,transform] duration-150",
             "data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             "data-[ending-style]:scale-95 data-[ending-style]:opacity-0",
-            className,
+            className
           )}
         >
           {children}
@@ -190,8 +185,7 @@ function DropdownMenuContent(props: DropdownMenuContentProps) {
 /*  DropdownMenu.Item (Base UI Item + leadingIcon + shortcut)                 */
 /* -------------------------------------------------------------------------- */
 
-export interface DropdownMenuItemProps
-  extends Omit<Menu.Item.Props, "className" | "children"> {
+export interface DropdownMenuItemProps extends Omit<Menu.Item.Props, "className" | "children"> {
   /** Item label. */
   children?: React.ReactNode;
   /** Leading icon, auto-sized to the menu `size`. */
@@ -210,17 +204,10 @@ function DropdownMenuItem(props: DropdownMenuItemProps) {
   const destructive = variant === "destructive";
 
   return (
-    <Menu.Item
-      className={cn(ITEM_BASE, ITEM_VARIANT[variant], ITEM_SIZE[size], className)}
-      {...rest}
-    >
+    <Menu.Item className={cn(ITEM_BASE, ITEM_VARIANT[variant], ITEM_SIZE[size], className)} {...rest}>
       {leadingIcon ? <LeadingIcon destructive={destructive}>{leadingIcon}</LeadingIcon> : null}
       <span className={LABEL_SLOT}>{children}</span>
-      {shortcut ? (
-        <span className="shrink-0 text-xs tabular-nums text-fg-muted group-data-[disabled]:text-fg-disabled">
-          {shortcut}
-        </span>
-      ) : null}
+      {shortcut ? <span className="shrink-0 text-xs text-fg-muted tabular-nums group-data-[disabled]:text-fg-disabled">{shortcut}</span> : null}
     </Menu.Item>
   );
 }
@@ -229,8 +216,7 @@ function DropdownMenuItem(props: DropdownMenuItemProps) {
 /*  DropdownMenu.CheckboxItem (Base UI CheckboxItem + trailing check)         */
 /* -------------------------------------------------------------------------- */
 
-export interface DropdownMenuCheckboxItemProps
-  extends Omit<Menu.CheckboxItem.Props, "className" | "children" | "onCheckedChange"> {
+export interface DropdownMenuCheckboxItemProps extends Omit<Menu.CheckboxItem.Props, "className" | "children" | "onCheckedChange"> {
   /** Item label. */
   children?: React.ReactNode;
   /** Controlled checked state. */
@@ -252,9 +238,7 @@ function DropdownMenuCheckboxItem(props: DropdownMenuCheckboxItemProps) {
   return (
     <Menu.CheckboxItem
       className={cn(ITEM_BASE, ITEM_VARIANT.default, ITEM_SIZE[size], className)}
-      onCheckedChange={
-        onCheckedChange ? (checked, details) => onCheckedChange(checked, details.event) : undefined
-      }
+      onCheckedChange={onCheckedChange ? (checked, details) => onCheckedChange(checked, details.event) : undefined}
       {...rest}
     >
       {leadingIcon ? <LeadingIcon>{leadingIcon}</LeadingIcon> : null}
@@ -274,8 +258,7 @@ function DropdownMenuCheckboxItem(props: DropdownMenuCheckboxItemProps) {
 /*  DropdownMenu.RadioGroup / DropdownMenu.RadioItem                          */
 /* -------------------------------------------------------------------------- */
 
-export interface DropdownMenuRadioGroupProps
-  extends Omit<Menu.RadioGroup.Props, "className" | "value" | "defaultValue" | "onValueChange"> {
+export interface DropdownMenuRadioGroupProps extends Omit<Menu.RadioGroup.Props, "className" | "value" | "defaultValue" | "onValueChange"> {
   /** `RadioItem`s (+ optional `Label`). */
   children?: React.ReactNode;
   /** Controlled selected value. */
@@ -291,20 +274,17 @@ export interface DropdownMenuRadioGroupProps
 function DropdownMenuRadioGroup(props: DropdownMenuRadioGroupProps) {
   const { onValueChange, className, ...rest } = props;
   return (
-    <Menu.RadioGroup
-      className={cn(className)}
-      onValueChange={
-        onValueChange
-          ? (value: string, details) => onValueChange(value, details.event)
-          : undefined
-      }
-      {...rest}
-    />
+    <DropdownMenuInGroupContext.Provider value={true}>
+      <Menu.RadioGroup
+        className={cn(className)}
+        onValueChange={onValueChange ? (value: string, details) => onValueChange(value, details.event) : undefined}
+        {...rest}
+      />
+    </DropdownMenuInGroupContext.Provider>
   );
 }
 
-export interface DropdownMenuRadioItemProps
-  extends Omit<Menu.RadioItem.Props, "className" | "children" | "value"> {
+export interface DropdownMenuRadioItemProps extends Omit<Menu.RadioItem.Props, "className" | "children" | "value"> {
   /** Item label. */
   children?: React.ReactNode;
   /** Value this item selects (required). */
@@ -318,10 +298,7 @@ function DropdownMenuRadioItem(props: DropdownMenuRadioItemProps) {
   const { size } = useDropdownMenuContext();
 
   return (
-    <Menu.RadioItem
-      className={cn(ITEM_BASE, ITEM_VARIANT.default, ITEM_SIZE[size], className)}
-      {...rest}
-    >
+    <Menu.RadioItem className={cn(ITEM_BASE, ITEM_VARIANT.default, ITEM_SIZE[size], className)} {...rest}>
       <span className={LABEL_SLOT}>{children}</span>
       <Menu.RadioItemIndicator
         keepMounted
@@ -361,7 +338,11 @@ export interface DropdownMenuGroupProps extends Omit<Menu.Group.Props, "classNam
 
 function DropdownMenuGroup(props: DropdownMenuGroupProps) {
   const { className, ...rest } = props;
-  return <Menu.Group className={cn(className)} {...rest} />;
+  return (
+    <DropdownMenuInGroupContext.Provider value={true}>
+      <Menu.Group className={cn(className)} {...rest} />
+    </DropdownMenuInGroupContext.Provider>
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -378,16 +359,22 @@ export interface DropdownMenuLabelProps extends Omit<Menu.GroupLabel.Props, "cla
 function DropdownMenuLabel(props: DropdownMenuLabelProps) {
   const { className, ...rest } = props;
   const { size } = useDropdownMenuContext();
-  return (
-    <Menu.GroupLabel
-      className={cn(
-        "select-none font-sans text-xs font-semibold text-fg-subtle",
-        LABEL_SIZE[size],
-        className,
-      )}
-      {...rest}
-    />
-  );
+  const inGroup = React.useContext(DropdownMenuInGroupContext);
+
+  const labelClassName = cn("font-sans text-xs font-semibold text-fg-subtle select-none", LABEL_SIZE[size], className);
+
+  // Inside a Group/RadioGroup, use Base UI's GroupLabel so the group is
+  // properly `aria-labelledby`-wired. Standalone, GroupLabel would throw, so
+  // fall back to a plain heading element instead of crashing the menu.
+  if (!inGroup) {
+    return (
+      <div role="presentation" className={labelClassName}>
+        {rest.children}
+      </div>
+    );
+  }
+
+  return <Menu.GroupLabel className={labelClassName} {...rest} />;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -406,8 +393,7 @@ function DropdownMenuSub(props: DropdownMenuSubProps) {
   return <Menu.SubmenuRoot defaultOpen={defaultOpen}>{children}</Menu.SubmenuRoot>;
 }
 
-export interface DropdownMenuSubTriggerProps
-  extends Omit<Menu.SubmenuTrigger.Props, "className" | "children"> {
+export interface DropdownMenuSubTriggerProps extends Omit<Menu.SubmenuTrigger.Props, "className" | "children"> {
   /** Item label. */
   children?: React.ReactNode;
   /** Leading icon. */
@@ -422,20 +408,12 @@ function DropdownMenuSubTrigger(props: DropdownMenuSubTriggerProps) {
 
   return (
     <Menu.SubmenuTrigger
-      className={cn(
-        ITEM_BASE,
-        "text-fg data-[highlighted]:bg-bg-subtle data-[popup-open]:bg-bg-subtle",
-        ITEM_SIZE[size],
-        className,
-      )}
+      className={cn(ITEM_BASE, "text-fg data-[highlighted]:bg-bg-subtle data-[popup-open]:bg-bg-subtle", ITEM_SIZE[size], className)}
       {...rest}
     >
       {leadingIcon ? <LeadingIcon>{leadingIcon}</LeadingIcon> : null}
       <span className={LABEL_SLOT}>{children}</span>
-      <span
-        aria-hidden="true"
-        className="inline-flex shrink-0 text-fg-muted group-data-[disabled]:text-fg-disabled"
-      >
+      <span aria-hidden="true" className="inline-flex shrink-0 text-fg-muted group-data-[disabled]:text-fg-disabled">
         <ChevronRightIcon />
       </span>
     </Menu.SubmenuTrigger>

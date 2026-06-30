@@ -14,17 +14,17 @@ the dependency key you use.
 Add to the consumer's `package.json` `dependencies`. The fragment after `#` is the **ref**:
 `#v1.0.0` (tag, recommended), `#main` (branch), `#<commit-sha>`, or `#semver:^1.0.0`.
 
-| Source | `package.json` value |
-|---|---|
-| **GitLab** shorthand | `"jenosizeui": "gitlab:group/jenosizeui#v1.0.0"` |
-| **GitHub** shorthand | `"jenosizeui": "github:owner/jenosizeui#v1.0.0"` |
-| **Bitbucket** shorthand | `"jenosizeui": "bitbucket:owner/jenosizeui#v1.0.0"` |
-| Generic **git+ssh** | `"jenosizeui": "git+ssh://git@gitlab.example.com/group/jenosizeui.git#v1.0.0"` |
-| Generic **git+https** | `"jenosizeui": "git+https://gitlab.example.com/group/jenosizeui.git#v1.0.0"` |
-| git+https + **semver range** | `"jenosizeui": "git+https://gitlab.example.com/group/jenosizeui.git#semver:^1.0.0"` |
-| Local **path** (npm/yarn) | `"jenosizeui": "file:../jenosizeui"` |
-| Local **link** (pnpm workspace) | `"jenosizeui": "link:../jenosizeui"` |
-| Local **git** (file URL) | `"jenosizeui": "git+file:///abs/path/jenosizeui#v1.0.0"` |
+| Source                          | `package.json` value                                                                |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| **GitLab** shorthand            | `"jenosizeui": "gitlab:group/jenosizeui#v1.0.0"`                                    |
+| **GitHub** shorthand            | `"jenosizeui": "github:owner/jenosizeui#v1.0.0"`                                    |
+| **Bitbucket** shorthand         | `"jenosizeui": "bitbucket:owner/jenosizeui#v1.0.0"`                                 |
+| Generic **git+ssh**             | `"jenosizeui": "git+ssh://git@gitlab.example.com/group/jenosizeui.git#v1.0.0"`      |
+| Generic **git+https**           | `"jenosizeui": "git+https://gitlab.example.com/group/jenosizeui.git#v1.0.0"`        |
+| git+https + **semver range**    | `"jenosizeui": "git+https://gitlab.example.com/group/jenosizeui.git#semver:^1.0.0"` |
+| Local **path** (npm/yarn)       | `"jenosizeui": "file:../jenosizeui"`                                                |
+| Local **link** (pnpm workspace) | `"jenosizeui": "link:../jenosizeui"`                                                |
+| Local **git** (file URL)        | `"jenosizeui": "git+file:///abs/path/jenosizeui#v1.0.0"`                            |
 
 Or from the CLI (writes the same entry):
 
@@ -48,6 +48,7 @@ npm  i   jenosizeui@file:../jenosizeui   # npm: copies into node_modules
 ## b) Private-repo authentication
 
 ### SSH key (recommended)
+
 Use the `git+ssh://` (or `gitlab:` / `github:` shorthand over SSH) form and let your SSH agent
 authenticate. No tokens in files.
 
@@ -59,6 +60,7 @@ ssh -T git@gitlab.example.com       # verify access
 CI: add a **deploy key** (read-only) for the `jenosizeui` repo and load it into the agent before install.
 
 ### Token (HTTPS) — CI or no-SSH environments
+
 Use a Personal/Project Access Token with `read_repository` scope and inject it via git config so it is
 never committed:
 
@@ -84,6 +86,7 @@ committed files): `git+https://oauth2:TOKEN@gitlab.example.com/group/jenosizeui.
 ## c) Packaging: prebuilt dist on tag (default) vs ship-source
 
 ### Default — prebuilt `dist/` committed at each release tag (recommended)
+
 The release pipeline builds **ESM `.js` + `.d.ts` (+ precompiled `styles.css`)** into `dist/` and that
 `dist/` is present at the tagged commit. Consumers get a **zero-build, reproducible** install that
 works with any bundler.
@@ -98,22 +101,26 @@ works with any bundler.
   "sideEffects": ["*.css"],
   "files": ["dist"],
   "exports": {
-    ".":           { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./theme.css": "./dist/theme.css",   // the @theme token layer (colors+type)
-    "./styles.css":"./dist/styles.css"   // precompiled utilities (dist path only)
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./theme.css": "./dist/theme.css", // the @theme token layer (colors+type)
+    "./styles.css": "./dist/styles.css", // precompiled utilities (dist path only)
   },
   "peerDependencies": {
-    "react": ">=18", "react-dom": ">=18",
-    "tailwindcss": ">=4", "@base-ui/react": ">=1",
-    "sonner": ">=1", "cmdk": ">=1"
+    "react": ">=18",
+    "react-dom": ">=18",
+    "tailwindcss": ">=4",
+    "@base-ui/react": ">=1",
+    "sonner": ">=1",
+    "cmdk": ">=1",
   },
-  "peerDependenciesMeta": { "sonner": { "optional": true }, "cmdk": { "optional": true } }
+  "peerDependenciesMeta": { "sonner": { "optional": true }, "cmdk": { "optional": true } },
 }
 ```
 
 Pros: nothing to transpile, fastest, deterministic. Cons: release step must build before tagging.
 
 ### Alternative — ship TS/TSX source, consumer transpiles
+
 Omit the build; `exports` points at `src/*.tsx`. The consumer's bundler compiles it.
 
 - **Next.js:** add to `transpilePackages`:
@@ -135,8 +142,8 @@ on **Tailwind v4** (no `tailwind.config.js` needed). In your global stylesheet:
 
 ```css
 /* app/global.css */
-@import "tailwindcss";              /* 1. Tailwind v4 engine                       */
-@import "jenosizeui/theme.css";     /* 2. our @theme tokens + .dark remap          */
+@import "tailwindcss"; /* 1. Tailwind v4 engine                       */
+@import "jenosizeui/theme.css"; /* 2. our @theme tokens + .dark remap          */
 
 /* 3. let Tailwind SCAN the lib's class strings (node_modules is ignored by default) */
 @source "../node_modules/jenosizeui/dist";
@@ -163,13 +170,13 @@ pnpm add sonner                                    # ONLY if you use the Sonner-
 pnpm add cmdk                                      # ONLY if you use Command
 ```
 
-| Peer | Required? | Why |
-|---|---|---|
-| `react`, `react-dom` | yes (>=18) | runtime |
-| `tailwindcss` (v4) | yes | generates the utilities from our classes + tokens |
-| `@base-ui/react` | yes (>=1) | headless primitive behind every interactive component |
-| `sonner` | optional | only for the Sonner-backed Toast |
-| `cmdk` | optional | only for the Command palette |
+| Peer                 | Required?  | Why                                                   |
+| -------------------- | ---------- | ----------------------------------------------------- |
+| `react`, `react-dom` | yes (>=18) | runtime                                               |
+| `tailwindcss` (v4)   | yes        | generates the utilities from our classes + tokens     |
+| `@base-ui/react`     | yes (>=1)  | headless primitive behind every interactive component |
+| `sonner`             | optional   | only for the Sonner-backed Toast                      |
+| `cmdk`               | optional   | only for the Command palette                          |
 
 ---
 
@@ -195,16 +202,49 @@ import { Button } from "jenosizeui";
 
 export default function Page() {
   return (
-    <main className="min-h-dvh bg-bg text-fg p-8">
-      <Button variant="primary" size="md">Get started</Button>
+    <main className="min-h-dvh bg-bg p-8 text-fg">
+      <Button variant="primary" size="md">
+        Get started
+      </Button>
     </main>
   );
 }
 ```
 
 ```tsx
-// 4. (optional) enable dark mode — toggle the class on <html>
-<html className="dark">…</html>
+// 4. (optional) theming — no-flash, SSR-safe. Mount the provider in a client
+//    boundary, put the script in the server <head>, add suppressHydrationWarning.
+import { ThemeProvider, ThemeScript, ThemeToggle } from "jenosizeui";
+
+// server layout:
+<html lang="en" suppressHydrationWarning>
+  <head>
+    <ThemeScript />
+  </head>
+  <body>
+    <Providers>{children}</Providers>
+  </body>
+</html>;
+
+// a client boundary:
+<ThemeProvider defaultTheme="system">{children}</ThemeProvider>;
+// then anywhere: const { resolvedTheme, toggle } = useTheme();  // or <ThemeToggle />
 ```
 
+> `ThemeProvider`/`ThemeToggle`/`useTheme` must run inside a client boundary; if a
+> Next server graph complains, add `transpilePackages: ["jenosizeui"]`. The simplest
+> manual fallback is still `<html className="dark">`.
+
 That's it: install by tag, import `theme.css`, add `@source`, render a `<Button/>`.
+
+---
+
+## g) Forms (optional subpath) and the template bridge
+
+- **`jenosizeui/form`** — a React Hook Form + Zod adapter for the Field-based
+  controls. `react-hook-form`, `@hookform/resolvers`, and `zod` are **optional peers**
+  (install them only if you import from `jenosizeui/form`); the main `jenosizeui`
+  entry never pulls them in.
+- Consuming `jenosizeui` from a **`jenosize-template`** app (Tailwind/token
+  coexistence, ThemeProvider at the providers-anchor, swapping the shadcn Button):
+  see [`integration-template.md`](./integration-template.md).

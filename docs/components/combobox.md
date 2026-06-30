@@ -108,94 +108,94 @@ For a **static** list, drop `onInputChange` and the pending state — Base UI fi
 
 ### `Combobox.Root`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `value` | `string \| null` (single) · `string[]` (multiple) | — | Controlled selected value(s). |
-| `defaultValue` | `string \| null` · `string[]` | `null` / `[]` | Uncontrolled initial value. |
-| `onValueChange` | `(value: string \| null \| string[], event: Event) => void` | — | Fires when selection changes. |
-| `inputValue` | `string` | — | Controlled text in the search field. |
-| `defaultInputValue` | `string` | `""` | Uncontrolled initial search text. |
-| `onInputChange` | `(query: string, event: Event) => void` | — | Fires as the user types. Use it to drive an async fetch; supply already-filtered `items` and disable built-in filtering (see `filter`). |
-| `items` | `readonly T[] \| Record<string, readonly T[]>` | — | Item data for filtering/virtualization. Optional when rendering `Item`s as children. |
-| `filter` | `((item, query) => boolean) \| null` | _contains, case-insensitive_ | Client-side matcher. Pass `null` for async/server filtering (you feed pre-filtered `items`). |
-| `multiple` | `boolean` | `false` | Switch to multi-select chip mode (`value` becomes `string[]`). See [Variants](#variants). |
-| `open` | `boolean` | — | Controlled open state of the popup. |
-| `defaultOpen` | `boolean` | `false` | Uncontrolled initial open state. |
-| `onOpenChange` | `(open: boolean, event: Event) => void` | — | Fires when the popup opens/closes. |
-| `size` | `"sm" \| "md" \| "lg"` | **`"md"`** | Density of the field + items. Shared via context. |
-| `fullWidth` | `boolean` | `false` | Stretches the control to `w-full` of its container. |
-| `invalid` | `boolean` | `false` | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`. |
-| `error` | `string` | `undefined` | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`. |
-| `clearable` | `boolean` | `false` | Enables the `Clear` button when there is a value. Shared via context. |
-| `disabled` | `boolean` | `false` | Disables the field and blocks opening. |
-| `readOnly` | `boolean` | `false` | Allows focus + selection display but blocks typing/opening. |
-| `required` | `boolean` | `false` | Marks the hidden native input required for form submission. |
-| `name` | `string` | — | Name of the hidden native input (form integration). |
-| `children` | `ReactNode` | — | `Combobox.Input` + `Combobox.Content`. |
+| Prop                | Type                                                        | Default                      | Description                                                                                                                             |
+| ------------------- | ----------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`             | `string \| null` (single) · `string[]` (multiple)           | —                            | Controlled selected value(s).                                                                                                           |
+| `defaultValue`      | `string \| null` · `string[]`                               | `null` / `[]`                | Uncontrolled initial value.                                                                                                             |
+| `onValueChange`     | `(value: string \| null \| string[], event: Event) => void` | —                            | Fires when selection changes.                                                                                                           |
+| `inputValue`        | `string`                                                    | —                            | Controlled text in the search field.                                                                                                    |
+| `defaultInputValue` | `string`                                                    | `""`                         | Uncontrolled initial search text.                                                                                                       |
+| `onInputChange`     | `(query: string, event: Event) => void`                     | —                            | Fires as the user types. Use it to drive an async fetch; supply already-filtered `items` and disable built-in filtering (see `filter`). |
+| `items`             | `readonly T[] \| Record<string, readonly T[]>`              | —                            | Item data for filtering/virtualization. Optional when rendering `Item`s as children.                                                    |
+| `filter`            | `((item, query) => boolean) \| null`                        | _contains, case-insensitive_ | Client-side matcher. Pass `null` for async/server filtering (you feed pre-filtered `items`).                                            |
+| `multiple`          | `boolean`                                                   | `false`                      | Switch to multi-select chip mode (`value` becomes `string[]`). See [Variants](#variants).                                               |
+| `open`              | `boolean`                                                   | —                            | Controlled open state of the popup.                                                                                                     |
+| `defaultOpen`       | `boolean`                                                   | `false`                      | Uncontrolled initial open state.                                                                                                        |
+| `onOpenChange`      | `(open: boolean, event: Event) => void`                     | —                            | Fires when the popup opens/closes.                                                                                                      |
+| `size`              | `"sm" \| "md" \| "lg"`                                      | **`"md"`**                   | Density of the field + items. Shared via context.                                                                                       |
+| `fullWidth`         | `boolean`                                                   | `false`                      | Stretches the control to `w-full` of its container.                                                                                     |
+| `invalid`           | `boolean`                                                   | `false`                      | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                     |
+| `error`             | `string`                                                    | `undefined`                  | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.    |
+| `clearable`         | `boolean`                                                   | `false`                      | Enables the `Clear` button when there is a value. Shared via context.                                                                   |
+| `disabled`          | `boolean`                                                   | `false`                      | Disables the field and blocks opening.                                                                                                  |
+| `readOnly`          | `boolean`                                                   | `false`                      | Allows focus + selection display but blocks typing/opening.                                                                             |
+| `required`          | `boolean`                                                   | `false`                      | Marks the hidden native input required for form submission.                                                                             |
+| `name`              | `string`                                                    | —                            | Name of the hidden native input (form integration).                                                                                     |
+| `children`          | `ReactNode`                                                 | —                            | `Combobox.Input` + `Combobox.Content`.                                                                                                  |
 
 ### `Combobox.Input`
 
 The styled field shell. Renders the search `<input>` and hosts the trailing controls; in `multiple` mode it also renders the selected `Chip`s before the caret.
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `placeholder` | `string` | `"Search…"` | Text shown (in `--color-fg-subtle`) when the field is empty. |
-| `children` | `ReactNode` | — | Trailing controls — `Combobox.Clear` and/or `Combobox.Trigger`. |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop          | Type        | Default     | Description                                                                                            |
+| ------------- | ----------- | ----------- | ------------------------------------------------------------------------------------------------------ |
+| `placeholder` | `string`    | `"Search…"` | Text shown (in `--color-fg-subtle`) when the field is empty.                                           |
+| `children`    | `ReactNode` | —           | Trailing controls — `Combobox.Clear` and/or `Combobox.Trigger`.                                        |
+| `className`   | `string`    | —           | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ### `Combobox.Trigger`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop        | Type     | Default | Description                                                                                            |
+| ----------- | -------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `className` | `string` | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 > Renders the fixed chevron (`Combobox.Icon`, `--color-fg-muted`) that toggles the popup. No custom icon.
 
 ### `Combobox.Clear`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop        | Type     | Default | Description                                                                                            |
+| ----------- | -------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `className` | `string` | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 > Renders the fixed clear ("✕") button. Only visible when `clearable` is set on `Root` **and** there is a value. No custom icon.
 
 ### `Combobox.Content`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `children` | `ReactNode` | — | `Item`s (optionally in `Group`s), plus `Empty` / `Loading`. |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop        | Type        | Default | Description                                                                                            |
+| ----------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `children`  | `ReactNode` | —       | `Item`s (optionally in `Group`s), plus `Empty` / `Loading`.                                            |
+| `className` | `string`    | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ### `Combobox.Item`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `value` | `string` | — | The value submitted when this item is chosen. Required. |
-| `leadingIcon` | `ReactNode` | — | Optional leading icon (sized to the active `size`, tinted `--color-fg-muted`). |
-| `disabled` | `boolean` | `false` | Makes the item unselectable and dimmed. |
-| `children` | `ReactNode` | — | The visible item label. |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop          | Type        | Default | Description                                                                                            |
+| ------------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `value`       | `string`    | —       | The value submitted when this item is chosen. Required.                                                |
+| `leadingIcon` | `ReactNode` | —       | Optional leading icon (sized to the active `size`, tinted `--color-fg-muted`).                         |
+| `disabled`    | `boolean`   | `false` | Makes the item unselectable and dimmed.                                                                |
+| `children`    | `ReactNode` | —       | The visible item label.                                                                                |
+| `className`   | `string`    | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ### `Combobox.Group` / `Combobox.GroupLabel`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `children` | `ReactNode` | — | Items (`Group`) / label text (`GroupLabel`). |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop        | Type        | Default | Description                                                                                            |
+| ----------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `children`  | `ReactNode` | —       | Items (`Group`) / label text (`GroupLabel`).                                                           |
+| `className` | `string`    | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ### `Combobox.Empty`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `children` | `ReactNode` | — | No-results copy. Auto-shown only when the filtered list is empty (and not loading). |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop        | Type        | Default | Description                                                                                            |
+| ----------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `children`  | `ReactNode` | —       | No-results copy. Auto-shown only when the filtered list is empty (and not loading).                    |
+| `className` | `string`    | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ### `Combobox.Loading`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `children` | `ReactNode` | `"Loading…"` | Async-pending copy. You render it conditionally while a fetch is in flight; it is announced via the primitive's live region. |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop        | Type        | Default      | Description                                                                                                                  |
+| ----------- | ----------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `children`  | `ReactNode` | `"Loading…"` | Async-pending copy. You render it conditionally while a fetch is in flight; it is announced via the primitive's live region. |
+| `className` | `string`    | —            | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals.                       |
 
 ## Variants
 

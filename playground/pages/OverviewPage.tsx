@@ -1,0 +1,41 @@
+import { Badge } from "../../src";
+import { REGISTRY } from "../components-registry";
+import { Link } from "../router";
+import { PageHeader } from "../ui/PageHeader";
+
+export function OverviewPage() {
+  return (
+    <div className="flex flex-col gap-10">
+      <PageHeader
+        title="Components"
+        description="An opinionated React component library on Base UI + Tailwind. Pick a component to see its demos and interactive playground."
+      />
+
+      {REGISTRY.map((group) => (
+        <section key={group.label} className="flex flex-col gap-4">
+          <h2 className="text-sm font-semibold tracking-wide text-fg-subtle uppercase">{group.label}</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {group.items.map((item) => (
+              <Link
+                key={item.slug}
+                to={`/components/${item.slug}`}
+                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-bg p-4 transition-colors hover:bg-bg-subtle"
+              >
+                <span className="font-medium text-fg">{item.title}</span>
+                {item.status === "ready" ? (
+                  <Badge color="success" variant="subtle" size="sm">
+                    ready
+                  </Badge>
+                ) : (
+                  <Badge color="gray" variant="subtle" size="sm">
+                    soon
+                  </Badge>
+                )}
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

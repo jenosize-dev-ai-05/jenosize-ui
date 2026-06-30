@@ -1,0 +1,49 @@
+name: visual-eval
+
+# Untitled UI 1:1 LM-judge eval. NOT part of PR CI: it costs Claude tokens, needs
+# ANTHROPIC_API_KEY, and is non-deterministic. Run manually or nightly.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - name: Start playground
+        run: |
+          pnpm dev &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:5173 >/dev/null && break
+            sleep 1
+          done
+
+      - name: Capture candidates + judge against Untitled UI references
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          JZ_BASE_URL: http://localhost:5173
+        run: pnpm eval:visual
+
+      - name: Upload fidelity report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-fidelity-report
+          path: tests/visual/report.json
+          if-no-files-found: ignore

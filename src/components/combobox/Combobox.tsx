@@ -1,8 +1,10 @@
-import * as React from "react";
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
-import type { ComboboxRootProps as BaseComboboxRootProps } from "@base-ui/react/combobox";
 import { Field } from "@base-ui/react/field";
+import * as React from "react";
+
 import { cn } from "../../lib/cn";
+
+import type { ComboboxRootProps as BaseComboboxRootProps } from "@base-ui/react/combobox";
 
 export type ComboboxSize = "sm" | "md" | "lg";
 
@@ -65,8 +67,10 @@ function Spinner() {
 /* Combobox.Root                                                              */
 /* -------------------------------------------------------------------------- */
 
-export interface ComboboxRootProps<Value = string, Multiple extends boolean | undefined = false>
-  extends Omit<BaseComboboxRootProps<Value, Multiple>, "onInputValueChange"> {
+export interface ComboboxRootProps<Value = string, Multiple extends boolean | undefined = false> extends Omit<
+  BaseComboboxRootProps<Value, Multiple>,
+  "onInputValueChange"
+> {
   /** Density of the field + items. Shared via context. @default "md" */
   size?: ComboboxSize;
   /** Error state: red border + error focus ring and `aria-invalid`. @default false */
@@ -81,42 +85,18 @@ export interface ComboboxRootProps<Value = string, Multiple extends boolean | un
   onInputChange?: BaseComboboxRootProps<Value, Multiple>["onInputValueChange"];
 }
 
-export function ComboboxRoot<Value = string, Multiple extends boolean | undefined = false>(
-  props: ComboboxRootProps<Value, Multiple>,
-) {
-  const {
-    size = "md",
-    invalid = false,
-    error,
-    clearable = false,
-    fullWidth = false,
-    onInputChange,
-    disabled = false,
-    multiple,
-    ...rest
-  } = props;
+export function ComboboxRoot<Value = string, Multiple extends boolean | undefined = false>(props: ComboboxRootProps<Value, Multiple>) {
+  const { size = "md", invalid = false, error, clearable = false, fullWidth = false, onInputChange, disabled = false, multiple, ...rest } = props;
 
   const showError = error != null && error !== "";
   const isInvalid = invalid || showError;
 
-  const ctx = React.useMemo<ComboboxContextValue>(
-    () => ({ size, multiple: multiple === true, clearable }),
-    [size, multiple, clearable],
-  );
+  const ctx = React.useMemo<ComboboxContextValue>(() => ({ size, multiple: multiple === true, clearable }), [size, multiple, clearable]);
 
   return (
-    <Field.Root
-      disabled={disabled}
-      invalid={isInvalid}
-      className={cn("flex flex-col gap-1.5", fullWidth ? "w-full" : "w-auto")}
-    >
+    <Field.Root disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", fullWidth ? "w-full" : "w-auto")}>
       <ComboboxContext.Provider value={ctx}>
-        <BaseCombobox.Root
-          disabled={disabled}
-          multiple={multiple}
-          onInputValueChange={onInputChange}
-          {...rest}
-        />
+        <BaseCombobox.Root disabled={disabled} multiple={multiple} onInputValueChange={onInputChange} {...rest} />
       </ComboboxContext.Provider>
 
       {showError ? (
@@ -132,26 +112,25 @@ export function ComboboxRoot<Value = string, Multiple extends boolean | undefine
 /* Combobox.Input — field shell (Base UI InputGroup + Input + chips)          */
 /* -------------------------------------------------------------------------- */
 
+// Untitled UI input family: the resting edge IS an inset ring; focus widens it to 2px
+// and recolors it to brand — one clean line, no gray border underneath. Animated via
+// transition-shadow; disabled is a faded opacity-50 (no muted swap). Uniform 8px corner.
 const SHELL_BASE =
-  "group flex w-full items-center font-sans bg-bg text-fg border shadow-xs transition-colors " +
-  "outline-none focus-within:ring-2 focus-within:ring-offset-0 " +
-  "border-border hover:border-border-strong focus-within:ring-ring " +
-  "data-[invalid]:border-border-error data-[invalid]:hover:border-border-error data-[invalid]:focus-within:ring-ring-error " +
-  "data-[disabled]:bg-bg-muted data-[disabled]:text-fg-disabled data-[disabled]:cursor-not-allowed";
+  "group flex w-full items-center font-sans bg-bg text-fg shadow-xs ring-1 ring-inset transition-shadow duration-100 ease-linear " +
+  "outline-none focus-within:ring-2 " +
+  "ring-border-strong focus-within:ring-ring " +
+  "data-[invalid]:ring-border-error data-[invalid]:focus-within:ring-ring-error " +
+  "data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed";
 
 const SHELL_SIZE: Record<ComboboxSize, string> = {
   sm: "min-h-9 gap-1.5 px-3 text-sm rounded-md [&_svg]:size-4",
   md: "min-h-10 gap-2 px-3.5 text-sm rounded-md [&_svg]:size-5",
-  lg: "min-h-11 gap-2 px-4 text-md rounded-lg [&_svg]:size-5",
+  lg: "min-h-11 gap-2 px-4 text-md rounded-md [&_svg]:size-5",
 };
 
-const INNER_INPUT =
-  "min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle " +
-  "disabled:cursor-not-allowed read-only:cursor-default";
+const INNER_INPUT = "min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed read-only:cursor-default";
 
-const CHIP =
-  "inline-flex items-center gap-1 rounded-sm bg-bg-subtle px-1.5 py-0.5 text-sm font-medium text-fg " +
-  "data-[disabled]:text-fg-disabled";
+const CHIP = "inline-flex items-center gap-1 rounded-sm bg-bg-subtle px-1.5 py-0.5 text-sm font-medium text-fg data-[disabled]:text-fg-disabled";
 
 const CHIP_REMOVE =
   "inline-flex shrink-0 items-center justify-center rounded-sm text-fg-muted outline-none " +
@@ -170,9 +149,7 @@ export function ComboboxInput({ placeholder = "Search…", children, className }
   const { size, multiple } = useComboboxContext();
 
   return (
-    <BaseCombobox.InputGroup
-      className={cn(SHELL_BASE, SHELL_SIZE[size], multiple && "flex-wrap py-1", className)}
-    >
+    <BaseCombobox.InputGroup className={cn(SHELL_BASE, SHELL_SIZE[size], multiple && "flex-wrap py-1", className)}>
       {multiple ? (
         <BaseCombobox.Chips className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           <BaseCombobox.Value>
@@ -263,12 +240,7 @@ export interface ComboboxContentProps {
 export function ComboboxContent({ children, className }: ComboboxContentProps) {
   return (
     <BaseCombobox.Portal>
-      <BaseCombobox.Positioner
-        side="bottom"
-        align="start"
-        sideOffset={4}
-        className="z-50 w-[var(--anchor-width)] outline-none"
-      >
+      <BaseCombobox.Positioner side="bottom" align="start" sideOffset={4} className="z-50 w-[var(--anchor-width)] outline-none">
         <BaseCombobox.Popup className={cn(POPUP, className)}>
           <BaseCombobox.List className="outline-none">{children}</BaseCombobox.List>
         </BaseCombobox.Popup>
@@ -309,11 +281,7 @@ export interface ComboboxItemProps {
 export function ComboboxItem({ value, leadingIcon, disabled = false, children, className }: ComboboxItemProps) {
   const { size } = useComboboxContext();
   return (
-    <BaseCombobox.Item
-      value={value}
-      disabled={disabled}
-      className={cn(ITEM_BASE, ITEM_SIZE[size], className)}
-    >
+    <BaseCombobox.Item value={value} disabled={disabled} className={cn(ITEM_BASE, ITEM_SIZE[size], className)}>
       {leadingIcon ? (
         <span aria-hidden="true" className="inline-flex shrink-0 text-fg-muted">
           {leadingIcon}
@@ -350,13 +318,7 @@ export interface ComboboxGroupLabelProps {
 }
 
 export function ComboboxGroupLabel({ children, className }: ComboboxGroupLabelProps) {
-  return (
-    <BaseCombobox.GroupLabel
-      className={cn("px-2 py-1.5 font-sans text-xs font-semibold text-fg-muted", className)}
-    >
-      {children}
-    </BaseCombobox.GroupLabel>
-  );
+  return <BaseCombobox.GroupLabel className={cn("px-2 py-1.5 font-sans text-xs font-semibold text-fg-muted", className)}>{children}</BaseCombobox.GroupLabel>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -371,11 +333,7 @@ export interface ComboboxEmptyProps {
 }
 
 export function ComboboxEmpty({ children, className }: ComboboxEmptyProps) {
-  return (
-    <BaseCombobox.Empty className={cn("px-3 py-6 text-center font-sans text-sm text-fg-muted", className)}>
-      {children}
-    </BaseCombobox.Empty>
-  );
+  return <BaseCombobox.Empty className={cn("px-3 py-6 text-center font-sans text-sm text-fg-muted", className)}>{children}</BaseCombobox.Empty>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -391,9 +349,7 @@ export interface ComboboxLoadingProps {
 
 export function ComboboxLoading({ children = "Loading…", className }: ComboboxLoadingProps) {
   return (
-    <BaseCombobox.Status
-      className={cn("flex items-center justify-center gap-2 px-3 py-6 font-sans text-sm text-fg-muted [&_svg]:size-4", className)}
-    >
+    <BaseCombobox.Status className={cn("flex items-center justify-center gap-2 px-3 py-6 font-sans text-sm text-fg-muted [&_svg]:size-4", className)}>
       <Spinner />
       <span>{children}</span>
     </BaseCombobox.Status>

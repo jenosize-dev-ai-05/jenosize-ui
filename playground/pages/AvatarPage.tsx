@@ -1,0 +1,696 @@
+import { Box, Camera, Building2, Bot } from "lucide-react";
+import * as React from "react";
+
+import { Avatar, AvatarGroup, AvatarLabelGroup, AvatarProfilePhoto } from "../../src";
+import { CodeBlock } from "../ui/CodeBlock";
+import { ControlPanel } from "../ui/controls/ControlPanel";
+import { ControlSelect } from "../ui/controls/ControlSelect";
+import { ControlTextInput } from "../ui/controls/ControlTextInput";
+import { Field } from "../ui/controls/Field";
+import { SegmentedControl } from "../ui/controls/SegmentedControl";
+import { ExampleBlock } from "../ui/ExampleBlock";
+import { PageHeader } from "../ui/PageHeader";
+
+import type { AvatarSize } from "../../src";
+
+/* ---------------------------------------------------------------- shared data */
+
+const SIZES_ALL = ["xxs", "xs", "sm", "md", "lg", "xl", "2xl"] as const;
+
+const PEOPLE = [
+  { name: "Olivia Rhye", img: 1, email: "olivia@untitledui.com" },
+  { name: "Phoenix Baker", img: 12, email: "phoenix@untitledui.com" },
+  { name: "Lana Steiner", img: 5, email: "lana@untitledui.com" },
+  { name: "Demi Wilkinson", img: 9, email: "demi@untitledui.com" },
+  { name: "Candice Wu", img: 20, email: "candice@untitledui.com" },
+  { name: "Natali Craig", img: 16, email: "natali@untitledui.com" },
+  { name: "Drew Cano", img: 33, email: "drew@untitledui.com" },
+  { name: "Orlando Diggs", img: 68, email: "orlando@untitledui.com" },
+  { name: "Andi Lane", img: 47, email: "andi@untitledui.com" },
+] as const;
+
+const photo = (img: number) => `https://i.pravatar.cc/150?img=${img}`;
+
+/** A configurable badge node for the bottom-right slot. The slot itself forces
+ *  no background, so the node fully controls its look — here a branded tile. */
+function companyMark() {
+  return (
+    <span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand">
+      <Box className="size-3/4" />
+    </span>
+  );
+}
+
+const NUMS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+
+/** Custom placeholder-icon options for the playground (lucide). */
+const ICON_OPTIONS = [
+  { value: "user", label: "User (default)" },
+  { value: "building", label: "Building2" },
+  { value: "camera", label: "Camera" },
+  { value: "bot", label: "Bot" },
+] as const;
+
+type IconKey = (typeof ICON_OPTIONS)[number]["value"];
+
+const ICON_ELEMENT: Record<Exclude<IconKey, "user">, React.ReactNode> = {
+  building: <Building2 />,
+  camera: <Camera />,
+  bot: <Bot />,
+};
+
+const ICON_NAME: Record<Exclude<IconKey, "user">, string> = {
+  building: "Building2",
+  camera: "Camera",
+  bot: "Bot",
+};
+
+/* ---------------------------------------------------------------- Avatar playground */
+
+type AvatarIndicator = "none" | "online" | "offline" | "verified" | "company";
+
+type AvatarCfg = {
+  size: AvatarSize;
+  shape: "circle" | "square";
+  type: "image" | "initials" | "icon";
+  icon: IconKey;
+  indicator: AvatarIndicator;
+  name: string;
+  src: string;
+};
+
+const AVATAR_INDICATOR_OPTIONS = [
+  { value: "none", label: "None" },
+  { value: "online", label: "Online" },
+  { value: "offline", label: "Offline" },
+  { value: "verified", label: "Verified" },
+  { value: "company", label: "Company" },
+] as const;
+
+const SHAPE_OPTIONS = [
+  { value: "circle", label: "Circle" },
+  { value: "square", label: "Square" },
+] as const;
+
+const TYPE_OPTIONS = [
+  { value: "image", label: "Photo" },
+  { value: "initials", label: "Initials" },
+  { value: "icon", label: "Icon" },
+] as const;
+
+function buildAvatarCode(c: AvatarCfg): string {
+  const p: string[] = [];
+  if (c.size !== "md") p.push(`size="${c.size}"`);
+  if (c.shape === "square") p.push(`shape="square"`);
+  if (c.type === "image") {
+    p.push(`src="${c.src}"`, `name="${c.name}"`);
+  } else if (c.type === "initials") {
+    p.push(`name="${c.name}"`);
+  }
+  if (c.type === "icon" && c.icon !== "user") p.push(`placeholderIcon={<${ICON_NAME[c.icon]} />}`);
+  switch (c.indicator) {
+    case "online":
+    case "offline": {
+      p.push(`status="${c.indicator}"`);
+      break;
+    }
+    case "verified": {
+      p.push("verified");
+      break;
+    }
+    case "company": {
+      {
+        p.push("badge={<CompanyMark />}");
+        // No default
+      }
+      break;
+    }
+  }
+  if (p.length === 0) return "<Avatar />";
+  return `<Avatar\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
+}
+
+function AvatarPlayground() {
+  const [cfg, setCfg] = React.useState<AvatarCfg>({
+    size: "md",
+    shape: "circle",
+    type: "image",
+    icon: "user",
+    indicator: "none",
+    name: "Olivia Rhye",
+    src: photo(1),
+  });
+
+  function set<K extends keyof AvatarCfg>(key: K, value: AvatarCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: value }));
+  }
+
+  const isStatus = cfg.indicator === "online" || cfg.indicator === "offline";
+
+  const preview = (
+    <Avatar
+      size={cfg.size}
+      shape={cfg.shape}
+      src={cfg.type === "image" ? cfg.src : undefined}
+      name={cfg.type === "icon" ? undefined : cfg.name}
+      placeholderIcon={cfg.type === "icon" && cfg.icon !== "user" ? ICON_ELEMENT[cfg.icon] : undefined}
+      status={isStatus ? (cfg.indicator as "online" | "offline") : undefined}
+      verified={cfg.indicator === "verified"}
+      badge={cfg.indicator === "company" ? companyMark() : undefined}
+    />
+  );
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-fg">Avatar playground</h3>
+        <p className="text-sm text-fg-muted">Configure one avatar and copy the code.</p>
+      </div>
+
+      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+
+        <ControlPanel>
+          <ControlSelect label="Size" value={cfg.size} options={SIZES_ALL} onChange={(v) => set("size", v)} />
+          <Field label="Shape">
+            <SegmentedControl aria-label="Shape" value={cfg.shape} options={SHAPE_OPTIONS} onChange={(v) => set("shape", v)} />
+          </Field>
+          <Field label="Type">
+            <SegmentedControl aria-label="Type" value={cfg.type} options={TYPE_OPTIONS} onChange={(v) => set("type", v)} />
+          </Field>
+          {cfg.type === "icon" ? <ControlSelect label="Icon" value={cfg.icon} options={ICON_OPTIONS} onChange={(v) => set("icon", v)} /> : null}
+          <ControlSelect
+            label="Indicator (one bottom-right slot)"
+            value={cfg.indicator}
+            options={AVATAR_INDICATOR_OPTIONS}
+            onChange={(v) => set("indicator", v)}
+          />
+          {cfg.type !== "icon" ? <ControlTextInput label="Name" value={cfg.name} onChange={(v) => set("name", v)} /> : null}
+          {cfg.type === "image" ? <ControlTextInput label="Image URL" value={cfg.src} onChange={(v) => set("src", v)} /> : null}
+        </ControlPanel>
+      </div>
+
+      <CodeBlock code={buildAvatarCode(cfg)} />
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- AvatarGroup playground */
+
+type GroupCfg = {
+  size: AvatarSize;
+  shape: "circle" | "square";
+  spacing: "normal" | "tight";
+  count: number;
+  max: number;
+};
+
+const SPACING_OPTIONS = [
+  { value: "normal", label: "Normal" },
+  { value: "tight", label: "Tight" },
+] as const;
+
+function buildGroupCode(c: GroupCfg): string {
+  const attrs: string[] = [];
+  if (c.size !== "md") attrs.push(`size="${c.size}"`);
+  if (c.shape === "square") attrs.push(`shape="square"`);
+  if (c.spacing === "tight") attrs.push(`spacing="tight"`);
+  if (c.max < c.count) attrs.push(`max={${c.max}}`);
+  const open = attrs.length > 0 ? `<AvatarGroup ${attrs.join(" ")}>` : "<AvatarGroup>";
+  const rows = PEOPLE.slice(0, c.count).map((p) => `  <Avatar src="${photo(p.img)}" name="${p.name}" />`);
+  return `${open}\n${rows.join("\n")}\n</AvatarGroup>`;
+}
+
+function GroupPlayground() {
+  const [cfg, setCfg] = React.useState<GroupCfg>({
+    size: "md",
+    shape: "circle",
+    spacing: "normal",
+    count: 7,
+    max: 5,
+  });
+
+  function set<K extends keyof GroupCfg>(key: K, value: GroupCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: value }));
+  }
+
+  const preview = (
+    <AvatarGroup size={cfg.size} shape={cfg.shape} spacing={cfg.spacing} max={cfg.max < cfg.count ? cfg.max : undefined} aria-label="Team members">
+      {PEOPLE.slice(0, cfg.count).map((p) => (
+        <Avatar key={p.img} src={photo(p.img)} name={p.name} />
+      ))}
+    </AvatarGroup>
+  );
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-fg">Avatar group playground</h3>
+        <p className="text-sm text-fg-muted">Stack overlapping avatars; the overflow collapses into a “+N” tile.</p>
+      </div>
+
+      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+
+        <ControlPanel>
+          <ControlSelect label="Size" value={cfg.size} options={SIZES_ALL} onChange={(v) => set("size", v)} />
+          <Field label="Shape">
+            <SegmentedControl aria-label="Shape" value={cfg.shape} options={SHAPE_OPTIONS} onChange={(v) => set("shape", v)} />
+          </Field>
+          <Field label="Spacing">
+            <SegmentedControl aria-label="Spacing" value={cfg.spacing} options={SPACING_OPTIONS} onChange={(v) => set("spacing", v)} />
+          </Field>
+          <ControlSelect label="Avatars" value={String(cfg.count)} options={NUMS} onChange={(v) => set("count", Number(v))} />
+          <ControlSelect label="Max visible" value={String(cfg.max)} options={NUMS} onChange={(v) => set("max", Number(v))} />
+        </ControlPanel>
+      </div>
+
+      <CodeBlock code={buildGroupCode(cfg)} />
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- AvatarLabelGroup playground */
+
+type LabelIndicator = "none" | "online" | "offline" | "verified";
+
+type LabelCfg = {
+  size: "sm" | "md" | "lg";
+  shape: "circle" | "square";
+  title: string;
+  subtitle: string;
+  indicator: LabelIndicator;
+  src: string;
+};
+
+const LABEL_SIZE_OPTIONS = [
+  { value: "sm", label: "sm" },
+  { value: "md", label: "md" },
+  { value: "lg", label: "lg" },
+] as const;
+
+const LABEL_INDICATOR_OPTIONS = [
+  { value: "none", label: "None" },
+  { value: "online", label: "Online" },
+  { value: "offline", label: "Offline" },
+  { value: "verified", label: "Verified" },
+] as const;
+
+function buildLabelCode(c: LabelCfg): string {
+  const p: string[] = [`title="${c.title}"`];
+  if (c.subtitle) p.push(`subtitle="${c.subtitle}"`);
+  if (c.size !== "md") p.push(`size="${c.size}"`);
+  if (c.shape === "square") p.push(`shape="square"`);
+  if (c.src) p.push(`src="${c.src}"`);
+  if (c.indicator === "online" || c.indicator === "offline") p.push(`status="${c.indicator}"`);
+  else if (c.indicator === "verified") p.push("verified");
+  return `<AvatarLabelGroup\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
+}
+
+function LabelPlayground() {
+  const [cfg, setCfg] = React.useState<LabelCfg>({
+    size: "md",
+    shape: "circle",
+    title: "Olivia Rhye",
+    subtitle: "olivia@untitledui.com",
+    indicator: "none",
+    src: photo(1),
+  });
+
+  function set<K extends keyof LabelCfg>(key: K, value: LabelCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: value }));
+  }
+
+  const isStatus = cfg.indicator === "online" || cfg.indicator === "offline";
+
+  const preview = (
+    <AvatarLabelGroup
+      size={cfg.size}
+      shape={cfg.shape}
+      title={cfg.title}
+      subtitle={cfg.subtitle || undefined}
+      src={cfg.src || undefined}
+      status={isStatus ? (cfg.indicator as "online" | "offline") : undefined}
+      verified={cfg.indicator === "verified"}
+    />
+  );
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-fg">Avatar label group playground</h3>
+        <p className="text-sm text-fg-muted">A profile block: avatar + title + subtitle.</p>
+      </div>
+
+      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+
+        <ControlPanel>
+          <Field label="Size">
+            <SegmentedControl aria-label="Size" value={cfg.size} options={LABEL_SIZE_OPTIONS} onChange={(v) => set("size", v)} />
+          </Field>
+          <Field label="Shape">
+            <SegmentedControl aria-label="Shape" value={cfg.shape} options={SHAPE_OPTIONS} onChange={(v) => set("shape", v)} />
+          </Field>
+          <ControlTextInput label="Title" value={cfg.title} onChange={(v) => set("title", v)} />
+          <ControlTextInput label="Subtitle" value={cfg.subtitle} onChange={(v) => set("subtitle", v)} />
+          <ControlSelect label="Indicator" value={cfg.indicator} options={LABEL_INDICATOR_OPTIONS} onChange={(v) => set("indicator", v)} />
+          <ControlTextInput label="Image URL" value={cfg.src} onChange={(v) => set("src", v)} />
+        </ControlPanel>
+      </div>
+
+      <CodeBlock code={buildLabelCode(cfg)} />
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- AvatarProfilePhoto playground */
+
+type ProfileCfg = {
+  size: "sm" | "md" | "lg";
+  shape: "circle" | "square";
+  type: "image" | "initials" | "icon";
+  indicator: AvatarIndicator;
+  name: string;
+  src: string;
+};
+
+function buildProfileCode(c: ProfileCfg): string {
+  const p: string[] = [];
+  if (c.size !== "md") p.push(`size="${c.size}"`);
+  if (c.shape === "square") p.push(`shape="square"`);
+  if (c.type === "image") {
+    p.push(`src="${c.src}"`, `name="${c.name}"`);
+  } else if (c.type === "initials") {
+    p.push(`name="${c.name}"`);
+  }
+  switch (c.indicator) {
+    case "online":
+    case "offline": {
+      p.push(`status="${c.indicator}"`);
+      break;
+    }
+    case "verified": {
+      p.push("verified");
+      break;
+    }
+    case "company": {
+      {
+        p.push("badge={<CompanyMark />}");
+        // No default
+      }
+      break;
+    }
+  }
+  if (p.length === 0) return "<AvatarProfilePhoto />";
+  return `<AvatarProfilePhoto\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
+}
+
+function ProfilePlayground() {
+  const [cfg, setCfg] = React.useState<ProfileCfg>({
+    size: "md",
+    shape: "circle",
+    type: "image",
+    indicator: "none",
+    name: "Olivia Rhye",
+    src: photo(1),
+  });
+
+  function set<K extends keyof ProfileCfg>(key: K, value: ProfileCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: value }));
+  }
+
+  const isStatus = cfg.indicator === "online" || cfg.indicator === "offline";
+
+  const preview = (
+    <AvatarProfilePhoto
+      size={cfg.size}
+      shape={cfg.shape}
+      src={cfg.type === "image" ? cfg.src : undefined}
+      name={cfg.type === "icon" ? undefined : cfg.name}
+      status={isStatus ? (cfg.indicator as "online" | "offline") : undefined}
+      verified={cfg.indicator === "verified"}
+      badge={cfg.indicator === "company" ? companyMark() : undefined}
+    />
+  );
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-fg">Profile photo playground</h3>
+        <p className="text-sm text-fg-muted">The larger profile treatment (72 / 96 / 160px) with the same indicator slot.</p>
+      </div>
+
+      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+
+        <ControlPanel>
+          <Field label="Size">
+            <SegmentedControl aria-label="Size" value={cfg.size} options={LABEL_SIZE_OPTIONS} onChange={(v) => set("size", v)} />
+          </Field>
+          <Field label="Shape">
+            <SegmentedControl aria-label="Shape" value={cfg.shape} options={SHAPE_OPTIONS} onChange={(v) => set("shape", v)} />
+          </Field>
+          <Field label="Type">
+            <SegmentedControl aria-label="Type" value={cfg.type} options={TYPE_OPTIONS} onChange={(v) => set("type", v)} />
+          </Field>
+          <ControlSelect label="Indicator" value={cfg.indicator} options={AVATAR_INDICATOR_OPTIONS} onChange={(v) => set("indicator", v)} />
+          {cfg.type !== "icon" ? <ControlTextInput label="Name" value={cfg.name} onChange={(v) => set("name", v)} /> : null}
+          {cfg.type === "image" ? <ControlTextInput label="Image URL" value={cfg.src} onChange={(v) => set("src", v)} /> : null}
+        </ControlPanel>
+      </div>
+
+      <CodeBlock code={buildProfileCode(cfg)} />
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- showcase rows */
+
+const BADGE_ROW = [
+  { size: "sm", img: 5, name: "Lana Steiner" },
+  { size: "md", img: 9, name: "Demi Wilkinson" },
+  { size: "lg", img: 20, name: "Candice Wu" },
+  { size: "xl", img: 16, name: "Natali Craig" },
+  { size: "2xl", img: 33, name: "Drew Cano" },
+] as const;
+
+const VERIFIED_ROW = [
+  { size: "sm", img: 68, name: "Orlando Diggs" },
+  { size: "md", img: 47, name: "Andi Lane" },
+  { size: "lg", img: 44, name: "Kate Morrison" },
+  { size: "xl", img: 1, name: "Olivia Rhye" },
+  { size: "2xl", img: 12, name: "Phoenix Baker" },
+] as const;
+
+/* ---------------------------------------------------------------- page */
+
+export function AvatarPage() {
+  return (
+    <div className="flex flex-col gap-12">
+      <PageHeader
+        title="Avatar"
+        description="A user image with automatic initials/icon fallback, seven sizes, two shapes, a single bottom-right indicator slot (presence dot · verified · custom badge), plus AvatarGroup and AvatarLabelGroup."
+        importLine={'import { Avatar } from "jenosizeui"'}
+      />
+
+      <AvatarPlayground />
+
+      <ExampleBlock title="Photo" description="An image avatar across all seven sizes.">
+        {SIZES_ALL.map((s) => (
+          <Avatar key={s} size={s} src={photo(1)} name="Olivia Rhye" />
+        ))}
+      </ExampleBlock>
+
+      <ExampleBlock title="Initials" description="Fallback initials derived from the name.">
+        {SIZES_ALL.map((s) => (
+          <Avatar key={s} size={s} name="Phoenix Baker" />
+        ))}
+      </ExampleBlock>
+
+      <ExampleBlock title="Placeholder icon" description="The default user icon when there is no name or image.">
+        {SIZES_ALL.map((s) => (
+          <Avatar key={s} size={s} />
+        ))}
+      </ExampleBlock>
+
+      <ExampleBlock title="Custom placeholder icon" description="Override the fallback with any icon via placeholderIcon.">
+        <div className="flex w-full flex-col gap-5">
+          <div className="flex flex-wrap items-end gap-4">
+            {SIZES_ALL.map((s) => (
+              <Avatar key={s} size={s} placeholderIcon={<Building2 />} />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <Avatar size="lg" placeholderIcon={<Camera />} />
+            <Avatar size="lg" placeholderIcon={<Bot />} />
+            <Avatar size="lg" placeholderIcon={<Building2 />} />
+          </div>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock title="Company badge" description="A custom mark in the bottom-right slot (intended for sm and up).">
+        {BADGE_ROW.map((r) => (
+          <Avatar key={r.size} size={r.size} src={photo(r.img)} name={r.name} badge={companyMark()} />
+        ))}
+      </ExampleBlock>
+
+      <ExampleBlock title="Verified" description="A brand verification check in the bottom-right slot.">
+        {VERIFIED_ROW.map((r) => (
+          <Avatar key={r.size} size={r.size} src={photo(r.img)} name={r.name} verified />
+        ))}
+      </ExampleBlock>
+
+      <ExampleBlock title="Online" description="Green presence dot, bottom-right.">
+        {SIZES_ALL.map((s) => (
+          <Avatar key={s} size={s} src={photo(20)} name="Candice Wu" status="online" />
+        ))}
+      </ExampleBlock>
+
+      <ExampleBlock title="Offline" description="Neutral presence dot, bottom-right.">
+        {SIZES_ALL.map((s) => (
+          <Avatar key={s} size={s} src={photo(33)} name="Drew Cano" status="offline" />
+        ))}
+      </ExampleBlock>
+
+      <ExampleBlock title="Contrast ring" description="A focus/overlap ring drawn via layout-only className (no internal restyle).">
+        {(["md", "lg", "xl"] as const).map((s) => (
+          <Avatar key={s} size={s} src={photo(16)} name="Natali Craig" className="ring-2 ring-bg-brand ring-offset-2 ring-offset-bg" />
+        ))}
+      </ExampleBlock>
+
+      <ExampleBlock title="Square" description="The square shape across all seven sizes — photo, initials, and icon fallback.">
+        <div className="flex w-full flex-col gap-5">
+          <div className="flex flex-wrap items-end gap-4">
+            {SIZES_ALL.map((s) => (
+              <Avatar key={s} size={s} shape="square" src={photo(1)} name="Olivia Rhye" />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-end gap-4">
+            {SIZES_ALL.map((s) => (
+              <Avatar key={s} size={s} shape="square" name="Phoenix Baker" />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <Avatar size="lg" shape="square" />
+            <Avatar size="lg" shape="square" src={photo(20)} name="Candice Wu" status="online" />
+            <Avatar size="lg" shape="square" src={photo(16)} name="Natali Craig" verified />
+            <Avatar size="lg" shape="square" src={photo(33)} name="Drew Cano" badge={companyMark()} />
+          </div>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Image fallback"
+        description="When the image is missing or fails to load, the avatar falls back to initials (with a name) or the user icon (without)."
+      >
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar size="lg" src="https://invalid.example/broken.jpg" name="Olivia Rhye" />
+          <Avatar size="lg" src="https://invalid.example/broken.jpg" />
+          <Avatar size="lg" name="Phoenix Baker" />
+          <Avatar size="lg" />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Focusable"
+        description="When an avatar is the interactive target, the focus-visible ring is drawn on the wrapping control (layout-only className, ring-ring)."
+      >
+        <div className="flex flex-wrap items-center gap-4">
+          {(["sm", "md", "lg"] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-label="Open Olivia Rhye's profile"
+              className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+            >
+              <Avatar size={s} src={photo(1)} name="Olivia Rhye" />
+            </button>
+          ))}
+          <span className="text-sm text-fg-muted">Tab to focus →</span>
+        </div>
+      </ExampleBlock>
+
+      <GroupPlayground />
+
+      <ExampleBlock title="Avatar group" description="Overlapping stack with an optional “+N” overflow tile.">
+        <div className="flex w-full flex-col gap-6">
+          <AvatarGroup aria-label="Project members">
+            {PEOPLE.slice(0, 5).map((p) => (
+              <Avatar key={p.img} src={photo(p.img)} name={p.name} />
+            ))}
+          </AvatarGroup>
+          <AvatarGroup aria-label="Project members" max={5}>
+            {PEOPLE.map((p) => (
+              <Avatar key={p.img} src={photo(p.img)} name={p.name} />
+            ))}
+          </AvatarGroup>
+          <AvatarGroup aria-label="Reviewers" size="lg" max={3}>
+            {PEOPLE.slice(0, 4).map((p) => (
+              <Avatar key={p.img} src={photo(p.img)} name={p.name} />
+            ))}
+          </AvatarGroup>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock title="Group spacing" description="Overlap density: normal (default) vs tight.">
+        <div className="flex w-full flex-col gap-6">
+          <div className="flex items-center gap-4">
+            <span className="w-16 text-sm text-fg-muted">Normal</span>
+            <AvatarGroup aria-label="Members, normal spacing" spacing="normal">
+              {PEOPLE.slice(0, 5).map((p) => (
+                <Avatar key={p.img} src={photo(p.img)} name={p.name} />
+              ))}
+            </AvatarGroup>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="w-16 text-sm text-fg-muted">Tight</span>
+            <AvatarGroup aria-label="Members, tight spacing" spacing="tight">
+              {PEOPLE.slice(0, 5).map((p) => (
+                <Avatar key={p.img} src={photo(p.img)} name={p.name} />
+              ))}
+            </AvatarGroup>
+          </div>
+        </div>
+      </ExampleBlock>
+
+      <LabelPlayground />
+
+      <ExampleBlock title="Avatar label group" description="Avatar paired with a title and subtitle.">
+        <div className="flex w-full flex-col gap-5">
+          <AvatarLabelGroup size="sm" src={photo(1)} title="Olivia Rhye" subtitle="olivia@untitledui.com" />
+          <AvatarLabelGroup size="md" src={photo(12)} title="Phoenix Baker" subtitle="phoenix@untitledui.com" />
+          <AvatarLabelGroup size="lg" src={photo(5)} title="Lana Steiner" subtitle="lana@untitledui.com" />
+          <AvatarLabelGroup size="md" src={photo(9)} title="Demi Wilkinson" subtitle="demi@untitledui.com" status="online" />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock title="Label group — truncation" description="In a width-constrained container the title and subtitle truncate with an ellipsis.">
+        <div className="w-full max-w-[220px] rounded-lg border border-border bg-bg p-3">
+          <AvatarLabelGroup src={photo(5)} title="Alexandria Konstantinopoulous" subtitle="alexandria.konstantinopoulous@untitledui.com" />
+        </div>
+      </ExampleBlock>
+
+      <ProfilePlayground />
+
+      <ExampleBlock title="Profile photo" description="The profile-only scale (72 / 96 / 160px) with a soft border + shadow.">
+        <AvatarProfilePhoto size="sm" src={photo(1)} name="Olivia Rhye" />
+        <AvatarProfilePhoto size="md" src={photo(12)} name="Phoenix Baker" verified />
+        <AvatarProfilePhoto size="lg" src={photo(5)} name="Lana Steiner" status="online" />
+      </ExampleBlock>
+
+      <ExampleBlock title="Profile photo — fallbacks" description="Initials, the default placeholder, a custom upload icon, and a badge.">
+        <AvatarProfilePhoto size="md" name="Phoenix Baker" />
+        <AvatarProfilePhoto size="md" />
+        <AvatarProfilePhoto size="md" placeholderIcon={<Camera />} />
+        <AvatarProfilePhoto size="md" src={photo(68)} name="Orlando Diggs" badge={companyMark()} />
+      </ExampleBlock>
+
+      <ExampleBlock title="Profile photo — square" description="The squared profile treatment (larger 2xl corner radius) across all three sizes.">
+        <AvatarProfilePhoto size="sm" shape="square" src={photo(1)} name="Olivia Rhye" />
+        <AvatarProfilePhoto size="md" shape="square" src={photo(12)} name="Phoenix Baker" verified />
+        <AvatarProfilePhoto size="lg" shape="square" src={photo(5)} name="Lana Steiner" status="online" />
+      </ExampleBlock>
+    </div>
+  );
+}

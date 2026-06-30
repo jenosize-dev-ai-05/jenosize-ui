@@ -116,7 +116,12 @@ const page = pages[pages.length - 1];
   />
   <Command.List>
     {!page && (
-      <Command.Item onSelect={() => { setPages([...pages, "theme"]); setSearch(""); }}>
+      <Command.Item
+        onSelect={() => {
+          setPages([...pages, "theme"]);
+          setSearch("");
+        }}
+      >
         Change theme…
       </Command.Item>
     )}
@@ -127,7 +132,7 @@ const page = pages[pages.length - 1];
       </>
     )}
   </Command.List>
-</Command.Dialog>
+</Command.Dialog>;
 ```
 
 > A first-class `Command.Page` part may land later; the surface, transition, and tokens will not change.
@@ -136,99 +141,99 @@ const page = pages[pages.length - 1];
 
 ### `Command.Dialog`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `open` | `boolean` | — | Controlled open state (Base UI Dialog). |
-| `defaultOpen` | `boolean` | `false` | Uncontrolled initial open state. |
-| `onOpenChange` | `(open: boolean, event: Event) => void` | — | Fires when the palette requests open/close (⌘K, Esc, backdrop, select). |
-| `dismissible` | `boolean` | `true` | Allow closing via `Esc` and backdrop click. |
-| `size` | `"sm" \| "md"` | **`"md"`** | Item density. Shared with items via context. **Dialog width is fixed** (not affected). |
-| `value` | `string` | — | Controlled value of the **highlighted** item (cmdk). |
-| `onValueChange` | `(value: string, event: Event) => void` | — | Fires when the highlight moves. |
-| `filter` | `(value: string, search: string, keywords?: string[]) => number` | _built-in fuzzy_ | Custom ranking fn; return `0` to hide, higher = better match. Omit for the default fuzzy filter. |
-| `shouldFilter` | `boolean` | `true` | Set `false` to filter/rank yourself (e.g. async/server-side) and feed items in directly. |
-| `loop` | `boolean` | `false` | Arrow-key navigation wraps from last item to first and back. |
-| `label` | `string` | _required_ | **Required.** Accessible name for the dialog **and** listbox (`aria-label`). It is the only source of the dialog's accessible name, so omitting it yields a modal with no accessible name. |
-| `children` | `ReactNode` | — | `Command.Input` + `Command.List`. |
-| `className` | `string` | — | Layout/spacing only, merged via `cn()`. Never restyles the surface or scrim. |
+| Prop            | Type                                                             | Default          | Description                                                                                                                                                                                |
+| --------------- | ---------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `open`          | `boolean`                                                        | —                | Controlled open state (Base UI Dialog).                                                                                                                                                    |
+| `defaultOpen`   | `boolean`                                                        | `false`          | Uncontrolled initial open state.                                                                                                                                                           |
+| `onOpenChange`  | `(open: boolean, event: Event) => void`                          | —                | Fires when the palette requests open/close (⌘K, Esc, backdrop, select).                                                                                                                    |
+| `dismissible`   | `boolean`                                                        | `true`           | Allow closing via `Esc` and backdrop click.                                                                                                                                                |
+| `size`          | `"sm" \| "md"`                                                   | **`"md"`**       | Item density. Shared with items via context. **Dialog width is fixed** (not affected).                                                                                                     |
+| `value`         | `string`                                                         | —                | Controlled value of the **highlighted** item (cmdk).                                                                                                                                       |
+| `onValueChange` | `(value: string, event: Event) => void`                          | —                | Fires when the highlight moves.                                                                                                                                                            |
+| `filter`        | `(value: string, search: string, keywords?: string[]) => number` | _built-in fuzzy_ | Custom ranking fn; return `0` to hide, higher = better match. Omit for the default fuzzy filter.                                                                                           |
+| `shouldFilter`  | `boolean`                                                        | `true`           | Set `false` to filter/rank yourself (e.g. async/server-side) and feed items in directly.                                                                                                   |
+| `loop`          | `boolean`                                                        | `false`          | Arrow-key navigation wraps from last item to first and back.                                                                                                                               |
+| `label`         | `string`                                                         | _required_       | **Required.** Accessible name for the dialog **and** listbox (`aria-label`). It is the only source of the dialog's accessible name, so omitting it yields a modal with no accessible name. |
+| `children`      | `ReactNode`                                                      | —                | `Command.Input` + `Command.List`.                                                                                                                                                          |
+| `className`     | `string`                                                         | —                | Layout/spacing only, merged via `cn()`. Never restyles the surface or scrim.                                                                                                               |
 
 ### `Command.Root` (inline, no modal shell)
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `size` | `"sm" \| "md"` | **`"md"`** | Item density. Shared with items via context. |
-| `value` | `string` | — | Controlled highlighted-item value. |
-| `onValueChange` | `(value: string, event: Event) => void` | — | Fires when the highlight moves. |
-| `filter` | `(value: string, search: string, keywords?: string[]) => number` | _built-in fuzzy_ | Custom ranking fn; same contract as `Command.Dialog`. |
-| `shouldFilter` | `boolean` | `true` | Disable to filter externally. |
-| `loop` | `boolean` | `false` | Wrap arrow navigation. |
-| `label` | `string` | — | Accessible name for the listbox (`aria-label`). |
-| `children` | `ReactNode` | — | `Command.Input` + `Command.List`. |
-| `className` | `string` | — | Layout/spacing only, merged via `cn()`. |
+| Prop            | Type                                                             | Default          | Description                                           |
+| --------------- | ---------------------------------------------------------------- | ---------------- | ----------------------------------------------------- |
+| `size`          | `"sm" \| "md"`                                                   | **`"md"`**       | Item density. Shared with items via context.          |
+| `value`         | `string`                                                         | —                | Controlled highlighted-item value.                    |
+| `onValueChange` | `(value: string, event: Event) => void`                          | —                | Fires when the highlight moves.                       |
+| `filter`        | `(value: string, search: string, keywords?: string[]) => number` | _built-in fuzzy_ | Custom ranking fn; same contract as `Command.Dialog`. |
+| `shouldFilter`  | `boolean`                                                        | `true`           | Disable to filter externally.                         |
+| `loop`          | `boolean`                                                        | `false`          | Wrap arrow navigation.                                |
+| `label`         | `string`                                                         | —                | Accessible name for the listbox (`aria-label`).       |
+| `children`      | `ReactNode`                                                      | —                | `Command.Input` + `Command.List`.                     |
+| `className`     | `string`                                                         | —                | Layout/spacing only, merged via `cn()`.               |
 
 ### `Command.Input`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `value` | `string` | — | Controlled search query. |
-| `defaultValue` | `string` | `""` | Uncontrolled initial query. |
-| `onValueChange` | `(search: string, event: Event) => void` | — | Fires on every query change. |
-| `placeholder` | `string` | `"Search…"` | Placeholder text (in `--color-fg-subtle`). |
-| `autoFocus` | `boolean` | `true` | Focus the field on mount so the palette opens ready to type. |
-| `disabled` | `boolean` | `false` | Disables typing. |
-| `onKeyDown` | `(e: React.KeyboardEvent) => void` | — | Key handler forwarded to the native `<input>` (e.g. pop a nested page on `Backspace` when the query is empty). Other native input props are likewise forwarded via `...rest`. |
-| `className` | `string` | — | Layout/spacing only, merged via `cn()`. |
+| Prop            | Type                                     | Default     | Description                                                                                                                                                                   |
+| --------------- | ---------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`         | `string`                                 | —           | Controlled search query.                                                                                                                                                      |
+| `defaultValue`  | `string`                                 | `""`        | Uncontrolled initial query.                                                                                                                                                   |
+| `onValueChange` | `(search: string, event: Event) => void` | —           | Fires on every query change.                                                                                                                                                  |
+| `placeholder`   | `string`                                 | `"Search…"` | Placeholder text (in `--color-fg-subtle`).                                                                                                                                    |
+| `autoFocus`     | `boolean`                                | `true`      | Focus the field on mount so the palette opens ready to type.                                                                                                                  |
+| `disabled`      | `boolean`                                | `false`     | Disables typing.                                                                                                                                                              |
+| `onKeyDown`     | `(e: React.KeyboardEvent) => void`       | —           | Key handler forwarded to the native `<input>` (e.g. pop a nested page on `Backspace` when the query is empty). Other native input props are likewise forwarded via `...rest`. |
+| `className`     | `string`                                 | —           | Layout/spacing only, merged via `cn()`.                                                                                                                                       |
 
 > The leading search icon is fixed and not a prop. `value`/`onValueChange` here drive the **search string**; the highlighted-item value lives on `Command.Root`/`Command.Dialog`.
 
 ### `Command.List`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `children` | `ReactNode` | — | `Command.Group`, `Command.Item`, `Command.Empty`, `Command.Loading`, `Command.Separator`. |
-| `className` | `string` | — | Layout/spacing only (e.g. `max-h-96`), merged via `cn()`. |
+| Prop        | Type        | Default | Description                                                                               |
+| ----------- | ----------- | ------- | ----------------------------------------------------------------------------------------- |
+| `children`  | `ReactNode` | —       | `Command.Group`, `Command.Item`, `Command.Empty`, `Command.Loading`, `Command.Separator`. |
+| `className` | `string`    | —       | Layout/spacing only (e.g. `max-h-96`), merged via `cn()`.                                 |
 
 ### `Command.Empty`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `children` | `ReactNode` | — | Message shown when the filter yields no items (auto-toggled). |
-| `className` | `string` | — | Layout/spacing only, merged via `cn()`. |
+| Prop        | Type        | Default | Description                                                   |
+| ----------- | ----------- | ------- | ------------------------------------------------------------- |
+| `children`  | `ReactNode` | —       | Message shown when the filter yields no items (auto-toggled). |
+| `className` | `string`    | —       | Layout/spacing only, merged via `cn()`.                       |
 
 ### `Command.Loading`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `children` | `ReactNode` | — | Content shown while results are pending (e.g. skeleton rows or a label). |
-| `label` | `string` | `"Loading…"` | Accessible label for the progress region. |
-| `className` | `string` | — | Layout/spacing only, merged via `cn()`. |
+| Prop        | Type        | Default      | Description                                                              |
+| ----------- | ----------- | ------------ | ------------------------------------------------------------------------ |
+| `children`  | `ReactNode` | —            | Content shown while results are pending (e.g. skeleton rows or a label). |
+| `label`     | `string`    | `"Loading…"` | Accessible label for the progress region.                                |
+| `className` | `string`    | —            | Layout/spacing only, merged via `cn()`.                                  |
 
 ### `Command.Group`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `heading` | `string` | — | Group heading text (rendered as a muted label, wires `aria-labelledby`). |
-| `children` | `ReactNode` | — | `Command.Item`s. |
-| `className` | `string` | — | Layout/spacing only, merged via `cn()`. |
+| Prop        | Type        | Default | Description                                                              |
+| ----------- | ----------- | ------- | ------------------------------------------------------------------------ |
+| `heading`   | `string`    | —       | Group heading text (rendered as a muted label, wires `aria-labelledby`). |
+| `children`  | `ReactNode` | —       | `Command.Item`s.                                                         |
+| `className` | `string`    | —       | Layout/spacing only, merged via `cn()`.                                  |
 
 ### `Command.Item`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `children` | `ReactNode` | — | The visible item label. |
-| `icon` | `ReactNode` | — | Optional leading icon (sized to the active `size`, tinted `--color-fg-muted`). |
-| `shortcut` | `string` | — | Trailing keyboard-shortcut **hint** (muted, e.g. `"⌘N"`, `"G P"`). Display only — see Accessibility. |
-| `value` | `string` | _item text_ | Value used for fuzzy matching and passed to `onSelect` / `onValueChange`. |
-| `keywords` | `string[]` | — | Extra synonyms folded into fuzzy matching (e.g. `["create", "add"]`). |
-| `onSelect` | `(value: string) => void` | — | Fires on click or `Enter` while highlighted. |
-| `disabled` | `boolean` | `false` | Unselectable + dimmed; skipped by keyboard nav. |
-| `className` | `string` | — | Layout/spacing only, merged via `cn()`. |
+| Prop        | Type                      | Default     | Description                                                                                          |
+| ----------- | ------------------------- | ----------- | ---------------------------------------------------------------------------------------------------- |
+| `children`  | `ReactNode`               | —           | The visible item label.                                                                              |
+| `icon`      | `ReactNode`               | —           | Optional leading icon (sized to the active `size`, tinted `--color-fg-muted`).                       |
+| `shortcut`  | `string`                  | —           | Trailing keyboard-shortcut **hint** (muted, e.g. `"⌘N"`, `"G P"`). Display only — see Accessibility. |
+| `value`     | `string`                  | _item text_ | Value used for fuzzy matching and passed to `onSelect` / `onValueChange`.                            |
+| `keywords`  | `string[]`                | —           | Extra synonyms folded into fuzzy matching (e.g. `["create", "add"]`).                                |
+| `onSelect`  | `(value: string) => void` | —           | Fires on click or `Enter` while highlighted.                                                         |
+| `disabled`  | `boolean`                 | `false`     | Unselectable + dimmed; skipped by keyboard nav.                                                      |
+| `className` | `string`                  | —           | Layout/spacing only, merged via `cn()`.                                                              |
 
 ### `Command.Separator`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `className` | `string` | — | Layout/spacing only, merged via `cn()`. |
+| Prop        | Type     | Default | Description                             |
+| ----------- | -------- | ------- | --------------------------------------- |
+| `className` | `string` | —       | Layout/spacing only, merged via `cn()`. |
 
 ## Variants
 

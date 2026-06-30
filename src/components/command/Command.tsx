@@ -1,17 +1,10 @@
-import * as React from "react";
 import { Dialog } from "@base-ui/react/dialog";
-import type { DialogRoot } from "@base-ui/react/dialog";
-import {
-  Command as CommandPrimitive,
-  CommandInput,
-  CommandList,
-  CommandItem,
-  CommandGroup,
-  CommandEmpty,
-  CommandLoading,
-  CommandSeparator,
-} from "cmdk";
+import { Command as CommandPrimitive, CommandInput, CommandList, CommandItem, CommandGroup, CommandEmpty, CommandLoading, CommandSeparator } from "cmdk";
+import * as React from "react";
+
 import { cn } from "../../lib/cn";
+
+import type { DialogRoot } from "@base-ui/react/dialog";
 
 export type CommandSize = "sm" | "md";
 
@@ -78,17 +71,7 @@ interface CommandEngineProps {
 }
 
 function CommandEngine(props: CommandEngineProps & { label: string | undefined }) {
-  const {
-    size = "md",
-    value,
-    onValueChange,
-    filter,
-    shouldFilter,
-    loop,
-    label,
-    className,
-    children,
-  } = props;
+  const { size = "md", value, onValueChange, filter, shouldFilter, loop, label, className, children } = props;
 
   const ctx = React.useMemo<CommandContextValue>(() => ({ size, label }), [size, label]);
 
@@ -127,18 +110,14 @@ function CommandRoot(props: CommandRootProps) {
 /*  Command.Dialog — Base UI Dialog (Portal + Backdrop + Popup) wrapping cmdk.*/
 /* -------------------------------------------------------------------------- */
 
-const BACKDROP = cn(
-  "fixed inset-0 z-50 bg-gray-950/50",
-  "transition-opacity duration-150",
-  "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
-);
+const BACKDROP = cn("fixed inset-0 z-50 bg-bg-overlay", "transition-opacity duration-150", "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0");
 
 const POPUP = cn(
   "fixed inset-x-0 top-[12vh] z-50 mx-auto w-[640px] max-w-[calc(100vw-2rem)]",
   "overflow-hidden rounded-xl border border-border bg-bg shadow-lg outline-none",
   "origin-top transition-[opacity,transform] duration-150",
-  "data-[starting-style]:scale-95 data-[starting-style]:-translate-y-2 data-[starting-style]:opacity-0",
-  "data-[ending-style]:scale-95 data-[ending-style]:-translate-y-2 data-[ending-style]:opacity-0",
+  "data-[starting-style]:-translate-y-2 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
+  "data-[ending-style]:-translate-y-2 data-[ending-style]:scale-95 data-[ending-style]:opacity-0"
 );
 
 export interface CommandDialogProps extends CommandEngineProps {
@@ -158,42 +137,23 @@ export interface CommandDialogProps extends CommandEngineProps {
 }
 
 function CommandDialog(props: CommandDialogProps) {
-  const {
-    open,
-    defaultOpen,
-    onOpenChange,
-    dismissible = true,
-    label,
-    size,
-    value,
-    onValueChange,
-    filter,
-    shouldFilter,
-    loop,
-    className,
-    children,
-  } = props;
+  const { open, defaultOpen, onOpenChange, dismissible = true, label, size, value, onValueChange, filter, shouldFilter, loop, className, children } = props;
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean, details: DialogRoot.ChangeEventDetails) => {
       // Block Esc / focus-out dismissal when not dismissible (pointer dismissal
       // is already disabled via `disablePointerDismissal`).
-      if (!dismissible && nextOpen === false) {
+      if (!dismissible && !nextOpen) {
         details.cancel();
         return;
       }
       onOpenChange?.(nextOpen, details.event);
     },
-    [dismissible, onOpenChange],
+    [dismissible, onOpenChange]
   );
 
   return (
-    <Dialog.Root
-      open={open}
-      defaultOpen={defaultOpen}
-      onOpenChange={handleOpenChange}
-      disablePointerDismissal={!dismissible}
-    >
+    <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={handleOpenChange} disablePointerDismissal={!dismissible}>
       <Dialog.Portal>
         <Dialog.Backdrop className={BACKDROP} />
         <Dialog.Popup aria-label={label} className={POPUP}>
@@ -224,11 +184,7 @@ const INPUT_ROW: Record<CommandSize, string> = {
   md: "h-12 gap-2 px-4 text-sm [&_svg]:size-5",
 };
 
-export interface CommandInputProps
-  extends Omit<
-    React.ComponentPropsWithoutRef<"input">,
-    "value" | "onChange" | "type" | "size" | "prefix"
-  > {
+export interface CommandInputProps extends Omit<React.ComponentPropsWithoutRef<"input">, "value" | "onChange" | "type" | "size" | "prefix"> {
   /** Controlled search query. */
   value?: string;
   /** Fires on every query change. cmdk emits no DOM event for this. */
@@ -249,11 +205,7 @@ function CommandInputPart(props: CommandInputProps) {
         onValueChange={onValueChange}
         placeholder={placeholder}
         autoFocus={autoFocus}
-        className={cn(
-          "min-w-0 flex-1 bg-transparent text-fg outline-none",
-          "placeholder:text-fg-subtle disabled:cursor-not-allowed",
-          className,
-        )}
+        className={cn("min-w-0 flex-1 bg-transparent text-fg outline-none", "placeholder:text-fg-subtle disabled:cursor-not-allowed", className)}
         {...rest}
       />
     </div>
@@ -276,10 +228,7 @@ function CommandListPart(props: CommandListProps) {
   const { label } = useCommandContext();
 
   return (
-    <CommandList
-      label={label}
-      className={cn("max-h-80 overflow-y-auto overflow-x-hidden overscroll-contain p-2", className)}
-    >
+    <CommandList label={label} className={cn("max-h-80 overflow-x-hidden overflow-y-auto overscroll-contain p-2", className)}>
       {children}
     </CommandList>
   );
@@ -298,11 +247,7 @@ export interface CommandEmptyProps {
 
 function CommandEmptyPart(props: CommandEmptyProps) {
   const { children, className } = props;
-  return (
-    <CommandEmpty className={cn("px-4 py-6 text-center text-sm text-fg-muted", className)}>
-      {children}
-    </CommandEmpty>
-  );
+  return <CommandEmpty className={cn("px-4 py-6 text-center text-sm text-fg-muted", className)}>{children}</CommandEmpty>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -321,10 +266,7 @@ export interface CommandLoadingProps {
 function CommandLoadingPart(props: CommandLoadingProps) {
   const { children, label = "Loading…", className } = props;
   return (
-    <CommandLoading
-      label={label}
-      className={cn("px-4 py-6 text-center text-sm text-fg-muted", className)}
-    >
+    <CommandLoading label={label} className={cn("px-4 py-6 text-center text-sm text-fg-muted", className)}>
       {children}
     </CommandLoading>
   );
@@ -352,7 +294,7 @@ function CommandGroupPart(props: CommandGroupProps) {
         "overflow-hidden p-1 text-fg",
         "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5",
         "[&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-fg-subtle",
-        className,
+        className
       )}
     >
       {children}
@@ -403,18 +345,15 @@ function CommandItemPart(props: CommandItemProps) {
       onSelect={onSelect}
       disabled={disabled}
       className={cn(
-        "group relative flex w-full cursor-default select-none items-center font-medium text-fg outline-none",
+        "group relative flex w-full cursor-default items-center font-medium text-fg outline-none select-none",
         "data-[selected=true]:bg-bg-subtle data-[selected=true]:text-fg",
         "data-[disabled=true]:pointer-events-none data-[disabled=true]:text-fg-disabled",
         ITEM_SIZE[size],
-        className,
+        className
       )}
     >
       {icon ? (
-        <span
-          aria-hidden="true"
-          className="inline-flex shrink-0 text-fg-muted group-data-[disabled=true]:text-fg-disabled"
-        >
+        <span aria-hidden="true" className="inline-flex shrink-0 text-fg-muted group-data-[disabled=true]:text-fg-disabled">
           {icon}
         </span>
       ) : null}
@@ -422,9 +361,7 @@ function CommandItemPart(props: CommandItemProps) {
       <span className="min-w-0 flex-1 truncate">{children}</span>
 
       {shortcut ? (
-        <span className="ml-2 inline-flex shrink-0 text-xs tracking-widest text-fg-muted group-data-[disabled=true]:text-fg-disabled">
-          {shortcut}
-        </span>
+        <span className="ml-2 inline-flex shrink-0 text-xs tracking-widest text-fg-muted group-data-[disabled=true]:text-fg-disabled">{shortcut}</span>
       ) : null}
     </CommandItem>
   );

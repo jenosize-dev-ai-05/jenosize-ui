@@ -1,17 +1,14 @@
-import * as React from "react";
-import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
-import { Radio } from "@base-ui/react/radio";
 import { Field } from "@base-ui/react/field";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
+import * as React from "react";
+
 import { cn } from "../../lib/cn";
 
 export type RadioGroupSize = "sm" | "md";
 export type RadioGroupOrientation = "vertical" | "horizontal";
 
-export interface RadioGroupProps
-  extends Omit<
-    React.ComponentPropsWithoutRef<"div">,
-    "defaultValue" | "onChange" | "dir" | "color"
-  > {
+export interface RadioGroupProps extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color"> {
   /** Controlled selected value. */
   value?: string;
   /** Initial selected value (uncontrolled). */
@@ -38,8 +35,7 @@ export interface RadioGroupProps
   children?: React.ReactNode;
 }
 
-export interface RadioGroupItemProps
-  extends Omit<React.ComponentPropsWithoutRef<"label">, "color" | "onChange"> {
+export interface RadioGroupItemProps extends Omit<React.ComponentPropsWithoutRef<"label">, "color" | "onChange"> {
   /** Unique value submitted when this item is selected. */
   value: string;
   /** Primary text; also the item's accessible name. */
@@ -84,51 +80,37 @@ const DESC_SIZE: Record<RadioGroupSize, string> = {
   md: "text-sm",
 };
 
+// Untitled UI OUTSET focus: a true CSS outline (2px brand at a 2px transparent
+// offset) — never clipped — matching button/checkbox/switch. The checked rim uses
+// brand-600 (the fill color) for a seamless edge; disabled is a faded opacity-50.
 const CONTROL_BASE =
   "relative inline-flex shrink-0 items-center justify-center rounded-full border bg-bg " +
-  "outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 " +
-  "focus-visible:ring-offset-bg data-[checked]:bg-bg-brand";
+  "transition-colors outline-ring focus-visible:outline-2 focus-visible:outline-offset-2 " +
+  "data-[checked]:bg-bg-brand";
 
-function controlClasses(
-  size: RadioGroupSize,
-  invalid: boolean,
-  disabled: boolean,
-): string {
+function controlClasses(size: RadioGroupSize, invalid: boolean, disabled: boolean): string {
   return cn(
     CONTROL_BASE,
     CONTROL_SIZE[size],
+    "data-[checked]:border-border-brand-solid",
     disabled
       ? cn(
-          "cursor-not-allowed data-[unchecked]:bg-bg-muted",
-          invalid
-            ? "border-border-error"
-            : "data-[unchecked]:border-border data-[checked]:border-border-brand",
+          "cursor-not-allowed opacity-50 data-[unchecked]:bg-bg-muted",
+          invalid ? "border-border-error" : "border-border-strong data-[unchecked]:border-border"
         )
       : cn(
           "cursor-pointer",
           // hover
-          "data-[unchecked]:hover:bg-bg-brand-soft data-[checked]:hover:bg-bg-brand-hover",
+          "data-[checked]:hover:bg-bg-brand-hover data-[unchecked]:hover:bg-bg-brand-soft",
           // active (pressing)
-          "data-[unchecked]:active:bg-bg-brand-soft data-[checked]:active:bg-bg-brand-hover",
-          invalid
-            ? "border-border-error focus-visible:ring-ring-error"
-            : cn(
-                "border-border-strong data-[checked]:border-border-brand",
-                "data-[unchecked]:hover:border-border-brand focus-visible:ring-ring",
-              ),
-        ),
+          "data-[checked]:active:bg-bg-brand-hover data-[unchecked]:active:bg-bg-brand-soft",
+          invalid ? "border-border-error outline-ring-error" : cn("border-border-strong", "data-[unchecked]:hover:border-border-brand")
+        )
   );
 }
 
 export function RadioGroupItem(props: RadioGroupItemProps) {
-  const {
-    value,
-    label,
-    description,
-    disabled = false,
-    className,
-    ...rest
-  } = props;
+  const { value, label, description, disabled = false, className, ...rest } = props;
 
   const ctx = React.useContext(RadioGroupContext);
   const isDisabled = ctx.disabled || disabled;
@@ -139,12 +121,7 @@ export function RadioGroupItem(props: RadioGroupItemProps) {
 
   return (
     <label
-      className={cn(
-        "inline-flex gap-2",
-        hasDescription ? "items-start" : "items-center",
-        isDisabled ? "cursor-not-allowed" : "cursor-pointer",
-        className,
-      )}
+      className={cn("inline-flex gap-2", hasDescription ? "items-start" : "items-center", isDisabled ? "cursor-not-allowed" : "cursor-pointer", className)}
       {...rest}
     >
       <Radio.Root
@@ -154,34 +131,15 @@ export function RadioGroupItem(props: RadioGroupItemProps) {
         aria-describedby={hasDescription ? descId : undefined}
         className={controlClasses(ctx.size, ctx.invalid, isDisabled)}
       >
-        <Radio.Indicator
-          className={cn(
-            "rounded-full",
-            INDICATOR_SIZE[ctx.size],
-            isDisabled ? "bg-fg-disabled" : "bg-fg-on-brand",
-          )}
-        />
+        <Radio.Indicator className={cn("rounded-full bg-fg-on-brand", INDICATOR_SIZE[ctx.size])} />
       </Radio.Root>
 
       <span className="flex flex-col">
-        <span
-          id={labelId}
-          className={cn(
-            "font-sans text-sm font-medium",
-            isDisabled ? "text-fg-disabled" : "text-fg",
-          )}
-        >
+        <span id={labelId} className={cn("font-sans text-sm font-medium", isDisabled ? "text-fg-disabled" : "text-fg")}>
           {label}
         </span>
         {hasDescription ? (
-          <span
-            id={descId}
-            className={cn(
-              "font-sans font-normal",
-              DESC_SIZE[ctx.size],
-              isDisabled ? "text-fg-disabled" : "text-fg-muted",
-            )}
-          >
+          <span id={descId} className={cn("font-sans font-normal", DESC_SIZE[ctx.size], isDisabled ? "text-fg-disabled" : "text-fg-muted")}>
             {description}
           </span>
         ) : null}
@@ -212,45 +170,23 @@ function RadioGroupRoot(props: RadioGroupProps) {
   const showError = error != null && error !== "";
   const isInvalid = invalid || showError;
 
-  if (
-    typeof process !== "undefined" &&
-    process.env.NODE_ENV !== "production" &&
-    !("aria-label" in rest) &&
-    !("aria-labelledby" in rest)
-  ) {
-    console.warn(
-      "[jenosizeui] <RadioGroup> needs an accessible name — pass `aria-label` or `aria-labelledby`.",
-    );
+  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
+    console.warn("[jenosizeui] <RadioGroup> needs an accessible name — pass `aria-label` or `aria-labelledby`.");
   }
 
-  const contextValue = React.useMemo<RadioGroupContextValue>(
-    () => ({ size, invalid: isInvalid, disabled }),
-    [size, isInvalid, disabled],
-  );
+  const contextValue = React.useMemo<RadioGroupContextValue>(() => ({ size, invalid: isInvalid, disabled }), [size, isInvalid, disabled]);
 
   return (
-    <Field.Root
-      name={name}
-      disabled={disabled}
-      invalid={isInvalid}
-      className={cn("flex flex-col gap-1.5", className)}
-    >
+    <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", className)}>
       <BaseRadioGroup
         value={value}
         defaultValue={defaultValue}
         required={required}
-        onValueChange={
-          onValueChange
-            ? (next: string, details: BaseRadioGroup.ChangeEventDetails) =>
-                onValueChange(next, details.event)
-            : undefined
-        }
+        onValueChange={onValueChange ? (next: string, details: BaseRadioGroup.ChangeEventDetails) => onValueChange(next, details.event) : undefined}
         className={ORIENTATION[orientation]}
         {...rest}
       >
-        <RadioGroupContext.Provider value={contextValue}>
-          {children}
-        </RadioGroupContext.Provider>
+        <RadioGroupContext.Provider value={contextValue}>{children}</RadioGroupContext.Provider>
       </BaseRadioGroup>
 
       {showError ? (

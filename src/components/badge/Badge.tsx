@@ -1,12 +1,12 @@
 import * as React from "react";
+
 import { cn } from "../../lib/cn";
 
 export type BadgeColor = "gray" | "brand" | "success" | "warning" | "error";
 export type BadgeVariant = "subtle" | "solid" | "outline";
 export type BadgeSize = "sm" | "md";
 
-export interface BadgeProps
-  extends Omit<React.ComponentPropsWithoutRef<"span">, "color"> {
+export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">, "color"> {
   /** Semantic palette. Drives fill, text, border, and dot color. @default "gray" */
   color?: BadgeColor;
   /** Fill style: `subtle` soft surface · `solid` filled · `outline` 1px border. @default "subtle" */
@@ -27,18 +27,16 @@ export interface BadgeProps
   className?: string;
 }
 
-const BASE =
-  "inline-flex items-center align-middle whitespace-nowrap select-none " +
-  "font-sans font-medium rounded-sm";
+const BASE = "inline-flex items-center align-middle whitespace-nowrap select-none font-sans font-medium rounded-sm";
 
 // color × variant → (bg | border) / fg tokens (see badge spec "Variants").
-// Documented raw-ramp exception: solid gray/success/warning have no semantic
-// "solid fill" role, so they use the -600 ramp stops; solid error uses the
-// semantic --color-bg-error role.
+// Solid fills map to semantic roles only: neutral/success/warning use the
+// dedicated --color-bg-*-solid roles; brand/error reuse --color-bg-brand /
+// --color-bg-error. No raw ramp stops here.
 const COLOR_VARIANT: Record<BadgeColor, Record<BadgeVariant, string>> = {
   gray: {
     subtle: "bg-bg-muted text-fg",
-    solid: "bg-gray-600 text-fg-on-brand",
+    solid: "bg-bg-neutral-solid text-fg-on-brand",
     outline: "border border-border-strong text-fg",
   },
   brand: {
@@ -48,12 +46,12 @@ const COLOR_VARIANT: Record<BadgeColor, Record<BadgeVariant, string>> = {
   },
   success: {
     subtle: "bg-bg-success-soft text-fg-success",
-    solid: "bg-success-600 text-fg-on-brand",
+    solid: "bg-bg-success-solid text-fg-on-brand",
     outline: "border border-fg-success text-fg-success",
   },
   warning: {
     subtle: "bg-bg-warning-soft text-fg-warning",
-    solid: "bg-warning-600 text-fg-on-brand",
+    solid: "bg-bg-warning-solid text-fg-on-brand",
     outline: "border border-fg-warning text-fg-warning",
   },
   error: {
@@ -82,15 +80,7 @@ const ICON_SIZE: Record<BadgeSize, string> = {
 
 function XIcon() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   );
@@ -110,15 +100,8 @@ export function Badge(props: BadgeProps) {
     ...rest
   } = props;
 
-  if (
-    typeof process !== "undefined" &&
-    process.env.NODE_ENV !== "production" &&
-    dot &&
-    leadingIcon
-  ) {
-    console.warn(
-      "[jenosizeui] <Badge> received both `dot` and `leadingIcon`; `leadingIcon` wins and `dot` is ignored.",
-    );
+  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && dot && leadingIcon) {
+    console.warn("[jenosizeui] <Badge> received both `dot` and `leadingIcon`; `leadingIcon` wins and `dot` is ignored.");
   }
 
   // Dot and icon are mutually exclusive — leadingIcon wins.
@@ -127,17 +110,11 @@ export function Badge(props: BadgeProps) {
       {leadingIcon}
     </span>
   ) : dot ? (
-    <span
-      aria-hidden="true"
-      className={cn("inline-block shrink-0 rounded-full bg-current", DOT_SIZE[size])}
-    />
+    <span aria-hidden="true" className={cn("inline-block shrink-0 rounded-full bg-current", DOT_SIZE[size])} />
   ) : null;
 
   return (
-    <span
-      className={cn(BASE, COLOR_VARIANT[color][variant], SIZE[size], className)}
-      {...rest}
-    >
+    <span className={cn(BASE, COLOR_VARIANT[color][variant], SIZE[size], className)} {...rest}>
       {leading}
       {children}
       {onDismiss ? (
@@ -147,10 +124,10 @@ export function Badge(props: BadgeProps) {
           onClick={onDismiss}
           className={cn(
             "-mr-0.5 inline-flex shrink-0 items-center justify-center rounded-sm p-0.5",
-            "cursor-pointer text-current outline-none transition-colors",
+            "cursor-pointer text-current transition-colors outline-none",
             "hover:bg-current/10 active:bg-current/15",
             "focus-visible:ring-2 focus-visible:ring-ring",
-            ICON_SIZE[size],
+            ICON_SIZE[size]
           )}
         >
           <XIcon />

@@ -30,9 +30,15 @@ export function AccountTabs() {
   return (
     <Tabs defaultValue="overview" variant="underline" size="md">
       <Tabs.List aria-label="Account sections">
-        <Tabs.Tab value="overview" leadingIcon={<House />}>Overview</Tabs.Tab>
-        <Tabs.Tab value="members" leadingIcon={<Users />} count={8}>Members</Tabs.Tab>
-        <Tabs.Tab value="settings" leadingIcon={<Settings />} disabled>Settings</Tabs.Tab>
+        <Tabs.Tab value="overview" leadingIcon={<House />}>
+          Overview
+        </Tabs.Tab>
+        <Tabs.Tab value="members" leadingIcon={<Users />} count={8}>
+          Members
+        </Tabs.Tab>
+        <Tabs.Tab value="settings" leadingIcon={<Settings />} disabled>
+          Settings
+        </Tabs.Tab>
       </Tabs.List>
 
       <Tabs.Panel value="overview">Overview content…</Tabs.Panel>
@@ -50,51 +56,51 @@ export function AccountTabs() {
   </Tabs.List>
   <Tabs.Panel value="grid">…</Tabs.Panel>
   <Tabs.Panel value="list">…</Tabs.Panel>
-</Tabs>
+</Tabs>;
 ```
 
 ## Props
 
 ### `Tabs` (root)
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | `string` | — | Controlled active tab value. |
-| `defaultValue` | `string` | — | Initial active tab (uncontrolled). |
-| `onValueChange` | `(value: string, event: Event) => void` | — | Fires when the active tab changes. |
-| `variant` | `"underline" \| "pill"` | `"underline"` | Visual style of the tab strip; inherited by every tab. |
-| `size` | `"sm" \| "md"` | `"md"` | Tab padding, text, icon, and badge scale; inherited by every tab. |
-| `orientation` | `"horizontal" \| "vertical"` | `"horizontal"` | Lay tabs in a row or a column. |
-| `className` | `string` | — | Layout/spacing overrides only (merged via `cn()`). |
-| `children` | `ReactNode` | — | One `Tabs.List` plus the `Tabs.Panel`s. |
+| Prop            | Type                                    | Default        | Description                                                       |
+| --------------- | --------------------------------------- | -------------- | ----------------------------------------------------------------- |
+| `value`         | `string`                                | —              | Controlled active tab value.                                      |
+| `defaultValue`  | `string`                                | —              | Initial active tab (uncontrolled).                                |
+| `onValueChange` | `(value: string, event: Event) => void` | —              | Fires when the active tab changes.                                |
+| `variant`       | `"underline" \| "pill"`                 | `"underline"`  | Visual style of the tab strip; inherited by every tab.            |
+| `size`          | `"sm" \| "md"`                          | `"md"`         | Tab padding, text, icon, and badge scale; inherited by every tab. |
+| `orientation`   | `"horizontal" \| "vertical"`            | `"horizontal"` | Lay tabs in a row or a column.                                    |
+| `className`     | `string`                                | —              | Layout/spacing overrides only (merged via `cn()`).                |
+| `children`      | `ReactNode`                             | —              | One `Tabs.List` plus the `Tabs.Panel`s.                           |
 
 ### `Tabs.List`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `aria-label` | `string` | — | Accessible name for the tablist (recommended). Use `aria-labelledby` instead if a visible heading already names it. |
-| `className` | `string` | — | Layout/spacing overrides only (merged via `cn()`). |
-| `children` | `ReactNode` | — | One or more `Tabs.Tab`. |
+| Prop         | Type        | Default | Description                                                                                                         |
+| ------------ | ----------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `aria-label` | `string`    | —       | Accessible name for the tablist (recommended). Use `aria-labelledby` instead if a visible heading already names it. |
+| `className`  | `string`    | —       | Layout/spacing overrides only (merged via `cn()`).                                                                  |
+| `children`   | `ReactNode` | —       | One or more `Tabs.Tab`.                                                                                             |
 
 ### `Tabs.Tab`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | `string` | — | **Required.** Links the tab to the `Tabs.Panel` with the same `value`. |
-| `leadingIcon` | `ReactNode` | — | Optional leading icon; auto-sized per `size` and recolored to match tab state. |
-| `count` | `number` | — | Optional trailing count badge. |
-| `disabled` | `boolean` | `false` | Disables this single tab (skipped by keyboard nav). |
-| `className` | `string` | — | Layout/spacing overrides only (merged via `cn()`). |
-| `children` | `ReactNode` | — | Tab label (keep to a short string). |
+| Prop          | Type        | Default | Description                                                                    |
+| ------------- | ----------- | ------- | ------------------------------------------------------------------------------ |
+| `value`       | `string`    | —       | **Required.** Links the tab to the `Tabs.Panel` with the same `value`.         |
+| `leadingIcon` | `ReactNode` | —       | Optional leading icon; auto-sized per `size` and recolored to match tab state. |
+| `count`       | `number`    | —       | Optional trailing count badge.                                                 |
+| `disabled`    | `boolean`   | `false` | Disables this single tab (skipped by keyboard nav).                            |
+| `className`   | `string`    | —       | Layout/spacing overrides only (merged via `cn()`).                             |
+| `children`    | `ReactNode` | —       | Tab label (keep to a short string).                                            |
 
 ### `Tabs.Panel`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | `string` | — | **Required.** Associates the panel with the `Tabs.Tab` of the same `value`. |
-| `keepMounted` | `boolean` | `false` | Keep the panel mounted (hidden) when inactive instead of unmounting it. |
-| `className` | `string` | — | Layout/spacing overrides only (merged via `cn()`). |
-| `children` | `ReactNode` | — | Panel content. |
+| Prop          | Type        | Default | Description                                                                 |
+| ------------- | ----------- | ------- | --------------------------------------------------------------------------- |
+| `value`       | `string`    | —       | **Required.** Associates the panel with the `Tabs.Tab` of the same `value`. |
+| `keepMounted` | `boolean`   | `false` | Keep the panel mounted (hidden) when inactive instead of unmounting it.     |
+| `className`   | `string`    | —       | Layout/spacing overrides only (merged via `cn()`).                          |
+| `children`    | `ReactNode` | —       | Panel content.                                                              |
 
 ## Variants
 

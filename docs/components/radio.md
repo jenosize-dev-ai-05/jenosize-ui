@@ -27,23 +27,9 @@ import { RadioGroup } from "jenosizeui";
 
 export function PlanPicker() {
   return (
-    <RadioGroup
-      defaultValue="pro"
-      size="md"
-      orientation="vertical"
-      aria-label="Subscription plan"
-      onValueChange={(value) => console.log(value)}
-    >
-      <RadioGroup.Item
-        value="starter"
-        label="Starter"
-        description="For individuals getting started."
-      />
-      <RadioGroup.Item
-        value="pro"
-        label="Pro"
-        description="For growing teams that need more."
-      />
+    <RadioGroup defaultValue="pro" size="md" orientation="vertical" aria-label="Subscription plan" onValueChange={(value) => console.log(value)}>
+      <RadioGroup.Item value="starter" label="Starter" description="For individuals getting started." />
+      <RadioGroup.Item value="pro" label="Pro" description="For growing teams that need more." />
       <RadioGroup.Item value="enterprise" label="Enterprise" disabled />
     </RadioGroup>
   );
@@ -54,30 +40,30 @@ export function PlanPicker() {
 
 ### `RadioGroup` (root)
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | `string` | — | Controlled selected value. |
-| `defaultValue` | `string` | — | Initial selected value (uncontrolled). |
-| `onValueChange` | `(value: string, event: Event) => void` | — | Fires when selection changes. |
-| `size` | `"sm" \| "md"` | `"md"` | Control + text scale; inherited by every item. |
-| `orientation` | `"vertical" \| "horizontal"` | `"vertical"` | Stack items in a column or a row. |
-| `name` | `string` | — | Form field name for the emitted hidden input. |
-| `disabled` | `boolean` | `false` | Disables every item in the group. |
-| `required` | `boolean` | `false` | Marks the group as required for form submission. |
-| `invalid` | `boolean` | `false` | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`. |
-| `error` | `string` | `undefined` | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`. |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
-| `children` | `ReactNode` | — | One or more `RadioGroup.Item`. |
+| Prop            | Type                                    | Default      | Description                                                                                                                          |
+| --------------- | --------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `value`         | `string`                                | —            | Controlled selected value.                                                                                                           |
+| `defaultValue`  | `string`                                | —            | Initial selected value (uncontrolled).                                                                                               |
+| `onValueChange` | `(value: string, event: Event) => void` | —            | Fires when selection changes.                                                                                                        |
+| `size`          | `"sm" \| "md"`                          | `"md"`       | Control + text scale; inherited by every item.                                                                                       |
+| `orientation`   | `"vertical" \| "horizontal"`            | `"vertical"` | Stack items in a column or a row.                                                                                                    |
+| `name`          | `string`                                | —            | Form field name for the emitted hidden input.                                                                                        |
+| `disabled`      | `boolean`                               | `false`      | Disables every item in the group.                                                                                                    |
+| `required`      | `boolean`                               | `false`      | Marks the group as required for form submission.                                                                                     |
+| `invalid`       | `boolean`                               | `false`      | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                  |
+| `error`         | `string`                                | `undefined`  | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`. |
+| `className`     | `string`                                | —            | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals.                               |
+| `children`      | `ReactNode`                             | —            | One or more `RadioGroup.Item`.                                                                                                       |
 
 ### `RadioGroup.Item`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | `string` | — | **Required.** Unique value submitted when this item is selected. |
-| `label` | `string` | — | **Required.** Primary text; also the item's accessible name. |
-| `description` | `string` | — | Optional secondary text rendered under the label. |
-| `disabled` | `boolean` | `false` | Disables this single item. |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop          | Type      | Default | Description                                                                                            |
+| ------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `value`       | `string`  | —       | **Required.** Unique value submitted when this item is selected.                                       |
+| `label`       | `string`  | —       | **Required.** Primary text; also the item's accessible name.                                           |
+| `description` | `string`  | —       | Optional secondary text rendered under the label.                                                      |
+| `disabled`    | `boolean` | `false` | Disables this single item.                                                                             |
+| `className`   | `string`  | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ## Variants
 

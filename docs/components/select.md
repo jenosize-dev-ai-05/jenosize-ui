@@ -32,23 +32,24 @@ export function CountryField() {
   const [country, setCountry] = useState<string | null>(null);
 
   return (
-    <Select.Root
-      name="country"
-      value={country}
-      onValueChange={setCountry}
-      size="md"
-      invalid={!country}
-      error={country ? undefined : "Please select a country"}
-    >
+    <Select.Root name="country" value={country} onValueChange={setCountry} size="md" invalid={!country} error={country ? undefined : "Please select a country"}>
       <Select.Trigger placeholder="Select a country" />
       <Select.Content>
         <Select.Group>
           <Select.GroupLabel>Popular</Select.GroupLabel>
-          <Select.Item value="us" leadingIcon={<Flag />}>United States</Select.Item>
-          <Select.Item value="th" leadingIcon={<Flag />}>Thailand</Select.Item>
+          <Select.Item value="us" leadingIcon={<Flag />}>
+            United States
+          </Select.Item>
+          <Select.Item value="th" leadingIcon={<Flag />}>
+            Thailand
+          </Select.Item>
         </Select.Group>
-        <Select.Item value="other" leadingIcon={<Globe />}>Somewhere else</Select.Item>
-        <Select.Item value="n/a" disabled>Not applicable</Select.Item>
+        <Select.Item value="other" leadingIcon={<Globe />}>
+          Somewhere else
+        </Select.Item>
+        <Select.Item value="n/a" disabled>
+          Not applicable
+        </Select.Item>
       </Select.Content>
     </Select.Root>
   );
@@ -59,57 +60,57 @@ export function CountryField() {
 
 ### `Select.Root`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `value` | `string \| null` | — | Controlled selected value. |
-| `defaultValue` | `string \| null` | `null` | Uncontrolled initial value. |
-| `onValueChange` | `(value: string \| null, event: Event) => void` | — | Fires when selection changes. |
-| `size` | `"sm" \| "md" \| "lg"` | **`"md"`** | Density of trigger + items. Shared with descendants via context. |
-| `invalid` | `boolean` | `false` | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`. |
-| `error` | `string` | `undefined` | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`. |
-| `disabled` | `boolean` | `false` | Disables the trigger and blocks opening. |
-| `required` | `boolean` | `false` | Marks the hidden native input required for form submission. |
-| `name` | `string` | — | Name of the hidden native input (form integration). |
-| `children` | `ReactNode` | — | `Select.Trigger` + `Select.Content`. |
+| Prop            | Type                                            | Default     | Description                                                                                                                          |
+| --------------- | ----------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `value`         | `string \| null`                                | —           | Controlled selected value.                                                                                                           |
+| `defaultValue`  | `string \| null`                                | `null`      | Uncontrolled initial value.                                                                                                          |
+| `onValueChange` | `(value: string \| null, event: Event) => void` | —           | Fires when selection changes.                                                                                                        |
+| `size`          | `"sm" \| "md" \| "lg"`                          | **`"md"`**  | Density of trigger + items. Shared with descendants via context.                                                                     |
+| `invalid`       | `boolean`                                       | `false`     | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                  |
+| `error`         | `string`                                        | `undefined` | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`. |
+| `disabled`      | `boolean`                                       | `false`     | Disables the trigger and blocks opening.                                                                                             |
+| `required`      | `boolean`                                       | `false`     | Marks the hidden native input required for form submission.                                                                          |
+| `name`          | `string`                                        | —           | Name of the hidden native input (form integration).                                                                                  |
+| `children`      | `ReactNode`                                     | —           | `Select.Trigger` + `Select.Content`.                                                                                                 |
 
 ### `Select.Trigger`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `placeholder` | `string` | `"Select…"` | Text shown (in `--color-fg-subtle`) when no value is selected. |
-| `fullWidth` | `boolean` | `false` | Stretches the control to `w-full` of its container. |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop          | Type      | Default     | Description                                                                                            |
+| ------------- | --------- | ----------- | ------------------------------------------------------------------------------------------------------ |
+| `placeholder` | `string`  | `"Select…"` | Text shown (in `--color-fg-subtle`) when no value is selected.                                         |
+| `fullWidth`   | `boolean` | `false`     | Stretches the control to `w-full` of its container.                                                    |
+| `className`   | `string`  | —           | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ### `Select.Content`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `children` | `ReactNode` | — | `Select.Item`, optionally wrapped in `Select.Group`. |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop        | Type        | Default | Description                                                                                            |
+| ----------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `children`  | `ReactNode` | —       | `Select.Item`, optionally wrapped in `Select.Group`.                                                   |
+| `className` | `string`    | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ### `Select.Item`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `value` | `string` | — | The value submitted when this item is chosen. Required. |
-| `leadingIcon` | `ReactNode` | — | Optional leading icon (sized to the active `size`, tinted `--color-fg-muted`). |
-| `disabled` | `boolean` | `false` | Makes the item unselectable and dimmed. |
-| `children` | `ReactNode` | — | The visible item label. |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop          | Type        | Default | Description                                                                                            |
+| ------------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `value`       | `string`    | —       | The value submitted when this item is chosen. Required.                                                |
+| `leadingIcon` | `ReactNode` | —       | Optional leading icon (sized to the active `size`, tinted `--color-fg-muted`).                         |
+| `disabled`    | `boolean`   | `false` | Makes the item unselectable and dimmed.                                                                |
+| `children`    | `ReactNode` | —       | The visible item label.                                                                                |
+| `className`   | `string`    | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ### `Select.Group`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `children` | `ReactNode` | — | A `Select.GroupLabel` plus the `Select.Item`s in this group. |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop        | Type        | Default | Description                                                                                            |
+| ----------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `children`  | `ReactNode` | —       | A `Select.GroupLabel` plus the `Select.Item`s in this group.                                           |
+| `className` | `string`    | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ### `Select.GroupLabel`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `children` | `ReactNode` | — | The group's label text. |
-| `className` | `string` | — | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop        | Type        | Default | Description                                                                                            |
+| ----------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `children`  | `ReactNode` | —       | The group's label text.                                                                                |
+| `className` | `string`    | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ## Variants
 

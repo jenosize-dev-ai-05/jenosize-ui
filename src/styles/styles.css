@@ -8,3 +8,7 @@
 
 /* Scan the library's component sources so every utility they use is emitted. */
 @source "../components";
+/* The form adapter's layout utilities (e.g. the <Form> vertical stack). */
+@source "../form";
+/* Theming UI (e.g. ThemeToggle's `dark:block`/`dark:hidden` icon swap). */
+@source "../theme";

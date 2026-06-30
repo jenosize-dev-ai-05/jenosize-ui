@@ -1,5 +1,6 @@
-import * as React from "react";
 import { Toast as BaseToast } from "@base-ui/react/toast";
+import * as React from "react";
+
 import { cn } from "../../lib/cn";
 
 /* -------------------------------------------------------------------------- */
@@ -97,10 +98,7 @@ function toTimeout(duration: number | undefined): number {
  * and is what makes `Toast.Action` render at all. `getId` is read lazily so the
  * enqueue path can reference the id returned by `add()`.
  */
-function actionPropsFor(
-  action: ToastActionConfig,
-  getId: () => string | undefined,
-): React.ComponentPropsWithoutRef<"button"> {
+function actionPropsFor(action: ToastActionConfig, getId: () => string | undefined): React.ComponentPropsWithoutRef<"button"> {
   return {
     children: action.label,
     onClick: () => {
@@ -168,17 +166,14 @@ function updateToast(id: string, options: ToastUpdateOptions): void {
 }
 
 /** Imperative entry point. `toast(...)` defaults to the `info` type. */
-export const toast: ToastFacade = Object.assign(
-  (title: string, options?: ToastOptions) => enqueue("info", title, options),
-  {
-    info: (title: string, options?: ToastOptions) => enqueue("info", title, options),
-    success: (title: string, options?: ToastOptions) => enqueue("success", title, options),
-    warning: (title: string, options?: ToastOptions) => enqueue("warning", title, options),
-    error: (title: string, options?: ToastOptions) => enqueue("error", title, options),
-    update: updateToast,
-    dismiss: (id?: string) => toastManager.close(id),
-  },
-);
+export const toast: ToastFacade = Object.assign((title: string, options?: ToastOptions) => enqueue("info", title, options), {
+  info: (title: string, options?: ToastOptions) => enqueue("info", title, options),
+  success: (title: string, options?: ToastOptions) => enqueue("success", title, options),
+  warning: (title: string, options?: ToastOptions) => enqueue("warning", title, options),
+  error: (title: string, options?: ToastOptions) => enqueue("error", title, options),
+  update: updateToast,
+  dismiss: (id?: string) => toastManager.close(id),
+});
 
 /* -------------------------------------------------------------------------- */
 /*  Type icons (decorative — color is never the sole signal)                  */
@@ -258,8 +253,7 @@ function CloseIcon() {
 /*  right. Geometry uses Base UI's --toast-* CSS vars (index/offset/swipe).   */
 /* -------------------------------------------------------------------------- */
 
-const VIEWPORT =
-  "fixed top-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm outline-none sm:top-6 sm:right-6";
+const VIEWPORT = "fixed top-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm outline-none sm:top-6 sm:right-6";
 
 const ROOT = cn(
   // Stacking geometry (Base UI CSS vars).
@@ -279,7 +273,7 @@ const ROOT = cn(
   // Hover bridge so the pointer can cross the gap below without collapsing.
   "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
   // Enter: slide in from the right + fade.
-  "data-[starting-style]:opacity-0 data-[starting-style]:[transform:translateX(110%)]",
+  "data-[starting-style]:[transform:translateX(110%)] data-[starting-style]:opacity-0",
   // Leave: fade out; default (timeout/close) slides out to the right.
   "data-[ending-style]:opacity-0",
   "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateX(110%)]",
@@ -292,13 +286,13 @@ const ROOT = cn(
   "h-[var(--height)] data-[expanded]:h-[var(--toast-height)]",
   "[transition:transform_0.5s_cubic-bezier(0.22,1,0.36,1),opacity_0.5s,height_0.15s]",
   // Card keyboard focus (reachable via F6 / arrow nav).
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
+  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
 );
 
 const CONTENT = cn(
   "flex h-full items-start gap-3 overflow-hidden p-4",
   "transition-opacity duration-200 ease-out",
-  "data-[behind]:opacity-0 data-[expanded]:opacity-100",
+  "data-[behind]:opacity-0 data-[expanded]:opacity-100"
 );
 
 const ICON_CIRCLE = "flex size-9 shrink-0 items-center justify-center rounded-full";
@@ -307,13 +301,13 @@ const TITLE = "text-sm font-semibold text-fg";
 const DESCRIPTION = "text-sm font-normal text-fg-muted";
 const ACTION = cn(
   "mt-1.5 inline-flex w-fit items-center rounded-md text-sm font-medium text-fg",
-  "outline-none transition-colors hover:text-fg-brand focus-visible:text-fg-brand",
-  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
+  "transition-colors outline-none hover:text-fg-brand focus-visible:text-fg-brand",
+  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
 );
 const CLOSE = cn(
-  "-mr-1.5 -mt-1.5 flex size-7 shrink-0 items-center justify-center rounded-md text-fg-subtle",
-  "outline-none transition-colors hover:text-fg",
-  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
+  "-mt-1.5 -mr-1.5 flex size-7 shrink-0 items-center justify-center rounded-md text-fg-subtle",
+  "transition-colors outline-none hover:text-fg",
+  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
 );
 
 /* -------------------------------------------------------------------------- */

@@ -75,38 +75,38 @@ toast.dismiss(id); // or toast.dismiss() to clear all
 
 Mount exactly once. Configures the Base UI `Toast.Provider` and renders the styled viewport.
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `duration` | `number` | `5000` | Default auto-dismiss time in ms for every toast (Base UI `timeout`). Per-toast `duration` overrides this. |
-| `limit` | `number` | `3` | Max toasts visible at once; older toasts collapse behind the stack and expand on hover/focus. |
-| `className` | `string` | — | **Layout/offset only** (e.g. nudge the viewport inset), merged onto `Toast.Viewport` via `cn()`. Not for restyling cards. |
-| `children` | `ReactNode` | — | Optional; rendered before the viewport. Usually omitted — mount `<ToastProvider />` as a sibling of your app. |
+| Prop        | Type        | Default | Description                                                                                                               |
+| ----------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `duration`  | `number`    | `5000`  | Default auto-dismiss time in ms for every toast (Base UI `timeout`). Per-toast `duration` overrides this.                 |
+| `limit`     | `number`    | `3`     | Max toasts visible at once; older toasts collapse behind the stack and expand on hover/focus.                             |
+| `className` | `string`    | —       | **Layout/offset only** (e.g. nudge the viewport inset), merged onto `Toast.Viewport` via `cn()`. Not for restyling cards. |
+| `children`  | `ReactNode` | —       | Optional; rendered before the viewport. Usually omitted — mount `<ToastProvider />` as a sibling of your app.             |
 
 ### `toast(...)` — imperative facade
 
 A module-level object built on `createToastManager()`. Every call enqueues a toast and returns its `id: string`.
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `toast` | `(title: string, options?: ToastOptions) => string` | — | Enqueue an **info** toast (default type). |
-| `toast.info` | `(title: string, options?: ToastOptions) => string` | — | Info toast (brand-tinted). |
-| `toast.success` | `(title: string, options?: ToastOptions) => string` | — | Success toast. |
-| `toast.warning` | `(title: string, options?: ToastOptions) => string` | — | Warning toast. |
-| `toast.error` | `(title: string, options?: ToastOptions) => string` | — | Error toast (announced assertively). |
-| `toast.update` | `(id: string, options: ToastOptions & { title?: string; type?: ToastType }) => void` | — | Update an existing toast in place (e.g. resolve a pending one). |
-| `toast.dismiss` | `(id?: string) => void` | — | Dismiss one toast by `id`, or all toasts when called with no argument. |
+| Prop            | Type                                                                                 | Default | Description                                                            |
+| --------------- | ------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------- |
+| `toast`         | `(title: string, options?: ToastOptions) => string`                                  | —       | Enqueue an **info** toast (default type).                              |
+| `toast.info`    | `(title: string, options?: ToastOptions) => string`                                  | —       | Info toast (brand-tinted).                                             |
+| `toast.success` | `(title: string, options?: ToastOptions) => string`                                  | —       | Success toast.                                                         |
+| `toast.warning` | `(title: string, options?: ToastOptions) => string`                                  | —       | Warning toast.                                                         |
+| `toast.error`   | `(title: string, options?: ToastOptions) => string`                                  | —       | Error toast (announced assertively).                                   |
+| `toast.update`  | `(id: string, options: ToastOptions & { title?: string; type?: ToastType }) => void` | —       | Update an existing toast in place (e.g. resolve a pending one).        |
+| `toast.dismiss` | `(id?: string) => void`                                                              | —       | Dismiss one toast by `id`, or all toasts when called with no argument. |
 
 ### `ToastOptions`
 
 The options argument for every enqueue method. `title` is the first positional argument, not part of this object.
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `description` | `string` | — | Optional secondary line under the title (`Toast.Description`). |
-| `duration` | `number` | `ToastProvider.duration` (`5000`) | Per-toast auto-dismiss ms. Use `Infinity` for a persistent toast (dismiss via the X, swipe, or `toast.dismiss`). |
-| `action` | `{ label: string; onClick: () => void }` | — | Single action button (`Toast.Action`); clicking runs `onClick` then dismisses the toast. |
-| `id` | `string` | auto | Supply your own id for `update`/`dismiss` or to dedupe. |
-| `onClose` | `() => void` | — | Fires when the toast is dismissed (timeout, swipe, action, or close). |
+| Prop          | Type                                     | Default                           | Description                                                                                                      |
+| ------------- | ---------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `description` | `string`                                 | —                                 | Optional secondary line under the title (`Toast.Description`).                                                   |
+| `duration`    | `number`                                 | `ToastProvider.duration` (`5000`) | Per-toast auto-dismiss ms. Use `Infinity` for a persistent toast (dismiss via the X, swipe, or `toast.dismiss`). |
+| `action`      | `{ label: string; onClick: () => void }` | —                                 | Single action button (`Toast.Action`); clicking runs `onClick` then dismisses the toast.                         |
+| `id`          | `string`                                 | auto                              | Supply your own id for `update`/`dismiss` or to dedupe.                                                          |
+| `onClose`     | `() => void`                             | —                                 | Fires when the toast is dismissed (timeout, swipe, action, or close).                                            |
 
 ### `ToastType`
 

@@ -1,0 +1,72 @@
+import * as React from "react";
+
+import { __NAME__ } from "../../src";
+import { CodeBlock } from "../ui/CodeBlock";
+import { ControlPanel } from "../ui/controls/ControlPanel";
+import { Field } from "../ui/controls/Field";
+import { SegmentedControl } from "../ui/controls/SegmentedControl";
+import { ExampleBlock } from "../ui/ExampleBlock";
+import { PageHeader } from "../ui/PageHeader";
+
+const SIZE_OPTIONS = [
+  { value: "sm", label: "sm" },
+  { value: "md", label: "md" },
+  { value: "lg", label: "lg" },
+] as const;
+
+type Cfg = { size: "sm" | "md" | "lg" };
+
+function build__NAME__Code(c: Cfg): string {
+  const parts: string[] = [];
+  if (c.size !== "md") parts.push(`size="${c.size}"`);
+  const attrs = parts.length > 0 ? ` ${parts.join(" ")}` : "";
+  return `<__NAME__${attrs}>__TITLE__</__NAME__>`;
+}
+
+function __NAME__Playground() {
+  const [cfg, setCfg] = React.useState<Cfg>({ size: "md" });
+  function set<K extends keyof Cfg>(key: K, value: Cfg[K]) {
+    setCfg((c) => ({ ...c, [key]: value }));
+  }
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-fg">__TITLE__ playground</h3>
+        <p className="text-sm text-fg-muted">Configure one __TITLE__ and copy the code.</p>
+      </div>
+
+      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">
+          <__NAME__ size={cfg.size}>__TITLE__</__NAME__>
+        </div>
+
+        <ControlPanel>
+          <Field label="Size">
+            <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
+          </Field>
+        </ControlPanel>
+      </div>
+
+      <CodeBlock code={build__NAME__Code(cfg)} />
+    </section>
+  );
+}
+
+export function __NAME__Page() {
+  return (
+    <div className="flex flex-col gap-12">
+      <PageHeader title="__TITLE__" description="TODO: one-line purpose (match the spec)." importLine={'import { __NAME__ } from "jenosizeui"'} />
+
+      <__NAME__Playground />
+
+      <ExampleBlock title="Sizes" description="The component across sizes.">
+        {(["sm", "md", "lg"] as const).map((s) => (
+          <__NAME__ key={s} size={s} data-fidelity={s === "md" ? "default" : undefined}>
+            __TITLE__
+          </__NAME__>
+        ))}
+      </ExampleBlock>
+    </div>
+  );
+}

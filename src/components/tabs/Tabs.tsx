@@ -1,5 +1,6 @@
-import * as React from "react";
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
+import * as React from "react";
+
 import { cn } from "../../lib/cn";
 
 export type TabsVariant = "underline" | "pill";
@@ -49,21 +50,9 @@ export interface TabsProps {
 }
 
 function TabsRoot(props: TabsProps) {
-  const {
-    value,
-    defaultValue,
-    onValueChange,
-    variant = "underline",
-    size = "md",
-    orientation = "horizontal",
-    className,
-    children,
-  } = props;
+  const { value, defaultValue, onValueChange, variant = "underline", size = "md", orientation = "horizontal", className, children } = props;
 
-  const ctx = React.useMemo<TabsContextValue>(
-    () => ({ variant, size, orientation }),
-    [variant, size, orientation],
-  );
+  const ctx = React.useMemo<TabsContextValue>(() => ({ variant, size, orientation }), [variant, size, orientation]);
 
   return (
     <TabsContext.Provider value={ctx}>
@@ -71,16 +60,8 @@ function TabsRoot(props: TabsProps) {
         value={value}
         defaultValue={defaultValue}
         orientation={orientation}
-        onValueChange={
-          onValueChange
-            ? (next, details) => onValueChange(next as string, details.event)
-            : undefined
-        }
-        className={cn(
-          "font-sans flex gap-4",
-          "data-[orientation=horizontal]:flex-col data-[orientation=vertical]:flex-row",
-          className,
-        )}
+        onValueChange={onValueChange ? (next, details) => onValueChange(next as string, details.event) : undefined}
+        className={cn("flex gap-4 font-sans", "data-[orientation=horizontal]:flex-col data-[orientation=vertical]:flex-row", className)}
       >
         {children}
       </BaseTabs.Root>
@@ -103,15 +84,12 @@ const LIST: Record<TabsVariant, Record<TabsOrientation, string>> = {
   },
 };
 
-const INDICATOR_BASE =
-  "pointer-events-none absolute z-0 transition-all duration-200 ease-out";
+const INDICATOR_BASE = "pointer-events-none absolute z-0 transition-all duration-200 ease-out";
 
 const INDICATOR: Record<TabsVariant, Record<TabsOrientation, string>> = {
   underline: {
-    horizontal:
-      "left-0 -bottom-px h-0.5 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] bg-bg-brand",
-    vertical:
-      "top-0 -left-px w-0.5 h-[var(--active-tab-height)] translate-y-[var(--active-tab-top)] bg-bg-brand",
+    horizontal: "left-0 -bottom-px h-0.5 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] bg-bg-brand",
+    vertical: "top-0 -left-px w-0.5 h-[var(--active-tab-height)] translate-y-[var(--active-tab-top)] bg-bg-brand",
   },
   pill: {
     horizontal:
@@ -121,11 +99,7 @@ const INDICATOR: Record<TabsVariant, Record<TabsOrientation, string>> = {
   },
 };
 
-export interface TabsListProps
-  extends Omit<
-    BaseTabs.List.Props,
-    "render" | "className" | "activateOnFocus" | "loopFocus"
-  > {
+export interface TabsListProps extends Omit<BaseTabs.List.Props, "render" | "className" | "activateOnFocus" | "loopFocus"> {
   /** Layout/spacing overrides only (margin, width, gap), merged via `cn()`. */
   className?: string;
   /** One or more `Tabs.Tab`. */
@@ -136,28 +110,14 @@ function TabsList(props: TabsListProps) {
   const { className, children, ...rest } = props;
   const { variant, orientation } = useTabsContext();
 
-  if (
-    typeof process !== "undefined" &&
-    process.env.NODE_ENV !== "production" &&
-    !("aria-label" in rest) &&
-    !("aria-labelledby" in rest)
-  ) {
-    console.warn(
-      "[jenosizeui] <Tabs.List> should have an `aria-label` (or `aria-labelledby`) to name the tablist.",
-    );
+  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
+    console.warn("[jenosizeui] <Tabs.List> should have an `aria-label` (or `aria-labelledby`) to name the tablist.");
   }
 
   return (
-    <BaseTabs.List
-      activateOnFocus
-      className={cn(LIST[variant][orientation], className)}
-      {...rest}
-    >
+    <BaseTabs.List activateOnFocus className={cn(LIST[variant][orientation], className)} {...rest}>
       {children}
-      <BaseTabs.Indicator
-        renderBeforeHydration
-        className={cn(INDICATOR_BASE, INDICATOR[variant][orientation])}
-      />
+      <BaseTabs.Indicator renderBeforeHydration className={cn(INDICATOR_BASE, INDICATOR[variant][orientation])} />
     </BaseTabs.List>
   );
 }
@@ -178,14 +138,8 @@ const TAB_SIZE: Record<TabsSize, string> = {
 };
 
 const TAB_VARIANT: Record<TabsVariant, string> = {
-  underline:
-    "rounded-sm text-fg-muted " +
-    "enabled:not-data-[active]:hover:text-fg " +
-    "data-[active]:text-fg-brand data-[active]:font-semibold",
-  pill:
-    "rounded-md text-fg-muted " +
-    "enabled:not-data-[active]:hover:bg-bg-subtle enabled:not-data-[active]:hover:text-fg " +
-    "data-[active]:text-fg",
+  underline: "rounded-sm text-fg-muted enabled:not-data-[active]:hover:text-fg data-[active]:text-fg-brand data-[active]:font-semibold",
+  pill: "rounded-md text-fg-muted enabled:not-data-[active]:hover:bg-bg-subtle enabled:not-data-[active]:hover:text-fg data-[active]:text-fg",
 };
 
 const BADGE =
@@ -195,11 +149,7 @@ const BADGE =
   "group-data-[active]:bg-bg-brand-soft group-data-[active]:text-fg-brand " +
   "group-data-[disabled]:bg-bg-muted group-data-[disabled]:text-fg-disabled";
 
-export interface TabsTabProps
-  extends Omit<
-    BaseTabs.Tab.Props,
-    "render" | "className" | "value" | "nativeButton"
-  > {
+export interface TabsTabProps extends Omit<BaseTabs.Tab.Props, "render" | "className" | "value" | "nativeButton"> {
   /** **Required.** Links the tab to the `Tabs.Panel` with the same `value`. */
   value: string;
   /** Optional leading icon; auto-sized per `size` and recolored to match tab state. */
@@ -217,11 +167,7 @@ function TabsTab(props: TabsTabProps) {
   const { variant, size } = useTabsContext();
 
   return (
-    <BaseTabs.Tab
-      value={value}
-      className={cn(TAB_BASE, TAB_SIZE[size], TAB_VARIANT[variant], className)}
-      {...rest}
-    >
+    <BaseTabs.Tab value={value} className={cn(TAB_BASE, TAB_SIZE[size], TAB_VARIANT[variant], className)} {...rest}>
       {leadingIcon ? (
         <span aria-hidden="true" className="inline-flex shrink-0">
           {leadingIcon}
@@ -243,8 +189,7 @@ function TabsTab(props: TabsTabProps) {
 /*  Tabs.Panel (Base UI Tabs.Panel — content for one value)                   */
 /* -------------------------------------------------------------------------- */
 
-export interface TabsPanelProps
-  extends Omit<BaseTabs.Panel.Props, "render" | "className" | "value"> {
+export interface TabsPanelProps extends Omit<BaseTabs.Panel.Props, "render" | "className" | "value"> {
   /** **Required.** Associates the panel with the `Tabs.Tab` of the same `value`. */
   value: string;
   /** Layout/spacing overrides only (margin, width, padding), merged via `cn()`. */
@@ -261,8 +206,8 @@ function TabsPanel(props: TabsPanelProps) {
       value={value}
       className={cn(
         "font-sans text-fg outline-none",
-        "focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:ring-ring",
-        className,
+        "focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
+        className
       )}
       {...rest}
     >

@@ -1,7 +1,7 @@
 # jenosizeui — design-system specs
 
 `jenosizeui` is a **personal, me-only React component library**. It is **original code** that
-mimics the visual *feel* of Untitled UI — it is **not** a copy-paste registry, and it is
+mimics the visual _feel_ of Untitled UI — it is **not** a copy-paste registry, and it is
 **not** shadcn or Untitled UI used as a base.
 
 The whole library follows one shape: **styled-on-headless**. Every interactive component
@@ -53,24 +53,24 @@ is a pure styled element (no primitive), `toast` can use Base UI Toast or, pragm
 Sonner, and `command` combines `cmdk` with Base UI `Dialog` (so "almost always Base UI" still
 holds).
 
-| Component | Primitive | Notes |
-|---|---|---|
-| **button** | Base UI `useRender` over native `<button>` | Polymorphic render via `useRender`; styling + variants are ours. |
-| **input** | native `<input>` + Base UI `Field` | `Field` wires label / description / error association. |
-| **textarea** | native `<textarea>` + Base UI `Field` | Same `Field` wiring as input; auto-/fixed-size styling ours. |
-| **select** | Base UI `Select` | Listbox behavior, keyboard nav, positioning from the primitive. |
-| **combobox** | Base UI `Combobox` (Autocomplete) | Type-ahead filtering, listbox a11y, positioning from the primitive; the "searchable select". |
-| **checkbox** | Base UI `Checkbox` | Indeterminate + checked states handled by primitive. |
-| **radio** | Base UI `RadioGroup` | Roving focus and group semantics from the primitive. |
-| **switch** | Base UI `Switch` | Toggle semantics + thumb state from the primitive. |
-| **badge** | **none** — pure styled `<span>` | No behavior; purely presentational. |
-| **avatar** | Base UI `Avatar` | Image load + fallback handling from the primitive. |
-| **tooltip** | Base UI `Tooltip` (+ `Provider`) | Hover/focus delay, positioning, a11y from the primitive. |
-| **dialog** | Base UI `Dialog` | Focus trap, scroll lock, backdrop from the primitive. |
-| **dropdown-menu** | Base UI `Menu` | Menu roles, keyboard nav, positioning from the primitive. |
-| **command** | `cmdk` + Base UI `Dialog` | Fuzzy command palette (⌘K); cmdk filtering + Dialog modal a11y. (Multi-primitive by design.) |
-| **tabs** | Base UI `Tabs` | Tab roles, roving focus, panel association from the primitive. |
-| **toast** | Base UI `Toast` (`Provider` + `Viewport`) | **Sonner** as a pragmatic alternative. |
+| Component         | Primitive                                  | Notes                                                                                        |
+| ----------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| **button**        | Base UI `useRender` over native `<button>` | Polymorphic render via `useRender`; styling + variants are ours.                             |
+| **input**         | native `<input>` + Base UI `Field`         | `Field` wires label / description / error association.                                       |
+| **textarea**      | native `<textarea>` + Base UI `Field`      | Same `Field` wiring as input; auto-/fixed-size styling ours.                                 |
+| **select**        | Base UI `Select`                           | Listbox behavior, keyboard nav, positioning from the primitive.                              |
+| **combobox**      | Base UI `Combobox` (Autocomplete)          | Type-ahead filtering, listbox a11y, positioning from the primitive; the "searchable select". |
+| **checkbox**      | Base UI `Checkbox`                         | Indeterminate + checked states handled by primitive.                                         |
+| **radio**         | Base UI `RadioGroup`                       | Roving focus and group semantics from the primitive.                                         |
+| **switch**        | Base UI `Switch`                           | Toggle semantics + thumb state from the primitive.                                           |
+| **badge**         | **none** — pure styled `<span>`            | No behavior; purely presentational.                                                          |
+| **avatar**        | Base UI `Avatar`                           | Image load + fallback handling from the primitive.                                           |
+| **tooltip**       | Base UI `Tooltip` (+ `Provider`)           | Hover/focus delay, positioning, a11y from the primitive.                                     |
+| **dialog**        | Base UI `Dialog`                           | Focus trap, scroll lock, backdrop from the primitive.                                        |
+| **dropdown-menu** | Base UI `Menu`                             | Menu roles, keyboard nav, positioning from the primitive.                                    |
+| **command**       | `cmdk` + Base UI `Dialog`                  | Fuzzy command palette (⌘K); cmdk filtering + Dialog modal a11y. (Multi-primitive by design.) |
+| **tabs**          | Base UI `Tabs`                             | Tab roles, roving focus, panel association from the primitive.                               |
+| **toast**         | Base UI `Toast` (`Provider` + `Viewport`)  | **Sonner** as a pragmatic alternative.                                                       |
 
 ---
 
@@ -119,14 +119,14 @@ semantic roles. The groups:
   (cool neutral, H≈264), `brand` (indigo-violet, H≈272), `success` (green), `warning`
   (amber), `error` (red).
 - **Semantic roles** (~29 tokens, light → dark; **use these in components**):
-  - *Surfaces:* `--color-bg`, `--color-bg-subtle`, `--color-bg-muted`, `--color-bg-muted-hover`,
+  - _Surfaces:_ `--color-bg`, `--color-bg-subtle`, `--color-bg-muted`, `--color-bg-muted-hover`,
     `--color-bg-brand`, `--color-bg-brand-hover`, `--color-bg-brand-soft`.
-  - *Foreground:* `--color-fg`, `--color-fg-muted`, `--color-fg-subtle`, `--color-fg-disabled`,
+  - _Foreground:_ `--color-fg`, `--color-fg-muted`, `--color-fg-subtle`, `--color-fg-disabled`,
     `--color-fg-brand`, `--color-fg-on-brand`.
-  - *Borders:* `--color-border`, `--color-border-strong`, `--color-border-brand`,
+  - _Borders:_ `--color-border`, `--color-border-strong`, `--color-border-brand`,
     `--color-border-error`, `--color-border-success`, `--color-border-warning`.
-  - *Focus ring:* `--color-ring`, `--color-ring-error`.
-  - *Feedback fg + soft surfaces:* `--color-fg-success`, `--color-fg-warning`,
+  - _Focus ring:_ `--color-ring`, `--color-ring-error`.
+  - _Feedback fg + soft surfaces:_ `--color-fg-success`, `--color-fg-warning`,
     `--color-fg-error`, `--color-bg-success-soft`, `--color-bg-warning-soft`,
     `--color-bg-error-soft`.
 - **Radii:** `--radius-xs … --radius-2xl` + `--radius-full`. `--radius-md` (8px) is the default
@@ -137,7 +137,7 @@ semantic roles. The groups:
   (`--font-weight-normal … bold`), type scale (`--text-xs … --text-3xl`, each with
   `--line-height` / `--letter-spacing`), and named text styles (Display, H1–H4, Body,
   Body Small, Label, Caption).
-- **Sizing constants** (conventions, *not* tokens — Tailwind's default spacing scale):
+- **Sizing constants** (conventions, _not_ tokens — Tailwind's default spacing scale):
   control sizes `sm` (h-9), **`md` (h-10, default)**, `lg` (h-11).
 - **Dark mode:** `.dark` class on `<html>` re-points only the ~29 semantic role tokens;
   primitive ramps never change. `theme.css` declares

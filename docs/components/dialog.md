@@ -37,9 +37,7 @@ export function DeleteProjectDialog() {
       <Dialog.Content size="md">
         <Dialog.Header>
           <Dialog.Title>Delete project</Dialog.Title>
-          <Dialog.Description>
-            This permanently removes the project and all of its data. This action cannot be undone.
-          </Dialog.Description>
+          <Dialog.Description>This permanently removes the project and all of its data. This action cannot be undone.</Dialog.Description>
         </Dialog.Header>
 
         <Dialog.Body>
@@ -60,83 +58,83 @@ export function DeleteProjectDialog() {
 
 ### `Dialog.Root`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `open` | `boolean` | — | Controlled open state. |
-| `defaultOpen` | `boolean` | `false` | Uncontrolled initial open state. |
-| `onOpenChange` | `(open: boolean, event: Event) => void` | — | Called when the dialog requests to open/close. |
-| `dismissible` | `boolean` | `true` | Allow closing via backdrop click and `Esc`. The close icon and `Dialog.Close` still work when `false`. |
-| `children` | `ReactNode` | — | Trigger + Content. |
+| Prop           | Type                                    | Default | Description                                                                                            |
+| -------------- | --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `open`         | `boolean`                               | —       | Controlled open state.                                                                                 |
+| `defaultOpen`  | `boolean`                               | `false` | Uncontrolled initial open state.                                                                       |
+| `onOpenChange` | `(open: boolean, event: Event) => void` | —       | Called when the dialog requests to open/close.                                                         |
+| `dismissible`  | `boolean`                               | `true`  | Allow closing via backdrop click and `Esc`. The close icon and `Dialog.Close` still work when `false`. |
+| `children`     | `ReactNode`                             | —       | Trigger + Content.                                                                                     |
 
 ### `Dialog.Trigger`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `render` | `ReactElement` | — | Compose trigger behavior onto your own element (e.g. a jenosizeui `Button`). Behavior-only; no styling applied. |
-| `className` | `string` | — | Layout/spacing overrides only (merged via `cn()`). |
-| `children` | `ReactNode` | — | Used when `render` is omitted. |
+| Prop        | Type           | Default | Description                                                                                                     |
+| ----------- | -------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `render`    | `ReactElement` | —       | Compose trigger behavior onto your own element (e.g. a jenosizeui `Button`). Behavior-only; no styling applied. |
+| `className` | `string`       | —       | Layout/spacing overrides only (merged via `cn()`).                                                              |
+| `children`  | `ReactNode`    | —       | Used when `render` is omitted.                                                                                  |
 
 ### `Dialog.Content`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Max width of the popup surface. See [Variants](#variants). |
-| `showClose` | `boolean` | `true` | Render the top-right close icon button. |
-| `className` | `string` | — | Layout/spacing overrides for the popup only (merged via `cn()`). Cannot recolor the surface or scrim. |
-| `children` | `ReactNode` | — | Header / Body / Footer slots. |
+| Prop        | Type                   | Default | Description                                                                                           |
+| ----------- | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `size`      | `"sm" \| "md" \| "lg"` | `"md"`  | Max width of the popup surface. See [Variants](#variants).                                            |
+| `showClose` | `boolean`              | `true`  | Render the top-right close icon button.                                                               |
+| `className` | `string`               | —       | Layout/spacing overrides for the popup only (merged via `cn()`). Cannot recolor the surface or scrim. |
+| `children`  | `ReactNode`            | —       | Header / Body / Footer slots.                                                                         |
 
 ### `Dialog.Header`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `className` | `string` | — | Layout/spacing overrides only (merged via `cn()`). |
-| `children` | `ReactNode` | — | Title + Description. |
+| Prop        | Type        | Default | Description                                        |
+| ----------- | ----------- | ------- | -------------------------------------------------- |
+| `className` | `string`    | —       | Layout/spacing overrides only (merged via `cn()`). |
+| `children`  | `ReactNode` | —       | Title + Description.                               |
 
 ### `Dialog.Title`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `className` | `string` | — | Layout/spacing overrides only (merged via `cn()`). |
-| `children` | `ReactNode` | — | The dialog title text. |
+| Prop        | Type        | Default | Description                                        |
+| ----------- | ----------- | ------- | -------------------------------------------------- |
+| `className` | `string`    | —       | Layout/spacing overrides only (merged via `cn()`). |
+| `children`  | `ReactNode` | —       | The dialog title text.                             |
 
 ### `Dialog.Description`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `className` | `string` | — | Layout/spacing overrides only (merged via `cn()`). |
-| `children` | `ReactNode` | — | Supporting description text. |
+| Prop        | Type        | Default | Description                                        |
+| ----------- | ----------- | ------- | -------------------------------------------------- |
+| `className` | `string`    | —       | Layout/spacing overrides only (merged via `cn()`). |
+| `children`  | `ReactNode` | —       | Supporting description text.                       |
 
 ### `Dialog.Body`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `className` | `string` | — | Layout/spacing overrides only (merged via `cn()`). |
-| `children` | `ReactNode` | — | Main scrollable content. |
+| Prop        | Type        | Default | Description                                        |
+| ----------- | ----------- | ------- | -------------------------------------------------- |
+| `className` | `string`    | —       | Layout/spacing overrides only (merged via `cn()`). |
+| `children`  | `ReactNode` | —       | Main scrollable content.                           |
 
 ### `Dialog.Footer`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `className` | `string` | — | Layout/spacing overrides only (merged via `cn()`). |
-| `children` | `ReactNode` | — | Action buttons (right-aligned). |
+| Prop        | Type        | Default | Description                                        |
+| ----------- | ----------- | ------- | -------------------------------------------------- |
+| `className` | `string`    | —       | Layout/spacing overrides only (merged via `cn()`). |
+| `children`  | `ReactNode` | —       | Action buttons (right-aligned).                    |
 
 ### `Dialog.Close`
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `render` | `ReactElement` | — | Compose close behavior onto your own element (e.g. a jenosizeui `Button`). Behavior-only; no styling applied. |
-| `className` | `string` | — | Layout/spacing overrides only (merged via `cn()`). |
-| `children` | `ReactNode` | — | Used when `render` is omitted. |
+| Prop        | Type           | Default | Description                                                                                                   |
+| ----------- | -------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `render`    | `ReactElement` | —       | Compose close behavior onto your own element (e.g. a jenosizeui `Button`). Behavior-only; no styling applied. |
+| `className` | `string`       | —       | Layout/spacing overrides only (merged via `cn()`).                                                            |
+| `children`  | `ReactNode`    | —       | Used when `render` is omitted.                                                                                |
 
 ## Variants
 
 **`size`** — the only variant axis. Drives only the popup's `max-width`; padding (`p-6`), radius (`--radius-2xl`), and elevation (`--shadow-xl`) are fixed across all sizes.
 
-| Value | Max width | Use |
-| --- | --- | --- |
-| `sm` | `max-w-sm` (384px) | Tight confirmations / single field. |
-| **`md`** (default) | `max-w-lg` (512px) | Standard forms and confirmations. |
-| `lg` | `max-w-2xl` (672px) | Denser content, multi-field forms. |
+| Value              | Max width           | Use                                 |
+| ------------------ | ------------------- | ----------------------------------- |
+| `sm`               | `max-w-sm` (384px)  | Tight confirmations / single field. |
+| **`md`** (default) | `max-w-lg` (512px)  | Standard forms and confirmations.   |
+| `lg`               | `max-w-2xl` (672px) | Denser content, multi-field forms.  |
 
 The popup is always centered and width-capped; on small viewports it shrinks with side gutters (never edge-to-edge).
 
@@ -169,6 +167,7 @@ The popup is always centered and width-capped; on small viewports it shrinks wit
 ## Accessibility
 
 Provided for free by Base UI Dialog:
+
 - `role="dialog"` + `aria-modal="true"` on the popup.
 - Focus trap while open; focus restored to the trigger on close.
 - `Esc` closes (when `dismissible`); outside/backdrop click closes (when `dismissible`).
@@ -177,6 +176,7 @@ Provided for free by Base UI Dialog:
 - Initial focus moves into the popup; returns to opener on unmount.
 
 What we add:
+
 - Visible `focus-visible` ring (`--color-ring`) on the close icon button.
 - `aria-label="Close"` on the auto close icon button (it is icon-only).
 - A `Dialog.Title` should always be present so the dialog has an accessible name; `Dialog.Description` is encouraged for context.

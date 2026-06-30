@@ -31,35 +31,13 @@ import { MailIcon } from "lucide-react";
 export function SignUpFields() {
   return (
     <>
-      <Input
-        label="Email"
-        type="email"
-        name="email"
-        placeholder="you@example.com"
-        hint="We’ll never share your email."
-        leadingIcon={<MailIcon />}
-        required
-      />
+      <Input label="Email" type="email" name="email" placeholder="you@example.com" hint="We’ll never share your email." leadingIcon={<MailIcon />} required />
 
-      <Input
-        label="Password"
-        type="password"        /* auto-renders a show/hide toggle in the trailing slot */
-        name="password"
-        autoComplete="new-password"
-      />
+      <Input label="Password" type="password" /* auto-renders a show/hide toggle in the trailing slot */ name="password" autoComplete="new-password" />
 
-      <Input
-        label="Website"
-        type="text"
-        prefix="https://"       /* static text affix */
-        placeholder="acme.com"
-      />
+      <Input label="Website" type="text" prefix="https://" /* static text affix */ placeholder="acme.com" />
 
-      <Input
-        label="Workspace"
-        defaultValue="acme!"
-        error="Only letters, numbers, and dashes are allowed."
-      />
+      <Input label="Workspace" defaultValue="acme!" error="Only letters, numbers, and dashes are allowed." />
     </>
   );
 }
@@ -69,26 +47,26 @@ export function SignUpFields() {
 
 ### `<Input>` (the only public part)
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Control height, padding, text size, and affix icon size. |
-| `fullWidth` | `boolean` | `false` | Stretches the control to `w-full` of its container. |
-| `type` | `"text" \| "email" \| "password" \| "number"` | `"text"` | Native input type (fixed allow-list). `"password"` auto-adds a reveal toggle. |
-| `label` | `string` | — | Visible label text. Rendered as `Field.Label`, auto-associated with the control. Omit only for inputs labelled elsewhere (provide `aria-label`). |
-| `hint` | `ReactNode` | — | Helper text under the field (`Field.Description`). Hidden while an `error` is shown. |
-| `invalid` | `boolean` | `false` | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`. |
-| `error` | `string` | `undefined` | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`. |
-| `leadingIcon` | `ReactNode` | — | Icon rendered at the start of the control. Sized + colored by us; not a button. |
-| `trailingIcon` | `ReactNode` | — | Icon rendered at the end. Ignored when `type="password"` (reveal toggle owns that slot). |
-| `prefix` | `string` | — | Static text affix at the start (e.g. `"https://"`). Mutually exclusive with `leadingIcon`. |
-| `suffix` | `string` | — | Static text affix at the end (e.g. `"USD"`). Mutually exclusive with `trailingIcon`. |
-| `placeholder` | `string` | — | Native placeholder. Colored with `--color-fg-subtle`. |
-| `disabled` | `boolean` | `false` | Disables the control via Field (propagates to label + control). |
-| `required` | `boolean` | `false` | Marks the field required; Field wires `aria-required`. |
-| `value` / `defaultValue` | `string \| number` | — | Controlled / uncontrolled value, passed to `Field.Control`. |
-| `onChange` / `onBlur` / `onFocus` | `(e) => void` | — | Native input handlers, passed through. |
-| `name` / `id` / `autoComplete` / `inputMode` / `readOnly` / … | native `<input>` attrs | — | Spread onto `Field.Control`. |
-| `className` | `string` | — | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop                                                          | Type                                          | Default     | Description                                                                                                                                      |
+| ------------------------------------------------------------- | --------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `size`                                                        | `"sm" \| "md" \| "lg"`                        | `"md"`      | Control height, padding, text size, and affix icon size.                                                                                         |
+| `fullWidth`                                                   | `boolean`                                     | `false`     | Stretches the control to `w-full` of its container.                                                                                              |
+| `type`                                                        | `"text" \| "email" \| "password" \| "number"` | `"text"`    | Native input type (fixed allow-list). `"password"` auto-adds a reveal toggle.                                                                    |
+| `label`                                                       | `string`                                      | —           | Visible label text. Rendered as `Field.Label`, auto-associated with the control. Omit only for inputs labelled elsewhere (provide `aria-label`). |
+| `hint`                                                        | `ReactNode`                                   | —           | Helper text under the field (`Field.Description`). Hidden while an `error` is shown.                                                             |
+| `invalid`                                                     | `boolean`                                     | `false`     | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                              |
+| `error`                                                       | `string`                                      | `undefined` | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.             |
+| `leadingIcon`                                                 | `ReactNode`                                   | —           | Icon rendered at the start of the control. Sized + colored by us; not a button.                                                                  |
+| `trailingIcon`                                                | `ReactNode`                                   | —           | Icon rendered at the end. Ignored when `type="password"` (reveal toggle owns that slot).                                                         |
+| `prefix`                                                      | `string`                                      | —           | Static text affix at the start (e.g. `"https://"`). Mutually exclusive with `leadingIcon`.                                                       |
+| `suffix`                                                      | `string`                                      | —           | Static text affix at the end (e.g. `"USD"`). Mutually exclusive with `trailingIcon`.                                                             |
+| `placeholder`                                                 | `string`                                      | —           | Native placeholder. Colored with `--color-fg-subtle`.                                                                                            |
+| `disabled`                                                    | `boolean`                                     | `false`     | Disables the control via Field (propagates to label + control).                                                                                  |
+| `required`                                                    | `boolean`                                     | `false`     | Marks the field required; Field wires `aria-required` and the label shows a decorative `*`.                                                      |
+| `value` / `defaultValue`                                      | `string \| number`                            | —           | Controlled / uncontrolled value, passed to `Field.Control`.                                                                                      |
+| `onChange` / `onBlur` / `onFocus`                             | `(e) => void`                                 | —           | Native input handlers, passed through.                                                                                                           |
+| `name` / `id` / `autoComplete` / `inputMode` / `readOnly` / … | native `<input>` attrs                        | —           | Spread onto `Field.Control`.                                                                                                                     |
+| `className`                                                   | `string`                                      | —           | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals.                                       |
 
 > Native input props are forwarded to `Field.Control`. There is no `style`-on-control or per-part `className` escape hatch.
 
@@ -97,9 +75,9 @@ export function SignUpFields() {
 Two visual axes. `type` and the affix slots are configuration, not visual variants.
 
 - **size** — `"sm"` · **`"md"`** · `"lg"`
-  - `sm`: `h-9`, `px-3`, `text-sm`, 16px icon, `gap-1.5`, `--radius-md`.
-  - `md` (**default**): `h-10`, `px-3.5`, `text-sm`, 20px icon, `gap-2`, `--radius-md`.
-  - `lg`: `h-11`, `px-4`, `text-md`, 20px icon, `gap-2`, `--radius-lg`.
+  - `sm`: `h-9`, `px-3`, `text-sm`, 16px icon, `gap-2`, `--radius-md`.
+  - `md` (**default**): `h-10`, `px-3`, `text-md`, 20px icon, `gap-2`, `--radius-md`.
+  - `lg`: `h-11`, `px-3.5`, `text-md`, 20px icon, `gap-2`, `--radius-lg`.
 - **state** — **`"default"`** · `"error"`
   - `default`: background `--color-bg`, border `--color-border`, text `--color-fg`, `--shadow-xs`.
   - `error`: border `--color-border-error`, error text/icon `--color-fg-error`, focus ring `--color-ring-error`. Set via the `invalid` prop (or a truthy `error`) or Field validity — never styled directly.
@@ -108,10 +86,10 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
 
 - **hover** — border darkens to `--color-border-strong` (no change in error state).
 - **focus-visible** — 2px ring `--color-ring` + border `--color-border-brand`; in error state the ring is `--color-ring-error`. Shadow stays `--shadow-xs`.
-- **disabled** — background `--color-bg-muted`, text + affixes `--color-fg-disabled`, `cursor-not-allowed`, shadow removed. Driven by Field.
+- **disabled** — the whole control fades via `opacity-50` (resting colors retained) with `cursor-not-allowed` — matching Untitled UI, **not** a gray `bg-bg-muted` / `text-fg-disabled` swap. Driven by Field.
 - **read-only** — visually identical to default (no ring on focus removal); value not editable.
 - **error** — see error variant above; `Field.Error` text uses `--color-fg-error`.
-- **label** — `Field.Label` uses `--font-sans`, `--font-weight-medium`, and `--text-sm`.
+- **label** — `Field.Label` uses `--font-sans`, `--font-weight-medium`, and `--text-sm`. When `required`, a decorative `*` (`--color-fg-brand`, `aria-hidden`) follows the label text.
 - **hint** — `Field.Description` text uses `--color-fg-muted` at `--text-sm`.
 - **placeholder** — placeholder text uses `--color-fg-subtle`.
 
@@ -120,11 +98,10 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
 ## Tokens used
 
 - `--color-bg`
-- `--color-bg-muted`
 - `--color-fg`
 - `--color-fg-muted`
 - `--color-fg-subtle`
-- `--color-fg-disabled`
+- `--color-fg-brand`
 - `--color-fg-error`
 - `--color-border`
 - `--color-border-strong`
@@ -143,6 +120,7 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
 ## Accessibility
 
 **Handled for free by Base UI Field:**
+
 - `Field.Label` is auto-associated with `Field.Control` (`htmlFor` ↔ generated `id`) — clicking the label focuses the input.
 - `Field.Description` (hint) is linked via `aria-describedby`.
 - `Field.Error` is linked via `aria-describedby` and the control gets `aria-invalid` when invalid.
@@ -150,6 +128,7 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
 - The control is a real native `<input>`, so caret, selection, typing, IME, and form submission are all native.
 
 **What we add:**
+
 - Visible focus ring via `:focus-visible` (token-driven), distinct from the always-on border.
 - Decorative `leadingIcon` / `trailingIcon` are wrapped with `aria-hidden` and `pointer-events-none` so they aren't announced and don't steal focus.
 - The `type="password"` reveal toggle is a real `<button type="button">` with `aria-label` "Show password" / "Hide password" and `aria-pressed`, reachable in tab order after the input.

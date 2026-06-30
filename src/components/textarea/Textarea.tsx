@@ -1,15 +1,12 @@
-import * as React from "react";
 import { Field } from "@base-ui/react/field";
+import * as React from "react";
+
 import { cn } from "../../lib/cn";
 
 export type TextareaSize = "sm" | "md" | "lg";
 export type TextareaResize = "none" | "vertical";
 
-export interface TextareaProps
-  extends Omit<
-    React.ComponentPropsWithoutRef<"textarea">,
-    "rows" | "size" | "style"
-  > {
+export interface TextareaProps extends Omit<React.ComponentPropsWithoutRef<"textarea">, "rows" | "size" | "style"> {
   /** Padding/text/radius and the fixed visible row count. @default "md" */
   size?: TextareaSize;
   /** Stretch to `w-full` of the container. @default false */
@@ -28,10 +25,11 @@ export interface TextareaProps
   resize?: TextareaResize;
 }
 
+// Untitled UI: uniform 8px corner (rounded-md) at every size; default body text 16px (text-md).
 const SIZE: Record<TextareaSize, string> = {
   sm: "px-3 py-2 text-sm rounded-md",
-  md: "px-3.5 py-2.5 text-sm rounded-md",
-  lg: "px-4 py-3 text-md rounded-lg",
+  md: "px-3.5 py-2.5 text-md rounded-md",
+  lg: "px-4 py-3 text-md rounded-md",
 };
 
 const ROWS: Record<TextareaSize, number> = {
@@ -40,12 +38,9 @@ const ROWS: Record<TextareaSize, number> = {
   lg: 5,
 };
 
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
-type TextareaInputHandler = NonNullable<
-  React.ComponentPropsWithoutRef<"textarea">["onInput"]
->;
+type TextareaInputHandler = NonNullable<React.ComponentPropsWithoutRef<"textarea">["onInput"]>;
 type TextareaInputEvent = Parameters<TextareaInputHandler>[0];
 
 export function Textarea(props: TextareaProps) {
@@ -73,16 +68,8 @@ export function Textarea(props: TextareaProps) {
   const isInvalid = invalid || (error != null && error !== "");
   const showError = error != null && error !== "";
 
-  if (
-    typeof process !== "undefined" &&
-    process.env.NODE_ENV !== "production" &&
-    !label &&
-    !("aria-label" in rest) &&
-    !("aria-labelledby" in rest)
-  ) {
-    console.warn(
-      "[jenosizeui] <Textarea> without a `label` requires an `aria-label` (or `aria-labelledby`).",
-    );
+  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !label && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
+    console.warn("[jenosizeui] <Textarea> without a `label` requires an `aria-label` (or `aria-labelledby`).");
   }
 
   const resizeToFit = React.useCallback(() => {
@@ -103,64 +90,41 @@ export function Textarea(props: TextareaProps) {
       if (autoResize) resizeToFit();
       onInput?.(event);
     },
-    [autoResize, resizeToFit, onInput],
+    [autoResize, resizeToFit, onInput]
   );
 
-  const resizeClass =
-    autoResize || resize === "none" ? "resize-none" : "resize-y";
+  const resizeClass = autoResize || resize === "none" ? "resize-none" : "resize-y";
 
   const control = cn(
-    "w-full font-sans bg-bg text-fg border shadow-xs outline-none transition-colors",
+    // Untitled UI: the resting edge IS an inset ring; focus widens it to 2px and recolors it to
+    // brand — one clean line, no gray border underneath. Animated via transition-shadow.
+    "w-full bg-bg font-sans text-fg shadow-xs ring-1 transition-shadow duration-100 ease-linear outline-none ring-inset",
     "placeholder:text-fg-subtle",
-    "focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-bg",
+    "focus-visible:ring-2",
     SIZE[size],
     resizeClass,
     disabled
-      ? "bg-bg-muted text-fg-disabled border-border cursor-not-allowed resize-none placeholder:text-fg-disabled"
+      ? "cursor-not-allowed resize-none opacity-50"
       : isInvalid
-        ? "border-border-error focus-visible:ring-ring-error"
+        ? "ring-border-error focus-visible:ring-ring-error"
         : readOnly
-          ? "border-border focus-visible:ring-ring"
-          : "border-border hover:border-border-strong focus-visible:ring-ring focus-visible:border-border-brand",
+          ? "ring-border focus-visible:ring-ring"
+          : "ring-border-strong focus-visible:ring-ring"
   );
 
   return (
-    <Field.Root
-      name={name}
-      disabled={disabled}
-      invalid={isInvalid}
-      className={cn(
-        "flex flex-col gap-1.5",
-        fullWidth ? "w-full" : "w-auto",
-        className,
-      )}
-    >
-      {label ? (
-        <Field.Label className="font-sans text-sm font-medium text-fg">
-          {label}
-        </Field.Label>
-      ) : null}
+    <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", fullWidth ? "w-full" : "w-auto", className)}>
+      {label ? <Field.Label className="font-sans text-sm font-medium text-fg-secondary">{label}</Field.Label> : null}
 
       <Field.Control
         id={id}
         required={required}
         readOnly={readOnly}
         className={control}
-        render={
-          <textarea
-            ref={textareaRef}
-            rows={ROWS[size]}
-            onInput={handleInput}
-            {...rest}
-          />
-        }
+        render={<textarea ref={textareaRef} rows={ROWS[size]} onInput={handleInput} {...rest} />}
       />
 
-      {hint && !showError ? (
-        <Field.Description className="font-sans text-xs text-fg-muted">
-          {hint}
-        </Field.Description>
-      ) : null}
+      {hint && !showError ? <Field.Description className="font-sans text-xs text-fg-muted">{hint}</Field.Description> : null}
 
       {showError ? (
         <Field.Error match className="font-sans text-xs text-fg-error">

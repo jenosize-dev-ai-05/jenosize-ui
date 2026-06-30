@@ -1,0 +1,9 @@
+dist/
+build/
+node_modules/
+playground/dist/
+pnpm-lock.yaml
+*.png
+tests/visual/__screenshots__/
+test-results/
+playwright-report/

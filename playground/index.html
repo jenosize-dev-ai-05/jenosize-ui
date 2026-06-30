@@ -4,6 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>jenosizeui — playground</title>
+    <!-- Untitled UI uses Inter (+ JetBrains Mono for code). The library only declares
+         the font-family in theme.css; the consumer loads the files. Load them here so
+         the playground renders the same typeface the 1:1 visual contract is judged against. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- No-flash theme: same logic as buildThemeScript({ storageKey:"jz-theme" }). -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("jz-theme") || "system";
+          var s = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          var r = t === "system" ? s : t;
+          document.documentElement.classList.toggle("dark", r === "dark");
+          document.documentElement.style.colorScheme = r;
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
