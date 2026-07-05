@@ -26,7 +26,9 @@ export function CodeBlock({ code, className }: CodeBlockProps) {
 
   return (
     <div className={cn("relative", className)}>
-      <pre className="overflow-x-auto rounded-lg border border-border bg-bg-subtle p-4 font-mono text-sm leading-relaxed text-fg">
+      {/* pr-24 reserves the floating Copy button's footprint so long one-liners
+          scroll clear of it instead of running underneath. */}
+      <pre className="overflow-x-auto rounded-lg border border-border bg-bg-subtle p-4 pr-24 font-mono text-sm leading-relaxed text-fg">
         <code>{code}</code>
       </pre>
       <Button variant="secondary" size="sm" className="absolute top-2 right-2" leadingIcon={copied ? <Check /> : <Copy />} onClick={onCopy}>

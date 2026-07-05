@@ -29,34 +29,41 @@ const showSuccess = () => toast.success("Changes saved", { description: "Your pr
 const showWarning = () => toast.warning("Storage almost full", { description: "You have used 90% of your quota." });
 const showError = () => toast.error("Upload failed", { description: "The file exceeds the 25 MB limit." });
 
+// Content shapes.
+const showTitleOnly = () => toast("Copied to clipboard");
 const showWithDescription = () =>
   toast.success("Invitation sent", {
     description: "olivia@untitledui.com will receive an email shortly.",
   });
+const showLongText = () =>
+  toast.warning("Scheduled maintenance will interrupt background processing for all workspaces in the EU region this weekend", {
+    description:
+      "Between Saturday 22:00 and Sunday 02:00 UTC, exports, webhooks, and scheduled reports will be queued instead of delivered. " +
+      "Queued work resumes automatically once maintenance completes. No action is required.",
+    duration: Infinity,
+  });
 
+// Actions.
 const showUndoAction = () =>
   toast("Message archived", {
     action: { label: "Undo", onClick: () => toast.success("Restored to inbox") },
   });
-
 const showErrorRetry = () =>
   toast.error("Upload failed", {
     description: "The file exceeds the 25 MB limit.",
     action: { label: "Retry", onClick: () => toast.info("Retrying upload…") },
   });
 
+// Duration & persistence.
+const showDefaultDuration = () => toast.info("Default duration", { description: "Auto-dismisses after 5 seconds." });
+const showCustomDuration = () => toast.info("Custom duration", { description: "Auto-dismisses after 10 seconds.", duration: 10_000 });
 const showPersistent = () =>
   toast.warning("Sync paused", {
     description: "Reconnect to resume syncing.",
     duration: Infinity,
   });
 
-const fireDismissBatch = () => {
-  toast.info("First reminder", { description: "These three stay until you dismiss them.", duration: Infinity });
-  toast.success("Second reminder", { duration: Infinity });
-  toast.warning("Third reminder", { duration: Infinity });
-};
-
+// Stacking / keyboard.
 const STACK_MESSAGES = ["Deploy queued", "Building project", "Running tests", "Uploading assets", "Deploy finished"];
 
 const fireStack = () => {
@@ -65,6 +72,21 @@ const fireStack = () => {
   }
 };
 
+const fireHoverPause = () => toast.success("Hover me", { description: "The 5-second timer pauses while the pointer is over the stack." });
+
+const fireKeyboardPair = () => {
+  toast.info("First card", { description: "Press F6 to focus the toast viewport.", duration: Infinity });
+  toast.success("Second card", { description: "Arrow keys move between cards; Esc dismisses.", duration: Infinity });
+};
+
+// Edge cases.
+const showDedupe = () => toast.info("Autosaved", { id: "autosave", description: "Same id — the second call replaces, not stacks." });
+const showLongWord = () =>
+  toast.error("Export failed", {
+    description: "quarterly-financial-consolidation-report-2026-Q3-final-revision-APPROVED-v14-DO-NOT-EDIT.xlsx",
+    duration: Infinity,
+  });
+
 /* ---------------------------------------------------------------- Toast playground */
 
 type ToastCfg = {
@@ -72,14 +94,21 @@ type ToastCfg = {
   title: string;
   description: string;
   withAction: boolean;
+  duration: string; // ms as text; empty = provider default
   persistent: boolean;
 };
+
+function parseDuration(raw: string): number | undefined {
+  const n = Number(raw);
+  return raw.trim() !== "" && Number.isFinite(n) && n > 0 ? n : undefined;
+}
 
 function buildToastCode(c: ToastCfg): string {
   const opts: string[] = [];
   if (c.description) opts.push(`  description: ${JSON.stringify(c.description)},`);
   if (c.withAction) opts.push(`  action: { label: "Undo", onClick: () => {} },`);
   if (c.persistent) opts.push(`  duration: Infinity,`);
+  else if (parseDuration(c.duration) !== undefined) opts.push(`  duration: ${parseDuration(c.duration)},`);
   const title = JSON.stringify(c.title);
   if (opts.length === 0) return `toast.${c.type}(${title});`;
   return `toast.${c.type}(${title}, {\n${opts.join("\n")}\n});`;
@@ -91,6 +120,7 @@ function ToastPlayground() {
     title: "Changes saved",
     description: "Your profile was updated.",
     withAction: false,
+    duration: "",
     persistent: false,
   });
 
@@ -103,6 +133,10 @@ function ToastPlayground() {
     if (cfg.description) options.description = cfg.description;
     if (cfg.withAction) options.action = { label: "Undo", onClick: () => toast.success("Undone") };
     if (cfg.persistent) options.duration = Infinity;
+    else {
+      const ms = parseDuration(cfg.duration);
+      if (ms !== undefined) options.duration = ms;
+    }
     toast[cfg.type](cfg.title, options);
   }
 
@@ -124,6 +158,7 @@ function ToastPlayground() {
           </Field>
           <ControlTextInput label="Title" value={cfg.title} onChange={(v) => set("title", v)} />
           <ControlTextInput label="Description" value={cfg.description} onChange={(v) => set("description", v)} />
+          <ControlTextInput label="Duration (ms)" value={cfg.duration} placeholder="5000 (provider default)" onChange={(v) => set("duration", v)} />
           <ControlToggle label="With action" checked={cfg.withAction} onChange={(v) => set("withAction", v)} />
           <ControlToggle label="Persistent (duration: Infinity)" checked={cfg.persistent} onChange={(v) => set("persistent", v)} />
         </ControlPanel>
@@ -131,6 +166,84 @@ function ToastPlayground() {
 
       <CodeBlock code={buildToastCode(cfg)} />
     </section>
+  );
+}
+
+/* ---------------------------------------------------------------- Upload pipeline (killer demo)
+ * One realistic flow that uses every capability at once: persistent pending toast,
+ * in-place progress updates, then resolve to success (with action) or error (with retry). */
+
+const UPLOAD_CODE = `const id = toast.info("Uploading Q3-report.pdf", {
+  description: "0% of 4.2 MB",
+  duration: Infinity,
+});
+// …progress ticks…
+toast.update(id, { description: "38% of 4.2 MB" });
+toast.update(id, { description: "76% of 4.2 MB" });
+// resolve in place — type, title, description, action, and duration all swap
+toast.update(id, {
+  type: "success",
+  title: "Upload complete",
+  description: "Saved to Shared/Finance.",
+  action: { label: "View file", onClick: () => {} },
+  duration: 5000,
+});`;
+
+function UploadPipelineDemo() {
+  const idRef = React.useRef<string | null>(null);
+  const timersRef = React.useRef<ReturnType<typeof globalThis.setTimeout>[]>([]);
+
+  const clearTimers = () => {
+    for (const t of timersRef.current) globalThis.clearTimeout(t);
+    timersRef.current = [];
+  };
+
+  React.useEffect(() => clearTimers, []);
+
+  const run = (outcome: "success" | "error") => {
+    clearTimers();
+    if (idRef.current !== null) toast.dismiss(idRef.current);
+
+    const id = toast.info("Uploading Q3-report.pdf", { description: "0% of 4.2 MB", duration: Infinity });
+    idRef.current = id;
+
+    const tick = (pct: number, delay: number) => {
+      timersRef.current.push(globalThis.setTimeout(() => toast.update(id, { description: `${pct}% of 4.2 MB` }), delay));
+    };
+    tick(38, 700);
+    tick(76, 1400);
+
+    timersRef.current.push(
+      globalThis.setTimeout(() => {
+        idRef.current = null;
+        if (outcome === "success") {
+          toast.update(id, {
+            type: "success",
+            title: "Upload complete",
+            description: "Saved to Shared/Finance.",
+            action: { label: "View file", onClick: () => toast.info("Opening Q3-report.pdf…") },
+            duration: 5000,
+          });
+        } else {
+          toast.update(id, {
+            type: "error",
+            title: "Upload failed",
+            description: "The connection dropped at 76%.",
+            action: { label: "Retry", onClick: () => run("success") },
+            duration: Infinity,
+          });
+        }
+      }, 2100)
+    );
+  };
+
+  return (
+    <div className={ROW} data-fidelity="upload-pipeline">
+      <Button onClick={() => run("success")}>Upload Q3-report.pdf</Button>
+      <Button variant="secondary" onClick={() => run("error")}>
+        Simulate failure
+      </Button>
+    </div>
   );
 }
 
@@ -171,6 +284,76 @@ function UpdateDemo() {
   );
 }
 
+/* ---------------------------------------------------------------- Dismiss demo
+ * Keeps the id returned by the first enqueue so one button can target it. */
+
+function DismissDemo() {
+  const firstIdRef = React.useRef<string | null>(null);
+
+  const fireBatch = () => {
+    firstIdRef.current = toast.info("First reminder", { description: "These three stay until you dismiss them.", duration: Infinity });
+    toast.success("Second reminder", { duration: Infinity });
+    toast.warning("Third reminder", { duration: Infinity });
+  };
+
+  const dismissFirst = () => {
+    if (firstIdRef.current === null) {
+      toast.warning("Fire the toasts first", { description: "There is no first toast to dismiss yet." });
+      return;
+    }
+    toast.dismiss(firstIdRef.current);
+    firstIdRef.current = null;
+  };
+
+  return (
+    <div className={ROW} data-fidelity="dismiss">
+      <Button variant="secondary" onClick={fireBatch}>
+        Fire three toasts
+      </Button>
+      <Button variant="secondary" onClick={dismissFirst}>
+        Dismiss first only
+      </Button>
+      <Button variant="destructive" onClick={() => toast.dismiss()}>
+        Dismiss all
+      </Button>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- onClose demo
+ * The callback increments a visible counter so the lifecycle is observable. */
+
+function OnCloseDemo() {
+  const [closed, setClosed] = React.useState(0);
+
+  const fire = () =>
+    toast.info("Watch the counter", {
+      description: "onClose fires on timeout, swipe, action, or the X.",
+      duration: 3000,
+      onClose: () => setClosed((n) => n + 1),
+    });
+
+  return (
+    <div className={ROW} data-fidelity="onclose">
+      <Button variant="secondary" onClick={fire}>
+        Fire with onClose
+      </Button>
+      <span className="text-sm text-fg-muted">
+        onClose fired: <span className="font-semibold text-fg">{closed}</span> time{closed === 1 ? "" : "s"}
+      </span>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- provider config snippet */
+
+const PROVIDER_CODE = `// app root — mount exactly once
+<ToastProvider
+  duration={8000}   // default auto-dismiss (ms); per-toast duration overrides it
+  limit={5}         // max visible cards; older ones collapse behind the stack
+  className="top-20" // layout/offset only — e.g. clear a fixed app header
+/>`;
+
 /* ---------------------------------------------------------------- page */
 
 export function ToastPage() {
@@ -204,15 +387,26 @@ export function ToastPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="With description" description="A secondary line under the title via the description option. Click to see the two-line layout.">
-        <Button variant="secondary" onClick={showWithDescription}>
-          Show toast with description
-        </Button>
+      <ExampleBlock
+        title="Content"
+        description="Title-only is the most common real-world shape; description adds a secondary line. Long content wraps inside the fixed max-w-sm card — the text column is min-w-0, so it can never blow the card width."
+      >
+        <div className={ROW} data-fidelity="content">
+          <Button variant="secondary" onClick={showTitleOnly}>
+            Title only
+          </Button>
+          <Button variant="secondary" onClick={showWithDescription}>
+            With description
+          </Button>
+          <Button variant="secondary" onClick={showLongText}>
+            Long title + description
+          </Button>
+        </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="With action"
-        description="A single action button; clicking the action runs its onClick and then dismisses the toast. Try the action inside each toast."
+        description="A single action button styled on the link-button recipe (semibold, brand, darkens on hover); clicking it runs onClick and then dismisses the toast. Try the action inside each toast."
       >
         <div className={ROW} data-fidelity="action">
           <Button variant="secondary" onClick={showUndoAction}>
@@ -225,12 +419,20 @@ export function ToastPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Persistent"
-        description="duration: Infinity keeps the toast up until the user dismisses it (the X, swipe-right, or Esc while the viewport is focused). Click and watch it stay."
+        title="Duration & persistence"
+        description="Auto-dismiss defaults to the provider's 5 seconds; a per-toast duration overrides it. duration: Infinity keeps the toast up until the user dismisses it (the X, swipe-right, or Esc while the viewport is focused)."
       >
-        <Button variant="secondary" onClick={showPersistent}>
-          Show persistent toast
-        </Button>
+        <div className={ROW} data-fidelity="duration">
+          <Button variant="secondary" onClick={showDefaultDuration}>
+            Default (5s)
+          </Button>
+          <Button variant="secondary" onClick={showCustomDuration}>
+            Custom (10s)
+          </Button>
+          <Button variant="secondary" onClick={showPersistent}>
+            Persistent (Infinity)
+          </Button>
+        </div>
       </ExampleBlock>
 
       <ExampleBlock
@@ -241,28 +443,68 @@ export function ToastPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Dismiss"
-        description="toast.dismiss(id) clears one toast; toast.dismiss() (no argument) clears them all. Fire the three persistent toasts, then dismiss them together."
+        title="Upload pipeline — pending, progress, resolve or retry"
+        description="Every capability in one click: a persistent pending toast (duration: Infinity), in-place progress via toast.update, then an in-place resolve that swaps type, title, description, action, and duration at once. Simulate failure resolves the same toast to an assertively-announced error whose Retry action restarts the flow."
+        code={UPLOAD_CODE}
       >
-        <div className={ROW} data-fidelity="dismiss">
-          <Button variant="secondary" onClick={fireDismissBatch}>
-            Fire three toasts
-          </Button>
-          <Button variant="destructive" onClick={() => toast.dismiss()}>
-            Dismiss all
-          </Button>
-        </div>
+        <UploadPipelineDemo />
       </ExampleBlock>
 
       <ExampleBlock
-        title="Stacking & limit"
-        description="The provider shows at most limit (default 3) toasts; the rest collapse behind the stack and fan out on hover or keyboard focus. Fire five at once to see it."
+        title="Dismiss"
+        description="toast.dismiss(id) clears one toast — every enqueue returns its id; toast.dismiss() (no argument) clears them all. Fire the three persistent toasts, then dismiss the first alone or all together."
+      >
+        <DismissDemo />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Stacking, limit & pause-on-hover"
+        description="The provider shows at most limit (default 3) toasts; the rest collapse behind the stack and fan out on hover or keyboard focus. Auto-dismiss timers pause while the pointer is over the stack — fire the hover toast and hold the pointer on it."
       >
         <div className={ROW} data-fidelity="stacking">
           <Button variant="secondary" onClick={fireStack}>
             Fire five toasts
           </Button>
+          <Button variant="secondary" onClick={fireHoverPause}>
+            Hover pauses the timer
+          </Button>
         </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Keyboard & focus"
+        description="Fire the two persistent cards, then press F6 to focus the toast viewport: arrow keys (or Tab) move between the card, its action, and its close button — each shows the 2px focus outline — and Esc dismisses. This is also where the focus-visible states live."
+      >
+        <div className={ROW} data-fidelity="keyboard">
+          <Button variant="secondary" onClick={fireKeyboardPair}>
+            Fire two persistent toasts
+          </Button>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Edge cases"
+        description="A caller-supplied id dedupes: firing { id: 'autosave' } again replaces the live toast instead of stacking a duplicate. onClose observes every dismissal. An unbroken long token (URL/filename) wraps instead of blowing the card width."
+      >
+        <div className="flex flex-col gap-4" data-fidelity="edge">
+          <div className={ROW}>
+            <Button variant="secondary" onClick={showDedupe}>
+              Dedupe via id (click twice)
+            </Button>
+            <Button variant="secondary" onClick={showLongWord}>
+              Very long single word
+            </Button>
+          </div>
+          <OnCloseDemo />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Provider configuration"
+        description="ToastProvider is a mount-once singleton, so these can't be varied live: duration sets the default auto-dismiss for every toast (per-toast duration wins), limit caps the visible stack, and className is layout-only for nudging the viewport inset."
+        code={PROVIDER_CODE}
+      >
+        <CodeBlock code={PROVIDER_CODE} />
       </ExampleBlock>
     </div>
   );

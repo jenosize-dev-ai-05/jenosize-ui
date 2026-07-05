@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Checkbox, type CheckboxSize } from "../../src";
+import { Button, Checkbox, CheckboxGroup, cn, type CheckboxSize } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlTextInput } from "../ui/controls/ControlTextInput";
@@ -20,24 +20,28 @@ const SIZE_OPTIONS = [
 type CheckboxCfg = {
   size: CheckboxSize;
   label: string;
-  description: string;
+  hint: string;
   checked: boolean;
   indeterminate: boolean;
   required: boolean;
   invalid: boolean;
+  error: boolean;
+  bordered: boolean;
   disabled: boolean;
 };
 
 function buildCheckboxCode(c: CheckboxCfg): string {
   const p: string[] = [];
   if (c.label) p.push(`label="${c.label}"`);
-  if (c.description) p.push(`description="${c.description}"`);
-  if (!c.label && !c.description) p.push(`aria-label="Subscribe"`);
+  if (c.hint) p.push(`hint="${c.hint}"`);
+  if (!c.label && !c.hint) p.push(`aria-label="Subscribe"`);
   if (c.size !== "md") p.push(`size="${c.size}"`);
   if (c.indeterminate) p.push("indeterminate");
   if (c.checked && !c.indeterminate) p.push("defaultChecked");
+  if (c.bordered) p.push("bordered");
   if (c.required) p.push("required");
-  if (c.invalid) p.push(`error="Please accept to continue"`);
+  if (c.invalid && !c.error) p.push("invalid");
+  if (c.error) p.push(`error="Please accept to continue"`);
   if (c.disabled) p.push("disabled");
   if (p.length === 0) return "<Checkbox />";
   return `<Checkbox\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
@@ -47,11 +51,13 @@ function CheckboxPlayground() {
   const [cfg, setCfg] = React.useState<CheckboxCfg>({
     size: "md",
     label: "Email notifications",
-    description: "Get notified when someone mentions you.",
+    hint: "Get notified when someone mentions you.",
     checked: true,
     indeterminate: false,
     required: false,
     invalid: false,
+    error: false,
+    bordered: false,
     disabled: false,
   });
 
@@ -65,13 +71,15 @@ function CheckboxPlayground() {
     <Checkbox
       size={cfg.size}
       label={cfg.label || undefined}
-      description={cfg.description || undefined}
-      aria-label={!cfg.label && !cfg.description ? "Subscribe" : undefined}
+      hint={cfg.hint || undefined}
+      aria-label={!cfg.label && !cfg.hint ? "Subscribe" : undefined}
       checked={cfg.checked}
       onCheckedChange={(next) => setCfg((s) => ({ ...s, checked: next, indeterminate: false }))}
       indeterminate={cfg.indeterminate}
       required={cfg.required}
-      error={cfg.invalid ? "Please accept to continue" : undefined}
+      invalid={cfg.invalid}
+      error={cfg.error ? "Please accept to continue" : undefined}
+      bordered={cfg.bordered}
       disabled={cfg.disabled}
     />
   );
@@ -91,11 +99,13 @@ function CheckboxPlayground() {
             <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
           </Field>
           <ControlTextInput label="Label" value={cfg.label} onChange={(v) => set("label", v)} />
-          <ControlTextInput label="Description" value={cfg.description} onChange={(v) => set("description", v)} />
+          <ControlTextInput label="Hint" value={cfg.hint} onChange={(v) => set("hint", v)} />
           <ControlToggle label="Checked" checked={cfg.checked} onChange={(v) => set("checked", v)} />
           <ControlToggle label="Indeterminate" checked={cfg.indeterminate} onChange={(v) => set("indeterminate", v)} />
+          <ControlToggle label="Bordered (card)" checked={cfg.bordered} onChange={(v) => set("bordered", v)} />
           <ControlToggle label="Required" checked={cfg.required} onChange={(v) => set("required", v)} />
-          <ControlToggle label="Error" checked={cfg.invalid} onChange={(v) => set("invalid", v)} />
+          <ControlToggle label="Invalid" checked={cfg.invalid} onChange={(v) => set("invalid", v)} />
+          <ControlToggle label="Error" checked={cfg.error} onChange={(v) => set("error", v)} />
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
         </ControlPanel>
       </div>
@@ -105,35 +115,213 @@ function CheckboxPlayground() {
   );
 }
 
-/* ---------------------------------------------------------------- select-all demo */
+/* ---------------------------------------------------------------- group demos */
 
-const NEWSLETTER_TOPICS = ["Marketing emails", "Product updates", "Security alerts"] as const;
+const TOPIC_OPTIONS = [
+  { value: "marketing", label: "Marketing emails", hint: "Product news and the occasional offer." },
+  { value: "product", label: "Product updates" },
+  { value: "security", label: "Security alerts", hint: "Important account activity." },
+];
 
-/** Interactive tri-state header: the "Select all" box reflects partial selection
- *  as indeterminate, and toggling it checks/unchecks every child. */
-function SelectAllDemo() {
-  const [checked, setChecked] = React.useState<boolean[]>([true, false, false]);
+const GROUP_CODE = `const TOPICS = [
+  { value: "marketing", label: "Marketing emails", hint: "Product news and the occasional offer." },
+  { value: "product", label: "Product updates" },
+  { value: "security", label: "Security alerts", hint: "Important account activity." },
+];
 
-  const allChecked = checked.every(Boolean);
-  const noneChecked = checked.every((c) => !c);
-  const isIndeterminate = !allChecked && !noneChecked;
+// Data-first: one \`value\` string array instead of N booleans.
+<CheckboxGroup aria-label="Email notifications" options={TOPICS} defaultValue={["product"]} />
+
+// Tri-state “select all” is a one-liner:
+<CheckboxGroup
+  aria-label="Notification topics"
+  options={TOPICS}
+  selectAllLabel="Select all"
+  defaultValue={["marketing"]}
+/>
+
+// Group-level error (implies invalid on every child):
+<CheckboxGroup aria-label="Legal" options={LEGAL} error="Pick at least one topic" />`;
+
+/* ---------------------------------------------------------------- killer demo */
+
+type Member = { id: string; name: string; handle: string; role: string; disabled?: boolean };
+
+const MEMBERS: Member[] = [
+  { id: "olivia", name: "Olivia Rhye", handle: "@olivia", role: "Product Designer" },
+  { id: "phoenix", name: "Phoenix Baker", handle: "@phoenix", role: "Product Manager" },
+  { id: "lana", name: "Lana Steiner", handle: "@lana", role: "Frontend Developer" },
+  { id: "demi", name: "Demi Wilkinson", handle: "@demi", role: "Backend Developer" },
+  { id: "candice", name: "Candice Wu", handle: "@candice", role: "Pending invite", disabled: true },
+];
+
+/** The composition every product actually builds: a table with an sm tri-state
+ *  select-all header + aria-labeled sm row checkboxes, one disabled row, and a
+ *  live footer. All the parent/child state is one `CheckboxGroup` value array. */
+function BulkSelectionTable() {
+  const [selected, setSelected] = React.useState<string[]>(["olivia", "lana"]);
+  // The disabled "pending invite" row is excluded from select-all's roster, so
+  // the header reaches the full check without ever ticking an untickable row.
+  const selectable = MEMBERS.filter((m) => !m.disabled).map((m) => m.id);
 
   return (
-    <div className="flex w-full max-w-xs flex-col gap-3">
-      <Checkbox
-        label="Select all"
-        checked={allChecked}
-        indeterminate={isIndeterminate}
-        onCheckedChange={(next) => setChecked(NEWSLETTER_TOPICS.map(() => next))}
-      />
-      <div className="ml-8 flex flex-col gap-3">
-        {NEWSLETTER_TOPICS.map((topic, i) => (
-          <Checkbox key={topic} label={topic} checked={checked[i]} onCheckedChange={(next) => setChecked((prev) => prev.map((c, j) => (j === i ? next : c)))} />
-        ))}
+    <CheckboxGroup aria-label="Team members" value={selected} onValueChange={setSelected} allValues={selectable} className="w-full max-w-xl">
+      <div className="w-full overflow-x-auto rounded-xl border border-border bg-bg">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-border bg-bg-subtle">
+              <th scope="col" className="w-11 px-4 py-3">
+                <Checkbox parent size="sm" aria-label="Select all members" />
+              </th>
+              <th scope="col" className="py-3 pr-4 text-left font-medium text-fg-muted">
+                Name
+              </th>
+              <th scope="col" className="px-4 py-3 text-left font-medium text-fg-muted">
+                Role
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {MEMBERS.map((m) => (
+              <tr key={m.id} className={cn("border-b border-border transition-colors last:border-b-0", selected.includes(m.id) && "bg-bg-subtle")}>
+                <td className="px-4 py-3">
+                  <Checkbox size="sm" value={m.id} disabled={m.disabled ?? false} aria-label={`Select ${m.name}`} />
+                </td>
+                <td className="py-3 pr-4">
+                  <div className="flex flex-col">
+                    <span className="font-medium text-fg-secondary">{m.name}</span>
+                    <span className="text-fg-muted">{m.handle}</span>
+                  </div>
+                </td>
+                <td className={cn("px-4 py-3", m.disabled ? "text-fg-subtle" : "text-fg-muted")}>{m.role}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <span className="text-sm text-fg-muted">
+          {selected.length} of {MEMBERS.length} selected
+        </span>
+        <Button size="sm" variant="secondary" disabled={selected.length === 0}>
+          Notify selected
+        </Button>
+      </div>
+    </CheckboxGroup>
+  );
+}
+
+const BULK_TABLE_CODE = `const [selected, setSelected] = React.useState<string[]>(["olivia", "lana"]);
+// Exclude the disabled "pending invite" row from select-all's roster.
+const selectable = MEMBERS.filter((m) => !m.disabled).map((m) => m.id);
+
+<CheckboxGroup aria-label="Team members" value={selected} onValueChange={setSelected} allValues={selectable}>
+  <table>
+    <thead>
+      <tr>
+        <th><Checkbox parent size="sm" aria-label="Select all members" /></th>
+        <th>Name</th>
+        <th>Role</th>
+      </tr>
+    </thead>
+    <tbody>
+      {MEMBERS.map((m) => (
+        <tr key={m.id}>
+          <td><Checkbox size="sm" value={m.id} disabled={m.disabled} aria-label={\`Select \${m.name}\`} /></td>
+          <td>{m.name}</td>
+          <td>{m.role}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <footer>
+    <span>{selected.length} of {MEMBERS.length} selected</span>
+    <Button size="sm" variant="secondary" disabled={selected.length === 0}>Notify selected</Button>
+  </footer>
+</CheckboxGroup>`;
+
+/* ---------------------------------------------------------------- in-a-form demo */
+
+/** Native `<form>` composition: `name` puts the hidden input in FormData, `value`
+ *  customizes what submits (default `"on"`), `inputRef` focuses the hidden input
+ *  on a failed submit, and `id` pins the input id. */
+function InFormDemo() {
+  const termsRef = React.useRef<HTMLInputElement>(null);
+  const [termsError, setTermsError] = React.useState(false);
+  const [submitted, setSubmitted] = React.useState<string | null>(null);
+
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    if (!data.has("terms")) {
+      setTermsError(true);
+      setSubmitted(null);
+      termsRef.current?.focus(); // inputRef → the hidden native input
+      return;
+    }
+    setTermsError(false);
+    const entries = [...data].map(([k, v]) => `${k}=${String(v)}`);
+    setSubmitted(entries.length > 0 ? entries.join("\n") : "(no entries)");
+  }
+
+  return (
+    <div className="flex w-full max-w-md flex-col gap-4">
+      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+        <Checkbox name="newsletter" defaultChecked label="Subscribe to the newsletter" hint={'Submits the default value="on".'} />
+        <Checkbox name="digest" value="weekly" label="Weekly digest" hint={'Submits a custom value="weekly".'} />
+        <Checkbox
+          id="terms"
+          name="terms"
+          required
+          inputRef={termsRef}
+          label="I agree to the terms"
+          error={termsError ? "You must accept the terms to continue" : undefined}
+          onCheckedChange={() => setTermsError(false)}
+        />
+        <div>
+          <Button type="submit" size="sm">
+            Submit
+          </Button>
+        </div>
+      </form>
+      <div className="rounded-lg border border-border bg-bg-subtle p-3 font-mono text-xs text-fg-muted">
+        <span className="mb-1 block font-sans font-medium text-fg-secondary">FormData</span>
+        <pre className="whitespace-pre-wrap">{submitted ?? "— submit the form to see the entries —"}</pre>
       </div>
     </div>
   );
 }
+
+const IN_FORM_CODE = `const termsRef = React.useRef<HTMLInputElement>(null);
+const [termsError, setTermsError] = React.useState(false);
+
+function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  if (!data.has("terms")) {
+    setTermsError(true);
+    termsRef.current?.focus(); // inputRef → the hidden native input
+    return;
+  }
+  // data: newsletter=on, digest=weekly, terms=on
+}
+
+<form noValidate onSubmit={onSubmit}>
+  <Checkbox name="newsletter" defaultChecked label="Subscribe to the newsletter" />
+  <Checkbox name="digest" value="weekly" label="Weekly digest" />
+  <Checkbox
+    id="terms"
+    name="terms"
+    required
+    inputRef={termsRef}
+    label="I agree to the terms"
+    error={termsError ? "You must accept the terms to continue" : undefined}
+    onCheckedChange={() => setTermsError(false)}
+  />
+  <Button type="submit">Submit</Button>
+</form>`;
 
 /* ---------------------------------------------------------------- page */
 
@@ -148,15 +336,15 @@ export function CheckboxPage() {
     <div className="flex flex-col gap-12">
       <PageHeader
         title="Checkbox"
-        description="A single boolean / tri-state checkbox on Base UI: two sizes, an always-brand fill, optional label + supporting description, and disabled / required / invalid states — light and dark."
-        importLine={'import { Checkbox } from "jenosizeui"'}
+        description="A single boolean / tri-state checkbox on Base UI — two sizes, an always-brand fill, optional label + supporting hint, disabled / required / invalid states — plus CheckboxGroup for value-array state and one-liner select-all. Light and dark."
+        importLine={'import { Checkbox, CheckboxGroup } from "jenosizeui"'}
       />
 
       <CheckboxPlayground />
 
       <ExampleBlock
-        title="Sizes"
-        description="Two sizes: sm (16px box, gap-2) and md (20px box, gap-3, default). The label stays text-sm at both sizes; the box, glyph, and row gap scale."
+        title="Sizes & box states"
+        description="Two sizes — sm (16px box, gap-2, text-sm) and md (20px box, gap-3, text-md, default) — across the three box states: unchecked, checked, and the indeterminate tri-state dash. The fill is always brand; the glyph crossfades in and out on the same 100ms linear curve as the fill. The bottom row shows the bare md boxes."
       >
         <div className="flex flex-col gap-5">
           {(["sm", "md"] as const).map((s) => (
@@ -166,48 +354,51 @@ export function CheckboxPage() {
               <Checkbox size={s} indeterminate label={`Indeterminate (${s})`} />
             </div>
           ))}
+          <div className="flex items-center gap-8">
+            <span className="w-8 text-sm text-fg-muted">md</span>
+            <Checkbox aria-label="Unchecked md" data-fidelity="unchecked" />
+            <Checkbox defaultChecked aria-label="Checked md" data-fidelity="checked" />
+            <Checkbox indeterminate aria-label="Indeterminate md" data-fidelity="indeterminate" />
+          </div>
         </div>
       </ExampleBlock>
 
       <ExampleBlock
-        title="Checked states"
-        description="The three box states — unchecked, checked, and the indeterminate tri-state dash. The fill is always brand; indeterminate shares the checked fill but draws a dash instead of the check."
-      >
-        <div className="flex flex-col gap-6">
-          {(["md", "sm"] as const).map((s) => (
-            <div key={s} className="flex items-center gap-8">
-              <span className="w-8 text-sm text-fg-muted">{s}</span>
-              <Checkbox size={s} aria-label={`Unchecked ${s}`} data-fidelity={s === "md" ? "unchecked" : undefined} />
-              <Checkbox size={s} defaultChecked aria-label={`Checked ${s}`} data-fidelity={s === "md" ? "checked" : undefined} />
-              <Checkbox size={s} indeterminate aria-label={`Indeterminate ${s}`} data-fidelity={s === "md" ? "indeterminate" : undefined} />
-            </div>
-          ))}
-        </div>
-      </ExampleBlock>
-
-      <ExampleBlock
-        title="Label & description"
-        description="A label makes the whole row clickable. Add a description for supporting text under the label — it is wired to the input via aria-describedby and aligns with the box at the top (items-start)."
+        title="Label & hint"
+        description="A label makes the whole row clickable (including the hint — a deliberate house behavior; see the spec). Add a hint for supporting text under the label — it is wired to the input via aria-describedby and aligns with the box at the top (items-start)."
       >
         <div className="flex flex-col gap-5">
           <Checkbox label="Remember me on this device" />
-          <Checkbox defaultChecked label="Email notifications" description="Get notified when someone mentions you in a comment." />
-          <Checkbox
-            size="sm"
-            defaultChecked
-            label="Subscribe to the newsletter"
-            description="Product news and the occasional offer. Unsubscribe at any time."
-          />
+          <Checkbox defaultChecked label="Email notifications" hint="Get notified when someone mentions you in a comment." />
+          <Checkbox size="sm" defaultChecked label="Subscribe to the newsletter" hint="Product news and the occasional offer. Unsubscribe at any time." />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Bordered (card)"
+        description="With `bordered`, the box + text sit in a full-width card whose border turns brand when checked. The whole card is clickable. Shown stacked (unchecked, checked, disabled, both sizes) and as a 2-column add-on picker grid."
+      >
+        <div className="flex w-full max-w-md flex-col gap-4">
+          <Checkbox bordered label="Email notifications" hint="Get notified when someone mentions you." defaultChecked data-fidelity="checked" />
+          <Checkbox bordered label="Product updates" hint="Occasional news about new features." />
+          <Checkbox bordered size="sm" label="Security alerts" hint="Important account activity." defaultChecked />
+          <Checkbox bordered label="Locked preference" hint="You don't have permission to change this." disabled defaultChecked data-fidelity="disabled" />
+          <div className="grid grid-cols-2 gap-3">
+            <Checkbox bordered size="sm" label="Extra seats" hint="$8 per seat/month." defaultChecked />
+            <Checkbox bordered size="sm" label="Priority support" hint="$29 per month." />
+            <Checkbox bordered size="sm" label="Audit logs" hint="$19 per month." />
+            <Checkbox bordered size="sm" label="SSO / SAML" hint="$49 per month." defaultChecked />
+          </div>
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Disabled"
-        description="Non-interactive and faded to opacity-50. A disabled + checked box keeps its brand fill (simply dimmed) — it does NOT swap to gray — and the label and description dim with it."
+        description="Non-interactive: only the box fades to opacity-50. A disabled + checked box keeps its brand fill (simply dimmed) — it does NOT swap to gray — and the label and hint keep their full resting color (matching Untitled UI)."
       >
         <div className="flex flex-col gap-5">
           <Checkbox disabled label="Disabled · unchecked" />
-          <Checkbox disabled defaultChecked label="Disabled · checked" description="The brand fill is preserved and dimmed to 50%." data-fidelity="disabled" />
+          <Checkbox disabled defaultChecked label="Disabled · checked" hint="Only the box dims — this text stays full color." data-fidelity="disabled" />
           <Checkbox disabled indeterminate label="Disabled · indeterminate" />
           <Checkbox size="sm" disabled defaultChecked label="Disabled · checked (sm)" />
         </div>
@@ -215,12 +406,23 @@ export function CheckboxPage() {
 
       <ExampleBlock
         title="Error & invalid"
-        description="invalid paints a red border and switches the focus ring to the error ring; error adds a message below (and implies invalid). Both set aria-invalid on the input."
+        description="invalid paints a red ring and switches the focus outline to the error ring; error adds a message below (and implies invalid). Both set aria-invalid on the input."
       >
         <div className="flex flex-col gap-5">
           <Checkbox invalid label="Invalid (no message)" />
           <Checkbox invalid defaultChecked label="Invalid · checked" />
           <Checkbox error="You must accept the terms to continue" label="I agree to the terms" data-fidelity="error" />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Focus"
+        description="Keyboard focus paints a 2px brand outline offset 2px outside the box — a true CSS outline (outset), so it is never clipped by the box. Tab through these to see it; an invalid box focuses with the error ring."
+      >
+        <div className="flex flex-wrap items-center gap-8">
+          <Checkbox label="Tab to focus" />
+          <Checkbox defaultChecked label="Focus · checked" />
+          <Checkbox invalid label="Focus · invalid" />
         </div>
       </ExampleBlock>
 
@@ -236,8 +438,8 @@ export function CheckboxPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Standalone & description-only"
-        description="A bare box (no label) needs an aria-label for assistive tech — ideal for table-row selectors. A checkbox with a description but no label renders the supporting text inline."
+        title="Standalone & hint-only"
+        description="A bare box (no label) needs an aria-label for assistive tech — see the bulk-selection table below for the real table-row composition. A checkbox with a hint but no label renders the supporting text inline."
       >
         <div className="flex flex-col gap-5">
           <div className="flex items-center gap-6">
@@ -246,20 +448,54 @@ export function CheckboxPage() {
             <Checkbox aria-label="Select row 3" indeterminate />
             <Checkbox size="sm" aria-label="Select row 4 (sm)" defaultChecked />
           </div>
-          <Checkbox aria-label="Acknowledge" description="I understand this action cannot be undone." />
+          <Checkbox aria-label="Acknowledge" hint="I understand this action cannot be undone." />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
-        title="Select all (indeterminate)"
-        description="A live tri-state header: the “Select all” box shows the dash while the selection is partial, the check when every child is on, and empty when none are."
+        title="Checkbox group"
+        code={GROUP_CODE}
+        description="CheckboxGroup holds one value string array instead of N booleans. Lead with the data-first options prop (value + label + optional hint per entry); selectAllLabel adds a tri-state “select all” parent as a one-liner — dash while partial, check when everything is ticked. size / disabled / invalid / bordered cascade to every child; raw <Checkbox value=…> children remain the composition escape hatch."
       >
-        <SelectAllDemo />
+        <div className="flex flex-wrap items-start gap-12">
+          <CheckboxGroup aria-label="Email notifications" options={TOPIC_OPTIONS} defaultValue={["product"]} />
+          <CheckboxGroup
+            aria-label="Notification topics"
+            selectAllLabel="Select all"
+            options={TOPIC_OPTIONS.map(({ value, label }) => ({ value, label }))}
+            defaultValue={["marketing"]}
+          />
+          <CheckboxGroup
+            aria-label="Legal"
+            size="sm"
+            options={[
+              { value: "tos", label: "Terms of service" },
+              { value: "privacy", label: "Privacy policy" },
+            ]}
+            error="Pick at least one topic"
+          />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Bulk selection (select all / indeterminate)"
+        code={BULK_TABLE_CODE}
+        description="The killer composition: a team-members table whose header checkbox is the group's tri-state parent — dash while the selection is partial, check when every selectable row is on, empty when none. The “pending invite” row is disabled and excluded from allValues; the footer count and the Notify button react live to the value array."
+      >
+        <BulkSelectionTable />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="In a form"
+        code={IN_FORM_CODE}
+        description="Checkbox participates in native forms through its hidden input: name puts it in FormData when checked, value customizes what submits (default “on” — see the newsletter vs digest entries), id pins the input id (auto-generated when omitted), and inputRef exposes the hidden input — used here to focus the required terms box on a failed submit."
+      >
+        <InFormDemo />
       </ExampleBlock>
 
       <ExampleBlock
         title="Edge cases"
-        description="Long label text wraps to multiple lines while the box stays pinned to the first line (items-start); a long description wraps beneath the label in a width-constrained container."
+        description="Long label text wraps to multiple lines while the box stays pinned to the first line (items-start); a long hint wraps beneath the label; a width-constrained bordered card grows with its wrapping text, box pinned top. className stays layout-only (width/margin/grid placement — e.g. the max-w wrappers here)."
       >
         <div className="flex flex-wrap items-start gap-6">
           <div className="max-w-xs rounded-lg border border-border bg-bg p-4">
@@ -271,7 +507,15 @@ export function CheckboxPage() {
           <div className="max-w-xs rounded-lg border border-border bg-bg p-4">
             <Checkbox
               label="Background sync"
-              description="Keep your data up to date by allowing the app to refresh content in the background even when it is not actively open on your screen."
+              hint="Keep your data up to date by allowing the app to refresh content in the background even when it is not actively open on your screen."
+            />
+          </div>
+          <div className="max-w-xs">
+            <Checkbox
+              bordered
+              defaultChecked
+              label="Automatically archive conversations that have been resolved for more than thirty days"
+              hint="Archived conversations stay searchable and can be restored at any time from the archive tab — nothing is deleted, and participants are not notified."
             />
           </div>
         </div>

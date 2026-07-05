@@ -1,22 +1,39 @@
-import { AvatarPage } from "./pages/AvatarPage";
-import { BadgePage } from "./pages/BadgePage";
-import { ButtonPage } from "./pages/ButtonPage";
-import { CheckboxPage } from "./pages/CheckboxPage";
-import { ComboboxPage } from "./pages/ComboboxPage";
-import { CommandPage } from "./pages/CommandPage";
-import { DialogPage } from "./pages/DialogPage";
-import { DropdownMenuPage } from "./pages/DropdownMenuPage";
-import { FormPage } from "./pages/FormPage";
-import { InputPage } from "./pages/InputPage";
-import { RadioPage } from "./pages/RadioPage";
-import { SelectPage } from "./pages/SelectPage";
-import { SwitchPage } from "./pages/SwitchPage";
-import { TabsPage } from "./pages/TabsPage";
-import { TextareaPage } from "./pages/TextareaPage";
-import { ToastPage } from "./pages/ToastPage";
-import { TooltipPage } from "./pages/TooltipPage";
+import { lazy } from "react";
 
-import type { ComponentType } from "react";
+import type { ComponentType, LazyExoticComponent } from "react";
+
+/** Lazily load a page by its NAMED export, so one broken/in-progress page can't throw
+ *  through this barrel and white-screen the whole playground — the failure is caught by
+ *  the per-route ErrorBoundary in App.tsx instead. */
+function page<K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K): LazyExoticComponent<ComponentType> {
+  return lazy(async () => {
+    const mod = await loader();
+    return { default: mod[name] };
+  });
+}
+
+const AvatarPage = page(() => import("./pages/AvatarPage"), "AvatarPage");
+const BadgePage = page(() => import("./pages/BadgePage"), "BadgePage");
+const ButtonPage = page(() => import("./pages/ButtonPage"), "ButtonPage");
+const CheckboxPage = page(() => import("./pages/CheckboxPage"), "CheckboxPage");
+const ComboboxPage = page(() => import("./pages/ComboboxPage"), "ComboboxPage");
+const DateInputPage = page(() => import("./pages/DateInputPage"), "DateInputPage");
+const DialogPage = page(() => import("./pages/DialogPage"), "DialogPage");
+const DropdownMenuPage = page(() => import("./pages/DropdownMenuPage"), "DropdownMenuPage");
+const FileInputPage = page(() => import("./pages/FileInputPage"), "FileInputPage");
+const FormPage = page(() => import("./pages/FormPage"), "FormPage");
+const InputPage = page(() => import("./pages/InputPage"), "InputPage");
+const NumberInputPage = page(() => import("./pages/NumberInputPage"), "NumberInputPage");
+const PaymentInputPage = page(() => import("./pages/PaymentInputPage"), "PaymentInputPage");
+const RadioPage = page(() => import("./pages/RadioPage"), "RadioPage");
+const SelectPage = page(() => import("./pages/SelectPage"), "SelectPage");
+const SwitchPage = page(() => import("./pages/SwitchPage"), "SwitchPage");
+const TabsPage = page(() => import("./pages/TabsPage"), "TabsPage");
+const TagInputPage = page(() => import("./pages/TagInputPage"), "TagInputPage");
+const TagPage = page(() => import("./pages/TagPage"), "TagPage");
+const TextareaPage = page(() => import("./pages/TextareaPage"), "TextareaPage");
+const ToastPage = page(() => import("./pages/ToastPage"), "ToastPage");
+const TooltipPage = page(() => import("./pages/TooltipPage"), "TooltipPage");
 
 export type ComponentStatus = "ready" | "todo";
 
@@ -24,7 +41,7 @@ export interface RegistryEntry {
   /** URL slug → `#/components/<slug>`. */
   slug: string;
   title: string;
-  page: ComponentType;
+  page: LazyExoticComponent<ComponentType>;
   status: ComponentStatus;
 }
 
@@ -37,15 +54,18 @@ export interface RegistryGroup {
  *  both the sidebar nav and the route table. */
 export const REGISTRY: RegistryGroup[] = [
   {
-    label: "Pilots",
-    items: [
-      { slug: "button", title: "Button", page: ButtonPage, status: "ready" },
-      { slug: "input", title: "Input", page: InputPage, status: "ready" },
-    ],
+    label: "Buttons",
+    items: [{ slug: "button", title: "Button", page: ButtonPage, status: "ready" }],
   },
   {
     label: "Form controls",
     items: [
+      { slug: "input", title: "Input", page: InputPage, status: "ready" },
+      { slug: "number-input", title: "Number input", page: NumberInputPage, status: "ready" },
+      { slug: "payment-input", title: "Payment input", page: PaymentInputPage, status: "ready" },
+      { slug: "file-input", title: "File input", page: FileInputPage, status: "ready" },
+      { slug: "date-input", title: "Date input", page: DateInputPage, status: "ready" },
+      { slug: "tag-input", title: "Tag input", page: TagInputPage, status: "ready" },
       { slug: "textarea", title: "Textarea", page: TextareaPage, status: "ready" },
       { slug: "select", title: "Select", page: SelectPage, status: "ready" },
       { slug: "combobox", title: "Combobox", page: ComboboxPage, status: "ready" },
@@ -61,12 +81,12 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "dropdown-menu", title: "Dropdown menu", page: DropdownMenuPage, status: "ready" },
       { slug: "tooltip", title: "Tooltip", page: TooltipPage, status: "ready" },
       { slug: "tabs", title: "Tabs", page: TabsPage, status: "ready" },
-      { slug: "command", title: "Command", page: CommandPage, status: "ready" },
     ],
   },
   {
     label: "Display & feedback",
     items: [
+      { slug: "tag", title: "Tag", page: TagPage, status: "ready" },
       { slug: "badge", title: "Badge", page: BadgePage, status: "ready" },
       { slug: "avatar", title: "Avatar", page: AvatarPage, status: "ready" },
       { slug: "toast", title: "Toast", page: ToastPage, status: "ready" },

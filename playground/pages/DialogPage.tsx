@@ -1,7 +1,7 @@
-import { Trash2 } from "lucide-react";
+import { Mail, Trash2, UserPlus } from "lucide-react";
 import * as React from "react";
 
-import { Button, Dialog, type DialogSize } from "../../src";
+import { AlertDialog, Button, Checkbox, Dialog, Input, Select, type DialogSize, type SelectOption } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlToggle } from "../ui/controls/ControlToggle";
@@ -23,6 +23,12 @@ const SIZE_META: Record<DialogSize, { label: string; width: string }> = {
   md: { label: "Medium", width: "512px" },
   lg: { label: "Large", width: "672px" },
 };
+
+const ROLE_OPTIONS: SelectOption[] = [
+  { value: "viewer", label: "Viewer" },
+  { value: "editor", label: "Editor" },
+  { value: "admin", label: "Admin" },
+];
 
 /** Long body copy so the scrollable `Dialog.Body` actually overflows. */
 const LONG_PARAGRAPHS = [
@@ -53,10 +59,13 @@ interface DemoDialogProps {
   size?: DialogSize;
   showClose?: boolean;
   dismissible?: boolean;
+  /** Layout-only `className` forwarded to `Dialog.Content` (e.g. a tighter gap). */
+  contentClassName?: string;
   title: string;
   description?: string;
   body: React.ReactNode;
-  footer: React.ReactNode;
+  /** Optional — the Footer slot is independent; omit it for informational dialogs. */
+  footer?: React.ReactNode;
   /** Marks a canonical example for the visual-eval harness (set on the wrapper). */
   fidelity?: string;
 }
@@ -64,18 +73,18 @@ interface DemoDialogProps {
 /** A self-contained, uncontrolled dialog opened from its own trigger button.
  *  Dialogs are portaled + modal, so they can't be shown statically open inside a
  *  card — the correct demo is a trigger that opens the real overlay. */
-function DemoDialog({ trigger, size, showClose, dismissible, title, description, body, footer, fidelity }: DemoDialogProps) {
+function DemoDialog({ trigger, size, showClose, dismissible, contentClassName, title, description, body, footer, fidelity }: DemoDialogProps) {
   return (
     <span data-fidelity={fidelity}>
       <Dialog.Root dismissible={dismissible}>
         <Dialog.Trigger render={trigger} />
-        <Dialog.Content size={size} showClose={showClose}>
+        <Dialog.Content size={size} showClose={showClose} className={contentClassName}>
           <Dialog.Header>
             <Dialog.Title>{title}</Dialog.Title>
             {description ? <Dialog.Description>{description}</Dialog.Description> : null}
           </Dialog.Header>
           <Dialog.Body>{body}</Dialog.Body>
-          <Dialog.Footer>{footer}</Dialog.Footer>
+          {footer ? <Dialog.Footer>{footer}</Dialog.Footer> : null}
         </Dialog.Content>
       </Dialog.Root>
     </span>
@@ -171,6 +180,239 @@ function DialogPlayground() {
   );
 }
 
+/* ------------------------------------------------------------ controlled demo */
+
+const CONTROLLED_CODE = `// Controlled: own the open state — open it from anywhere, close it after async work.
+const [open, setOpen] = React.useState(false);
+
+<Button variant="secondary" onClick={() => setOpen(true)}>Open programmatically</Button>
+
+<Dialog.Root open={open} onOpenChange={setOpen}>
+  <Dialog.Trigger render={<Button variant="secondary">Open from trigger</Button>} />
+  <Dialog.Content>…</Dialog.Content>
+</Dialog.Root>
+
+// Uncontrolled initial-open: no state needed — the dialog mounts open once.
+<Dialog.Root defaultOpen>…</Dialog.Root>`;
+
+function ControlledDemo() {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Trigger render={<Button variant="secondary">Open from trigger</Button>} />
+        <Dialog.Content>
+          <Dialog.Header>
+            <Dialog.Title>Controlled dialog</Dialog.Title>
+            <Dialog.Description>Its open state lives in the parent — the readout next to the triggers tracks it live.</Dialog.Description>
+          </Dialog.Header>
+          <Dialog.Body>
+            <p>Every path in or out (trigger, programmatic button, Esc, backdrop, close icon, footer) flows through the same onOpenChange.</p>
+          </Dialog.Body>
+          <Dialog.Footer>
+            <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+            <Button onClick={() => setOpen(false)}>Done</Button>
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog.Root>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Open programmatically
+      </Button>
+      <span className="font-mono text-sm text-fg-muted">open: {String(open)}</span>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ killer demo */
+
+const INVITE_CODE = String.raw`const [open, setOpen] = React.useState(false);
+const [email, setEmail] = React.useState("");
+const [error, setError] = React.useState<string | undefined>();
+
+function sendInvite() {
+  if (!/^\S+@\S+\.\S+$/.test(email)) {
+    setError("Enter a valid email address."); // invalid → dialog stays open
+    return;
+  }
+  setError(undefined);
+  setOpen(false); // success → close via controlled state
+}
+
+<Dialog.Root open={open} onOpenChange={(next) => { setOpen(next); if (!next) setError(undefined); }}>
+  <Dialog.Trigger render={<Button leadingIcon={<UserPlus />}>Invite members</Button>} />
+  <Dialog.Content>
+    <Dialog.Header>
+      <Dialog.Title>Invite your team</Dialog.Title>
+      <Dialog.Description>They'll get an email with a magic link — no password needed.</Dialog.Description>
+    </Dialog.Header>
+    <Dialog.Body>
+      <div className="flex flex-col gap-4 p-1">
+        <Input label="Email address" placeholder="olivia@untitledui.com" leadingIcon={<Mail />}
+               value={email} onChange={(e) => setEmail(e.target.value)} error={error} fullWidth />
+        <Select label="Role" options={roles} defaultValue="viewer" fullWidth />
+        <Checkbox label="Send me a copy of the invitation" />
+      </div>
+    </Dialog.Body>
+    <Dialog.Footer>
+      <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+      <Button onClick={sendInvite}>Send invite</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>`;
+
+function InviteTeamDemo() {
+  const [open, setOpen] = React.useState(false);
+  const [email, setEmail] = React.useState("");
+  const [error, setError] = React.useState<string | undefined>(undefined);
+
+  function sendInvite() {
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    setError(undefined);
+    setEmail("");
+    setOpen(false);
+  }
+
+  return (
+    <span data-fidelity="invite">
+      <Dialog.Root
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setError(undefined);
+        }}
+      >
+        <Dialog.Trigger render={<Button leadingIcon={<UserPlus />}>Invite members</Button>} />
+        <Dialog.Content>
+          <Dialog.Header>
+            <Dialog.Title>Invite your team</Dialog.Title>
+            <Dialog.Description>They'll get an email with a magic link — no password needed.</Dialog.Description>
+          </Dialog.Header>
+          <Dialog.Body>
+            {/* p-1 keeps the controls' focus rings clear of the scroll clip. */}
+            <div className="flex flex-col gap-4 p-1">
+              <Input
+                label="Email address"
+                placeholder="olivia@untitledui.com"
+                leadingIcon={<Mail />}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                error={error}
+                fullWidth
+              />
+              <Select label="Role" options={ROLE_OPTIONS} defaultValue="viewer" fullWidth />
+              <Checkbox label="Send me a copy of the invitation" />
+            </div>
+          </Dialog.Body>
+          <Dialog.Footer>
+            <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+            <Button onClick={sendInvite}>Send invite</Button>
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog.Root>
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------ alert dialog */
+
+const ALERT_CODE = `<AlertDialog.Root>
+  <AlertDialog.Trigger render={<Button variant="secondary">Delete project</Button>} />
+  <AlertDialog.Content size="sm">
+    <AlertDialog.Header>
+      <AlertDialog.Title>Delete project</AlertDialog.Title>
+      <AlertDialog.Description>
+        This permanently removes the project and all of its data. This action cannot be undone.
+      </AlertDialog.Description>
+    </AlertDialog.Header>
+    <AlertDialog.Body>
+      <p>Everyone with access will lose it immediately.</p>
+    </AlertDialog.Body>
+    <AlertDialog.Footer>
+      <AlertDialog.Close render={<Button variant="secondary">Cancel</Button>} />
+      <AlertDialog.Close render={<Button variant="destructive" leadingIcon={<Trash2 />}>Delete</Button>} />
+    </AlertDialog.Footer>
+  </AlertDialog.Content>
+</AlertDialog.Root>`;
+
+function DestructiveConfirmDemo() {
+  return (
+    <span data-fidelity="destructive">
+      <AlertDialog.Root>
+        <AlertDialog.Trigger render={<Button variant="secondary">Delete project</Button>} />
+        <AlertDialog.Content size="sm">
+          <AlertDialog.Header>
+            <AlertDialog.Title>Delete project</AlertDialog.Title>
+            <AlertDialog.Description>This permanently removes the project and all of its data. This action cannot be undone.</AlertDialog.Description>
+          </AlertDialog.Header>
+          <AlertDialog.Body>
+            <p>Everyone with access will lose it immediately, and any integrations pointing at this project will stop working.</p>
+          </AlertDialog.Body>
+          <AlertDialog.Footer>
+            <AlertDialog.Close render={<Button variant="secondary">Cancel</Button>} />
+            <AlertDialog.Close
+              render={
+                <Button variant="destructive" leadingIcon={<Trash2 />}>
+                  Delete
+                </Button>
+              }
+            />
+          </AlertDialog.Footer>
+        </AlertDialog.Content>
+      </AlertDialog.Root>
+    </span>
+  );
+}
+
+function NestedConfirmDemo() {
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
+
+  return (
+    <Dialog.Root open={editOpen} onOpenChange={setEditOpen}>
+      <Dialog.Trigger render={<Button variant="secondary">Edit note (nested confirm)</Button>} />
+      <Dialog.Content>
+        <Dialog.Header>
+          <Dialog.Title>Edit note</Dialog.Title>
+          <Dialog.Description>Discarding opens a nested alert dialog on top — its scrim stacks and focus returns here on cancel.</Dialog.Description>
+        </Dialog.Header>
+        <Dialog.Body>
+          <p>Pretend you typed something important here, then hit Discard to see the stacked confirmation.</p>
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Button variant="secondary" onClick={() => setConfirmOpen(true)}>
+            Discard
+          </Button>
+          <Dialog.Close render={<Button>Save</Button>} />
+        </Dialog.Footer>
+
+        <AlertDialog.Root open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <AlertDialog.Content size="sm">
+            <AlertDialog.Header>
+              <AlertDialog.Title>Discard changes?</AlertDialog.Title>
+              <AlertDialog.Description>Your edits will be lost. This cannot be undone.</AlertDialog.Description>
+            </AlertDialog.Header>
+            <AlertDialog.Footer>
+              <AlertDialog.Close render={<Button variant="secondary">Keep editing</Button>} />
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  setConfirmOpen(false);
+                  setEditOpen(false);
+                }}
+              >
+                Discard
+              </Button>
+            </AlertDialog.Footer>
+          </AlertDialog.Content>
+        </AlertDialog.Root>
+      </Dialog.Content>
+    </Dialog.Root>
+  );
+}
+
 /* ---------------------------------------------------------------- page */
 
 export function DialogPage() {
@@ -178,8 +420,8 @@ export function DialogPage() {
     <div className="flex flex-col gap-12">
       <PageHeader
         title="Dialog"
-        description="A modal, focus-trapping dialog with fixed header / body / footer slots and three width sizes. Behavior + a11y come from Base UI; the trigger and close compose onto our Button via the render prop."
-        importLine={'import { Dialog } from "jenosizeui"'}
+        description="A modal, focus-trapping dialog with fixed header / body / footer slots and three width sizes, plus an AlertDialog for blocking confirmations. Behavior + a11y come from Base UI; the trigger and close compose onto our Button via the render prop."
+        importLine={'import { Dialog, AlertDialog } from "jenosizeui"'}
       />
 
       <DialogPlayground />
@@ -209,7 +451,7 @@ export function DialogPage() {
 
       <ExampleBlock
         title="Anatomy"
-        description="Header (Title + Description) + scrollable Body + right-aligned Footer. The dismiss action uses Dialog.Close wrapped around a secondary Button."
+        description="Header (Title + Description) + scrollable Body + right-aligned Footer. Trigger and Close are behavior-only wrappers — compose them onto our Button via render (their className channel is layout-only, e.g. self-start on the trigger)."
       >
         <DemoDialog
           fidelity="open"
@@ -235,21 +477,9 @@ export function DialogPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Close icon"
-        description="showClose toggles the auto top-right close button. Header reserves room for it; without it, a footer action must dismiss."
+        title="Close icon (showClose)"
+        description="The top-right close icon renders by default (see every other demo — the header reserves room for it). showClose={false} removes it, drops the reserved padding, and hands dismissal to the footer."
       >
-        <DemoDialog
-          trigger={<Button variant="secondary">With close icon</Button>}
-          title="With close icon"
-          description="The default — an icon-only Close button sits in the top-right corner."
-          body={<p>Hover, focus, and active states on the close icon match Untitled UI 1:1.</p>}
-          footer={
-            <>
-              <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
-              <Button>Confirm</Button>
-            </>
-          }
-        />
         <DemoDialog
           showClose={false}
           trigger={<Button variant="secondary">Without close icon</Button>}
@@ -266,31 +496,33 @@ export function DialogPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Dismissible"
-        description="By default Esc and a backdrop click close the dialog. Set dismissible={false} to force an explicit footer choice — Esc and the backdrop are ignored."
+        title="Dismiss behavior (dismissible)"
+        description="By default Esc and a backdrop click close the dialog (try it in any demo above). dismissible={false} ignores both; combined with showClose={false} the footer choice is the only way out."
       >
         <DemoDialog
-          trigger={<Button variant="secondary">Dismissible (default)</Button>}
-          title="Unsaved changes"
-          description="You can press Esc or click outside to dismiss this dialog."
-          body={<p>Casual or non-blocking confirmations can let the user bail out with Esc or a backdrop click.</p>}
+          dismissible={false}
+          trigger={<Button variant="secondary">Not dismissible</Button>}
+          title="Confirm your choice"
+          description="Esc and backdrop clicks are disabled — the close icon and footer buttons still work."
+          body={<p>Use this for flows that must not be dismissed by accident.</p>}
           footer={
             <>
-              <Dialog.Close render={<Button variant="secondary">Discard</Button>} />
-              <Button>Keep editing</Button>
+              <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+              <Dialog.Close render={<Button>I understand</Button>} />
             </>
           }
         />
         <DemoDialog
           dismissible={false}
-          trigger={<Button variant="secondary">Not dismissible</Button>}
-          title="Confirm your choice"
-          description="Esc and backdrop clicks are disabled — you must pick an action below."
-          body={<p>Use this for flows that must not be dismissed by accident. The close icon and footer buttons still work.</p>}
+          showClose={false}
+          trigger={<Button variant="secondary">Fully locked</Button>}
+          title="Accept to continue"
+          description="No close icon, no Esc, no backdrop — the footer is the only way out."
+          body={<p>The strictest combination: showClose={"{false}"} + dismissible={"{false}"}. Reserve it for legal / irreversible gates.</p>}
           footer={
             <>
-              <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
-              <Dialog.Close render={<Button>I understand</Button>} />
+              <Dialog.Close render={<Button variant="secondary">Decline</Button>} />
+              <Dialog.Close render={<Button>Accept</Button>} />
             </>
           }
         />
@@ -316,27 +548,75 @@ export function DialogPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Destructive confirm"
-        description="A delete-confirmation pattern: not dismissible, with a destructive primary action in the footer to force a deliberate choice."
+        title="Controlled state"
+        description="Own the open state with open + onOpenChange to open the dialog programmatically (e.g. after an async action) — the readout tracks every open/close path. For a one-shot initial open without state, use defaultOpen (uncontrolled)."
+        code={CONTROLLED_CODE}
+      >
+        <ControlledDemo />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Form in a dialog"
+        description="The canonical composition: a real Field-family form (Input + Select + Checkbox) in the Body, validation that keeps the dialog open on error, and a controlled close on success. Focus is trapped inside while open."
+        code={INVITE_CODE}
+      >
+        <InviteTeamDemo />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Destructive confirm (AlertDialog)"
+        description="AlertDialog renders role=alertdialog on the same styled surface and is non-dismissible by design: backdrop clicks never close it (Esc still works, per WAI-ARIA) and there is no close icon by default. The nested demo stacks a confirm on top of an open dialog."
+        code={ALERT_CODE}
+      >
+        <DestructiveConfirmDemo />
+        <NestedConfirmDemo />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Edge cases"
+        description="Optional slots and overflow: a title-only dialog (no Description → no aria-describedby), a body-only announcement (no Footer), a long wrapping title clearing the close icon, and a layout-only className tweak on Content."
       >
         <DemoDialog
-          fidelity="destructive"
+          trigger={<Button variant="secondary">Title only</Button>}
+          title="Session refreshed"
+          body={<p>Description omitted — the header keeps its spacing and Base UI simply skips aria-describedby.</p>}
+          footer={<Dialog.Close render={<Button>OK</Button>} />}
+        />
+        <DemoDialog
+          trigger={<Button variant="secondary">Body only (no footer)</Button>}
+          title="What's new in 2.4"
+          description="An informational announcement — the close icon is the only dismiss affordance."
+          body={
+            <div className="flex flex-col gap-3">
+              <p>Slots are independent: this dialog renders Header + Body and omits the Footer entirely.</p>
+              <p>Use this shape for release notes, tips, and other read-only content.</p>
+            </div>
+          }
+        />
+        <DemoDialog
           size="sm"
-          dismissible={false}
-          trigger={<Button variant="secondary">Delete project</Button>}
-          title="Delete project"
-          description="This permanently removes the project and all of its data. This action cannot be undone."
-          body={<p>Everyone with access will lose it immediately, and any integrations pointing at this project will stop working.</p>}
+          trigger={<Button variant="secondary">Long wrapping title</Button>}
+          title="Are you absolutely sure you want to archive every project in this workspace right now?"
+          description="A two-line title wraps cleanly under the reserved close-icon gutter (pr-10) instead of colliding with the button."
+          body={<p>Long titles wrap; they never truncate or slide under the close icon.</p>}
           footer={
             <>
               <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
-              <Dialog.Close
-                render={
-                  <Button variant="destructive" leadingIcon={<Trash2 />}>
-                    Delete
-                  </Button>
-                }
-              />
+              <Button>Archive</Button>
+            </>
+          }
+        />
+        <DemoDialog
+          size="sm"
+          contentClassName="gap-4"
+          trigger={<Button variant="secondary">Tighter layout (className)</Button>}
+          title="Compact confirm"
+          description="Content's className is layout-only — this one tightens the slot gap to gap-4. It cannot recolor the surface or scrim."
+          body={<p>Spacing tweaks only; the visual identity stays fixed.</p>}
+          footer={
+            <>
+              <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+              <Dialog.Close render={<Button>Confirm</Button>} />
             </>
           }
         />

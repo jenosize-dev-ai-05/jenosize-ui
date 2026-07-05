@@ -1,14 +1,19 @@
 import {
+  Box,
   ChevronDown,
   Cloud,
   Copy,
   CreditCard,
   Download,
   Eye,
+  HelpCircle,
   Keyboard,
+  Layers,
+  LifeBuoy,
   LogOut,
   Mail,
   MessageSquare,
+  Moon,
   Pencil,
   Plus,
   Settings,
@@ -21,7 +26,15 @@ import {
 } from "lucide-react";
 import * as React from "react";
 
-import { Button, DropdownMenu, type DropdownMenuAlign, type DropdownMenuSide, type DropdownMenuSize } from "../../src";
+import {
+  Avatar,
+  AvatarLabelGroup,
+  Button,
+  DropdownMenu,
+  type DropdownMenuAlign,
+  type DropdownMenuSide,
+  type DropdownMenuSize,
+} from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -32,6 +45,8 @@ import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
 
 /* ---------------------------------------------------------------- shared data */
+
+const photo = (img: number) => `https://i.pravatar.cc/150?img=${img}`;
 
 const SIZE_OPTIONS = [
   { value: "sm", label: "sm" },
@@ -57,6 +72,34 @@ const SIDE_ALIGN_DEMOS: ReadonlyArray<{ side: DropdownMenuSide; align: DropdownM
   { side: "bottom", align: "end", label: "bottom · end" },
   { side: "right", align: "start", label: "right · start" },
   { side: "top", align: "center", label: "top · center" },
+];
+
+const TIMEZONES = [
+  "Pacific/Honolulu (UTC−10)",
+  "America/Anchorage (UTC−9)",
+  "America/Los_Angeles (UTC−8)",
+  "America/Denver (UTC−7)",
+  "America/Chicago (UTC−6)",
+  "America/New_York (UTC−5)",
+  "America/Caracas (UTC−4)",
+  "America/Sao_Paulo (UTC−3)",
+  "Atlantic/South_Georgia (UTC−2)",
+  "Atlantic/Azores (UTC−1)",
+  "Europe/London (UTC+0)",
+  "Europe/Paris (UTC+1)",
+  "Europe/Athens (UTC+2)",
+  "Europe/Moscow (UTC+3)",
+  "Asia/Dubai (UTC+4)",
+  "Asia/Karachi (UTC+5)",
+  "Asia/Dhaka (UTC+6)",
+  "Asia/Bangkok (UTC+7)",
+  "Asia/Singapore (UTC+8)",
+  "Asia/Tokyo (UTC+9)",
+  "Australia/Sydney (UTC+10)",
+  "Pacific/Noumea (UTC+11)",
+  "Pacific/Auckland (UTC+12)",
+  "Pacific/Apia (UTC+13)",
+  "Pacific/Kiritimati (UTC+14)",
 ];
 
 /** A library `Button` wired up as a menu trigger via Base UI's `render` prop. */
@@ -101,6 +144,11 @@ function SimpleItems() {
       <DropdownMenu.Item shortcut="⌘S">Save as…</DropdownMenu.Item>
     </>
   );
+}
+
+/** Leading presence dot (Untitled UI dropdown-button-advanced pattern). */
+function StatusDot({ online = true }: { online?: boolean }) {
+  return <span className={`inline-block size-2 shrink-0 rounded-full ${online ? "bg-fg-success-secondary" : "bg-fg-disabled"}`} />;
 }
 
 /* ---------------------------------------------------------------- playground */
@@ -189,10 +237,10 @@ function DropdownMenuPlayground() {
   );
 }
 
-/* ---------------------------------------------------------------- checkbox menu */
+/* ---------------------------------------------------------------- checkbox menus */
 
 function CheckboxMenu() {
-  const [state, setState] = React.useState({ preview: true, autosave: false, wrap: true });
+  const [state, setState] = React.useState({ preview: true, autosave: false });
 
   return (
     <DropdownMenu.Root>
@@ -205,15 +253,39 @@ function CheckboxMenu() {
         <DropdownMenu.CheckboxItem leadingIcon={<Cloud />} checked={state.autosave} onCheckedChange={(v) => setState((s) => ({ ...s, autosave: v }))}>
           Auto-save to cloud
         </DropdownMenu.CheckboxItem>
-        <DropdownMenu.CheckboxItem checked={state.wrap} onCheckedChange={(v) => setState((s) => ({ ...s, wrap: v }))}>
-          Word wrap
-        </DropdownMenu.CheckboxItem>
+        {/* Uncontrolled: seeded with defaultChecked, state lives in the item. */}
+        <DropdownMenu.CheckboxItem defaultChecked>Word wrap</DropdownMenu.CheckboxItem>
+        <DropdownMenu.CheckboxItem disabled>Sync (requires plan)</DropdownMenu.CheckboxItem>
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   );
 }
 
-/* ---------------------------------------------------------------- radio menu */
+/** `selectionIndicator="checkbox"` — a real checkbox box per row (UUI multi-select menus). */
+function CheckboxBoxMenu() {
+  const [people, setPeople] = React.useState<Record<string, boolean>>({ olivia: true, phoenix: false, lana: true, demi: false });
+
+  return (
+    <DropdownMenu.Root>
+      <TriggerButton>Assignees</TriggerButton>
+      <DropdownMenu.Content>
+        <DropdownMenu.Label>Assign to</DropdownMenu.Label>
+        {(["olivia", "phoenix", "lana", "demi"] as const).map((id) => (
+          <DropdownMenu.CheckboxItem
+            key={id}
+            selectionIndicator="checkbox"
+            checked={people[id]}
+            onCheckedChange={(v) => setPeople((s) => ({ ...s, [id]: v }))}
+          >
+            {{ olivia: "Olivia Rhye", phoenix: "Phoenix Baker", lana: "Lana Steiner", demi: "Demi Wilkinson" }[id]}
+          </DropdownMenu.CheckboxItem>
+        ))}
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+  );
+}
+
+/* ---------------------------------------------------------------- radio menus */
 
 function RadioMenu() {
   const [sort, setSort] = React.useState("name");
@@ -227,8 +299,80 @@ function RadioMenu() {
           <DropdownMenu.RadioItem value="name">Name</DropdownMenu.RadioItem>
           <DropdownMenu.RadioItem value="date">Date modified</DropdownMenu.RadioItem>
           <DropdownMenu.RadioItem value="size">Size</DropdownMenu.RadioItem>
-          <DropdownMenu.RadioItem value="kind">Kind</DropdownMenu.RadioItem>
+          <DropdownMenu.RadioItem value="owner" disabled>
+            Owner (Pro)
+          </DropdownMenu.RadioItem>
         </DropdownMenu.RadioGroup>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+  );
+}
+
+/* ---------------------------------------------------------------- controlled open */
+
+function ControlledMenu() {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <div className="flex items-center gap-3">
+      <Button variant="secondary" onClick={() => setOpen((o) => !o)}>
+        {open ? "Close menu" : "Open menu"} from outside
+      </Button>
+      <DropdownMenu.Root open={open} onOpenChange={(o) => setOpen(o)}>
+        <TriggerButton>Controlled</TriggerButton>
+        <DropdownMenu.Content>
+          <SimpleItems />
+        </DropdownMenu.Content>
+      </DropdownMenu.Root>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- account menu (killer demo) */
+
+function AccountMenu() {
+  const [darkMode, setDarkMode] = React.useState(false);
+
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger aria-label="Open account menu" className="rounded-full">
+        <Avatar size="sm" src={photo(47)} name="Olivia Rhye" status="online" />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content align="end" className="w-60">
+        {/* Free-form header card before the item list (escape hatch: any node works inside Content). */}
+        <div className="-mt-1 border-b border-border p-3">
+          <AvatarLabelGroup size="md" src={photo(47)} title="Olivia Rhye" subtitle="olivia@untitledui.com" status="online" />
+        </div>
+
+        <DropdownMenu.Item leadingIcon={<User />} shortcut="⌘K→P">
+          View profile
+        </DropdownMenu.Item>
+        <DropdownMenu.Item leadingIcon={<Settings />} shortcut="⌘S">
+          Settings
+        </DropdownMenu.Item>
+        <DropdownMenu.CheckboxItem leadingIcon={<Moon />} checked={darkMode} onCheckedChange={setDarkMode}>
+          Dark mode
+        </DropdownMenu.CheckboxItem>
+        <DropdownMenu.Separator />
+        <DropdownMenu.Item leadingIcon={<Layers />} shortcut="⌘⇧C">
+          Changelog
+        </DropdownMenu.Item>
+        <DropdownMenu.Sub>
+          <DropdownMenu.SubTrigger leadingIcon={<LifeBuoy />}>Support</DropdownMenu.SubTrigger>
+          <DropdownMenu.Content className="w-54">
+            <DropdownMenu.Item leadingIcon={<HelpCircle />}>Help center</DropdownMenu.Item>
+            <DropdownMenu.Item leadingIcon={<Mail />}>Contact support</DropdownMenu.Item>
+            <DropdownMenu.Item leadingIcon={<MessageSquare />}>Send feedback</DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Sub>
+        <DropdownMenu.Item leadingIcon={<Box />}>API</DropdownMenu.Item>
+
+        {/* Free-form footer after the item list. */}
+        <div className="-mb-1 border-t border-border p-3">
+          <Button variant="secondary" size="xs" className="w-full">
+            Sign out
+          </Button>
+        </div>
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   );
@@ -248,8 +392,50 @@ export function DropdownMenuPage() {
       <DropdownMenuPlayground />
 
       <ExampleBlock
+        title="Trigger patterns"
+        description="Anything can open a menu: a Button via the render prop; the first-class DotsTrigger (icon-only ⋮, resting fg-quaternary → darkens on hover/open); an Avatar as a bare trigger (escape hatch — override the focus-outline radius with className); or a bare text Trigger, which carries its own focus-visible outline."
+      >
+        <DropdownMenu.Root>
+          <TriggerButton>Button trigger</TriggerButton>
+          <DropdownMenu.Content>
+            <AccountItems />
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+
+        <div data-fidelity="dots-trigger">
+          <DropdownMenu.Root>
+            <DropdownMenu.DotsTrigger aria-label="Row actions" />
+            <DropdownMenu.Content>
+              <DropdownMenu.Item leadingIcon={<Pencil />}>Edit</DropdownMenu.Item>
+              <DropdownMenu.Item leadingIcon={<Copy />}>Duplicate</DropdownMenu.Item>
+              <DropdownMenu.Separator />
+              <DropdownMenu.Item variant="destructive" leadingIcon={<Trash2 />}>
+                Delete
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Root>
+        </div>
+
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger aria-label="Open account menu" className="rounded-full">
+            <Avatar size="md" src={photo(12)} name="Phoenix Baker" />
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content align="end">
+            <AccountItems />
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger className="text-sm font-semibold text-fg-secondary">Bare text trigger</DropdownMenu.Trigger>
+          <DropdownMenu.Content>
+            <SimpleItems />
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+      </ExampleBlock>
+
+      <ExampleBlock
         title="Sizes"
-        description="sm · md (default) · lg set on Root — drives item padding, text and icon size for every descendant. Open each to compare density."
+        description="sm · md (default) · lg set on Root — drives item padding, text and icon size for every descendant. md is the Untitled UI density (16px icons at a 2.25px stroke); sm/lg are house extrapolations. Open each to compare."
       >
         {(["sm", "md", "lg"] as const).map((s) => (
           <DropdownMenu.Root key={s} size={s}>
@@ -262,8 +448,8 @@ export function DropdownMenuPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Items with icons + shortcuts"
-        description="Each Item can carry a leadingIcon (tinted fg-muted, auto-sized to the menu) and a trailing keyboard-shortcut hint."
+        title="Item anatomy"
+        description="Each Item = leadingIcon (fg-quaternary) + semibold label + shortcut (fg-subtle) + free-form trailing node. Status dots ride the leadingIcon slot; badges/kbd ride trailing. variant=&quot;destructive&quot; renders an error-tone label + icon with an error-soft highlight — reserved for irreversible actions."
       >
         <div data-fidelity="default">
           <DropdownMenu.Root>
@@ -284,12 +470,27 @@ export function DropdownMenuPage() {
             </DropdownMenu.Content>
           </DropdownMenu.Root>
         </div>
-      </ExampleBlock>
 
-      <ExampleBlock
-        title="Destructive item"
-        description='variant="destructive" renders an error-tone label + icon and an error-soft highlight — reserved for irreversible actions.'
-      >
+        <div data-fidelity="trailing">
+          <DropdownMenu.Root>
+            <TriggerButton>Team</TriggerButton>
+            <DropdownMenu.Content>
+              <DropdownMenu.Item leadingIcon={<StatusDot online />}>Olivia Rhye</DropdownMenu.Item>
+              <DropdownMenu.Item leadingIcon={<StatusDot online={false} />}>Sienna Hewitt</DropdownMenu.Item>
+              <DropdownMenu.Separator />
+              <DropdownMenu.Item
+                leadingIcon={<UserPlus />}
+                trailing={<span className="rounded-full bg-bg-brand-soft px-1.5 text-xs font-medium text-fg-brand">New</span>}
+              >
+                Invite members
+              </DropdownMenu.Item>
+              <DropdownMenu.Item leadingIcon={<Users />} trailing={<StatusDot online />}>
+                Manage team
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Root>
+        </div>
+
         <div data-fidelity="destructive">
           <DropdownMenu.Root>
             <TriggerButton>Edit</TriggerButton>
@@ -309,22 +510,38 @@ export function DropdownMenuPage() {
 
       <ExampleBlock
         title="Checkbox items"
-        description="Multi-select toggles that stay open on click; each shows a trailing brand check while checked. State is controlled below — toggle and reopen to confirm it persists."
+        description="Multi-select toggles that stay open on click. The brand check sits leading when the row has no icon, trailing when it does; space is reserved while unchecked. First two are controlled, &quot;Word wrap&quot; is uncontrolled (defaultChecked), and one is disabled. The second menu uses selectionIndicator=&quot;checkbox&quot; — a real checkbox box per row (multi-select people pattern)."
       >
         <div data-fidelity="checkbox">
           <CheckboxMenu />
         </div>
-      </ExampleBlock>
-
-      <ExampleBlock title="Radio group" description="Single-select items inside a RadioGroup — exactly one is checked. Controlled value persists across opens.">
-        <div data-fidelity="radio">
-          <RadioMenu />
+        <div data-fidelity="checkbox-box">
+          <CheckboxBoxMenu />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
+        title="Radio group"
+        description="Single-select items inside a RadioGroup — exactly one is checked; disabled options stay reachable by arrow nav but can't be selected. First menu is controlled; the second is uncontrolled via defaultValue."
+      >
+        <div data-fidelity="radio">
+          <RadioMenu />
+        </div>
+        <DropdownMenu.Root>
+          <TriggerButton>Density</TriggerButton>
+          <DropdownMenu.Content>
+            <DropdownMenu.RadioGroup defaultValue="comfortable">
+              <DropdownMenu.Label>Density</DropdownMenu.Label>
+              <DropdownMenu.RadioItem value="comfortable">Comfortable</DropdownMenu.RadioItem>
+              <DropdownMenu.RadioItem value="compact">Compact</DropdownMenu.RadioItem>
+            </DropdownMenu.RadioGroup>
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+      </ExampleBlock>
+
+      <ExampleBlock
         title="Groups, labels & separators"
-        description="Section related actions with Group + Label, and divide distinct clusters with Separator. Labels are non-interactive and skipped by keyboard nav."
+        description="Section related actions with Group + Label (aria-labelledby-wired), and divide distinct clusters with Separator. A standalone Label outside any Group renders as a plain presentational heading — same look, no group semantics."
       >
         <DropdownMenu.Root>
           <TriggerButton>Workspace</TriggerButton>
@@ -336,9 +553,6 @@ export function DropdownMenuPage() {
               </DropdownMenu.Item>
               <DropdownMenu.Item leadingIcon={<CreditCard />} shortcut="⌘B">
                 Billing
-              </DropdownMenu.Item>
-              <DropdownMenu.Item leadingIcon={<Settings />} shortcut="⌘S">
-                Settings
               </DropdownMenu.Item>
             </DropdownMenu.Group>
             <DropdownMenu.Separator />
@@ -353,11 +567,20 @@ export function DropdownMenuPage() {
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Root>
+
+        <DropdownMenu.Root>
+          <TriggerButton>Standalone label</TriggerButton>
+          <DropdownMenu.Content>
+            <DropdownMenu.Label>Recent files</DropdownMenu.Label>
+            <DropdownMenu.Item>Q3 report.pdf</DropdownMenu.Item>
+            <DropdownMenu.Item>Roadmap.fig</DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
       </ExampleBlock>
 
       <ExampleBlock
         title="Submenus"
-        description='Sub + SubTrigger nest a child Content (side="right"). Hover or press → to open. Nesting is kept to two levels (Share → Invite teammates).'
+        description="Sub + SubTrigger nest a child Content — it defaults to opening on the right, top-aligned, overlapping the parent popup by 6px (the Untitled UI submenu offset). Hover or press → to open; a disabled SubTrigger won't open its submenu. Sub also takes defaultOpen to start pre-expanded."
       >
         <div data-fidelity="submenu">
           <DropdownMenu.Root>
@@ -370,13 +593,13 @@ export function DropdownMenuPage() {
               <DropdownMenu.Separator />
               <DropdownMenu.Sub>
                 <DropdownMenu.SubTrigger leadingIcon={<Share2 />}>Share</DropdownMenu.SubTrigger>
-                <DropdownMenu.Content side="right">
+                <DropdownMenu.Content>
                   <DropdownMenu.Item leadingIcon={<Mail />}>Email link</DropdownMenu.Item>
                   <DropdownMenu.Item leadingIcon={<MessageSquare />}>Message</DropdownMenu.Item>
                   <DropdownMenu.Separator />
                   <DropdownMenu.Sub>
                     <DropdownMenu.SubTrigger leadingIcon={<Users />}>Invite teammates</DropdownMenu.SubTrigger>
-                    <DropdownMenu.Content side="right">
+                    <DropdownMenu.Content>
                       <DropdownMenu.Item>Olivia Rhye</DropdownMenu.Item>
                       <DropdownMenu.Item>Phoenix Baker</DropdownMenu.Item>
                       <DropdownMenu.Item>Lana Steiner</DropdownMenu.Item>
@@ -386,10 +609,18 @@ export function DropdownMenuPage() {
               </DropdownMenu.Sub>
               <DropdownMenu.Sub>
                 <DropdownMenu.SubTrigger leadingIcon={<Download />}>Export as</DropdownMenu.SubTrigger>
-                <DropdownMenu.Content side="right">
+                <DropdownMenu.Content>
                   <DropdownMenu.Item>PDF</DropdownMenu.Item>
                   <DropdownMenu.Item>CSV</DropdownMenu.Item>
                   <DropdownMenu.Item>JSON</DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Sub>
+              <DropdownMenu.Sub>
+                <DropdownMenu.SubTrigger leadingIcon={<Star />} disabled>
+                  Favorites (Pro)
+                </DropdownMenu.SubTrigger>
+                <DropdownMenu.Content>
+                  <DropdownMenu.Item>Starred files</DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu.Sub>
             </DropdownMenu.Content>
@@ -398,8 +629,8 @@ export function DropdownMenuPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Sides & aligns"
-        description="side picks the edge the popup grows from; align positions it along that edge. Placement is collision-aware and flips when there is no room."
+        title="Placement & width"
+        description="side picks the edge the popup grows from (8px offset from the trigger); align positions it along that edge. Placement is collision-aware and flips when there is no room. The popup is a fixed 248px (w-62) by default; override the width through Content's layout-only className."
       >
         {SIDE_ALIGN_DEMOS.map((d) => (
           <DropdownMenu.Root key={d.label}>
@@ -409,11 +640,30 @@ export function DropdownMenuPage() {
             </DropdownMenu.Content>
           </DropdownMenu.Root>
         ))}
+        <DropdownMenu.Root>
+          <TriggerButton>Wide (w-80)</TriggerButton>
+          <DropdownMenu.Content className="w-80">
+            <SimpleItems />
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
       </ExampleBlock>
 
       <ExampleBlock
-        title="Disabled item"
-        description="A disabled Item greys to fg-disabled, drops pointer events and is skipped by typeahead/arrow nav while keeping its position — shown here for both default and destructive tones."
+        title="Controlled & modal"
+        description="Root supports controlled open (open + onOpenChange) and defaultOpen. modal={false} drops the focus trap + background scroll-lock — the page keeps scrolling while the menu is open."
+      >
+        <ControlledMenu />
+        <DropdownMenu.Root modal={false}>
+          <TriggerButton>Non-modal</TriggerButton>
+          <DropdownMenu.Content>
+            <SimpleItems />
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="States"
+        description="Disabled rows keep their color and fade to opacity-50 with a not-allowed cursor; keyboard nav still reaches them (screen readers announce why) but activation is blocked. Arrow keys move a bg-subtle highlight (label darkens one step) and keyboard focus additionally draws a 2px inset brand outline — tab to the trigger, open with Enter and arrow through to see it."
       >
         <div data-fidelity="disabled">
           <DropdownMenu.Root>
@@ -430,6 +680,42 @@ export function DropdownMenuPage() {
               </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Root>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Edge cases"
+        description="Long labels truncate with an ellipsis while the shortcut stays pinned right (the popup keeps its fixed w-62). A long list scrolls inside the popup with an edge fade — the surface never grows past the viewport."
+      >
+        <DropdownMenu.Root>
+          <TriggerButton>Long labels</TriggerButton>
+          <DropdownMenu.Content>
+            <DropdownMenu.Item leadingIcon={<Download />} shortcut="⌘⇧E">
+              Download quarterly financial report (PDF, 4.2 MB)
+            </DropdownMenu.Item>
+            <DropdownMenu.Item leadingIcon={<Share2 />} shortcut="⌘L">
+              Copy shareable link with view-only permissions
+            </DropdownMenu.Item>
+            <DropdownMenu.Item>Short one</DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+
+        <DropdownMenu.Root>
+          <TriggerButton>Timezone (25 items)</TriggerButton>
+          <DropdownMenu.Content>
+            {TIMEZONES.map((tz) => (
+              <DropdownMenu.Item key={tz}>{tz}</DropdownMenu.Item>
+            ))}
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Account menu"
+        description="The power showcase (UUI dropdown-avatar): an Avatar as the bare trigger with a rounded-full focus outline; a bordered AvatarLabelGroup header card and a Sign-out footer as free-form children around the item list; icons, shortcuts, a checkbox item, a Support submenu — all in one composition."
+      >
+        <div data-fidelity="account-menu">
+          <AccountMenu />
         </div>
       </ExampleBlock>
     </div>
