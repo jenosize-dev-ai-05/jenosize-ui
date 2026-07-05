@@ -3,7 +3,11 @@
  * exactly the utility classes the library's components use (scanned from
  * ../components). Consumers who prefer not to run Tailwind themselves can import
  * this single file instead of the `@source` approach (see install.md §d). */
-@import "tailwindcss";
+/* `source(none)` disables Tailwind v4's automatic repo-wide content detection —
+ * without it, class-shaped strings in docs/markdown (e.g. audit logs under
+ * .claude/skills/) leak into the shipped stylesheet as bogus utilities. Only the
+ * explicit @source globs below are scanned. */
+@import "tailwindcss" source(none);
 @import "./theme.css";
 
 /* Scan the library's component sources so every utility they use is emitted. */

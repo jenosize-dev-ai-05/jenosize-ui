@@ -26,12 +26,51 @@ export interface ThemeProviderProps {
   children?: React.ReactNode;
 }
 
+function readStoredTheme(storageKey: string, fallback: Theme): Theme {
+  // SSR: stay deterministic (matches the server-rendered HTML). On the client we
+  // seed from storage so the FIRST commit already matches what the no-flash script
+  // painted — otherwise the initial "system→light" render would strip the `.dark`
+  // the script set, causing a light→dark flip (which sticks bg-color transitions).
+  if (typeof window === "undefined") return fallback;
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (stored && THEMES.has(stored as Theme)) return stored as Theme;
+  } catch {
+    /* private mode / disabled storage */
+  }
+  return fallback;
+}
+
+/** Toggle the theme class with CSS transitions momentarily suppressed, so a
+ *  color change (mount correction or a live toggle) snaps instead of animating —
+ *  transition-driven `background-color` changes over CSS-var tokens otherwise
+ *  stick at the old color in Chrome until the next repaint. */
+function applyTheme(resolvedTheme: ResolvedTheme) {
+  const el = document.documentElement;
+  const wantDark = resolvedTheme === "dark";
+  const alreadyApplied = el.classList.contains("dark") === wantDark && el.style.colorScheme === resolvedTheme;
+  if (alreadyApplied) {
+    return; // already applied (e.g. by the no-flash script) — no flip, no work
+  }
+  const style = document.createElement("style");
+  style.append(document.createTextNode("*,*::before,*::after{transition:none !important}"));
+  document.head.append(style);
+  el.classList.toggle("dark", resolvedTheme === "dark");
+  el.style.colorScheme = resolvedTheme;
+  // Force a synchronous style recalc so the new colors snap while transitions are
+  // off (a plain layout reflow doesn't re-resolve `var()`-based paint in Chrome).
+  void globalThis.getComputedStyle(document.body).transitionProperty;
+  // Restore transitions only after the snapped frame has painted.
+  globalThis.setTimeout(() => style.remove(), 0);
+}
+
 export function ThemeProvider(props: ThemeProviderProps) {
   const { defaultTheme = "system", storageKey = "jz-theme", children } = props;
 
-  // Deterministic initial value for SSR; the stored value is read after mount.
-  const [theme, setThemeState] = React.useState<Theme>(defaultTheme);
-  const [systemTheme, setSystemTheme] = React.useState<ResolvedTheme>("light");
+  // Seed from storage/OS on the client so the first commit agrees with the
+  // no-flash script (deterministic default on the server — see readStoredTheme).
+  const [theme, setThemeState] = React.useState<Theme>(() => readStoredTheme(storageKey, defaultTheme));
+  const [systemTheme, setSystemTheme] = React.useState<ResolvedTheme>(() => (typeof window === "undefined" ? "light" : readSystemTheme()));
 
   // Hydrate from storage + OS on mount.
   React.useEffect(() => {
@@ -70,11 +109,10 @@ export function ThemeProvider(props: ThemeProviderProps) {
 
   const resolvedTheme: ResolvedTheme = theme === "system" ? systemTheme : theme;
 
-  // Apply to <html>. Mirrors the no-flash script so client + script agree.
+  // Apply to <html>. Mirrors the no-flash script so client + script agree; the
+  // first commit is already correct (seeded state) so this is usually a no-op.
   React.useEffect(() => {
-    const el = document.documentElement;
-    el.classList.toggle("dark", resolvedTheme === "dark");
-    el.style.colorScheme = resolvedTheme;
+    applyTheme(resolvedTheme);
   }, [resolvedTheme]);
 
   const setTheme = React.useCallback(
