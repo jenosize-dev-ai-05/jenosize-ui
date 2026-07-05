@@ -2,21 +2,45 @@ import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { TOOLTIP_MOTION } from "../overlay/motion";
+
+/* -------------------------------------------------------------------------- */
+/*  Provider context (internal)                                               */
+/*  Lets Tooltip.Trigger know it sits inside a Tooltip.Provider so the house   */
+/*  300ms default delay yields to the Provider's grouped delay instead of      */
+/*  overriding it (Base UI: an explicit trigger `delay` beats the provider).   */
+/* -------------------------------------------------------------------------- */
+
+const InsideProviderContext = React.createContext(false);
 
 /* -------------------------------------------------------------------------- */
 /*  Tooltip.Provider                                                          */
-/*  Optional app/section scope: adjacent tooltips share the fixed grouped     */
-/*  open delay (skip re-delay when moving between triggers). No delay props    */
-/*  exposed — the delay is fixed by design.                                    */
+/*  Optional app/section scope: adjacent tooltips share a grouped open delay   */
+/*  (skip re-delay when moving between triggers). Set the grouped `delay` /     */
+/*  `closeDelay` here; `timeout` widens the window in which an adjacent         */
+/*  tooltip opens instantly.                                                    */
 /* -------------------------------------------------------------------------- */
 
 export interface TooltipProviderProps {
-  /** Region whose tooltips share the fixed grouped open delay. */
+  /** Grouped open delay (ms) shared by tooltips in this region. @default 300 */
+  delay?: number;
+  /** Grouped close delay (ms) shared by tooltips in this region. */
+  closeDelay?: number;
+  /** Window (ms) during which moving to an adjacent trigger opens it instantly. */
+  timeout?: number;
+  /** Region whose tooltips share the grouped open delay. */
   children?: React.ReactNode;
 }
 
 function TooltipProvider(props: TooltipProviderProps) {
-  return <BaseTooltip.Provider>{props.children}</BaseTooltip.Provider>;
+  const { delay = 300, closeDelay, timeout, children } = props;
+  return (
+    <InsideProviderContext.Provider value={true}>
+      <BaseTooltip.Provider delay={delay} closeDelay={closeDelay} timeout={timeout}>
+        {children}
+      </BaseTooltip.Provider>
+    </InsideProviderContext.Provider>
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -54,28 +78,34 @@ function TooltipRoot(props: TooltipRootProps) {
 /* -------------------------------------------------------------------------- */
 /*  Tooltip.Trigger                                                           */
 /*  Behavioral pass-through: attach the tooltip onto your own focusable        */
-/*  element via Base UI `render`. Not a styling hook. The fixed open/close     */
-/*  delay is intentionally not exposed.                                        */
+/*  element via Base UI `render`. Not a styling hook. Per-trigger `delay` /     */
+/*  `closeDelay` (ms) tune how long hover/focus waits before open/close.        */
 /* -------------------------------------------------------------------------- */
 
-export type TooltipTriggerProps = Omit<BaseTooltip.Trigger.Props, "delay" | "closeDelay" | "payload" | "handle">;
+export type TooltipTriggerProps = Omit<BaseTooltip.Trigger.Props, "payload" | "handle">;
 
-// Pure behavioral primitive: re-exported as-is so `render` composition and ref
-// forwarding keep full fidelity. The narrowed `TooltipTriggerProps` documents
-// the supported public surface (fixed delay is not configurable).
-const TooltipTrigger = BaseTooltip.Trigger;
+/**
+ * Thin wrapper over Base UI's Trigger so the standalone open delay defaults to
+ * UUI's 300ms (Base UI ships 600ms). Inside a `Tooltip.Provider` the default
+ * yields to the grouped delay; an explicit per-trigger `delay` always wins.
+ * `render` composition and ref forwarding pass straight through.
+ */
+const TooltipTrigger = React.forwardRef<HTMLButtonElement, TooltipTriggerProps>(function TooltipTrigger(props, ref) {
+  const { delay, ...rest } = props;
+  const insideProvider = React.useContext(InsideProviderContext);
+  return <BaseTooltip.Trigger ref={ref} delay={delay ?? (insideProvider ? undefined : 300)} {...rest} />;
+});
 
 /* -------------------------------------------------------------------------- */
 /*  Arrow (fixed by design — single dark fill = --color-bg-inverse, no edge).   */
+/*  UUI geometry: a 10×10 box (`size-2.5`, viewBox 0 0 100 100) whose visible   */
+/*  shape is a ~10px-wide × ~5px-tall round-tipped triangle in the top half.    */
 /* -------------------------------------------------------------------------- */
 
 function ArrowSvg() {
   return (
-    <svg width="20" height="10" viewBox="0 0 20 10" fill="none" aria-hidden="true">
-      <path
-        d="M9.66437 2.60207L4.80758 6.97318C4.07308 7.63423 3.11989 8 2.13172 8H0V10H20V8H18.5349C17.5468 8 16.5936 7.63423 15.8591 6.97318L11.0023 2.60207C10.622 2.25979 10.0421 2.25979 9.66437 2.60207Z"
-        fill="var(--color-bg-inverse)"
-      />
+    <svg viewBox="0 0 100 100" className="size-2.5" aria-hidden="true">
+      <path d="M0,0 L35.858,35.858 Q50,50 64.142,35.858 L100,0 Z" fill="var(--color-bg-inverse)" />
     </svg>
   );
 }
@@ -87,52 +117,71 @@ function ArrowSvg() {
 /* -------------------------------------------------------------------------- */
 
 export type TooltipSide = "top" | "right" | "bottom" | "left";
+export type TooltipAlign = "start" | "center" | "end";
 
 const POPUP = cn(
-  // Surface (fixed): Untitled UI's DARK tooltip — inverse surface, white text, no border.
-  "max-w-xs rounded-md bg-bg-inverse px-2.5 py-1.5 shadow-lg select-none",
-  "font-sans text-xs font-medium text-fg-on-inverse",
-  // Enter/exit: fade + ~2px slide-in from the `data-side` direction.
-  "transition-[opacity,transform] duration-150 ease-out",
-  "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-  "data-[side=top]:data-[ending-style]:translate-y-0.5 data-[side=top]:data-[starting-style]:translate-y-0.5",
-  "data-[side=bottom]:data-[ending-style]:-translate-y-0.5 data-[side=bottom]:data-[starting-style]:-translate-y-0.5",
-  "data-[side=left]:data-[ending-style]:translate-x-0.5 data-[side=left]:data-[starting-style]:translate-x-0.5",
-  "data-[side=right]:data-[ending-style]:-translate-x-0.5 data-[side=right]:data-[starting-style]:-translate-x-0.5"
+  // Surface (fixed): Untitled UI's DARK tooltip — inverse surface, no border. Column
+  // layout so a title + optional supporting line stack left-aligned. Vertical padding
+  // (py-2 / py-3) is applied per-instance below depending on `description`.
+  "flex max-w-xs flex-col items-start gap-1 rounded-md bg-bg-inverse px-3 shadow-lg",
+  "font-sans",
+  // Enter/exit: fade + zoom-95 + ~2px slide-in from the `data-side` direction.
+  TOOLTIP_MOTION
 );
 
 // Arrow edge placement + rotation so the tip always points at the trigger.
+// The 10×10 box sits flush on the popup edge; the visible triangle occupies the
+// half nearest the popup, so the tip protrudes ~5px (UUI: offset 6 − ~1px gap).
 const ARROW = cn(
-  "data-[side=bottom]:top-[-8px]",
-  "data-[side=top]:bottom-[-8px] data-[side=top]:rotate-180",
-  "data-[side=left]:right-[-13px] data-[side=left]:rotate-90",
-  "data-[side=right]:left-[-13px] data-[side=right]:-rotate-90"
+  "data-[side=top]:bottom-[-10px]",
+  "data-[side=bottom]:top-[-10px] data-[side=bottom]:rotate-180",
+  "data-[side=left]:right-[-10px] data-[side=left]:-rotate-90",
+  "data-[side=right]:left-[-10px] data-[side=right]:rotate-90"
 );
 
 export interface TooltipContentProps {
-  /** Short, **text-only** hint. No interactive or rich content. */
+  /** Short **text-only** title (the primary line). No interactive or rich content. */
   children?: React.ReactNode;
+  /** Optional supporting line under the title — UUI's two-line tooltip. Text-only. */
+  description?: React.ReactNode;
   /** Preferred placement; auto-flips on collision (handled by Base UI). @default "top" */
   side?: TooltipSide;
-  /** Render the pointer arrow toward the trigger. @default true */
+  /**
+   * Cross-axis alignment against the trigger — with `side` this yields UUI's full
+   * 8-placement set. Corner alignments get UUI's 12px outward balance offset so the
+   * trigger sits slightly inside the popup edge, not at its extreme corner.
+   * @default "center"
+   */
+  align?: TooltipAlign;
+  /** Render the pointer arrow toward the trigger. @default false */
   showArrow?: boolean;
   /** Layout/spacing only (e.g. `max-w-*`), merged via `cn()`. Never restyles the surface or text. */
   className?: string;
 }
 
 function TooltipContent(props: TooltipContentProps) {
-  const { children, side = "top", showArrow = true, className } = props;
+  const { children, description, side = "top", align = "center", showArrow = false, className } = props;
 
   return (
     <BaseTooltip.Portal>
-      <BaseTooltip.Positioner side={side} sideOffset={8} className="z-50 outline-none">
-        <BaseTooltip.Popup className={cn(POPUP, className)}>
+      <BaseTooltip.Positioner
+        side={side}
+        sideOffset={6}
+        align={align}
+        // UUI's ±12px corner balance (their crossOffset): shift the popup 12px
+        // outward past the trigger corner. Base UI's alignOffset is logical, so a
+        // single −12 covers both `start` and `end`.
+        alignOffset={align === "center" ? 0 : -12}
+        className="z-50 outline-none"
+      >
+        <BaseTooltip.Popup className={cn(POPUP, description ? "py-3" : "py-2", className)}>
           {showArrow ? (
             <BaseTooltip.Arrow className={ARROW}>
               <ArrowSvg />
             </BaseTooltip.Arrow>
           ) : null}
-          {children}
+          <span className="text-xs font-semibold text-fg-on-inverse">{children}</span>
+          {description ? <span className="text-xs font-medium text-fg-on-inverse-muted">{description}</span> : null}
         </BaseTooltip.Popup>
       </BaseTooltip.Positioner>
     </BaseTooltip.Portal>

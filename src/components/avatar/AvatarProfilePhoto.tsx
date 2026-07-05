@@ -3,7 +3,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 
-import { UserIcon, AvatarIndicator } from "./indicators";
+import { UserIcon, AvatarIndicator, ContrastBorder } from "./indicators";
 import { getInitials } from "./shared";
 
 import type { AvatarShape, AvatarStatus } from "./shared";
@@ -28,6 +28,8 @@ export interface AvatarProfilePhotoProps {
   verified?: boolean;
   /** Overrides the default icon fallback. */
   placeholderIcon?: React.ReactNode;
+  /** Free-form fallback node (shown when there is no image, no initials, and no `placeholderIcon`). Renders as-is. */
+  placeholder?: React.ReactNode;
   /** Custom node (e.g. a company logo) in the bottom-right slot. Highest priority. */
   badge?: React.ReactNode;
   /** **Layout/spacing only**, merged via `cn()`. */
@@ -36,44 +38,84 @@ export interface AvatarProfilePhotoProps {
 
 const FALLBACK_DELAY = 600;
 
-const PROFILE: Record<AvatarProfilePhotoSize, { box: string; icon: string; text: string; badge: string; dot: string; pos: string; shadow: string }> = {
+/** Untitled UI's two-layer frame: the root is a page-background circle with a
+ *  `--color-border-alt` hairline ring and per-size padding (wider around a
+ *  placeholder); the INNER circle carries the photo + shadow + contrast
+ *  treatment, or the muted placeholder surface with its own hairline ring. */
+const PROFILE: Record<
+  AvatarProfilePhotoSize,
+  {
+    box: string;
+    pad: string;
+    padPlaceholder: string;
+    icon: string;
+    text: string;
+    badge: string;
+    dot: string;
+    pos: string;
+    shadow: string;
+    hairline: "0.5" | "0.75";
+    glossWidth: "1" | "1.5";
+  }
+> = {
   sm: {
     box: "size-18",
+    pad: "p-[3px]",
+    padPlaceholder: "p-1",
     icon: "size-9",
-    text: "text-2xl",
+    // UUI text-display-sm (30px).
+    text: "text-3xl",
     badge: "size-5",
-    dot: "size-3.5",
+    dot: "size-4",
     pos: "right-0.5 bottom-0.5",
     // Untitled UI: sm profile photo carries no elevation.
     shadow: "",
+    hairline: "0.5",
+    glossWidth: "1",
   },
   md: {
     box: "size-24",
+    pad: "p-1",
+    padPlaceholder: "p-[5px]",
     icon: "size-12",
-    text: "text-3xl",
+    // UUI text-display-md (36/44, -0.02em) — themed via --text-4xl.
+    text: "text-4xl",
     badge: "size-6",
-    dot: "size-4",
+    dot: "size-[1.125rem]",
     pos: "right-1 bottom-1",
     shadow: "shadow-xl",
+    hairline: "0.75",
+    glossWidth: "1.5",
   },
   lg: {
     box: "size-40",
+    pad: "p-1.5",
+    padPlaceholder: "p-[7px]",
     icon: "size-20",
-    text: "text-4xl",
+    // UUI text-display-xl (60/72, -0.02em) — themed via --text-6xl.
+    text: "text-6xl",
     badge: "size-8",
     dot: "size-5",
     pos: "right-2 bottom-2",
     shadow: "shadow-2xl",
+    hairline: "0.75",
+    glossWidth: "1.5",
   },
 };
 
 const SHAPE: Record<AvatarShape, string> = {
   circle: "rounded-full",
+  // House extension — UUI profile photos are circle-only.
   square: "rounded-2xl",
 };
 
 export function AvatarProfilePhoto(props: AvatarProfilePhotoProps) {
-  const { src, alt, name, size = "md", shape = "circle", status, verified = false, placeholderIcon, badge, className } = props;
+  const { src, alt, name, size = "md", shape = "circle", status, verified = false, placeholderIcon, placeholder, badge, className } = props;
+
+  // Mirrors Untitled UI's `!isFailed` gate: the photo treatment (hairline + gloss
+  // + narrow frame padding) applies only while the image is actually shown.
+  const [imageLoaded, setImageLoaded] = React.useState(false);
+  const showImage = src != null && imageLoaded;
 
   const hasName = typeof name === "string" && name.trim().length > 0;
   const initials = hasName ? getInitials(name!) : "";
@@ -84,26 +126,58 @@ export function AvatarProfilePhoto(props: AvatarProfilePhotoProps) {
     <AvatarPrimitive.Root
       role={hasName ? "img" : undefined}
       aria-label={hasName ? name : undefined}
-      className={cn("relative inline-flex shrink-0 align-middle select-none", sizing.box, sizing.shadow, radius, className)}
+      className={cn(
+        // UUI frame: bg-primary + ring-1 ring-secondary_alt + per-size padding
+        // (wider when showing the placeholder).
+        "relative flex shrink-0 items-center justify-center bg-bg ring-1 ring-border-alt select-none",
+        sizing.box,
+        showImage ? sizing.pad : sizing.padPlaceholder,
+        radius,
+        className
+      )}
     >
-      {src ? <AvatarPrimitive.Image src={src} alt={alt ?? name ?? ""} className={cn("absolute inset-0 size-full object-cover", radius)} /> : null}
-
-      <AvatarPrimitive.Fallback
-        delay={src ? FALLBACK_DELAY : undefined}
-        className={cn("absolute inset-0 flex items-center justify-center overflow-hidden", "bg-bg-muted font-semibold text-fg-subtle", sizing.text, radius)}
-      >
-        {initials ? (
-          initials
-        ) : (
-          <span aria-hidden="true" className={cn("inline-flex items-center justify-center text-fg-quaternary [&_svg]:size-full", sizing.icon)}>
-            {placeholderIcon ?? <UserIcon />}
-          </span>
+      {/* Inner content circle: photo (shadow + contrast treatment) or muted
+          placeholder surface with its own hairline ring. */}
+      <span
+        className={cn(
+          "relative flex size-full items-center justify-center overflow-hidden",
+          radius,
+          sizing.shadow,
+          !showImage && "bg-bg-muted ring-1 ring-border-alt"
         )}
-      </AvatarPrimitive.Fallback>
+      >
+        {src ? (
+          <AvatarPrimitive.Image
+            src={src}
+            alt={alt ?? name ?? ""}
+            onLoadingStatusChange={(imageStatus) => setImageLoaded(imageStatus === "loaded")}
+            className={cn("absolute inset-0 size-full object-cover", radius)}
+          />
+        ) : null}
 
-      {/* Untitled UI double contrast ring: outer black/10% + inner white/30. */}
-      <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0 ring-1 ring-black/10 ring-inset", radius)} />
-      <span aria-hidden="true" className={cn("pointer-events-none absolute inset-px ring-1 ring-white/30 ring-inset", radius)} />
+        <AvatarPrimitive.Fallback
+          delay={src ? FALLBACK_DELAY : undefined}
+          className={cn("absolute inset-0 flex items-center justify-center overflow-hidden font-semibold text-fg-subtle", sizing.text, radius)}
+        >
+          {initials ? (
+            initials
+          ) : placeholderIcon != null ? (
+            <span aria-hidden="true" className={cn("inline-flex items-center justify-center text-fg-quaternary [&_svg]:size-full", sizing.icon)}>
+              {placeholderIcon}
+            </span>
+          ) : (
+            (placeholder ?? (
+              <span aria-hidden="true" className={cn("inline-flex items-center justify-center text-fg-quaternary [&_svg]:size-full", sizing.icon)}>
+                <UserIcon />
+              </span>
+            ))
+          )}
+        </AvatarPrimitive.Fallback>
+
+        {/* Untitled UI photo contrast treatment — hairline + gloss weights scale
+            up at md/lg (0.75px outline, 1.5px gloss). Only over a loaded image. */}
+        {showImage ? <ContrastBorder radius={radius} gloss hairline={sizing.hairline} glossWidth={sizing.glossWidth} /> : null}
+      </span>
 
       <AvatarIndicator badge={badge} verified={verified} status={status} boxClass={sizing.badge} dotClass={sizing.dot} positionClass={sizing.pos} />
     </AvatarPrimitive.Root>

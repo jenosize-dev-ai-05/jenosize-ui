@@ -3,16 +3,23 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useFieldValidity } from "../field/field";
+import { OptionRow } from "../field/option-row";
+
+import { CheckboxGroupStyleContext } from "./group-context";
+
+export * from "./CheckboxGroup";
 
 export type CheckboxSize = "sm" | "md";
 
 export interface CheckboxProps extends React.AriaAttributes {
-  /** Control + text size. `sm` = 16px box, `md` = 20px box. @default "md" */
+  /** Control + text size. `sm` = 16px box, `md` = 20px box. Inherited from an
+   *  enclosing `CheckboxGroup` when omitted. @default "md" */
   size?: CheckboxSize;
   /** Visible label text. Renders the text column; clicking it toggles the box. */
   label?: React.ReactNode;
-  /** Optional supporting text under the label. Linked via `aria-describedby`. */
-  description?: React.ReactNode;
+  /** Optional supporting/hint text under the label. Linked via `aria-describedby`. */
+  hint?: React.ReactNode;
   /** Controlled checked state. Pair with `onCheckedChange`. */
   checked?: boolean;
   /** Initial checked state when uncontrolled. @default false */
@@ -29,10 +36,19 @@ export interface CheckboxProps extends React.AriaAttributes {
   invalid?: boolean;
   /** Optional error message (Base UI `Field.Error`). A truthy `error` also implies `invalid`. */
   error?: string;
+  /** Wrap the box + text in a full-width card whose border turns brand when checked. @default false */
+  bordered?: boolean;
   /** Form field name for the hidden native input. */
   name?: string;
-  /** Submitted value when checked. @default "on" */
+  /** Submitted value when checked (standalone `@default "on"`). Inside a
+   *  `CheckboxGroup` there is **no default** — the value is the checkbox's
+   *  identity in the group's `value` array, so each child must pass its own. */
   value?: string;
+  /** Marks this checkbox as the tri-state “select all” parent of the enclosing
+   *  `CheckboxGroup` (requires the group's `allValues`). Base UI then drives its
+   *  checked/indeterminate state from the group. No effect outside a group.
+   *  Prefer the group's `selectAllLabel` one-liner. @default false */
+  parent?: boolean;
   /** Input id; auto-generated for label association if omitted. */
   id?: string;
   /** Ref forwarded to the hidden native input (Base UI passthrough). */
@@ -47,93 +63,121 @@ const BOX_SIZE: Record<CheckboxSize, string> = {
   md: "size-5 rounded-sm",
 };
 
-/** Glyph (check / dash) size per size: 12px / 14px. */
-const ICON_SIZE: Record<CheckboxSize, string> = {
+/** Check glyph size per size: 12px / 14px (Untitled UI `size-3` / `size-3.5`). */
+const CHECK_SIZE: Record<CheckboxSize, string> = {
   sm: "size-3",
   md: "size-3.5",
 };
 
-/** Gap between the box and the text column per size. */
-const ROW_GAP: Record<CheckboxSize, string> = {
-  sm: "gap-2",
-  md: "gap-3",
+/** Dash (indeterminate) glyph per size — UUI's minus is narrower at sm (`h-3 w-2.5`). */
+const DASH_SIZE: Record<CheckboxSize, string> = {
+  sm: "h-3 w-2.5",
+  md: "size-3.5",
 };
 
-// Untitled UI OUTSET focus: a true CSS outline (2px brand at a 2px transparent
-// offset) — never clipped, no painted gap — matching button/radio/switch.
+// Box↔text gap, label/hint text size, and label↔hint spacing are shared with
+// Radio / Switch via `field/option-row` (OPTION_ROW_GAP / OPTION_TEXT_GAP /
+// optionLabelClass / optionHintClass).
+
+// Untitled UI box border is a 1px INSET ring (not a layout `border`) so it never
+// affects sizing. The OUTSET focus is a true CSS outline (2px brand at a 2px
+// transparent offset) — never clipped, no painted gap — matching button/radio/switch.
+// `relative group/box` anchors the two always-mounted glyphs (UUI keeps both svgs
+// absolute inside the box and crossfades them — see GLYPH_BASE).
 const BOX_BASE =
-  "inline-flex shrink-0 items-center justify-center border text-fg-on-brand " +
-  "transition-colors select-none outline-ring " +
+  "group/box relative inline-flex shrink-0 items-center justify-center ring-1 ring-inset text-fg-on-brand " +
+  "transition-colors duration-100 ease-linear select-none outline-ring " +
   "focus-visible:outline-2 focus-visible:outline-offset-2";
+
+// UUI CheckboxBase keeps BOTH the dash and check svgs mounted (`pointer-events-none
+// absolute … opacity-0 transition-inherit-all`) and flips the active one to
+// `opacity-100`, so the glyph FADES on the same 100ms linear curve as the box fill
+// instead of popping on mount. Selection is data-attr-driven off the Root (Base UI
+// stamps mutually exclusive `data-checked` / `data-unchecked` / `data-indeterminate`),
+// which also makes a group `parent` checkbox — whose mixed state Base UI computes —
+// render the right glyph with zero prop plumbing.
+const GLYPH_BASE = "pointer-events-none absolute opacity-0 transition-opacity duration-100 ease-linear";
 
 function CheckGlyph({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={className}>
+      <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 function DashGlyph({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <path d="M6 12h12" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={className}>
+      <path d="M2.91675 7H11.0834" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 export function Checkbox(props: CheckboxProps) {
   const {
-    size = "md",
+    size: sizeProp,
     label,
-    description,
+    hint,
     checked,
     defaultChecked,
     indeterminate = false,
     onCheckedChange,
-    disabled = false,
+    disabled: disabledProp = false,
     required = false,
     invalid = false,
     error,
+    bordered: borderedProp,
     name,
-    value = "on",
+    value: valueProp,
+    parent = false,
     id,
     inputRef,
     className,
     ...rest
   } = props;
 
+  // Inside a CheckboxGroup the group's size/disabled/invalid/bordered cascade
+  // down (a child's own prop wins), and the standalone `value` default ("on")
+  // is dropped — a grouped child's `value` is its identity in the value array.
+  const groupCtx = React.useContext(CheckboxGroupStyleContext);
+  const size = sizeProp ?? groupCtx.size ?? "md";
+  const disabled = disabledProp || groupCtx.disabled;
+  const bordered = borderedProp ?? groupCtx.bordered;
+  const value = valueProp ?? (groupCtx.inGroup ? undefined : "on");
+
+  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && groupCtx.inGroup && !parent && value == null && name == null) {
+    console.warn("[jenosizeui] A <Checkbox> inside a <CheckboxGroup> needs a `value` (its identity in the group's value array).");
+  }
+
   const generatedId = React.useId();
   const labelId = `${generatedId}-label`;
+  const hintId = `${generatedId}-hint`;
 
-  const showError = error != null && error !== "";
-  const isInvalid = invalid || showError;
+  const { isInvalid, showError } = useFieldValidity(invalid || groupCtx.invalid, error);
 
-  // Untitled UI: disabled is a faded `opacity-50` (the brand FILL is preserved and
-  // simply dimmed — disabled+checked stays brand, not a gray swap), matching every
-  // other control. The checked rim uses brand-600 (the fill color) for a seamless edge.
+  const hasText = label != null || hint != null;
+
+  // Untitled UI: the box has NO hover state — the fill/rim only change on check.
+  // Checked/indeterminate fill AND rim are both brand-600 (the fill color) for a
+  // seamless edge. Disabled is a faded `opacity-50` (the brand FILL is preserved when
+  // checked, not swapped to gray); unchecked-disabled gets a muted surface but keeps
+  // the gray-300 rim (UUI leaves the ring untouched on disabled).
   const boxState = cn(
     "bg-bg",
     "data-[checked]:bg-bg-brand data-[indeterminate]:bg-bg-brand",
-    "data-[checked]:border-border-brand-solid data-[indeterminate]:border-border-brand-solid",
+    "data-[checked]:ring-border-brand-solid data-[indeterminate]:ring-border-brand-solid",
     disabled
-      ? "cursor-not-allowed opacity-50 data-[unchecked]:border-border data-[unchecked]:bg-bg-muted"
-      : cn(
-          "cursor-pointer",
-          "data-[checked]:hover:bg-bg-brand-hover data-[indeterminate]:hover:bg-bg-brand-hover",
-          isInvalid
-            ? "border-border-error outline-ring-error"
-            : cn(
-                "border-border-strong",
-                "data-[unchecked]:hover:border-border-brand data-[unchecked]:hover:bg-bg-brand-soft",
-                "data-[unchecked]:active:bg-bg-brand-soft"
-              )
-        )
+      ? "cursor-not-allowed opacity-50 ring-border-strong data-[unchecked]:bg-bg-muted"
+      : isInvalid
+        ? "cursor-pointer ring-border-error outline-ring-error"
+        : "cursor-pointer ring-border-strong"
   );
 
-  const labelTextCls = cn("font-sans text-sm font-medium", disabled ? "text-fg-disabled" : "text-fg");
-  const descCls = cn("block font-sans text-sm font-normal", disabled ? "text-fg-disabled" : "text-fg-muted");
-
+  // UUI fades ONLY the control on disabled (opacity-50); the label/hint text keep
+  // their resting colors. Association + whole-row/card clickability come from the
+  // shared OptionRow `<label>`; the hint is wired via `aria-describedby` (matching
+  // Radio) rather than Base UI `Field.Description`.
   const control = (
     <BaseCheckbox.Root
       id={id}
@@ -142,50 +186,26 @@ export function Checkbox(props: CheckboxProps) {
       defaultChecked={defaultChecked}
       indeterminate={indeterminate}
       required={required}
+      parent={parent}
       inputRef={inputRef}
       onCheckedChange={onCheckedChange ? (next, details) => onCheckedChange(next, details.event) : undefined}
       aria-labelledby={label != null ? labelId : undefined}
+      aria-describedby={hint != null ? hintId : undefined}
       {...rest}
-      className={cn(BOX_BASE, BOX_SIZE[size], boxState)}
+      className={cn(BOX_BASE, BOX_SIZE[size], boxState, hasText && "mt-0.5")}
     >
-      <BaseCheckbox.Indicator className="inline-flex items-center justify-center">
-        {indeterminate ? <DashGlyph className={ICON_SIZE[size]} /> : <CheckGlyph className={ICON_SIZE[size]} />}
-      </BaseCheckbox.Indicator>
+      {/* Both glyphs stay mounted and crossfade (UUI 1:1) — see GLYPH_BASE. */}
+      <DashGlyph className={cn(GLYPH_BASE, "group-data-[indeterminate]/box:opacity-100", DASH_SIZE[size])} />
+      <CheckGlyph className={cn(GLYPH_BASE, "group-data-[checked]/box:opacity-100", CHECK_SIZE[size])} />
     </BaseCheckbox.Root>
   );
 
-  let body: React.ReactNode;
-  if (label != null) {
-    // Single <label> wraps control + text so the whole row is clickable and the
-    // hidden input is natively associated. `aria-labelledby` keeps the accessible
-    // name to the label text only (the description is wired via aria-describedby).
-    body = (
-      <label className={cn("inline-flex items-start select-none", ROW_GAP[size], disabled ? "cursor-not-allowed" : "cursor-pointer")}>
-        {control}
-        <span className="flex flex-col gap-0.5">
-          <span id={labelId} className={labelTextCls}>
-            {label}
-          </span>
-          {description != null ? (
-            <Field.Description render={<span />} className={descCls}>
-              {description}
-            </Field.Description>
-          ) : null}
-        </span>
-      </label>
+  const body =
+    hasText || bordered ? (
+      <OptionRow size={size} bordered={bordered} disabled={disabled} label={label} hint={hint} labelId={labelId} hintId={hintId} control={control} />
+    ) : (
+      control
     );
-  } else if (description != null) {
-    body = (
-      <div className={cn("inline-flex items-center", ROW_GAP[size])}>
-        {control}
-        <Field.Description render={<span />} className={descCls}>
-          {description}
-        </Field.Description>
-      </div>
-    );
-  } else {
-    body = control;
-  }
 
   return (
     <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", className)}>

@@ -2,6 +2,7 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { OptionRow } from "../field/option-row";
 
 import type { SwitchRoot } from "@base-ui/react/switch";
 
@@ -12,12 +13,19 @@ export interface SwitchProps extends Omit<SwitchRoot.Props, "render" | "readOnly
   size?: SwitchSize;
   /** Optional text shown to the right of the track; associated to the switch and clickable to toggle. Omit and pass `aria-label` for a standalone switch. */
   label?: string;
+  /** Optional supporting text rendered under the `label`. Clickable as part of the whole-row label (clicking it toggles the switch); not an accessible name — pair it with `label` (or `aria-label`). */
+  hint?: React.ReactNode;
   /** Fires when the user toggles. `event` is the native event forwarded from Base UI. */
   onCheckedChange?: (checked: boolean, event: Event) => void;
+  /** Wrap the switch + text in a bordered card whose border turns brand when checked. @default false */
+  bordered?: boolean;
   /** **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. */
   className?: string;
 }
 
+// Per-size track + thumb geometry (switch-specific). The control↔text gap and the
+// text column (size + label↔hint spacing) come from the shared `field/option-row`
+// maps (OPTION_ROW_GAP + ControlText), matching Untitled UI's toggle size map.
 const SIZE: Record<SwitchSize, { track: string; thumb: string }> = {
   sm: {
     track: "h-5 w-9",
@@ -31,19 +39,25 @@ const SIZE: Record<SwitchSize, { track: string; thumb: string }> = {
 
 // Untitled UI: a faint 0.5px inset hairline on the resting track (vanishes under the
 // brand fill when checked), and an OUTSET CSS-outline focus ring (2px brand at a 2px
-// transparent offset) — matching button/checkbox/radio.
+// transparent offset) — matching button/checkbox/radio. Motion pinned to UUI's
+// `transition duration-150 ease-linear`.
 const TRACK_BASE =
-  "relative inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors " +
+  "relative inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors duration-150 ease-linear " +
   "bg-bg-muted ring-[0.5px] ring-inset ring-border data-[checked]:bg-bg-brand " +
   "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2";
 
-const THUMB_BASE = "pointer-events-none block translate-x-0 rounded-full bg-fg-on-brand shadow-sm transition-transform";
+// UUI thumb slide is a 150ms ease-in-out transform.
+const THUMB_BASE = "pointer-events-none block translate-x-0 rounded-full bg-fg-on-brand shadow-sm transition-transform duration-150 ease-in-out";
 
 export function Switch(props: SwitchProps) {
-  const { size = "md", label, onCheckedChange, disabled = false, id, className, ...rest } = props;
+  const { size = "md", label, hint, bordered = false, onCheckedChange, disabled = false, id, className, ...rest } = props;
 
   const reactId = React.useId();
   const resolvedId = id ?? reactId;
+  const labelId = `${reactId}-label`;
+  const hintId = `${reactId}-hint`;
+  const hasLabel = label != null && label !== "";
+  const hasHint = hint != null && hint !== "";
 
   if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !label && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
     console.warn("[jenosizeui] <Switch> without a `label` requires an `aria-label` (or `aria-labelledby`).");
@@ -52,39 +66,38 @@ export function Switch(props: SwitchProps) {
   const track = cn(
     TRACK_BASE,
     SIZE[size].track,
-    disabled
-      ? "cursor-not-allowed opacity-50"
-      : cn(
-          "cursor-pointer",
-          // hover
-          "data-[checked]:hover:bg-bg-brand-hover data-[unchecked]:hover:bg-bg-muted-hover",
-          // active / pressed — same fill as hover
-          "data-[checked]:active:bg-bg-brand-hover data-[unchecked]:active:bg-bg-muted-hover"
-        )
+    // Untitled UI's only interactive fill change is checked + hover; no unchecked-hover
+    // and no press/active state.
+    disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer data-[checked]:hover:bg-bg-brand-hover"
   );
 
   const thumb = cn(THUMB_BASE, SIZE[size].thumb);
 
+  // Disabled keeps the text full-color (UUI dims only the pill via opacity-50). The
+  // whole row/card is clickable — the switch is a CHILD of OptionRow's `<label>`.
   return (
-    <span className={cn("inline-flex items-center gap-2 font-sans", className)}>
-      <SwitchPrimitive.Root
-        {...rest}
-        id={resolvedId}
-        disabled={disabled}
-        onCheckedChange={onCheckedChange ? (checked: boolean, details: SwitchRoot.ChangeEventDetails) => onCheckedChange(checked, details.event) : undefined}
-        className={track}
-      >
-        <SwitchPrimitive.Thumb className={thumb} />
-      </SwitchPrimitive.Root>
-
-      {label ? (
-        <label
-          htmlFor={resolvedId}
-          className={cn("text-sm font-medium select-none", disabled ? "cursor-not-allowed text-fg-disabled" : "cursor-pointer text-fg")}
+    <OptionRow
+      size={size}
+      bordered={bordered}
+      disabled={disabled}
+      label={label}
+      hint={hint}
+      labelId={labelId}
+      hintId={hintId}
+      className={className}
+      control={
+        <SwitchPrimitive.Root
+          {...rest}
+          id={resolvedId}
+          disabled={disabled}
+          aria-labelledby={hasLabel ? labelId : undefined}
+          aria-describedby={hasHint ? hintId : undefined}
+          onCheckedChange={onCheckedChange ? (checked: boolean, details: SwitchRoot.ChangeEventDetails) => onCheckedChange(checked, details.event) : undefined}
+          className={track}
         >
-          {label}
-        </label>
-      ) : null}
-    </span>
+          <SwitchPrimitive.Thumb className={thumb} />
+        </SwitchPrimitive.Root>
+      }
+    />
   );
 }

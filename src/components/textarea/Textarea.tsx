@@ -2,6 +2,9 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { CONTROL_RADIUS, CONTROL_TEXT } from "../field/control-size";
+import { FieldFrame, useFieldValidity } from "../field/field";
+import { useControlScrollFade } from "../field/use-control-scroll-fade";
 
 export type TextareaSize = "sm" | "md" | "lg";
 export type TextareaResize = "none" | "vertical";
@@ -9,10 +12,17 @@ export type TextareaResize = "none" | "vertical";
 export interface TextareaProps extends Omit<React.ComponentPropsWithoutRef<"textarea">, "rows" | "size" | "style"> {
   /** Padding/text/radius and the fixed visible row count. @default "md" */
   size?: TextareaSize;
+  /** Override the visible row count from the size map (sm=3 · md=4 · lg=5) —
+   *  an escape hatch for a taller/shorter fixed-height box (UUI forwards `rows` freely). */
+  rows?: number;
   /** Stretch to `w-full` of the container. @default false */
   fullWidth?: boolean;
   /** Visible label (`Field.Label`), auto-associated with the control. */
   label?: string;
+  /** Help-circle tooltip after the label (title line). @see tooltipDescription */
+  tooltip?: string;
+  /** Optional secondary line under {@link tooltip} in the tooltip surface. */
+  tooltipDescription?: string;
   /** Helper text under the field (`Field.Description`). Hidden while an `error` shows. */
   hint?: React.ReactNode;
   /** Error state: red border + error ring and `aria-invalid`. @default false */
@@ -23,13 +33,26 @@ export interface TextareaProps extends Omit<React.ComponentPropsWithoutRef<"text
   autoResize?: boolean;
   /** Manual resize affordance. Ignored when `autoResize` is `true`. @default "vertical" */
   resize?: TextareaResize;
+  /** Fade the top/bottom edge of overflowing text as a scroll hint (moves the border onto a
+   *  wrapper so it stays crisp). No effect with `autoResize` (it grows instead of scrolling). @default false */
+  scrollFade?: boolean;
 }
 
-// Untitled UI: uniform 8px corner (rounded-md) at every size; default body text 16px (text-md).
+// Untitled UI textarea padding: sm `p-3`, md `px-3.5 py-3` — a taller vertical pad than
+// the bar inputs (multi-line box). `lg` is our house step. Uniform 8px corner (rounded-md);
+// body text 16px at md/lg (text-md), 14px at sm.
 const SIZE: Record<TextareaSize, string> = {
-  sm: "px-3 py-2 text-sm rounded-md",
-  md: "px-3.5 py-2.5 text-md rounded-md",
-  lg: "px-4 py-3 text-md rounded-md",
+  sm: `px-3 py-3 ${CONTROL_TEXT.sm} ${CONTROL_RADIUS}`,
+  md: `px-3.5 py-3 ${CONTROL_TEXT.md} ${CONTROL_RADIUS}`,
+  lg: `px-4 py-3 ${CONTROL_TEXT.lg} ${CONTROL_RADIUS}`,
+};
+
+// Padding + text only (no radius) — used for the scrollFade path where the radius/ring live on
+// the wrapper and the <textarea> is bare so the fade mask never touches the border.
+const PAD_TEXT: Record<TextareaSize, string> = {
+  sm: `px-3 py-3 ${CONTROL_TEXT.sm}`,
+  md: `px-3.5 py-3 ${CONTROL_TEXT.md}`,
+  lg: `px-4 py-3 ${CONTROL_TEXT.lg}`,
 };
 
 const ROWS: Record<TextareaSize, number> = {
@@ -37,6 +60,14 @@ const ROWS: Record<TextareaSize, number> = {
   md: 4,
   lg: 5,
 };
+
+/** Min visible rows for the `rows` attribute (the browser's floor height). Under
+ *  `autoResize` the box grows to fit content, so it should START at one row and
+ *  expand — not sit pinned at the size's multi-row default. An explicit `rows`
+ *  prop always wins. */
+function minRows(rows: number | undefined, size: TextareaSize, autoResize: boolean): number {
+  return rows ?? (autoResize ? 1 : ROWS[size]);
+}
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
@@ -46,13 +77,17 @@ type TextareaInputEvent = Parameters<TextareaInputHandler>[0];
 export function Textarea(props: TextareaProps) {
   const {
     size = "md",
+    rows,
     fullWidth = false,
     label,
+    tooltip,
+    tooltipDescription,
     hint,
     invalid = false,
     error,
     autoResize = false,
     resize = "vertical",
+    scrollFade = false,
     disabled = false,
     required = false,
     readOnly = false,
@@ -65,8 +100,8 @@ export function Textarea(props: TextareaProps) {
 
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
 
-  const isInvalid = invalid || (error != null && error !== "");
-  const showError = error != null && error !== "";
+  const { isInvalid, showError } = useFieldValidity(invalid, error);
+  const { style: fadeStyle } = useControlScrollFade<HTMLTextAreaElement>(scrollFade, "vertical", textareaRef);
 
   if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !label && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
     console.warn("[jenosizeui] <Textarea> without a `label` requires an `aria-label` (or `aria-labelledby`).");
@@ -98,39 +133,80 @@ export function Textarea(props: TextareaProps) {
   const control = cn(
     // Untitled UI: the resting edge IS an inset ring; focus widens it to 2px and recolors it to
     // brand — one clean line, no gray border underneath. Animated via transition-shadow.
-    "w-full bg-bg font-sans text-fg shadow-xs ring-1 transition-shadow duration-100 ease-linear outline-none ring-inset",
-    "placeholder:text-fg-subtle",
+    // `scroll-py-3` keeps text off the top/bottom edge when the content overflows.
+    "w-full scroll-py-3 bg-bg font-sans text-fg shadow-xs ring-1 transition-shadow duration-100 ease-linear outline-none ring-inset",
+    "placeholder:text-fg-subtle autofill:rounded-md autofill:text-fg",
     "focus-visible:ring-2",
+    // Custom resize grip drawn into the native ::-webkit-resizer corner (webkit only),
+    // replacing the OS default handle — the SVG glyph token lives in theme.css and only
+    // renders while the control is resizable (resize-y).
+    "[&::-webkit-resizer]:bg-[image:var(--textarea-resize-handle)] [&::-webkit-resizer]:bg-contain",
     SIZE[size],
     resizeClass,
+    // read-only keeps the default resting ring (Untitled UI does not style read-only) — the
+    // `readOnly` attribute still locks editing.
+    // UUI disabled is ONLY cursor-not-allowed + opacity-50 — the resize grip stays
+    // visible, faded to 50% with the rest of the control (no resize-none).
     disabled
-      ? "cursor-not-allowed resize-none opacity-50"
+      ? "cursor-not-allowed opacity-50"
       : isInvalid
         ? "ring-border-error focus-visible:ring-ring-error"
-        : readOnly
-          ? "ring-border focus-visible:ring-ring"
-          : "ring-border-strong focus-visible:ring-ring"
+        : "ring-border-strong focus-visible:ring-ring"
+  );
+
+  // scrollFade path: move the chrome (ring/shadow/bg/radius) onto a wrapper so masking the bare
+  // <textarea> fades overflowing text without eating the border.
+  const chrome = cn(
+    "bg-bg shadow-xs ring-1 transition-shadow duration-100 ease-linear ring-inset focus-within:ring-2",
+    CONTROL_RADIUS,
+    disabled ? "cursor-not-allowed opacity-50" : isInvalid ? "ring-border-error focus-within:ring-ring-error" : "ring-border-strong focus-within:ring-ring"
+  );
+  const controlBare = cn(
+    // `block` removes the inline-block descender gap under the textarea inside the wrapper.
+    "block w-full scroll-py-3 overflow-y-auto bg-transparent font-sans text-fg outline-none",
+    "placeholder:text-fg-subtle autofill:text-fg",
+    "[&::-webkit-resizer]:bg-[image:var(--textarea-resize-handle)] [&::-webkit-resizer]:bg-contain",
+    PAD_TEXT[size],
+    resizeClass,
+    disabled && "cursor-not-allowed"
   );
 
   return (
-    <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", fullWidth ? "w-full" : "w-auto", className)}>
-      {label ? <Field.Label className="font-sans text-sm font-medium text-fg-secondary">{label}</Field.Label> : null}
-
-      <Field.Control
-        id={id}
-        required={required}
-        readOnly={readOnly}
-        className={control}
-        render={<textarea ref={textareaRef} rows={ROWS[size]} onInput={handleInput} {...rest} />}
-      />
-
-      {hint && !showError ? <Field.Description className="font-sans text-xs text-fg-muted">{hint}</Field.Description> : null}
-
-      {showError ? (
-        <Field.Error match className="font-sans text-xs text-fg-error">
-          {error}
-        </Field.Error>
-      ) : null}
-    </Field.Root>
+    <FieldFrame
+      label={label}
+      tooltip={tooltip}
+      tooltipDescription={tooltipDescription}
+      required={required}
+      hint={hint}
+      error={error}
+      isInvalid={isInvalid}
+      showError={showError}
+      size={size}
+      disabled={disabled}
+      name={name}
+      fullWidth={fullWidth}
+      className={className}
+    >
+      {scrollFade ? (
+        <div className={chrome}>
+          <Field.Control
+            id={id}
+            required={required}
+            readOnly={readOnly}
+            className={controlBare}
+            style={fadeStyle}
+            render={<textarea ref={textareaRef} rows={minRows(rows, size, autoResize)} onInput={handleInput} {...rest} />}
+          />
+        </div>
+      ) : (
+        <Field.Control
+          id={id}
+          required={required}
+          readOnly={readOnly}
+          className={control}
+          render={<textarea ref={textareaRef} rows={minRows(rows, size, autoResize)} onInput={handleInput} {...rest} />}
+        />
+      )}
+    </FieldFrame>
   );
 }

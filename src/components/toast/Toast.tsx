@@ -268,8 +268,9 @@ const ROOT = cn(
   "[transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--peek))+(var(--shrink)*var(--height))))_scale(var(--scale))]",
   // Expanded (hover/focus): fan out using the measured offsets.
   "data-[expanded]:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
-  // Surface (resting card).
-  "rounded-xl border border-border bg-bg shadow-lg",
+  // Surface (resting card) — the locked floating-surface edge (ring, not border,
+  // so the p-4 content box keeps its exact interior sizing).
+  "rounded-xl bg-bg shadow-lg ring-1 ring-border-alt ring-inset",
   // Hover bridge so the pointer can cross the gap below without collapsing.
   "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
   // Enter: slide in from the right + fade.
@@ -285,8 +286,10 @@ const ROOT = cn(
   // Height: collapsed shows the frontmost height; expanded uses natural height.
   "h-[var(--height)] data-[expanded]:h-[var(--toast-height)]",
   "[transition:transform_0.5s_cubic-bezier(0.22,1,0.36,1),opacity_0.5s,height_0.15s]",
-  // Card keyboard focus (reachable via F6 / arrow nav).
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+  // Card keyboard focus (reachable via F6 / arrow nav) — the house outset
+  // CSS outline (an outline is never clipped-wrong or painted over page content
+  // the way a ring-offset band is).
+  "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
 );
 
 const CONTENT = cn(
@@ -296,18 +299,21 @@ const CONTENT = cn(
 );
 
 const ICON_CIRCLE = "flex size-9 shrink-0 items-center justify-center rounded-full";
-const TEXT = "flex min-w-0 flex-1 flex-col gap-0.5";
+// break-words (inherited overflow-wrap) lets unbroken tokens (URLs/filenames) wrap.
+const TEXT = "flex min-w-0 flex-1 flex-col gap-0.5 break-words";
 const TITLE = "text-sm font-semibold text-fg";
 const DESCRIPTION = "text-sm font-normal text-fg-muted";
+// The Button link-variant recipe: resting brand, one-step-darker hover.
 const ACTION = cn(
-  "mt-1.5 inline-flex w-fit items-center rounded-md text-sm font-medium text-fg",
-  "transition-colors outline-none hover:text-fg-brand focus-visible:text-fg-brand",
-  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+  "mt-1.5 inline-flex w-fit items-center rounded-xs text-sm font-semibold text-fg-brand",
+  "transition-colors duration-100 ease-linear hover:text-fg-brand-hover",
+  "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
 );
+// Shares the Dialog close-X recipe (muted fill on hover); size-7 — toast is the denser card.
 const CLOSE = cn(
   "-mt-1.5 -mr-1.5 flex size-7 shrink-0 items-center justify-center rounded-md text-fg-subtle",
-  "transition-colors outline-none hover:text-fg",
-  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+  "transition-colors duration-100 ease-linear hover:bg-bg-muted hover:text-fg",
+  "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
 );
 
 /* -------------------------------------------------------------------------- */

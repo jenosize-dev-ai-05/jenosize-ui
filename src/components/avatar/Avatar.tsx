@@ -3,10 +3,11 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 
-import { UserIcon, AvatarIndicator } from "./indicators";
-import { AVATAR_SIZE, AVATAR_SHAPE, INDICATOR_BOX, getInitials } from "./shared";
+import { UserIcon, AvatarIndicator, ContrastBorder } from "./indicators";
+import { AVATAR_SIZE, AVATAR_SHAPE, BORDER_PAD, INDICATOR_BOX, getInitials } from "./shared";
 
 export type { AvatarSize, AvatarShape, AvatarStatus } from "./shared";
+export * from "./AvatarAddButton";
 import type { AvatarSize, AvatarShape, AvatarStatus } from "./shared";
 
 export interface AvatarProps {
@@ -20,14 +21,22 @@ export interface AvatarProps {
   size?: AvatarSize;
   /** Outer corner radius. @default "circle" */
   shape?: AvatarShape;
+  /** Outer hairline frame: a `ring-1` of `--color-border-alt` plus per-size inner padding (Untitled UI's `border`). */
+  border?: boolean;
   /** Presence dot in the single bottom-right indicator slot. Hidden when `verified` or `badge` is set. */
   status?: AvatarStatus;
   /** Brand verification check in the bottom-right slot. Wins over `status`; hidden when `badge` is set. */
   verified?: boolean;
+  /** Numeric micro-badge (e.g. notification count) in the bottom-right slot. Lowest priority — any of `badge`/`verified`/`status` wins. */
+  count?: number;
   /** Overrides the default user-icon fallback (shown when there is no image and no initials). Auto-sized; forced `aria-hidden`. */
   placeholderIcon?: React.ReactNode;
-  /** Custom node (e.g. a company logo) in the bottom-right slot. Highest priority — wins over `verified`/`status`. Circular-cropped + contrast-ringed. */
+  /** Free-form fallback node (shown when there is no image, no initials, and no `placeholderIcon`). Renders as-is — the node controls its own look. */
+  placeholder?: React.ReactNode;
+  /** Custom node (e.g. a company logo) in the bottom-right slot. Highest priority — wins over `verified`/`status`/`count`. Circular-cropped + contrast-ringed. */
   badge?: React.ReactNode;
+  /** Draws the focus-visible outline on the avatar itself when a wrapping link/button (marked `group`) is focused. */
+  focusable?: boolean;
   /** **Layout/spacing only** (margins, positioning), merged via `cn()`. Never restyles internals. */
   className?: string;
 }
@@ -37,7 +46,27 @@ export interface AvatarProps {
 const FALLBACK_DELAY = 600;
 
 export function Avatar(props: AvatarProps) {
-  const { src, alt, name, size = "md", shape = "circle", status, verified = false, placeholderIcon, badge, className } = props;
+  const {
+    src,
+    alt,
+    name,
+    size = "md",
+    shape = "circle",
+    border = false,
+    status,
+    verified = false,
+    count,
+    placeholderIcon,
+    placeholder,
+    badge,
+    focusable = false,
+    className,
+  } = props;
+
+  // Mirrors Untitled UI's `canShowImage`: the white gloss must never render over
+  // the fallback, so it is gated on the image having actually LOADED (a broken
+  // `src` keeps showing plain initials/icon).
+  const [imageLoaded, setImageLoaded] = React.useState(false);
 
   const hasName = typeof name === "string" && name.trim().length > 0;
   // At 16px there is no legible room for two-letter initials, so xxs always
@@ -62,34 +91,61 @@ export function Avatar(props: AvatarProps) {
       // decorative with no role/label.
       role={hasName ? "img" : undefined}
       aria-label={hasName ? name : undefined}
-      className={cn("relative inline-flex shrink-0 align-middle select-none", sizing.box, radius, className)}
+      className={cn(
+        "relative inline-flex shrink-0 align-middle select-none",
+        sizing.box,
+        radius,
+        // UUI `focusable`: group-scoped CSS outline for link/button-wrapped avatars
+        // (transparent 2px gap, never clipped — the OUTSET focus convention).
+        focusable && "outline-transparent group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+        // UUI `border`: outer hairline frame + per-size inner padding.
+        border && "ring-1 ring-border-alt",
+        border && BORDER_PAD[size],
+        className
+      )}
     >
-      {src ? <AvatarPrimitive.Image src={src} alt={alt ?? name ?? ""} className={cn("absolute inset-0 size-full object-cover", radius)} /> : null}
+      {/* Inner content circle — shrinks inside the `border` frame padding. */}
+      <span className={cn("relative inline-flex size-full items-center justify-center overflow-hidden", radius)}>
+        {src ? (
+          <AvatarPrimitive.Image
+            src={src}
+            alt={alt ?? name ?? ""}
+            onLoadingStatusChange={(imageStatus) => setImageLoaded(imageStatus === "loaded")}
+            className={cn("absolute inset-0 size-full object-cover", radius)}
+          />
+        ) : null}
 
-      <AvatarPrimitive.Fallback
-        delay={src ? FALLBACK_DELAY : undefined}
-        className={cn("absolute inset-0 flex items-center justify-center overflow-hidden", "bg-bg-muted font-semibold text-fg-subtle", sizing.text, radius)}
-      >
-        {useInitials ? (
-          initials
-        ) : (
-          <span aria-hidden="true" className={cn("inline-flex items-center justify-center text-fg-quaternary [&_svg]:size-full", sizing.icon)}>
-            {placeholderIcon ?? <UserIcon />}
-          </span>
-        )}
-      </AvatarPrimitive.Fallback>
+        <AvatarPrimitive.Fallback
+          delay={src ? FALLBACK_DELAY : undefined}
+          className={cn("absolute inset-0 flex items-center justify-center overflow-hidden", "bg-bg-muted font-semibold text-fg-subtle", sizing.text, radius)}
+        >
+          {useInitials ? (
+            initials
+          ) : placeholderIcon != null ? (
+            <span aria-hidden="true" className={cn("inline-flex items-center justify-center text-fg-quaternary [&_svg]:size-full", sizing.icon)}>
+              {placeholderIcon}
+            </span>
+          ) : (
+            (placeholder ?? (
+              <span aria-hidden="true" className={cn("inline-flex items-center justify-center text-fg-quaternary [&_svg]:size-full", sizing.icon)}>
+                <UserIcon />
+              </span>
+            ))
+          )}
+        </AvatarPrimitive.Fallback>
 
-      {/* Untitled UI double contrast ring: outer black/10% + inner white/30 so the
-          avatar pops over pale images / backgrounds in both themes. Decorative top
-          layers (paint above the image/fallback). */}
-      <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0 ring-1 ring-black/10 ring-inset", radius)} />
-      <span aria-hidden="true" className={cn("pointer-events-none absolute inset-px ring-1 ring-white/30 ring-inset", radius)} />
+        {/* Untitled UI contrast border (dark hairline + masked top/bottom white gloss).
+            The gloss shows only over a LOADED image and only on the larger boxes
+            (skipped at xxs/xs, where a white edge would overwhelm the avatar). */}
+        <ContrastBorder radius={radius} gloss={src != null && imageLoaded && size !== "xxs" && size !== "xs"} />
+      </span>
 
-      {/* Single bottom-right indicator slot — badge > verified > status. */}
+      {/* Single bottom-right indicator slot — badge > verified > status > count. */}
       <AvatarIndicator
         badge={badge}
         verified={verified}
         status={status}
+        count={count}
         boxClass={INDICATOR_BOX[size]}
         dotClass={sizing.dot}
         positionClass={indicatorPosition}

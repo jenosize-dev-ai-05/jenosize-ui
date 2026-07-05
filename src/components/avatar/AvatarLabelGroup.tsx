@@ -52,9 +52,11 @@ export function AvatarLabelGroup(props: AvatarLabelGroupProps) {
 
   return (
     <div className={cn("inline-flex items-center font-sans", LABEL_GAP[size], className)}>
-      <Avatar src={src} alt={alt ?? name} name={name} size={size} shape={shape} status={status} verified={verified} placeholderIcon={placeholderIcon} />
+      {/* UUI's AvatarLabelGroup always renders its avatar with the outer `border` frame. */}
+      <Avatar src={src} alt={alt ?? name} name={name} size={size} shape={shape} border status={status} verified={verified} placeholderIcon={placeholderIcon} />
       <div className="flex min-w-0 flex-col">
-        <span className={cn("truncate font-semibold text-fg", text.title)}>{title}</span>
+        {/* UUI truncates only the subtitle — the title wraps. */}
+        <span className={cn("font-semibold text-fg", text.title)}>{title}</span>
         {subtitle != null ? <span className={cn("truncate font-normal text-fg-muted", text.subtitle)}>{subtitle}</span> : null}
       </div>
     </div>

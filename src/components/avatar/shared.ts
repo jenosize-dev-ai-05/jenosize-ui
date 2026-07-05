@@ -23,7 +23,22 @@ export const AVATAR_SIZE: Record<AvatarSize, { box: string; text: string; icon: 
 
 export const AVATAR_SHAPE: Record<AvatarShape, string> = {
   circle: "rounded-full",
-  square: "rounded-md",
+  // Untitled UI's non-rounded avatar uses Tailwind-default `rounded-md` (6px) —
+  // our 6px stop is `rounded-sm` (our --radius-md is 8px).
+  square: "rounded-sm",
+};
+
+/** Per-size inner padding for the `border` prop (Untitled UI `rootWithBorder`):
+ *  the root gains a `ring-1 ring-border-alt` hairline and the content circle
+ *  shrinks by this padding so the ring reads as an outer frame. */
+export const BORDER_PAD: Record<AvatarSize, string> = {
+  xxs: "p-px",
+  xs: "p-px",
+  sm: "p-px",
+  md: "p-px",
+  lg: "p-[1.5px]",
+  xl: "p-0.5",
+  "2xl": "p-0.5",
 };
 
 export const STATUS: Record<AvatarStatus, { dot: string; label: string }> = {

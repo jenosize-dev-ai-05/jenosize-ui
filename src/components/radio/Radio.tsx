@@ -4,9 +4,23 @@ import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useFieldValidity } from "../field/field";
+import { OptionRow } from "../field/option-row";
+
+import type { Option } from "../field/options";
 
 export type RadioGroupSize = "sm" | "md";
 export type RadioGroupOrientation = "vertical" | "horizontal";
+
+/** A data-first option for `RadioGroup` `options` — the flat-props shape each
+ *  `RadioGroup.Item` already takes. `label` is a **required string** (the item's
+ *  accessible name), not the base's optional `ReactNode`. */
+export interface RadioOption extends Option {
+  /** Primary text; also the item's accessible name. */
+  label: string;
+  /** Optional secondary text rendered under the label. */
+  hint?: string;
+}
 
 export interface RadioGroupProps extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color"> {
   /** Controlled selected value. */
@@ -29,9 +43,14 @@ export interface RadioGroupProps extends Omit<React.ComponentPropsWithoutRef<"di
   invalid?: boolean;
   /** Optional error message (rendered below, linked via `aria-describedby`). A truthy `error` also implies `invalid`. */
   error?: string;
+  /** Render each item as a bordered card whose border turns brand when selected. @default false */
+  bordered?: boolean;
+  /** Data-first options — renders one `RadioGroup.Item` per entry. The canonical
+   *  API; `children` (raw `RadioGroup.Item`s) still work and render after them. */
+  options?: RadioOption[];
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
   className?: string;
-  /** One or more `RadioGroup.Item`. */
+  /** One or more `RadioGroup.Item` (escape hatch — prefer `options`). */
   children?: React.ReactNode;
 }
 
@@ -41,7 +60,7 @@ export interface RadioGroupItemProps extends Omit<React.ComponentPropsWithoutRef
   /** Primary text; also the item's accessible name. */
   label: string;
   /** Optional secondary text rendered under the label. */
-  description?: string;
+  hint?: string;
   /** Disables this single item. @default false */
   disabled?: boolean;
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
@@ -52,16 +71,19 @@ interface RadioGroupContextValue {
   size: RadioGroupSize;
   invalid: boolean;
   disabled: boolean;
+  bordered: boolean;
 }
 
 const RadioGroupContext = React.createContext<RadioGroupContextValue>({
   size: "md",
   invalid: false,
   disabled: false,
+  bordered: false,
 });
 
 const ORIENTATION: Record<RadioGroupOrientation, string> = {
-  vertical: "flex flex-col gap-3",
+  // UUI RadioGroup root is `flex flex-col gap-4`; horizontal is our house addition.
+  vertical: "flex flex-col gap-4",
   horizontal: "flex flex-row flex-wrap gap-x-6 gap-y-3",
 };
 
@@ -75,76 +97,77 @@ const INDICATOR_SIZE: Record<RadioGroupSize, string> = {
   md: "h-2 w-2",
 };
 
-const DESC_SIZE: Record<RadioGroupSize, string> = {
-  sm: "text-xs",
-  md: "text-sm",
-};
+// The whole item — control-to-text gap, text-column gap, and both label + hint
+// text sizes — scales with the group size (sm→text-sm, md→text-md). Shared with
+// Switch / Checkbox via `field/option-row` (OPTION_ROW_GAP + ControlText).
 
 // Untitled UI OUTSET focus: a true CSS outline (2px brand at a 2px transparent
-// offset) — never clipped — matching button/checkbox/switch. The checked rim uses
-// brand-600 (the fill color) for a seamless edge; disabled is a faded opacity-50.
+// offset) — never clipped — matching button/checkbox/switch. The resting edge is an
+// inset `ring-1` (not a layout `border`) so the declared control size stays exact and
+// the focus outline replaces nothing; the checked rim reuses brand-600 (the fill
+// color) for a seamless edge; disabled is a faded opacity-50. `mt-0.5` + the row's
+// `items-start` top-aligns the control to the label cap height (UUI `RadioButtonBase`).
 const CONTROL_BASE =
-  "relative inline-flex shrink-0 items-center justify-center rounded-full border bg-bg " +
-  "transition-colors outline-ring focus-visible:outline-2 focus-visible:outline-offset-2 " +
+  "relative mt-0.5 inline-flex shrink-0 items-center justify-center rounded-full ring-1 ring-inset bg-bg " +
+  "transition-colors duration-100 ease-linear outline-ring focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "data-[checked]:bg-bg-brand";
 
 function controlClasses(size: RadioGroupSize, invalid: boolean, disabled: boolean): string {
   return cn(
     CONTROL_BASE,
     CONTROL_SIZE[size],
-    "data-[checked]:border-border-brand-solid",
+    "data-[checked]:ring-border-brand-solid",
+    // UUI has NO hover and NO active state on the control — the fill/rim change
+    // only on selection (matching Checkbox / Switch).
     disabled
-      ? cn(
-          "cursor-not-allowed opacity-50 data-[unchecked]:bg-bg-muted",
-          invalid ? "border-border-error" : "border-border-strong data-[unchecked]:border-border"
-        )
-      : cn(
-          "cursor-pointer",
-          // hover
-          "data-[checked]:hover:bg-bg-brand-hover data-[unchecked]:hover:bg-bg-brand-soft",
-          // active (pressing)
-          "data-[checked]:active:bg-bg-brand-hover data-[unchecked]:active:bg-bg-brand-soft",
-          invalid ? "border-border-error outline-ring-error" : cn("border-border-strong", "data-[unchecked]:hover:border-border-brand")
-        )
+      ? cn("cursor-not-allowed opacity-50 data-[unchecked]:bg-bg-muted", invalid ? "ring-border-error" : "ring-border-strong")
+      : cn("cursor-pointer", invalid ? "ring-border-error outline-ring-error" : "ring-border-strong")
   );
 }
 
 export function RadioGroupItem(props: RadioGroupItemProps) {
-  const { value, label, description, disabled = false, className, ...rest } = props;
+  const { value, label, hint, disabled = false, className, ...rest } = props;
 
   const ctx = React.useContext(RadioGroupContext);
   const isDisabled = ctx.disabled || disabled;
 
   const labelId = React.useId();
-  const descId = React.useId();
-  const hasDescription = description != null && description !== "";
+  const hintId = React.useId();
+  const hasHint = hint != null && hint !== "";
 
+  // UUI fades only the control on disabled (opacity-50); the label/hint text keep
+  // their resting colors — label `text-secondary`, hint `text-tertiary`.
   return (
-    <label
-      className={cn("inline-flex gap-2", hasDescription ? "items-start" : "items-center", isDisabled ? "cursor-not-allowed" : "cursor-pointer", className)}
+    <OptionRow
+      size={ctx.size}
+      bordered={ctx.bordered}
+      disabled={isDisabled}
+      label={label}
+      hint={hint}
+      labelId={labelId}
+      hintId={hintId}
+      className={className}
+      control={
+        <Radio.Root
+          value={value}
+          disabled={disabled}
+          aria-labelledby={labelId}
+          aria-describedby={hasHint ? hintId : undefined}
+          className={controlClasses(ctx.size, ctx.invalid, isDisabled)}
+        >
+          {/* UUI keeps the dot ALWAYS mounted and toggles opacity (100ms linear,
+              the same transition family as the box's transition-colors). */}
+          <Radio.Indicator
+            keepMounted
+            className={cn(
+              "rounded-full bg-fg-on-brand opacity-0 transition-opacity duration-100 ease-linear data-[checked]:opacity-100",
+              INDICATOR_SIZE[ctx.size]
+            )}
+          />
+        </Radio.Root>
+      }
       {...rest}
-    >
-      <Radio.Root
-        value={value}
-        disabled={disabled}
-        aria-labelledby={labelId}
-        aria-describedby={hasDescription ? descId : undefined}
-        className={controlClasses(ctx.size, ctx.invalid, isDisabled)}
-      >
-        <Radio.Indicator className={cn("rounded-full bg-fg-on-brand", INDICATOR_SIZE[ctx.size])} />
-      </Radio.Root>
-
-      <span className="flex flex-col">
-        <span id={labelId} className={cn("font-sans text-sm font-medium", isDisabled ? "text-fg-disabled" : "text-fg")}>
-          {label}
-        </span>
-        {hasDescription ? (
-          <span id={descId} className={cn("font-sans font-normal", DESC_SIZE[ctx.size], isDisabled ? "text-fg-disabled" : "text-fg-muted")}>
-            {description}
-          </span>
-        ) : null}
-      </span>
-    </label>
+    />
   );
 }
 
@@ -162,19 +185,20 @@ function RadioGroupRoot(props: RadioGroupProps) {
     required = false,
     invalid = false,
     error,
+    bordered = false,
+    options,
     className,
     children,
     ...rest
   } = props;
 
-  const showError = error != null && error !== "";
-  const isInvalid = invalid || showError;
+  const { isInvalid, showError } = useFieldValidity(invalid, error);
 
   if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
     console.warn("[jenosizeui] <RadioGroup> needs an accessible name — pass `aria-label` or `aria-labelledby`.");
   }
 
-  const contextValue = React.useMemo<RadioGroupContextValue>(() => ({ size, invalid: isInvalid, disabled }), [size, isInvalid, disabled]);
+  const contextValue = React.useMemo<RadioGroupContextValue>(() => ({ size, invalid: isInvalid, disabled, bordered }), [size, isInvalid, disabled, bordered]);
 
   return (
     <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", className)}>
@@ -186,7 +210,12 @@ function RadioGroupRoot(props: RadioGroupProps) {
         className={ORIENTATION[orientation]}
         {...rest}
       >
-        <RadioGroupContext.Provider value={contextValue}>{children}</RadioGroupContext.Provider>
+        <RadioGroupContext.Provider value={contextValue}>
+          {options?.map((o) => (
+            <RadioGroupItem key={o.value} value={o.value} label={o.label} hint={o.hint} disabled={o.disabled} />
+          ))}
+          {children}
+        </RadioGroupContext.Provider>
       </BaseRadioGroup>
 
       {showError ? (
