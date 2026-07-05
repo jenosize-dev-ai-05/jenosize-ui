@@ -1,0 +1,282 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import * as React from "react";
+import { describe, it, expect, vi } from "vitest";
+import { axe } from "vitest-axe";
+
+import { Tag, TagGroup } from "./Tag";
+
+describe("Tag", () => {
+  it("renders a neutral pill with semantic tokens (no raw ramp)", () => {
+    render(<Tag>Design</Tag>);
+    const el = screen.getByText("Design").closest("span")!.parentElement!;
+    expect(el.className).toContain("bg-bg");
+    expect(el.className).toContain("text-fg-secondary");
+    expect(el.className).toContain("ring-border-strong");
+    expect(el.className).toContain("rounded-sm");
+    expect(el.className).toContain("cursor-default");
+    expect(el.className).not.toMatch(/-(gray|brand|success)-\d{2,3}\b/);
+  });
+
+  it("disabled shows cursor-not-allowed on the pill (no dim, per UUI) and disables the close button", () => {
+    render(
+      <Tag disabled onRemove={() => {}}>
+        Design
+      </Tag>
+    );
+    const el = screen.getByText("Design").closest("span")!.parentElement!;
+    expect(el.className).toContain("cursor-not-allowed");
+    expect(el.className).not.toContain("cursor-default"); // tailwind-merge: the disabled cursor wins
+    expect(el.className).not.toContain("opacity-50");
+    const close = screen.getByRole("button", { name: "Remove Design" });
+    expect(close).toBeDisabled();
+    expect(close.className).not.toContain("disabled:opacity-50"); // UUI TagCloseX keeps full color
+    expect(close.className).toContain("disabled:cursor-not-allowed");
+  });
+
+  it("renders a labelled close button that fires onRemove", async () => {
+    const user = userEvent.setup();
+    const onRemove = vi.fn();
+    render(<Tag onRemove={onRemove}>react</Tag>);
+    await user.click(screen.getByRole("button", { name: "Remove react" }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it("removeLabel overrides the close button's accessible name", () => {
+    render(
+      <Tag onRemove={() => {}} removeLabel="Remove filter react">
+        react
+      </Tag>
+    );
+    expect(screen.getByRole("button", { name: "Remove filter react" })).toBeInTheDocument();
+  });
+
+  it("removeExcludeFromTabOrder takes the close button out of the tab order", () => {
+    render(
+      <Tag onRemove={() => {}} removeExcludeFromTabOrder>
+        react
+      </Tag>
+    );
+    expect(screen.getByRole("button", { name: "Remove react" })).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("renders count, dot, and avatar slots", () => {
+    const { rerender } = render(<Tag count={8}>Label</Tag>);
+    expect(screen.getByText("8")).toBeInTheDocument();
+
+    rerender(
+      <Tag avatarSrc="/olivia.png" avatarAlt="Olivia">
+        Olivia
+      </Tag>
+    );
+    expect(screen.getByAltText("Olivia")).toBeInTheDocument();
+  });
+
+  it("dot defaults to the success role; dotColor maps to the utility accents", () => {
+    const { container, rerender } = render(<Tag dot>Live</Tag>);
+    expect(container.querySelector("svg.size-2")!.getAttribute("class")).toContain("text-fg-success-secondary");
+
+    rerender(
+      <Tag dot dotColor="blue">
+        Blue
+      </Tag>
+    );
+    expect(container.querySelector("svg.size-2")!.getAttribute("class")).toContain("text-utility-blue-accent");
+  });
+
+  it("warns when both avatarSrc and dot are supplied", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Tag avatarSrc="/x.png" dot>
+        Both
+      </Tag>
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("avatar"));
+    warn.mockRestore();
+  });
+
+  it("has no axe violations (display + removable)", async () => {
+    const { container } = render(
+      <div>
+        <Tag>Design</Tag>
+        <Tag dot count={3}>
+          Live
+        </Tag>
+        <Tag onRemove={() => {}}>react</Tag>
+      </div>
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+function Group({ multiple, initial = ["design"] }: { multiple?: boolean; initial?: string[] }) {
+  const [value, setValue] = React.useState<string[]>(initial);
+  return (
+    <TagGroup aria-label="Filters" multiple={multiple} value={value} onValueChange={setValue}>
+      <TagGroup.Item value="design">Design</TagGroup.Item>
+      <TagGroup.Item value="research">Research</TagGroup.Item>
+      <TagGroup.Item value="product" disabled>
+        Product
+      </TagGroup.Item>
+    </TagGroup>
+  );
+}
+
+const checkboxOf = (name: string) => screen.getByRole("button", { name }).querySelector("[data-tag-checkbox]");
+
+describe("TagGroup", () => {
+  it("renders items as toggle buttons reflecting selection via aria-pressed", () => {
+    render(<Group />);
+    expect(screen.getByRole("button", { name: "Design", pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Research", pressed: false })).toBeInTheDocument();
+  });
+
+  it("multi-select adds to the selection on click", async () => {
+    const user = userEvent.setup();
+    render(<Group multiple />);
+    await user.click(screen.getByRole("button", { name: "Research" }));
+    expect(screen.getByRole("button", { name: "Design", pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Research", pressed: true })).toBeInTheDocument();
+  });
+
+  it("single-select replaces the selection on click", async () => {
+    const user = userEvent.setup();
+    render(<Group multiple={false} />);
+    await user.click(screen.getByRole("button", { name: "Research" }));
+    expect(screen.getByRole("button", { name: "Research", pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Design", pressed: false })).toBeInTheDocument();
+  });
+
+  it("single-select disallows an empty selection (clicking the pressed tag keeps it)", async () => {
+    const user = userEvent.setup();
+    render(<Group multiple={false} />);
+    await user.click(screen.getByRole("button", { name: "Design", pressed: true }));
+    expect(screen.getByRole("button", { name: "Design", pressed: true })).toBeInTheDocument();
+  });
+
+  it("multi-select CAN be emptied", async () => {
+    const user = userEvent.setup();
+    render(<Group multiple />);
+    await user.click(screen.getByRole("button", { name: "Design", pressed: true }));
+    expect(screen.getByRole("button", { name: "Design", pressed: false })).toBeInTheDocument();
+  });
+
+  it("works uncontrolled via defaultValue", async () => {
+    const user = userEvent.setup();
+    render(
+      <TagGroup aria-label="Filters" defaultValue={["design"]}>
+        <TagGroup.Item value="design">Design</TagGroup.Item>
+        <TagGroup.Item value="research">Research</TagGroup.Item>
+      </TagGroup>
+    );
+    expect(screen.getByRole("button", { name: "Design", pressed: true })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Research" }));
+    expect(screen.getByRole("button", { name: "Research", pressed: true })).toBeInTheDocument();
+  });
+
+  it("renders the persistent UUI mini checkbox: neutral box + pressed brand fill + on-brand glyph", () => {
+    render(<Group />);
+    const box = checkboxOf("Design")!;
+    expect(box).toBeInTheDocument();
+    expect(box).toHaveAttribute("aria-hidden", "true");
+    expect(box.className).toContain("rounded-xs");
+    expect(box.className).toContain("bg-bg");
+    expect(box.className).toContain("ring-border-strong");
+    expect(box.className).toContain("size-4"); // md
+    expect(box.className).toContain("cursor-pointer");
+    expect(box.className).toContain("group-data-[pressed]/tag:bg-bg-brand");
+    expect(box.className).toContain("group-data-[pressed]/tag:ring-border-brand-solid");
+    const glyph = box.querySelector("svg")!;
+    expect(glyph.getAttribute("class")).toContain("text-fg-on-brand");
+    expect(glyph.getAttribute("class")).toContain("opacity-0");
+    expect(glyph.getAttribute("class")).toContain("group-data-[pressed]/tag:opacity-100");
+  });
+
+  it("scales the checkbox with size (sm 14px · lg 18px) and pads the pill for it", () => {
+    const { rerender } = render(
+      <TagGroup aria-label="Filters" size="sm" defaultValue={[]}>
+        <TagGroup.Item value="design">Design</TagGroup.Item>
+      </TagGroup>
+    );
+    expect(checkboxOf("Design")!.className).toContain("size-3.5");
+    expect(screen.getByRole("button", { name: "Design" }).className).toContain("pl-1.25");
+
+    rerender(
+      <TagGroup aria-label="Filters" size="lg" defaultValue={[]}>
+        <TagGroup.Item value="design">Design</TagGroup.Item>
+      </TagGroup>
+    );
+    expect(checkboxOf("Design")!.className).toContain("size-4.5");
+    expect(screen.getByRole("button", { name: "Design" }).className).toContain("pl-1.25");
+  });
+
+  it("keeps the pill neutral (no brand tint, no hover, cursor-default) when the checkbox shows", () => {
+    render(<Group />);
+    const item = screen.getByRole("button", { name: "Design", pressed: true });
+    expect(item.className).not.toContain("bg-bg-brand-soft");
+    expect(item.className).not.toContain("hover:bg-bg-subtle");
+    expect(item.className).toContain("cursor-default");
+  });
+
+  it("showCheck={false} hides the checkbox and falls back to the house brand tint", () => {
+    render(
+      <TagGroup aria-label="Filters" showCheck={false} value={["design"]} onValueChange={() => {}}>
+        <TagGroup.Item value="design">Design</TagGroup.Item>
+      </TagGroup>
+    );
+    const item = screen.getByRole("button", { name: "Design" });
+    expect(item.querySelector("[data-tag-checkbox]")).not.toBeInTheDocument();
+    expect(item.className).toContain("data-[pressed]:bg-bg-brand-soft");
+    expect(item.className).toContain("data-[pressed]:text-fg-brand");
+  });
+
+  it("disabled dims only the checkbox, not the pill (UUI)", () => {
+    render(<Group />);
+    const item = screen.getByRole("button", { name: "Product" });
+    expect(item).toBeDisabled();
+    expect(item.className).not.toContain("opacity-50");
+    expect(item.className).toContain("cursor-not-allowed");
+    const box = checkboxOf("Product")!;
+    expect(box.className).toContain("group-data-[disabled]/tag:opacity-50");
+    expect(box.className).toContain("group-data-[disabled]/tag:not-group-data-[pressed]/tag:bg-bg-muted");
+  });
+
+  it("a disabled item is not toggleable", async () => {
+    const user = userEvent.setup();
+    render(<Group />);
+    const product = screen.getByRole("button", { name: "Product" });
+    expect(product).toBeDisabled();
+    await user.click(product);
+    expect(screen.getByRole("button", { name: "Product", pressed: false })).toBeInTheDocument();
+  });
+
+  it("has no axe violations", async () => {
+    const { container } = render(<Group />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("renders items from the `options` prop (data-first) and toggles on click", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <TagGroup
+        aria-label="Filters"
+        multiple
+        onValueChange={onValueChange}
+        options={[
+          { value: "design", label: "Design" },
+          { value: "research", label: "Research", count: 3 },
+          { value: "product", label: "Product", disabled: true },
+          { value: "live", label: "Live", dot: true, dotColor: "gray" },
+        ]}
+      />
+    );
+    expect(screen.getByRole("button", { name: /Design/ })).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Product/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Live/ }).querySelector("svg.size-2")!.getAttribute("class")).toContain("text-utility-gray-accent");
+
+    await user.click(screen.getByRole("button", { name: /Design/ }));
+    expect(onValueChange).toHaveBeenCalledWith(["design"]);
+  });
+});

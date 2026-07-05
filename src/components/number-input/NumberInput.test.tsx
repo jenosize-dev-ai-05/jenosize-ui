@@ -1,0 +1,154 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, it, expect } from "vitest";
+import { axe } from "vitest-axe";
+
+import { NumberInput } from "./NumberInput";
+
+describe("NumberInput", () => {
+  it("associates the label with the control", () => {
+    render(<NumberInput label="Quantity" />);
+    expect(screen.getByLabelText("Quantity")).toHaveProperty("tagName", "INPUT");
+  });
+
+  it("increment and decrement buttons change the value", async () => {
+    const user = userEvent.setup();
+    render(<NumberInput label="Quantity" defaultValue={1} />);
+    const input = screen.getByLabelText("Quantity") as HTMLInputElement;
+    expect(input.value).toBe("1");
+
+    await user.click(screen.getByRole("button", { name: "Increase" }));
+    expect(input.value).toBe("2");
+
+    await user.click(screen.getByRole("button", { name: "Decrease" }));
+    expect(input.value).toBe("1");
+  });
+
+  it("clamps stepping to max", async () => {
+    const user = userEvent.setup();
+    render(<NumberInput label="Quantity" defaultValue={10} max={10} />);
+    const input = screen.getByLabelText("Quantity") as HTMLInputElement;
+    await user.click(screen.getByRole("button", { name: "Increase" }));
+    expect(input.value).toBe("10");
+  });
+
+  it("clamps stepping to min", async () => {
+    const user = userEvent.setup();
+    render(<NumberInput label="Quantity" defaultValue={0} min={0} />);
+    const input = screen.getByLabelText("Quantity") as HTMLInputElement;
+    await user.click(screen.getByRole("button", { name: "Decrease" }));
+    expect(input.value).toBe("0");
+  });
+
+  it("error: renders the message, hides the hint, and marks the control invalid", () => {
+    render(<NumberInput label="Amount" hint="How many" error="Required" />);
+    expect(screen.getByText("Required")).toBeInTheDocument();
+    expect(screen.queryByText("How many")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Amount")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("required asterisk is brand-colored normally and turns red when invalid", () => {
+    const { rerender } = render(<NumberInput label="Amount" required />);
+    expect(screen.getByText("*").className).toContain("text-fg-brand");
+    rerender(<NumberInput label="Amount" required error="Required" />);
+    expect(screen.getByText("*").className).toContain("text-fg-error");
+  });
+
+  it("hideRequiredIndicator suppresses the asterisk but keeps the input required", () => {
+    render(<NumberInput label="Amount" required hideRequiredIndicator />);
+    expect(screen.queryByText("*")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Amount")).toBeRequired();
+  });
+
+  it("defaults to the vertical variant (chevron column, UUI parity)", () => {
+    render(<NumberInput label="Seats" defaultValue={1} />);
+    // Vertical chevrons are the flex-1 column buttons; horizontal Minus/Plus are self-stretch.
+    expect(screen.getByRole("button", { name: "Increase" }).className).toContain("flex-1");
+    expect(screen.getByRole("button", { name: "Decrease" }).className).toContain("flex-1");
+  });
+
+  it("vertical chevrons: quaternary text, hover to quaternary-hover, pinned 100ms linear motion", () => {
+    render(<NumberInput label="Seats" defaultValue={1} />);
+    const up = screen.getByRole("button", { name: "Increase" });
+    expect(up.className).toContain("text-fg-quaternary");
+    expect(up.className).toContain("hover:text-fg-quaternary-hover");
+    expect(up.className).toContain("duration-100");
+    expect(up.className).toContain("ease-linear");
+    expect(up.className).toContain("disabled:cursor-not-allowed");
+  });
+
+  it("chevron icon scales: size-3/stroke-3 at sm+md, size-3.5/thinner stroke at lg", () => {
+    const { rerender } = render(<NumberInput label="Seats" size="md" defaultValue={1} />);
+    let up = screen.getByRole("button", { name: "Increase" });
+    expect(up.className).toContain("[&_svg]:size-3 ");
+    expect(up.className).toContain("[stroke-width:3px]");
+    rerender(<NumberInput label="Seats" size="lg" defaultValue={1} />);
+    up = screen.getByRole("button", { name: "Increase" });
+    expect(up.className).toContain("[&_svg]:size-3.5");
+    expect(up.className).toContain("[stroke-width:2.57px]");
+  });
+
+  it("horizontal steppers: size-keyed icon-only padding (px-2 / px-2.5 / px-3) and size-5 icons", () => {
+    const sizes = [
+      ["sm", "px-2"],
+      ["md", "px-2.5"],
+      ["lg", "px-3"],
+    ] as const;
+    for (const [size, px] of sizes) {
+      const { unmount } = render(<NumberInput label="Qty" variant="horizontal" size={size} defaultValue={1} />);
+      const minus = screen.getByRole("button", { name: "Decrease" });
+      expect(minus.className.split(" ")).toContain(px);
+      expect(minus.className).toContain("[&_svg]:size-5");
+      unmount();
+    }
+  });
+
+  it("input is left-aligned (no text-center) with autofill treatment and no tabular-nums", () => {
+    render(<NumberInput label="Qty" variant="horizontal" defaultValue={1} />);
+    const input = screen.getByLabelText("Qty");
+    expect(input.className).not.toContain("text-center");
+    expect(input.className).not.toContain("tabular-nums");
+    expect(input.className).toContain("autofill:rounded-md");
+    expect(input.className).toContain("autofill:text-fg");
+  });
+
+  it("group shell: inset outline, error recolor, focus-within widening", () => {
+    const { container, rerender } = render(<NumberInput label="Qty" defaultValue={1} />);
+    const group = container.querySelector('[class*="outline-border-strong"]');
+    expect(group).not.toBeNull();
+    expect(group!.className).toContain("focus-within:outline-ring");
+    expect(group!.className).toContain("shadow-xs");
+    rerender(<NumberInput label="Qty" defaultValue={1} invalid />);
+    expect(container.querySelector('[class*="outline-border-error"]')).not.toBeNull();
+  });
+
+  it("size map drives the shell height (h-9 / h-10 / h-11)", () => {
+    const sizes = [
+      ["sm", "h-9"],
+      ["md", "h-10"],
+      ["lg", "h-11"],
+    ] as const;
+    for (const [size, h] of sizes) {
+      const { container, unmount } = render(<NumberInput label="Qty" size={size} defaultValue={1} />);
+      expect(container.querySelector(`[class*="${CSS.escape(h)} "]`)).not.toBeNull();
+      unmount();
+    }
+  });
+
+  it("renders the horizontal variant steppers", () => {
+    render(<NumberInput label="Seats" variant="horizontal" defaultValue={1} />);
+    expect(screen.getByRole("button", { name: "Increase" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Decrease" })).toBeInTheDocument();
+  });
+
+  it("has no axe violations (valid + invalid, both variants)", async () => {
+    const { container } = render(
+      <div>
+        <NumberInput label="Quantity" variant="horizontal" defaultValue={1} />
+        <NumberInput label="Seats" defaultValue={2} />
+        <NumberInput label="Amount" error="Required" />
+      </div>
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
