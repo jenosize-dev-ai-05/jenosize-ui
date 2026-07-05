@@ -32,6 +32,9 @@ tests/visual/candidates/
 .vscode/
 .idea/
 
+# untitled-ui reference (read-only 1:1 visual source — NEVER commit; free-tier / MIT only)
+.refs/
+
 # env
 .env
 .env.*

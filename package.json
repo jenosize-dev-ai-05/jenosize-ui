@@ -18,6 +18,90 @@
       "types": "./dist/form.d.ts",
       "import": "./dist/form.js"
     },
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "import": "./dist/theme.js"
+    },
+    "./button": {
+      "types": "./dist/button.d.ts",
+      "import": "./dist/button.js"
+    },
+    "./input": {
+      "types": "./dist/input.d.ts",
+      "import": "./dist/input.js"
+    },
+    "./number-input": {
+      "types": "./dist/number-input.d.ts",
+      "import": "./dist/number-input.js"
+    },
+    "./textarea": {
+      "types": "./dist/textarea.d.ts",
+      "import": "./dist/textarea.js"
+    },
+    "./select": {
+      "types": "./dist/select.d.ts",
+      "import": "./dist/select.js"
+    },
+    "./combobox": {
+      "types": "./dist/combobox.d.ts",
+      "import": "./dist/combobox.js"
+    },
+    "./checkbox": {
+      "types": "./dist/checkbox.d.ts",
+      "import": "./dist/checkbox.js"
+    },
+    "./radio": {
+      "types": "./dist/radio.d.ts",
+      "import": "./dist/radio.js"
+    },
+    "./switch": {
+      "types": "./dist/switch.d.ts",
+      "import": "./dist/switch.js"
+    },
+    "./file-input": {
+      "types": "./dist/file-input.d.ts",
+      "import": "./dist/file-input.js"
+    },
+    "./payment-input": {
+      "types": "./dist/payment-input.d.ts",
+      "import": "./dist/payment-input.js"
+    },
+    "./date-input": {
+      "types": "./dist/date-input.d.ts",
+      "import": "./dist/date-input.js"
+    },
+    "./tag-input": {
+      "types": "./dist/tag-input.d.ts",
+      "import": "./dist/tag-input.js"
+    },
+    "./dialog": {
+      "types": "./dist/dialog.d.ts",
+      "import": "./dist/dialog.js"
+    },
+    "./dropdown-menu": {
+      "types": "./dist/dropdown-menu.d.ts",
+      "import": "./dist/dropdown-menu.js"
+    },
+    "./tooltip": {
+      "types": "./dist/tooltip.d.ts",
+      "import": "./dist/tooltip.js"
+    },
+    "./tabs": {
+      "types": "./dist/tabs.d.ts",
+      "import": "./dist/tabs.js"
+    },
+    "./badge": {
+      "types": "./dist/badge.d.ts",
+      "import": "./dist/badge.js"
+    },
+    "./avatar": {
+      "types": "./dist/avatar.d.ts",
+      "import": "./dist/avatar.js"
+    },
+    "./toast": {
+      "types": "./dist/toast.d.ts",
+      "import": "./dist/toast.js"
+    },
     "./theme.css": "./dist/theme.css",
     "./styles.css": "./dist/styles.css"
   },
@@ -36,8 +120,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check",
+    "ref:uui": "node scripts/sync-uui-ref.mjs",
     "gen:component": "node scripts/gen-component.mjs",
-    "check:component": "node scripts/check-component.mjs"
+    "check:component": "node scripts/check-component.mjs",
+    "check:components": "node scripts/check-component.mjs --all"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -46,7 +132,6 @@
   "peerDependencies": {
     "@base-ui/react": ">=1",
     "@hookform/resolvers": ">=5",
-    "cmdk": ">=1",
     "react": ">=18",
     "react-dom": ">=18",
     "react-hook-form": ">=7.71",
@@ -55,9 +140,6 @@
   },
   "peerDependenciesMeta": {
     "@hookform/resolvers": {
-      "optional": true
-    },
-    "cmdk": {
       "optional": true
     },
     "react-hook-form": {
@@ -83,7 +165,6 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.0",
     "axe-core": "^4.12.1",
-    "cmdk": "^1.0.0",
     "eslint": "^10.6.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-import-resolver-typescript": "^4.4.5",
@@ -98,7 +179,9 @@
     "prettier-plugin-tailwindcss": "^0.8.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-element-to-jsx-string": "^17.0.1",
     "react-hook-form": "^7.80.0",
+    "react-is": "^19.2.7",
     "tailwindcss": "^4.0.0",
     "tsup": "^8.3.0",
     "tsx": "^4.22.4",

@@ -5,10 +5,12 @@ code on a Base UI primitive. Visual fidelity only; behavior/a11y stay Base UI.
 
 ## Workflow
 
-1. **Find the reference.** Open the component on
-   https://www.untitledui.com/react/components and its MIT source under
-   `github.com/untitleduico/react` (free tier). **Do not** use PRO page examples
-   (dashboards/settings/marketing) — not MIT.
+1. **Find the reference.** Read the component's MIT source from the **local checkout** at
+   `.refs/untitledui-react/components/base/<folder>/` (UUI folder names, often plural — `buttons`,
+   `badges`, `radio-buttons`); classic ramp values in `.refs/untitledui-react/.storybook/colors.css`,
+   tokens in `.refs/untitledui-react/styles/theme.css`. If `.refs/` is missing, run `pnpm ref:uui`.
+   The live docs (https://www.untitledui.com/react/components) are a visual cross-check only.
+   **Do not** use PRO page examples / `components/application/` (dashboards/settings/marketing) — not MIT.
 2. **Read their classes.** Note the exact height, padding, gap, radius, shadow,
    font size/weight/tracking, and the color for every state (default / hover /
    focus-visible / active / disabled / selected / open). They use raw Tailwind +

@@ -76,10 +76,17 @@ Canonical exemplars — read these instead of guessing:
 
 ## 6. Field / validity contract
 
-`Field`-based controls (Input, Textarea, Select, Combobox, Checkbox, Radio) wire validity through
-Base UI `Field`: `invalid?: boolean`; `error?: string` **implies** `invalid`; the error message
+`Field`-based controls (Input, Textarea, Select, Combobox, Checkbox, Radio, NumberInput,
+DateInput, FileInput, PaymentInput, TagInput) wire validity through Base UI `Field`:
+`invalid?: boolean`; a **non-empty** `error?: string` **implies** `invalid`; the error message
 renders via `Field.Error` and the hint (`Field.Description`) is hidden while an error shows.
-Copy this exactly from `Input.tsx`.
+
+This contract is **centralized — do NOT copy Input's JSX.** Use `useFieldValidity(invalid, error)`
+together with the `FieldFrame` scaffold from `src/components/field/` (internal, like
+`avatar/shared.ts`). `FieldFrame` owns `Field.Root` + label (+ required `*`) + hint + error; a
+control just supplies its control tree as children (pass `labelId` when its trigger/input needs
+`aria-labelledby`, e.g. Select / Combobox / DateInput). Bar controls take geometry from
+`control-size.ts` (`BAR_SIZE` / `SHELL_SIZE` / `CONTROL_TEXT` / …).
 
 ## 7. Token discipline — `theme.css` is the source of truth
 
@@ -113,6 +120,11 @@ Every component and every playground page must **visually clone [Untitled UI Rea
   source as the **reference for exact visual values**, then re-express those values as **our
   semantic `@theme` tokens** on **our Base UI structure**. Do not paste their React Aria code, and
   do not paste their literal `gray-600`/`brand-500` classes (map them to our roles — see §7).
+- **Read the source locally.** A gitignored read-only checkout lives at
+  `.refs/untitledui-react/` (sync/refresh with `pnpm ref:uui`): source under
+  `components/base/<folder>/`, classic pre-v8 ramps in `.storybook/colors.css`, tokens in
+  `styles/theme.css`. Prefer this over WebFetch — faster, offline, one pinned commit. Never read
+  `components/application/` (PRO).
 - **Free tier only.** Foundational components (button, input, avatar, badge, tooltip, checkbox,
   radio, select, toggle, textarea, …) are MIT and fair to reference. **PRO page examples
   (dashboards/settings) are NOT MIT — do not reference or commit them.**
@@ -133,6 +145,15 @@ slot & public prop**, and **edge cases** (empty / long-text overflow / fallback)
 dark**. `AvatarPage` is the bar. To finish a component: build that complete page, then flip its
 registry entry `todo`→`ready`. (Full checklist: `.claude/skills/new-component/references/eval-rubric.md`.)
 
+**Dev server + screenshots (avoid the theme/port traps):** the dev server is pinned to
+**`:5173`** (`strictPort` — a second `pnpm dev` errors instead of hopping to 5174/5176; reuse the
+running one). The route is **`/#/components/<slug>`** (not `/#/<slug>`). Theme is a **global**
+`.dark` class + `localStorage["jz-theme"]`, so for ANY fidelity screenshot (MCP/manual) **pin the
+theme via the `?theme=light|dark` URL override** and full-reload — e.g.
+`http://localhost:5173/?theme=dark#/components/switch` — and **capture both**; never trust the
+tab's current toggle state. The `eval:visual` / `test:visual` harnesses already pin theme in
+isolated headless contexts, so a human toggling elsewhere can't corrupt them.
+
 ## 10. Guardrails
 
 The "no raw ramp" and "no `as` prop" rules are enforced at three layers sharing one vocabulary:
@@ -144,6 +165,26 @@ The "no raw ramp" and "no `as` prop" rules are enforced at three layers sharing 
 
 Escape hatch for a genuinely irreducible raw ramp: annotate the line `/* raw-ramp-ok: <reason> */`.
 Prefer adding a semantic token instead (that's what `bg-bg-overlay` / `bg-bg-*-solid` are).
+
+## 11. List API policy — data-first with escape hatch
+
+Full doc: **`docs/api-policy.md`** (source of truth; this section is the summary).
+
+**Decision rule:** a list-driven component is **data-first** (leads with a canonical `options` prop,
+keeps compound parts as an escape hatch) **iff** every item = `value + label + fixed display metadata`
+**and** items are homogeneous. Else **compound-first** (no `options`).
+
+- **Tier A · data-first** (`options` prop): **Select, Combobox, RadioGroup, TagGroup**. `Select`/`Combobox`
+  are callable (`<Select options=…/>` renders the whole tree; `Object.assign(Flat, { Root, … })`); no
+  `options` → alias of `.Root`. `RadioGroup`/`TagGroup` map `options`, then render `children`.
+- **Tier B · compound-first** (no `options`): **DropdownMenu, Tabs** (heterogeneous items / arbitrary panels).
+- **Tier C · single control**: Checkbox, Switch. Gap: no `CheckboxGroup` yet.
+
+**Rules:** prop is always `options` (never `items` — that channel was removed); groups use nested
+`{ label, options }[]`; each component extends the shared base in `src/components/field/options.ts`
+(`Option` / `ListboxOption`) rather than one universal type — `SelectOption`/`ComboboxOption =
+ListboxOption`, `RadioOption` re-declares `label: string`, `TagOption` adds count/avatar/dot. Playground
+pages + docs **lead with `options`**; keep compound examples as escape-hatch demos.
 
 ## Static vs dynamic context
 
@@ -157,6 +198,8 @@ Prefer adding a semantic token instead (that's what `bg-bg-overlay` / `bg-bg-*-s
 
 ```
 src/components/<name>/<Name>.tsx   components (barrel: src/index.ts)
+src/components/field/              internal Field scaffold: useFieldValidity + FieldFrame + control-size tokens
+src/entries/<name>.ts              per-component subpath entry barrels (import { X } from "jenosizeui/<name>")
 src/styles/theme.css               @theme tokens — source of truth for color/radius/shadow/type
 src/lib/cn.ts                      cn() = clsx + tailwind-merge
 src/theme/                         ThemeProvider / useTheme (shipped theming)

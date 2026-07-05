@@ -110,10 +110,9 @@ works with any bundler.
     "react-dom": ">=18",
     "tailwindcss": ">=4",
     "@base-ui/react": ">=1",
-    "sonner": ">=1",
     "cmdk": ">=1",
   },
-  "peerDependenciesMeta": { "sonner": { "optional": true }, "cmdk": { "optional": true } },
+  "peerDependenciesMeta": { "cmdk": { "optional": true } },
 }
 ```
 
@@ -166,8 +165,6 @@ on **Tailwind v4** (no `tailwind.config.js` needed). In your global stylesheet:
 pnpm add react react-dom
 pnpm add -D tailwindcss @tailwindcss/postcss       # or @tailwindcss/vite
 pnpm add @base-ui/react@>=1    # headless behavior/a11y
-pnpm add sonner                                    # ONLY if you use the Sonner-backed Toast
-pnpm add cmdk                                      # ONLY if you use Command
 ```
 
 | Peer                 | Required?  | Why                                                   |
@@ -175,8 +172,13 @@ pnpm add cmdk                                      # ONLY if you use Command
 | `react`, `react-dom` | yes (>=18) | runtime                                               |
 | `tailwindcss` (v4)   | yes        | generates the utilities from our classes + tokens     |
 | `@base-ui/react`     | yes (>=1)  | headless primitive behind every interactive component |
-| `sonner`             | optional   | only for the Sonner-backed Toast                      |
-| `cmdk`               | optional   | only for the Command palette                          |
+
+> **Per-component subpaths.** Import from `jenosizeui` (the barrel) **or** from a per-component
+> subpath — `import { Input } from "jenosizeui/input"`, `"jenosizeui/select"`, …, plus
+> `"jenosizeui/form"` (RHF+Zod) and `"jenosizeui/theme"` (ThemeProvider). One package, one
+> `@import "jenosizeui/theme.css"` + one `@source` cover every subpath — you do **not** re-import
+> per subpath. Optional peers stay isolated: only `jenosizeui/form` needs
+> `react-hook-form`/`@hookform/resolvers`/`zod`.
 
 ---
 

@@ -2,12 +2,15 @@
 // jenosizeui deterministic component gate (the shared contract binding the
 // generator, the new-component skill, and hand-written code).
 //
-//   pnpm check:component <name>
+//   pnpm check:component <name>     — gate one component
+//   pnpm check:components           — gate EVERY status:"ready" registry entry
 //
-// Asserts: component/spec/page files exist; the barrel exports <Name>; the spec
+// Asserts: component/spec/page/test files exist; the barrel exports <Name>; the spec
 // keeps the required _TEMPLATE sections (no leftover <ComponentName> placeholder);
 // the registry entry is status:"ready" wired to <Name>Page; and the component has
 // NO raw Tailwind ramp stops (same vocabulary as eslint), `/* raw-ramp-ok */` aside.
+//
+// WAIVED slugs are skipped by design (documented reason), not silently.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
@@ -31,24 +34,26 @@ const RAMP_RE = new RegExp(`${PROP}-${RAMP}-${STOP}`);
 
 const REQUIRED_SECTIONS = ["## Anatomy", "## Usage", "## Props", "## Variants", "## States", "## Tokens used", "## Accessibility"];
 
-function main() {
-  const slug = process.argv[2];
-  if (!slug) {
-    console.error("usage: pnpm check:component <name>");
-    process.exit(1);
-  }
+// Slugs the per-component gate does not apply to, with the reason it is waived.
+// `form` ships from src/form/ on the `jenosizeui/form` subpath (RHF + Zod adapter) —
+// no src/components/ folder, no docs/components spec, no main-barrel export by design.
+const WAIVED = new Map([["form", "src/form/ subpath package (jenosizeui/form) — conventional paths do not apply"]]);
+
+function checkOne(slug) {
   const NAME = pascal(slug);
   const errors = [];
 
   const compPath = join(ROOT, `src/components/${slug}/${NAME}.tsx`);
   const specPath = join(ROOT, `docs/components/${slug}.md`);
   const pagePath = join(ROOT, `playground/pages/${NAME}Page.tsx`);
+  const testPath = join(ROOT, `src/components/${slug}/${NAME}.test.tsx`);
 
-  // 1) files exist
+  // 1) files exist (a component without a contract test is not done)
   for (const [label, path] of [
     ["component", compPath],
     ["spec", specPath],
     ["page", pagePath],
+    ["test", testPath],
   ]) {
     if (!existsSync(path)) errors.push(`missing ${label}: ${path.replace(ROOT + "/", "")}`);
   }
@@ -88,13 +93,53 @@ function main() {
     });
   }
 
+  return errors;
+}
+
+function readyRegistrySlugs() {
+  const registry = readFileSync(join(ROOT, "playground/components-registry.ts"), "utf8");
+  const slugs = [];
+  for (const m of registry.matchAll(/slug:\s*"([^"]+)"[\s\S]{0,200}?status:\s*"ready"/g)) slugs.push(m[1]);
+  return slugs;
+}
+
+function report(slug, errors) {
   if (errors.length > 0) {
     console.error(`\ncheck:component ${slug} — FAILED (${errors.length}):`);
     for (const e of errors) console.error("  ✗ " + e);
     console.error("");
-    process.exit(1);
+    return false;
   }
   console.warn(`check:component ${slug} — OK ✓`);
+  return true;
+}
+
+function main() {
+  const arg = process.argv[2];
+  if (!arg) {
+    console.error("usage: pnpm check:component <name> | pnpm check:components");
+    process.exit(1);
+  }
+
+  if (arg === "--all") {
+    const slugs = readyRegistrySlugs();
+    let failed = 0;
+    for (const slug of slugs) {
+      if (WAIVED.has(slug)) {
+        console.warn(`check:component ${slug} — WAIVED (${WAIVED.get(slug)})`);
+        continue;
+      }
+      if (!report(slug, checkOne(slug))) failed++;
+    }
+    console.warn(`\ncheck:components — ${slugs.length} registry entries, ${failed} failed`);
+    process.exit(failed > 0 ? 1 : 0);
+  }
+
+  if (WAIVED.has(arg)) {
+    console.warn(`check:component ${arg} — WAIVED (${WAIVED.get(arg)})`);
+    return;
+  }
+  if (!report(arg, checkOne(arg))) process.exit(1);
 }
 
 main();

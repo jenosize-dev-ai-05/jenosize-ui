@@ -60,6 +60,7 @@ export default [
       // build/dev tooling — linted loosely or not at all (uses console/fs by design)
       "scripts/**",
       ".claude/**",
+      ".refs/**", // vendored reference clones (e.g. untitledui-react) — never lint these
       "tests/visual/**", // playwright specs + generated artifacts
     ],
   },
@@ -182,6 +183,15 @@ export default [
     rules: {
       "import-x/no-default-export": "off",
       "unicorn/filename-case": "off",
+    },
+  },
+
+  // --- playground pages: carry JSX code-sample strings in `code={`…`}` props,
+  //     whose literal `{s}` / `{p.img}` braces are source, not interpolation ---
+  {
+    files: ["playground/**/*.{ts,tsx}"],
+    rules: {
+      "unicorn/no-incorrect-template-string-interpolation": "off",
     },
   },
 

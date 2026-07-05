@@ -33,8 +33,7 @@ Fan-out: one agent per component against its spec, then a consistency pass.
 
 ## Phase 3 — Overlays & navigation
 
-`dialog`, `dropdown-menu`, `tooltip`, `tabs`, `command` (cmdk + Base UI `Dialog`). Shared
-positioning/portal/focus-trap patterns; `cmdk` as an optional peer for `command`.
+`dialog`, `dropdown-menu`, `tooltip`, `tabs`. Shared positioning/portal/focus-trap patterns.
 
 ## Phase 4 — Display & feedback
 

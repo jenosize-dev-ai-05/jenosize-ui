@@ -49,9 +49,8 @@ small variant-map / cva-like pattern over `@theme` tokens; styling is Tailwind C
 ## Primitive matrix
 
 Base UI (`@base-ui/react`) is the **primary** primitive. A few exceptions: `badge`
-is a pure styled element (no primitive), `toast` can use Base UI Toast or, pragmatically,
-Sonner, and `command` combines `cmdk` with Base UI `Dialog` (so "almost always Base UI" still
-holds).
+is a pure styled element (no primitive), and `toast` can use Base UI Toast or, pragmatically,
+Sonner.
 
 | Component         | Primitive                                  | Notes                                                                                        |
 | ----------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
@@ -68,7 +67,6 @@ holds).
 | **tooltip**       | Base UI `Tooltip` (+ `Provider`)           | Hover/focus delay, positioning, a11y from the primitive.                                     |
 | **dialog**        | Base UI `Dialog`                           | Focus trap, scroll lock, backdrop from the primitive.                                        |
 | **dropdown-menu** | Base UI `Menu`                             | Menu roles, keyboard nav, positioning from the primitive.                                    |
-| **command**       | `cmdk` + Base UI `Dialog`                  | Fuzzy command palette (⌘K); cmdk filtering + Dialog modal a11y. (Multi-primitive by design.) |
 | **tabs**          | Base UI `Tabs`                             | Tab roles, roving focus, panel association from the primitive.                               |
 | **toast**         | Base UI `Toast` (`Provider` + `Viewport`)  | **Sonner** as a pragmatic alternative.                                                       |
 
@@ -76,8 +74,8 @@ holds).
 
 ## Component index
 
-`combobox` and `command` are the **searchable family** — the components that `select` and
-`dropdown-menu` delegate filtering to.
+`combobox` is the **searchable** component — the "searchable select" that `select` delegates
+filtering to.
 
 - [button](./components/button.md)
 - [input](./components/input.md)
@@ -92,7 +90,6 @@ holds).
 - [tooltip](./components/tooltip.md)
 - [dialog](./components/dialog.md)
 - [dropdown-menu](./components/dropdown-menu.md)
-- [command](./components/command.md)
 - [tabs](./components/tabs.md)
 - [toast](./components/toast.md)
 
