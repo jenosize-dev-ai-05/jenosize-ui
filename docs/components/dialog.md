@@ -1,10 +1,10 @@
 # Dialog
 
-> A modal, focus-trapping dialog with fixed-style header/body/footer slots, built on Base UI Dialog.
+> A modal, focus-trapping dialog with fixed-style header/body/footer slots, built on Base UI Dialog — plus an `AlertDialog` compound (`role="alertdialog"`, non-dismissible) for blocking confirmations.
 
-- **Status:** draft
-- **Primitive:** Base UI `Dialog` (`Dialog.Root`, `Dialog.Trigger`, `Dialog.Portal`, `Dialog.Backdrop`, `Dialog.Popup`, `Dialog.Title`, `Dialog.Description`, `Dialog.Close`) — _best-in-slot: gives focus trap, focus restore, scroll lock, `aria-modal` labelling, and Esc/outside dismissal for free._
-- **Import:** `import { Dialog } from "jenosizeui"`
+- **Status:** ready
+- **Primitive:** Base UI `Dialog` (`Dialog.Root`, `Dialog.Trigger`, `Dialog.Portal`, `Dialog.Backdrop`, `Dialog.Popup`, `Dialog.Title`, `Dialog.Description`, `Dialog.Close`) — _best-in-slot: gives focus trap, focus restore, scroll lock, `aria-modal` labelling, and Esc/outside dismissal for free._ `AlertDialog` rides Base UI `AlertDialog` (same parts, `role="alertdialog"`, no outside-press dismissal).
+- **Import:** `import { Dialog, AlertDialog } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -24,32 +24,60 @@ Dialog.Root                       Base UI Dialog.Root — open state, modal focu
           └─ Dialog.Close         Base UI Dialog.Close — behavior-only; wrap a jenosizeui Button (e.g. Cancel)
 ```
 
+`AlertDialog` mirrors the same anatomy 1:1 (`AlertDialog.Root/Trigger/Content/Header/Title/Description/Body/Footer/Close`) on Base UI's AlertDialog primitive. The layout slots (`Header`/`Title`/`Description`/`Body`/`Footer`) are literally shared with `Dialog`; only `Root`/`Trigger`/`Content`/`Close` differ.
+
 ## Usage
 
 ```tsx
 import { Dialog, Button } from "jenosizeui";
 
-export function DeleteProjectDialog() {
+export function EditProfileDialog() {
   return (
     <Dialog.Root>
-      <Dialog.Trigger render={<Button variant="secondary">Delete project</Button>} />
+      <Dialog.Trigger render={<Button variant="secondary">Edit profile</Button>} />
 
       <Dialog.Content size="md">
         <Dialog.Header>
-          <Dialog.Title>Delete project</Dialog.Title>
-          <Dialog.Description>This permanently removes the project and all of its data. This action cannot be undone.</Dialog.Description>
+          <Dialog.Title>Edit profile</Dialog.Title>
+          <Dialog.Description>Make changes to your profile here. Click save when you're done.</Dialog.Description>
         </Dialog.Header>
 
         <Dialog.Body>
-          <p>Type the project name to confirm you want to proceed.</p>
+          <p>Form fields go here.</p>
         </Dialog.Body>
 
         <Dialog.Footer>
           <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
-          <Button variant="destructive">Delete</Button>
+          <Button>Save changes</Button>
         </Dialog.Footer>
       </Dialog.Content>
     </Dialog.Root>
+  );
+}
+```
+
+Destructive confirmations use `AlertDialog` — same slots, `role="alertdialog"`, no backdrop dismissal, no close icon by default:
+
+```tsx
+import { AlertDialog, Button } from "jenosizeui";
+
+export function DeleteProjectConfirm() {
+  return (
+    <AlertDialog.Root>
+      <AlertDialog.Trigger render={<Button variant="secondary">Delete project</Button>} />
+
+      <AlertDialog.Content size="sm">
+        <AlertDialog.Header>
+          <AlertDialog.Title>Delete project</AlertDialog.Title>
+          <AlertDialog.Description>This permanently removes the project and all of its data. This action cannot be undone.</AlertDialog.Description>
+        </AlertDialog.Header>
+
+        <AlertDialog.Footer>
+          <AlertDialog.Close render={<Button variant="secondary">Cancel</Button>} />
+          <AlertDialog.Close render={<Button variant="destructive">Delete</Button>} />
+        </AlertDialog.Footer>
+      </AlertDialog.Content>
+    </AlertDialog.Root>
   );
 }
 ```
@@ -126,6 +154,18 @@ export function DeleteProjectDialog() {
 | `className` | `string`       | —       | Layout/spacing overrides only (merged via `cn()`).                                                            |
 | `children`  | `ReactNode`    | —       | Used when `render` is omitted.                                                                                |
 
+### `AlertDialog.*`
+
+Same props as the matching `Dialog.*` parts, with two deliberate differences on the primitive's behavior:
+
+| Part                  | Difference vs `Dialog`                                                                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AlertDialog.Root`    | No `dismissible` prop — backdrop/outside clicks **never** close it (Base UI AlertDialog contract). `Esc` still works, per WAI-ARIA. Always modal.   |
+| `AlertDialog.Content` | `showClose` defaults to **`false`** (a blocking confirm should be answered via the footer, not escaped). Same `size` / `className` / `children`.    |
+| Layout slots          | `Header` / `Title` / `Description` / `Body` / `Footer` are the exact same components as `Dialog`'s.                                                 |
+
+The popup renders `role="alertdialog"`. Use it for destructive or irreversible confirmations (delete, discard-changes).
+
 ## Variants
 
 **`size`** — the only variant axis. Drives only the popup's `max-width`; padding (`p-6`), radius (`--radius-2xl`), and elevation (`--shadow-xl`) are fixed across all sizes.
@@ -140,22 +180,23 @@ The popup is always centered and width-capped; on small viewports it shrinks wit
 
 ## States
 
-- **open** — On enter: backdrop fades in and popup fades + scales/translates up via Base UI `data-[starting-style]` / `data-[ending-style]` (and `data-open` / `data-closed`). Exit reverses. Surface = `--color-bg`, scrim = `--color-gray-950` at reduced opacity.
-- **close icon — hover** — Icon color goes `--color-fg-subtle` → `--color-fg`; background becomes `--color-bg-muted`.
-- **close icon — focus-visible** — 2px focus ring in `--color-ring` with offset; keyboard-only (no ring on mouse press).
-- **close icon — active** — Background stays `--color-bg-muted`; no extra elevation.
-- **body — scroll** — When content overflows, `Dialog.Body` scrolls internally while header/footer stay pinned; page scroll is locked by the primitive.
+- **open** — On enter: the backdrop fades in (`BACKDROP_MOTION`, 200ms ease-out) and the popup fades + rises 8px + zooms from 95% (`DIALOG_POPUP_MOTION` from `src/components/overlay/motion.ts` — the overlay-motion source of truth), driven by Base UI `data-[starting-style]` / `data-[ending-style]`. Exit reverses. Surface = `--color-bg`, scrim = `--color-bg-overlay`, edge = 1px inset ring in `--color-border-alt` (the locked floating-surface recipe shared with the Select/Combobox popups).
+- **close icon — hover** — Icon color goes `--color-fg-quaternary` → `--color-fg-subtle`; background becomes `--color-bg-subtle`. Motion is pinned `duration-100 ease-linear` (UUI CloseButton).
+- **close icon — focus-visible** — the locked outset CSS outline: 2px `--color-ring` outline at 2px offset (`outline-ring focus-visible:outline-2 focus-visible:outline-offset-2`, Button parity — no box-shadow ring, no painted offset). Keyboard-only.
+- **close icon — no pressed/active restyle** — matches UUI free tier (no `active:` classes anywhere).
+- **body — scroll** — When content overflows, `Dialog.Body` scrolls internally (with a scroll-fade mask) while header/footer stay pinned; page scroll is locked by the primitive.
 
 ## Tokens used
 
 - `--color-bg` — popup surface
-- `--color-gray-950` — backdrop scrim (applied at reduced opacity)
-- `--color-border` — 1px popup hairline (separation in dark mode)
-- `--color-fg` — title text; close icon on hover
+- `--color-bg-overlay` — backdrop scrim (gray-950 @ 50%, constant in both themes)
+- `--color-border-alt` — 1px **inset ring** popup edge (black/10% light, gray-800 dark)
+- `--color-fg` — title text
 - `--color-fg-muted` — description and default body text
-- `--color-fg-subtle` — close icon default
-- `--color-bg-muted` — close icon hover/active background
-- `--color-ring` — close-button focus-visible ring
+- `--color-fg-quaternary` — close icon rest
+- `--color-fg-subtle` — close icon hover text
+- `--color-bg-subtle` — close icon hover background
+- `--color-ring` — close-button focus-visible outline
 - `--radius-2xl` — popup corner radius
 - `--shadow-xl` — popup elevation
 - `--text-lg`, `--text-lg--line-height`, `--text-lg--letter-spacing` — title (H3)
@@ -172,8 +213,9 @@ Provided for free by Base UI Dialog:
 - Focus trap while open; focus restored to the trigger on close.
 - `Esc` closes (when `dismissible`); outside/backdrop click closes (when `dismissible`).
 - Page scroll lock and inert background.
-- `aria-labelledby` auto-wired to `Dialog.Title`; `aria-describedby` auto-wired to `Dialog.Description`.
+- `aria-labelledby` auto-wired to `Dialog.Title`; `aria-describedby` auto-wired to `Dialog.Description` (omitting the Description simply omits `aria-describedby`).
 - Initial focus moves into the popup; returns to opener on unmount.
+- `AlertDialog` renders `role="alertdialog"` and never closes on outside press (Esc still closes, per WAI-ARIA).
 
 What we add:
 
@@ -199,7 +241,7 @@ What we add:
 - ✅ Always provide a `Dialog.Title`; add a `Dialog.Description` for context.
 - ✅ Put actions in `Dialog.Footer`, using `<Dialog.Close render={<Button variant="secondary">Cancel</Button>} />` for the dismiss action.
 - ✅ Keep body content focused; let long content scroll inside `Dialog.Body`.
-- ✅ Set `dismissible={false}` for destructive flows that must force an explicit choice.
+- ✅ Use `AlertDialog` (not `dismissible={false}` on a plain Dialog) for destructive/irreversible confirmations — it carries the correct `role="alertdialog"` semantics.
 - ❌ Don't use Dialog for transient, non-blocking messages — use Toast.
 - ❌ Don't restyle the surface or scrim via `className` (layout/spacing only).
 - ❌ Don't fake a drawer by stretching `size` or overriding width.

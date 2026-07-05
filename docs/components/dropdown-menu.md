@@ -2,29 +2,31 @@
 
 > Action menu triggered by a button: items, checkboxes, single-select radios, submenus, with leading icons + trailing shortcuts/checks.
 
-- **Status:** draft
+- **Status:** ready
 - **Primitive:** Base UI Menu (`Menu.Root`, `Trigger`, `Portal`, `Positioner`, `Popup`, `Item`, `Group`, `GroupLabel`, `CheckboxItem` + `CheckboxItemIndicator`, `RadioGroup`, `RadioItem` + `RadioItemIndicator`, `Separator`, `SubmenuRoot`, `SubmenuTrigger`) — best-in-slot: full keyboard nav, typeahead, focus trap, scroll-lock, nested submenu timing and ARIA roles are handled for us.
 - **Import:** `import { DropdownMenu } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
 
-`DropdownMenu.Content` wraps Base UI's `Portal` + `Positioner` + `Popup` into one styled surface. The same `Content` is reused inside `DropdownMenu.Sub` for submenu popups (pass `side="right"`). `Group`/`Label`, `CheckboxItem`, `RadioGroup`/`RadioItem`, `Separator`, and `Sub`/`SubTrigger` compose freely inside any `Content`.
+`DropdownMenu.Content` wraps Base UI's `Portal` + `Positioner` + `Popup` into one styled surface — a fixed-width (`w-62`, 248px) popup with an inset translucent hairline ring. The same `Content` is reused inside `DropdownMenu.Sub` for submenu popups, where it automatically defaults to the Untitled UI submenu placement (right, top-aligned, overlapping the parent by 6px). `Group`/`Label`, `CheckboxItem`, `RadioGroup`/`RadioItem`, `Separator`, and `Sub`/`SubTrigger` compose freely inside any `Content` — as do free-form nodes (e.g. a bordered header card or footer button).
 
 ```
 DropdownMenu.Root            (provides size context)
  ├─ DropdownMenu.Trigger     (button; render-composes with @jenosizeui Button)
- └─ DropdownMenu.Content     (Portal + Positioner + Popup, fixed surface)
+ │   — or — DropdownMenu.DotsTrigger  (first-class icon-only ⋮ trigger)
+ └─ DropdownMenu.Content     (Portal + Positioner + Popup, fixed w-62 surface)
      ├─ DropdownMenu.Label           (group heading)
      ├─ DropdownMenu.Group
-     │   └─ DropdownMenu.Item        (leadingIcon? + label + shortcut?)
+     │   └─ DropdownMenu.Item        (leadingIcon? + label + shortcut? + trailing?)
      ├─ DropdownMenu.Separator
-     ├─ DropdownMenu.CheckboxItem    (label + trailing check)
+     ├─ DropdownMenu.CheckboxItem    (leading check when no icon, trailing when iconed;
+     │                                selectionIndicator="checkmark" | "checkbox")
      ├─ DropdownMenu.RadioGroup
-     │   └─ DropdownMenu.RadioItem   (label + trailing check)
+     │   └─ DropdownMenu.RadioItem   (leading/trailing check, same rule)
      └─ DropdownMenu.Sub
          ├─ DropdownMenu.SubTrigger  (item + trailing chevron)
-         └─ DropdownMenu.Content side="right"
+         └─ DropdownMenu.Content     (auto: side="right", top-aligned, −6px overlap)
              └─ DropdownMenu.Item
 ```
 
@@ -70,7 +72,7 @@ export function AccountMenu() {
 
         <DropdownMenu.Sub>
           <DropdownMenu.SubTrigger leadingIcon={<Plus />}>New</DropdownMenu.SubTrigger>
-          <DropdownMenu.Content side="right">
+          <DropdownMenu.Content>
             <DropdownMenu.Item leadingIcon={<Copy />}>From template</DropdownMenu.Item>
             <DropdownMenu.Item>Blank</DropdownMenu.Item>
           </DropdownMenu.Content>
@@ -109,14 +111,28 @@ export function AccountMenu() {
 | `className` | `string`       | —          | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 | `children`  | `ReactNode`    | —          | Trigger label when not using `render`.                                                                     |
 
+A bare (un-`render`ed) Trigger carries its own focus indicator: `rounded-md` + a 2px outset `--color-ring` outline on focus-visible. Render-composed Buttons merge their own outline over it.
+
+### DropdownMenu.DotsTrigger
+
+The first-class icon-only ⋮ trigger (the table-row overflow menu; Untitled UI's `Dropdown.DotsButton`). A borderless bare icon: resting `--color-fg-quaternary`, darkening one step on hover/press/open, `rounded-md`, 2px outset focus-visible outline, `opacity-50` + `cursor-not-allowed` when disabled.
+
+| Prop         | Type      | Default       | Description                                                                                                |
+| ------------ | --------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `aria-label` | `string`  | `"Open menu"` | Accessible name for the bare icon button.                                                                  |
+| `disabled`   | `boolean` | `false`       | Disables opening.                                                                                          |
+| `className`  | `string`  | —             | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+
 ### DropdownMenu.Content
 
 | Prop        | Type                                     | Default    | Description                                                                                                |
 | ----------- | ---------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------- |
-| `side`      | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"` | Preferred placement against the trigger (use `"right"` for submenus).                                      |
+| `side`      | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"` (root) / `"right"` (inside `Sub`) | Preferred placement against the trigger.                                 |
 | `align`     | `"start" \| "center" \| "end"`           | `"start"`  | Alignment along the chosen side.                                                                           |
-| `className` | `string`                                 | —          | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
-| `children`  | `ReactNode`                              | —          | Items, groups, separators, submenus.                                                                       |
+| `className` | `string`                                 | —          | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. The documented channel for overriding the fixed `w-62` width. |
+| `children`  | `ReactNode`                              | —          | Items, groups, separators, submenus — plus free-form header/footer nodes.                                  |
+
+Offsets are fixed internally: root popups sit 8px from the trigger; a `Content` inside `Sub` overlaps the parent popup by 6px, top-aligned (the Untitled UI submenu placement). Explicit `side`/`align` props still win over the submenu defaults.
 
 ### DropdownMenu.Item
 
@@ -125,8 +141,9 @@ export function AccountMenu() {
 | `children`    | `ReactNode`                  | —                       | Item label.                                                                                                |
 | `leadingIcon` | `ReactNode`                  | —                       | Leading icon, auto-sized to the menu `size`.                                                               |
 | `shortcut`    | `string`                     | —                       | Trailing keyboard-shortcut hint (muted).                                                                   |
+| `trailing`    | `ReactNode`                  | —                       | Trailing node (icon/badge/kbd) — the free-form counterpart of `leadingIcon`; renders after `shortcut`.     |
 | `variant`     | `"default" \| "destructive"` | `"default"`             | Tone; `destructive` renders error fg + error-soft highlight.                                               |
-| `disabled`    | `boolean`                    | `false`                 | Greys out and skips in keyboard nav.                                                                       |
+| `disabled`    | `boolean`                    | `false`                 | Fades to opacity-50; reachable by keyboard but not activatable.                                            |
 | `render`      | `ReactElement`               | `<div role="menuitem">` | Render as another element (e.g. `<a>` / router link).                                                      |
 | `className`   | `string`                     | —                       | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
@@ -138,9 +155,12 @@ export function AccountMenu() {
 | `checked`         | `boolean`                                  | —       | Controlled checked state.                                                                                  |
 | `defaultChecked`  | `boolean`                                  | `false` | Uncontrolled initial state.                                                                                |
 | `onCheckedChange` | `(checked: boolean, event: Event) => void` | —       | Fires on toggle.                                                                                           |
-| `leadingIcon`     | `ReactNode`                                | —       | Optional leading icon (check renders trailing).                                                            |
-| `disabled`        | `boolean`                                  | `false` | Greys out and skips in keyboard nav.                                                                       |
+| `leadingIcon`     | `ReactNode`                                | —       | Optional leading icon (moves the selection marker trailing).                                               |
+| `selectionIndicator` | `"checkmark" \| "checkbox"`             | `"checkmark"` | Selection marker: brand checkmark, or a real checkbox box (multi-select people pattern).             |
+| `disabled`        | `boolean`                                  | `false` | Fades to opacity-50; reachable by keyboard but not activatable.                                            |
 | `className`       | `string`                                   | —       | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+
+The selection marker renders **leading** (before the label) when the row has no `leadingIcon`, and **trailing** when it does; space is reserved while unchecked so labels never shift.
 
 ### DropdownMenu.RadioGroup
 
@@ -156,10 +176,11 @@ export function AccountMenu() {
 
 | Prop        | Type        | Default | Description                                                                                                |
 | ----------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `children`  | `ReactNode` | —       | Item label.                                                                                                |
-| `value`     | `string`    | —       | Value this item selects (required).                                                                        |
-| `disabled`  | `boolean`   | `false` | Greys out and skips in keyboard nav.                                                                       |
-| `className` | `string`    | —       | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| `children`    | `ReactNode` | —       | Item label.                                                                                                |
+| `value`       | `string`    | —       | Value this item selects (required).                                                                        |
+| `leadingIcon` | `ReactNode` | —       | Optional leading icon (moves the checkmark trailing).                                                      |
+| `disabled`    | `boolean`   | `false` | Fades to opacity-50; reachable by keyboard but not activatable.                                            |
+| `className`   | `string`    | —       | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ### DropdownMenu.Separator
 
@@ -194,53 +215,56 @@ export function AccountMenu() {
 | ------------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------- |
 | `children`    | `ReactNode` | —       | Item label.                                                                                                |
 | `leadingIcon` | `ReactNode` | —       | Leading icon.                                                                                              |
-| `disabled`    | `boolean`   | `false` | Greys out and skips in keyboard nav.                                                                       |
+| `disabled`    | `boolean`   | `false` | Fades to opacity-50; won't open its submenu.                                                               |
 | `className`   | `string`    | —       | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 ## Variants
 
-- **`size`** (on `Root`): **`md`** | `sm` | `lg`. Drives item padding, text size and icon size via context.
-  - `sm` — text-sm, icon 16px, gap-1.5, tighter item padding.
-  - **`md`** — text-sm, icon 20px, gap-2, default item padding.
-  - `lg` — text-md, icon 24px, gap-2.5, looser item padding (`--radius-lg`).
+- **`size`** (on `Root`): **`md`** | `sm` | `lg`. Drives item padding, text size and icon size via context. `md` is the Untitled UI density; `sm`/`lg` are house extrapolations.
+  - `sm` — text-sm, icon 16px @ 2.25px stroke, gap-1.5, tighter item padding.
+  - **`md`** — text-sm, icon 16px @ 2.25px stroke, gap-2, default item padding (px-2.5 py-2).
+  - `lg` — text-md, icon 20px, gap-2.5, looser item padding (`--radius-lg` rows).
 - **`variant`** (on `Item`): **`default`** | `destructive`.
-  - **`default`** — label `--color-fg`, icon/shortcut `--color-fg-muted`; highlight bg `--color-bg-subtle`.
-  - `destructive` — label + icon `--color-fg-error`; highlight bg `--color-bg-error-soft`.
+  - **`default`** — semibold label `--color-fg-secondary` (darkens to `--color-fg-secondary-hover` while highlighted), icon `--color-fg-quaternary`, shortcut `--color-fg-subtle`; highlight bg `--color-bg-subtle`.
+  - `destructive` — label + icon `--color-fg-error`; highlight bg `--color-bg-error-soft`. (House extension — no Untitled UI counterpart.)
+- **`selectionIndicator`** (on `CheckboxItem`): **`checkmark`** | `checkbox` — brand check glyph vs a real checkbox box (brand fill when checked).
 
-The popup surface itself has no visual variants: one fixed look (`--color-bg` surface, `--color-border` hairline, `--shadow-lg`, `--radius-xl`).
+The popup surface itself has no visual variants: one fixed look (`--color-bg` surface, inset `--color-border-alt` translucent hairline ring, `--shadow-lg`, `--radius-md`, fixed `w-62` / 248px width).
 
 ## States
 
-- **focus-visible (Trigger):** 2px ring in `--color-ring` (offset). Base UI sets `data-popup-open`.
-- **open (Trigger):** stays in its pressed/secondary look; `aria-expanded="true"` from primitive.
-- **open (Content):** mount transition — fade + 96%→100% scale + slight slide; transform-origin follows `data-side`. Exit reverses via `data-ending-style`.
-- **highlighted (Item / Checkbox / Radio / SubTrigger):** pointer hover or keyboard focus (`data-highlighted`) → bg `--color-bg-subtle` (or `--color-bg-error-soft` for destructive), label `--color-fg`.
-- **active/pressed (Item):** bg deepens to `--color-bg-muted`.
-- **selected (Checkbox/Radio):** trailing check icon shown in `--color-fg-brand` (`data-checked`); unchecked hides the indicator (space reserved).
-- **open (SubTrigger):** submenu open → trailing chevron + `data-popup-open` highlight retained.
-- **disabled (Item / Checkbox / Radio / SubTrigger / Trigger):** `--color-fg-disabled`, no pointer events, skipped by typeahead/arrow nav (`data-disabled`, `aria-disabled`).
+- **focus-visible (Trigger / DotsTrigger):** 2px outset `--color-ring` outline. Base UI sets `data-popup-open`.
+- **open (Trigger):** stays in its pressed/secondary look; `aria-expanded="true"` from primitive. DotsTrigger darkens to `--color-fg-quaternary-hover`.
+- **open (Content):** mount transition — fade + 2px directional slide, 150ms ease-out in / 100ms ease-in out (shared `POPUP_MOTION`); transform-origin follows `data-side`.
+- **highlighted (Item / Checkbox / Radio / SubTrigger):** pointer hover or keyboard focus (`data-highlighted`) → bg `--color-bg-subtle` (or `--color-bg-error-soft` for destructive), label darkens to `--color-fg-secondary-hover`. Rows transition at 100ms linear. No separate pressed restyle (press rides the hover look, matching Untitled UI).
+- **focus-visible (rows):** keyboard nav additionally draws a 2px **inset** `--color-ring` outline on top of the highlight bg.
+- **selected (Checkbox/Radio):** check in `--color-fg-brand` (`data-checked`), pinned at 16px @ 2.25px stroke — leading when the row has no icon, trailing when it does; unchecked reserves the space. `selectionIndicator="checkbox"` swaps the glyph for a checkbox box (brand fill + `--color-border-brand-solid` ring when checked).
+- **open (SubTrigger):** submenu open → `data-popup-open` keeps the highlight bg; chevron rests at `--color-fg-quaternary`.
+- **disabled (Item / Checkbox / Radio / SubTrigger / Trigger):** `opacity-50` + `cursor-not-allowed`, color retained (LOCKED house rule); still reachable by keyboard (`aria-disabled`) but not activatable.
 
 ## Tokens used
 
-- `--color-bg` — popup surface
+- `--color-bg` — popup surface (+ unchecked checkbox-box fill)
 - `--color-bg-subtle` — item highlight (hover/keyboard)
-- `--color-bg-muted` — item pressed
 - `--color-bg-error-soft` — destructive item highlight
-- `--color-fg` — item label
-- `--color-fg-muted` — leading icon + shortcut
-- `--color-fg-subtle` — group label text
-- `--color-fg-disabled` — disabled items
-- `--color-fg-brand` — checkbox/radio check indicator
+- `--color-bg-brand` — checked checkbox-box fill
+- `--color-fg-secondary` / `--color-fg-secondary-hover` — item label resting / highlighted
+- `--color-fg-quaternary` / `--color-fg-quaternary-hover` — leading icon, submenu chevron, trailing nodes, DotsTrigger resting / darkened
+- `--color-fg-subtle` — group label text + shortcut addon
+- `--color-fg-brand` — checkmark selection indicator
+- `--color-fg-on-brand` — check glyph inside the checked checkbox box
 - `--color-fg-error` — destructive item label + icon
-- `--color-border` — popup hairline border + separator
-- `--color-ring` — trigger focus-visible ring
+- `--color-border` — separator
+- `--color-border-alt` — popup inset translucent hairline ring
+- `--color-border-strong` / `--color-border-brand-solid` — checkbox-box ring unchecked / checked
+- `--color-ring` — trigger outset outline + row inset keyboard outline
 - `--shadow-lg` — popup elevation
-- `--radius-xl` — popup corner radius
+- `--radius-md` — popup corner radius + Trigger/DotsTrigger focus rounding
 - `--radius-sm` — item corner radius (sm/md)
 - `--radius-lg` — item corner radius (lg)
 - `--font-sans` — all text
-- `--font-weight-medium` — item labels
-- `--font-weight-semibold` — group labels
+- `--font-weight-medium` — shortcut addon
+- `--font-weight-semibold` — item labels + group labels
 - `--text-sm`, `--text-sm--line-height` — item text (sm/md)
 - `--text-md`, `--text-md--line-height` — item text (lg)
 - `--text-xs`, `--text-xs--line-height` — group label + shortcut text
@@ -249,15 +273,15 @@ The popup surface itself has no visual variants: one fixed look (`--color-bg` su
 
 Provided by Base UI Menu (free): `role="menu"` / `menuitem` / `menuitemcheckbox` / `menuitemradio`, `aria-haspopup` + `aria-expanded` on the trigger, roving focus, full keyboard model (Up/Down move, Home/End jump, type-ahead first-letter search, Enter/Space activate, Esc closes and returns focus to trigger), submenu open on ArrowRight / close on ArrowLeft with hover-intent timing, RTL mirroring, modal focus trap + background scroll-lock, and `aria-checked` on checkbox/radio items.
 
-We add: the visible focus-ring + highlight styling, the leading-icon / trailing-shortcut / check / chevron slots, the `size` context, and `aria-hidden` on decorative icons. Disabled items keep their DOM position so screen-reader counts stay stable while being excluded from navigation.
+We add: the visible focus-ring + highlight styling, the leading-icon / shortcut / trailing / check / chevron slots, the `size` context, a default `aria-label` on `DotsTrigger`, and `aria-hidden` on decorative icons. Disabled items stay focusable (`aria-disabled`) so screen-reader users can perceive them and their count stays stable — activation is blocked, matching ARIA menu guidance.
 
 ## Fixed by design (what we deliberately do NOT expose)
 
 - No polymorphic `as` prop — composition is only via Base UI's `render` on `Trigger`, `Item`, and (implicitly) submenu parts.
 - No color/tone props beyond `variant: "default" | "destructive"` — no arbitrary item colors.
 - No `xl` size — only `sm` | `md` | `lg`.
-- No popup style props (radius, shadow, width, padding, background, arrow toggle) — the surface look is fixed; `className` on `Content` is for layout only (e.g. `min-w`).
-- No `sideOffset`/`alignOffset` positioning knobs — the trigger-to-popup gap is fixed internally (matching Tooltip and Select); only the `side`/`align` enums are exposed because menu placement (e.g. `side="right"` for submenus) genuinely needs them.
+- No popup style props (radius, shadow, padding, background, arrow toggle) — the surface look is fixed; `className` on `Content` is for layout only (e.g. overriding the `w-62` width).
+- No `sideOffset`/`alignOffset` positioning knobs — the trigger-to-popup gap is fixed internally (8px root / −6px overlapping submenus, matching Untitled UI); only the `side`/`align` enums are exposed.
 - No nested/grouped checkbox state management beyond `CheckboxItem` / `RadioGroup`; no multi-select radios.
 - No built-in search/filter field inside the menu (use a Combobox/Command component for that).
 - No custom open/close animation knobs — one fixed transition.
@@ -265,9 +289,9 @@ We add: the visible focus-ring + highlight styling, the leading-icon / trailing-
 
 ## Do / Don't
 
-- ✅ Use `render` on `Trigger` to wire up a `@jenosizeui` `Button` so trigger styling stays consistent.
+- ✅ Use `render` on `Trigger` to wire up a `@jenosizeui` `Button`, or reach for `DotsTrigger` for table-row overflow menus.
 - ✅ Group related actions with `Group` + `Label`, and separate distinct clusters with `Separator`.
-- ✅ Reuse `DropdownMenu.Content` inside `DropdownMenu.Sub` and set `side="right"` for submenus.
+- ✅ Reuse `DropdownMenu.Content` inside `DropdownMenu.Sub` — it picks up the submenu placement automatically.
 - ✅ Reserve `variant="destructive"` for irreversible actions (Delete, Sign out).
 - ❌ Don't pass color/background utilities through `className` to restyle items or the popup — use the `variant` enum and tokens.
 - ❌ Don't build a typeahead/search box into the menu — reach for a Combobox/Command instead.

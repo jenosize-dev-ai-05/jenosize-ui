@@ -2,12 +2,10 @@
 
 > Imperative, auto-dismissing notifications with fixed Untitled-UI styling, four feedback types, and a single top-right viewport.
 
-- **Status:** draft
+- **Status:** ready
 - **Primitive:** Base UI Toast (`Toast.Provider`, `Toast.Portal`, `Toast.Viewport`, `Toast.Root`, `Toast.Title`, `Toast.Description`, `Toast.Action`, `Toast.Close`) + `Toast.createToastManager()` — _the Provider owns the queue, auto-dismiss timeout, limit, pause-on-hover/focus, swipe-to-dismiss, focus management, and a single persistent `aria-live` region; we only supply styling and a Sonner-like `toast()` facade._
 - **Import:** `import { ToastProvider, toast } from "jenosizeui"`
-- **Peer deps:** `@base-ui/react` (required) · `sonner` (optional)
-
-> **Sonner alternative:** the default implementation is Base UI Toast (above). As a pragmatic alternative, the same `ToastProvider` + `toast()` facade can be backed by [Sonner](https://sonner.emilkowal.ski/) — install the optional `sonner` peer (`pnpm add sonner`, see install.md) only if you opt into the Sonner-backed Toast. The public API (`ToastProvider`, `toast.*`, `ToastOptions`, `ToastType`) is identical either way.
+- **Peer deps:** `@base-ui/react` (required)
 
 ## Anatomy
 
@@ -128,24 +126,25 @@ The toast has **one** public variant axis. Toasts are a single fixed size — no
 
 ## States
 
-- **resting (card):** surface `--color-bg`, 1px border `--color-border`, `--shadow-lg`, radius `--radius-xl`; title `--color-fg` (text-sm / `--font-weight-semibold`), description `--color-fg-muted` (text-sm / `--font-weight-normal`).
+- **resting (card):** surface `--color-bg`, 1px inset ring `--color-border-alt` (the locked floating-surface edge — a ring, not a border, so the `p-4` content box keeps its exact interior sizing), `--shadow-lg`, radius `--radius-xl`; title `--color-fg` (text-sm / `--font-weight-semibold`), description `--color-fg-muted` (text-sm / `--font-weight-normal`). Unbroken long tokens (URLs/filenames) wrap via `overflow-wrap: break-word`.
 - **entering (`data-starting-style`):** slide in from the right + fade in.
 - **stacked / collapsed (`data-expanded` absent):** beyond `limit`, toasts scale down and tuck behind the front card.
 - **expanded (`data-expanded`, hover or focus on the viewport):** the stack fans out to full cards; auto-dismiss timers **pause** while hovered or keyboard-focused (Base UI).
 - **swiping (`data-swipe-direction="right"`):** drag right to dismiss; follows the pointer and fades with distance.
 - **leaving (`data-ending-style`):** slide out to the right + fade, then collapse the row height.
-- **action — hover/focus-visible:** action text `--color-fg-brand`; focus-visible shows a 2px ring `--color-ring` (offset on `--color-bg`).
-- **close — hover:** X icon goes `--color-fg-subtle` → `--color-fg`; **focus-visible:** 2px ring `--color-ring`.
+- **focus-visible (card, F6 / arrow nav):** the house outset focus — a 2px CSS **outline** `--color-ring` with 2px offset (an outline, never a box-shadow ring: it isn't clipped by the content's `overflow-hidden` and paints no offset band over page content).
+- **action — resting/hover:** the Button link-variant recipe — `--color-fg-brand` at `--font-weight-semibold`, hover one step darker to `--color-fg-brand-hover`; color transitions pinned to 100ms linear. **focus-visible:** the same 2px outline `--color-ring`.
+- **close — hover:** X icon goes `--color-fg-subtle` → `--color-fg` over a `--color-bg-muted` fill (the shared close-X recipe with Dialog); **focus-visible:** 2px outline `--color-ring`; color transitions pinned to 100ms linear.
 
 ## Tokens used
 
-- Surfaces: `--color-bg`, `--color-bg-brand-soft`, `--color-bg-success-soft`, `--color-bg-warning-soft`, `--color-bg-error-soft`
-- Foreground: `--color-fg`, `--color-fg-muted`, `--color-fg-subtle`, `--color-fg-brand`, `--color-fg-success`, `--color-fg-warning`, `--color-fg-error`
-- Border: `--color-border`
-- Focus ring: `--color-ring`
-- Radii: `--radius-xl` (card), `--radius-full` (icon circle), `--radius-md` (action/close hit area)
+- Surfaces: `--color-bg`, `--color-bg-muted` (close hover), `--color-bg-brand-soft`, `--color-bg-success-soft`, `--color-bg-warning-soft`, `--color-bg-error-soft`
+- Foreground: `--color-fg`, `--color-fg-muted`, `--color-fg-subtle`, `--color-fg-brand`, `--color-fg-brand-hover` (action hover), `--color-fg-success`, `--color-fg-warning`, `--color-fg-error`
+- Card edge: `--color-border-alt` (1px inset ring)
+- Focus outline: `--color-ring` (2px CSS outline, 2px offset — no ring-offset band)
+- Radii: `--radius-xl` (card), `--radius-full` (icon circle), `--radius-xs` (action), `--radius-md` (close hit area)
 - Shadow: `--shadow-lg`
-- Typography: `--text-sm` (+ `--text-sm--line-height`), `--font-weight-semibold` (title), `--font-weight-medium` (action), `--font-weight-normal` (description)
+- Typography: `--text-sm` (+ `--text-sm--line-height`), `--font-weight-semibold` (title + action), `--font-weight-normal` (description)
 
 ## Accessibility
 
