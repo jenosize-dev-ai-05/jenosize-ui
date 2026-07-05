@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
-import { Badge } from "./Badge";
+import { Badge, BadgeGroup } from "./Badge";
 
 describe("Badge", () => {
   it("resolves color + variant to semantic token classes (no raw ramp)", () => {
@@ -18,16 +18,24 @@ describe("Badge", () => {
     expect(el.className).not.toMatch(/-(success|gray)-\d{2,3}\b/);
   });
 
-  it("subtle gray is the default, with the Untitled UI soft hairline ring", () => {
+  it("subtle gray is the default, on the badge-grade utility triplet with the Untitled UI hairline ring", () => {
     render(<Badge>Tag</Badge>);
     const el = screen.getByText("Tag");
-    expect(el.className).toContain("bg-bg-subtle");
-    expect(el.className).toContain("text-fg-secondary");
+    expect(el.className).toContain("bg-utility-gray-soft");
+    expect(el.className).toContain("text-utility-gray-fg");
     expect(el.className).toContain("ring-1");
     expect(el.className).toContain("ring-inset");
-    expect(el.className).toContain("ring-border");
-    // default shape is the rounded chip, not the pill
+    expect(el.className).toContain("ring-utility-gray-border");
+    // default chip radius is 6px = OUR rounded-sm (UUI's un-overridden rounded-md)
     expect(el.className).toContain("rounded-sm");
+  });
+
+  it("subtle feedback colors use the utility-* triplet (pale -200 ring, -700 text)", () => {
+    render(<Badge color="brand">Beta</Badge>);
+    const el = screen.getByText("Beta");
+    expect(el.className).toContain("bg-utility-brand-soft");
+    expect(el.className).toContain("text-utility-brand-fg");
+    expect(el.className).toContain("ring-utility-brand-border");
   });
 
   it("shape='pill' renders fully rounded", () => {
@@ -38,6 +46,94 @@ describe("Badge", () => {
   it("size sm uses the xs text scale", () => {
     render(<Badge size="sm">Tag</Badge>);
     expect(screen.getByText("Tag").className).toContain("text-xs");
+  });
+
+  it("size lg keeps text-sm, grows to py-1, and steps the chip radius up to rounded-md", () => {
+    render(<Badge size="lg">Tag</Badge>);
+    const el = screen.getByText("Tag");
+    expect(el.className).toContain("text-sm");
+    expect(el.className).toContain("py-1");
+    expect(el.className).toContain("rounded-md");
+  });
+
+  it("categorical (utility) colors resolve to the utility-* soft roles", () => {
+    render(
+      <Badge color="blue" variant="subtle">
+        Info
+      </Badge>
+    );
+    const el = screen.getByText("Info");
+    expect(el.className).toContain("bg-utility-blue-soft");
+    expect(el.className).toContain("text-utility-blue-fg");
+    expect(el.className).toContain("ring-utility-blue-border");
+  });
+
+  it("variant='modern' is a neutral chip with a gray-300 ring (color survives only on the dot/icon)", () => {
+    render(
+      <Badge variant="modern" color="brand" dot>
+        Modern
+      </Badge>
+    );
+    const el = screen.getByText("Modern");
+    expect(el.className).toContain("bg-bg");
+    expect(el.className).toContain("text-fg-secondary");
+    expect(el.className).toContain("ring-border-strong");
+    expect(el.className).toContain("shadow-xs");
+  });
+
+  it("the dot is Untitled UI's constant 8×8 SVG tinted the -500 accent, at every size", () => {
+    const { container } = render(
+      <Badge color="success" dot size="sm">
+        Active
+      </Badge>
+    );
+    const dot = container.querySelector("svg");
+    expect(dot).not.toBeNull();
+    expect(dot?.getAttribute("width")).toBe("8");
+    expect(dot?.getAttribute("viewBox")).toBe("0 0 8 8");
+    expect(dot?.querySelector("circle")?.getAttribute("r")).toBe("2.5");
+    expect(dot?.getAttribute("class")).toContain("text-utility-success-accent");
+  });
+
+  it("trailingIcon tightens the right edge and scales the gap (md: gap-1 pr-1.5 on the chip)", () => {
+    render(<Badge trailingIcon={<svg />}>Up</Badge>);
+    const el = screen.getByText("Up");
+    expect(el.className).toContain("gap-1");
+    expect(el.className).toContain("pr-1.5");
+    expect(el.className).toContain("pl-2");
+  });
+
+  it("leadingIcon with no label collapses to the icon-only square chip (UUI BadgeIcon)", () => {
+    const { container } = render(<Badge color="brand" leadingIcon={<svg data-testid="i" />} />);
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.className).toContain("p-1.5");
+    expect(el.className).not.toContain("py-0.5");
+    expect(el.className).not.toContain("pl-");
+  });
+
+  it("imageSrc renders a leading 16px round image and tightens the left edge", () => {
+    render(
+      <Badge shape="pill" imageSrc="/x.jpg" imageAlt="">
+        Olivia
+      </Badge>
+    );
+    const el = screen.getByText("Olivia");
+    const img = el.querySelector("img");
+    expect(img).not.toBeNull();
+    expect(img?.className).toContain("size-4");
+    expect(img?.className).toContain("rounded-full");
+    expect(el.className).toContain("pl-1");
+  });
+
+  it("warns when a categorical color is paired with a solid/outline variant", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Badge color="purple" variant="solid">
+        Nope
+      </Badge>
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("soft-only"));
+    warn.mockRestore();
   });
 
   it("warns when both dot and leadingIcon are supplied", () => {
@@ -63,8 +159,99 @@ describe("Badge", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  it("dismiss button follows UUI's recipe: -400 resting glyph, -500 + -100 wash on hover, CSS outline focus, 100ms linear, no active restyle", () => {
+    render(
+      <Badge color="brand" onDismiss={() => {}}>
+        Tag
+      </Badge>
+    );
+    const btn = screen.getByRole("button", { name: "Dismiss" });
+    expect(btn.className).toContain("text-utility-brand-accent-muted");
+    expect(btn.className).toContain("hover:text-utility-brand-accent");
+    expect(btn.className).toContain("hover:bg-utility-brand-soft-hover");
+    expect(btn.className).toContain("outline-ring");
+    expect(btn.className).toContain("focus-visible:outline-2");
+    expect(btn.className).toContain("duration-100");
+    expect(btn.className).toContain("ease-linear");
+    expect(btn.className).not.toContain("active:");
+    expect(btn.className).not.toContain("focus-visible:ring-2");
+  });
+
+  it("dismiss button on solid/outline falls back to the currentColor overlay", () => {
+    render(
+      <Badge color="brand" variant="solid" onDismiss={() => {}}>
+        Tag
+      </Badge>
+    );
+    const btn = screen.getByRole("button", { name: "Dismiss" });
+    expect(btn.className).toContain("text-current");
+    expect(btn.className).toContain("hover:bg-current/10");
+  });
+
+  it("renders a trailingIcon alongside the label (and the dismiss button)", () => {
+    render(
+      <Badge leadingIcon={<span>L</span>} trailingIcon={<span>T</span>} onDismiss={() => {}}>
+        Tag
+      </Badge>
+    );
+    expect(screen.getByText("L")).toBeInTheDocument();
+    expect(screen.getByText("T")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(<Badge color="brand">Beta</Badge>);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("BadgeGroup", () => {
+  it("light theme renders the tinted pill-in-pill with a white sub-badge and a default arrow", () => {
+    const { container } = render(<BadgeGroup addonText="New feature">Check out the dashboard</BadgeGroup>);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("bg-utility-brand-soft");
+    expect(root.className).toContain("text-utility-brand-fg");
+    expect(root.className).toContain("ring-utility-brand-border");
+    expect(root.className).toContain("hover:bg-utility-brand-soft-hover");
+    expect(root.className).toContain("rounded-full");
+    const addon = screen.getByText("New feature");
+    expect(addon.className).toContain("bg-bg");
+    expect(addon.className).toContain("ring-utility-brand-border");
+    // default trailing arrow is present and decorative
+    expect(root.querySelector("svg")).not.toBeNull();
+    expect(screen.getByText("Check out the dashboard")).toBeInTheDocument();
+  });
+
+  it("modern theme is a neutral 10px-radius card with a colored halo dot", () => {
+    const { container } = render(
+      <BadgeGroup theme="modern" color="success" addonText="Online" iconTrailing={null}>
+        All systems operational
+      </BadgeGroup>
+    );
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("rounded-[10px]");
+    expect(root.className).toContain("bg-bg");
+    expect(root.className).toContain("text-fg-secondary");
+    expect(root.className).toContain("ring-border-strong");
+    expect(root.className).toContain("shadow-xs");
+    const dot = root.querySelector(":scope span > span[aria-hidden]") ?? root.querySelector(":scope span[aria-hidden]");
+    expect(dot?.className).toContain("bg-utility-success-accent");
+    // iconTrailing={null} hides the arrow
+    expect(root.querySelector("svg")).toBeNull();
+  });
+
+  it("align='trailing' puts the sub-badge after the message", () => {
+    render(
+      <BadgeGroup color="error" align="trailing" addonText="View incident">
+        Partial outage
+      </BadgeGroup>
+    );
+    const addon = screen.getByText("View incident");
+    expect(addon.className).toContain("ml-2");
+  });
+
+  it("has no axe violations", async () => {
+    const { container } = render(<BadgeGroup addonText="New feature">Check out the dashboard</BadgeGroup>);
     expect(await axe(container)).toHaveNoViolations();
   });
 });

@@ -1,0 +1,146 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { axe } from "vitest-axe";
+
+import { Switch } from "./Switch";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("Switch", () => {
+  it("wires the label to toggle the switch when it is clicked", async () => {
+    const user = userEvent.setup();
+    render(<Switch label="Wi-Fi" />);
+    const sw = screen.getByRole("switch");
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    await user.click(screen.getByText("Wi-Fi"));
+    expect(sw).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("renders a hint as supporting text under the label", () => {
+    render(<Switch label="Email notifications" hint="Get a nudge when someone replies." />);
+    expect(screen.getByText("Get a nudge when someone replies.")).toBeInTheDocument();
+  });
+
+  it("warns in dev for a switch without an accessible name, and stays quiet with a label or aria-label", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { rerender } = render(<Switch />);
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    warn.mockClear();
+    rerender(<Switch label="Sound" />);
+    expect(warn).not.toHaveBeenCalled();
+
+    warn.mockClear();
+    rerender(<Switch aria-label="Sound" />);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("applies per-size track geometry and label typography", () => {
+    const { rerender } = render(<Switch size="sm" label="Small" />);
+    expect(screen.getByRole("switch").className).toContain("h-5");
+    expect(screen.getByRole("switch").className).toContain("w-9");
+    expect(screen.getByText("Small").className).toContain("text-sm");
+
+    rerender(<Switch size="md" label="Medium" />);
+    expect(screen.getByRole("switch").className).toContain("h-6");
+    expect(screen.getByRole("switch").className).toContain("w-11");
+    expect(screen.getByText("Medium").className).toContain("text-md");
+  });
+
+  it("carries the checked travel class on the thumb", () => {
+    render(<Switch size="md" label="On" defaultChecked />);
+    const sw = screen.getByRole("switch");
+    expect(sw).toHaveAttribute("aria-checked", "true");
+    // Base UI renders the thumb plus a hidden input, so target the thumb by its travel class.
+    expect(sw.querySelector('[class*="translate-x-5"]')).not.toBeNull();
+  });
+
+  it("disabled fades only the pill (opacity-50 + not-allowed) and keeps the label full-color", () => {
+    render(<Switch label="Disabled" disabled />);
+    // Base UI Switch.Root is a role="switch" span → aria-disabled, not the disabled attribute.
+    const sw = screen.getByRole("switch");
+    expect(sw).toHaveAttribute("aria-disabled", "true");
+    expect(sw.className).toContain("opacity-50");
+    expect(sw.className).toContain("cursor-not-allowed");
+    const label = screen.getByText("Disabled");
+    // UUI dims only the pill; the label keeps its color (never swapped to a disabled gray).
+    expect(label.className).toContain("text-fg-secondary");
+    expect(label.className).not.toContain("text-fg-disabled");
+  });
+
+  it("the whole row is clickable — clicking the hint text toggles the switch", async () => {
+    const user = userEvent.setup();
+    render(<Switch label="Notifications" hint="Click me too" />);
+    const sw = screen.getByRole("switch");
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    await user.click(screen.getByText("Click me too"));
+    expect(sw).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("renders a hint-only text column (aria-label name) and the whole row still toggles", async () => {
+    const user = userEvent.setup();
+    render(<Switch aria-label="Data sharing" hint="Anonymous usage statistics only." />);
+    const sw = screen.getByRole("switch");
+    // The consumer's aria-label is on the control. (Base UI additionally auto-wires
+    // aria-labelledby to the wrapping OptionRow <label>, so the computed accessible
+    // name lists the aria-label first, then the hint text.)
+    expect(sw).toHaveAttribute("aria-label", "Data sharing");
+    expect(sw).toHaveAccessibleName(/^Data sharing/);
+    const hint = screen.getByText("Anonymous usage statistics only.");
+    expect(sw).toHaveAttribute("aria-describedby", hint.id);
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    await user.click(hint);
+    expect(sw).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("participates in native forms: name/value submit while on, are omitted while off", async () => {
+    const user = userEvent.setup();
+    render(
+      <form data-testid="form">
+        <Switch name="marketing" value="yes" label="Marketing emails" defaultChecked />
+        <Switch name="digest" value="weekly" label="Weekly digest" />
+      </form>
+    );
+    const form = screen.getByTestId("form") as HTMLFormElement;
+    expect(Object.fromEntries(new FormData(form))).toEqual({ marketing: "yes" });
+
+    await user.click(screen.getByText("Weekly digest"));
+    expect(Object.fromEntries(new FormData(form))).toEqual({ marketing: "yes", digest: "weekly" });
+  });
+
+  it("required marks the hidden input for native validation", () => {
+    const { container } = render(<Switch name="terms" value="accepted" required label="Accept the terms" />);
+    const input = container.querySelector('input[name="terms"]') as HTMLInputElement;
+    expect(input).not.toBeNull();
+    expect(input.required).toBe(true);
+    expect(input.checkValidity()).toBe(false); // off + required → blocks submit
+  });
+
+  it("bordered wraps the switch + text in a card that highlights its border on check", async () => {
+    const user = userEvent.setup();
+    render(<Switch label="Notifications" hint="Card style." bordered />);
+    const sw = screen.getByRole("switch");
+    const card = sw.parentElement as HTMLElement;
+    // Full-width bordered card with the selected-border highlight wired via :has().
+    expect(card.className).toContain("rounded-xl");
+    expect(card.className).toContain("border-border");
+    expect(card.className).toContain("has-[[data-checked]]:border-border-brand");
+    // Toggling flips data-checked so the has-selector is reachable.
+    expect(sw).not.toHaveAttribute("data-checked");
+    await user.click(screen.getByText("Notifications"));
+    expect(sw).toHaveAttribute("data-checked");
+  });
+
+  it("has no axe violations (labeled, hinted, and standalone)", async () => {
+    const { container } = render(
+      <div>
+        <Switch label="Marketing emails" hint="Product news and occasional tips." />
+        <Switch aria-label="Standalone" />
+      </div>
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

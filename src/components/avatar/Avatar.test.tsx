@@ -3,6 +3,10 @@ import { describe, it, expect } from "vitest";
 import { axe } from "vitest-axe";
 
 import { Avatar } from "./Avatar";
+import { AvatarAddButton } from "./AvatarAddButton";
+import { AvatarGroup } from "./AvatarGroup";
+import { AvatarLabelGroup } from "./AvatarLabelGroup";
+import { AvatarProfilePhoto } from "./AvatarProfilePhoto";
 import { getInitials } from "./shared";
 
 describe("getInitials", () => {
@@ -44,8 +48,176 @@ describe("Avatar", () => {
     expect(screen.getByRole("img").className).toContain("size-10");
   });
 
+  it("square shape uses the 6px stop (our rounded-sm = UUI rounded-md)", () => {
+    render(<Avatar name="Jane Doe" shape="square" />);
+    const root = screen.getByRole("img");
+    expect(root.className).toContain("rounded-sm");
+    expect(root.className).not.toContain("rounded-full");
+  });
+
+  it("border draws the outer border-alt ring with per-size padding", () => {
+    render(<Avatar name="Jane Doe" border />);
+    const root = screen.getByRole("img");
+    expect(root.className).toContain("ring-1");
+    expect(root.className).toContain("ring-border-alt");
+    expect(root.className).toContain("p-px"); // md pad
+  });
+
+  it("border at xl steps the pad up to p-0.5", () => {
+    render(<Avatar name="Jane Doe" size="xl" border />);
+    expect(screen.getByRole("img").className).toContain("p-0.5");
+  });
+
+  it("focusable adds the group-scoped focus-visible outline classes", () => {
+    render(<Avatar name="Jane Doe" focusable />);
+    const root = screen.getByRole("img");
+    expect(root.className).toContain("group-focus-visible:outline-2");
+    expect(root.className).toContain("group-focus-visible:outline-offset-2");
+    expect(root.className).toContain("group-focus-visible:outline-ring");
+  });
+
+  it("status renders a visually-hidden presence label (not color-only)", () => {
+    render(<Avatar name="Jane Doe" status="online" />);
+    expect(screen.getByText("Online")).toHaveClass("sr-only");
+  });
+
+  it("count renders the error-solid numeric micro-badge", () => {
+    render(<Avatar name="Jane Doe" count={3} />);
+    const badge = screen.getByText("3");
+    expect(badge.className).toContain("bg-bg-error");
+    expect(badge.className).toContain("size-3.5");
+    expect(badge.className).toContain("text-[10px]");
+    expect(badge.className).toContain("font-bold");
+  });
+
+  it("indicator slot precedence: verified wins over status, status wins over count", () => {
+    render(<Avatar name="Jane Doe" verified status="online" count={3} />);
+    expect(screen.getByText("Verified")).toHaveClass("sr-only");
+    expect(screen.queryByText("Online")).not.toBeInTheDocument();
+    expect(screen.queryByText("3")).not.toBeInTheDocument();
+  });
+
+  it("placeholderIcon replaces the default icon fallback", () => {
+    render(<Avatar placeholderIcon={<span data-testid="custom-icon" />} />);
+    expect(screen.getByTestId("custom-icon")).toBeInTheDocument();
+  });
+
+  it("placeholder renders a free-form fallback node (initials still win)", () => {
+    render(<Avatar placeholder={<span data-testid="free-form">🦊</span>} />);
+    expect(screen.getByTestId("free-form")).toBeInTheDocument();
+
+    render(<Avatar name="Jane Doe" placeholder={<span data-testid="loses" />} />);
+    expect(screen.getByText("JD")).toBeInTheDocument();
+    expect(screen.queryByTestId("loses")).not.toBeInTheDocument();
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(<Avatar name="Jane Doe" status="online" />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("AvatarGroup", () => {
+  it("renders a named list and collapses the overflow into a '+N' tile", () => {
+    render(
+      <AvatarGroup aria-label="Project members" max={2}>
+        <Avatar name="Jane Doe" />
+        <Avatar name="John Roe" />
+        <Avatar name="Ada Lovelace" />
+        <Avatar name="Alan Turing" />
+      </AvatarGroup>
+    );
+    expect(screen.getByRole("list", { name: "Project members" })).toBeInTheDocument();
+    const tile = screen.getByRole("img", { name: "2 more" });
+    expect(tile).toHaveTextContent("+2");
+    expect(tile.className).toContain("bg-bg-muted");
+  });
+
+  it("injects size/shape into children and renders no tile when max >= children", () => {
+    render(
+      <AvatarGroup aria-label="Reviewers" size="sm" max={5}>
+        <Avatar name="Jane Doe" size="2xl" />
+      </AvatarGroup>
+    );
+    expect(screen.getByRole("img", { name: "Jane Doe" }).className).toContain("size-8");
+    expect(screen.queryByText(/^\+/)).not.toBeInTheDocument();
+  });
+
+  it("has no axe violations", async () => {
+    const { container } = render(
+      <AvatarGroup aria-label="Project members" max={1}>
+        <Avatar name="Jane Doe" />
+        <Avatar name="John Roe" />
+      </AvatarGroup>
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("AvatarLabelGroup", () => {
+  it("renders title + subtitle; only the subtitle truncates (UUI)", () => {
+    render(<AvatarLabelGroup title="Jane Doe" subtitle="jane@example.com" />);
+    expect(screen.getByText("Jane Doe").className).not.toContain("truncate");
+    expect(screen.getByText("jane@example.com").className).toContain("truncate");
+  });
+
+  it("always renders its avatar with the border frame (UUI)", () => {
+    render(<AvatarLabelGroup title="Jane Doe" />);
+    expect(screen.getByRole("img", { name: "Jane Doe" }).className).toContain("ring-border-alt");
+  });
+
+  it("subtitle is optional (title-only row)", () => {
+    render(<AvatarLabelGroup title="Jane Doe" />);
+    expect(screen.getByText("Jane Doe")).toBeInTheDocument();
+  });
+});
+
+describe("AvatarProfilePhoto", () => {
+  it("renders the two-layer frame: page-bg root + border-alt hairline ring (md = size-24)", () => {
+    render(<AvatarProfilePhoto name="Jane Doe" />);
+    const root = screen.getByRole("img", { name: "Jane Doe" });
+    expect(root.className).toContain("bg-bg");
+    expect(root.className).toContain("ring-1");
+    expect(root.className).toContain("ring-border-alt");
+    expect(root.className).toContain("size-24");
+  });
+
+  it("initials use the display type scale (lg = text-6xl)", () => {
+    render(<AvatarProfilePhoto name="Jane Doe" size="lg" />);
+    expect(screen.getByText("JD").className).toContain("text-6xl");
+  });
+
+  it("placeholder state widens the frame padding and rings the fallback circle", () => {
+    render(<AvatarProfilePhoto name="Jane Doe" size="md" />);
+    // no loaded image -> placeholder padding p-[5px] on the root
+    expect(screen.getByRole("img", { name: "Jane Doe" }).className).toContain("p-[5px]");
+  });
+});
+
+describe("AvatarAddButton", () => {
+  it("is a real button whose title doubles as the accessible name", () => {
+    render(<AvatarAddButton title="Add member" />);
+    expect(screen.getByRole("button", { name: "Add member" })).toBeInTheDocument();
+  });
+
+  it("defaults to 'Add user' and wears the dashed hairline treatment", () => {
+    render(<AvatarAddButton />);
+    const btn = screen.getByRole("button", { name: "Add user" });
+    expect(btn.className).toContain("border-dashed");
+    expect(btn.className).toContain("border-border-strong");
+    expect(btn.className).toContain("rounded-full");
+    expect(btn.className).toContain("size-10"); // md default
+  });
+
+  it("supports the xs/sm boxes and native disabled", () => {
+    render(<AvatarAddButton size="xs" disabled />);
+    const btn = screen.getByRole("button", { name: "Add user" });
+    expect(btn.className).toContain("size-6");
+    expect(btn).toBeDisabled();
+  });
+
+  it("has no axe violations", async () => {
+    const { container } = render(<AvatarAddButton />);
     expect(await axe(container)).toHaveNoViolations();
   });
 });
