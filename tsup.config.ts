@@ -28,6 +28,7 @@ export default defineConfig({
     "dropdown-menu": "src/entries/dropdown-menu.ts",
     tooltip: "src/entries/tooltip.ts",
     tabs: "src/entries/tabs.ts",
+    tag: "src/entries/tag.ts",
     badge: "src/entries/badge.ts",
     avatar: "src/entries/avatar.ts",
     toast: "src/entries/toast.ts",

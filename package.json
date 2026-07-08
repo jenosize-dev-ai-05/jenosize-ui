@@ -90,6 +90,10 @@
       "types": "./dist/tabs.d.ts",
       "import": "./dist/tabs.js"
     },
+    "./tag": {
+      "types": "./dist/tag.d.ts",
+      "import": "./dist/tag.js"
+    },
     "./badge": {
       "types": "./dist/badge.d.ts",
       "import": "./dist/badge.js"
@@ -123,7 +127,9 @@
     "ref:uui": "node scripts/sync-uui-ref.mjs",
     "gen:component": "node scripts/gen-component.mjs",
     "check:component": "node scripts/check-component.mjs",
-    "check:components": "node scripts/check-component.mjs --all"
+    "check:components": "node scripts/check-component.mjs --all",
+    "catalog": "node scripts/build-catalog.mjs",
+    "catalog:check": "node scripts/build-catalog.mjs --check"
   },
   "dependencies": {
     "clsx": "^2.1.1",

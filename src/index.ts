@@ -34,6 +34,7 @@ export * from "./components/tooltip/Tooltip";
 export * from "./components/tabs/Tabs";
 
 // Phase 4 — display & feedback
+export * from "./components/tag/Tag";
 export * from "./components/badge/Badge";
 export * from "./components/avatar/Avatar";
 export * from "./components/avatar/AvatarGroup";
@@ -47,4 +48,3 @@ export * from "./theme";
 
 // Form adapter (React Hook Form + Zod) ships on a separate subpath to keep RHF
 // optional — import from "jenosizeui/form", not the main entry.
-export * from "./components/tag/Tag";

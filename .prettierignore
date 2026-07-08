@@ -1,6 +1,7 @@
 dist/
 build/
 node_modules/
+catalog.json
 playground/dist/
 pnpm-lock.yaml
 *.png

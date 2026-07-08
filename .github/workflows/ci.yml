@@ -28,5 +28,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm format:check
+      - run: pnpm check:components # structural component gate (spec/page/test/registry/barrel wiring)
       - run: pnpm test:run
       - run: pnpm build # proves dist/ still emits (.js + .d.ts + theme.css + styles.css)
