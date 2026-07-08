@@ -15,13 +15,29 @@ there is **no second data source to drift**. Rebuild the snapshot with `pnpm cat
 
 ## Tools
 
-| Tool                | Input       | Returns                                                                                              |
-| ------------------- | ----------- | ---------------------------------------------------------------------------------------------------- |
-| `list_components`   | —           | Every component: slug, title, import path, status, one-line summary. **Call this first.**            |
-| `get_component`     | `{ slug }`  | Full entry: import, summary, prop tables, usage code, variants/states/a11y/fixed-by-design/do-don't. |
-| `get_props`         | `{ slug }`  | Just the prop schema — groups of `{ prop, type, default, description }`.                             |
-| `get_usage`         | `{ slug }`  | The copy-paste `tsx` usage example + import statement.                                               |
-| `search_components` | `{ query }` | Components whose slug/title/summary matches (case-insensitive).                                      |
+| Tool                   | Input              | Returns                                                                                              |
+| ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
+| `list_components`      | —                  | Every component: slug, title, import path, status, one-line summary. **Call this first.**            |
+| `get_component`        | `{ slug }`         | Full entry: import, summary, prop tables, usage code, variants/states/a11y/fixed-by-design/do-don't. |
+| `get_props`            | `{ slug }`         | Just the prop schema — groups of `{ prop, type, default, description }`.                             |
+| `get_usage`            | `{ slug }`         | The copy-paste `tsx` usage example + import statement.                                               |
+| `search_components`    | `{ query }`        | Components whose slug/title/summary matches (case-insensitive).                                      |
+| `screenshot_component` | `{ slug, theme? }` | A PNG of the component's hero example so the agent can SEE it (`light`/`dark`).                      |
+
+## Visual gallery
+
+`screenshot_component` serves PNGs from `gallery/<slug>.<theme>.png` — our own rendered
+components (not the UUI reference). Capture / refresh them with:
+
+```bash
+pnpm gallery              # every `ready` component, light + dark
+pnpm gallery button badge  # just these slugs
+```
+
+`scripts/capture-gallery.mjs` boots the Vite playground (or reuses one on :5173) and
+screenshots each page's hero `<section>` at @2x, theme pinned via `?theme=`. The PNGs are
+**gitignored** (local/derived — regenerate rather than commit); the MCP tool tells the agent
+to run `pnpm gallery` if a shot is missing.
 
 ## Run / register
 

@@ -18,6 +18,7 @@
  * Uses the SDK's low-level Server + plain JSON-Schema tool inputs (no zod on our
  * side), so it's decoupled from the SDK's internal zod version.
  */
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -29,6 +30,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import { buildCatalog } from "./catalog-lib.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const GALLERY = join(ROOT, "gallery");
 
 // Built once at startup. The catalog is derived from committed files; an editing
 // session re-spawns the server, so a cold build is both fresh and cheap.
@@ -112,6 +114,32 @@ const TOOLS = {
         (c) => c.slug.includes(q) || c.title.toLowerCase().includes(q) || (c.spec?.summary ?? "").toLowerCase().includes(q)
       );
       return text(hits.map((c) => ({ slug: c.slug, title: c.title, import: c.import, summary: c.spec?.summary ?? null })));
+    },
+  },
+
+  screenshot_component: {
+    description:
+      "Return a PNG screenshot of a component's hero example so the agent can SEE how it looks. Themes: 'light' (default) or 'dark'. Capture the gallery first with `pnpm gallery`.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: `Component slug, one of: ${slugList.join(", ")}` },
+        theme: { type: "string", enum: ["light", "dark"], description: "Colour scheme (default light)." },
+      },
+      required: ["slug"],
+      additionalProperties: false,
+    },
+    run: ({ slug, theme }) => {
+      if (!bySlug.has(slug)) return notFound(slug);
+      const t = theme === "dark" ? "dark" : "light";
+      const file = join(GALLERY, `${slug}.${t}.png`);
+      if (!existsSync(file)) {
+        return {
+          content: [{ type: "text", text: `No ${t} screenshot for "${slug}" yet. Run \`pnpm gallery ${slug}\` to capture it.` }],
+          isError: true,
+        };
+      }
+      return { content: [{ type: "image", data: readFileSync(file).toString("base64"), mimeType: "image/png" }] };
     },
   },
 };

@@ -130,6 +130,7 @@
     "check:components": "node scripts/check-component.mjs --all",
     "catalog": "node scripts/build-catalog.mjs",
     "catalog:check": "node scripts/build-catalog.mjs --check",
+    "gallery": "node scripts/capture-gallery.mjs",
     "mcp": "node scripts/mcp-server.mjs"
   },
   "dependencies": {
