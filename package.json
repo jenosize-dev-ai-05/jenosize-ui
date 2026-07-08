@@ -129,7 +129,8 @@
     "check:component": "node scripts/check-component.mjs",
     "check:components": "node scripts/check-component.mjs --all",
     "catalog": "node scripts/build-catalog.mjs",
-    "catalog:check": "node scripts/build-catalog.mjs --check"
+    "catalog:check": "node scripts/build-catalog.mjs --check",
+    "mcp": "node scripts/mcp-server.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -159,6 +160,7 @@
     "@anthropic-ai/sdk": "^0.107.0",
     "@base-ui/react": "^1.6.0",
     "@hookform/resolvers": "^5.4.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "@playwright/test": "^1.61.1",
     "@tailwindcss/cli": "^4.0.0",
     "@tailwindcss/vite": "^4.0.0",
