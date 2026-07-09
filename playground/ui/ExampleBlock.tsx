@@ -14,6 +14,10 @@ export interface ExampleBlockProps {
   align?: "start" | "center";
   /** Layout/spacing only. */
   className?: string;
+  /** Mark this block's preview as the component's gallery hero (captured by `pnpm gallery`
+   *  via `data-hero`). Pick the block that shows the visually-distinct variants — not size
+   *  tiling, not the interactive Playground. One per page. */
+  hero?: boolean;
   children: React.ReactNode;
 }
 
@@ -26,7 +30,7 @@ const VIEWS: ReadonlyArray<{ value: View; label: string }> = [
 
 /** A titled docs example: heading + per-block toolbar (theme · copy · Preview/Code)
  *  + a framed preview card that flips to source. Replaces the old inline `Section`. */
-export function ExampleBlock({ title, description, code, align = "start", className, children }: ExampleBlockProps) {
+export function ExampleBlock({ title, description, code, align = "start", className, hero, children }: ExampleBlockProps) {
   const [view, setView] = React.useState<View>("preview");
   const [dark, setDark] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
@@ -116,6 +120,7 @@ export function ExampleBlock({ title, description, code, align = "start", classN
 
       {view === "preview" ? (
         <div
+          data-hero={hero ? "" : undefined}
           className={cn(
             "flex flex-wrap items-end gap-4 rounded-lg border border-border bg-bg p-6",
             dark && "dark",

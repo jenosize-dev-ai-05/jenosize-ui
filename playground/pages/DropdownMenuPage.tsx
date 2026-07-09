@@ -335,7 +335,7 @@ function AccountMenu() {
 
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger aria-label="Open account menu" className="rounded-full">
+      <DropdownMenu.Trigger data-hero-open="[role=menu]" aria-label="Open account menu" className="rounded-full">
         <Avatar size="sm" src={photo(47)} name="Olivia Rhye" status="online" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Content align="end" className="w-60">
@@ -417,7 +417,7 @@ export function DropdownMenuPage() {
         </div>
 
         <DropdownMenu.Root>
-          <DropdownMenu.Trigger aria-label="Open account menu" className="rounded-full">
+          <DropdownMenu.Trigger data-hero-open="[role=menu]" aria-label="Open account menu" className="rounded-full">
             <Avatar size="md" src={photo(12)} name="Phoenix Baker" />
           </DropdownMenu.Trigger>
           <DropdownMenu.Content align="end">

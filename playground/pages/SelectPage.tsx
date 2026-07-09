@@ -473,6 +473,19 @@ export function SelectPage() {
       <SelectPlayground />
 
       <ExampleBlock
+        hero
+        title="Single, rich & multiple"
+        description="The axes that change the look: a rich single-select (leading icons come from options and mirror onto the trigger), and a multiple-select rendering picks as pills."
+      >
+        <div className="w-56">
+          <Select defaultValue="admin" options={ICON_OPTS} placeholder="Pick a role" fullWidth />
+        </div>
+        <div className="w-72">
+          <Select multiple display="tags" defaultValue={["admin", "editor"]} options={ROLE_OPTS} placeholder="Select roles" fullWidth />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
         title="Sizes"
         description="sm (h-9, asymmetric pl-3/pr-2.5) · md (h-10, default) · lg (h-11). Trigger height/padding/text, chevron size (16px at sm/md, 20px at lg) and item density all step with the size set on Root."
       >

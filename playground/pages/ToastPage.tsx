@@ -149,7 +149,9 @@ function ToastPlayground() {
 
       <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
         <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">
-          <Button onClick={fire}>Fire toast</Button>
+          <Button data-hero-open="[data-slot=toast]" onClick={fire}>
+            Fire toast
+          </Button>
         </div>
 
         <ControlPanel>

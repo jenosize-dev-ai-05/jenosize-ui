@@ -288,6 +288,7 @@ export function TextareaPage() {
       </ExampleBlock>
 
       <ExampleBlock
+        hero
         title="States"
         description="Click any live field to see the 2px brand focus ring (red in the error state) — the two captured rows below pin focus for the visual harness. Disabled fades the whole control, resize grip included; read-only stays readable but locked; a string error drives both the message and the error styling."
       >

@@ -484,6 +484,7 @@ export function InputPage() {
       </ExampleBlock>
 
       <ExampleBlock
+        hero
         title="States"
         description="Click any live field to see the 2px brand focus ring (red in the error state) — the two captured rows below pin focus for the visual harness. Disabled fades the whole control; read-only stays readable but locked."
       >

@@ -570,6 +570,19 @@ export function ComboboxPage() {
       <ComboboxPlayground />
 
       <ExampleBlock
+        hero
+        title="Single & multiple (chips)"
+        description="The distinct axes: type-ahead single-select, and the multiple variant that turns picks into removable chips before the caret."
+      >
+        <div className="w-full max-w-xs">
+          <Combobox options={COUNTRY_ITEMS} defaultValue="th" placeholder="Search countries…" emptyMessage="No countries found." clearable fullWidth />
+        </div>
+        <div className="w-full max-w-xs">
+          <Combobox multiple options={TAG_ICON_ITEMS} defaultValue={["design", "eng"]} placeholder="Add tags…" emptyMessage="No tags found." clearable fullWidth />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
         title="Basic — single select"
         description="The data-first pattern: pass options (ComboboxOption[]) and type to filter (built-in case-insensitive contains). Up/Down moves, Enter picks, and the selected label fills the field at font-medium. With clearable, a ✕ button appears next to the chevron once there is a value; activating it empties the field and refocuses it."
       >

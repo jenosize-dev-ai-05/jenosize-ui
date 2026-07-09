@@ -601,6 +601,25 @@ export function AvatarPage() {
 
       <AvatarPlayground />
 
+      <ExampleBlock
+        hero
+        title="Content & indicators at a glance"
+        description="The distinct looks in one row: photo, derived initials, the placeholder icon, an online status dot, a verified tick, and a grouped stack with overflow count."
+      >
+        <Avatar size="lg" src={photo(1)} name="Olivia Rhye" />
+        <Avatar size="lg" name="Phoenix Baker" />
+        <Avatar size="lg" aria-label="Add a member" />
+        <Avatar size="lg" src={photo(3)} name="Lana Steiner" status="online" />
+        <Avatar size="lg" src={photo(5)} name="Demi Wilkinson" verified />
+        <AvatarGroup size="lg" max={3} aria-label="Team members">
+          <Avatar src={photo(6)} name="Candice Wu" />
+          <Avatar src={photo(7)} name="Natali Craig" />
+          <Avatar src={photo(8)} name="Drew Cano" />
+          <Avatar src={photo(9)} name="Orlando Diggs" />
+          <Avatar src={photo(10)} name="Kate Morrison" />
+        </AvatarGroup>
+      </ExampleBlock>
+
       <Category title="Sizes & content" description="Photo, derived initials, the default placeholder icon, custom icons, free-form placeholders, and the outer border frame." />
 
       <ExampleBlock

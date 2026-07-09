@@ -284,7 +284,7 @@ function InviteTeamDemo() {
           if (!next) setError(undefined);
         }}
       >
-        <Dialog.Trigger render={<Button leadingIcon={<UserPlus />}>Invite members</Button>} />
+        <Dialog.Trigger render={<Button data-hero-open="[role=dialog]" leadingIcon={<UserPlus />}>Invite members</Button>} />
         <Dialog.Content>
           <Dialog.Header>
             <Dialog.Title>Invite your team</Dialog.Title>

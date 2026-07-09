@@ -328,7 +328,7 @@ function ToastList() {
       {toasts.map((item) => {
         const type = (item.type as ToastType) ?? "info";
         return (
-          <BaseToast.Root key={item.id} toast={item} swipeDirection="right" className={ROOT}>
+          <BaseToast.Root key={item.id} toast={item} swipeDirection="right" data-slot="toast" className={ROOT}>
             <BaseToast.Content className={CONTENT}>
               <span className={cn(ICON_CIRCLE, ICON_TINT[type])} aria-hidden="true">
                 <TypeIcon type={type} />

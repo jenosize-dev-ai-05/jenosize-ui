@@ -262,6 +262,7 @@ export function TooltipPage() {
 
       {/* ---- Placement: UUI's full 8-placement set, each open by default ---- */}
       <ExampleBlock
+        hero
         title="Placement"
         description="side (top / right / bottom / left) × align (start / center / end) — UUI's eight placements. Corner alignments carry UUI's 12px outward balance offset so the trigger sits slightly inside the popup edge. Base UI auto-flips on collision. Each shown open."
         align="center"

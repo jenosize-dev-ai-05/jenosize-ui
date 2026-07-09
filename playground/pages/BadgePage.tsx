@@ -342,6 +342,7 @@ export function BadgePage() {
       <BadgePlayground />
 
       <ExampleBlock
+        hero
         title="Colors × variants"
         description="The feedback matrix — five colors (gray · brand · success · warning · error) across three fill styles. subtle (the everyday default) pairs a -50 tinted surface with Untitled UI's soft-badge signature: a 1px inset hairline ring at the pale -200 stop. Reserve solid for a single high-emphasis badge. (modern lives in its own section below.)"
       >

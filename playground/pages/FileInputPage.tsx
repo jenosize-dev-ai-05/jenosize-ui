@@ -273,7 +273,7 @@ export function FileInputPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="Single vs multiple" description="Single shows the picked filename; multiple shows an 'N files selected' summary after picking more than one.">
+      <ExampleBlock hero title="Single vs multiple" description="Single shows the picked filename; multiple shows an 'N files selected' summary after picking more than one.">
         <div className="flex w-full max-w-md flex-col gap-4">
           <FileInput label="Avatar" accept="image/*" hint="One image, SVG/PNG/JPG." fullWidth />
           <FileInput label="Attachments" multiple hint="Pick several files." fullWidth />

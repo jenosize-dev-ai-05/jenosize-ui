@@ -513,7 +513,7 @@ export function TabsPage() {
 
       {/* ------------------------------------------------------------ variants */}
 
-      <ExampleBlock title="Variants" description="underline (default) for primary page sections · pill for compact in-page view switches. Plain labels — the canonical minimal strip.">
+      <ExampleBlock hero title="Variants" description="underline (default) for primary page sections · pill for compact in-page view switches. Plain labels — the canonical minimal strip.">
         <div className="flex w-full flex-col gap-10">
           <div data-fidelity="underline" className="flex flex-col gap-2">
             <span className="text-sm font-medium text-fg-muted">underline</span>

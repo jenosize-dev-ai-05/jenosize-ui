@@ -355,6 +355,7 @@ export function RadioPage() {
       </ExampleBlock>
 
       <ExampleBlock
+        hero
         title="States"
         description="The control changes only on selection — no hover or pressed styling, matching Checkbox and Switch. Disabling the whole group fades every control to opacity-50 (the brand fill stays, just faded — the label text keeps its full color); a single item can be disabled inside an otherwise-active group; invalid alone draws the error ring; error also renders a message below."
       >

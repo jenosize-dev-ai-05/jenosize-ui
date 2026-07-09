@@ -288,6 +288,7 @@ export function PaymentInputPage() {
       <PaymentInputPlayground />
 
       <ExampleBlock
+        hero
         title="Card brands & formatting"
         description="The leading logo is detected from the number — Visa, Mastercard, Amex, Discover, UnionPay; unrecognized numbers fall back to the Mastercard mark (UUI parity). Every brand groups in blocks of 4: Amex is 15 digits so its last block is shorter, and the digit cap is maxDigits (default 19, UUI parity) — long 17–19-digit UnionPay PANs fit."
       >

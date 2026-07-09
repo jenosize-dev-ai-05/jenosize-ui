@@ -503,6 +503,7 @@ export function TagPage() {
       </ExampleBlock>
 
       <ExampleBlock
+        hero
         title="Power showcase — team filter bar"
         description="A project-board filter strip, data-first: two controlled TagGroups (assignees with avatars + counts + a per-item disabled teammate on leave; statuses with dots) drive a live result count and a synced applied-filters row of removable Tags — removing a pill deselects the group item."
         code={TEAM_FILTER_CODE}

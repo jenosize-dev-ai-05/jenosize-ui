@@ -343,6 +343,7 @@ export function CheckboxPage() {
       <CheckboxPlayground />
 
       <ExampleBlock
+        hero
         title="Sizes & box states"
         description="Two sizes — sm (16px box, gap-2, text-sm) and md (20px box, gap-3, text-md, default) — across the three box states: unchecked, checked, and the indeterminate tri-state dash. The fill is always brand; the glyph crossfades in and out on the same 100ms linear curve as the fill. The bottom row shows the bare md boxes."
       >

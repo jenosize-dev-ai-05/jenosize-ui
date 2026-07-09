@@ -326,6 +326,7 @@ export function DateInputPage() {
       </ExampleBlock>
 
       <ExampleBlock
+        hero
         title="Icons — leading & trailing"
         description="Optional decorative calendar icons on either end (or both); the field is a typed segmented input either way."
       >

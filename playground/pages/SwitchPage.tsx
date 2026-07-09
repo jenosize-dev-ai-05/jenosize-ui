@@ -247,6 +247,19 @@ export function SwitchPage() {
 
       <SwitchPlayground />
 
+      <ExampleBlock
+        hero
+        title="States at a glance"
+        description="The distinct looks in one row: off, on (brand fill, thumb right), and disabled in both positions."
+      >
+        <div className="flex flex-wrap items-center gap-8">
+          <Switch label="Off" />
+          <Switch label="On" defaultChecked />
+          <Switch label="Disabled off" disabled />
+          <Switch label="Disabled on" defaultChecked disabled />
+        </div>
+      </ExampleBlock>
+
       <ExampleBlock title="Sizes" description="Two sizes only: sm (20×36px track / 16px thumb) and md (24×44px track / 20px thumb, default).">
         <div className="flex flex-wrap items-center gap-8">
           <Switch size="sm" label="Small" defaultChecked />

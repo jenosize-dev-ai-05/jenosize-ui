@@ -268,6 +268,7 @@ export function ButtonPage() {
       <ButtonPlayground />
 
       <ExampleBlock
+        hero
         title="Invite your team — one card, every button"
         description="A realistic composition: primary send (click it — the spinner centers and the width stays put), secondary with the lighter gray-400 icon tint, tertiary cancel, a brand link with the fade-in underline, a tertiary-destructive icon-only revoke, a ButtonUtility copy, and a CloseButton."
         code={INVITE_CODE}

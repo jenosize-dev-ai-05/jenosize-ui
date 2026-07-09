@@ -298,6 +298,7 @@ export function NumberInputPage() {
       <NumberInputPlayground />
 
       <ExampleBlock
+        hero
         title="Variants"
         description="vertical (default) = a stacked chevron column at the trailing edge; horizontal = Minus/Plus buttons flanking the field. The value is left-aligned in both. Both stepper styles are custom — never native browser spinners."
       >

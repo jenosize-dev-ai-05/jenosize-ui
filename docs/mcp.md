@@ -35,9 +35,19 @@ pnpm gallery button badge  # just these slugs
 ```
 
 `scripts/capture-gallery.mjs` boots the Vite playground (or reuses one on :5173) and
-screenshots each page's hero `<section>` at @2x, theme pinned via `?theme=`. The PNGs are
-**gitignored** (local/derived — regenerate rather than commit); the MCP tool tells the agent
-to run `pnpm gallery` if a shot is missing.
+screenshots each page's **curated hero** at @2x, theme pinned via `?theme=`. The hero shows the
+component's visually-distinct variants (structure / intent / state — with/without icon,
+single/multiple, checked/error/open), **not** size tiling and **not** the interactive Playground.
+It is author-picked per page:
+
+- **`data-hero`** on an `ExampleBlock` (via its `hero` prop) — the block that best shows the
+  distinct variants. Some pages compose a dedicated hero block (Select, Combobox, Switch, Avatar).
+- **`data-hero-open="<selector>"`** on a trigger — for overlays whose real look is the OPEN state
+  (Dialog → `[role=dialog]`, DropdownMenu → `[role=menu]`, Toast → `[data-slot=toast]`): the capture
+  clicks the trigger, waits for the portal, and shoots that surface.
+
+The PNGs are **gitignored** (local/derived — regenerate rather than commit); the MCP tool tells the
+agent to run `pnpm gallery` if a shot is missing.
 
 ## Run / register
 

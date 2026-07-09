@@ -324,6 +324,7 @@ export function TagInputPage() {
       </ExampleBlock>
 
       <ExampleBlock
+        hero
         title="Layouts — inner vs outer"
         description="TagInput wraps the pills before the caret and the field grows as they wrap; TagInputOuter keeps a single-line field and renders the pills in a block underneath."
       >
