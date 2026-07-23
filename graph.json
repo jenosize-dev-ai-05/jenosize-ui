@@ -1,0 +1,273 @@
+{
+  "name": "jenosizeui internal dependency graph",
+  "generatedBy": "scripts/build-graph.mjs",
+  "foundation": [
+    "avatar",
+    "badge",
+    "button",
+    "field",
+    "overlay",
+    "tag",
+    "tooltip"
+  ],
+  "components": [
+    {
+      "name": "avatar",
+      "layer": "foundation",
+      "dependsOn": [
+        "tooltip"
+      ],
+      "transitive": [
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "badge",
+      "layer": "foundation",
+      "dependsOn": [],
+      "transitive": []
+    },
+    {
+      "name": "button",
+      "layer": "foundation",
+      "dependsOn": [
+        "tooltip"
+      ],
+      "transitive": [
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "checkbox",
+      "layer": "control",
+      "dependsOn": [
+        "field"
+      ],
+      "transitive": [
+        "field",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "combobox",
+      "layer": "control",
+      "dependsOn": [
+        "avatar",
+        "field",
+        "overlay",
+        "tag"
+      ],
+      "transitive": [
+        "avatar",
+        "field",
+        "overlay",
+        "tag",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "date-input",
+      "layer": "control",
+      "dependsOn": [
+        "field"
+      ],
+      "transitive": [
+        "field",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "dialog",
+      "layer": "control",
+      "dependsOn": [
+        "overlay"
+      ],
+      "transitive": [
+        "overlay"
+      ]
+    },
+    {
+      "name": "dropdown-menu",
+      "layer": "control",
+      "dependsOn": [
+        "overlay"
+      ],
+      "transitive": [
+        "overlay"
+      ]
+    },
+    {
+      "name": "field",
+      "layer": "foundation",
+      "dependsOn": [
+        "tooltip"
+      ],
+      "transitive": [
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "file-input",
+      "layer": "control",
+      "dependsOn": [
+        "button",
+        "field"
+      ],
+      "transitive": [
+        "button",
+        "field",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "input",
+      "layer": "control",
+      "dependsOn": [
+        "field"
+      ],
+      "transitive": [
+        "field",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "number-input",
+      "layer": "control",
+      "dependsOn": [
+        "field"
+      ],
+      "transitive": [
+        "field",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "overlay",
+      "layer": "foundation",
+      "dependsOn": [],
+      "transitive": []
+    },
+    {
+      "name": "payment-input",
+      "layer": "control",
+      "dependsOn": [
+        "field"
+      ],
+      "transitive": [
+        "field",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "radio",
+      "layer": "control",
+      "dependsOn": [
+        "field"
+      ],
+      "transitive": [
+        "field",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "select",
+      "layer": "control",
+      "dependsOn": [
+        "avatar",
+        "field",
+        "overlay",
+        "tag"
+      ],
+      "transitive": [
+        "avatar",
+        "field",
+        "overlay",
+        "tag",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "switch",
+      "layer": "control",
+      "dependsOn": [
+        "field"
+      ],
+      "transitive": [
+        "field",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "tabs",
+      "layer": "control",
+      "dependsOn": [],
+      "transitive": []
+    },
+    {
+      "name": "tag",
+      "layer": "foundation",
+      "dependsOn": [
+        "field"
+      ],
+      "transitive": [
+        "field",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "tag-input",
+      "layer": "control",
+      "dependsOn": [
+        "field",
+        "tag"
+      ],
+      "transitive": [
+        "field",
+        "overlay",
+        "tag",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "textarea",
+      "layer": "control",
+      "dependsOn": [
+        "field"
+      ],
+      "transitive": [
+        "field",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "toast",
+      "layer": "control",
+      "dependsOn": [],
+      "transitive": []
+    },
+    {
+      "name": "tooltip",
+      "layer": "foundation",
+      "dependsOn": [
+        "overlay"
+      ],
+      "transitive": [
+        "overlay"
+      ]
+    }
+  ],
+  "mermaid": "graph TD\n  button[button]:::foundation\n  tooltip[tooltip]:::foundation\n  tag[tag]:::foundation\n  avatar[avatar]:::foundation\n  badge[badge]:::foundation\n  field[field]:::foundation\n  overlay[overlay]:::foundation\n  avatar --> tooltip\n  button --> tooltip\n  checkbox --> field\n  combobox --> avatar\n  combobox --> field\n  combobox --> overlay\n  combobox --> tag\n  date-input --> field\n  dialog --> overlay\n  dropdown-menu --> overlay\n  field --> tooltip\n  file-input --> button\n  file-input --> field\n  input --> field\n  number-input --> field\n  payment-input --> field\n  radio --> field\n  select --> avatar\n  select --> field\n  select --> overlay\n  select --> tag\n  switch --> field\n  tag --> field\n  tag-input --> field\n  tag-input --> tag\n  textarea --> field\n  tooltip --> overlay\n  classDef foundation fill:#f4ebff,stroke:#7f56d9;"
+}

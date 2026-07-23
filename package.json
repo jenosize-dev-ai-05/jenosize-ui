@@ -130,6 +130,11 @@
     "check:components": "node scripts/check-component.mjs --all",
     "catalog": "node scripts/build-catalog.mjs",
     "catalog:check": "node scripts/build-catalog.mjs --check",
+    "api": "node scripts/api-snapshot.mjs",
+    "api:check": "node scripts/api-snapshot.mjs --check",
+    "contrast": "node scripts/check-contrast.mjs",
+    "graph": "node scripts/build-graph.mjs",
+    "graph:check": "node scripts/build-graph.mjs --check",
     "gallery": "node scripts/capture-gallery.mjs",
     "mcp": "node scripts/mcp-server.mjs"
   },

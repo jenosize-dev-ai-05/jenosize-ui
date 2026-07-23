@@ -2,6 +2,8 @@ dist/
 build/
 node_modules/
 catalog.json
+api-snapshot.md
+graph.json
 playground/dist/
 pnpm-lock.yaml
 *.png

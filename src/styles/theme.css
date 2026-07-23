@@ -147,12 +147,17 @@
   --color-verified: #2e90fa;
 
   /* Feedback foreground / soft surfaces */
-  --color-fg-success: var(--color-success-600);
+  /* a11y deviation from UUI 1:1: UUI's success-600 fails WCAG AA as text (3.91 on
+   * white, 3.70 on the success-soft wash). Bumped one ramp step to -700 to clear AA
+   * (5.69 / 5.40). Enforced by `pnpm contrast`; do NOT revert to -600 in a 1:1 audit. */
+  --color-fg-success: var(--color-success-700);
   /* Untitled UI's `fg-success-secondary` — one step brighter than fg-success.
    * Used for the Tag leading dot (reusable for positive-metric glyphs). */
   --color-fg-success-secondary: var(--color-success-500);
   --color-fg-warning: var(--color-warning-700);
-  --color-fg-error: var(--color-error-600);
+  /* a11y deviation from UUI 1:1: UUI's error-600 is 4.44 on the error-soft wash (just
+   * under AA). Bumped to -700 (6.05) to clear AA. Enforced by `pnpm contrast`. */
+  --color-fg-error: var(--color-error-700);
   /* Badge/Tag leading-dot roles — the saturated -500 stop (one step brighter than
    * the -600/-700 label text); mirrors --color-fg-success-secondary above. */
   --color-fg-brand-secondary: var(--color-brand-500);
@@ -285,7 +290,9 @@
 
   /* ─────────────────────────── Typography ─────────────────────────────────────── */
   /* Inter has no Thai coverage — "Noto Sans Thai" catches Thai codepoints before the OS default. */
-  --font-sans: "Inter", "Inter Variable", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-sans:
+    "Inter", "Inter Variable", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji";
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   --font-weight-normal: 400;
@@ -347,7 +354,10 @@
   /* Foreground */
   --color-fg: var(--color-gray-50);
   --color-fg-muted: var(--color-gray-400);
-  --color-fg-subtle: var(--color-gray-500);
+  /* a11y deviation from UUI 1:1: neutral-500 subtle text is 3.79 on the dark page
+   * (fails AA). Bumped to -400 (7.32) to clear AA — narrows the subtle/muted gap in
+   * dark (both -400); light keeps -500. Enforced by `pnpm contrast`. */
+  --color-fg-subtle: var(--color-gray-400);
   --color-fg-disabled: var(--color-gray-600);
   --color-fg-brand: var(--color-brand-300);
   --color-fg-on-brand: #ffffff;
