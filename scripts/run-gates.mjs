@@ -13,7 +13,19 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 // Fast: everything cheap + deterministic — safe to run on every commit (~10-15s).
-export const FAST = ["typecheck", "lint", "format:check", "check:components", "catalog:check", "api:check", "contrast", "graph:check"];
+export const FAST = [
+  "typecheck",
+  "lint",
+  "format:check",
+  "check:components",
+  "catalog:check",
+  "api:check",
+  "docs:check",
+  "play:check",
+  "compound:check",
+  "contrast",
+  "graph:check",
+];
 // Full: the fast set plus the heavier proofs. (test:visual is intentionally NOT here —
 // it boots Vite + is OS/font-sensitive; it runs in the pinned container in CI.)
 export const FULL = [...FAST, "test:run", "build"];

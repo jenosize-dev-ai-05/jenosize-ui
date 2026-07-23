@@ -94,6 +94,47 @@ function DialogClose(props: DialogCloseProps) {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Public dotted `displayName`s                                              */
+/*                                                                             */
+/*  So serialized playground code / React devtools show the PUBLIC part name   */
+/*  (`Dialog.Title`), never the internal function name. The layout slots        */
+/*  (Header/Title/Description/Body/Footer) are shared verbatim with AlertDialog */
+/*  from `./shared`, so we CANNOT set their displayName directly (the same      */
+/*  object can't be both `Dialog.Title` and `AlertDialog.Title`). Each compound */
+/*  wraps them in its own thin passthrough that carries its namespaced name.    */
+/* -------------------------------------------------------------------------- */
+
+DialogRoot.displayName = "Dialog.Root";
+DialogTrigger.displayName = "Dialog.Trigger";
+DialogContent.displayName = "Dialog.Content";
+DialogClose.displayName = "Dialog.Close";
+
+function DialogHeaderPart(props: React.ComponentProps<typeof DialogHeader>) {
+  return <DialogHeader {...props} />;
+}
+DialogHeaderPart.displayName = "Dialog.Header";
+
+function DialogTitlePart(props: React.ComponentProps<typeof DialogTitle>) {
+  return <DialogTitle {...props} />;
+}
+DialogTitlePart.displayName = "Dialog.Title";
+
+function DialogDescriptionPart(props: React.ComponentProps<typeof DialogDescription>) {
+  return <DialogDescription {...props} />;
+}
+DialogDescriptionPart.displayName = "Dialog.Description";
+
+function DialogBodyPart(props: React.ComponentProps<typeof DialogBody>) {
+  return <DialogBody {...props} />;
+}
+DialogBodyPart.displayName = "Dialog.Body";
+
+function DialogFooterPart(props: React.ComponentProps<typeof DialogFooter>) {
+  return <DialogFooter {...props} />;
+}
+DialogFooterPart.displayName = "Dialog.Footer";
+
+/* -------------------------------------------------------------------------- */
 /*  Compound export                                                           */
 /* -------------------------------------------------------------------------- */
 
@@ -101,13 +142,17 @@ export const Dialog = {
   Root: DialogRoot,
   Trigger: DialogTrigger,
   Content: DialogContent,
-  Header: DialogHeader,
-  Title: DialogTitle,
-  Description: DialogDescription,
-  Body: DialogBody,
-  Footer: DialogFooter,
+  Header: DialogHeaderPart,
+  Title: DialogTitlePart,
+  Description: DialogDescriptionPart,
+  Body: DialogBodyPart,
+  Footer: DialogFooterPart,
   Close: DialogClose,
 };
+
+// Tier-B object-literal namespace has no callable root to attach the bare name to
+// (cf. `TabsRoot.displayName = "Tabs"`), so stamp it on the namespace object.
+(Dialog as { displayName?: string }).displayName = "Dialog";
 
 /* Family sub-component: role="alertdialog" confirmations (same styled surface). */
 export * from "./AlertDialog";

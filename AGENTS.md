@@ -33,15 +33,18 @@ Distributed as a **git dependency pinned by tag** — never published to npm.
 
 ## 3. Commands
 
-| Command                                     | What                                                 |
-| ------------------------------------------- | ---------------------------------------------------- |
-| `pnpm dev`                                  | Vite playground (http://localhost:5173)              |
-| `pnpm typecheck`                            | `tsc --noEmit`                                       |
-| `pnpm build`                                | `tsup` + `build:css` → `dist/`                       |
-| `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                              |
-| `pnpm test:run`                             | Vitest (unit + a11y)                                 |
-| `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill) |
-| `pnpm check:component <name>`               | the deterministic component gate                     |
+| Command                                     | What                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| `pnpm dev`                                  | Vite playground (http://localhost:5173)                           |
+| `pnpm typecheck`                            | `tsc --noEmit`                                                    |
+| `pnpm build`                                | `tsup` + `build:css` → `dist/`                                    |
+| `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                                           |
+| `pnpm test:run`                             | Vitest (unit + a11y)                                              |
+| `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill)              |
+| `pnpm check:component <name>`               | the deterministic component gate                                  |
+| `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)            |
+| `pnpm play:check`                           | playground "always show the code" gate                            |
+| `pnpm compound:check`                       | opinionated-compound-API gate (flat default + dotted displayName) |
 
 ## 4. LOCKED conventions (verbatim from `docs/IMPLEMENTATION-PLAN.md`)
 
@@ -154,6 +157,13 @@ Lead with what the component is FOR and how it behaves under real conditions; ke
 as the appendix. To finish a component: build that story-first page, then flip its registry entry
 `todo`→`ready`. (Full structure + generic behavioral rubric: `.claude/skills/new-component/references/eval-rubric.md`.)
 
+**Always show the code (enforced).** Every interactive playground — the kitchen-sink AND each
+behavioral/story mini-playground — must render the **source that reproduces its preview**: a
+`<CodeBlock code={build…Code(state)} />` (code-gen reflecting the live controls; put it in
+`StoryPlayground`'s `footer` prop) or an enclosing `<ExampleBlock>` (its built-in Preview/Code
+toggle). A preview with controls but no code is half a doc. `pnpm play:check` gates this
+(`scripts/check-playground-code.mjs`): controls present ⇒ code present.
+
 **Dev server + screenshots (avoid the theme/port traps):** the dev server is pinned to
 **`:5173`** (`strictPort` — a second `pnpm dev` errors instead of hopping to 5174/5176; reuse the
 running one). The route is **`/#/components/<slug>`** (not `/#/<slug>`). Theme is a **global**
@@ -194,6 +204,16 @@ keeps compound parts as an escape hatch) **iff** every item = `value + label + f
 (`Option` / `ListboxOption`) rather than one universal type — `SelectOption`/`ComboboxOption =
 ListboxOption`, `RadioOption` re-declares `label: string`, `TagOption` adds count/avatar/dot. Playground
 pages + docs **lead with `options`**; keep compound examples as escape-hatch demos.
+
+**Compound APIs — the generalized rule (enforced by `pnpm compound:check`):** expose the SIMPLEST
+form that is still fully expressive. A component may ship a raw parts-namespace (`X.Root`/`X.Trigger`/…)
+**only** when the compound genuinely unlocks capability a flat call cannot (heterogeneous parts —
+`Dialog`, `AlertDialog`, `DropdownMenu`, the Tier-B allowlist). Otherwise it must be **callable with a
+flat default** (`Object.assign(Flat, { …parts })`, like Select/Combobox/Tooltip): shipping a redundant
+compound gives two inconsistent ways to write the same thing. **`Tooltip` is flat** —
+`<Tooltip content=… side=…>{trigger}</Tooltip>` (only `Tooltip.Provider` is a sub-export), because a
+tooltip is fully flat-expressible. Every part of a compound must also set `displayName` to its public
+dotted name (`Tooltip.Provider`, `Select.Item`) so generated code / devtools never leak internal names.
 
 ## Static vs dynamic context
 

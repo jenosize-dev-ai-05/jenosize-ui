@@ -575,6 +575,22 @@ function DropdownMenuSubTrigger(props: DropdownMenuSubTriggerProps) {
 /*  Compound export                                                           */
 /* -------------------------------------------------------------------------- */
 
+// Public dotted `displayName`s so serialized playground code / React devtools show
+// the PUBLIC part name (`DropdownMenu.Item`), never the internal function name.
+DropdownMenuRoot.displayName = "DropdownMenu.Root";
+DropdownMenuTrigger.displayName = "DropdownMenu.Trigger";
+DropdownMenuDotsTrigger.displayName = "DropdownMenu.DotsTrigger";
+DropdownMenuContent.displayName = "DropdownMenu.Content";
+DropdownMenuItem.displayName = "DropdownMenu.Item";
+DropdownMenuCheckboxItem.displayName = "DropdownMenu.CheckboxItem";
+DropdownMenuRadioGroup.displayName = "DropdownMenu.RadioGroup";
+DropdownMenuRadioItem.displayName = "DropdownMenu.RadioItem";
+DropdownMenuSeparator.displayName = "DropdownMenu.Separator";
+DropdownMenuGroup.displayName = "DropdownMenu.Group";
+DropdownMenuLabel.displayName = "DropdownMenu.Label";
+DropdownMenuSub.displayName = "DropdownMenu.Sub";
+DropdownMenuSubTrigger.displayName = "DropdownMenu.SubTrigger";
+
 export const DropdownMenu = {
   Root: DropdownMenuRoot,
   Trigger: DropdownMenuTrigger,
@@ -590,3 +606,7 @@ export const DropdownMenu = {
   Sub: DropdownMenuSub,
   SubTrigger: DropdownMenuSubTrigger,
 };
+
+// The namespace root carries the bare `"DropdownMenu"` name (Tier-B object literal has
+// no callable root to attach it to — cf. `TabsRoot.displayName = "Tabs"`).
+(DropdownMenu as { displayName?: string }).displayName = "DropdownMenu";

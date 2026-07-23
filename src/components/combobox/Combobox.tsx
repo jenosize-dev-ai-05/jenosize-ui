@@ -867,6 +867,20 @@ function ComboboxFlat<Value = string, Multiple extends boolean | undefined = fal
   );
 }
 
+// Public dotted displayNames so serialized playground code + React devtools show
+// `Combobox.Item` (not the internal `ComboboxItem`). Root name lives on the flat fn.
+ComboboxFlat.displayName = "Combobox";
+ComboboxRoot.displayName = "Combobox.Root";
+ComboboxInput.displayName = "Combobox.Input";
+ComboboxTrigger.displayName = "Combobox.Trigger";
+ComboboxClear.displayName = "Combobox.Clear";
+ComboboxContent.displayName = "Combobox.Content";
+ComboboxItem.displayName = "Combobox.Item";
+ComboboxGroup.displayName = "Combobox.Group";
+ComboboxGroupLabel.displayName = "Combobox.GroupLabel";
+ComboboxEmpty.displayName = "Combobox.Empty";
+ComboboxLoading.displayName = "Combobox.Loading";
+
 /** Data-first Combobox: `<Combobox options=… />` renders + filters the field and
  *  popup. The compound parts (`Combobox.Root` / `.Input` / `.Trigger` / `.Clear`
  *  / `.Content` / `.Item` / `.Group` / `.GroupLabel` / `.Empty` / `.Loading`)

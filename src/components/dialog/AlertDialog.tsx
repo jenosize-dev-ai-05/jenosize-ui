@@ -89,6 +89,46 @@ function AlertDialogClose(props: AlertDialogCloseProps) {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Public dotted `displayName`s                                              */
+/*                                                                             */
+/*  The layout slots (Header/Title/Description/Body/Footer) are shared verbatim */
+/*  with Dialog from `./shared`, so we CANNOT set their displayName directly    */
+/*  (the same object can't be both `Dialog.Title` and `AlertDialog.Title`).     */
+/*  Wrap each in a thin passthrough that carries the `AlertDialog`-namespaced   */
+/*  name so serialized code / React devtools show the PUBLIC part name.         */
+/* -------------------------------------------------------------------------- */
+
+AlertDialogRoot.displayName = "AlertDialog.Root";
+AlertDialogTrigger.displayName = "AlertDialog.Trigger";
+AlertDialogContent.displayName = "AlertDialog.Content";
+AlertDialogClose.displayName = "AlertDialog.Close";
+
+function AlertDialogHeaderPart(props: React.ComponentProps<typeof DialogHeader>) {
+  return <DialogHeader {...props} />;
+}
+AlertDialogHeaderPart.displayName = "AlertDialog.Header";
+
+function AlertDialogTitlePart(props: React.ComponentProps<typeof DialogTitle>) {
+  return <DialogTitle {...props} />;
+}
+AlertDialogTitlePart.displayName = "AlertDialog.Title";
+
+function AlertDialogDescriptionPart(props: React.ComponentProps<typeof DialogDescription>) {
+  return <DialogDescription {...props} />;
+}
+AlertDialogDescriptionPart.displayName = "AlertDialog.Description";
+
+function AlertDialogBodyPart(props: React.ComponentProps<typeof DialogBody>) {
+  return <DialogBody {...props} />;
+}
+AlertDialogBodyPart.displayName = "AlertDialog.Body";
+
+function AlertDialogFooterPart(props: React.ComponentProps<typeof DialogFooter>) {
+  return <DialogFooter {...props} />;
+}
+AlertDialogFooterPart.displayName = "AlertDialog.Footer";
+
+/* -------------------------------------------------------------------------- */
 /*  Compound export — layout slots are shared with Dialog verbatim.           */
 /* -------------------------------------------------------------------------- */
 
@@ -96,10 +136,14 @@ export const AlertDialog = {
   Root: AlertDialogRoot,
   Trigger: AlertDialogTrigger,
   Content: AlertDialogContent,
-  Header: DialogHeader,
-  Title: DialogTitle,
-  Description: DialogDescription,
-  Body: DialogBody,
-  Footer: DialogFooter,
+  Header: AlertDialogHeaderPart,
+  Title: AlertDialogTitlePart,
+  Description: AlertDialogDescriptionPart,
+  Body: AlertDialogBodyPart,
+  Footer: AlertDialogFooterPart,
   Close: AlertDialogClose,
 };
+
+// Tier-B object-literal namespace has no callable root to attach the bare name to
+// (cf. `TabsRoot.displayName = "Tabs"`), so stamp it on the namespace object.
+(AlertDialog as { displayName?: string }).displayName = "AlertDialog";

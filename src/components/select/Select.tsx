@@ -588,6 +588,16 @@ function SelectFlat<Value = string, Multiple extends boolean | undefined = false
   );
 }
 
+// Public dotted displayNames so serialized playground code + React devtools show
+// `Select.Item` (not the internal `SelectItem`). Root name lives on the flat fn.
+SelectFlat.displayName = "Select";
+SelectRoot.displayName = "Select.Root";
+SelectTrigger.displayName = "Select.Trigger";
+SelectContent.displayName = "Select.Content";
+SelectItem.displayName = "Select.Item";
+SelectGroup.displayName = "Select.Group";
+SelectGroupLabel.displayName = "Select.GroupLabel";
+
 /** Data-first Select: `<Select options=… label=… onValueChange=… />` is the
  *  canonical API. The compound parts (`Select.Root` / `.Trigger` / `.Content` /
  *  `.Item` / `.Group` / `.GroupLabel`) remain for cases the data model can't
