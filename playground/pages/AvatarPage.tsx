@@ -236,11 +236,19 @@ type GroupCfg = {
   spacing: "normal" | "tight";
   count: number;
   max: number;
+  total: string;
 };
 
 const SPACING_OPTIONS = [
   { value: "normal", label: "Normal" },
   { value: "tight", label: "Tight" },
+] as const;
+
+const TOTAL_OPTIONS = [
+  { value: "auto", label: "Auto (from avatars)" },
+  { value: "12", label: "12" },
+  { value: "24", label: "24" },
+  { value: "99", label: "99" },
 ] as const;
 
 function buildGroupCode(c: GroupCfg): string {
@@ -249,6 +257,7 @@ function buildGroupCode(c: GroupCfg): string {
   if (c.shape === "square") attrs.push(`shape="square"`);
   if (c.spacing === "tight") attrs.push(`spacing="tight"`);
   if (c.max < c.count) attrs.push(`max={${c.max}}`);
+  if (c.total !== "auto") attrs.push(`total={${c.total}}`);
   const open = attrs.length > 0 ? `<AvatarGroup ${attrs.join(" ")}>` : "<AvatarGroup>";
   const rows = PEOPLE.slice(0, c.count).map((p) => `  <Avatar src="${photo(p.img)}" name="${p.name}" />`);
   return `${open}\n${rows.join("\n")}\n</AvatarGroup>`;
@@ -261,6 +270,7 @@ function GroupPlayground() {
     spacing: "normal",
     count: 7,
     max: 5,
+    total: "auto",
   });
 
   function set<K extends keyof GroupCfg>(key: K, value: GroupCfg[K]) {
@@ -268,7 +278,14 @@ function GroupPlayground() {
   }
 
   const preview = (
-    <AvatarGroup size={cfg.size} shape={cfg.shape} spacing={cfg.spacing} max={cfg.max < cfg.count ? cfg.max : undefined} aria-label="Team members">
+    <AvatarGroup
+      size={cfg.size}
+      shape={cfg.shape}
+      spacing={cfg.spacing}
+      max={cfg.max < cfg.count ? cfg.max : undefined}
+      total={cfg.total === "auto" ? undefined : Number(cfg.total)}
+      aria-label="Team members"
+    >
       {PEOPLE.slice(0, cfg.count).map((p) => (
         <Avatar key={p.img} src={photo(p.img)} name={p.name} />
       ))}
@@ -280,7 +297,9 @@ function GroupPlayground() {
       <div className="flex flex-col gap-1">
         <h3 className="text-lg font-semibold text-fg">Avatar group playground</h3>
         <p className="text-sm text-fg-muted">
-          Stack overlapping avatars; the overflow collapses into a “+N” tile. When Max ≥ Avatars, no “+N” tile renders — the group simply shows everyone.
+          Stack overlapping avatars; the overflow collapses into a “+N” tile — <strong>click it to reveal the hidden people</strong>. Set{" "}
+          <code className="rounded bg-bg-muted px-1 text-xs">total</code> above the avatar count to represent a bigger group than you loaded (the “+N” then
+          reads the total and, with no hidden avatars to show, stays static).
         </p>
       </div>
 
@@ -295,8 +314,9 @@ function GroupPlayground() {
           <Field label="Spacing">
             <SegmentedControl aria-label="Spacing" value={cfg.spacing} options={SPACING_OPTIONS} onChange={(v) => set("spacing", v)} />
           </Field>
-          <ControlSelect label="Avatars" value={String(cfg.count)} options={NUMS} onChange={(v) => set("count", Number(v))} />
+          <ControlSelect label="Avatars (loaded)" value={String(cfg.count)} options={NUMS} onChange={(v) => set("count", Number(v))} />
           <ControlSelect label="Max visible" value={String(cfg.max)} options={NUMS} onChange={(v) => set("max", Number(v))} />
+          <ControlSelect label="Total represented" value={cfg.total} options={TOTAL_OPTIONS} onChange={(v) => set("total", v)} />
         </ControlPanel>
       </div>
 
@@ -604,54 +624,6 @@ const TALL_SRC =
     `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="320"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17b26a"/><stop offset="1" stop-color="#f79009"/></linearGradient></defs><rect width="160" height="320" fill="url(#g)"/><circle cx="80" cy="160" r="44" fill="#fff" fill-opacity="0.9"/></svg>`
   );
 
-/** A realistic threaded comment list — the everyday place avatars actually live.
- *  Exercises AvatarLabelGroup (name + time) and small Avatar reply chips together. */
-function CommentThread() {
-  return (
-    <div className="w-full max-w-xl divide-y divide-border rounded-xl border border-border bg-bg">
-      {[
-        { img: 1, name: "Olivia Rhye", time: "2h ago", body: "Shipping the new avatar stories today — the fallback chain finally reads right at every size." },
-        { img: 12, name: "Phoenix Baker", time: "1h ago", body: "Love it. Can we get the broken-image case into the docs so nobody reinvents it?" },
-      ].map((c) => (
-        <div key={c.img} className="flex gap-3 p-4">
-          <Avatar size="sm" src={photo(c.img)} name={c.name} status="online" />
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-fg">{c.name}</span>
-              <span className="text-xs text-fg-muted">{c.time}</span>
-            </div>
-            <p className="text-sm text-fg-muted">{c.body}</p>
-          </div>
-        </div>
-      ))}
-      <div className="flex items-center gap-3 p-4">
-        <Avatar size="sm" name="You" />
-        <div className="flex h-9 flex-1 items-center rounded-lg border border-border px-3 text-sm text-fg-subtle">Write a reply…</div>
-      </div>
-    </div>
-  );
-}
-
-/** A toolbar/header context: the reviewer stack sitting where it belongs in a real app bar. */
-function ReviewerToolbar() {
-  return (
-    <div className="flex w-full max-w-xl items-center justify-between rounded-xl border border-border bg-bg px-4 py-3">
-      <div className="flex flex-col">
-        <span className="text-sm font-semibold text-fg">Q3 launch plan</span>
-        <span className="text-xs text-fg-muted">Edited just now</span>
-      </div>
-      <div className="flex items-center gap-3">
-        <AvatarGroup aria-label="Reviewers" size="sm" max={4} spacing="tight">
-          {PEOPLE.map((p) => (
-            <Avatar key={p.img} src={photo(p.img)} name={p.name} />
-          ))}
-        </AvatarGroup>
-        <AvatarAddButton size="sm" title="Add reviewer" />
-      </div>
-    </div>
-  );
-}
-
 /** Loading & de-flicker story: a "Reload" button remounts the avatars (via `key`) so the
  *  image refetches — showing that the fallback holds the space and the 600ms delay window
  *  suppresses a flash for fast/cached images. A broken src stays on its fallback for good. */
@@ -676,6 +648,80 @@ function LoadingStory() {
         Reload images
       </button>
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Fallback state playground */
+
+type FallbackState = "photo" | "broken" | "initials" | "icon" | "custom-icon" | "placeholder";
+
+const FALLBACK_OPTIONS = [
+  { value: "photo", label: "Photo (loaded)" },
+  { value: "broken", label: "Broken / missing image" },
+  { value: "initials", label: "Initials (name, no image)" },
+  { value: "icon", label: "Default icon (no name)" },
+  { value: "custom-icon", label: "Custom placeholderIcon" },
+  { value: "placeholder", label: "Free-form placeholder" },
+] as const;
+
+function fallbackAvatar(state: FallbackState) {
+  switch (state) {
+    case "photo": {
+      return <Avatar size="2xl" src={photo(1)} name="Olivia Rhye" />;
+    }
+    case "broken": {
+      return <Avatar size="2xl" src={BROKEN_SRC} name="Olivia Rhye" />;
+    }
+    case "initials": {
+      return <Avatar size="2xl" name="Phoenix Baker" />;
+    }
+    case "icon": {
+      return <Avatar size="2xl" />;
+    }
+    case "custom-icon": {
+      return <Avatar size="2xl" placeholderIcon={<Building2 />} />;
+    }
+    case "placeholder": {
+      return <Avatar size="2xl" placeholder={<span className="text-3xl">🦊</span>} />;
+    }
+  }
+}
+
+const FALLBACK_CODE: Record<FallbackState, string> = {
+  photo: `<Avatar src="…?img=1" name="Olivia Rhye" /> {/* the loaded image wins */}`,
+  broken: `<Avatar src="https://invalid.example/broken.jpg" name="Olivia Rhye" />
+{/* image fails → falls straight through to the initials */}`,
+  initials: `<Avatar name="Phoenix Baker" /> {/* no image → derived initials */}`,
+  icon: `<Avatar /> {/* no image, no name → default user icon */}`,
+  "custom-icon": `<Avatar placeholderIcon={<Building2 />} /> {/* overrides the default icon */}`,
+  placeholder: `<Avatar placeholder={<span>🦊</span>} /> {/* free-form node, lowest priority */}`,
+};
+
+/** Interactive fallback story: pick a scenario, see which fallback renders + the exact props
+ *  that produce it — teaches the precedence chain instead of leaving the reader to decode a row
+ *  of five static avatars. */
+function FallbackPlayground() {
+  const [state, setState] = React.useState<FallbackState>("initials");
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-fg">Fallback playground</h3>
+        <p className="text-sm text-fg-muted">
+          Pick a scenario and watch which fallback renders. Precedence:{" "}
+          <span className="font-medium text-fg">loaded image → initials (name) → placeholderIcon → placeholder → default user icon</span>. A broken or missing
+          image falls straight through the chain.
+        </p>
+      </div>
+
+      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">{fallbackAvatar(state)}</div>
+        <ControlPanel>
+          <ControlSelect label="Scenario" value={state} options={FALLBACK_OPTIONS} onChange={(v) => setState(v)} />
+        </ControlPanel>
+      </div>
+
+      <CodeBlock code={FALLBACK_CODE[state]} />
+    </section>
   );
 }
 
@@ -754,20 +800,6 @@ export function AvatarPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Comment thread"
-        description="Where avatars actually live most of the time — a list of people, small, with names and presence. Note the sm avatars pair with AvatarLabelGroup's type scale."
-      >
-        <CommentThread />
-      </ExampleBlock>
-
-      <ExampleBlock
-        title="Reviewer toolbar"
-        description="A tight overlapping stack in an app header, capped with a “+N” tile and an add-reviewer button — the group in its native habitat."
-      >
-        <ReviewerToolbar />
-      </ExampleBlock>
-
-      <ExampleBlock
         title="Project members card"
         description="The whole family at once: owner (label group, verified) · member stack with a broken-src fallback and a “+N” tile · add-member button · profile-photo rail · online footer rows."
         code={PROJECT_MEMBERS_CODE}
@@ -781,46 +813,31 @@ export function AvatarPage() {
         description="The behaviours a variant grid never shows: empty data, a broken image, a non-square source, and the load window."
       />
 
-      <ExampleBlock
-        title="Fallback chain"
-        description="No image, no name → the user icon; a name → derived initials (up to 2 letters). At xxs the box is too small for legible initials, so it keeps the icon while preserving the accessible name."
-      >
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar size="lg" src={photo(1)} name="Olivia Rhye" />
-          <Avatar size="lg" name="Phoenix Baker" />
-          <Avatar size="lg" placeholderIcon={<Building2 />} />
-          <Avatar size="lg" />
-          <Avatar size="lg" placeholder={<span className="text-xl">🦊</span>} />
-        </div>
-      </ExampleBlock>
-
-      <ExampleBlock
-        title="Image failure"
-        description='A missing or broken src never shows a broken-image glyph or a spurious white gloss — it falls back to initials (with a name) or the icon (without). Pass an explicit alt="" for a purely decorative image.'
-        code={`<Avatar size="lg" src="https://invalid.example/broken.jpg" name="Olivia Rhye" />
-<Avatar size="lg" src="https://invalid.example/broken.jpg" />
-<Avatar size="lg" src={olivia} alt="" /> {/* decorative: no accessible name */}`}
-      >
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar size="lg" src={BROKEN_SRC} name="Olivia Rhye" />
-          <Avatar size="lg" src={BROKEN_SRC} />
-          <Avatar size="lg" src={photo(1)} alt="" />
-        </div>
-      </ExampleBlock>
+      <FallbackPlayground />
 
       <ExampleBlock
         title="Non-square & oversized sources"
-        description="Sources are never distorted: object-cover center-crops a landscape or portrait image to fill the box in both shapes. (Sources here are inline SVGs, so no network.)"
+        description="object-cover center-crops any source to fill the box — never distorted. The raw source is shown beside each avatar so you can see exactly what got cropped. (Sources are inline SVGs — no network.)"
         code={`<Avatar size="xl" src={wideLandscape} name="Wide source" />
-<Avatar size="xl" src={tallPortrait} name="Tall source" />
-<Avatar size="xl" shape="square" src={wideLandscape} name="Wide source" />
 <Avatar size="xl" shape="square" src={tallPortrait} name="Tall source" />`}
       >
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar size="xl" src={WIDE_SRC} name="Wide source" />
-          <Avatar size="xl" src={TALL_SRC} name="Tall source" />
-          <Avatar size="xl" shape="square" src={WIDE_SRC} name="Wide source" />
-          <Avatar size="xl" shape="square" src={TALL_SRC} name="Tall source" />
+        <div className="flex flex-col gap-6">
+          {[
+            { label: "Landscape 2:1", src: WIDE_SRC, w: "w-40" },
+            { label: "Portrait 1:2", src: TALL_SRC, w: "w-20" },
+          ].map((row) => (
+            <div key={row.label} className="flex flex-wrap items-center gap-5">
+              <figure className="flex flex-col items-center gap-1.5">
+                <img src={row.src} alt="" className={`rounded-md ring-1 ring-border ${row.w}`} />
+                <figcaption className="text-xs text-fg-muted">source ({row.label})</figcaption>
+              </figure>
+              <span aria-hidden="true" className="text-fg-quaternary">
+                →
+              </span>
+              <Avatar size="xl" src={row.src} name={`${row.label} circle`} />
+              <Avatar size="xl" shape="square" src={row.src} name={`${row.label} square`} />
+            </div>
+          ))}
         </div>
       </ExampleBlock>
 

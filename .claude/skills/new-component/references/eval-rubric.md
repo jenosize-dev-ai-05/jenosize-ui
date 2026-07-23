@@ -37,20 +37,25 @@ working code-gen).
 **2 · Stories** (the headline):
 
 - [ ] **Real-context compositions** — the component doing its actual job in a believable UI fragment
-      (account menu, comment thread, toolbar, settings row …), not a swatch grid. At least one with a
-      focused mini-playground where it earns it.
-- [ ] **Behavioral rubric** — a dedicated story for **each applicable** dimension below. These are the
-      behaviours a variant grid never shows; per component, cover the ones that apply (mark N/A explicitly):
+      (account menu, settings row, a real form …), not a swatch grid. Keep them **few and self-explanatory**,
+      and each must show its **source** (inline JSX or a `code` prop) — never an opaque custom component
+      (`<CommentThread/>`) the reader can't inspect. At least one with a focused mini-playground.
+- [ ] **Behavioral rubric** — a story for **each applicable** dimension below. **Prefer an interactive
+      state-selector** (a mini-playground whose control switches scenario and shows which props produce it)
+      over a row of static examples the reader has to decode. Per component, cover the ones that apply
+      (mark N/A explicitly):
   - [ ] **Empty / fallback** — no data / no value (avatar with no image, empty list, no selection).
   - [ ] **Media resilience** — a broken image → graceful fallback (no broken-glyph); a non-square /
-        over- or under-sized source → `object-cover` (use deterministic inline data-URIs, never a
-        random network image — it would break the visual baselines).
+        over- or under-sized source → `object-cover`, **shown next to the raw source** so the crop's
+        cause→effect is visible (use deterministic inline data-URIs, never a random network image — it
+        would break the visual baselines).
   - [ ] **Loading / async** — the load/pending window (fallback-holds-the-box, skeleton, spinner).
   - [ ] **Overflow / quantity** — long text truncation/wrap; 1 vs many (`+N`, scroll).
   - [ ] **Error / invalid in context** — the Field error contract inside a real form, not a swatch.
   - [ ] **Interaction in a real scene** — hover/focus-visible/open/selected/checked shown in context.
 
-**3 · The family** — a focused playground per sibling component, if any.
+**3 · The family** — a focused playground per sibling component, if any, **as configurable as the main
+playground** (every prop of the sibling exposed as a control — not a reduced set).
 
 **4 · Reference** (appendix) — the exhaustive matrix, so coverage is never lost:
 
