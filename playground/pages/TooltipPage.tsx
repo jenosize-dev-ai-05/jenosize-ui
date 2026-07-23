@@ -98,6 +98,7 @@ type Cfg = {
   align: TooltipAlign;
   showArrow: boolean;
   disabled: boolean;
+  pin: boolean;
   content: string;
   description: string;
   delay: string;
@@ -133,6 +134,7 @@ function TooltipPlayground() {
     align: "center",
     showArrow: false,
     disabled: false,
+    pin: true,
     content: "This is a tooltip",
     description: "",
     delay: "default",
@@ -146,14 +148,17 @@ function TooltipPlayground() {
   const delayMs = cfg.delay === "default" ? undefined : Number(cfg.delay);
   const closeDelayMs = cfg.closeDelay === "default" ? undefined : Number(cfg.closeDelay);
 
-  // Pin the preview open with CONTROLLED `open` — Base UI coordinates tooltips
+  // Two preview modes. PINNED: force it open with CONTROLLED `open` so placement /
+  // arrow / two-line stay put for inspection — Base UI coordinates tooltips
   // document-wide (opening one closes the others), and only a controlled root is
-  // immune to that steal. Toggling `disabled` drops the pin so nothing ever opens.
-  // (The delays only bite on a real hover; the preview is pinned open anyway.)
+  // immune to that steal. LIVE (pin off): leave it uncontrolled so real hover/focus
+  // drives it — the only way the delay / closeDelay knobs actually show their effect.
+  // `disabled` overrides both (never opens).
+  const openProp = cfg.disabled ? undefined : cfg.pin ? true : undefined;
   const preview = (
     <Tooltip.Root
-      key={`${cfg.side}|${cfg.align}|${cfg.showArrow}|${cfg.disabled}|${cfg.delay}|${cfg.closeDelay}`}
-      open={cfg.disabled ? undefined : true}
+      key={`${cfg.side}|${cfg.align}|${cfg.showArrow}|${cfg.disabled}|${cfg.pin}|${cfg.delay}|${cfg.closeDelay}`}
+      open={openProp}
       disabled={cfg.disabled}
     >
       <Tooltip.Trigger delay={delayMs} closeDelay={closeDelayMs} render={<Button variant="secondary">Hover me</Button>} />
@@ -168,7 +173,8 @@ function TooltipPlayground() {
       <div className="flex flex-col gap-1">
         <h3 className="text-lg font-semibold text-fg">Tooltip playground</h3>
         <p className="text-sm text-fg-muted">
-          Configure one tooltip and copy the code. The preview opens by default; toggle <code className="font-mono">disabled</code> and it never opens.
+          Configure one tooltip and copy the code. <strong>Always show</strong> pins it open for inspection; turn it off to drive it by real hover/focus — the
+          only way the <code className="font-mono">delay</code> knobs show their effect. <code className="font-mono">Disabled</code> never opens.
         </p>
       </div>
 
@@ -176,6 +182,7 @@ function TooltipPlayground() {
         <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
 
         <ControlPanel>
+          <ControlToggle label="Always show (pin open)" checked={cfg.pin} onChange={(v) => set("pin", v)} />
           <ControlSelect label="Side" value={cfg.side} options={SIDES} onChange={(v) => set("side", v)} />
           <ControlSelect label="Align" value={cfg.align} options={ALIGNS} onChange={(v) => set("align", v)} />
           <ControlTextInput label="Title" value={cfg.content} onChange={(v) => set("content", v)} />
