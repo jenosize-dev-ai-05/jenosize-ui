@@ -155,12 +155,20 @@ export interface TooltipContentProps {
   align?: TooltipAlign;
   /** Render the pointer arrow toward the trigger. @default false */
   showArrow?: boolean;
+  /**
+   * Boundary the popup must stay inside when avoiding collisions. Defaults to the
+   * viewport (`"clipping-ancestors"` — the portaled popup's only clipping ancestor).
+   * Pass an element to contain the auto-flip within a specific region.
+   */
+  collisionBoundary?: BaseTooltip.Positioner.Props["collisionBoundary"];
+  /** Extra space (px) kept between the popup and the collision boundary's edge. */
+  collisionPadding?: BaseTooltip.Positioner.Props["collisionPadding"];
   /** Layout/spacing only (e.g. `max-w-*`), merged via `cn()`. Never restyles the surface or text. */
   className?: string;
 }
 
 function TooltipContent(props: TooltipContentProps) {
-  const { children, description, side = "top", align = "center", showArrow = false, className } = props;
+  const { children, description, side = "top", align = "center", showArrow = false, collisionBoundary, collisionPadding, className } = props;
 
   return (
     <BaseTooltip.Portal>
@@ -172,6 +180,8 @@ function TooltipContent(props: TooltipContentProps) {
         // outward past the trigger corner. Base UI's alignOffset is logical, so a
         // single −12 covers both `start` and `end`.
         alignOffset={align === "center" ? 0 : -12}
+        collisionBoundary={collisionBoundary}
+        collisionPadding={collisionPadding}
         className="z-50 outline-none"
       >
         <BaseTooltip.Popup className={cn(POPUP, description ? "py-3" : "py-2", className)}>
