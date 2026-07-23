@@ -93,26 +93,13 @@ if (dryRun) {
   process.exit(0);
 }
 
-// ─── gates ───────────────────────────────────────────────────────────────────
+// ─── gates (same FULL suite the pre-push hook runs — single source in run-gates.mjs) ─
 if (!skipChecks) {
-  console.log("running release gates…");
-  for (const cmd of [
-    "pnpm typecheck",
-    "pnpm lint",
-    "pnpm format:check",
-    "pnpm check:components",
-    "pnpm catalog:check",
-    "pnpm api:check",
-    "pnpm contrast",
-    "pnpm graph:check",
-    "pnpm test:run",
-    "pnpm build",
-  ]) {
-    try {
-      sh(cmd);
-    } catch {
-      die(`gate failed: ${cmd} — not releasing.`);
-    }
+  console.log("running release gates (full)…");
+  try {
+    sh("node scripts/run-gates.mjs full");
+  } catch {
+    die("release gates failed — not releasing.");
   }
 }
 

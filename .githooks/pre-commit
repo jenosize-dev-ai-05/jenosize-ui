@@ -1,0 +1,6 @@
+#!/bin/sh
+# jenosizeui pre-commit gate — runs the FAST suite (types/lint/format + the
+# deterministic contract gates) before every commit. Activated via core.hooksPath
+# (see scripts/setup-hooks.mjs, wired to the package.json `prepare` script).
+# Bypass once with `git commit --no-verify`.
+exec node "$(dirname "$0")/../scripts/run-gates.mjs" fast
