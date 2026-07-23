@@ -136,6 +136,7 @@
     "contrast": "node scripts/check-contrast.mjs",
     "graph": "node scripts/build-graph.mjs",
     "graph:check": "node scripts/build-graph.mjs --check",
+    "release": "node scripts/release.mjs",
     "gallery": "node scripts/capture-gallery.mjs",
     "mcp": "node scripts/mcp-server.mjs"
   },
