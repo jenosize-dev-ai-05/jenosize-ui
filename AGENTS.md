@@ -137,13 +137,22 @@ Every component and every playground page must **visually clone [Untitled UI Rea
 (`RegistryEntry{slug,title,page,status:'ready'|'todo'}`). **`playground/pages/AvatarPage.tsx` is
 the exemplar `ready` page** (live playgrounds with code-gen + `ExampleBlock`s + `PageHeader`).
 
-**Every `ready` page must be COMPLETE — not a token sample.** It must exhaustively cover the
-component, grouped into clearly-titled categories: a live Playground (a control for every prop +
-code-gen) plus `ExampleBlock`s for **every variant, every size, every applicable state**
-(default/hover/focus-visible/disabled/loading/error/open/selected/checked/indeterminate), **every
-slot & public prop**, and **edge cases** (empty / long-text overflow / fallback) — all in **light AND
-dark**. `AvatarPage` is the bar. To finish a component: build that complete page, then flip its
-registry entry `todo`→`ready`. (Full checklist: `.claude/skills/new-component/references/eval-rubric.md`.)
+**Every `ready` page is STORY-FIRST — it sells the component, then documents it.** The locked
+structure (exemplar: `AvatarPage.tsx`):
+
+1. **Kitchen-sink playground** — one all-in-one live Playground (a control for every prop + code-gen).
+2. **Stories** — the headline. Lead with **real-context compositions** (the component doing its actual
+   job in a believable UI fragment, ideally with a focused mini-playground), then **behavioral stories**
+   from the generic rubric — the behaviours a variant grid never shows: empty/fallback, media resilience
+   (broken image, non-square/oversized source), loading, overflow/quantity, error-in-context.
+3. **The family** — a focused playground per sibling component, if any.
+4. **Reference** (appendix) — the exhaustive matrix: **every variant · size · applicable state · slot ·
+   public prop**, all in **light AND dark**. Coverage lives here so the stories stay focused — it is
+   NOT dropped.
+
+Lead with what the component is FOR and how it behaves under real conditions; keep exhaustive coverage
+as the appendix. To finish a component: build that story-first page, then flip its registry entry
+`todo`→`ready`. (Full structure + generic behavioral rubric: `.claude/skills/new-component/references/eval-rubric.md`.)
 
 **Dev server + screenshots (avoid the theme/port traps):** the dev server is pinned to
 **`:5173`** (`strictPort` — a second `pnpm dev` errors instead of hopping to 5174/5176; reuse the

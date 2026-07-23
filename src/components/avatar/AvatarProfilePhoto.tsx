@@ -32,6 +32,9 @@ export interface AvatarProfilePhotoProps {
   placeholder?: React.ReactNode;
   /** Custom node (e.g. a company logo) in the bottom-right slot. Highest priority. */
   badge?: React.ReactNode;
+  /** Extra attributes spread onto the underlying `<img>` (e.g. `loading`, `decoding`,
+   *  `referrerPolicy`). Our `src`/`alt`/fallback wiring wins; `className` is merged. */
+  imageProps?: React.ComponentPropsWithoutRef<"img">;
   /** **Layout/spacing only**, merged via `cn()`. */
   className?: string;
 }
@@ -110,7 +113,7 @@ const SHAPE: Record<AvatarShape, string> = {
 };
 
 export function AvatarProfilePhoto(props: AvatarProfilePhotoProps) {
-  const { src, alt, name, size = "md", shape = "circle", status, verified = false, placeholderIcon, placeholder, badge, className } = props;
+  const { src, alt, name, size = "md", shape = "circle", status, verified = false, placeholderIcon, placeholder, badge, imageProps, className } = props;
 
   // Mirrors Untitled UI's `!isFailed` gate: the photo treatment (hairline + gloss
   // + narrow frame padding) applies only while the image is actually shown.
@@ -148,10 +151,11 @@ export function AvatarProfilePhoto(props: AvatarProfilePhotoProps) {
       >
         {src ? (
           <AvatarPrimitive.Image
+            {...imageProps}
             src={src}
             alt={alt ?? name ?? ""}
             onLoadingStatusChange={(imageStatus) => setImageLoaded(imageStatus === "loaded")}
-            className={cn("absolute inset-0 size-full object-cover", radius)}
+            className={cn("absolute inset-0 size-full object-cover", radius, imageProps?.className)}
           />
         ) : null}
 

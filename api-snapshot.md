@@ -19,12 +19,12 @@
 - `function` **AvatarGroup** — (props: AvatarGroupProps) => React.JSX.Element
 - `interface` **AvatarGroupProps** — { max?: number; size?: AvatarSize; shape?: AvatarShape; spacing?: "normal" | "tight"; "aria-label"?: string; children?: React.ReactNode; className?: string; }
 - `function` **AvatarLabelGroup** — (props: AvatarLabelGroupProps) => React.JSX.Element
-- `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; className?: string; }
+- `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; imageProps?: React.ComponentPropsWithoutRef<"img">; className?: string; }
 - `type` **AvatarLabelGroupSize** — "sm" | "md" | "lg"
 - `function` **AvatarProfilePhoto** — (props: AvatarProfilePhotoProps) => React.JSX.Element
-- `interface` **AvatarProfilePhotoProps** — { src?: string; alt?: string; name?: string; size?: AvatarProfilePhotoSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; className?: string; }
+- `interface` **AvatarProfilePhotoProps** — { src?: string; alt?: string; name?: string; size?: AvatarProfilePhotoSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; imageProps?: React.ComponentPropsWithoutRef<"img">; className?: string; }
 - `type` **AvatarProfilePhotoSize** — "sm" | "md" | "lg"
-- `interface` **AvatarProps** — { src?: string; alt?: string; name?: string; size?: AvatarSize; shape?: AvatarShape; border?: boolean; status?: AvatarStatus; verified?: boolean; count?: number; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; focusable?: boolean; className?: string; }
+- `interface` **AvatarProps** — { src?: string; alt?: string; name?: string; size?: AvatarSize; shape?: AvatarShape; border?: boolean; status?: AvatarStatus; verified?: boolean; count?: number; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; focusable?: boolean; imageProps?: React.ComponentPropsWithoutRef<"img">; className?: string; }
 - `type` **AvatarShape** — "circle" | "square"
 - `type` **AvatarSize** — "xxs" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl"
 - `type` **AvatarStatus** — "online" | "offline"
@@ -535,12 +535,12 @@
 - `function` **AvatarGroup** — (props: AvatarGroupProps) => React.JSX.Element
 - `interface` **AvatarGroupProps** — { max?: number; size?: AvatarSize; shape?: AvatarShape; spacing?: "normal" | "tight"; "aria-label"?: string; children?: React.ReactNode; className?: string; }
 - `function` **AvatarLabelGroup** — (props: AvatarLabelGroupProps) => React.JSX.Element
-- `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; className?: string; }
+- `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; imageProps?: React.ComponentPropsWithoutRef<"img">; className?: string; }
 - `type` **AvatarLabelGroupSize** — "sm" | "md" | "lg"
 - `function` **AvatarProfilePhoto** — (props: AvatarProfilePhotoProps) => React.JSX.Element
-- `interface` **AvatarProfilePhotoProps** — { src?: string; alt?: string; name?: string; size?: AvatarProfilePhotoSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; className?: string; }
+- `interface` **AvatarProfilePhotoProps** — { src?: string; alt?: string; name?: string; size?: AvatarProfilePhotoSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; imageProps?: React.ComponentPropsWithoutRef<"img">; className?: string; }
 - `type` **AvatarProfilePhotoSize** — "sm" | "md" | "lg"
-- `interface` **AvatarProps** — { src?: string; alt?: string; name?: string; size?: AvatarSize; shape?: AvatarShape; border?: boolean; status?: AvatarStatus; verified?: boolean; count?: number; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; focusable?: boolean; className?: string; }
+- `interface` **AvatarProps** — { src?: string; alt?: string; name?: string; size?: AvatarSize; shape?: AvatarShape; border?: boolean; status?: AvatarStatus; verified?: boolean; count?: number; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; focusable?: boolean; imageProps?: React.ComponentPropsWithoutRef<"img">; className?: string; }
 - `type` **AvatarShape** — "circle" | "square"
 - `type` **AvatarSize** — "xxs" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl"
 - `type` **AvatarStatus** — "online" | "offline"

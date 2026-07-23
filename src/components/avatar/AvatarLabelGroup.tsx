@@ -28,6 +28,8 @@ export interface AvatarLabelGroupProps {
   verified?: boolean;
   /** Override the avatar's icon fallback. */
   placeholderIcon?: React.ReactNode;
+  /** Extra attributes spread onto the avatar's underlying `<img>` (e.g. `loading`, `decoding`). */
+  imageProps?: React.ComponentPropsWithoutRef<"img">;
   /** **Layout/spacing only** (margin, width for truncation), merged via `cn()`. */
   className?: string;
 }
@@ -45,7 +47,7 @@ const LABEL_GAP: Record<AvatarLabelGroupSize, string> = {
 };
 
 export function AvatarLabelGroup(props: AvatarLabelGroupProps) {
-  const { src, alt, title, subtitle, size = "md", shape = "circle", status, verified, placeholderIcon, className } = props;
+  const { src, alt, title, subtitle, size = "md", shape = "circle", status, verified, placeholderIcon, imageProps, className } = props;
 
   const text = LABEL_TEXT[size];
   const name = typeof title === "string" ? title : undefined;
@@ -53,7 +55,18 @@ export function AvatarLabelGroup(props: AvatarLabelGroupProps) {
   return (
     <div className={cn("inline-flex items-center font-sans", LABEL_GAP[size], className)}>
       {/* UUI's AvatarLabelGroup always renders its avatar with the outer `border` frame. */}
-      <Avatar src={src} alt={alt ?? name} name={name} size={size} shape={shape} border status={status} verified={verified} placeholderIcon={placeholderIcon} />
+      <Avatar
+        src={src}
+        alt={alt ?? name}
+        name={name}
+        size={size}
+        shape={shape}
+        border
+        status={status}
+        verified={verified}
+        placeholderIcon={placeholderIcon}
+        imageProps={imageProps}
+      />
       <div className="flex min-w-0 flex-col">
         {/* UUI truncates only the subtitle — the title wraps. */}
         <span className={cn("font-semibold text-fg", text.title)}>{title}</span>

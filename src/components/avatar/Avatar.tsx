@@ -37,6 +37,10 @@ export interface AvatarProps {
   badge?: React.ReactNode;
   /** Draws the focus-visible outline on the avatar itself when a wrapping link/button (marked `group`) is focused. */
   focusable?: boolean;
+  /** Extra attributes spread onto the underlying `<img>` — e.g. `loading="lazy"`, `decoding`,
+   *  `sizes`, `referrerPolicy`, `crossOrigin`, `fetchPriority`. For lazy-loading and image-CDN
+   *  needs. Our `src`/`alt`/fallback wiring always wins; `className` is merged. */
+  imageProps?: React.ComponentPropsWithoutRef<"img">;
   /** **Layout/spacing only** (margins, positioning), merged via `cn()`. Never restyles internals. */
   className?: string;
 }
@@ -60,6 +64,7 @@ export function Avatar(props: AvatarProps) {
     placeholder,
     badge,
     focusable = false,
+    imageProps,
     className,
   } = props;
 
@@ -108,10 +113,11 @@ export function Avatar(props: AvatarProps) {
       <span className={cn("relative inline-flex size-full items-center justify-center overflow-hidden", radius)}>
         {src ? (
           <AvatarPrimitive.Image
+            {...imageProps}
             src={src}
             alt={alt ?? name ?? ""}
             onLoadingStatusChange={(imageStatus) => setImageLoaded(imageStatus === "loaded")}
-            className={cn("absolute inset-0 size-full object-cover", radius)}
+            className={cn("absolute inset-0 size-full object-cover", radius, imageProps?.className)}
           />
         ) : null}
 

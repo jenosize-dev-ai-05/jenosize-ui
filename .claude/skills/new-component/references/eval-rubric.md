@@ -25,18 +25,39 @@ To gate automatically: capture an MIT free-tier reference crop into
 `tests/visual/reference/<name>/<state>.png`, mark the candidate in the playground
 page with `data-fidelity="<state>"`, then run `pnpm eval:visual`.
 
-## Playground completeness (also gated)
+## Story-first page (also gated)
 
-1:1 is not enough — the `ready` playground page must EXHAUSTIVELY cover the component,
-grouped into clearly-titled categories (the `AvatarPage.tsx` bar). Check, and fail the page if any is missing:
+1:1 is not enough — the `ready` page must be **story-first** (exemplar: `AvatarPage.tsx`): it sells the
+component in real contexts and under real conditions, then keeps the exhaustive matrix as an appendix.
+The locked section order:
 
-- [ ] A live **Playground** with a control for **every** prop/axis + working code-gen.
+**1 · Kitchen-sink playground** — one all-in-one live Playground (a control for **every** prop/axis +
+working code-gen).
+
+**2 · Stories** (the headline):
+
+- [ ] **Real-context compositions** — the component doing its actual job in a believable UI fragment
+      (account menu, comment thread, toolbar, settings row …), not a swatch grid. At least one with a
+      focused mini-playground where it earns it.
+- [ ] **Behavioral rubric** — a dedicated story for **each applicable** dimension below. These are the
+      behaviours a variant grid never shows; per component, cover the ones that apply (mark N/A explicitly):
+  - [ ] **Empty / fallback** — no data / no value (avatar with no image, empty list, no selection).
+  - [ ] **Media resilience** — a broken image → graceful fallback (no broken-glyph); a non-square /
+        over- or under-sized source → `object-cover` (use deterministic inline data-URIs, never a
+        random network image — it would break the visual baselines).
+  - [ ] **Loading / async** — the load/pending window (fallback-holds-the-box, skeleton, spinner).
+  - [ ] **Overflow / quantity** — long text truncation/wrap; 1 vs many (`+N`, scroll).
+  - [ ] **Error / invalid in context** — the Field error contract inside a real form, not a swatch.
+  - [ ] **Interaction in a real scene** — hover/focus-visible/open/selected/checked shown in context.
+
+**3 · The family** — a focused playground per sibling component, if any.
+
+**4 · Reference** (appendix) — the exhaustive matrix, so coverage is never lost:
+
 - [ ] One `ExampleBlock` per **variant** axis showing **all** values; same for **size**.
-- [ ] **Every applicable state** shown: default · hover · focus-visible · disabled · loading ·
-      error/invalid · read-only · open / selected / checked / indeterminate.
-- [ ] **Every slot / feature / public prop** demonstrated at least once (icons, prefix/suffix,
-      dot/badge/indicator, fallbacks, `fullWidth`, …).
-- [ ] **Edge cases:** empty · very long text (overflow/truncation) · fallback / no-value.
-- [ ] Looks correct in **light AND dark**.
+- [ ] **Every applicable state** and **every slot / public prop** demonstrated at least once.
 
-A page that shows only a couple of variants is INCOMPLETE even if those pixels are 1:1.
+- [ ] The whole page looks correct in **light AND dark**.
+
+A page that is only a variant grid — however 1:1 — is INCOMPLETE: it documents the API but never shows
+what the component is FOR or how it behaves when reality gets messy.

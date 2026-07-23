@@ -37,6 +37,13 @@ describe("Avatar", () => {
     expect(screen.getByText("JD")).toBeInTheDocument();
   });
 
+  it("accepts imageProps (lazy/CDN pass-through) without breaking the accessible avatar", () => {
+    // The real <img> is owned by Base UI's Avatar.Image and isn't mounted in jsdom until
+    // load, so we assert the typed prop is accepted and the avatar still renders its name.
+    render(<Avatar name="Jane Doe" src="https://example.com/j.jpg" imageProps={{ loading: "lazy", referrerPolicy: "no-referrer" }} />);
+    expect(screen.getByRole("img", { name: "Jane Doe" })).toBeInTheDocument();
+  });
+
   it("xxs suppresses initials (icon fallback) but keeps the accessible name", () => {
     render(<Avatar name="Jane Doe" size="xxs" />);
     expect(screen.queryByText("JD")).not.toBeInTheDocument();

@@ -4714,6 +4714,12 @@
                 "description": "Draws the focus-visible outline on the avatar itself (outline-2 + 2px offset, --color-ring) when a wrapping link/button marked group is focused — for clickable avatars."
               },
               {
+                "prop": "imageProps",
+                "type": "ComponentPropsWithoutRef<\"img\">",
+                "default": "undefined",
+                "description": "Extra attributes spread onto the underlying <img> — e.g. loading=\"lazy\", decoding, sizes, referrerPolicy, crossOrigin, fetchPriority. For lazy-loading and image-CDN needs; src/alt/fallback wiring always wins and className is merged."
+              },
+              {
                 "prop": "className",
                 "type": "string",
                 "default": "undefined",
