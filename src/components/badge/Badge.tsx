@@ -39,6 +39,20 @@ export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">,
   imageAlt?: string;
   /** Trailing icon (a `ReactNode`); auto-sized (12px), tinted like `leadingIcon`, forced `aria-hidden`. Renders before the dismiss button when both are set. */
   trailingIcon?: React.ReactNode;
+  /**
+   * Allow the label to **wrap onto multiple lines** (for unpredictable / user-generated
+   * text). Off by default — a badge is normally a 1–3 word chip that stays on one line.
+   * When wrapping, the leading dot/icon and the trailing icon/dismiss button align to the
+   * **first line**. Needs a bounded width (a `max-w-*` in `className`, or a constrained
+   * parent) to have anything to wrap against. Mutually exclusive with `truncate` (wins). @default false
+   */
+  wrap?: boolean;
+  /**
+   * Keep the label on a **single line and truncate it with an ellipsis** when it exceeds the
+   * badge's width — the fixed-width-cell counterpart to `wrap`. Needs a bounded width (a
+   * `max-w-*` in `className`, or a constrained parent); with none it never triggers. @default false
+   */
+  truncate?: boolean;
   /** When set, renders a trailing dismiss `<button>` that calls this on activate. */
   onDismiss?: () => void;
   /** Accessible label for the dismiss button. Only used when `onDismiss` is set. @default "Dismiss" */
@@ -49,7 +63,9 @@ export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">,
   className?: string;
 }
 
-const BASE = "inline-flex items-center align-middle whitespace-nowrap select-none font-sans font-medium";
+// `whitespace-nowrap` is applied conditionally in the root (a wrapping badge drops it);
+// slots stay `items-center` in every mode.
+const BASE = "inline-flex items-center align-middle select-none font-sans font-medium";
 
 // Untitled UI radii: pill = fully rounded; the `color` chip is Tailwind's DEFAULT
 // rounded-md (6px = OUR rounded-sm); the lg chip steps up to rounded-lg (8px = OUR
@@ -218,8 +234,10 @@ const GEO_DISMISS_PR: Record<BadgeShape, Record<BadgeSize, string>> = {
   badge: { sm: "pr-0.75", md: "pr-1", lg: "pr-1.5" },
 };
 
-// Icon-only square chip (UUI BadgeIcon): uniform padding, no label geometry.
-const ICON_ONLY_PAD: Record<BadgeSize, string> = { sm: "p-1.25", md: "p-1.5", lg: "p-2" };
+// Slot-only chip (a leading dot/icon/image with no label, trailing icon, or dismiss —
+// UUI's BadgeIcon, generalized): uniform padding on all sides so the glyph sits dead
+// center instead of inheriting the asymmetric label geometry.
+const SLOT_ONLY_PAD: Record<BadgeSize, string> = { sm: "p-1.25", md: "p-1.5", lg: "p-2" };
 
 function badgeGeometry(shape: BadgeShape, size: BadgeSize, leading: LeadingKind, dismiss: boolean, trailing: boolean): string {
   const base = GEO_BASE[shape][size];
@@ -257,6 +275,8 @@ export function Badge(props: BadgeProps) {
     imageSrc,
     imageAlt = "",
     trailingIcon,
+    wrap = false,
+    truncate = false,
     onDismiss,
     dismissLabel = "Dismiss",
     className,
@@ -275,16 +295,23 @@ export function Badge(props: BadgeProps) {
       `[jenosizeui] <Badge> color="${color}" is a categorical color; it is soft-only and unsupported for variant="${variant}". Rendering as \`subtle\`.`
     );
   }
+  if (isDev && wrap && truncate) {
+    console.warn("[jenosizeui] <Badge> received both `wrap` and `truncate`; they are mutually exclusive — `wrap` wins and `truncate` is ignored.");
+  }
 
   // Leading slots are mutually exclusive — icon > image > dot.
   const leadingKind: LeadingKind = leadingIcon ? "icon" : imageSrc ? "image" : dot ? "dot" : "none";
   const hasLabel = children !== undefined && children !== null && children !== false && children !== "";
-  // Untitled UI BadgeIcon: an icon with no label collapses to a square chip.
-  const iconOnly = leadingKind === "icon" && !hasLabel && !trailingIcon && !onDismiss;
+  // A leading dot/icon/image with no label (and nothing trailing) collapses to a square
+  // chip with uniform padding — the glyph centers instead of inheriting label geometry.
+  const slotOnly = leadingKind !== "none" && !hasLabel && !trailingIcon && !onDismiss;
   const isSoft = variant === "subtle" || variant === "modern";
   // The -500 accent tint applies to soft variants; solid/outline inherit badge text color.
   const accent = isSoft ? ACCENT_TEXT[color] : undefined;
 
+  // When wrapping, the leading dot/icon/image and trailing icon/dismiss stay VERTICALLY
+  // CENTERED against the whole multi-line badge (plain `items-center`) — pinning them to the
+  // first line reads as detached from a tall rounded `pill`.
   const leading =
     leadingKind === "icon" ? (
       <span aria-hidden="true" className={cn("inline-flex shrink-0", accent, GLYPH)}>
@@ -301,16 +328,18 @@ export function Badge(props: BadgeProps) {
     <span
       className={cn(
         BASE,
+        !wrap && "whitespace-nowrap",
+        (wrap || truncate) && "min-w-0",
         shapeClasses(shape, size),
         rootClasses(color, variant),
-        iconOnly ? ICON_ONLY_PAD[size] : badgeGeometry(shape, size, leadingKind, !!onDismiss, !!trailingIcon),
+        slotOnly ? SLOT_ONLY_PAD[size] : badgeGeometry(shape, size, leadingKind, !!onDismiss, !!trailingIcon),
         TEXT_SIZE[size],
         className
       )}
       {...rest}
     >
       {leading}
-      {children}
+      {hasLabel && (wrap || truncate) ? <span className={cn("min-w-0", truncate && !wrap && "truncate")}>{children}</span> : children}
       {trailingIcon ? (
         <span aria-hidden="true" className={cn("inline-flex shrink-0", accent, GLYPH)}>
           {trailingIcon}

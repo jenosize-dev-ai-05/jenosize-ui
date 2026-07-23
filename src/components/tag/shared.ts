@@ -40,9 +40,11 @@ export const TAG_DOT_COLOR: Record<TagDotColor, string> = {
 // The pill stays NEUTRAL at every state (no hover, no selected tint) — selection is
 // conveyed by the persistent mini checkbox (`tagCheckboxBoxClass`). `group/tag` lets
 // the checkbox react to the Toggle's `data-pressed` / `data-disabled`.
+// `whitespace-nowrap` is NOT here — it is applied conditionally in `tagRootClass`
+// (a wrapping pill drops it), mirroring Badge's wrap/truncate support.
 export const TAG_BASE =
   "group/tag inline-flex items-center gap-0.75 rounded-sm bg-bg text-fg-secondary " +
-  "ring-1 ring-inset ring-border-strong font-sans font-medium whitespace-nowrap select-none " +
+  "ring-1 ring-inset ring-border-strong font-sans font-medium select-none " +
   "transition duration-50 ease-linear";
 
 interface TagSizeStyle {
@@ -118,6 +120,10 @@ export interface TagRootFlags {
   withCount?: boolean;
   withClose?: boolean;
   disabled?: boolean;
+  /** Let the label wrap onto multiple lines — drops `whitespace-nowrap`. */
+  wrap?: boolean;
+  /** Single-line truncation (needs a bounded width). Wins nothing over `wrap`. */
+  truncate?: boolean;
 }
 
 /** Compose the root pill class. Slot pad-overrides are appended in UUI's exact
@@ -127,6 +133,10 @@ export function tagRootClass(size: TagSize, flags: TagRootFlags): string {
   const s = TAG_SIZE[size];
   return cn(
     TAG_BASE,
+    // nowrap unless wrapping; a bounded label (wrap OR truncate) needs `min-w-0`
+    // so the root can shrink inside a `max-w-*` / constrained parent.
+    !flags.wrap && "whitespace-nowrap",
+    (flags.wrap || flags.truncate) && "min-w-0",
     s.root,
     flags.withAvatar && s.padAvatar,
     flags.withClose && s.padClose,
@@ -144,9 +154,18 @@ export function tagRootClass(size: TagSize, flags: TagRootFlags): string {
 export const TAG_SELECTED = "data-[pressed]:bg-bg-brand-soft data-[pressed]:text-fg-brand data-[pressed]:ring-border-brand";
 
 /** Inner content wrapper (checkbox·leading·label·count) — the close button is a
- *  sibling OUTSIDE this wrapper (UUI structure). */
-export function tagContentClass(size: TagSize): string {
-  return cn("flex items-center", TAG_SIZE[size].content);
+ *  sibling OUTSIDE this wrapper (UUI structure). Pass `shrink` (wrap/truncate mode)
+ *  so the wrapper can shrink below its content and let the label span truncate/wrap. */
+export function tagContentClass(size: TagSize, shrink = false): string {
+  return cn("flex items-center", shrink && "min-w-0", TAG_SIZE[size].content);
+}
+
+/** Label span used only in wrap/truncate mode — `min-w-0` so it can shrink; `wrap` adds
+ *  `break-words` so a long unbreakable token (URL / id) still breaks instead of overflowing
+ *  onto the count/close slots; `truncate` clamps it to one line with an ellipsis. In plain
+ *  (nowrap) mode the label stays a bare child, so this adds no wrapper. */
+export function tagLabelClass(wrap: boolean, truncate: boolean): string {
+  return cn("min-w-0", wrap && "break-words", truncate && "truncate");
 }
 
 /* ── Presentational class builders ──────────────────────────────────────────── */

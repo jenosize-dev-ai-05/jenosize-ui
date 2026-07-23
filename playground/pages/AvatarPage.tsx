@@ -668,6 +668,13 @@ const LOAD_NOTE: Record<LoadScenario, string> = {
   broken: "A broken or missing src never shows a broken-image glyph — it stays on the initials fallback for good.",
 };
 
+function buildLoadingCode(scenario: LoadScenario): string {
+  if (scenario === "broken")
+    return `// A broken / missing src stays on the initials fallback — never a broken-image glyph.\n<Avatar size="2xl" src="${BROKEN_SRC}" name="Olivia Rhye" />`;
+  if (scenario === "lazy") return `<Avatar\n  size="2xl"\n  src="${photo(1)}"\n  name="Olivia Rhye"\n  imageProps={{ loading: "lazy" }}\n/>`;
+  return `<Avatar size="2xl" src="${photo(1)}" name="Olivia Rhye" />`;
+}
+
 function LoadingPlayground() {
   const [scenario, setScenario] = React.useState<LoadScenario>("normal");
   const [nonce, setNonce] = React.useState(0);
@@ -691,7 +698,12 @@ function LoadingPlayground() {
           </button>
         </>
       }
-      footer={<p className="text-sm text-fg-muted">{LOAD_NOTE[scenario]}</p>}
+      footer={
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">{LOAD_NOTE[scenario]}</p>
+          <CodeBlock code={buildLoadingCode(scenario)} />
+        </div>
+      }
     />
   );
 }
@@ -702,6 +714,11 @@ const NONSQUARE_OPTIONS = [
   { value: "wide", label: "Landscape 2:1" },
   { value: "tall", label: "Portrait 1:2" },
 ] as const;
+
+function buildNonSquareCode(url: string, shape: "circle" | "square"): string {
+  const shapeProp = shape === "square" ? ` shape="square"` : "";
+  return `// object-cover center-crops any source to fill the box — never distorted.\n<Avatar size="2xl"${shapeProp} src="${url}" name="Cropped source" />`;
+}
 
 function NonSquarePlayground() {
   const [source, setSource] = React.useState<"wide" | "tall">("wide");
@@ -731,71 +748,149 @@ function NonSquarePlayground() {
           </Field>
         </>
       }
+      footer={<CodeBlock code={buildNonSquareCode(url, shape)} />}
     />
   );
 }
 
-/* -------- Overflow & server-side playground: reveal the rest · "N of M" · simulate fetch -------- */
+/* -------- Overflow & server-side playground: client reveal vs. server lazy-fetch -------- */
 
-const SERVER_TOTAL_OPTIONS = [
-  { value: "auto", label: "Auto (loaded count)" },
-  { value: "24", label: "24" },
-  { value: "200", label: "200" },
+const OVERFLOW_MODE_OPTIONS = [
+  { value: "client", label: "Client" },
+  { value: "server", label: "Server" },
 ] as const;
 
+/** The "database": the group's real, full membership. Client mode ships all of it up front;
+ *  server mode ships only the first page and fetches the rest when "+N" is opened. */
+const DB = PEOPLE;
+
+/** Generate the JSX for the current overflow scenario — client (all loaded) vs. server (lazy). */
+function buildOverflowCode(mode: "client" | "server", max: number): string {
+  if (mode === "client") {
+    const rows = DB.map((p) => `  <Avatar src="${photo(p.img)}" name="${p.name}" />`);
+    return `// Everyone is already loaded — "+N" reveals them with no fetch.\n<AvatarGroup max={${max}} aria-label="Team members">\n${rows.join("\n")}\n</AvatarGroup>`;
+  }
+  return [
+    "// Only the first page ships; total drives the count and onReveal fetches the rest.",
+    "const [people, setPeople] = useState(firstPage); // e.g. 4 loaded",
+    "const [revealing, setRevealing] = useState(false);",
+    "",
+    "<AvatarGroup",
+    `  max={${max}}`,
+    `  total={${DB.length}}          // real group size from the API`,
+    "  revealing={revealing}",
+    "  onReveal={async () => {     // fires when '+N' opens",
+    "    if (people.length >= total) return; // fetch once",
+    "    setRevealing(true);",
+    "    setPeople(await api.fetchAll());",
+    "    setRevealing(false);",
+    "  }}",
+    '  aria-label="Team members"',
+    ">",
+    "  {people.map((p) => (",
+    "    <Avatar key={p.id} src={p.src} name={p.name} />",
+    "  ))}",
+    "</AvatarGroup>",
+  ].join("\n");
+}
+
 function OverflowPlayground() {
-  const [loaded, setLoaded] = React.useState(6);
+  const [mode, setMode] = React.useState<"client" | "server">("server");
   const [max, setMax] = React.useState(4);
-  const [serverTotal, setServerTotal] = React.useState("auto");
-  const [fetching, setFetching] = React.useState(false);
+  const [fetched, setFetched] = React.useState(false);
+  const [revealing, setRevealing] = React.useState(false);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   React.useEffect(() => () => clearTimeout(timer.current), []);
 
-  const refetch = () => {
-    setFetching(true);
-    timer.current = setTimeout(() => setFetching(false), 900);
+  // Re-arm the server demo whenever the scenario changes, so "+N" fetches fresh.
+  const resetServer = () => {
+    clearTimeout(timer.current);
+    setFetched(false);
+    setRevealing(false);
   };
 
-  const people = PEOPLE.slice(0, loaded);
-  const total = serverTotal === "auto" ? undefined : Number(serverTotal);
+  // Server-side lazy reveal: on open, if the rest aren't loaded yet, fetch them (mocked 900 ms).
+  const reveal = () => {
+    if (fetched || revealing) return;
+    setRevealing(true);
+    timer.current = setTimeout(() => {
+      setFetched(true);
+      setRevealing(false);
+    }, 900);
+  };
+
+  const isServer = mode === "server";
+  // Client ships everyone; server ships only the first page until "+N" fetches the rest.
+  const loaded = !isServer || fetched ? DB : DB.slice(0, max);
 
   return (
     <StoryPlayground
       title="Overflow & server-side playground"
       description={
         <>
-          Click the “+N” tile to <strong>reveal the rest</strong>. Set a server total above the loaded count for the “N of M” case (the “+N” reads the total;
-          with no hidden avatars left to show it stays static). “Refetch” simulates loading the group from a server.
+          The “+N” collapses everyone past <code className="rounded bg-bg-muted px-1 text-xs">max</code>. In <strong>client</strong> mode all avatars are
+          already loaded, so “+N” reveals them instantly. In <strong>server</strong> mode only the first page ships;{" "}
+          <code className="rounded bg-bg-muted px-1 text-xs">total</code> drives the count and{" "}
+          <code className="rounded bg-bg-muted px-1 text-xs">onReveal</code> fetches the rest on open — watch the popover skeleton, then the people fill in.
         </>
       }
       preview={
-        fetching ? (
-          <div className="flex items-center">
-            {Array.from({ length: Math.min(max, loaded) }, (_, i) => (
-              <span key={i} className={`size-10 animate-pulse rounded-full bg-bg-muted ring-[1.5px] ring-bg ${i > 0 ? "-ml-2.5" : ""}`} />
-            ))}
-          </div>
-        ) : (
-          <AvatarGroup aria-label="Team members" max={max < loaded ? max : undefined} total={total}>
-            {people.map((p) => (
-              <Avatar key={p.img} src={photo(p.img)} name={p.name} />
-            ))}
-          </AvatarGroup>
-        )
+        <AvatarGroup
+          key={mode}
+          aria-label="Team members"
+          max={max}
+          total={isServer ? DB.length : undefined}
+          onReveal={isServer ? reveal : undefined}
+          revealing={revealing}
+        >
+          {loaded.map((p) => (
+            <Avatar key={p.img} src={photo(p.img)} name={p.name} />
+          ))}
+        </AvatarGroup>
       }
       controls={
         <>
-          <ControlSelect label="Loaded avatars" value={String(loaded)} options={NUMS} onChange={(v) => setLoaded(Number(v))} />
-          <ControlSelect label="Max visible" value={String(max)} options={NUMS} onChange={(v) => setMax(Number(v))} />
-          <ControlSelect label="Total (server)" value={serverTotal} options={SERVER_TOTAL_OPTIONS} onChange={(v) => setServerTotal(v)} />
-          <button
-            type="button"
-            onClick={refetch}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
-          >
-            Refetch (simulate server)
-          </button>
+          <Field label="Source">
+            <SegmentedControl
+              aria-label="Source"
+              value={mode}
+              options={OVERFLOW_MODE_OPTIONS}
+              onChange={(v) => {
+                setMode(v);
+                resetServer();
+              }}
+            />
+          </Field>
+          <ControlSelect
+            label="Max visible"
+            value={String(max)}
+            options={NUMS}
+            onChange={(v) => {
+              setMax(Number(v));
+              resetServer();
+            }}
+          />
+          {isServer ? (
+            <button
+              type="button"
+              onClick={resetServer}
+              disabled={!fetched && !revealing}
+              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted disabled:opacity-50"
+            >
+              Reset (re-arm fetch)
+            </button>
+          ) : null}
         </>
+      }
+      footer={
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">
+            {isServer
+              ? `Loaded ${loaded.length} of ${DB.length}. The +${Math.max(0, DB.length - max)} is backed by onReveal — clicking it ${fetched ? "already fetched the rest" : "fetches the remaining people, then shows them"}.`
+              : `All ${DB.length} loaded up front — “+N” reveals the hidden ${Math.max(0, DB.length - max)} with no fetch.`}
+          </p>
+          <CodeBlock code={buildOverflowCode(mode, max)} />
+        </div>
       }
     />
   );

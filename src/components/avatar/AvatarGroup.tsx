@@ -24,6 +24,14 @@ export interface AvatarGroupProps {
   spacing?: "normal" | "tight";
   /** Accessible name for the list, e.g. "Project members". */
   "aria-label"?: string;
+  /** Fires when the "+N" tile is opened. Use for **server-side lazy reveal**: you render only the
+   *  first page of avatars as children and set `total` to the real group size, so "+N" reads
+   *  `total − visible` even though nothing is loaded behind it. Providing `onReveal` makes that "+N"
+   *  interactive; on open, fetch the rest and feed them back as children — they then appear in the
+   *  popover. (Client-side needs neither: pass every avatar as a child and omit `onReveal`.) */
+  onReveal?: () => void;
+  /** Show a loading state inside the reveal popover — e.g. keep it `true` while `onReveal` fetches. */
+  revealing?: boolean;
   /** Pass `<Avatar>` elements; their `size`/`shape` are injected by the group. */
   children?: React.ReactNode;
   /** **Layout/spacing only** (margins, alignment), merged via `cn()`. Never restyles internals. */
@@ -44,7 +52,7 @@ const OVERLAP: Record<AvatarSize, { normal: string; tight: string }> = {
 type AvatarChild = React.ReactElement<{ size?: AvatarSize; shape?: AvatarShape; name?: string; src?: string }>;
 
 export function AvatarGroup(props: AvatarGroupProps) {
-  const { max, total, size = "md", shape = "circle", spacing = "normal", "aria-label": ariaLabel, children, className } = props;
+  const { max, total, size = "md", shape = "circle", spacing = "normal", "aria-label": ariaLabel, onReveal, revealing = false, children, className } = props;
 
   if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !ariaLabel) {
     console.warn("[jenosizeui] <AvatarGroup> should have an `aria-label` to name the list of avatars.");
@@ -57,8 +65,12 @@ export function AvatarGroup(props: AvatarGroupProps) {
   // Overflow count: an explicit `total` wins (so 4 avatars can read "+196"); otherwise it is the
   // count of children beyond `max`.
   const overflow = Math.max(0, (total != null ? total : items.length) - visible.length);
-  // We can reveal a popover only when there are real hidden avatars behind the "+N".
-  const canReveal = hidden.length > 0;
+  // The "+N" opens a popover when there are real hidden avatars behind it (client-side), OR when an
+  // `onReveal` handler is wired up to fetch them on demand (server-side lazy reveal).
+  const canReveal = hidden.length > 0 || onReveal != null;
+  // Rows to skeleton while a server fetch is in flight — sized to the "+N", capped so the popover
+  // stays compact.
+  const pendingRows = Math.min(overflow, 6);
 
   const radius = AVATAR_SHAPE[shape];
   const overlap = OVERLAP[size][spacing];
@@ -81,7 +93,7 @@ export function AvatarGroup(props: AvatarGroupProps) {
       {overflow > 0 ? (
         <li style={{ zIndex: 0 }} className={cn("relative inline-flex ring-[1.5px] ring-bg", radius, visible.length > 0 && overlap)}>
           {canReveal ? (
-            <Popover.Root>
+            <Popover.Root onOpenChange={(open) => open && onReveal?.()}>
               <Popover.Trigger
                 aria-label={`Show ${overflow} more`}
                 className={cn(tile, "cursor-pointer transition-colors outline-none hover:bg-bg-muted-hover focus-visible:ring-2 focus-visible:ring-ring")}
@@ -96,13 +108,24 @@ export function AvatarGroup(props: AvatarGroupProps) {
                       POPUP_MOTION
                     )}
                   >
-                    <ul role="list" className="flex flex-col gap-0.5">
-                      {hidden.map((child, i) => (
-                        <li key={i} className="flex items-center gap-2 rounded-sm px-2 py-1.5">
-                          {React.cloneElement(child, { size: "sm", shape })}
-                          <span className="truncate text-fg-secondary">{child.props.name ?? "Unknown"}</span>
-                        </li>
-                      ))}
+                    <ul role="list" aria-busy={revealing || undefined} className="flex flex-col gap-0.5">
+                      {revealing ? (
+                        Array.from({ length: pendingRows }, (_, i) => (
+                          <li key={i} className="flex items-center gap-2 rounded-sm px-2 py-1.5">
+                            <span className={cn("animate-pulse bg-bg-muted", AVATAR_SIZE.sm.box, radius)} />
+                            <span className="h-3 w-24 animate-pulse rounded-full bg-bg-muted" />
+                          </li>
+                        ))
+                      ) : hidden.length > 0 ? (
+                        hidden.map((child, i) => (
+                          <li key={i} className="flex items-center gap-2 rounded-sm px-2 py-1.5">
+                            {React.cloneElement(child, { size: "sm", shape })}
+                            <span className="truncate text-fg-secondary">{child.props.name ?? "Unknown"}</span>
+                          </li>
+                        ))
+                      ) : (
+                        <li className="px-2 py-1.5 text-fg-muted">No one to show</li>
+                      )}
                     </ul>
                   </Popover.Popup>
                 </Popover.Positioner>

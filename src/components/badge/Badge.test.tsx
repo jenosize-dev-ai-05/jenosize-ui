@@ -111,6 +111,16 @@ describe("Badge", () => {
     expect(el.className).not.toContain("pl-");
   });
 
+  it("a dot with no label collapses to a uniform-padded square chip (centered, no label geometry)", () => {
+    const { container } = render(<Badge color="success" dot aria-label="Active" />);
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.className).toContain("p-1.5");
+    // no asymmetric label geometry / leftover gap
+    expect(el.className).not.toContain("pl-");
+    expect(el.className).not.toContain("pr-");
+    expect(el.className).not.toContain("gap-");
+  });
+
   it("imageSrc renders a leading 16px round image and tightens the left edge", () => {
     render(
       <Badge shape="pill" imageSrc="/x.jpg" imageAlt="">
@@ -199,6 +209,69 @@ describe("Badge", () => {
     expect(screen.getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
   });
 
+  it("by default the label stays on one line (whitespace-nowrap, items-center, no wrapper span)", () => {
+    const { container } = render(<Badge>Plain label</Badge>);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("whitespace-nowrap");
+    expect(root.className).toContain("items-center");
+    // no leading/trailing slots and no truncate/wrap → the text sits directly on the root
+    expect(root.querySelector("span")).toBeNull();
+  });
+
+  it("truncate keeps one line and clips the label via a truncating inner span", () => {
+    const { container } = render(
+      <Badge truncate className="max-w-24">
+        Very long label
+      </Badge>
+    );
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("whitespace-nowrap");
+    expect(root.className).toContain("min-w-0");
+    const label = screen.getByText("Very long label");
+    expect(label.tagName).toBe("SPAN");
+    expect(label).not.toBe(root);
+    expect(label.className).toContain("truncate");
+  });
+
+  it("wrap drops nowrap, keeps slots centered (items-center), and lets the label span wrap (no truncate)", () => {
+    render(
+      <Badge wrap className="max-w-24">
+        A very long wrapping label
+      </Badge>
+    );
+    const label = screen.getByText("A very long wrapping label");
+    expect(label.tagName).toBe("SPAN");
+    expect(label.className).not.toContain("truncate");
+    const root = label.parentElement as HTMLElement;
+    expect(root.className).toContain("items-center");
+    expect(root.className).not.toContain("items-start");
+    expect(root.className).not.toContain("whitespace-nowrap");
+    expect(root.className).toContain("min-w-0");
+  });
+
+  it("wrap keeps the leading icon slot vertically centered (no first-line pinning)", () => {
+    const { container } = render(
+      <Badge wrap leadingIcon={<svg data-testid="i" />} className="max-w-24">
+        A long wrapping label here
+      </Badge>
+    );
+    const iconSlot = container.querySelector('[aria-hidden="true"]') as HTMLElement;
+    expect(iconSlot.className).not.toContain("self-start");
+    expect(iconSlot.className).not.toContain("h-[1lh]");
+  });
+
+  it("warns and lets wrap win when both wrap and truncate are set", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Badge wrap truncate className="max-w-24">
+        Both flags on this label
+      </Badge>
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("mutually exclusive"));
+    expect(screen.getByText("Both flags on this label").className).not.toContain("truncate");
+    warn.mockRestore();
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(<Badge color="brand">Beta</Badge>);
     expect(await axe(container)).toHaveNoViolations();
@@ -238,6 +311,21 @@ describe("BadgeGroup", () => {
     expect(dot?.className).toContain("bg-utility-success-accent");
     // iconTrailing={null} hides the arrow
     expect(root.querySelector("svg")).toBeNull();
+  });
+
+  it("iconLeading renders a decorative 12px icon inside the addon, before addonText", () => {
+    render(
+      <BadgeGroup addonText="New feature" iconLeading={<svg data-testid="spark" />}>
+        Check out the dashboard
+      </BadgeGroup>
+    );
+    const addon = screen.getByText("New feature");
+    const icon = addon.querySelector('[aria-hidden="true"]');
+    expect(icon).not.toBeNull();
+    expect(icon?.querySelector('[data-testid="spark"]')).not.toBeNull();
+    expect(icon?.className).toContain("[&_svg]:size-3");
+    // it sits before the addon text within the addon
+    expect(addon.firstElementChild).toBe(icon);
   });
 
   it("align='trailing' puts the sub-badge after the message", () => {

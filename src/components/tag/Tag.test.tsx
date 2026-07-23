@@ -95,6 +95,50 @@ describe("Tag", () => {
     warn.mockRestore();
   });
 
+  it("is whitespace-nowrap by default with a bare label (no min-w-0, no wrapper span)", () => {
+    const { container } = render(<Tag>Design</Tag>);
+    const root = container.firstChild as HTMLElement;
+    expect(root.className).toContain("whitespace-nowrap");
+    expect(root.className).not.toContain("min-w-0");
+    // bare text node: getByText returns the content wrapper, not a min-w-0 label span
+    expect(screen.getByText("Design").className).not.toContain("min-w-0");
+  });
+
+  it("wrap drops whitespace-nowrap, adds min-w-0, and lets long tokens break-words", () => {
+    const { container } = render(<Tag wrap>Design</Tag>);
+    const root = container.firstChild as HTMLElement;
+    expect(root.className).not.toContain("whitespace-nowrap");
+    expect(root.className).toContain("min-w-0");
+    const label = screen.getByText("Design");
+    expect(label.className).toContain("min-w-0");
+    expect(label.className).toContain("break-words");
+    expect(label.className).not.toContain("truncate");
+  });
+
+  it("truncate keeps one line and clamps the label with an ellipsis", () => {
+    const { container } = render(<Tag truncate>Design</Tag>);
+    const root = container.firstChild as HTMLElement;
+    expect(root.className).toContain("whitespace-nowrap");
+    expect(root.className).toContain("min-w-0");
+    const label = screen.getByText("Design");
+    expect(label.className).toContain("truncate");
+    expect(label.className).not.toContain("break-words");
+  });
+
+  it("wrap wins over truncate (mutually exclusive) and warns", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Tag wrap truncate>
+        Design
+      </Tag>
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("mutually exclusive"));
+    const label = screen.getByText("Design");
+    expect(label.className).toContain("break-words");
+    expect(label.className).not.toContain("truncate");
+    warn.mockRestore();
+  });
+
   it("has no axe violations (display + removable)", async () => {
     const { container } = render(
       <div>
@@ -210,12 +254,13 @@ describe("TagGroup", () => {
     expect(screen.getByRole("button", { name: "Design" }).className).toContain("pl-1.25");
   });
 
-  it("keeps the pill neutral (no brand tint, no hover, cursor-default) when the checkbox shows", () => {
+  it("keeps the pill neutral (no brand tint, no hover) but pointer-cursored across the whole toggle when the checkbox shows", () => {
     render(<Group />);
     const item = screen.getByRole("button", { name: "Design", pressed: true });
     expect(item.className).not.toContain("bg-bg-brand-soft");
     expect(item.className).not.toContain("hover:bg-bg-subtle");
-    expect(item.className).toContain("cursor-default");
+    // The whole pill IS the toggle button, so the pointer cursor covers all of it.
+    expect(item.className).toContain("cursor-pointer");
   });
 
   it("showCheck={false} hides the checkbox and falls back to the house brand tint", () => {
@@ -278,5 +323,31 @@ describe("TagGroup", () => {
 
     await user.click(screen.getByRole("button", { name: /Design/ }));
     expect(onValueChange).toHaveBeenCalledWith(["design"]);
+  });
+
+  it("group-level wrap flows to every item; an item can override it", () => {
+    render(
+      <TagGroup
+        aria-label="Filters"
+        wrap
+        defaultValue={[]}
+        options={[
+          { value: "a", label: "Alpha" },
+          { value: "b", label: "Bravo", wrap: false },
+        ]}
+      />
+    );
+    // Group default wrap → item Alpha wraps (no whitespace-nowrap, break-words label).
+    const alpha = screen.getByRole("button", { name: "Alpha" });
+    expect(alpha.className).not.toContain("whitespace-nowrap");
+    expect(screen.getByText("Alpha").className).toContain("break-words");
+    // Item override wrap={false} → Bravo falls back to nowrap.
+    const bravo = screen.getByRole("button", { name: "Bravo" });
+    expect(bravo.className).toContain("whitespace-nowrap");
+  });
+
+  it("group-level truncate clamps every item's label", () => {
+    render(<TagGroup aria-label="Filters" truncate defaultValue={[]} options={[{ value: "a", label: "Alpha" }]} />);
+    expect(screen.getByText("Alpha").className).toContain("truncate");
   });
 });

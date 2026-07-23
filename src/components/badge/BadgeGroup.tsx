@@ -24,6 +24,8 @@ export interface BadgeGroupProps extends Omit<React.ComponentPropsWithoutRef<"di
   size?: BadgeGroupSize;
   /** Where the sub-badge sits: `leading` (addon first) or `trailing` (addon last, after the message). @default "leading" */
   align?: BadgeGroupAlign;
+  /** Leading icon (a `ReactNode`) rendered **inside the addon sub-badge, before `addonText`** — decorates the highlight (e.g. a sparkle). Auto-sized to 12px, forced `aria-hidden`, tinted like the trailing arrow. */
+  iconLeading?: React.ReactNode;
   /** Trailing arrow icon (a `ReactNode`). Defaults to an ArrowRight; pass `null` to hide it. */
   iconTrailing?: React.ReactNode;
   /** The outer message text. */
@@ -130,7 +132,7 @@ function ArrowRightIcon() {
 }
 
 export function BadgeGroup(props: BadgeGroupProps) {
-  const { addonText, color = "brand", theme = "light", size = "md", align = "leading", iconTrailing, className, children, ...rest } = props;
+  const { addonText, color = "brand", theme = "light", size = "md", align = "leading", iconLeading, iconTrailing, className, children, ...rest } = props;
 
   const geo = GEO[align][size];
   const isModern = theme === "modern";
@@ -142,6 +144,17 @@ export function BadgeGroup(props: BadgeGroupProps) {
   const iconNode = icon ? (
     <span aria-hidden="true" className={cn("inline-flex shrink-0", geo.icon, isModern ? THEME_BASE.modern.icon : LIGHT_ICON[color])}>
       {icon}
+    </span>
+  ) : null;
+
+  // Leading icon: a 12px decoration inside the addon, before addonText. Tinted like the
+  // trailing arrow (accent in `light`, neutral in `modern`); a `mr-1` gap before the text.
+  const leadingIconNode = iconLeading ? (
+    <span
+      aria-hidden="true"
+      className={cn("mr-1 inline-flex shrink-0 [&_svg]:size-3 [&_svg]:[stroke-width:3px]", isModern ? THEME_BASE.modern.icon : LIGHT_ICON[color])}
+    >
+      {iconLeading}
     </span>
   ) : null;
 
@@ -174,6 +187,7 @@ export function BadgeGroup(props: BadgeGroupProps) {
         {dot}
         {children}
         <span className={addonClasses}>
+          {leadingIconNode}
           {addonText}
           {iconNode}
         </span>
@@ -185,6 +199,7 @@ export function BadgeGroup(props: BadgeGroupProps) {
     <div className={rootClasses} {...rest}>
       <span className={addonClasses}>
         {dot}
+        {leadingIconNode}
         {addonText}
       </span>
       {children}

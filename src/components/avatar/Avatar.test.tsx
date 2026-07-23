@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
 import { Avatar } from "./Avatar";
@@ -155,6 +155,38 @@ describe("AvatarGroup", () => {
     const tile = screen.getByRole("img", { name: "4 more" });
     expect(tile).toHaveTextContent("+4");
     expect(screen.queryByRole("button", { name: /Show/ })).not.toBeInTheDocument();
+  });
+
+  it("`onReveal` makes a server-side '+N' interactive even with no hidden children, and fires on open", () => {
+    const onReveal = vi.fn();
+    render(
+      <AvatarGroup aria-label="Members" max={4} total={20} onReveal={onReveal}>
+        <Avatar name="Jane Doe" />
+        <Avatar name="John Roe" />
+        <Avatar name="Ada Lovelace" />
+        <Avatar name="Alan Turing" />
+      </AvatarGroup>
+    );
+    // 20 total − 4 visible = "+16"; nothing loaded behind it, but onReveal makes it a button.
+    const tile = screen.getByRole("button", { name: "Show 16 more" });
+    expect(tile).toHaveTextContent("+16");
+    expect(onReveal).not.toHaveBeenCalled();
+    fireEvent.click(tile);
+    expect(onReveal).toHaveBeenCalledTimes(1);
+  });
+
+  it("`revealing` shows a busy loading state inside the reveal popover", () => {
+    render(
+      <AvatarGroup aria-label="Members" max={4} total={20} onReveal={() => {}} revealing>
+        <Avatar name="Jane Doe" />
+        <Avatar name="John Roe" />
+        <Avatar name="Ada Lovelace" />
+        <Avatar name="Alan Turing" />
+      </AvatarGroup>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Show 16 more" }));
+    const list = screen.getAllByRole("list").find((el) => el.getAttribute("aria-busy") === "true");
+    expect(list).toBeDefined();
   });
 
   it("injects size/shape into children and renders no tile when max >= children", () => {

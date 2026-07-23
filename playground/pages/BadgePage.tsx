@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowUp, Check, Globe, Plus, Sparkles, Star, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Bell, Check, Globe, Inbox, LayoutDashboard, MessageSquare, Plus, Sparkles, Star, Users, Zap } from "lucide-react";
 import * as React from "react";
 
-import { Badge, BadgeGroup, Button } from "../../src";
+import { Badge, BadgeGroup, Button, cn } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -12,7 +12,7 @@ import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
 
-import type { BadgeColor, BadgeShape, BadgeSize, BadgeVariant } from "../../src";
+import type { BadgeColor, BadgeGroupColor, BadgeShape, BadgeSize, BadgeVariant } from "../../src";
 
 /* ---------------------------------------------------------------- shared data */
 
@@ -56,7 +56,18 @@ const flag = (cc: string) => `https://flagcdn.com/w40/${cc}.png`;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/* ---------------------------------------------------------------- playground */
+/* ---------------------------------------------------------------- category heading */
+
+function Category({ title, description }: { title: string; description?: string }) {
+  return (
+    <div className="flex flex-col gap-1 border-t border-border pt-10">
+      <h2 className="text-xl font-semibold text-fg">{title}</h2>
+      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- kitchen-sink playground */
 
 type Cfg = {
   color: BadgeColor;
@@ -68,8 +79,15 @@ type Cfg = {
   image: boolean;
   trailingIcon: boolean;
   dismiss: boolean;
+  overflow: "nowrap" | "truncate" | "wrap";
   label: string;
 };
+
+const OVERFLOW_OPTIONS = [
+  { value: "nowrap", label: "Nowrap" },
+  { value: "truncate", label: "Truncate" },
+  { value: "wrap", label: "Wrap" },
+] as const;
 
 function buildBadgeCode(c: Cfg): string {
   const p: string[] = [];
@@ -81,6 +99,8 @@ function buildBadgeCode(c: Cfg): string {
   else if (c.image) p.push('imageSrc="/avatar.jpg"');
   else if (c.dot) p.push("dot");
   if (c.trailingIcon) p.push("trailingIcon={<ArrowUp />}");
+  if (c.overflow === "truncate") p.push('truncate className="max-w-40"');
+  else if (c.overflow === "wrap") p.push('wrap className="max-w-40"');
   if (c.dismiss) p.push('onDismiss={() => {}} dismissLabel="Remove badge"');
   const attrs = p.length > 0 ? ` ${p.join(" ")}` : "";
   if (!c.label && c.leadingIcon && !c.trailingIcon && !c.dismiss) return `<Badge${attrs} />`;
@@ -98,6 +118,7 @@ function BadgePlayground() {
     image: false,
     trailingIcon: false,
     dismiss: false,
+    overflow: "nowrap",
     label: "Label",
   });
 
@@ -117,6 +138,9 @@ function BadgePlayground() {
       leadingIcon={cfg.leadingIcon ? <Check /> : undefined}
       imageSrc={cfg.image && !cfg.leadingIcon ? photo(1) : undefined}
       trailingIcon={cfg.trailingIcon ? <ArrowUp /> : undefined}
+      wrap={cfg.overflow === "wrap"}
+      truncate={cfg.overflow === "truncate"}
+      className={cfg.overflow === "nowrap" ? undefined : "max-w-40"}
       onDismiss={cfg.dismiss ? () => set("dismiss", false) : undefined}
       dismissLabel="Remove badge"
     >
@@ -150,6 +174,9 @@ function BadgePlayground() {
           <ControlToggle label="Leading icon" checked={cfg.leadingIcon} onChange={(v) => set("leadingIcon", v)} />
           <ControlToggle label="Image" checked={cfg.image} onChange={(v) => set("image", v)} />
           <ControlToggle label="Trailing icon" checked={cfg.trailingIcon} onChange={(v) => set("trailingIcon", v)} />
+          <Field label="Long-text overflow">
+            <SegmentedControl aria-label="Long-text overflow" value={cfg.overflow} options={OVERFLOW_OPTIONS} onChange={(v) => set("overflow", v)} />
+          </Field>
           <ControlToggle label="Dismissible" checked={cfg.dismiss} onChange={(v) => set("dismiss", v)} />
         </ControlPanel>
       </div>
@@ -164,7 +191,193 @@ function BadgePlayground() {
   );
 }
 
-/* ---------------------------------------------------------------- dismissible (interactive) */
+/* ---------------------------------------------------------------- STORY: status pills in a table row */
+
+type DeployRow = {
+  name: string;
+  env: { label: string; color: BadgeColor };
+  status: { label: string; color: BadgeColor };
+  version: string;
+  trend: { value: string; up: boolean };
+};
+
+const DEPLOYS: DeployRow[] = [
+  {
+    name: "api-gateway",
+    env: { label: "Production", color: "purple" },
+    status: { label: "Healthy", color: "success" },
+    version: "v4.2.0",
+    trend: { value: "12%", up: true },
+  },
+  {
+    name: "billing-worker",
+    env: { label: "Production", color: "purple" },
+    status: { label: "Degraded", color: "warning" },
+    version: "v3.9.1",
+    trend: { value: "3%", up: false },
+  },
+  {
+    name: "web-app",
+    env: { label: "Staging", color: "blue" },
+    status: { label: "Failed", color: "error" },
+    version: "v2.0.0",
+    trend: { value: "8%", up: false },
+  },
+  {
+    name: "ml-pipeline",
+    env: { label: "Staging", color: "blue" },
+    status: { label: "Deploying", color: "brand" },
+    version: "v1.4.2",
+    trend: { value: "24%", up: true },
+  },
+];
+
+const STATUS_TABLE_CODE = `<table>
+  <tbody>
+    {rows.map((r) => (
+      <tr key={r.name}>
+        <td><code>{r.name}</code></td>
+        <td><Badge color={r.env.color} size="sm">{r.env.label}</Badge></td>
+        {/* the status cell — a modern dot pill reads at a glance down the column */}
+        <td><Badge variant="modern" shape="pill" color={r.status.color} dot>{r.status.label}</Badge></td>
+        <td>{r.version}</td>
+        <td>
+          <Badge color={r.trend.up ? "success" : "error"} shape="pill" trailingIcon={r.trend.up ? <ArrowUp /> : <ArrowDown />}>
+            {r.trend.value}
+          </Badge>
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>`;
+
+function StatusTable() {
+  return (
+    <div className="w-full overflow-x-auto rounded-xl border border-border bg-bg">
+      <table className="w-full border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-border text-xs font-medium text-fg-muted">
+            <th className="px-4 py-2.5 font-medium">Service</th>
+            <th className="px-4 py-2.5 font-medium">Environment</th>
+            <th className="px-4 py-2.5 font-medium">Status</th>
+            <th className="px-4 py-2.5 font-medium">Version</th>
+            <th className="px-4 py-2.5 text-right font-medium">7-day trend</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {DEPLOYS.map((r) => (
+            <tr key={r.name}>
+              <td className="px-4 py-3">
+                <code className="text-sm text-fg">{r.name}</code>
+              </td>
+              <td className="px-4 py-3">
+                <Badge color={r.env.color} size="sm">
+                  {r.env.label}
+                </Badge>
+              </td>
+              <td className="px-4 py-3">
+                <Badge variant="modern" shape="pill" color={r.status.color} dot data-fidelity={r.name === "api-gateway" ? "modern" : undefined}>
+                  {r.status.label}
+                </Badge>
+              </td>
+              <td className="px-4 py-3 text-fg-muted">{r.version}</td>
+              <td className="px-4 py-3 text-right">
+                <Badge color={r.trend.up ? "success" : "error"} shape="pill" trailingIcon={r.trend.up ? <ArrowUp /> : <ArrowDown />}>
+                  {r.trend.value}
+                </Badge>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- STORY: count badges on nav */
+
+type NavItem = { icon: React.ReactNode; label: string; count: number; active?: boolean };
+
+const NAV: NavItem[] = [
+  { icon: <LayoutDashboard />, label: "Dashboard", count: 0, active: true },
+  { icon: <Inbox />, label: "Inbox", count: 12 },
+  { icon: <MessageSquare />, label: "Messages", count: 4 },
+  { icon: <Users />, label: "Team", count: 0 },
+  { icon: <Bell />, label: "Notifications", count: 128 },
+];
+
+const NAV_COUNTS_CODE = `<nav>
+  {items.map((item) => (
+    <button key={item.label} type="button" className={item.active ? "…active…" : "…"}>
+      <span className="[&_svg]:size-5">{item.icon}</span>
+      <span className="flex-1 text-left">{item.label}</span>
+      {/* a count of 0 renders nothing — no empty pill */}
+      {item.count > 0 ? (
+        <Badge color={item.active ? "brand" : "gray"} shape="pill" size="sm">
+          {item.count > 99 ? "99+" : item.count}
+        </Badge>
+      ) : null}
+    </button>
+  ))}
+</nav>`;
+
+function NavWithCounts() {
+  return (
+    <nav className="flex w-full max-w-xs flex-col gap-1 rounded-xl border border-border bg-bg p-2">
+      {NAV.map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          className={cn(
+            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            item.active ? "bg-bg-muted text-fg" : "text-fg-secondary hover:bg-bg-subtle hover:text-fg"
+          )}
+        >
+          <span className={cn("[&_svg]:size-5", item.active ? "text-fg-brand" : "text-fg-quaternary")}>{item.icon}</span>
+          <span className="flex-1 text-left">{item.label}</span>
+          {item.count > 0 ? (
+            <Badge color={item.active ? "brand" : "gray"} shape="pill" size="sm">
+              {item.count > 99 ? "99+" : item.count}
+            </Badge>
+          ) : null}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/* ---------------------------------------------------------------- STORY: announcement (BadgeGroup with trailing action) */
+
+const ANNOUNCEMENT_CODE = `{/* align="trailing" reads as a call-to-action: message first, then the addon pill + arrow */}
+<BadgeGroup color="brand" align="trailing" addonText="Read more">
+  We just shipped v2.0 — smarter dashboards
+</BadgeGroup>
+
+<BadgeGroup theme="modern" color="success" align="trailing" addonText="View changelog">
+  3 new integrations are live
+</BadgeGroup>
+
+<BadgeGroup color="warning" align="trailing" addonText="Review now">
+  Your trial ends in 3 days
+</BadgeGroup>`;
+
+function AnnouncementBanners() {
+  return (
+    <div className="flex w-full flex-col items-start gap-3">
+      <BadgeGroup color="brand" align="trailing" addonText="Read more" data-fidelity="badge-group">
+        We just shipped v2.0 — smarter dashboards
+      </BadgeGroup>
+      <BadgeGroup theme="modern" color="success" align="trailing" addonText="View changelog">
+        3 new integrations are live
+      </BadgeGroup>
+      <BadgeGroup color="warning" align="trailing" addonText="Review now">
+        Your trial ends in 3 days
+      </BadgeGroup>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- behavioral: dismissible (interactive) */
 
 type Tag = { id: string; label: string; color: BadgeColor };
 
@@ -208,123 +421,109 @@ function DismissibleFilters() {
   );
 }
 
-/* ---------------------------------------------------------------- killer demo: service status board */
+/* ---------------------------------------------------------------- The family: BadgeGroup playground */
 
-type Service = {
-  name: string;
-  status: { label: string; color: BadgeColor };
-  topics: { label: string; color: BadgeColor }[];
-  trend: { value: string; up: boolean };
-  incidents: number;
+type GroupCfg = {
+  theme: "light" | "modern";
+  color: BadgeGroupColor;
+  size: "md" | "lg";
+  align: "leading" | "trailing";
+  addonText: string;
+  message: string;
+  leadingIcon: boolean;
+  icon: boolean;
 };
 
-const SERVICES: Service[] = [
-  {
-    name: "api-gateway",
-    status: { label: "Healthy", color: "success" },
-    topics: [
-      { label: "API", color: "blue" },
-      { label: "Infra", color: "purple" },
-    ],
-    trend: { value: "12%", up: true },
-    incidents: 0,
-  },
-  {
-    name: "billing-worker",
-    status: { label: "Degraded", color: "warning" },
-    topics: [
-      { label: "Payments", color: "indigo" },
-      { label: "Infra", color: "purple" },
-    ],
-    trend: { value: "3%", up: false },
-    incidents: 1,
-  },
-  {
-    name: "web-app",
-    status: { label: "Failed", color: "error" },
-    topics: [
-      { label: "Frontend", color: "pink" },
-      { label: "API", color: "blue" },
-    ],
-    trend: { value: "8%", up: false },
-    incidents: 3,
-  },
-  {
-    name: "ml-pipeline",
-    status: { label: "Deploying", color: "brand" },
-    topics: [
-      { label: "ML", color: "teal" },
-      { label: "Data", color: "orange" },
-    ],
-    trend: { value: "24%", up: true },
-    incidents: 0,
-  },
-];
+const GROUP_THEME_OPTIONS = [
+  { value: "light", label: "Light" },
+  { value: "modern", label: "Modern" },
+] as const;
 
-const BOARD_FILTERS: Tag[] = [
-  { id: "design", label: "Design", color: "gray" },
-  { id: "engineering", label: "Engineering", color: "brand" },
-  { id: "research", label: "Research", color: "success" },
-];
+const GROUP_SIZE_OPTIONS = [
+  { value: "md", label: "md" },
+  { value: "lg", label: "lg" },
+] as const;
 
-function ServiceStatusBoard() {
-  const [filters, setFilters] = React.useState<Tag[]>([...BOARD_FILTERS]);
+const GROUP_ALIGN_OPTIONS = [
+  { value: "leading", label: "Leading" },
+  { value: "trailing", label: "Trailing" },
+] as const;
+
+function buildGroupCode(c: GroupCfg): string {
+  const p: string[] = [`addonText="${c.addonText}"`];
+  if (c.theme !== "light") p.push(`theme="${c.theme}"`);
+  if (c.color !== "brand") p.push(`color="${c.color}"`);
+  if (c.size !== "md") p.push(`size="${c.size}"`);
+  if (c.align !== "leading") p.push(`align="${c.align}"`);
+  if (c.leadingIcon) p.push("iconLeading={<Sparkles />}");
+  if (!c.icon) p.push("iconTrailing={null}");
+  return `<BadgeGroup ${p.join(" ")}>\n  ${c.message || "Announcement"}\n</BadgeGroup>`;
+}
+
+function BadgeGroupPlayground() {
+  const [cfg, setCfg] = React.useState<GroupCfg>({
+    theme: "light",
+    color: "brand",
+    size: "md",
+    align: "leading",
+    addonText: "New feature",
+    message: "Check out the team dashboard",
+    leadingIcon: false,
+    icon: true,
+  });
+
+  function set<K extends keyof GroupCfg>(key: K, value: GroupCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: value }));
+  }
+
+  const preview = (
+    <BadgeGroup
+      theme={cfg.theme}
+      color={cfg.color}
+      size={cfg.size}
+      align={cfg.align}
+      addonText={cfg.addonText || "Addon"}
+      iconLeading={cfg.leadingIcon ? <Sparkles /> : undefined}
+      iconTrailing={cfg.icon ? undefined : null}
+    >
+      {cfg.message || undefined}
+    </BadgeGroup>
+  );
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <BadgeGroup color="brand" addonText="New feature" className="self-start">
-        Live incident trends per service
-      </BadgeGroup>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-fg-muted">Teams:</span>
-        {filters.map((t) => (
-          <Badge
-            key={t.id}
-            color={t.color}
-            shape="pill"
-            size="sm"
-            onDismiss={() => setFilters((prev) => prev.filter((x) => x.id !== t.id))}
-            dismissLabel={`Remove ${t.label} filter`}
-          >
-            {t.label}
-          </Badge>
-        ))}
-        {filters.length < BOARD_FILTERS.length ? (
-          <Button variant="tertiary" size="sm" onClick={() => setFilters([...BOARD_FILTERS])}>
-            Reset
-          </Button>
-        ) : null}
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-fg">Badge group playground</h3>
+        <p className="text-sm text-fg-muted">
+          BadgeGroup — Untitled UI's badge-in-badge announcement pill. <code>light</code> nests a white sub-badge in a tinted pill; <code>modern</code> is a
+          neutral card with a colored halo dot. <code>align</code> picks whether the addon leads or trails the message; <code>iconLeading</code> drops a
+          decorative icon inside the addon and <code>iconTrailing</code> is the trailing arrow (default → · off to hide).
+        </p>
       </div>
 
-      <div className="w-full divide-y divide-border rounded-lg border border-border bg-bg">
-        {SERVICES.map((s) => (
-          <div key={s.name} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-            <code className="w-32 shrink-0 text-sm text-fg">{s.name}</code>
-            <Badge variant="modern" shape="pill" color={s.status.color} dot>
-              {s.status.label}
-            </Badge>
-            <span className="flex items-center gap-1.5">
-              {s.topics.map((t) => (
-                <Badge key={t.label} color={t.color} size="sm">
-                  {t.label}
-                </Badge>
-              ))}
-            </span>
-            <span className="ml-auto flex items-center gap-2">
-              <Badge color={s.trend.up ? "success" : "error"} shape="pill" trailingIcon={s.trend.up ? <ArrowUp /> : <ArrowDown />}>
-                {s.trend.value}
-              </Badge>
-              {s.incidents > 0 ? (
-                <Badge color="error" variant="solid" shape="pill" size="sm">
-                  {s.incidents}
-                </Badge>
-              ) : null}
-            </span>
-          </div>
-        ))}
+      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+
+        <ControlPanel>
+          <Field label="Theme">
+            <SegmentedControl aria-label="Theme" value={cfg.theme} options={GROUP_THEME_OPTIONS} onChange={(v) => set("theme", v)} />
+          </Field>
+          <ControlSelect label="Color" value={cfg.color} options={FEEDBACK_COLORS} onChange={(v) => set("color", v)} />
+          <Field label="Size">
+            <SegmentedControl aria-label="Size" value={cfg.size} options={GROUP_SIZE_OPTIONS} onChange={(v) => set("size", v)} />
+          </Field>
+          <Field label="Align">
+            <SegmentedControl aria-label="Align" value={cfg.align} options={GROUP_ALIGN_OPTIONS} onChange={(v) => set("align", v)} />
+          </Field>
+          <ControlTextInput label="Addon text" value={cfg.addonText} onChange={(v) => set("addonText", v)} />
+          <ControlTextInput label="Message" value={cfg.message} onChange={(v) => set("message", v)} />
+          <ControlToggle label="Leading icon (in addon)" checked={cfg.leadingIcon} onChange={(v) => set("leadingIcon", v)} />
+          <ControlToggle label="Trailing arrow" checked={cfg.icon} onChange={(v) => set("icon", v)} />
+        </ControlPanel>
       </div>
-    </div>
+
+      <CodeBlock code={buildGroupCode(cfg)} />
+    </section>
   );
 }
 
@@ -339,10 +538,186 @@ export function BadgePage() {
         importLine={'import { Badge, BadgeGroup } from "jenosizeui"'}
       />
 
+      {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}
       <BadgePlayground />
+
+      {/* ================================= STORIES ====================================== */}
+      <Category title="Stories" description="Badge doing real work — the contexts it actually ships in, and how it behaves when the data gets messy." />
 
       <ExampleBlock
         hero
+        title="At a glance"
+        description="The distinct looks in one row: a subtle chip, a solid emphasis badge, a modern status dot pill, a leading-icon chip, an avatar-in-badge, a trailing-trend badge, a dismissible filter, and the BadgeGroup announcement pill."
+      >
+        <Badge color="brand">Label</Badge>
+        <Badge color="success" variant="solid">
+          Active
+        </Badge>
+        <Badge variant="modern" shape="pill" color="warning" dot>
+          Pending
+        </Badge>
+        <Badge color="brand" leadingIcon={<Sparkles />}>
+          New
+        </Badge>
+        <Badge shape="pill" imageSrc={photo(1)}>
+          Olivia Rhye
+        </Badge>
+        <Badge color="success" shape="pill" trailingIcon={<ArrowUp />}>
+          12%
+        </Badge>
+        <Badge color="gray" shape="pill" onDismiss={() => {}} dismissLabel="Remove filter">
+          Filter
+        </Badge>
+        <BadgeGroup color="brand" addonText="New feature">
+          Team dashboard
+        </BadgeGroup>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Status pills in a table row"
+        description="Badge's most common home: a table's status column. A modern dot pill reads at a glance straight down the column; a small categorical chip tags the environment, and a trailing-icon pill carries the trend — the whole row built from badges."
+        code={STATUS_TABLE_CODE}
+      >
+        <StatusTable />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Count badges on nav"
+        description="A sidebar nav where each item carries an unread count. Counts clamp to “99+”, the active item takes the brand color, and a count of 0 renders nothing — no empty pill."
+        code={NAV_COUNTS_CODE}
+      >
+        <NavWithCounts />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Announcement — badge group with trailing action"
+        description={
+          'BadgeGroup as a product announcement. align="trailing" puts the message first and the addon pill (with its arrow) last, so it reads as a call-to-action: “message → Read more →”. Light and modern themes both shown.'
+        }
+        code={ANNOUNCEMENT_CODE}
+      >
+        <AnnouncementBanners />
+      </ExampleBlock>
+
+      {/* ============================ BEHAVIORAL (the rubric) =========================== */}
+      <Category
+        title="Under real-world conditions"
+        description="The behaviours a variant grid never shows: an overlong label, empty/degenerate content, and a live dismiss interaction."
+      />
+
+      <ExampleBlock
+        title="Long text — nowrap · truncate · wrap"
+        description="A badge is a 1–3 word chip, so the default is one line (it overflows a too-narrow container rather than reflowing). For text you can't control, opt in: truncate clips to an ellipsis inside a fixed-width cell/nav; wrap flows to multiple lines (dot/icon stay vertically centered). Both need a bounding width. Numeric counts clamp with a “99+” convention."
+        code={`{/* default — stays one line, overflows a narrow parent */}
+<Badge color="purple" shape="pill" dot>Very long topic label in a narrow slot</Badge>
+
+{/* truncate — single line + ellipsis (needs a max width) */}
+<Badge color="purple" shape="pill" dot truncate className="max-w-48">Very long topic label in a narrow slot</Badge>
+
+{/* wrap — multiple lines; dot/icon stay vertically centered */}
+<Badge color="purple" shape="pill" dot wrap className="max-w-48">Very long topic label in a narrow slot</Badge>`}
+      >
+        <div className="flex w-full flex-col gap-6">
+          <div className="grid gap-4 sm:grid-cols-3">
+            {(
+              [
+                { key: "nowrap", label: "Default (nowrap)", note: "overflows the 192px cell" },
+                { key: "truncate", label: "truncate", note: "single line + ellipsis" },
+                { key: "wrap", label: "wrap", note: "flows to multiple lines" },
+              ] as const
+            ).map((m) => (
+              <div key={m.key} className="flex flex-col gap-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <code className="text-xs font-medium text-fg">{m.label}</code>
+                  <span className="text-xs text-fg-quaternary">{m.note}</span>
+                </div>
+                <div className="w-48 overflow-hidden rounded-lg border border-dashed border-border p-3">
+                  <Badge
+                    color="purple"
+                    shape="pill"
+                    dot
+                    truncate={m.key === "truncate"}
+                    wrap={m.key === "wrap"}
+                    className={m.key === "nowrap" ? undefined : "max-w-full"}
+                  >
+                    Very long topic label in a narrow slot
+                  </Badge>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-xs text-fg-muted">wrap keeps a leading image / trailing dismiss vertically centered:</span>
+            <div className="flex flex-wrap items-start gap-3">
+              <Badge shape="pill" imageSrc={photo(1)} wrap className="max-w-44">
+                Olivia Rhye — product design lead
+              </Badge>
+              <Badge color="brand" wrap onDismiss={() => {}} dismissLabel="Remove" className="max-w-44">
+                A long dismissible filter value
+              </Badge>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge color="gray" shape="pill">
+              1
+            </Badge>
+            <Badge color="brand" variant="solid" shape="pill">
+              12
+            </Badge>
+            <Badge color="error" variant="solid" shape="pill">
+              99+
+            </Badge>
+          </div>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Empty & minimal"
+        description="With no children and no leading slot, a Badge collapses to a bare chip — usually a bug, so prefer a dot-only chip, an icon-only square chip, or simply rendering nothing (the nav count of 0). These are the intentional low-content forms."
+      >
+        <div className="flex w-full flex-col gap-5">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="w-28 text-sm text-fg-muted">Empty (avoid)</span>
+            <span className="ring-dashed rounded ring-1 ring-border">
+              <Badge color="gray" />
+            </span>
+            <span className="text-xs text-fg-muted">&lt;Badge /&gt; — no content</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="w-28 text-sm text-fg-muted">Dot only</span>
+            {FEEDBACK_COLORS.map((c) => (
+              <Badge key={c} color={c} shape="pill" dot aria-label={STATUS_LABEL[c]} />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="w-28 text-sm text-fg-muted">Icon only</span>
+            {SIZE_OPTIONS.map((s) => (
+              <Badge key={s.value} size={s.value} color="brand" shape="pill" leadingIcon={<Plus />} aria-label="Add" />
+            ))}
+            <Badge color="success" leadingIcon={<Check />} aria-label="Done" />
+          </div>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Dismissible interaction"
+        description="onDismiss adds a real trailing <button> with native keyboard support. The × rests one stop lighter than the label (-400) and regains the -500 accent over a soft wash on hover; keyboard focus draws a 2px outline. Click or press Enter/Space to remove a filter — Reset restores them."
+      >
+        <DismissibleFilters />
+      </ExampleBlock>
+
+      {/* ============================== THE FAMILY ====================================== */}
+      <Category title="The Badge family" description="BadgeGroup — the badge-in-badge announcement pill — with its own focused playground." />
+
+      <BadgeGroupPlayground />
+
+      {/* =============================== REFERENCE ====================================== */}
+      <Category
+        title="Reference"
+        description="The exhaustive matrix — every color, variant, size, slot, and the BadgeGroup themes. Coverage lives here so the stories above can stay focused."
+      />
+
+      <ExampleBlock
         title="Colors × variants"
         description="The feedback matrix — five colors (gray · brand · success · warning · error) across three fill styles. subtle (the everyday default) pairs a -50 tinted surface with Untitled UI's soft-badge signature: a 1px inset hairline ring at the pale -200 stop. Reserve solid for a single high-emphasis badge. (modern lives in its own section below.)"
       >
@@ -401,7 +776,7 @@ export function BadgePage() {
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-center gap-3">
             {FEEDBACK_COLORS.map((c) => (
-              <Badge key={c} variant="modern" color={c} shape="pill" dot data-fidelity={c === "brand" ? "modern" : undefined}>
+              <Badge key={c} variant="modern" color={c} shape="pill" dot>
                 {STATUS_LABEL[c]}
               </Badge>
             ))}
@@ -551,7 +926,7 @@ export function BadgePage() {
 
       <ExampleBlock
         title="Images & flags"
-        description="imageSrc renders a leading 16px round image hugging the left edge (pl-1 at md) — Untitled UI's avatar-in-badge and country-flag compositions. imageAlt defaults to empty (decorative); the label carries the meaning."
+        description="imageSrc renders a leading 16px round image hugging the left edge (pl-1 at md) — Untitled UI's avatar-in-badge and country-flag compositions. imageAlt defaults to empty (decorative); the label carries the meaning. A broken src keeps its 16px slot without collapsing the label."
       >
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-center gap-3">
@@ -566,6 +941,9 @@ export function BadgePage() {
             </Badge>
             <Badge variant="modern" imageSrc={photo(9)} onDismiss={() => {}} dismissLabel="Remove assignee">
               Demi Wilkinson
+            </Badge>
+            <Badge shape="pill" imageSrc="/broken-src.jpg" imageAlt="">
+              Broken image
             </Badge>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -584,17 +962,26 @@ export function BadgePage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Badge group"
-        description="BadgeGroup — Untitled UI's badge-in-badge announcement pill. theme=light nests a white sub-badge inside a tinted pill; theme=modern is a neutral card with a colored halo dot. align picks whether the sub-badge leads or trails; the trailing arrow is default (pass iconTrailing={null} to hide)."
+        title="Badge group — themes"
+        description="BadgeGroup's full matrix. theme=light nests a white sub-badge inside a tinted pill; theme=modern is a neutral card with a colored halo dot. align picks whether the sub-badge leads or trails; iconLeading decorates the addon and the trailing arrow is default (pass iconTrailing={null} to hide). Two sizes: md (text-xs) · lg (text-sm)."
       >
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-center gap-3">
-            <BadgeGroup color="brand" addonText="New feature" data-fidelity="badge-group">
+            <BadgeGroup color="brand" addonText="New feature">
               Check out the team dashboard
             </BadgeGroup>
             <BadgeGroup color="success" align="trailing" addonText="Read more">
               We just shipped v2.0!
             </BadgeGroup>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <BadgeGroup color="brand" addonText="New feature" iconLeading={<Sparkles />}>
+              Smarter dashboards are here
+            </BadgeGroup>
+            <BadgeGroup theme="modern" color="warning" align="trailing" addonText="Beta" iconLeading={<Zap />}>
+              Try the new editor
+            </BadgeGroup>
+            <BadgeGroup color="success" addonText="Verified" iconLeading={<Check />} iconTrailing={null} />
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <BadgeGroup theme="modern" color="success" addonText="Online" iconTrailing={null}>
@@ -618,51 +1005,6 @@ export function BadgePage() {
             <BadgeGroup theme="modern" color="brand" size="lg" align="trailing" addonText="Read more">
               lg modern trailing
             </BadgeGroup>
-          </div>
-        </div>
-      </ExampleBlock>
-
-      <ExampleBlock
-        title="Dismissible"
-        description="onDismiss adds a real trailing <button> (native keyboard support). Its states follow Untitled UI's per-color recipe: the × rests one stop lighter than the label (-400), and on hover regains the -500 accent over a -100 wash; keyboard focus draws a 2px outline (Tab to an × below to see it). Click or press Enter/Space to remove a filter; Reset restores them."
-      >
-        <DismissibleFilters />
-      </ExampleBlock>
-
-      <ExampleBlock
-        title="In context — service status board"
-        description="A single composition exercising the whole API: a BadgeGroup announcement, a filter bar of dismissible pills, and per-service rows combining a modern status badge with dot, categorical topic chips, a trailing-icon trend badge, and a solid error incident count."
-      >
-        <ServiceStatusBoard />
-      </ExampleBlock>
-
-      <ExampleBlock
-        title="Edge cases"
-        description="Long labels never wrap (whitespace-nowrap); passing dot + leadingIcon together resolves to the icon (a dev-only console warning fires); short numeric-ish labels stay legible; a broken imageSrc keeps its 16px slot without collapsing the label."
-      >
-        <div className="flex w-full flex-col gap-5">
-          <div className="flex flex-wrap items-center gap-3">
-            <Badge color="brand">A deliberately very long badge label that stays on one line</Badge>
-            <Badge color="gray" variant="outline">
-              Another long label kept on a single line
-            </Badge>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Badge color="success" dot leadingIcon={<Check />}>
-              Icon wins
-            </Badge>
-            <Badge color="gray" shape="pill">
-              1
-            </Badge>
-            <Badge color="brand" variant="solid" shape="pill">
-              99+
-            </Badge>
-            <Badge color="error" variant="solid" shape="pill">
-              3
-            </Badge>
-            <Badge shape="pill" imageSrc="/broken-src.jpg" imageAlt="">
-              Broken image
-            </Badge>
           </div>
         </div>
       </ExampleBlock>
