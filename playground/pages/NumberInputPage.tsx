@@ -153,12 +153,7 @@ function NumberInputPlayground() {
           <ControlTextInput label="Min" value={cfg.min} onChange={(v) => set("min", v)} placeholder="none" />
           <ControlTextInput label="Max" value={cfg.max} onChange={(v) => set("max", v)} placeholder="none" />
           <ControlTextInput label="Step" value={cfg.step} onChange={(v) => set("step", v)} placeholder="1" />
-          <ControlSelect
-            label="Format"
-            value={cfg.format}
-            options={["none", "currency", "percent", "unit"] as const}
-            onChange={(v) => set("format", v)}
-          />
+          <ControlSelect label="Format" value={cfg.format} options={["none", "currency", "percent", "unit"] as const} onChange={(v) => set("format", v)} />
           <ControlToggle label="Hint" checked={cfg.hint} onChange={(v) => set("hint", v)} />
           <ControlToggle label="Tooltip" checked={cfg.tooltip} onChange={(v) => set("tooltip", v)} />
           <ControlToggle label="Scroll fade" checked={cfg.scrollFade} onChange={(v) => set("scrollFade", v)} />
@@ -363,7 +358,14 @@ export function NumberInputPage() {
             fullWidth
           />
           <NumberInput label="Required" required defaultValue={1} fullWidth />
-          <NumberInput label="Required, indicator hidden" required hideRequiredIndicator defaultValue={1} hint="Still required on submit — no asterisk." fullWidth />
+          <NumberInput
+            label="Required, indicator hidden"
+            required
+            hideRequiredIndicator
+            defaultValue={1}
+            hint="Still required on submit — no asterisk."
+            fullWidth
+          />
         </div>
       </ExampleBlock>
 

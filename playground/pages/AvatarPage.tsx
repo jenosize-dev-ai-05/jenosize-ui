@@ -620,7 +620,10 @@ export function AvatarPage() {
         </AvatarGroup>
       </ExampleBlock>
 
-      <Category title="Sizes & content" description="Photo, derived initials, the default placeholder icon, custom icons, free-form placeholders, and the outer border frame." />
+      <Category
+        title="Sizes & content"
+        description="Photo, derived initials, the default placeholder icon, custom icons, free-form placeholders, and the outer border frame."
+      />
 
       <ExampleBlock
         title="Photo"
@@ -848,7 +851,7 @@ export function AvatarPage() {
 
       <ExampleBlock
         title="Image fallback"
-        description="When the image is missing or fails to load, the avatar falls back to initials (with a name) or the user icon (without) — never a broken-image glyph or a spurious gloss. Pass an explicit alt=&quot;&quot; for a purely decorative image."
+        description='When the image is missing or fails to load, the avatar falls back to initials (with a name) or the user icon (without) — never a broken-image glyph or a spurious gloss. Pass an explicit alt="" for a purely decorative image.'
         code={`<Avatar size="lg" src="https://invalid.example/broken.jpg" name="Olivia Rhye" />
 <Avatar size="lg" src="https://invalid.example/broken.jpg" />
 <Avatar size="lg" name="Phoenix Baker" />

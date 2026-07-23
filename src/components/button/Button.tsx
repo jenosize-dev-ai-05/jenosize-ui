@@ -5,15 +5,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 
 export type ButtonVariant =
-  | "primary"
-  | "secondary"
-  | "tertiary"
-  | "destructive"
-  | "secondary-destructive"
-  | "tertiary-destructive"
-  | "link"
-  | "link-gray"
-  | "link-destructive";
+  "primary" | "secondary" | "tertiary" | "destructive" | "secondary-destructive" | "tertiary-destructive" | "link" | "link-gray" | "link-destructive";
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 export interface ButtonProps extends useRender.ComponentProps<"button"> {
@@ -95,32 +87,29 @@ const LINK_BASE = "group justify-normal rounded-xs";
 // (error-700 light / error-300 dark) — no dedicated fg-error-hover role yet.
 const VARIANT: Record<ButtonVariant, string> = {
   primary: cn(
-    "bg-bg-brand text-fg-on-brand ring-1 ring-inset ring-transparent shadow-skeuomorphic",
+    "bg-bg-brand text-fg-on-brand shadow-skeuomorphic ring-1 ring-transparent ring-inset",
     "hover:bg-bg-brand-hover data-[loading]:bg-bg-brand-hover",
     ICON_SOLID,
     GLOSS
   ),
   secondary: cn(
-    "bg-bg text-fg-secondary ring-1 ring-inset ring-border-strong shadow-skeuomorphic",
+    "bg-bg text-fg-secondary shadow-skeuomorphic ring-1 ring-border-strong ring-inset",
     "hover:bg-bg-subtle hover:text-fg-secondary-hover data-[loading]:bg-bg-subtle",
     ICON_GRAY
   ),
   tertiary: cn("text-fg-muted hover:bg-bg-subtle hover:text-fg-secondary data-[loading]:bg-bg-subtle", ICON_GRAY),
   destructive: cn(
-    "bg-bg-error text-fg-on-brand ring-1 ring-inset ring-transparent shadow-skeuomorphic outline-ring-error",
+    "bg-bg-error text-fg-on-brand shadow-skeuomorphic ring-1 ring-transparent outline-ring-error ring-inset",
     "hover:bg-bg-error-hover data-[loading]:bg-bg-error-hover",
     ICON_SOLID,
     GLOSS
   ),
   "secondary-destructive": cn(
-    "bg-bg text-fg-error ring-1 ring-inset ring-border-error shadow-skeuomorphic outline-ring-error",
+    "bg-bg text-fg-error shadow-skeuomorphic ring-1 ring-border-error outline-ring-error ring-inset",
     "hover:bg-bg-error-soft hover:text-utility-error-fg data-[loading]:bg-bg-error-soft",
     ICON_ERROR
   ),
-  "tertiary-destructive": cn(
-    "text-fg-error outline-ring-error hover:bg-bg-error-soft hover:text-utility-error-fg data-[loading]:bg-bg-error-soft",
-    ICON_ERROR
-  ),
+  "tertiary-destructive": cn("text-fg-error outline-ring-error hover:bg-bg-error-soft hover:text-utility-error-fg data-[loading]:bg-bg-error-soft", ICON_ERROR),
   link: cn(LINK_BASE, "text-fg-brand hover:text-fg-brand-hover", ICON_BRAND),
   "link-gray": cn(LINK_BASE, "text-fg-muted hover:text-fg-secondary", ICON_GRAY),
   "link-destructive": cn(LINK_BASE, "text-fg-error outline-ring-error hover:text-utility-error-fg", ICON_ERROR),
@@ -238,7 +227,7 @@ export function Button(props: ButtonProps) {
     // UUI loading: FULL opacity + pointer lock (the `disabled` attribute stays for
     // behavior/a11y, but its opacity-50 fade must not apply). Resolved here in JS
     // instead of a data-[loading]:opacity-100 override so CSS order can't flip it.
-    loading ? "cursor-default pointer-events-none" : "disabled:cursor-not-allowed disabled:opacity-50",
+    loading ? "pointer-events-none cursor-default" : "disabled:cursor-not-allowed disabled:opacity-50",
     fullWidth && "w-full",
     className
   );

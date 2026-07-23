@@ -207,8 +207,7 @@ const COUNTRIES = [
 const slugify = (s: string) => s.toLowerCase().replaceAll(/\s+/g, "-");
 
 /** A ~90-char label for the truncation edge case. */
-const LONG_LABEL =
-  "Editor with publishing rights, analytics access, billing visibility and quarterly review sign-off";
+const LONG_LABEL = "Editor with publishing rights, analytics access, billing visibility and quarterly review sign-off";
 
 const LONG_OPTS: SelectOption[] = [
   { value: "short", label: "Viewer" },
@@ -667,7 +666,11 @@ export function SelectPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="Controlled" description="value + onValueChange make the selection fully controlled; the current value is echoed below." code={CONTROLLED_CODE}>
+      <ExampleBlock
+        title="Controlled"
+        description="value + onValueChange make the selection fully controlled; the current value is echoed below."
+        code={CONTROLLED_CODE}
+      >
         <ControlledDemo />
       </ExampleBlock>
 
@@ -697,7 +700,12 @@ export function SelectPage() {
       >
         {(["sm", "md", "lg"] as const).map((s) => (
           <div key={s} className="w-48">
-            <NativeSelect size={s} label={`Role (${s})`} defaultValue="editor" options={[...ROLE_OPTS.map((o) => ({ value: o.value, label: String(o.label) }))]} />
+            <NativeSelect
+              size={s}
+              label={`Role (${s})`}
+              defaultValue="editor"
+              options={[...ROLE_OPTS.map((o) => ({ value: o.value, label: String(o.label) }))]}
+            />
           </div>
         ))}
         <div className="w-48">
@@ -722,7 +730,11 @@ export function SelectPage() {
               <Select.Item value="olivia" avatar={{ name: "Olivia Rhye", src: "https://i.pravatar.cc/80?img=5" }} supportingText="@olivia">
                 Olivia Rhye
               </Select.Item>
-              <Select.Item value="archive" leadingIcon={<Archive />} trailingIcon={<kbd className="rounded border border-border px-1 font-sans text-xs text-fg-quaternary">⌘A</kbd>}>
+              <Select.Item
+                value="archive"
+                leadingIcon={<Archive />}
+                trailingIcon={<kbd className="rounded border border-border px-1 font-sans text-xs text-fg-quaternary">⌘A</kbd>}
+              >
                 Archive
               </Select.Item>
             </Select.Content>

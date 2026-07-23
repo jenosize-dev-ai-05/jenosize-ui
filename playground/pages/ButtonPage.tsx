@@ -330,7 +330,10 @@ export function ButtonPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="Icon only" description="Square button; requires an aria-label. Works on every variant — toolbar-style secondary/tertiary/destructive included.">
+      <ExampleBlock
+        title="Icon only"
+        description="Square button; requires an aria-label. Works on every variant — toolbar-style secondary/tertiary/destructive included."
+      >
         <div className="flex w-full flex-wrap items-center gap-4">
           {SIZES.map((s) => (
             <Button key={s} size={s} iconOnly aria-label="Add" leadingIcon={<Plus />} />
@@ -453,7 +456,9 @@ export function ButtonPage() {
 
       <ExampleBlock
         title="In a form (composition)"
-        description={'type="submit" passes through natively — the primary action submits, the tertiary cancels. The explicit type="button" default elsewhere prevents accidental submits.'}
+        description={
+          'type="submit" passes through natively — the primary action submits, the tertiary cancels. The explicit type="button" default elsewhere prevents accidental submits.'
+        }
         code={FORM_CODE}
       >
         <FormDemo />

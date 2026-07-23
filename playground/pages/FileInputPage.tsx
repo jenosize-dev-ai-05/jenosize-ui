@@ -148,7 +148,13 @@ function SelectionReadout() {
   const [files, setFiles] = React.useState<File[]>([]);
   return (
     <div className="flex w-full max-w-md flex-col gap-2">
-      <FileInput label="Attachments" multiple onFilesChange={setFiles} hint={files.length === 0 ? "Pick one or many files — the callback lists them below." : undefined} fullWidth />
+      <FileInput
+        label="Attachments"
+        multiple
+        onFilesChange={setFiles}
+        hint={files.length === 0 ? "Pick one or many files — the callback lists them below." : undefined}
+        fullWidth
+      />
       <FileList files={files} />
     </div>
   );
@@ -241,7 +247,16 @@ function JobApplicationDemo() {
       />
 
       <div className="flex flex-col gap-2">
-        <FileInput label="Portfolio images" name="portfolio" multiple accept="image/*" loading={submitting} hint="Up to 10 PNG/JPG files." onFilesChange={setPortfolio} fullWidth />
+        <FileInput
+          label="Portfolio images"
+          name="portfolio"
+          multiple
+          accept="image/*"
+          loading={submitting}
+          hint="Up to 10 PNG/JPG files."
+          onFilesChange={setPortfolio}
+          fullWidth
+        />
         <FileList files={portfolio} />
       </div>
 
@@ -263,7 +278,10 @@ export function FileInputPage() {
 
       <FileInputPlayground />
 
-      <ExampleBlock title="Sizes" description="sm (h-9) · md (h-10, default) · lg (h-11). The trigger is a full-size secondary Button attached flush (-1px overlap, square inner corners).">
+      <ExampleBlock
+        title="Sizes"
+        description="sm (h-9) · md (h-10, default) · lg (h-11). The trigger is a full-size secondary Button attached flush (-1px overlap, square inner corners)."
+      >
         <div className="flex w-full max-w-md flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
             <div key={s} data-fidelity={s === "md" ? "default" : undefined}>
@@ -273,14 +291,21 @@ export function FileInputPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock hero title="Single vs multiple" description="Single shows the picked filename; multiple shows an 'N files selected' summary after picking more than one.">
+      <ExampleBlock
+        hero
+        title="Single vs multiple"
+        description="Single shows the picked filename; multiple shows an 'N files selected' summary after picking more than one."
+      >
         <div className="flex w-full max-w-md flex-col gap-4">
           <FileInput label="Avatar" accept="image/*" hint="One image, SVG/PNG/JPG." fullWidth />
           <FileInput label="Attachments" multiple hint="Pick several files." fullWidth />
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="Trigger button & placeholder" description="buttonLabel and placeholder are configurable; accept filters the dialog to the listed types.">
+      <ExampleBlock
+        title="Trigger button & placeholder"
+        description="buttonLabel and placeholder are configurable; accept filters the dialog to the listed types."
+      >
         <div className="flex w-full max-w-md flex-col gap-4">
           <FileInput label="Defaults" hint='placeholder "Choose a file" · button "Upload" (UUI).' fullWidth />
           <FileInput label="Résumé" accept=".pdf,.doc,.docx" buttonLabel="Browse…" placeholder="No document selected" fullWidth />
@@ -333,7 +358,10 @@ export function FileInputPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="Reading the selection" description="onFilesChange fires with the picked File[] — here rendered as a live name + size list under the field.">
+      <ExampleBlock
+        title="Reading the selection"
+        description="onFilesChange fires with the picked File[] — here rendered as a live name + size list under the field."
+      >
         <SelectionReadout />
       </ExampleBlock>
 

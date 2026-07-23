@@ -45,37 +45,37 @@ export function AnyTrigger() {
 
 ## Props
 
-| Prop            | Type                      | Default           | Description                                                                          |
-| --------------- | ------------------------- | ----------------- | ------------------------------------------------------------------------------------ |
-| `size`          | `"sm" \| "md" \| "lg"`    | `"md"`            | Field height/padding/text size; the trigger Button matches the field size.           |
-| `accept`        | `string`                  | —                 | Native `accept` filter.                                                              |
-| `multiple`      | `boolean`                 | `false`           | Allow selecting more than one file.                                                  |
-| `onFilesChange` | `(files: File[]) => void` | —                 | Fires with the selected files on change (re-selecting the same file fires again).    |
-| `loading`       | `boolean`                 | `false`           | Shows a spinner in the field + `aria-busy`. **Disables nothing** — stays interactive. |
-| `buttonLabel`   | `string`                  | `"Upload"`        | Trailing button label.                                                               |
-| `placeholder`   | `string`                  | `"Choose a file"` | Text shown when nothing is selected.                                                 |
-| `label`         | `string`                  | —                 | Visible label; auto-associated with the filename field.                              |
-| `tooltip`       | `string`                  | —                 | Help-circle tooltip after the label (title line).                                    |
-| `tooltipDescription` | `string`             | —                 | Secondary line under `tooltip` in the tooltip surface.                               |
-| `hint`          | `ReactNode`               | —                 | Helper text (`Field.Description`). Hidden while an `error` shows.                    |
-| `invalid`       | `boolean`                 | `false`           | Error state + `aria-invalid`.                                                        |
-| `error`         | `string`                  | `undefined`       | Error message; a truthy `error` implies `invalid`.                                   |
-| `required`      | `boolean`                 | `false`           | Required (rides the native file input); label shows `*` (brand → red when invalid).  |
-| `disabled`      | `boolean`                 | `false`           | Disables the field and trigger.                                                      |
-| `fullWidth`     | `boolean`                 | `false`           | Stretch to `w-full`.                                                                 |
-| `name` / `id`   | `string`                  | —                 | Form name / id — both on the hidden native file input.                               |
-| `className`     | `string`                  | —                 | **Layout/spacing only**, merged via `cn()`.                                          |
+| Prop                 | Type                      | Default           | Description                                                                           |
+| -------------------- | ------------------------- | ----------------- | ------------------------------------------------------------------------------------- |
+| `size`               | `"sm" \| "md" \| "lg"`    | `"md"`            | Field height/padding/text size; the trigger Button matches the field size.            |
+| `accept`             | `string`                  | —                 | Native `accept` filter.                                                               |
+| `multiple`           | `boolean`                 | `false`           | Allow selecting more than one file.                                                   |
+| `onFilesChange`      | `(files: File[]) => void` | —                 | Fires with the selected files on change (re-selecting the same file fires again).     |
+| `loading`            | `boolean`                 | `false`           | Shows a spinner in the field + `aria-busy`. **Disables nothing** — stays interactive. |
+| `buttonLabel`        | `string`                  | `"Upload"`        | Trailing button label.                                                                |
+| `placeholder`        | `string`                  | `"Choose a file"` | Text shown when nothing is selected.                                                  |
+| `label`              | `string`                  | —                 | Visible label; auto-associated with the filename field.                               |
+| `tooltip`            | `string`                  | —                 | Help-circle tooltip after the label (title line).                                     |
+| `tooltipDescription` | `string`                  | —                 | Secondary line under `tooltip` in the tooltip surface.                                |
+| `hint`               | `ReactNode`               | —                 | Helper text (`Field.Description`). Hidden while an `error` shows.                     |
+| `invalid`            | `boolean`                 | `false`           | Error state + `aria-invalid`.                                                         |
+| `error`              | `string`                  | `undefined`       | Error message; a truthy `error` implies `invalid`.                                    |
+| `required`           | `boolean`                 | `false`           | Required (rides the native file input); label shows `*` (brand → red when invalid).   |
+| `disabled`           | `boolean`                 | `false`           | Disables the field and trigger.                                                       |
+| `fullWidth`          | `boolean`                 | `false`           | Stretch to `w-full`.                                                                  |
+| `name` / `id`        | `string`                  | —                 | Form name / id — both on the hidden native file input.                                |
+| `className`          | `string`                  | —                 | **Layout/spacing only**, merged via `cn()`.                                           |
 
 ### FileUploadTrigger
 
-| Prop              | Type                        | Default | Description                                                          |
-| ----------------- | --------------------------- | ------- | -------------------------------------------------------------------- |
-| `render`          | Base UI `render`            | button  | Wrap any trigger element (`render={<Button …/>}`); no `as` prop.     |
-| `accept`          | `string`                    | —       | Native `accept` filter.                                              |
-| `multiple`        | `boolean`                   | `false` | Allow multiple files.                                                 |
-| `defaultCamera`   | `"user" \| "environment"`   | —       | Mobile capture (`capture` attribute) — front/rear camera.            |
-| `acceptDirectory` | `boolean`                   | `false` | Pick a whole directory (`webkitdirectory`).                          |
-| `onFilesChange`   | `(files: File[]) => void`   | —       | Fires with the selection.                                            |
+| Prop              | Type                      | Default | Description                                                      |
+| ----------------- | ------------------------- | ------- | ---------------------------------------------------------------- |
+| `render`          | Base UI `render`          | button  | Wrap any trigger element (`render={<Button …/>}`); no `as` prop. |
+| `accept`          | `string`                  | —       | Native `accept` filter.                                          |
+| `multiple`        | `boolean`                 | `false` | Allow multiple files.                                            |
+| `defaultCamera`   | `"user" \| "environment"` | —       | Mobile capture (`capture` attribute) — front/rear camera.        |
+| `acceptDirectory` | `boolean`                 | `false` | Pick a whole directory (`webkitdirectory`).                      |
+| `onFilesChange`   | `(files: File[]) => void` | —       | Fires with the selection.                                        |
 
 ## Variants
 

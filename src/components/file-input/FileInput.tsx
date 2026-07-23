@@ -89,7 +89,12 @@ const TRIGGER_IN_GROUP = "-ml-px rounded-l-none before:rounded-l-none shadow-xs 
  *  `opacity-30` track plus a spinning `10 40` dash arc — in `fg-quaternary`. */
 function Spinner() {
   return (
-    <svg fill="none" viewBox="0 0 16 16" aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 z-20 size-4 -translate-y-1/2 text-fg-quaternary">
+    <svg
+      fill="none"
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      className="pointer-events-none absolute top-1/2 right-3 z-20 size-4 -translate-y-1/2 text-fg-quaternary"
+    >
       <circle className="stroke-current opacity-30" cx="8" cy="8" r="6.5" strokeWidth="1.5" />
       <circle className="origin-center animate-spin stroke-current" cx="8" cy="8" r="6.5" strokeWidth="1.5" strokeDasharray="10 40" strokeLinecap="round" />
     </svg>

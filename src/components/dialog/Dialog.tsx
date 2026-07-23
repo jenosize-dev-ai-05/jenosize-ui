@@ -3,25 +3,9 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 
-import {
-  DialogBody,
-  DialogContentImpl,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  type DialogContentProps,
-} from "./shared";
+import { DialogBody, DialogContentImpl, DialogDescription, DialogFooter, DialogHeader, DialogTitle, type DialogContentProps } from "./shared";
 
-export type {
-  DialogSize,
-  DialogContentProps,
-  DialogHeaderProps,
-  DialogTitleProps,
-  DialogDescriptionProps,
-  DialogBodyProps,
-  DialogFooterProps,
-} from "./shared";
+export type { DialogSize, DialogContentProps, DialogHeaderProps, DialogTitleProps, DialogDescriptionProps, DialogBodyProps, DialogFooterProps } from "./shared";
 
 /* -------------------------------------------------------------------------- */
 /*  Dialog.Root — open state, forced-modal focus trap, dismiss policy.        */

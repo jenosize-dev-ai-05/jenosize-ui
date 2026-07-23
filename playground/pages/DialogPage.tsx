@@ -284,7 +284,13 @@ function InviteTeamDemo() {
           if (!next) setError(undefined);
         }}
       >
-        <Dialog.Trigger render={<Button data-hero-open="[role=dialog]" leadingIcon={<UserPlus />}>Invite members</Button>} />
+        <Dialog.Trigger
+          render={
+            <Button data-hero-open="[role=dialog]" leadingIcon={<UserPlus />}>
+              Invite members
+            </Button>
+          }
+        />
         <Dialog.Content>
           <Dialog.Header>
             <Dialog.Title>Invite your team</Dialog.Title>
@@ -518,7 +524,11 @@ export function DialogPage() {
           trigger={<Button variant="secondary">Fully locked</Button>}
           title="Accept to continue"
           description="No close icon, no Esc, no backdrop — the footer is the only way out."
-          body={<p>The strictest combination: showClose={"{false}"} + dismissible={"{false}"}. Reserve it for legal / irreversible gates.</p>}
+          body={
+            <p>
+              The strictest combination: showClose={"{false}"} + dismissible={"{false}"}. Reserve it for legal / irreversible gates.
+            </p>
+          }
           footer={
             <>
               <Dialog.Close render={<Button variant="secondary">Decline</Button>} />

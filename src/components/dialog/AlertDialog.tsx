@@ -3,15 +3,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 
-import {
-  DialogBody,
-  DialogContentImpl,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  type DialogContentProps,
-} from "./shared";
+import { DialogBody, DialogContentImpl, DialogDescription, DialogFooter, DialogHeader, DialogTitle, type DialogContentProps } from "./shared";
 
 /* -------------------------------------------------------------------------- */
 /*  AlertDialog — a blocking confirmation on Base UI's AlertDialog primitive. */

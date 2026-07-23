@@ -89,9 +89,7 @@ function buildCode(c: Cfg): string {
   // The USD addon mirrors the field size in the preview, so its codegen must too
   // (InputAddon defaults size="md" — a hardcoded string would misrender at sm/lg).
   const affixProp =
-    c.affix === "addonUnit"
-      ? `trailingAddon={<InputAddon side="trailing"${c.size === "md" ? "" : ` size="${c.size}"`}>USD</InputAddon>}`
-      : AFFIX_CODE[c.affix];
+    c.affix === "addonUnit" ? `trailingAddon={<InputAddon side="trailing"${c.size === "md" ? "" : ` size="${c.size}"`}>USD</InputAddon>}` : AFFIX_CODE[c.affix];
   if (affixProp) p.push(affixProp);
   if (c.hint) p.push('hint="We\'ll never share it."');
   if (c.tooltip) p.push('tooltip="We only use this to send receipts."');
@@ -370,14 +368,7 @@ export function InputPage() {
           <Input aria-label="Search" leadingIcon={<Search />} placeholder="Label-less (aria-label)" fullWidth />
           <Input label="Workspace name" required placeholder="acme" fullWidth />
           <Input label="Workspace name" required error="Only letters, numbers, and dashes are allowed." defaultValue="acme!" fullWidth data-fidelity="error" />
-          <Input
-            label="Company"
-            required
-            hideRequiredIndicator
-            placeholder="Acme Inc."
-            hint="Still required — the asterisk is just hidden."
-            fullWidth
-          />
+          <Input label="Company" required hideRequiredIndicator placeholder="Acme Inc." hint="Still required — the asterisk is just hidden." fullWidth />
         </div>
       </ExampleBlock>
 

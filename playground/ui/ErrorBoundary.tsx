@@ -37,14 +37,11 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       <div className="flex flex-col gap-3 rounded-lg border border-border-error bg-bg-error-soft p-6">
         <h2 className="text-lg font-semibold text-fg-error">This page failed to load</h2>
         <p className="text-sm text-fg-muted">
-          The component for this route threw while rendering — usually a broken or half-finished edit. Other pages are unaffected; fix the error and this page hot-reloads.
+          The component for this route threw while rendering — usually a broken or half-finished edit. Other pages are unaffected; fix the error and this page
+          hot-reloads.
         </p>
         <pre className="overflow-auto rounded-md bg-bg-subtle p-3 font-mono text-xs text-fg">{error.message}</pre>
-        <button
-          type="button"
-          onClick={() => this.setState({ error: null })}
-          className="w-max cursor-pointer text-sm font-medium text-fg-brand underline"
-        >
+        <button type="button" onClick={() => this.setState({ error: null })} className="w-max cursor-pointer text-sm font-medium text-fg-brand underline">
           Retry
         </button>
       </div>

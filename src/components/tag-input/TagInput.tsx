@@ -140,7 +140,7 @@ export function TagInput(props: TagInputProps) {
             focusInput();
           }}
         >
-          <div ref={shellRef} className={cn(contentRow, "overflow-y-auto overscroll-contain scrollbar-thin", scrollable && "items-start")} style={capStyle}>
+          <div ref={shellRef} className={cn(contentRow, "scrollbar-thin overflow-y-auto overscroll-contain", scrollable && "items-start")} style={capStyle}>
             {content}
           </div>
         </div>

@@ -132,12 +132,12 @@ Single focus token: `--color-focus-ring = brand-500` (both modes).
 
 UUI sets **no `--radius` override** → all radii are Tailwind v4 defaults: `rounded` = 4px, `rounded-md` = 6px, `rounded-lg` = **8px**. Our radii: `xs .25rem(4)`, `sm .375rem(6)`, `md .5rem(8)`, `lg .625rem(10)`, `xl .75rem(12)`, `2xl 1rem(16)`.
 
-| archetype                      | UUI radius                     | our radius                                  |
-| ------------------------------ | ------------------------------ | ------------------------------------------- |
-| button                         | rounded-lg = **8px**           | `rounded-md` = 8px ✓                        |
+| archetype                      | UUI radius                     | our radius                                      |
+| ------------------------------ | ------------------------------ | ----------------------------------------------- |
+| button                         | rounded-lg = **8px**           | `rounded-md` = 8px ✓                            |
 | input/select/textarea/combobox | rounded-lg = **8px**           | `rounded-md` = 8px ✓ (10px reverted 2026-06-30) |
-| tooltip                        | rounded-lg = 8px               | `rounded-md` = 8px ✓                        |
-| checkbox sm / md               | `rounded`(4) / `rounded-md`(6) | `rounded-xs`(4) / `rounded-sm`(6) ✓         |
+| tooltip                        | rounded-lg = 8px               | `rounded-md` = 8px ✓                            |
+| checkbox sm / md               | `rounded`(4) / `rounded-md`(6) | `rounded-xs`(4) / `rounded-sm`(6) ✓             |
 
 **Button sizes** (UUI — **5 sizes**): `xs px-2.5 py-1.5 text-sm` (icon `size-4`); `sm px-3 py-2 text-sm`; `md px-3.5 py-2.5 text-sm`; `lg px-4 py-2.5 text-md`; `xl px-4.5 py-3 text-md`; gap-1 (xs/sm/md), gap-1.5 (lg/xl); `font-semibold`; icons `size-5` except xs. Ours ships all five as fixed heights `h-8/h-9/h-10/h-11/h-12`, matching px/gaps/icon (audited 2026-07-02). ✓ **Link buttons** apply `sizes[size].root` (so text-sm/text-md scales by size) + `linkRoot` (`gap` + `underline-offset-3` xs/sm / `-4` md/lg/xl) but **no box** (`p-0!`, `justify-normal`, `rounded`).
 
@@ -179,7 +179,7 @@ Our `theme.css` mirrors this: `--font-sans` = Inter stack; weights 400/500/600/7
 
 **Avatar.** `rounded-full`; sizes xs `size-6`(24) → 2xl `size-16`(64); icon `size-4`→`size-8`; initials `text-xs`→`display-xs`(24) `font-semibold`. Contrast = **double ring**: outer `ring-1 ring-secondary_alt` (black/10% light, neutral-800 dark) **+** inner `border border-white/32`. Fallback `bg-tertiary`(gray-100), initials `text-quaternary`(gray-500), **placeholder icon `text-fg-quaternary`(gray-400)**, online dot `success-500` w/ white ring. **Ours now matches (2026-06-30, refined 2026-07-03):** double contrast treatment (`outline-[0.5px] -outline-offset-[0.5px] outline-black/16` + masked `border-white/32` gloss, gated on a loaded image = UUI's current avatar.tsx), skeuomorphic status dot, placeholder icon `text-fg-quaternary`(gray-400), online dot `bg-status-online`(success-500); `border`/`count`/`focusable`/`placeholder` props + `AvatarAddButton` + `AvatarProfilePhoto` white-frame + display-scale initials shipped 2026-07-03. Sizes match (we add `xxs`).
 
-**Tabs.** ⚠️ **PRO — no MIT free-tier source** (`components/application/tabs/`, off-limits per AGENTS §8); never studied in this crosswalk, so there is no reference class-string to quote. jenosizeui Tabs is a **house-original** on Base UI `Tabs`, styled from the MIT-safe UUI *hierarchy* + our own exemplars only. Two variants: `underline` (bottom/left `border` rule gray-200, active text `fg-brand`, a 2px `bg-brand` sliding `Tabs.Indicator`) · `pill` (track `bg-bg-muted` gray-100 `rounded-lg` p-1, active `bg-bg` pill `rounded-md`+`shadow-sm`, active text `fg`). Labels `font-semibold` at **every** state (no active-weight reflow); focus = outset `outline-ring` 2px/offset-2 (house convention, mirrors Button); disabled = `opacity-50` (retain color, not a gray swap). Base UI exposes `data-active` + `--active-tab-{width,height,left,top}`. **Locked house deviation vs UUI's PRO token:** active uses our `fg-brand` (brand-700/300), NOT UUI `fg-brand-primary_alt` (brand-600 light / neutral-300 dark — grays out in dark) — kept for cross-component brand consistency. **Scope:** `underline`+`pill` only (UUI's PRO button-gray/button-border/underline-shadow are OUT, house §1); sizes sm/md only. **Sliding-indicator motion** `transition-all duration-200 ease-out` is a house-original spec (no UUI reference exists) — pinned here 2026-07-03.
+**Tabs.** ⚠️ **PRO — no MIT free-tier source** (`components/application/tabs/`, off-limits per AGENTS §8); never studied in this crosswalk, so there is no reference class-string to quote. jenosizeui Tabs is a **house-original** on Base UI `Tabs`, styled from the MIT-safe UUI _hierarchy_ + our own exemplars only. Two variants: `underline` (bottom/left `border` rule gray-200, active text `fg-brand`, a 2px `bg-brand` sliding `Tabs.Indicator`) · `pill` (track `bg-bg-muted` gray-100 `rounded-lg` p-1, active `bg-bg` pill `rounded-md`+`shadow-sm`, active text `fg`). Labels `font-semibold` at **every** state (no active-weight reflow); focus = outset `outline-ring` 2px/offset-2 (house convention, mirrors Button); disabled = `opacity-50` (retain color, not a gray swap). Base UI exposes `data-active` + `--active-tab-{width,height,left,top}`. **Locked house deviation vs UUI's PRO token:** active uses our `fg-brand` (brand-700/300), NOT UUI `fg-brand-primary_alt` (brand-600 light / neutral-300 dark — grays out in dark) — kept for cross-component brand consistency. **Scope:** `underline`+`pill` only (UUI's PRO button-gray/button-border/underline-shadow are OUT, house §1); sizes sm/md only. **Sliding-indicator motion** `transition-all duration-200 ease-out` is a house-original spec (no UUI reference exists) — pinned here 2026-07-03.
 
 ## LOCKED decisions (do not relitigate per-component)
 
@@ -204,7 +204,7 @@ Auto-generated from the study. `[DECIDE]` = needs a user call (do not silently h
 - **[med] color-tokens** ✓ DONE (layer 2026-06-30 · Badge wired 2026-07-02) — The `utility-*` categorical layer was added (`{blue,indigo,purple,pink,orange,teal}-{soft,fg,border}`, dark-flipped) and Badge now consumes it (soft-only; see badge /audit). **Scope call (user default):** we ship **6** categorical colors, not UUI's full set — `slate`/`sky`, a deep `blue` (ours is blue-light), and per-color `-solid` fills remain **out of scope** until a component needs them. Tags/charts can reuse the same triplet.
 - **[low] switch** ✓ DONE 2026-07-02 (full /audit) — Resting hairline `ring-[0.5px] ring-inset ring-border` (gray-200) was already applied (backlog was stale). The switch /audit also fixed: motion pinned (track `transition-colors duration-150 ease-linear`, thumb `transition-transform duration-150 ease-in-out`); removed non-UUI unchecked-hover + all press/active states (UUI changes fill only on checked+hover); label `text-fg`→`text-fg-secondary` + per-size `text-md`(md)/`text-sm`(sm); row gap `gap-3`(md)/`gap-2`(sm); text-column `gap-0.5`(md); wrapper `items-center`→`items-start`; disabled no longer recolors the label (keeps full color, only the pill fades via opacity-50); added the `hint` slot (label+hint stack). **`slim` variant left out by design** (house §1 opinionated-minimal — confirmed with user).
 - **[low] checkbox** ✓ DONE 2026-07-02 — Checked/indeterminate rim now uses `ring-border-brand-solid` (brand-600) = the fill color, so the rim is seamless (`--color-border-brand-solid` = brand-600 already in theme.css). The "border-brand brand-500 rim" note was stale.
-- **[low] color-tokens** — Missing minor UUI tokens with no current consumer: text-secondary/tertiary_on-brand (brand-200) & text-quaternary_on-brand (brand-300) for muted text on brand sections; feedback '-secondary' soft fills (_-100, e.g. bg-error-secondary) for denser hover states; border-tertiary (gray-100) faintest divider. _(--color-bg-inverse landed 2026-06-30 and was retuned to UUI-exact gray-950/gray-900 in the 2026-07-03 sweep.)_ → *Fix:* Add mechanically as needed: --color-fg-on-brand-muted (brand-200) / -subtle (brand-300); --color-bg-{success,warning,error}-soft-hover (_-100); --color-border-subtle (gray-100). Otherwise document the single-tier simplification.
+- **[low] color-tokens** — Missing minor UUI tokens with no current consumer: text-secondary/tertiary_on-brand (brand-200) & text-quaternary_on-brand (brand-300) for muted text on brand sections; feedback '-secondary' soft fills (_-100, e.g. bg-error-secondary) for denser hover states; border-tertiary (gray-100) faintest divider. *(--color-bg-inverse landed 2026-06-30 and was retuned to UUI-exact gray-950/gray-900 in the 2026-07-03 sweep.)* → *Fix:* Add mechanically as needed: --color-fg-on-brand-muted (brand-200) / -subtle (brand-300); --color-bg-{success,warning,error}-soft-hover (_-100); --color-border-subtle (gray-100). Otherwise document the single-tier simplification.
 - **[low] color-tokens** — Paired _hover color tokens, partial. UUI defines text-secondary_hover (neutral-800), text-tertiary_hover (neutral-700 = our existing `fg-secondary`), fg-quaternary_hover (neutral-500), bg-primary_hover (neutral-50), bg-secondary_hover (neutral-100), text-brand-secondary_hover (brand-800), etc. _(Button /audit 2026-06-30 added `--color-fg-secondary-hover` (gray-800/200) and `--color-fg-brand-hover` (brand-800/200) — secondary button label, link label hover-darken; tertiary hover reuses `fg-secondary`.)_ Remaining non-tokenized hovers (fg-quaternary_hover, bg-secondary_hover) still rely on inline one-stop-darker utilities. → _Fix:_ Add the rest of the paired _hover tokens only as components need them; otherwise document the inline-utility simplification. Low priority.
 - **[low] color-tokens** — border-success / border-warning are jenosizeui inventions at the _-300 stop — UUI v8 defines NO border-success or border-warning role (only border-error / border-error_subtle; success/warning borders come from utility-_ or fg-_). No UUI counterpart to validate the stop against. → *Fix:* Keep them (harmless, internally consistent with border-error=error-300) but note they are ours-only extensions; if a utility-_ layer is added later, reconcile against utility-{green,amber} border stops.
 - **[low] color-tokens** — Minor intentional light/dark deltas vs UUI, all defensible and should not be mistaken for fidelity bugs: (a) focus ring — ✓ RESOLVED 2026-06-30: `.dark --color-ring` pinned to brand-500 (= UUI both modes). (b) brand text in dark — UUI flattens text-brand-secondary to neutral-300; we keep fg-brand at brand-300. (c) bg-overlay — UUI is solid neutral-950 with opacity applied per use; we bake gray-950 @ 50%. → _Fix:_ No action required; document as intentional contrast tweaks. If strict v8 parity is ever wanted, pin --color-ring to brand-500 in .dark and stop lightening fg-brand in dark.
@@ -332,6 +332,7 @@ Audited our own-built segmented `DateInput` (Base UI `Field`, not React Aria) ag
 **Playground completeness** (was missing vs the gated rubric + `InputPage` bar) — added: a **Hint** toggle + a **Full width** toggle (with code-gen) to the live Playground; a `min`-bounded and a combined `min`+`max` field in **Min / max**; an **Invalid (no message)** field in **States** (distinct from the error-with-message case); and a new **Edge cases** block (long wrapping label + auto-width/no-`fullWidth` field). All gates green (check:component, typecheck, lint 0-err, 101 tests, build). No contract-test class changed (DateInput.test.tsx asserts behavior/asterisk only). The pre-existing unrelated `components-registry.ts` import-order lint error was autofixed in passing.
 
 **SCOPE — resolved by the user (2026-07-02), then built:**
+
 - **time granularity → ADDED (house extension beyond UUI free-tier's react-aria granularity).** New opt-in props `showTime` (default false), `hourCycle` (12 | 24, default **24**), `timePrecision` ("minute" | "second", default "minute"). Segments now build dynamically (`buildSegs`): Month/Day/Year (+ Hour/Minute [+Second] [+AM-PM] when `showTime`). Value becomes an ISO **datetime** (`YYYY-MM-DDTHH:mm[:ss]`). Internal model is canonical (0–23 hour); 12h is a display concern (`to12h`/`from12h`), AM/PM segment set via ↑/↓ or `a`/`p`.
 - **Buddhist / Christian era → ADDED (Thai-specific house extension; NOT in UUI).** New prop `era` ("ce" | "be", default "ce"). `be` shifts ONLY the year **segment** display by +543 (พ.ศ. = ค.ศ. + 543); the emitted `value`/`onValueChange` and `min`/`max` stay Gregorian CE. While typing a BE year the segment renders from the live digit buffer so partials show the true typed digits. New unit tests cover era display/store + 12h/24h + seconds + datetime ISO.
 - **trailing invalid `InfoCircle` → NOT adopted (user: "เอาเหมือน input").** DateInput matches our whole Field family: invalid = ring recolor + `Field.Error` text, no in-field icon. Consistent with Input.
@@ -349,6 +350,7 @@ Audited `src/components/switch/Switch.tsx` (single-file, Base UI `@base-ui/react
 - **Disabled label** — was swapped to `text-fg-disabled`; UUI keeps the label full-color and fades ONLY the pill via `opacity-50`. Label now stays `text-fg-secondary` + `cursor-not-allowed`.
 
 **SCOPE — resolved by the user (2026-07-02):**
+
 - **`hint` slot → ADDED** (part of UUI's default Toggle API). New `hint?: React.ReactNode`; renders as a non-clickable `text-fg-muted` (gray-600 = UUI `text-tertiary`) span under the label in a `flex flex-col` text column. No `stopPropagation` needed — in the Base UI structure the span is neither the label nor the Root, so clicking it never toggles.
 - **`slim` variant → NOT adopted** (kept opinionated-minimal per house §1; avoids adding the `toggle-border`/`slim-border_pressed`(-hover) token set).
 
@@ -367,6 +369,7 @@ Audited `src/components/checkbox/Checkbox.tsx` (Base UI `Checkbox` + `Field`) ag
 - **Motion pinned (item 209)** — `transition-colors` → `transition-colors duration-100 ease-linear` (matches Radio).
 
 **SCOPE — decided (user away; recommended defaults, flagged for veto at plan approval; approved):**
+
 - **Prop `description`→`hint`** — renamed to match UUI's `hint` and the house Field convention (Input/Radio/Switch all use `hint`). Updated `Checkbox.tsx`, `Checkbox.test.tsx`, `CheckboxPage.tsx` (control + code-gen), `docs/components/checkbox.md`. Renders via Base UI `Field.Description` (unchanged).
 - **read-only → NOT added** — UUI gives read-only checkboxes no distinct visual, so there is nothing to clone; out of scope.
 
@@ -374,7 +377,7 @@ Playground `CheckboxPage`: added a **Focus** ExampleBlock (was the one missing s
 
 ## Closed 2026-07-02 (tabs /audit)
 
-**Headline: Untitled UI has NO free-tier (MIT) Tabs.** It ships only as a PRO component (`components/application/tabs/`, off-limits per AGENTS §8), and this crosswalk never covered it — so a literal "1:1 with the MIT free tier" is impossible. Audited our house-original `src/components/tabs/Tabs.tsx` (compound, Base UI `Tabs`) against the MIT-safe UUI *hierarchy* + our own exemplars (`Button` = the focus/disabled/weight reference). Fixes applied:
+**Headline: Untitled UI has NO free-tier (MIT) Tabs.** It ships only as a PRO component (`components/application/tabs/`, off-limits per AGENTS §8), and this crosswalk never covered it — so a literal "1:1 with the MIT free tier" is impossible. Audited our house-original `src/components/tabs/Tabs.tsx` (compound, Base UI `Tabs`) against the MIT-safe UUI _hierarchy_ + our own exemplars (`Button` = the focus/disabled/weight reference). Fixes applied:
 
 - **Focus → CSS outline (backlog item 203 / Button parity)** — tab **and** panel focus `focus-visible:ring-2 ring-offset-2 ring-offset-bg ring-ring` → `outline-ring focus-visible:outline-2 focus-visible:outline-offset-2`. The old `ring-offset-bg` painted a `--color-bg`-colored gap — visibly wrong on the `pill` `bg-bg-muted` track (mismatched halo) and clippable by `overflow-hidden` ancestors.
 - **Disabled = `opacity-50` (LOCKED "disabled everywhere")** — tab `data-[disabled]:text-fg-disabled` gray-swap → `data-[disabled]:opacity-50` (retain color); dropped the count badge's `group-data-[disabled]:{bg-bg-muted,text-fg-disabled}` swaps (the tab's opacity now cascades). `--color-fg-disabled` no longer used by tabs.
@@ -399,6 +402,7 @@ Goal (user): **Combobox as powerful as Select (1:1), differing only in that it c
 **Options migration — DONE 2026-07-03 (was paused, then completed after the parallel refactor landed).** The data-first `options` API (`src/components/field/options.ts`: `Option`/`ListboxOption`/`OptionOrGroup`/`buildOptionMap`/`mapOptions`; AGENTS §11) is now live on Combobox too: `ComboboxOption = ListboxOption`, `items`→`options` (flat or grouped, via `buildOptionMap`), a callable `<Combobox options=… />` data-first form (`Object.assign(ComboboxFlat, {...})`), and the `SelectOption` back-dependency is gone. All fidelity + ghost-text/⌘K/indicator work above survived the migration intact.
 
 **Then hardened via an 18-agent adversarial review (2026-07-03) — 13 confirmed findings, all fixed + re-verified:**
+
 - **[high] `itemToStringLabel`** — the canonical value≠label options (e.g. `{value:"ada",label:"Ada Lovelace"}`) made Base UI fill the input with the raw VALUE; combined with ghost-text's old transparent-mirror it rendered a **blank field** for any preselected value. Fix: `ComboboxRoot` now derives `itemToStringLabel` from `optionMap` (caller override still wins) → the input shows the LABEL. Browser-verified: PeoplePicker (`value="ada"`) now shows "Ada Lovelace".
 - **[high] ghost-text redesign** — the real input is now **OPAQUE** (source of truth: shows the live/preselected value + scrolls its own overflow); the overlay adds ONLY the muted remainder, positioned by an `invisible whitespace-pre` copy of the query (no scroll-sync/measurement). Fixes the blank-preselection and overflow-hides-typing bugs. `ghostRemainder` gained a committed-selection guard (exact label match → no phantom remainder).
 - **[high] item-row geometry 1:1 with Select** — added `min-h-9/min-h-9/min-h-10`, moved a uniform `rounded-sm`(6px) onto `ITEM_BASE` (was per-size `rounded-md`=8px at md/lg), lg `py-2.5`→`py-2`. Browser-verified 6px / 36px / py-2.
@@ -411,19 +415,19 @@ All gates green (check:component combobox+select, lint scoped 0-err, typecheck, 
 
 One coordinated sweep on `feat/newsdlc-harness`: **22 read-only /audit agents** scored every component on the 6-axis rubric against the local UUI MIT checkout, then **22 fix agents** applied findings (fix → re-verify, per [[audit-ask-dont-hold]]). Overall fidelity, before → after:
 
-| component | before → after | component | before → after |
-| --- | --- | --- | --- |
-| avatar | 0.85 → 0.98 | payment-input | 0.85 → 0.98 |
-| badge | 0.78 → 0.98 | radio | 0.93 → 1.00 |
-| button | 0.87 → 0.99 | select | 0.85 → 0.95 |
-| checkbox | 0.97 → 1.00 | switch | 0.99 → 1.00 |
-| combobox | 0.92 → 0.99 | tabs | 0.89 → 0.96 |
-| date-input | 0.97 → 1.00 | tag | 0.80 → 0.96 |
-| dialog | 0.85 → 0.97 | tag-input | 0.85 → 0.98 |
-| dropdown-menu | 0.65 → 0.96 | textarea | 0.98 → 1.00 |
-| file-input | 0.70 → 0.96 | toast | 0.78 → 0.96 |
-| form | 0.98 → 0.98 | tooltip | 0.85 → 0.98 |
-| input | 0.94 → 0.99 | number-input | 0.88 → 0.97 |
+| component     | before → after | component     | before → after |
+| ------------- | -------------- | ------------- | -------------- |
+| avatar        | 0.85 → 0.98    | payment-input | 0.85 → 0.98    |
+| badge         | 0.78 → 0.98    | radio         | 0.93 → 1.00    |
+| button        | 0.87 → 0.99    | select        | 0.85 → 0.95    |
+| checkbox      | 0.97 → 1.00    | switch        | 0.99 → 1.00    |
+| combobox      | 0.92 → 0.99    | tabs          | 0.89 → 0.96    |
+| date-input    | 0.97 → 1.00    | tag           | 0.80 → 0.96    |
+| dialog        | 0.85 → 0.97    | tag-input     | 0.85 → 0.98    |
+| dropdown-menu | 0.65 → 0.96    | textarea      | 0.98 → 1.00    |
+| file-input    | 0.70 → 0.96    | toast         | 0.78 → 0.96    |
+| form          | 0.98 → 0.98    | tooltip       | 0.85 → 0.98    |
+| input         | 0.94 → 0.99    | number-input  | 0.88 → 0.97    |
 
 **Shared-layer changes** (applied once by the main loop, verified per component):
 

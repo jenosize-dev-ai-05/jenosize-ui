@@ -336,7 +336,10 @@ export function PaymentInputPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="Sizes" description="sm (h-9) · md (h-10, default) · lg (h-11). The logo offset and the input's left padding are bumped per size to clear the ~34px logo.">
+      <ExampleBlock
+        title="Sizes"
+        description="sm (h-9) · md (h-10, default) · lg (h-11). The logo offset and the input's left padding are bumped per size to clear the ~34px logo."
+      >
         <div className="flex w-full max-w-md flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
             <PaymentInput key={s} size={s} label={`Size ${s}`} defaultValue="4242424242424242" fullWidth />
@@ -358,7 +361,13 @@ export function PaymentInputPage() {
             fullWidth
           />
           <PaymentInput label="Card number (required)" required fullWidth />
-          <PaymentInput label="Card number (required, asterisk hidden)" required hideRequiredIndicator hint="Still required — the asterisk is just hidden." fullWidth />
+          <PaymentInput
+            label="Card number (required, asterisk hidden)"
+            required
+            hideRequiredIndicator
+            hint="Still required — the asterisk is just hidden."
+            fullWidth
+          />
         </div>
       </ExampleBlock>
 

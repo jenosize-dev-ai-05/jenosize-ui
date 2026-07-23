@@ -26,15 +26,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 
-import {
-  Avatar,
-  AvatarLabelGroup,
-  Button,
-  DropdownMenu,
-  type DropdownMenuAlign,
-  type DropdownMenuSide,
-  type DropdownMenuSize,
-} from "../../src";
+import { Avatar, AvatarLabelGroup, Button, DropdownMenu, type DropdownMenuAlign, type DropdownMenuSide, type DropdownMenuSize } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -271,12 +263,7 @@ function CheckboxBoxMenu() {
       <DropdownMenu.Content>
         <DropdownMenu.Label>Assign to</DropdownMenu.Label>
         {(["olivia", "phoenix", "lana", "demi"] as const).map((id) => (
-          <DropdownMenu.CheckboxItem
-            key={id}
-            selectionIndicator="checkbox"
-            checked={people[id]}
-            onCheckedChange={(v) => setPeople((s) => ({ ...s, [id]: v }))}
-          >
+          <DropdownMenu.CheckboxItem key={id} selectionIndicator="checkbox" checked={people[id]} onCheckedChange={(v) => setPeople((s) => ({ ...s, [id]: v }))}>
             {{ olivia: "Olivia Rhye", phoenix: "Phoenix Baker", lana: "Lana Steiner", demi: "Demi Wilkinson" }[id]}
           </DropdownMenu.CheckboxItem>
         ))}
@@ -449,7 +436,7 @@ export function DropdownMenuPage() {
 
       <ExampleBlock
         title="Item anatomy"
-        description="Each Item = leadingIcon (fg-quaternary) + semibold label + shortcut (fg-subtle) + free-form trailing node. Status dots ride the leadingIcon slot; badges/kbd ride trailing. variant=&quot;destructive&quot; renders an error-tone label + icon with an error-soft highlight — reserved for irreversible actions."
+        description='Each Item = leadingIcon (fg-quaternary) + semibold label + shortcut (fg-subtle) + free-form trailing node. Status dots ride the leadingIcon slot; badges/kbd ride trailing. variant="destructive" renders an error-tone label + icon with an error-soft highlight — reserved for irreversible actions.'
       >
         <div data-fidelity="default">
           <DropdownMenu.Root>
@@ -510,7 +497,7 @@ export function DropdownMenuPage() {
 
       <ExampleBlock
         title="Checkbox items"
-        description="Multi-select toggles that stay open on click. The brand check sits leading when the row has no icon, trailing when it does; space is reserved while unchecked. First two are controlled, &quot;Word wrap&quot; is uncontrolled (defaultChecked), and one is disabled. The second menu uses selectionIndicator=&quot;checkbox&quot; — a real checkbox box per row (multi-select people pattern)."
+        description='Multi-select toggles that stay open on click. The brand check sits leading when the row has no icon, trailing when it does; space is reserved while unchecked. First two are controlled, "Word wrap" is uncontrolled (defaultChecked), and one is disabled. The second menu uses selectionIndicator="checkbox" — a real checkbox box per row (multi-select people pattern).'
       >
         <div data-fidelity="checkbox">
           <CheckboxMenu />

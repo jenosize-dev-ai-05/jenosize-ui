@@ -157,8 +157,8 @@ function BadgePlayground() {
       <CodeBlock code={buildBadgeCode(cfg)} />
       <p className="text-xs text-fg-muted">
         The categorical colors (blue · indigo · purple · pink · orange · teal) are soft-only — pick <code>subtle</code> or <code>modern</code>; pairing them
-        with <code>solid</code>/<code>outline</code> logs a dev warning and falls back to subtle. Leading slots are exclusive (icon &gt; image &gt; dot);
-        clear the label with a leading icon on to get the icon-only square chip.
+        with <code>solid</code>/<code>outline</code> logs a dev warning and falls back to subtle. Leading slots are exclusive (icon &gt; image &gt; dot); clear
+        the label with a leading icon on to get the icon-only square chip.
       </p>
     </section>
   );

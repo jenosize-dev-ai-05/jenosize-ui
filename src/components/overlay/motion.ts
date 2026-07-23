@@ -20,10 +20,10 @@ import { cn } from "../../lib/cn";
  * on open and back away on close (matches UUI's `slide-in-from-*-0.5`).
  */
 export const POPUP_SLIDE = cn(
-  "data-[side=top]:data-[starting-style]:translate-y-0.5 data-[side=top]:data-[ending-style]:translate-y-0.5",
-  "data-[side=bottom]:data-[starting-style]:-translate-y-0.5 data-[side=bottom]:data-[ending-style]:-translate-y-0.5",
-  "data-[side=left]:data-[starting-style]:translate-x-0.5 data-[side=left]:data-[ending-style]:translate-x-0.5",
-  "data-[side=right]:data-[starting-style]:-translate-x-0.5 data-[side=right]:data-[ending-style]:-translate-x-0.5"
+  "data-[side=top]:data-[ending-style]:translate-y-0.5 data-[side=top]:data-[starting-style]:translate-y-0.5",
+  "data-[side=bottom]:data-[ending-style]:-translate-y-0.5 data-[side=bottom]:data-[starting-style]:-translate-y-0.5",
+  "data-[side=left]:data-[ending-style]:translate-x-0.5 data-[side=left]:data-[starting-style]:translate-x-0.5",
+  "data-[side=right]:data-[ending-style]:-translate-x-0.5 data-[side=right]:data-[starting-style]:-translate-x-0.5"
 );
 
 /**
@@ -35,7 +35,7 @@ export const POPUP_MOTION = cn(
   "origin-[var(--transform-origin)] will-change-transform",
   "transition-[opacity,translate] duration-150 ease-out",
   "data-[ending-style]:duration-100 data-[ending-style]:ease-in",
-  "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
+  "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
   POPUP_SLIDE
 );
 
@@ -48,18 +48,15 @@ export const TOOLTIP_MOTION = cn(
   "origin-[var(--transform-origin)] will-change-transform",
   "transition-[opacity,translate,scale] duration-150 ease-out",
   "data-[ending-style]:ease-in",
-  "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
-  "data-[starting-style]:scale-95 data-[ending-style]:scale-95",
+  "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
+  "data-[ending-style]:scale-95 data-[starting-style]:scale-95",
   POPUP_SLIDE
 );
 
 /**
  * Modal scrim (Dialog) — plain opacity fade, 200ms ease-out both ways.
  */
-export const BACKDROP_MOTION = cn(
-  "transition-opacity duration-200 ease-out",
-  "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0"
-);
+export const BACKDROP_MOTION = cn("transition-opacity duration-200 ease-out", "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0");
 
 /**
  * Modal popup (Dialog) — fade + 8px rise + `zoom-95`, 200ms ease-out both ways,

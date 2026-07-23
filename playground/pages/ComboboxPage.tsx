@@ -163,7 +163,7 @@ const ALIGN_OPTIONS = [
 
 /* The returned string is example source code, so the literal JSX braces
    (`options={options}`, `{value}`) are intentional, not real interpolation. */
- 
+
 function buildComboboxCode(c: Cfg): string {
   // Data-first canonical form: one `<Combobox options=… />` renders AND filters the
   // whole field + popup (built-in case-insensitive "contains"). The compound parts
@@ -198,7 +198,6 @@ function buildComboboxCode(c: Cfg): string {
 
   return [optionsBlock, "", "<Combobox", ...attrs.map((a) => `  ${a}`), "/>"].join("\n");
 }
- 
 
 function ComboboxPlayground() {
   const [cfg, setCfg] = React.useState<Cfg>({
@@ -248,7 +247,13 @@ function ComboboxPlayground() {
   // Single vs multiple render as distinct keyed trees so the value type flips cleanly
   // (string ↔ array) and Base UI remounts rather than reconciling.
   const preview = cfg.multiple ? (
-    <Combobox key="multi" multiple options={cfg.withIcons ? TAG_ICON_ITEMS : TAG_ITEMS} error={cfg.error ? "Please add at least one tag." : undefined} {...shared} />
+    <Combobox
+      key="multi"
+      multiple
+      options={cfg.withIcons ? TAG_ICON_ITEMS : TAG_ITEMS}
+      error={cfg.error ? "Please add at least one tag." : undefined}
+      {...shared}
+    />
   ) : (
     <Combobox
       key="single"
@@ -407,7 +412,15 @@ function ControlledCombobox() {
   const [value, setValue] = React.useState<string | null>("jp");
   return (
     <div className="flex w-full max-w-xs flex-col gap-2">
-      <Combobox label="Controlled" options={COUNTRY_ITEMS} value={value} onValueChange={(v) => setValue(v)} placeholder="Search countries…" clearable fullWidth />
+      <Combobox
+        label="Controlled"
+        options={COUNTRY_ITEMS}
+        value={value}
+        onValueChange={(v) => setValue(v)}
+        placeholder="Search countries…"
+        clearable
+        fullWidth
+      />
       <p className="font-sans text-sm text-fg-muted">
         value: <code className="text-fg">{value ?? "null"}</code>
       </p>
@@ -578,7 +591,15 @@ export function ComboboxPage() {
           <Combobox options={COUNTRY_ITEMS} defaultValue="th" placeholder="Search countries…" emptyMessage="No countries found." clearable fullWidth />
         </div>
         <div className="w-full max-w-xs">
-          <Combobox multiple options={TAG_ICON_ITEMS} defaultValue={["design", "eng"]} placeholder="Add tags…" emptyMessage="No tags found." clearable fullWidth />
+          <Combobox
+            multiple
+            options={TAG_ICON_ITEMS}
+            defaultValue={["design", "eng"]}
+            placeholder="Add tags…"
+            emptyMessage="No tags found."
+            clearable
+            fullWidth
+          />
         </div>
       </ExampleBlock>
 
@@ -594,7 +615,10 @@ export function ComboboxPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="Sizes" description="sm (h-9) · md (h-10, default) · lg (h-11). Field height, padding, text, item density, and the popup height cap all scale together.">
+      <ExampleBlock
+        title="Sizes"
+        description="sm (h-9) · md (h-10, default) · lg (h-11). Field height, padding, text, item density, and the popup height cap all scale together."
+      >
         <div className="flex w-full max-w-sm flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
             <div key={s} data-fidelity={s === "md" ? "default" : undefined}>
@@ -650,7 +674,15 @@ export function ComboboxPage() {
       >
         <div className="flex w-full max-w-3xl flex-wrap items-start gap-4">
           <div className="w-full max-w-sm" data-fidelity="open">
-            <Combobox multiple options={PEOPLE_ITEMS} defaultValue={["ada", "grace"]} placeholder="Add people…" emptyMessage="No people found." clearable fullWidth />
+            <Combobox
+              multiple
+              options={PEOPLE_ITEMS}
+              defaultValue={["ada", "grace"]}
+              placeholder="Add people…"
+              emptyMessage="No people found."
+              clearable
+              fullWidth
+            />
           </div>
           <div className="w-full max-w-sm">
             <Combobox
@@ -678,7 +710,14 @@ export function ComboboxPage() {
             <Combobox options={COUNTRY_ITEMS} defaultValue="th" placeholder="Checkmark (default)…" emptyMessage="No countries found." fullWidth />
           </div>
           <div className="w-full max-w-3xs">
-            <Combobox options={COUNTRY_ITEMS} defaultValue="th" selectionIndicator="checkbox" placeholder="Checkbox…" emptyMessage="No countries found." fullWidth />
+            <Combobox
+              options={COUNTRY_ITEMS}
+              defaultValue="th"
+              selectionIndicator="checkbox"
+              placeholder="Checkbox…"
+              emptyMessage="No countries found."
+              fullWidth
+            />
           </div>
           <div className="w-full max-w-3xs">
             <Combobox

@@ -48,49 +48,49 @@ TagGroup (ToggleGroup)
 
 ### `Tag`
 
-| Prop                        | Type                   | Default                 | Description                                                                                |
-| --------------------------- | ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| `children`                  | `React.ReactNode`      | —                       | The label (keep short).                                                                    |
-| `size`                      | `"sm" \| "md" \| "lg"` | `"md"`                  | Padding, text, mini checkbox, and close-icon scale.                                        |
-| `count`                     | `number`               | —                       | Trailing count badge.                                                                      |
-| `avatarSrc`                 | `string`               | —                       | Leading 16px avatar image. Wins over `dot`.                                                |
-| `avatarAlt`                 | `string`               | `""`                    | Alt text for the avatar image.                                                             |
-| `dot`                       | `boolean`              | `false`                 | Leading dot. Ignored when `avatarSrc` is set.                                              |
+| Prop                        | Type                   | Default                 | Description                                                                                                                              |
+| --------------------------- | ---------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`                  | `React.ReactNode`      | —                       | The label (keep short).                                                                                                                  |
+| `size`                      | `"sm" \| "md" \| "lg"` | `"md"`                  | Padding, text, mini checkbox, and close-icon scale.                                                                                      |
+| `count`                     | `number`               | —                       | Trailing count badge.                                                                                                                    |
+| `avatarSrc`                 | `string`               | —                       | Leading 16px avatar image. Wins over `dot`.                                                                                              |
+| `avatarAlt`                 | `string`               | `""`                    | Alt text for the avatar image.                                                                                                           |
+| `dot`                       | `boolean`              | `false`                 | Leading dot. Ignored when `avatarSrc` is set.                                                                                            |
 | `dotColor`                  | `TagDotColor`          | `"success"`             | Dot color: `gray · brand · success · warning · error · blue · indigo · purple · pink · orange · teal` over the `utility-*-accent` roles. |
-| `onRemove`                  | `() => void`           | —                       | When set, renders a trailing close `<button>`.                                             |
-| `removeLabel`               | `string`               | `` `Remove ${label}` `` | Accessible label for the close button.                                                     |
-| `removeExcludeFromTabOrder` | `boolean`              | `false`                 | Take the close button out of the tab order (e.g. `TagInput` drives removal via Backspace). |
-| `disabled`                  | `boolean`              | `false`                 | `cursor-not-allowed` + disables the close button. The pill keeps full color (per UUI).     |
-| `className`                 | `string`               | —                       | **Layout/spacing only**, merged via `cn()`.                                                |
+| `onRemove`                  | `() => void`           | —                       | When set, renders a trailing close `<button>`.                                                                                           |
+| `removeLabel`               | `string`               | `` `Remove ${label}` `` | Accessible label for the close button.                                                                                                   |
+| `removeExcludeFromTabOrder` | `boolean`              | `false`                 | Take the close button out of the tab order (e.g. `TagInput` drives removal via Backspace).                                               |
+| `disabled`                  | `boolean`              | `false`                 | `cursor-not-allowed` + disables the close button. The pill keeps full color (per UUI).                                                   |
+| `className`                 | `string`               | —                       | **Layout/spacing only**, merged via `cn()`.                                                                                              |
 
 ### `TagGroup`
 
-| Prop                             | Type                        | Default | Description                                                                                                                                                                                                                                                                     |
-| -------------------------------- | --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`                          | `string[]`                  | —       | Controlled selected keys.                                                                                                                                                                                                                                                       |
-| `defaultValue`                   | `string[]`                  | `[]`    | Uncontrolled initial selection.                                                                                                                                                                                                                                                 |
-| `onValueChange`                  | `(value: string[]) => void` | —       | Fires with the full selected-key array.                                                                                                                                                                                                                                         |
-| `multiple`                       | `boolean`                   | `true`  | Allow more than one selected tag. `false` = single-select, which also **disallows an empty selection** — clicking the pressed tag keeps it (UUI `disallowEmptySelection`).                                                                                                       |
-| `size`                           | `"sm" \| "md" \| "lg"`      | `"md"`  | Inherited by every item.                                                                                                                                                                                                                                                        |
-| `disabled`                       | `boolean`                   | `false` | Disables every item.                                                                                                                                                                                                                                                            |
-| `showCheck`                      | `boolean`                   | `true`  | Show the persistent mini checkbox on every item (UUI's indicator). `false` = **house fallback**: no checkbox; selection reads from a soft brand tint instead.                                                                                                                   |
-| `loopFocus`                      | `boolean`                   | `true`  | Loop arrow-key focus at the ends.                                                                                                                                                                                                                                               |
+| Prop                             | Type                        | Default | Description                                                                                                                                                                                                                                                                    |
+| -------------------------------- | --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `value`                          | `string[]`                  | —       | Controlled selected keys.                                                                                                                                                                                                                                                      |
+| `defaultValue`                   | `string[]`                  | `[]`    | Uncontrolled initial selection.                                                                                                                                                                                                                                                |
+| `onValueChange`                  | `(value: string[]) => void` | —       | Fires with the full selected-key array.                                                                                                                                                                                                                                        |
+| `multiple`                       | `boolean`                   | `true`  | Allow more than one selected tag. `false` = single-select, which also **disallows an empty selection** — clicking the pressed tag keeps it (UUI `disallowEmptySelection`).                                                                                                     |
+| `size`                           | `"sm" \| "md" \| "lg"`      | `"md"`  | Inherited by every item.                                                                                                                                                                                                                                                       |
+| `disabled`                       | `boolean`                   | `false` | Disables every item.                                                                                                                                                                                                                                                           |
+| `showCheck`                      | `boolean`                   | `true`  | Show the persistent mini checkbox on every item (UUI's indicator). `false` = **house fallback**: no checkbox; selection reads from a soft brand tint instead.                                                                                                                  |
+| `loopFocus`                      | `boolean`                   | `true`  | Loop arrow-key focus at the ends.                                                                                                                                                                                                                                              |
 | `options`                        | `TagOption[]`               | —       | **Data-first** — renders one `TagGroup.Item` per entry (`{ value, label, count?, avatarSrc?, avatarAlt?, dot?, dotColor?, disabled? }`); `label` becomes the pill content. The canonical API; `children` still work and render after them. See [API policy](../api-policy.md). |
-| `aria-label` / `aria-labelledby` | `string`                    | —       | **Required** to name the group.                                                                                                                                                                                                                                                 |
-| `className`                      | `string`                    | —       | **Layout/spacing only**, merged via `cn()`.                                                                                                                                                                                                                                     |
+| `aria-label` / `aria-labelledby` | `string`                    | —       | **Required** to name the group.                                                                                                                                                                                                                                                |
+| `className`                      | `string`                    | —       | **Layout/spacing only**, merged via `cn()`.                                                                                                                                                                                                                                    |
 
 ### `TagGroup.Item`
 
-| Prop                      | Type              | Default     | Description                                 |
-| ------------------------- | ----------------- | ----------- | ------------------------------------------- |
-| `value`                   | `string`          | —           | **Required.** Unique selection key.         |
-| `children`                | `React.ReactNode` | —           | The label.                                  |
-| `count`                   | `number`          | —           | Trailing count badge.                       |
-| `avatarSrc` / `avatarAlt` | `string`          | —           | Leading avatar.                             |
-| `dot`                     | `boolean`         | `false`     | Leading dot.                                |
+| Prop                      | Type              | Default     | Description                                  |
+| ------------------------- | ----------------- | ----------- | -------------------------------------------- |
+| `value`                   | `string`          | —           | **Required.** Unique selection key.          |
+| `children`                | `React.ReactNode` | —           | The label.                                   |
+| `count`                   | `number`          | —           | Trailing count badge.                        |
+| `avatarSrc` / `avatarAlt` | `string`          | —           | Leading avatar.                              |
+| `dot`                     | `boolean`         | `false`     | Leading dot.                                 |
 | `dotColor`                | `TagDotColor`     | `"success"` | Dot color over the `utility-*-accent` roles. |
-| `disabled`                | `boolean`         | `false`     | Disables this single item.                  |
-| `className`               | `string`          | —           | **Layout/spacing only**, merged via `cn()`. |
+| `disabled`                | `boolean`         | `false`     | Disables this single item.                   |
+| `className`               | `string`          | —           | **Layout/spacing only**, merged via `cn()`.  |
 
 ## Variants
 

@@ -159,10 +159,10 @@ export function DeleteProjectConfirm() {
 Same props as the matching `Dialog.*` parts, with two deliberate differences on the primitive's behavior:
 
 | Part                  | Difference vs `Dialog`                                                                                                                            |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AlertDialog.Root`    | No `dismissible` prop — backdrop/outside clicks **never** close it (Base UI AlertDialog contract). `Esc` still works, per WAI-ARIA. Always modal.   |
-| `AlertDialog.Content` | `showClose` defaults to **`false`** (a blocking confirm should be answered via the footer, not escaped). Same `size` / `className` / `children`.    |
-| Layout slots          | `Header` / `Title` / `Description` / `Body` / `Footer` are the exact same components as `Dialog`'s.                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AlertDialog.Root`    | No `dismissible` prop — backdrop/outside clicks **never** close it (Base UI AlertDialog contract). `Esc` still works, per WAI-ARIA. Always modal. |
+| `AlertDialog.Content` | `showClose` defaults to **`false`** (a blocking confirm should be answered via the footer, not escaped). Same `size` / `className` / `children`.  |
+| Layout slots          | `Header` / `Title` / `Description` / `Body` / `Footer` are the exact same components as `Dialog`'s.                                               |
 
 The popup renders `role="alertdialog"`. Use it for destructive or irreversible confirmations (delete, discard-changes).
 

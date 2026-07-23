@@ -124,7 +124,7 @@ export function ExampleBlock({ title, description, code, align = "start", classN
           className={cn(
             "flex flex-wrap items-end gap-4 rounded-lg border border-border bg-bg p-6",
             dark && "dark",
-            snapTheme && "[&_*]:!transition-none [&_*]:!animate-none",
+            snapTheme && "[&_*]:!animate-none [&_*]:!transition-none",
             align === "center" && "justify-center"
           )}
         >

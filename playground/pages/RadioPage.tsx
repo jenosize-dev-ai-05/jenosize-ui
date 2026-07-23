@@ -342,14 +342,7 @@ export function RadioPage() {
           </div>
           <div className="flex flex-col gap-3">
             <ColLabel>Error on cards</ColLabel>
-            <RadioGroup
-              bordered
-              required
-              error="Select a plan to continue"
-              aria-label="Plan, bordered error"
-              options={PLANS}
-              className="w-full max-w-sm"
-            />
+            <RadioGroup bordered required error="Select a plan to continue" aria-label="Plan, bordered error" options={PLANS} className="w-full max-w-sm" />
           </div>
         </div>
       </ExampleBlock>

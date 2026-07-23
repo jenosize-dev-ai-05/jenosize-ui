@@ -147,11 +147,7 @@ export function Textarea(props: TextareaProps) {
     // `readOnly` attribute still locks editing.
     // UUI disabled is ONLY cursor-not-allowed + opacity-50 — the resize grip stays
     // visible, faded to 50% with the rest of the control (no resize-none).
-    disabled
-      ? "cursor-not-allowed opacity-50"
-      : isInvalid
-        ? "ring-border-error focus-visible:ring-ring-error"
-        : "ring-border-strong focus-visible:ring-ring"
+    disabled ? "cursor-not-allowed opacity-50" : isInvalid ? "ring-border-error focus-visible:ring-ring-error" : "ring-border-strong focus-visible:ring-ring"
   );
 
   // scrollFade path: move the chrome (ring/shadow/bg/radius) onto a wrapper so masking the bare

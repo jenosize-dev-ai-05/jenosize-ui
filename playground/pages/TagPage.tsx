@@ -243,16 +243,17 @@ function TeamFilterBar() {
     PEOPLE_OPTIONS.filter((p) => people.includes(p.value)).reduce((n, p) => n + p.count, 0) +
     STATUS_OPTIONS.filter((s) => statuses.includes(s.value)).reduce((n, s) => n + s.count, 0);
 
-  const applied: Array<{ value: string; label: string; avatarSrc?: string; avatarAlt?: string; dot?: boolean; dotColor?: TagDotColor; onRemove: () => void }> = [
-    ...PEOPLE_OPTIONS.filter((p) => people.includes(p.value)).map((p) => ({
-      ...p,
-      onRemove: () => setPeople((v) => v.filter((x) => x !== p.value)),
-    })),
-    ...STATUS_OPTIONS.filter((s) => statuses.includes(s.value)).map((s) => ({
-      ...s,
-      onRemove: () => setStatuses((v) => v.filter((x) => x !== s.value)),
-    })),
-  ];
+  const applied: Array<{ value: string; label: string; avatarSrc?: string; avatarAlt?: string; dot?: boolean; dotColor?: TagDotColor; onRemove: () => void }> =
+    [
+      ...PEOPLE_OPTIONS.filter((p) => people.includes(p.value)).map((p) => ({
+        ...p,
+        onRemove: () => setPeople((v) => v.filter((x) => x !== p.value)),
+      })),
+      ...STATUS_OPTIONS.filter((s) => statuses.includes(s.value)).map((s) => ({
+        ...s,
+        onRemove: () => setStatuses((v) => v.filter((x) => x !== s.value)),
+      })),
+    ];
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-4">

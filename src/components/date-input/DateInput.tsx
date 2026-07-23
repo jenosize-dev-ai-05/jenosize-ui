@@ -334,7 +334,7 @@ export function DateInput(props: DateInputProps) {
           style={fadeStyle}
           role="group"
           aria-label={label}
-          className="flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex min-w-0 flex-1 [scrollbar-width:none] items-center overflow-x-auto [&::-webkit-scrollbar]:hidden"
         >
           {specs.map(({ seg, sep }, index) => {
             const { lo, hi } = dispBounds(seg, parts, cfg);

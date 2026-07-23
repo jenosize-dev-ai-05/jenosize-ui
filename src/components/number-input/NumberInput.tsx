@@ -226,14 +226,28 @@ export function NumberInput(props: NumberInputProps) {
               <NumberField.Decrement aria-label="Decrease" className={cn(STEP_BTN, STEP_PX[size])}>
                 <MinusIcon />
               </NumberField.Decrement>
-              <NumberField.Input ref={fadeRef} style={fadeStyle} placeholder={placeholder} aria-label={ariaLabel} aria-invalid={isInvalid || undefined} className={input} />
+              <NumberField.Input
+                ref={fadeRef}
+                style={fadeStyle}
+                placeholder={placeholder}
+                aria-label={ariaLabel}
+                aria-invalid={isInvalid || undefined}
+                className={input}
+              />
               <NumberField.Increment aria-label="Increase" className={cn(STEP_BTN, STEP_PX[size])}>
                 <PlusIcon />
               </NumberField.Increment>
             </>
           ) : (
             <>
-              <NumberField.Input ref={fadeRef} style={fadeStyle} placeholder={placeholder} aria-label={ariaLabel} aria-invalid={isInvalid || undefined} className={input} />
+              <NumberField.Input
+                ref={fadeRef}
+                style={fadeStyle}
+                placeholder={placeholder}
+                aria-label={ariaLabel}
+                aria-invalid={isInvalid || undefined}
+                className={input}
+              />
               <div className={cn("flex shrink-0 flex-col self-stretch border-l border-border-strong", size === "lg" ? "w-7.5" : "w-7")}>
                 <NumberField.Increment aria-label="Increase" className={cn(CHEVRON_BTN, CHEVRON_ICON[size])}>
                   <ChevronUpIcon />

@@ -152,7 +152,12 @@ function TextareaPlayground() {
           {cfg.tooltip ? <ControlToggle label="Tooltip description" checked={cfg.tooltipDescription} onChange={(v) => set("tooltipDescription", v)} /> : null}
           <ControlTextInput label="Hint" value={cfg.hint} onChange={(v) => set("hint", v)} />
           <ControlTextInput label="Placeholder" value={cfg.placeholder} onChange={(v) => set("placeholder", v)} />
-          <ControlTextInput label="Rows" value={cfg.rows} onChange={(v) => set("rows", v)} placeholder={`size default (${{ sm: 3, md: 4, lg: 5 }[cfg.size]})`} />
+          <ControlTextInput
+            label="Rows"
+            value={cfg.rows}
+            onChange={(v) => set("rows", v)}
+            placeholder={`size default (${{ sm: 3, md: 4, lg: 5 }[cfg.size]})`}
+          />
           <Field label="Resize" hint={cfg.autoResize ? "Ignored while autoResize is on." : undefined}>
             <SegmentedControl aria-label="Resize" value={cfg.resize} options={RESIZE_OPTIONS} onChange={(v) => set("resize", v)} />
           </Field>

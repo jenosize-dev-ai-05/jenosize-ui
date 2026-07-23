@@ -334,7 +334,10 @@ export function TagInputPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="Sizes" description="sm · md (default) · lg for both layouts. The outer field bar is fixed-height (h-9/h-10/h-11); the inner shell grows from the same minimums. Pills cap at md — UUI downshifts lg fields to md pills.">
+      <ExampleBlock
+        title="Sizes"
+        description="sm · md (default) · lg for both layouts. The outer field bar is fixed-height (h-9/h-10/h-11); the inner shell grows from the same minimums. Pills cap at md — UUI downshifts lg fields to md pills."
+      >
         <div className="grid w-full max-w-3xl gap-8 sm:grid-cols-2">
           <div className="flex flex-col gap-4">
             {(["sm", "md", "lg"] as const).map((s) => (
@@ -355,7 +358,13 @@ export function TagInputPage() {
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <TagInput label="Skills" hint="Type and press Enter or comma." fullWidth />
-          <TagInput label="Topics" tooltip="Topics group related posts." tooltipDescription="Shown on the post header and in search." defaultValue={["release"]} fullWidth />
+          <TagInput
+            label="Topics"
+            tooltip="Topics group related posts."
+            tooltipDescription="Shown on the post header and in search."
+            defaultValue={["release"]}
+            fullWidth
+          />
           <TagInputOuter label="Outer, empty — hint shows" hint="Add at least one recipient." placeholder="Add email…" fullWidth />
           <TagInputOuter label="Outer, with pills — hint hides" hint="Add at least one recipient." defaultValue={["olivia@acme.com"]} fullWidth />
         </div>
@@ -428,7 +437,10 @@ export function TagInputPage() {
         <ControlledFormDemo />
       </ExampleBlock>
 
-      <ExampleBlock title="Edge cases" description="Long tags truncate inside the pill; the placeholder shows only while the field is empty; without fullWidth the field hugs its content.">
+      <ExampleBlock
+        title="Edge cases"
+        description="Long tags truncate inside the pill; the placeholder shows only while the field is empty; without fullWidth the field hugs its content."
+      >
         <div className="flex w-full max-w-md flex-col gap-4">
           <TagInput label="Long tag" defaultValue={["supercalifragilisticexpialidocious-tag-name"]} fullWidth />
           <TagInput label="Empty — placeholder shows" placeholder="Add a tag to hide me…" fullWidth />

@@ -54,18 +54,7 @@ const SIZE: Record<ButtonUtilitySize, string> = {
  * provides the accessible name.
  */
 export function ButtonUtility(props: ButtonUtilityProps) {
-  const {
-    render,
-    variant = "secondary",
-    size = "sm",
-    icon,
-    tooltip,
-    tooltipSide = "top",
-    disabled = false,
-    type = "button",
-    className,
-    ...rest
-  } = props;
+  const { render, variant = "secondary", size = "sm", icon, tooltip, tooltipSide = "top", disabled = false, type = "button", className, ...rest } = props;
 
   if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !tooltip && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
     console.warn("[jenosizeui] <ButtonUtility> without `tooltip` requires an `aria-label` (or `aria-labelledby`).");

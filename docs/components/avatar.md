@@ -62,72 +62,72 @@ export function Example() {
 
 ### `<Avatar>`
 
-| Prop              | Type                                                     | Default         | Description                                                                                                                                                                                                                                                                           |
-| ----------------- | -------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src`             | `string`                                                 | `undefined`     | Image URL. When omitted or it fails to load, the fallback renders.                                                                                                                                                                                                                    |
-| `alt`             | `string`                                                 | value of `name` | Alt text for the `<img>`. Falls back to `name`. Pass an explicit empty string (`alt=""`) for a purely decorative image. When `name`, `src`, and `alt` are all omitted the avatar is decorative with no accessible name.                                                               |
-| `name`            | `string`                                                 | `undefined`     | Person's name. Drives the derived **initials** (up to 2 letters, uppercased) and the root `aria-label`.                                                                                                                                                                                |
-| `size`            | `"xxs" \| "xs" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl"` | **`"md"`**      | Fixed pixel size of the avatar (see Variants).                                                                                                                                                                                                                                        |
-| `shape`           | `"circle" \| "square"`                                   | **`"circle"`**  | Outer corner radius.                                                                                                                                                                                                                                                                  |
-| `border`          | `boolean`                                                | `false`         | Outer hairline frame: a `ring-1` of `--color-border-alt` plus per-size inner padding (`p-px` xxs–md · `1.5px` lg · `p-0.5` xl/2xl). `AvatarLabelGroup` applies it automatically (Untitled UI's `border`).                                                                             |
-| `status`          | `"online" \| "offline"`                                  | `undefined`     | Presence dot in the bottom-right slot. Hidden when `verified` or `badge` is set.                                                                                                                                                                                                      |
-| `verified`        | `boolean`                                                | `false`         | Untitled UI's scalloped verification **seal** in the bottom-right slot, filled with `--color-verified` (a conventional "verified blue" — not the brand purple). Wins over `status`/`count`; hidden when `badge` is set.                                                               |
-| `count`           | `number`                                                 | `undefined`     | Fixed-size (14px) numeric micro-badge (e.g. unread notifications) on `--color-bg-error`, bottom-right. **Lowest priority** — any of `badge`/`verified`/`status` wins.                                                                                                                 |
-| `placeholderIcon` | `ReactNode`                                              | `<UserIcon />`  | Overrides the default icon fallback (shown when there is no image **and** no initials). Auto-sized to the avatar's icon box; forced `aria-hidden`.                                                                                                                                    |
-| `placeholder`     | `ReactNode`                                              | `undefined`     | Free-form fallback node — replaces the **entire** fallback content. Lowest fallback priority (initials and `placeholderIcon` win). Renders as-is; the node controls its own look.                                                                                                     |
-| `badge`           | `ReactNode`                                              | `undefined`     | Custom node (e.g. a company logo) in the bottom-right slot. **Highest priority** — wins over `verified`/`status`/`count`. The slot only positions + clips (circle) + contrast-rings it; **the node fully controls its own background/fill**. `aria-hidden`.                            |
-| `focusable`       | `boolean`                                                | `false`         | Draws the focus-visible outline on the avatar itself (`outline-2` + 2px offset, `--color-ring`) when a wrapping link/button marked `group` is focused — for clickable avatars.                                                                                                        |
-| `className`       | `string`                                                 | `undefined`     | **Layout/spacing only** (margins, positioning), merged via `cn()`. Not for restyling internals.                                                                                                                                                                                       |
+| Prop              | Type                                                     | Default         | Description                                                                                                                                                                                                                                                 |
+| ----------------- | -------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src`             | `string`                                                 | `undefined`     | Image URL. When omitted or it fails to load, the fallback renders.                                                                                                                                                                                          |
+| `alt`             | `string`                                                 | value of `name` | Alt text for the `<img>`. Falls back to `name`. Pass an explicit empty string (`alt=""`) for a purely decorative image. When `name`, `src`, and `alt` are all omitted the avatar is decorative with no accessible name.                                     |
+| `name`            | `string`                                                 | `undefined`     | Person's name. Drives the derived **initials** (up to 2 letters, uppercased) and the root `aria-label`.                                                                                                                                                     |
+| `size`            | `"xxs" \| "xs" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl"` | **`"md"`**      | Fixed pixel size of the avatar (see Variants).                                                                                                                                                                                                              |
+| `shape`           | `"circle" \| "square"`                                   | **`"circle"`**  | Outer corner radius.                                                                                                                                                                                                                                        |
+| `border`          | `boolean`                                                | `false`         | Outer hairline frame: a `ring-1` of `--color-border-alt` plus per-size inner padding (`p-px` xxs–md · `1.5px` lg · `p-0.5` xl/2xl). `AvatarLabelGroup` applies it automatically (Untitled UI's `border`).                                                   |
+| `status`          | `"online" \| "offline"`                                  | `undefined`     | Presence dot in the bottom-right slot. Hidden when `verified` or `badge` is set.                                                                                                                                                                            |
+| `verified`        | `boolean`                                                | `false`         | Untitled UI's scalloped verification **seal** in the bottom-right slot, filled with `--color-verified` (a conventional "verified blue" — not the brand purple). Wins over `status`/`count`; hidden when `badge` is set.                                     |
+| `count`           | `number`                                                 | `undefined`     | Fixed-size (14px) numeric micro-badge (e.g. unread notifications) on `--color-bg-error`, bottom-right. **Lowest priority** — any of `badge`/`verified`/`status` wins.                                                                                       |
+| `placeholderIcon` | `ReactNode`                                              | `<UserIcon />`  | Overrides the default icon fallback (shown when there is no image **and** no initials). Auto-sized to the avatar's icon box; forced `aria-hidden`.                                                                                                          |
+| `placeholder`     | `ReactNode`                                              | `undefined`     | Free-form fallback node — replaces the **entire** fallback content. Lowest fallback priority (initials and `placeholderIcon` win). Renders as-is; the node controls its own look.                                                                           |
+| `badge`           | `ReactNode`                                              | `undefined`     | Custom node (e.g. a company logo) in the bottom-right slot. **Highest priority** — wins over `verified`/`status`/`count`. The slot only positions + clips (circle) + contrast-rings it; **the node fully controls its own background/fill**. `aria-hidden`. |
+| `focusable`       | `boolean`                                                | `false`         | Draws the focus-visible outline on the avatar itself (`outline-2` + 2px offset, `--color-ring`) when a wrapping link/button marked `group` is focused — for clickable avatars.                                                                              |
+| `className`       | `string`                                                 | `undefined`     | **Layout/spacing only** (margins, positioning), merged via `cn()`. Not for restyling internals.                                                                                                                                                             |
 
 > **One** bottom-right indicator slot, mutually exclusive with precedence `badge` > `verified` > `status` > `count`. Indicators are intended for `sm`+ (below that the slot is < ~10px).
 
 ### `<AvatarGroup>`
 
-| Prop         | Type                                                     | Default        | Description                                                                                    |
-| ------------ | -------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------- |
-| `max`        | `number`                                                 | all            | Visible avatars before the rest collapse into a "+N" tile. `max ≥ children` → no tile.         |
-| `size`       | `"xxs" \| "xs" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl"` | **`"md"`**     | Size injected into every child avatar and the "+N" tile (overrides each child's own `size`).   |
-| `shape`      | `"circle" \| "square"`                                   | **`"circle"`** | Shape injected into every child avatar and the "+N" tile.                                      |
-| `spacing`    | `"normal" \| "tight"`                                    | **`"normal"`** | Overlap amount between stacked avatars (≈ box×0.3 normal / box×0.45 tight).                    |
-| `aria-label` | `string`                                                 | `undefined`    | Accessible name for the list (e.g. "Project members"). Dev-warned when missing.                |
-| `children`   | `ReactNode`                                              | —              | `<Avatar>` elements.                                                                           |
-| `className`  | `string`                                                 | `undefined`    | **Layout/spacing only**, merged via `cn()`.                                                    |
+| Prop         | Type                                                     | Default        | Description                                                                                  |
+| ------------ | -------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
+| `max`        | `number`                                                 | all            | Visible avatars before the rest collapse into a "+N" tile. `max ≥ children` → no tile.       |
+| `size`       | `"xxs" \| "xs" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl"` | **`"md"`**     | Size injected into every child avatar and the "+N" tile (overrides each child's own `size`). |
+| `shape`      | `"circle" \| "square"`                                   | **`"circle"`** | Shape injected into every child avatar and the "+N" tile.                                    |
+| `spacing`    | `"normal" \| "tight"`                                    | **`"normal"`** | Overlap amount between stacked avatars (≈ box×0.3 normal / box×0.45 tight).                  |
+| `aria-label` | `string`                                                 | `undefined`    | Accessible name for the list (e.g. "Project members"). Dev-warned when missing.              |
+| `children`   | `ReactNode`                                              | —              | `<Avatar>` elements.                                                                         |
+| `className`  | `string`                                                 | `undefined`    | **Layout/spacing only**, merged via `cn()`.                                                  |
 
 ### `<AvatarLabelGroup>`
 
-| Prop              | Type                    | Default        | Description                                                                                        |
-| ----------------- | ----------------------- | -------------- | --------------------------------------------------------------------------------------------------- |
-| `src` / `alt`     | `string`                | `undefined`    | Avatar image URL / alt (alt defaults to `title` when it's a string).                                |
+| Prop              | Type                    | Default        | Description                                                                                                       |
+| ----------------- | ----------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `src` / `alt`     | `string`                | `undefined`    | Avatar image URL / alt (alt defaults to `title` when it's a string).                                              |
 | `title`           | `ReactNode` (required)  | —              | Primary line. When a string, it also drives the avatar's initials + accessible name. **Wraps** (never truncates). |
-| `subtitle`        | `ReactNode`             | `undefined`    | Secondary line (e.g. email or @handle). **Truncates** with an ellipsis.                             |
-| `size`            | `"sm" \| "md" \| "lg"`  | **`"md"`**     | Avatar size + text scale (sm: `text-sm`/`text-xs` · md: `text-sm`/`text-sm` · lg: `text-md`/`text-md`). |
-| `shape`           | `"circle" \| "square"`  | **`"circle"`** | Avatar shape.                                                                                       |
-| `status`          | `"online" \| "offline"` | `undefined`    | Presence dot on the avatar.                                                                         |
-| `verified`        | `boolean`               | `false`        | Verified seal on the avatar.                                                                        |
-| `placeholderIcon` | `ReactNode`             | `undefined`    | Override the avatar's icon fallback.                                                                |
-| `className`       | `string`                | `undefined`    | **Layout/spacing only** (margin, width for truncation), merged via `cn()`.                          |
+| `subtitle`        | `ReactNode`             | `undefined`    | Secondary line (e.g. email or @handle). **Truncates** with an ellipsis.                                           |
+| `size`            | `"sm" \| "md" \| "lg"`  | **`"md"`**     | Avatar size + text scale (sm: `text-sm`/`text-xs` · md: `text-sm`/`text-sm` · lg: `text-md`/`text-md`).           |
+| `shape`           | `"circle" \| "square"`  | **`"circle"`** | Avatar shape.                                                                                                     |
+| `status`          | `"online" \| "offline"` | `undefined`    | Presence dot on the avatar.                                                                                       |
+| `verified`        | `boolean`               | `false`        | Verified seal on the avatar.                                                                                      |
+| `placeholderIcon` | `ReactNode`             | `undefined`    | Override the avatar's icon fallback.                                                                              |
+| `className`       | `string`                | `undefined`    | **Layout/spacing only** (margin, width for truncation), merged via `cn()`.                                        |
 
 The inner avatar **always** wears the `border` frame (Untitled UI renders every label-group avatar with `border`).
 
 ### `<AvatarProfilePhoto>`
 
-| Prop                                                                                        | Type                   | Default        | Description                                                            |
-| ------------------------------------------------------------------------------------------- | ---------------------- | -------------- | ----------------------------------------------------------------------- |
-| `src` / `alt` / `name`                                                                       | `string`               | `undefined`    | Same contract as `<Avatar>`.                                           |
-| `size`                                                                                       | `"sm" \| "md" \| "lg"` | **`"md"`**     | Box: sm 72px · md 96px · lg 160px (profile-only scale).                |
-| `shape`                                                                                      | `"circle" \| "square"` | **`"circle"`** | `square` (16px corners) is a house extension — UUI is circle-only.     |
-| `status` / `verified` / `badge` / `placeholderIcon` / `placeholder`                          | —                      | —              | Same contract as `<Avatar>` (no `count` — profile photos don't count). |
-| `className`                                                                                  | `string`               | `undefined`    | **Layout/spacing only**, merged via `cn()`.                            |
+| Prop                                                                | Type                   | Default        | Description                                                            |
+| ------------------------------------------------------------------- | ---------------------- | -------------- | ---------------------------------------------------------------------- |
+| `src` / `alt` / `name`                                              | `string`               | `undefined`    | Same contract as `<Avatar>`.                                           |
+| `size`                                                              | `"sm" \| "md" \| "lg"` | **`"md"`**     | Box: sm 72px · md 96px · lg 160px (profile-only scale).                |
+| `shape`                                                             | `"circle" \| "square"` | **`"circle"`** | `square` (16px corners) is a house extension — UUI is circle-only.     |
+| `status` / `verified` / `badge` / `placeholderIcon` / `placeholder` | —                      | —              | Same contract as `<Avatar>` (no `count` — profile photos don't count). |
+| `className`                                                         | `string`               | `undefined`    | **Layout/spacing only**, merged via `cn()`.                            |
 
 ### `<AvatarAddButton>`
 
 Extends `React.ComponentPropsWithoutRef<"button">` (minus `className`/`children`/`title`).
 
-| Prop        | Type                   | Default      | Description                                                              |
-| ----------- | ---------------------- | ------------ | ------------------------------------------------------------------------ |
-| `size`      | `"xs" \| "sm" \| "md"` | **`"md"`**   | Circle diameter matching the sibling avatar boxes (24 / 32 / 40px).      |
-| `title`     | `string`               | `"Add user"` | Accessible name (`aria-label`) **and** tooltip label.                    |
-| `className` | `string`               | `undefined`  | **Layout/spacing only**, merged via `cn()`.                              |
+| Prop        | Type                   | Default      | Description                                                         |
+| ----------- | ---------------------- | ------------ | ------------------------------------------------------------------- |
+| `size`      | `"xs" \| "sm" \| "md"` | **`"md"`**   | Circle diameter matching the sibling avatar boxes (24 / 32 / 40px). |
+| `title`     | `string`               | `"Add user"` | Accessible name (`aria-label`) **and** tooltip label.               |
+| `className` | `string`               | `undefined`  | **Layout/spacing only**, merged via `cn()`.                         |
 
 ## Variants
 

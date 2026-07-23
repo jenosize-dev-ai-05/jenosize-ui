@@ -133,8 +133,7 @@ export function useTagRowCap(maxRows: number | undefined, tagsLen: number, rowGa
 
   const { maskImage, scrollable } = useScrollFade(ref, { axis: "vertical", enabled: maxRows != null });
 
-  const style: React.CSSProperties | undefined =
-    maxRows == null ? undefined : { maxHeight, ...(maskImage && { maskImage, WebkitMaskImage: maskImage }) };
+  const style: React.CSSProperties | undefined = maxRows == null ? undefined : { maxHeight, ...(maskImage && { maskImage, WebkitMaskImage: maskImage }) };
 
   return { ref, style, scrollable };
 }

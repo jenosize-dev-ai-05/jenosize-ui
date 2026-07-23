@@ -57,30 +57,30 @@ function NotificationToggle() {
 
 ### `<Switch>`
 
-| Prop              | Type                                       | Default        | Description                                                                                                                                                     |
-| ----------------- | ------------------------------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `size`            | `"sm" \| "md"`                             | `"md"`         | Track + thumb dimensions. See Variants.                                                                                                                         |
-| `label`           | `string`                                   | `undefined`    | Optional text shown to the right of the track; associated to the switch and clickable to toggle. Omit and pass `aria-label` for an icon-only/standalone switch. |
+| Prop              | Type                                       | Default        | Description                                                                                                                                                                           |
+| ----------------- | ------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`            | `"sm" \| "md"`                             | `"md"`         | Track + thumb dimensions. See Variants.                                                                                                                                               |
+| `label`           | `string`                                   | `undefined`    | Optional text shown to the right of the track; associated to the switch and clickable to toggle. Omit and pass `aria-label` for an icon-only/standalone switch.                       |
 | `hint`            | `ReactNode`                                | `undefined`    | Optional supporting text rendered under the `label`. Clickable as part of the whole-row label (clicking it toggles); not an accessible name — pair it with `label` (or `aria-label`). |
-| `checked`         | `boolean`                                  | `undefined`    | Controlled on/off state. Pair with `onCheckedChange`.                                                                                                           |
-| `defaultChecked`  | `boolean`                                  | `false`        | Initial state for uncontrolled usage.                                                                                                                           |
-| `onCheckedChange` | `(checked: boolean, event: Event) => void` | `undefined`    | Fires when the user toggles. `event` is forwarded from Base UI.                                                                                                 |
-| `bordered`        | `boolean`                                  | `false`        | Wrap the switch + text in a full-width card whose border turns brand (`--color-border-brand`) + ring when checked. Shared with RadioGroup via `field/option-row`. |
-| `disabled`        | `boolean`                                  | `false`        | Dims the control and blocks interaction.                                                                                                                        |
-| `required`        | `boolean`                                  | `false`        | Marks the underlying hidden input required for native form validation.                                                                                          |
-| `name`            | `string`                                   | `undefined`    | Name of the hidden input submitted with a form.                                                                                                                 |
-| `value`           | `string`                                   | `"on"`         | Value submitted when checked.                                                                                                                                   |
-| `id`              | `string`                                   | auto (`useId`) | Id used to wire `label` ↔ switch. Auto-generated when omitted.                                                                                                  |
-| `className`       | `string`                                   | `undefined`    | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals.                                                      |
+| `checked`         | `boolean`                                  | `undefined`    | Controlled on/off state. Pair with `onCheckedChange`.                                                                                                                                 |
+| `defaultChecked`  | `boolean`                                  | `false`        | Initial state for uncontrolled usage.                                                                                                                                                 |
+| `onCheckedChange` | `(checked: boolean, event: Event) => void` | `undefined`    | Fires when the user toggles. `event` is forwarded from Base UI.                                                                                                                       |
+| `bordered`        | `boolean`                                  | `false`        | Wrap the switch + text in a full-width card whose border turns brand (`--color-border-brand`) + ring when checked. Shared with RadioGroup via `field/option-row`.                     |
+| `disabled`        | `boolean`                                  | `false`        | Dims the control and blocks interaction.                                                                                                                                              |
+| `required`        | `boolean`                                  | `false`        | Marks the underlying hidden input required for native form validation.                                                                                                                |
+| `name`            | `string`                                   | `undefined`    | Name of the hidden input submitted with a form.                                                                                                                                       |
+| `value`           | `string`                                   | `"on"`         | Value submitted when checked.                                                                                                                                                         |
+| `id`              | `string`                                   | auto (`useId`) | Id used to wire `label` ↔ switch. Auto-generated when omitted.                                                                                                                        |
+| `className`       | `string`                                   | `undefined`    | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals.                                                                            |
 
 ## Variants
 
 One axis only: **size**. The on/off appearance is a State, not a variant, and the on color is always brand (no color axis).
 
-| `size`             | Track                                            | Thumb           | Travel          | Row gap  | Label/hint text |
-| ------------------ | ------------------------------------------------ | --------------- | --------------- | -------- | --------------- |
-| `sm`               | `h-5 w-9` (20×36px), `--radius-full`, 2px inset  | `size-4` (16px) | `translate-x-4` | `gap-2`  | `text-sm`       |
-| **`md`** (default) | `h-6 w-11` (24×44px), `--radius-full`, 2px inset | `size-5` (20px) | `translate-x-5` | `gap-3`  | `text-md`       |
+| `size`             | Track                                            | Thumb           | Travel          | Row gap | Label/hint text |
+| ------------------ | ------------------------------------------------ | --------------- | --------------- | ------- | --------------- |
+| `sm`               | `h-5 w-9` (20×36px), `--radius-full`, 2px inset  | `size-4` (16px) | `translate-x-4` | `gap-2` | `text-sm`       |
+| **`md`** (default) | `h-6 w-11` (24×44px), `--radius-full`, 2px inset | `size-5` (20px) | `translate-x-5` | `gap-3` | `text-md`       |
 
 - Track fill (on): `--color-bg-brand`; track fill (off): `--color-bg-muted`; resting hairline `ring-[0.5px] ring-inset` in `--color-border` (vanishes under the brand fill when on).
 - Thumb: always `--color-fg-on-brand` (white in both themes) with `--shadow-sm`, `--radius-full`.

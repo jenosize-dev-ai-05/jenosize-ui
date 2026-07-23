@@ -157,13 +157,7 @@ function LeadingIcon({ children, destructive = false }: { children: React.ReactN
 
 /** Brand checkmark, pinned at 16px @ 2.25px stroke regardless of menu size
  *  (UUI's single density). Space is reserved while unchecked (`keepMounted`). */
-function CheckmarkIndicator({
-  kind,
-  trailing = false,
-}: {
-  kind: "checkbox" | "radio";
-  trailing?: boolean;
-}) {
+function CheckmarkIndicator({ kind, trailing = false }: { kind: "checkbox" | "radio"; trailing?: boolean }) {
   const Indicator = kind === "checkbox" ? Menu.CheckboxItemIndicator : Menu.RadioItemIndicator;
   return (
     <Indicator

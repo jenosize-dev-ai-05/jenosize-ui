@@ -95,7 +95,12 @@ function FormRoot<TFieldValues extends FieldValues = FieldValues>(props: FormPro
 
   return (
     <FormProvider {...form}>
-      <form ref={formRef} noValidate onSubmit={onSubmit ? form.handleSubmit(onSubmit, handleInvalid) : undefined} className={cn("flex flex-col gap-6", className)}>
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={onSubmit ? form.handleSubmit(onSubmit, handleInvalid) : undefined}
+        className={cn("flex flex-col gap-6", className)}
+      >
         {typeof children === "function" ? children(form) : children}
       </form>
     </FormProvider>

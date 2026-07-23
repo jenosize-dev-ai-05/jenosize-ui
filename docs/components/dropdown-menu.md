@@ -125,12 +125,12 @@ The first-class icon-only ⋮ trigger (the table-row overflow menu; Untitled UI'
 
 ### DropdownMenu.Content
 
-| Prop        | Type                                     | Default    | Description                                                                                                |
-| ----------- | ---------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------- |
-| `side`      | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"` (root) / `"right"` (inside `Sub`) | Preferred placement against the trigger.                                 |
-| `align`     | `"start" \| "center" \| "end"`           | `"start"`  | Alignment along the chosen side.                                                                           |
-| `className` | `string`                                 | —          | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. The documented channel for overriding the fixed `w-62` width. |
-| `children`  | `ReactNode`                              | —          | Items, groups, separators, submenus — plus free-form header/footer nodes.                                  |
+| Prop        | Type                                     | Default                                      | Description                                                                                                                                                              |
+| ----------- | ---------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `side`      | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"` (root) / `"right"` (inside `Sub`) | Preferred placement against the trigger.                                                                                                                                 |
+| `align`     | `"start" \| "center" \| "end"`           | `"start"`                                    | Alignment along the chosen side.                                                                                                                                         |
+| `className` | `string`                                 | —                                            | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. The documented channel for overriding the fixed `w-62` width. |
+| `children`  | `ReactNode`                              | —                                            | Items, groups, separators, submenus — plus free-form header/footer nodes.                                                                                                |
 
 Offsets are fixed internally: root popups sit 8px from the trigger; a `Content` inside `Sub` overlaps the parent popup by 6px, top-aligned (the Untitled UI submenu placement). Explicit `side`/`align` props still win over the submenu defaults.
 
@@ -149,16 +149,16 @@ Offsets are fixed internally: root popups sit 8px from the trigger; a `Content` 
 
 ### DropdownMenu.CheckboxItem
 
-| Prop              | Type                                       | Default | Description                                                                                                |
-| ----------------- | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `children`        | `ReactNode`                                | —       | Item label.                                                                                                |
-| `checked`         | `boolean`                                  | —       | Controlled checked state.                                                                                  |
-| `defaultChecked`  | `boolean`                                  | `false` | Uncontrolled initial state.                                                                                |
-| `onCheckedChange` | `(checked: boolean, event: Event) => void` | —       | Fires on toggle.                                                                                           |
-| `leadingIcon`     | `ReactNode`                                | —       | Optional leading icon (moves the selection marker trailing).                                               |
-| `selectionIndicator` | `"checkmark" \| "checkbox"`             | `"checkmark"` | Selection marker: brand checkmark, or a real checkbox box (multi-select people pattern).             |
-| `disabled`        | `boolean`                                  | `false` | Fades to opacity-50; reachable by keyboard but not activatable.                                            |
-| `className`       | `string`                                   | —       | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+| Prop                 | Type                                       | Default       | Description                                                                                                |
+| -------------------- | ------------------------------------------ | ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `children`           | `ReactNode`                                | —             | Item label.                                                                                                |
+| `checked`            | `boolean`                                  | —             | Controlled checked state.                                                                                  |
+| `defaultChecked`     | `boolean`                                  | `false`       | Uncontrolled initial state.                                                                                |
+| `onCheckedChange`    | `(checked: boolean, event: Event) => void` | —             | Fires on toggle.                                                                                           |
+| `leadingIcon`        | `ReactNode`                                | —             | Optional leading icon (moves the selection marker trailing).                                               |
+| `selectionIndicator` | `"checkmark" \| "checkbox"`                | `"checkmark"` | Selection marker: brand checkmark, or a real checkbox box (multi-select people pattern).                   |
+| `disabled`           | `boolean`                                  | `false`       | Fades to opacity-50; reachable by keyboard but not activatable.                                            |
+| `className`          | `string`                                   | —             | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
 
 The selection marker renders **leading** (before the label) when the row has no `leadingIcon`, and **trailing** when it does; space is reserved while unchecked so labels never shift.
 
@@ -174,8 +174,8 @@ The selection marker renders **leading** (before the label) when the row has no 
 
 ### DropdownMenu.RadioItem
 
-| Prop        | Type        | Default | Description                                                                                                |
-| ----------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| Prop          | Type        | Default | Description                                                                                                |
+| ------------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------- |
 | `children`    | `ReactNode` | —       | Item label.                                                                                                |
 | `value`       | `string`    | —       | Value this item selects (required).                                                                        |
 | `leadingIcon` | `ReactNode` | —       | Optional leading icon (moves the checkmark trailing).                                                      |

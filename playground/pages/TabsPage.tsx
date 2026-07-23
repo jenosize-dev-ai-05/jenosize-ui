@@ -347,7 +347,12 @@ function WorkspaceSettingsDemo() {
 
         <Tabs.Panel value="integrations" keepMounted>
           <div className="flex max-w-sm flex-col gap-3">
-            <Input label="Webhook URL" placeholder="https://example.com/hooks/acme" hint="This panel is keepMounted — leave and come back; your draft survives." fullWidth />
+            <Input
+              label="Webhook URL"
+              placeholder="https://example.com/hooks/acme"
+              hint="This panel is keepMounted — leave and come back; your draft survives."
+              fullWidth
+            />
           </div>
         </Tabs.Panel>
 
@@ -513,7 +518,11 @@ export function TabsPage() {
 
       {/* ------------------------------------------------------------ variants */}
 
-      <ExampleBlock hero title="Variants" description="underline (default) for primary page sections · pill for compact in-page view switches. Plain labels — the canonical minimal strip.">
+      <ExampleBlock
+        hero
+        title="Variants"
+        description="underline (default) for primary page sections · pill for compact in-page view switches. Plain labels — the canonical minimal strip."
+      >
         <div className="flex w-full flex-col gap-10">
           <div data-fidelity="underline" className="flex flex-col gap-2">
             <span className="text-sm font-medium text-fg-muted">underline</span>

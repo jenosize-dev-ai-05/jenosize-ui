@@ -12,8 +12,7 @@ import type { CardType } from "./detect-card-type";
 const CARD = "block h-full w-full";
 
 /** UUI's rounded-3.5 card frame path (fill + hairline are separate paths, as in the source). */
-const FRAME =
-  "M0.5 4C0.5 2.067 2.067 0.5 4 0.5H30C31.933 0.5 33.5 2.067 33.5 4V20C33.5 21.933 31.933 23.5 30 23.5H4C2.067 23.5 0.5 21.933 0.5 20V4Z";
+const FRAME = "M0.5 4C0.5 2.067 2.067 0.5 4 0.5H30C31.933 0.5 33.5 2.067 33.5 4V20C33.5 21.933 31.933 23.5 30 23.5H4C2.067 23.5 0.5 21.933 0.5 20V4Z";
 
 // White card chrome with a theme-aware hairline (UUI: stroke-border-secondary @ 0.75).
 function Chrome() {
@@ -68,10 +67,7 @@ function Mastercard() {
 function Amex() {
   return (
     <svg viewBox="0 0 34 24" fill="none" className={CARD} aria-hidden="true">
-      <path
-        d="M0 4C0 1.79086 1.79086 0 4 0H30C32.2091 0 34 1.79086 34 4V20C34 22.2091 32.2091 24 30 24H4C1.79086 24 0 22.2091 0 20V4Z"
-        fill="#1F72CD"
-      />
+      <path d="M0 4C0 1.79086 1.79086 0 4 0H30C32.2091 0 34 1.79086 34 4V20C34 22.2091 32.2091 24 30 24H4C1.79086 24 0 22.2091 0 20V4Z" fill="#1F72CD" />
       <path
         fillRule="evenodd"
         clipRule="evenodd"

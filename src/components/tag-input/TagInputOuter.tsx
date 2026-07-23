@@ -96,7 +96,7 @@ export function TagInputOuter(props: TagInputOuterProps) {
           }}
           // UUI's outer stack is gap-2 (8px) between field ↔ pill block at md/lg
           // (gap-1.5 at sm); FieldFrame's column is gap-1.5, so mt-0.5 tops it up.
-          className={cn("flex flex-wrap gap-1.5", size !== "sm" && "mt-0.5", maxRows != null && "overflow-y-auto overscroll-contain scrollbar-thin")}
+          className={cn("flex flex-wrap gap-1.5", size !== "sm" && "mt-0.5", maxRows != null && "scrollbar-thin overflow-y-auto overscroll-contain")}
           style={capStyle}
         >
           {tags.map((tag, i) => (

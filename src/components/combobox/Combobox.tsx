@@ -854,7 +854,14 @@ function ComboboxFlat<Value = string, Multiple extends boolean | undefined = fal
   const isEmpty = !loading && flattenOptions(rows).length === 0;
 
   return (
-    <ComboboxRoot<Value, Multiple> options={options} multiple={multiple} filter={null} onValueChange={handleValueChange} onInputChange={handleInputChange} {...rootProps}>
+    <ComboboxRoot<Value, Multiple>
+      options={options}
+      multiple={multiple}
+      filter={null}
+      onValueChange={handleValueChange}
+      onInputChange={handleInputChange}
+      {...rootProps}
+    >
       <ComboboxInput placeholder={placeholder} searchIcon={searchIcon} shortcut={shortcut} scrollFade={scrollFade} renderChip={renderChip}>
         <ComboboxClear />
         <ComboboxTrigger />

@@ -20,8 +20,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = "https://github.com/untitleduico/react";
 const DEST = join(ROOT, ".refs", "untitledui-react");
 
-const git = (args, opts = {}) =>
-  execFileSync("git", args, { stdio: "inherit", cwd: ROOT, ...opts });
+const git = (args, opts = {}) => execFileSync("git", args, { stdio: "inherit", cwd: ROOT, ...opts });
 
 if (existsSync(join(DEST, ".git"))) {
   console.log(`↻ Updating existing ref at ${DEST}`);
@@ -32,9 +31,5 @@ if (existsSync(join(DEST, ".git"))) {
 }
 
 console.log(`\n✓ Untitled UI reference ready at .refs/untitledui-react`);
-console.log(
-  "  Read-only 1:1 visual source. Free-tier / MIT only — do NOT reference PRO examples,",
-);
-console.log(
-  "  do NOT copy React Aria logic or raw ramp classes. Map visual values → semantic tokens.",
-);
+console.log("  Read-only 1:1 visual source. Free-tier / MIT only — do NOT reference PRO examples,");
+console.log("  do NOT copy React Aria logic or raw ramp classes. Map visual values → semantic tokens.");

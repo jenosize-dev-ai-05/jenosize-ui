@@ -352,7 +352,14 @@ export function DateInputPage() {
             required
             fullWidth
           />
-          <DateInput label="Required, asterisk hidden" leadingIcon={<Calendar />} required hideRequiredIndicator hint="Still required — no * noise." fullWidth />
+          <DateInput
+            label="Required, asterisk hidden"
+            leadingIcon={<Calendar />}
+            required
+            hideRequiredIndicator
+            hint="Still required — no * noise."
+            fullWidth
+          />
         </div>
       </ExampleBlock>
 

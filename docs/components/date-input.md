@@ -51,30 +51,30 @@ export function Appointment() {
 
 ## Props
 
-| Prop            | Type                              | Default     | Description                                                                      |
-| --------------- | --------------------------------- | ----------- | -------------------------------------------------------------------------------- |
-| `size`          | `"sm" \| "md" \| "lg"`            | `"md"`      | Control height/padding/text size.                                                |
-| `value`         | `string \| null`                  | —           | Controlled ISO value (`YYYY-MM-DD` or `…THH:mm[:ss]`) or `null` when incomplete. |
-| `defaultValue`  | `string`                          | —           | Uncontrolled initial ISO value.                                                  |
-| `onValueChange` | `(value: string \| null) => void` | —           | Fires with the ISO string (or `null` while incomplete). Always Gregorian.        |
-| `min` / `max`   | `string` (ISO, CE)                | —           | Earliest/latest date — clamps the year segment.                                  |
-| `showTime`      | `boolean`                         | `false`     | Append time segments after the date (value becomes a datetime).                  |
-| `hourCycle`     | `12 \| 24`                        | `24`        | 12-hour (`01:30 PM`, adds AM/PM) or 24-hour (`13:30`).                           |
-| `timePrecision` | `"minute" \| "second"`            | `"minute"`  | `HH:mm` or `HH:mm:ss`.                                                           |
-| `era`           | `"ce" \| "be"`                    | `"ce"`      | Year segment shown/typed as ค.ศ. or พ.ศ. (พ.ศ. = ค.ศ. + 543). Value stays CE.    |
-| `segmentOrder`  | `"mdy" \| "dmy"`                  | `"mdy"`     | Date-segment order: `MM/DD/YYYY` (US) or `DD/MM/YYYY` (Thai/intl). Display-only. |
-| `leadingIcon`   | `ReactNode`                       | —           | Optional decorative leading icon (e.g. a calendar).                              |
-| `trailingIcon`  | `ReactNode`                       | —           | Optional decorative trailing icon (e.g. a calendar); pairs with `leadingIcon`.   |
-| `label`         | `string`                          | —           | Visible label; also names the segment group.                                     |
-| `hint`          | `ReactNode`                       | —           | Helper text. Hidden while an `error` shows.                                      |
-| `invalid`       | `boolean`                         | `false`     | Error state + `aria-invalid`.                                                    |
-| `error`         | `string`                          | `undefined` | Error message; truthy `error` implies `invalid`.                                 |
-| `required`      | `boolean`                         | `false`     | Required; label shows `*` (red when invalid).                                    |
-| `hideRequiredIndicator` | `boolean`                 | `false`     | Suppress the visual `*` while keeping `required` semantics.                      |
-| `disabled`      | `boolean`                         | `false`     | Disables the field.                                                              |
-| `fullWidth`     | `boolean`                         | `false`     | Stretch to `w-full`.                                                             |
-| `name` / `id`   | `string`                          | —           | Form name (hidden ISO input) / field id.                                         |
-| `className`     | `string`                          | —           | **Layout/spacing only**, merged via `cn()`.                                      |
+| Prop                    | Type                              | Default     | Description                                                                      |
+| ----------------------- | --------------------------------- | ----------- | -------------------------------------------------------------------------------- |
+| `size`                  | `"sm" \| "md" \| "lg"`            | `"md"`      | Control height/padding/text size.                                                |
+| `value`                 | `string \| null`                  | —           | Controlled ISO value (`YYYY-MM-DD` or `…THH:mm[:ss]`) or `null` when incomplete. |
+| `defaultValue`          | `string`                          | —           | Uncontrolled initial ISO value.                                                  |
+| `onValueChange`         | `(value: string \| null) => void` | —           | Fires with the ISO string (or `null` while incomplete). Always Gregorian.        |
+| `min` / `max`           | `string` (ISO, CE)                | —           | Earliest/latest date — clamps the year segment.                                  |
+| `showTime`              | `boolean`                         | `false`     | Append time segments after the date (value becomes a datetime).                  |
+| `hourCycle`             | `12 \| 24`                        | `24`        | 12-hour (`01:30 PM`, adds AM/PM) or 24-hour (`13:30`).                           |
+| `timePrecision`         | `"minute" \| "second"`            | `"minute"`  | `HH:mm` or `HH:mm:ss`.                                                           |
+| `era`                   | `"ce" \| "be"`                    | `"ce"`      | Year segment shown/typed as ค.ศ. or พ.ศ. (พ.ศ. = ค.ศ. + 543). Value stays CE.    |
+| `segmentOrder`          | `"mdy" \| "dmy"`                  | `"mdy"`     | Date-segment order: `MM/DD/YYYY` (US) or `DD/MM/YYYY` (Thai/intl). Display-only. |
+| `leadingIcon`           | `ReactNode`                       | —           | Optional decorative leading icon (e.g. a calendar).                              |
+| `trailingIcon`          | `ReactNode`                       | —           | Optional decorative trailing icon (e.g. a calendar); pairs with `leadingIcon`.   |
+| `label`                 | `string`                          | —           | Visible label; also names the segment group.                                     |
+| `hint`                  | `ReactNode`                       | —           | Helper text. Hidden while an `error` shows.                                      |
+| `invalid`               | `boolean`                         | `false`     | Error state + `aria-invalid`.                                                    |
+| `error`                 | `string`                          | `undefined` | Error message; truthy `error` implies `invalid`.                                 |
+| `required`              | `boolean`                         | `false`     | Required; label shows `*` (red when invalid).                                    |
+| `hideRequiredIndicator` | `boolean`                         | `false`     | Suppress the visual `*` while keeping `required` semantics.                      |
+| `disabled`              | `boolean`                         | `false`     | Disables the field.                                                              |
+| `fullWidth`             | `boolean`                         | `false`     | Stretch to `w-full`.                                                             |
+| `name` / `id`           | `string`                          | —           | Form name (hidden ISO input) / field id.                                         |
+| `className`             | `string`                          | —           | **Layout/spacing only**, merged via `cn()`.                                      |
 
 ## Variants
 
