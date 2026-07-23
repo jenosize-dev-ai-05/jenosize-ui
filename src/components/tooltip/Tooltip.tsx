@@ -130,13 +130,16 @@ const POPUP = cn(
 );
 
 // Arrow edge placement + rotation so the tip always points at the trigger.
-// The 10×10 box sits flush on the popup edge; the visible triangle occupies the
-// half nearest the popup, so the tip protrudes ~5px (UUI: offset 6 − ~1px gap).
+// The 10×10 box overlaps the popup edge by 1px (offset 9 on a 10px box): the base
+// tucks 1px *inside* the same-colored popup so the two fills always share a pixel —
+// no hairline seam where the GPU-promoted popup meets the arrow at a fractional edge.
+// The visible triangle occupies the half nearest the popup, so the tip still
+// protrudes ~3px into the 6px sideOffset gap toward the trigger.
 const ARROW = cn(
-  "data-[side=top]:bottom-[-10px]",
-  "data-[side=bottom]:top-[-10px] data-[side=bottom]:rotate-180",
-  "data-[side=left]:right-[-10px] data-[side=left]:-rotate-90",
-  "data-[side=right]:left-[-10px] data-[side=right]:rotate-90"
+  "data-[side=top]:bottom-[-9px]",
+  "data-[side=bottom]:top-[-9px] data-[side=bottom]:rotate-180",
+  "data-[side=left]:right-[-9px] data-[side=left]:-rotate-90",
+  "data-[side=right]:left-[-9px] data-[side=right]:rotate-90"
 );
 
 export interface TooltipContentProps {
