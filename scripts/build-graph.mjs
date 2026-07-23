@@ -24,7 +24,7 @@ const GRAPH = join(ROOT, "graph.json");
 // The FOUNDATION layer: behavior/display primitives + the internal Field scaffold and
 // overlay motion helpers. Rule: a foundation module may import only OTHER foundation
 // modules (never a control). Controls may depend on anything, as long as it stays acyclic.
-const FOUNDATION = new Set(["button", "tooltip", "tag", "avatar", "badge", "field", "overlay"]);
+const FOUNDATION = new Set(["button", "tooltip", "tag", "avatar", "badge", "field", "overlay", "icons"]);
 
 const dirs = readdirSync(COMPONENTS).filter((d) => statSync(join(COMPONENTS, d)).isDirectory());
 

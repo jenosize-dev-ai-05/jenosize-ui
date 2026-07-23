@@ -8,6 +8,7 @@ import { CONTROL_ICON, LISTBOX_PX_SM, SHELL_SIZE } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { buildOptionMap, isOptionGroup, mapOptions, type ListboxOption, type OptionOrGroup } from "../field/options";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
+import { CheckIcon, ChevronDownIcon, XIcon } from "../icons";
 import { POPUP_MOTION } from "../overlay/motion";
 import { TagAvatar } from "../tag/pieces";
 import { tagCloseClass, tagContentClass, tagRootClass } from "../tag/shared";
@@ -62,35 +63,11 @@ const useComboboxContext = () => React.useContext(ComboboxContext);
 /* Icons (fixed by design — no custom icon props)                             */
 /* -------------------------------------------------------------------------- */
 
-function ChevronDownIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
-
 /** Brand check glyph for the checkbox marker (matches Checkbox.tsx / Select.tsx). */
 function CheckGlyph({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={className}>
       <path d="M11.6666 3.5 5.24992 9.91667 2.33325 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function XIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   );
 }

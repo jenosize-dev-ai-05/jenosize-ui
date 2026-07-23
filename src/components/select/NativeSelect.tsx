@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { CONTROL_RADIUS, type ControlSize } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
+import { ChevronDownIcon } from "../icons";
 
 export type NativeSelectSize = ControlSize;
 
@@ -37,23 +38,6 @@ const NATIVE_CHEVRON: Record<NativeSelectSize, string> = {
   md: "right-3 size-4 [stroke-width:2.25px]",
   lg: "right-3 size-5",
 };
-
-function ChevronDownIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
 
 export interface NativeSelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "size" | "children" | "className"> {
   /** The rows to render as native `<option>`s. */

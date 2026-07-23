@@ -3,6 +3,7 @@ import { useRender } from "@base-ui/react/use-render";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { XIcon } from "../icons";
 
 export type CloseButtonSize = "xs" | "sm" | "md" | "lg";
 export type CloseButtonTheme = "light" | "dark";
@@ -42,17 +43,6 @@ const THEME: Record<CloseButtonTheme, string> = {
   light: "text-fg-quaternary hover:bg-bg-subtle hover:text-fg-quaternary-hover",
   dark: "text-white/70 hover:bg-white/20 hover:text-white",
 };
-
-// Built-in 2px round-capped X glyph (UUI bundles its icon; we inline it so the
-// component has zero icon-library coupling). Sized by the SIZE map.
-function XIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
-  );
-}
 
 /**
  * Square icon-only dismiss button (UUI CloseButton) — the standard close

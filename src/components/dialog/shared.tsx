@@ -3,6 +3,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { useScrollFade } from "../../lib/scroll-fade";
+import { XIcon } from "../icons";
 import { BACKDROP_MOTION, DIALOG_POPUP_MOTION } from "../overlay/motion";
 
 /* -------------------------------------------------------------------------- */
@@ -32,14 +33,6 @@ export const DialogContentContext = React.createContext<{ showClose: boolean }>(
 /* -------------------------------------------------------------------------- */
 /*  Icon (fixed by design — no custom close glyph).                           */
 /* -------------------------------------------------------------------------- */
-
-export function XIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  );
-}
 
 /* -------------------------------------------------------------------------- */
 /*  Content — Portal + Backdrop (scrim) + centered Popup surface.             */

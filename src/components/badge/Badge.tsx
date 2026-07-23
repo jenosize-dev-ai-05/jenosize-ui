@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { XIcon } from "../icons";
 
 /** Feedback palette — available in every variant (subtle · solid · outline · modern). */
 export type BadgeFeedbackColor = "gray" | "brand" | "success" | "warning" | "error";
@@ -235,14 +236,6 @@ const TEXT_SIZE: Record<BadgeSize, string> = { sm: "text-xs", md: "text-sm", lg:
 // Untitled UI badge glyphs are 12px with a bold 3px stroke, at every size.
 const GLYPH = "[&_svg]:size-3 [&_svg]:[stroke-width:3px]";
 
-function XIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  );
-}
-
 // Untitled UI's foundations Dot at size="sm": a constant 8×8 SVG with a 2.5r circle
 // (5px visual dot) — the SAME at every badge size.
 function DotIcon({ className }: { className?: string }) {
@@ -338,7 +331,7 @@ export function Badge(props: BadgeProps) {
             GLYPH
           )}
         >
-          <XIcon />
+          <XIcon strokeWidth={3} />
         </button>
       ) : null}
     </span>

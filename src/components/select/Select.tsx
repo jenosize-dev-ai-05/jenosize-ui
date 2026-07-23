@@ -6,6 +6,7 @@ import { Avatar } from "../avatar/Avatar";
 import { BAR_SIZE, CONTROL_ICON, LISTBOX_PX_SM, SHELL_SIZE } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { buildOptionMap, mapOptions, type ListboxOption, type OptionOrGroup } from "../field/options";
+import { CheckIcon, ChevronDownIcon } from "../icons";
 import { POPUP_MOTION } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
 import { Tag, type TagSize } from "../tag/Tag";
@@ -63,14 +64,6 @@ const useSelectContext = () => React.useContext(SelectContext);
 /*  Icons (fixed by design — no custom check/chevron).                        */
 /* -------------------------------------------------------------------------- */
 
-function ChevronDownIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
-
 // UUI select.tsx line 87: the chevron is deliberately SMALLER than the leading
 // icon — 16px + 2.25 stroke at sm AND md; only lg gets 20px. The `!` beats
 // BAR_SIZE/SHELL_SIZE's equal-specificity `[&_svg]:size-5` at md.
@@ -79,14 +72,6 @@ const CHEVRON: Record<SelectSize, string> = {
   md: "[&_svg]:size-4! [&_svg]:[stroke-width:2.25px]",
   lg: "[&_svg]:size-5",
 };
-
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
 
 /** Brand check glyph for the row checkbox marker (matches Checkbox.tsx). */
 function CheckGlyph({ className }: { className?: string }) {

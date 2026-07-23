@@ -2,6 +2,7 @@ import { Menu } from "@base-ui/react/menu";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { CheckIcon } from "../icons";
 import { POPUP_MOTION } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
 
@@ -48,14 +49,6 @@ const DropdownMenuSubContext = React.createContext(false);
 /* -------------------------------------------------------------------------- */
 /*  Icons (fixed by design — no custom check/chevron slots).                  */
 /* -------------------------------------------------------------------------- */
-
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
 
 function ChevronRightIcon() {
   return (
@@ -165,7 +158,7 @@ function CheckmarkIndicator({ kind, trailing = false }: { kind: "checkbox" | "ra
       aria-hidden="true"
       className={cn("inline-flex shrink-0 text-fg-brand opacity-0 transition-opacity data-[checked]:opacity-100 [&_svg]:size-4", trailing && "ml-1")}
     >
-      <CheckIcon />
+      <CheckIcon strokeWidth={2.25} />
     </Indicator>
   );
 }
