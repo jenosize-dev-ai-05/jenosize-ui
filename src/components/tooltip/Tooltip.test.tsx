@@ -22,12 +22,20 @@ function renderTooltip(ui?: {
 }) {
   const { description, showArrow, side, align, disabled, defaultOpen = true, open, onOpenChange, className } = ui ?? {};
   return render(
-    <Tooltip.Root defaultOpen={defaultOpen} open={open} disabled={disabled} onOpenChange={onOpenChange}>
-      <Tooltip.Trigger render={<Button variant="secondary">Trigger</Button>} />
-      <Tooltip.Content side={side} align={align} showArrow={showArrow} description={description} className={className}>
-        Tooltip title
-      </Tooltip.Content>
-    </Tooltip.Root>
+    <Tooltip
+      content="Tooltip title"
+      description={description}
+      side={side}
+      align={align}
+      showArrow={showArrow}
+      defaultOpen={defaultOpen}
+      open={open}
+      disabled={disabled}
+      onOpenChange={onOpenChange}
+      className={className}
+    >
+      <Button variant="secondary">Trigger</Button>
+    </Tooltip>
   );
 }
 
@@ -122,10 +130,9 @@ describe("Tooltip", () => {
     const { rerender } = renderTooltip({ open: true, defaultOpen: undefined });
     expect(screen.getByText("Tooltip title")).toBeInTheDocument();
     rerender(
-      <Tooltip.Root open={false}>
-        <Tooltip.Trigger render={<Button variant="secondary">Trigger</Button>} />
-        <Tooltip.Content>Tooltip title</Tooltip.Content>
-      </Tooltip.Root>
+      <Tooltip open={false} content="Tooltip title">
+        <Button variant="secondary">Trigger</Button>
+      </Tooltip>
     );
     await waitFor(() => expect(screen.queryByText("Tooltip title")).not.toBeInTheDocument());
   });
@@ -156,10 +163,9 @@ describe("Tooltip", () => {
     vi.useFakeTimers();
     render(
       <Tooltip.Provider delay={50}>
-        <Tooltip.Root>
-          <Tooltip.Trigger render={<Button variant="secondary">Trigger</Button>} />
-          <Tooltip.Content>Grouped tooltip</Tooltip.Content>
-        </Tooltip.Root>
+        <Tooltip content="Grouped tooltip">
+          <Button variant="secondary">Trigger</Button>
+        </Tooltip>
       </Tooltip.Provider>
     );
     hover(screen.getByRole("button", { name: "Trigger" }));
@@ -178,10 +184,9 @@ describe("Tooltip", () => {
     vi.useFakeTimers();
     render(
       <Tooltip.Provider delay={1000}>
-        <Tooltip.Root>
-          <Tooltip.Trigger delay={500} render={<Button variant="secondary">Trigger</Button>} />
-          <Tooltip.Content>Slow tooltip</Tooltip.Content>
-        </Tooltip.Root>
+        <Tooltip delay={500} content="Slow tooltip">
+          <Button variant="secondary">Trigger</Button>
+        </Tooltip>
       </Tooltip.Provider>
     );
     hover(screen.getByRole("button", { name: "Trigger" }));

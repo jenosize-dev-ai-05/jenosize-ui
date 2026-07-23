@@ -105,27 +105,24 @@ type Cfg = {
   closeDelay: string;
 };
 
+/** Emit a JSX string attribute, escaping to a `{"…"}` expression only when the
+ *  value itself contains a double quote (so the emitted code stays valid). */
+function jsxStringAttr(name: string, value: string): string {
+  return value.includes('"') ? `${name}={${JSON.stringify(value)}}` : `${name}="${value}"`;
+}
+
 function buildTooltipCode(c: Cfg): string {
-  const triggerProps: string[] = [];
-  if (c.delay !== "default") triggerProps.push(`delay={${c.delay}}`);
-  if (c.closeDelay !== "default") triggerProps.push(`closeDelay={${c.closeDelay}}`);
-  const triggerAttrs = triggerProps.length > 0 ? ` ${triggerProps.join(" ")}` : "";
+  const props: string[] = [];
+  if (c.side !== "top") props.push(`side="${c.side}"`);
+  if (c.align !== "center") props.push(`align="${c.align}"`);
+  if (c.description) props.push(`description="${c.description}"`);
+  if (c.showArrow) props.push("showArrow");
+  if (c.delay !== "default") props.push(`delay={${c.delay}}`);
+  if (c.closeDelay !== "default") props.push(`closeDelay={${c.closeDelay}}`);
+  if (c.disabled) props.push("disabled");
+  props.push(jsxStringAttr("content", c.content || "Tooltip"));
 
-  const contentProps: string[] = [];
-  if (c.side !== "top") contentProps.push(`side="${c.side}"`);
-  if (c.align !== "center") contentProps.push(`align="${c.align}"`);
-  if (c.description) contentProps.push(`description="${c.description}"`);
-  if (c.showArrow) contentProps.push("showArrow");
-  const contentAttrs = contentProps.length > 0 ? ` ${contentProps.join(" ")}` : "";
-  const rootAttrs = c.disabled ? " disabled" : "";
-  const body = c.content || "Tooltip";
-
-  return [
-    `<Tooltip.Root${rootAttrs}>`,
-    `  <Tooltip.Trigger${triggerAttrs} render={<Button variant="secondary">Hover me</Button>} />`,
-    `  <Tooltip.Content${contentAttrs}>${body}</Tooltip.Content>`,
-    `</Tooltip.Root>`,
-  ].join("\n");
+  return [`<Tooltip ${props.join(" ")}>`, `  <Button variant="secondary">Hover me</Button>`, `</Tooltip>`].join("\n");
 }
 
 function TooltipPlayground() {
@@ -156,16 +153,20 @@ function TooltipPlayground() {
   // `disabled` overrides both (never opens).
   const openProp = cfg.disabled ? undefined : cfg.pin ? true : undefined;
   const preview = (
-    <Tooltip.Root
+    <Tooltip
       key={`${cfg.side}|${cfg.align}|${cfg.showArrow}|${cfg.disabled}|${cfg.pin}|${cfg.delay}|${cfg.closeDelay}`}
       open={openProp}
       disabled={cfg.disabled}
+      delay={delayMs}
+      closeDelay={closeDelayMs}
+      side={cfg.side}
+      align={cfg.align}
+      showArrow={cfg.showArrow}
+      description={cfg.description || undefined}
+      content={cfg.content || "Tooltip"}
     >
-      <Tooltip.Trigger delay={delayMs} closeDelay={closeDelayMs} render={<Button variant="secondary">Hover me</Button>} />
-      <Tooltip.Content side={cfg.side} align={cfg.align} showArrow={cfg.showArrow} description={cfg.description || undefined}>
-        {cfg.content || "Tooltip"}
-      </Tooltip.Content>
-    </Tooltip.Root>
+      <Button variant="secondary">Hover me</Button>
+    </Tooltip>
   );
 
   return (
@@ -203,6 +204,19 @@ function TooltipPlayground() {
 
 const TRUNCATE_NAMES = ["Untitled UI Design System — Foundations", "Q3 Growth & Retention Working Group", "photosynthesis-field-notes-final-v3.pdf"] as const;
 
+function buildTruncatedLabelCode(name: string, width: "narrow" | "wide"): string {
+  return [
+    `<div className="flex ${width === "narrow" ? "w-56" : "w-full"} items-center gap-3 rounded-lg border border-border bg-bg px-3 py-2">`,
+    `  <Tooltip side="top" ${jsxStringAttr("content", name)}>`,
+    `    <button type="button" className="min-w-0 flex-1 truncate text-left text-sm font-medium text-fg">`,
+    `      ${name}`,
+    `    </button>`,
+    `  </Tooltip>`,
+    `  <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leadingIcon={<Trash2 />} />`,
+    `</div>`,
+  ].join("\n");
+}
+
 /** A file/label row whose text is clipped with an ellipsis; the full string lives in the
  *  tooltip. The single most common real reason to reach for a tooltip. */
 function TruncatedLabelStory() {
@@ -211,19 +225,14 @@ function TruncatedLabelStory() {
 
   const row = (
     <div className={`flex items-center gap-3 rounded-lg border border-border bg-bg px-3 py-2 ${width === "narrow" ? "w-56" : "w-full"}`}>
-      <Tooltip.Root>
-        <Tooltip.Trigger
-          render={
-            <button
-              type="button"
-              className="min-w-0 flex-1 cursor-default truncate text-left text-sm font-medium text-fg outline-none focus-visible:rounded-xs focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          }
+      <Tooltip side="top" content={name}>
+        <button
+          type="button"
+          className="min-w-0 flex-1 cursor-default truncate text-left text-sm font-medium text-fg outline-none focus-visible:rounded-xs focus-visible:ring-2 focus-visible:ring-ring"
         >
           {name}
-        </Tooltip.Trigger>
-        <Tooltip.Content side="top">{name}</Tooltip.Content>
-      </Tooltip.Root>
+        </button>
+      </Tooltip>
       <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leadingIcon={<Trash2 />} />
     </div>
   );
@@ -254,7 +263,12 @@ function TruncatedLabelStory() {
           </Field>
         </>
       }
-      footer={<p className="text-sm text-fg-muted">Hover the clipped text, or Tab to it — the tooltip carries the part the ellipsis hides.</p>}
+      footer={
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">Hover the clipped text, or Tab to it — the tooltip carries the part the ellipsis hides.</p>
+          <CodeBlock code={buildTruncatedLabelCode(name, width)} />
+        </div>
+      }
     />
   );
 }
@@ -271,20 +285,16 @@ const EDITOR_TOOLBAR = [
 
 const EDITOR_TOOLBAR_CODE = `<Tooltip.Provider delay={300} closeDelay={100} timeout={400}>
   <div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1">
-    <Tooltip.Root>
-      <Tooltip.Trigger render={<Button variant="tertiary" iconOnly aria-label="Bold" leadingIcon={<Bold />} />} />
-      <Tooltip.Content description="⌘B">Bold</Tooltip.Content>
-    </Tooltip.Root>
+    <Tooltip content="Bold" description="⌘B">
+      <Button variant="tertiary" iconOnly aria-label="Bold" leadingIcon={<Bold />} />
+    </Tooltip>
     {/* … Italic ⌘I · Underline ⌘U · Insert link ⌘K · Undo ⌘Z … */}
     {/* Disabled buttons swallow pointer events — wrap in a focusable span. */}
-    <Tooltip.Root>
-      <Tooltip.Trigger
-        render={<span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2" />}
-      >
+    <Tooltip content="Nothing to redo">
+      <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
         <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leadingIcon={<Redo2 />} />
-      </Tooltip.Trigger>
-      <Tooltip.Content>Nothing to redo</Tooltip.Content>
-    </Tooltip.Root>
+      </span>
+    </Tooltip>
   </div>
 </Tooltip.Provider>`;
 
@@ -317,19 +327,15 @@ export function TooltipPage() {
         <Tooltip.Provider delay={300} closeDelay={100} timeout={400}>
           <div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1" data-fidelity="editor-toolbar">
             {EDITOR_TOOLBAR.map((t) => (
-              <Tooltip.Root key={t.label}>
-                <Tooltip.Trigger render={<Button variant="tertiary" iconOnly aria-label={t.label} leadingIcon={t.icon} />} />
-                <Tooltip.Content description={t.shortcut}>{t.label}</Tooltip.Content>
-              </Tooltip.Root>
+              <Tooltip key={t.label} content={t.label} description={t.shortcut}>
+                <Button variant="tertiary" iconOnly aria-label={t.label} leadingIcon={t.icon} />
+              </Tooltip>
             ))}
-            <Tooltip.Root>
-              <Tooltip.Trigger
-                render={<span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2" />}
-              >
+            <Tooltip content="Nothing to redo">
+              <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
                 <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leadingIcon={<Redo2 />} />
-              </Tooltip.Trigger>
-              <Tooltip.Content>Nothing to redo</Tooltip.Content>
-            </Tooltip.Root>
+              </span>
+            </Tooltip>
           </div>
         </Tooltip.Provider>
       </ExampleBlock>
@@ -337,7 +343,7 @@ export function TooltipPage() {
       {/* ---- Real-context: help-circle on a form field ---- */}
       <ExampleBlock
         title="Help-circle on a form field"
-        description="Field controls consume this exact component: the label's help-circle (tooltip + tooltipDescription on Input, Select, …) renders Tooltip.Content with the title + description slots — the canonical spot for a hint too long for the label."
+        description="Field controls consume this exact component: the label's help-circle (tooltip + tooltipDescription on Input, Select, …) renders a Tooltip with the content + description slots — the canonical spot for a hint too long for the label."
         code={`<Input
   label="API key"
   required
@@ -380,35 +386,27 @@ export function TooltipPage() {
         <div className="grid w-full max-w-2xl grid-cols-3 place-items-center gap-x-12 gap-y-20 px-8 py-16">
           {PLACEMENTS.slice(0, 3).map((p) => (
             <div key={placementLabel(p)} data-fidelity={placementLabel(p)}>
-              <Tooltip.Root open>
-                <Tooltip.Trigger render={<Button variant="secondary">{placementLabel(p)}</Button>} />
-                <Tooltip.Content side={p.side} align={p.align}>
-                  Tooltip · {placementLabel(p)}
-                </Tooltip.Content>
-              </Tooltip.Root>
+              <Tooltip open side={p.side} align={p.align} content={`Tooltip · ${placementLabel(p)}`}>
+                <Button variant="secondary">{placementLabel(p)}</Button>
+              </Tooltip>
             </div>
           ))}
           <div data-fidelity="left">
-            <Tooltip.Root open>
-              <Tooltip.Trigger render={<Button variant="secondary">left</Button>} />
-              <Tooltip.Content side="left">Tooltip · left</Tooltip.Content>
-            </Tooltip.Root>
+            <Tooltip open side="left" content="Tooltip · left">
+              <Button variant="secondary">left</Button>
+            </Tooltip>
           </div>
           <div aria-hidden="true" />
           <div data-fidelity="right">
-            <Tooltip.Root open>
-              <Tooltip.Trigger render={<Button variant="secondary">right</Button>} />
-              <Tooltip.Content side="right">Tooltip · right</Tooltip.Content>
-            </Tooltip.Root>
+            <Tooltip open side="right" content="Tooltip · right">
+              <Button variant="secondary">right</Button>
+            </Tooltip>
           </div>
           {PLACEMENTS.slice(5).map((p) => (
             <div key={placementLabel(p)} data-fidelity={placementLabel(p)}>
-              <Tooltip.Root open>
-                <Tooltip.Trigger render={<Button variant="secondary">{placementLabel(p)}</Button>} />
-                <Tooltip.Content side={p.side} align={p.align}>
-                  Tooltip · {placementLabel(p)}
-                </Tooltip.Content>
-              </Tooltip.Root>
+              <Tooltip open side={p.side} align={p.align} content={`Tooltip · ${placementLabel(p)}`}>
+                <Button variant="secondary">{placementLabel(p)}</Button>
+              </Tooltip>
             </div>
           ))}
         </div>
@@ -421,18 +419,14 @@ export function TooltipPage() {
       >
         <div className="flex w-full flex-wrap items-center justify-center gap-x-16 gap-y-12 py-12">
           <div data-fidelity="no-arrow">
-            <Tooltip.Root open>
-              <Tooltip.Trigger render={<Button variant="secondary">Default</Button>} />
-              <Tooltip.Content side="top">No arrow (default)</Tooltip.Content>
-            </Tooltip.Root>
+            <Tooltip open side="top" content="No arrow (default)">
+              <Button variant="secondary">Default</Button>
+            </Tooltip>
           </div>
           <div data-fidelity="with-arrow">
-            <Tooltip.Root open>
-              <Tooltip.Trigger render={<Button variant="secondary">With arrow</Button>} />
-              <Tooltip.Content side="top" showArrow>
-                showArrow
-              </Tooltip.Content>
-            </Tooltip.Root>
+            <Tooltip open side="top" showArrow content="showArrow">
+              <Button variant="secondary">With arrow</Button>
+            </Tooltip>
           </div>
         </div>
       </ExampleBlock>
@@ -443,36 +437,29 @@ export function TooltipPage() {
         align="center"
       >
         <div className="flex w-full items-center justify-center py-16" data-fidelity="supporting">
-          <Tooltip.Root open>
-            <Tooltip.Trigger render={<Button variant="secondary">Title + description</Button>} />
-            <Tooltip.Content side="top" description="This is a supporting text that explains the title in a little more detail.">
-              Tooltip title
-            </Tooltip.Content>
-          </Tooltip.Root>
+          <Tooltip open side="top" description="This is a supporting text that explains the title in a little more detail." content="Tooltip title">
+            <Button variant="secondary">Title + description</Button>
+          </Tooltip>
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Delays"
-        description="Per-trigger timing on Tooltip.Trigger: delay (hover wait before opening — defaults to UUI's 300ms) and closeDelay (linger after the pointer leaves — defaults to 0). For a whole region, set them once on Tooltip.Provider instead (see the icon-button toolbar above). These respond to real hover — the delay is the point."
+        description="Per-trigger timing on Tooltip: delay (hover wait before opening — defaults to UUI's 300ms) and closeDelay (linger after the pointer leaves — defaults to 0). For a whole region, set them once on Tooltip.Provider instead (see the icon-button toolbar above). These respond to real hover — the delay is the point."
       >
         <div className="flex flex-wrap items-center gap-4">
-          <Tooltip.Root>
-            <Tooltip.Trigger delay={0} render={<Button variant="secondary">Instant</Button>} />
-            <Tooltip.Content>delay=&#123;0&#125;</Tooltip.Content>
-          </Tooltip.Root>
-          <Tooltip.Root>
-            <Tooltip.Trigger render={<Button variant="secondary">Default (300ms)</Button>} />
-            <Tooltip.Content>Opens after 300ms — the UUI default</Tooltip.Content>
-          </Tooltip.Root>
-          <Tooltip.Root>
-            <Tooltip.Trigger delay={1000} render={<Button variant="secondary">Slow (1s)</Button>} />
-            <Tooltip.Content>delay=&#123;1000&#125;</Tooltip.Content>
-          </Tooltip.Root>
-          <Tooltip.Root>
-            <Tooltip.Trigger closeDelay={500} render={<Button variant="secondary">Lingers on leave</Button>} />
-            <Tooltip.Content>closeDelay=&#123;500&#125; — stays half a second after the pointer leaves</Tooltip.Content>
-          </Tooltip.Root>
+          <Tooltip delay={0} content="delay={0}">
+            <Button variant="secondary">Instant</Button>
+          </Tooltip>
+          <Tooltip content="Opens after 300ms — the UUI default">
+            <Button variant="secondary">Default (300ms)</Button>
+          </Tooltip>
+          <Tooltip delay={1000} content="delay={1000}">
+            <Button variant="secondary">Slow (1s)</Button>
+          </Tooltip>
+          <Tooltip closeDelay={500} content="closeDelay={500} — stays half a second after the pointer leaves">
+            <Button variant="secondary">Lingers on leave</Button>
+          </Tooltip>
         </div>
       </ExampleBlock>
 
@@ -482,53 +469,37 @@ export function TooltipPage() {
       >
         <div className="flex flex-wrap items-center gap-6">
           <div data-fidelity="help-icon">
-            <Tooltip.Root>
-              <Tooltip.Trigger
-                render={
-                  <button
-                    type="button"
-                    aria-label="Help"
-                    className="flex cursor-pointer rounded-full text-fg-quaternary outline-ring transition duration-100 ease-linear hover:text-fg-quaternary-hover focus-visible:outline-2 focus-visible:outline-offset-2"
-                  />
-                }
+            <Tooltip content="What is an API key?" description="Used to authenticate requests from your server.">
+              <button
+                type="button"
+                aria-label="Help"
+                className="flex cursor-pointer rounded-full text-fg-quaternary outline-ring transition duration-100 ease-linear hover:text-fg-quaternary-hover focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <CircleHelp className="size-4 stroke-[2.25px]" aria-hidden="true" />
-              </Tooltip.Trigger>
-              <Tooltip.Content description="Used to authenticate requests from your server.">What is an API key?</Tooltip.Content>
-            </Tooltip.Root>
+              </button>
+            </Tooltip>
           </div>
 
-          <Tooltip.Root>
-            <Tooltip.Trigger
-              render={
-                <Button variant="secondary" leadingIcon={<Settings />}>
-                  Settings
-                </Button>
-              }
-            />
-            <Tooltip.Content>Open settings</Tooltip.Content>
-          </Tooltip.Root>
+          <Tooltip content="Open settings">
+            <Button variant="secondary" leadingIcon={<Settings />}>
+              Settings
+            </Button>
+          </Tooltip>
 
-          <Tooltip.Root>
-            <Tooltip.Trigger render={<Button variant="tertiary" iconOnly aria-label="More information" leadingIcon={<Info />} />} />
-            <Tooltip.Content>More information</Tooltip.Content>
-          </Tooltip.Root>
+          <Tooltip content="More information">
+            <Button variant="tertiary" iconOnly aria-label="More information" leadingIcon={<Info />} />
+          </Tooltip>
 
           <p className="text-sm text-fg-muted">
             Your{" "}
-            <Tooltip.Root>
-              <Tooltip.Trigger
-                render={
-                  <button
-                    type="button"
-                    className="cursor-help rounded-xs font-medium text-fg underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    API key
-                  </button>
-                }
-              />
-              <Tooltip.Content>A secret token used to authenticate requests</Tooltip.Content>
-            </Tooltip.Root>{" "}
+            <Tooltip content="A secret token used to authenticate requests">
+              <button
+                type="button"
+                className="cursor-help rounded-xs font-medium text-fg underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                API key
+              </button>
+            </Tooltip>{" "}
             is required.
           </p>
         </div>
@@ -585,6 +556,15 @@ const OVERFLOW_BODY: Record<OverflowScenario, { title: string; description?: str
   },
 };
 
+function buildOverflowCode(scenario: OverflowScenario): string {
+  const body = OVERFLOW_BODY[scenario];
+  const props: string[] = ["open", `side="bottom"`];
+  if (body.description) props.push(`description="${body.description}"`);
+  if (body.className) props.push(`className="${body.className}"`);
+  props.push(jsxStringAttr("content", body.title));
+  return [`<Tooltip ${props.join(" ")}>`, `  <Button variant="secondary">Trigger</Button>`, `</Tooltip>`].join("\n");
+}
+
 function OverflowStory() {
   const [scenario, setScenario] = React.useState<OverflowScenario>("wrap");
   const body = OVERFLOW_BODY[scenario];
@@ -594,15 +574,17 @@ function OverflowStory() {
       description="A tooltip is text-only and caps at max-w-xs. Pick how the content stresses that width and watch it wrap — or, for an unbroken token, break-all."
       previewClassName="pt-24 pb-6"
       preview={
-        <Tooltip.Root key={scenario} open>
-          <Tooltip.Trigger render={<Button variant="secondary">Trigger</Button>} />
-          <Tooltip.Content side="bottom" description={body.description} className={body.className}>
-            {body.title}
-          </Tooltip.Content>
-        </Tooltip.Root>
+        <Tooltip key={scenario} open side="bottom" description={body.description} className={body.className} content={body.title}>
+          <Button variant="secondary">Trigger</Button>
+        </Tooltip>
       }
       controls={<ControlSelect label="Content" value={scenario} options={OVERFLOW_OPTIONS} onChange={setScenario} />}
-      footer={<p className="text-sm text-fg-muted">{body.note}</p>}
+      footer={
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">{body.note}</p>
+          <CodeBlock code={buildOverflowCode(scenario)} />
+        </div>
+      }
     />
   );
 }
@@ -625,6 +607,12 @@ const INTERACTION_NOTE: Record<InteractionMode, React.ReactNode> = {
 /** Interaction is inherently live, so this playground is NOT pinned open — it reflects the
  *  real hover/focus machinery. onOpenChange mirrors the state into a readout so the reader
  *  can see exactly when Base UI opens and closes it. */
+function buildInteractionCode(mode: InteractionMode): string {
+  const label = mode === "hover" ? "Hover or focus me" : "Tab to me";
+  const opener = mode === "hover" ? "hover" : "keyboard focus";
+  return [`<Tooltip side="top" content="Opened by ${opener}">`, `  <Button variant="secondary">${label}</Button>`, `</Tooltip>`].join("\n");
+}
+
 function InteractionStory() {
   const [mode, setMode] = React.useState<InteractionMode>("hover");
   const [open, setOpen] = React.useState(false);
@@ -634,10 +622,9 @@ function InteractionStory() {
       description="Tooltips open on pointer hover AND on keyboard focus-visible, and close on Esc or blur — all from Base UI. This one is live (not pinned): drive it and watch the open state."
       preview={
         <div className="flex flex-col items-center gap-4">
-          <Tooltip.Root open={open} onOpenChange={setOpen}>
-            <Tooltip.Trigger render={<Button variant="secondary">{mode === "hover" ? "Hover or focus me" : "Tab to me"}</Button>} />
-            <Tooltip.Content side="top">Opened by {mode === "hover" ? "hover" : "keyboard focus"}</Tooltip.Content>
-          </Tooltip.Root>
+          <Tooltip open={open} onOpenChange={setOpen} side="top" content={`Opened by ${mode === "hover" ? "hover" : "keyboard focus"}`}>
+            <Button variant="secondary">{mode === "hover" ? "Hover or focus me" : "Tab to me"}</Button>
+          </Tooltip>
           <span className="font-sans text-sm text-fg-muted">
             open state: <span className="font-medium text-fg tabular-nums">{open ? "true" : "false"}</span>
           </span>
@@ -648,7 +635,12 @@ function InteractionStory() {
           <SegmentedControl aria-label="Interaction mode" value={mode} options={INTERACTION_OPTIONS} onChange={setMode} />
         </Field>
       }
-      footer={<p className="text-sm text-fg-muted">{INTERACTION_NOTE[mode]}</p>}
+      footer={
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">{INTERACTION_NOTE[mode]}</p>
+          <CodeBlock code={buildInteractionCode(mode)} />
+        </div>
+      }
     />
   );
 }
@@ -668,6 +660,16 @@ type CollisionCorner = (typeof COLLISION_CORNERS)[number]["value"];
  *  ancestor). We pass the preview box as `collisionBoundary` so the auto-flip is CONTAINED
  *  and deterministic: park the trigger in a corner, request a side that points off the box's
  *  edge, and Base UI flips it back inside. */
+function buildCollisionCode(active: (typeof COLLISION_CORNERS)[number]): string {
+  return [
+    `<div ref={boxRef} className="relative flex size-full ${active.place}">`,
+    `  <Tooltip open side="${active.side}" collisionBoundary={boxRef.current} collisionPadding={8} content="Requested ${active.side} → flipped to fit">`,
+    `    <Button variant="secondary" size="sm">${active.label}</Button>`,
+    `  </Tooltip>`,
+    `</div>`,
+  ].join("\n");
+}
+
 function CollisionStory() {
   const boxRef = React.useRef<HTMLDivElement>(null);
   const [ready, setReady] = React.useState(false);
@@ -690,18 +692,18 @@ function CollisionStory() {
       }
       preview={
         <div ref={boxRef} className={`relative flex size-full min-h-[260px] rounded-md border border-dashed border-border-strong p-3 ${active.place}`}>
-          <Tooltip.Root key={`${corner}-${ready}`} open>
-            <Tooltip.Trigger
-              render={
-                <Button variant="secondary" size="sm">
-                  {active.label}
-                </Button>
-              }
-            />
-            <Tooltip.Content side={active.side} collisionBoundary={ready ? (boxRef.current ?? undefined) : undefined} collisionPadding={8}>
-              Requested {active.side} → flipped to fit
-            </Tooltip.Content>
-          </Tooltip.Root>
+          <Tooltip
+            key={`${corner}-${ready}`}
+            open
+            side={active.side}
+            collisionBoundary={ready ? (boxRef.current ?? undefined) : undefined}
+            collisionPadding={8}
+            content={`Requested ${active.side} → flipped to fit`}
+          >
+            <Button variant="secondary" size="sm">
+              {active.label}
+            </Button>
+          </Tooltip>
         </div>
       }
       controls={
@@ -713,10 +715,13 @@ function CollisionStory() {
         />
       }
       footer={
-        <p className="text-sm text-fg-muted">
-          The tooltip requests <code className="rounded bg-bg-muted px-1 text-xs">side=&quot;{active.side}&quot;</code>, but the dashed box leaves no room there
-          — so it flips inward. Remove the boundary and the same flip happens against the viewport edge.
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">
+            The tooltip requests <code className="rounded bg-bg-muted px-1 text-xs">side=&quot;{active.side}&quot;</code>, but the dashed box leaves no room
+            there — so it flips inward. Remove the boundary and the same flip happens against the viewport edge.
+          </p>
+          <CodeBlock code={buildCollisionCode(active)} />
+        </div>
       }
     />
   );
@@ -750,19 +755,15 @@ const DISABLED_NOTE: Record<DisabledApproach, React.ReactNode> = {
 
 const DISABLED_CODE: Record<DisabledApproach, string> = {
   naive: `{/* ✗ disabled button swallows hover + focus — tooltip never opens */}
-<Tooltip.Root>
-  <Tooltip.Trigger render={<Button disabled>Publish</Button>} />
-  <Tooltip.Content>Add at least one section before publishing.</Tooltip.Content>
-</Tooltip.Root>`,
+<Tooltip content="Add at least one section before publishing.">
+  <Button disabled>Publish</Button>
+</Tooltip>`,
   wrapped: `{/* ✓ focusable wrapper keeps the tooltip reachable */}
-<Tooltip.Root>
-  <Tooltip.Trigger
-    render={<span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2" />}
-  >
+<Tooltip content="Publishing unavailable" description="Add at least one section before publishing.">
+  <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
     <Button disabled className="pointer-events-none">Publish</Button>
-  </Tooltip.Trigger>
-  <Tooltip.Content description="Add at least one section before publishing.">Publishing unavailable</Tooltip.Content>
-</Tooltip.Root>`,
+  </span>
+</Tooltip>`,
 };
 
 function DisabledTriggerStory() {
@@ -774,21 +775,17 @@ function DisabledTriggerStory() {
       preview={
         <div data-fidelity={`disabled-${approach}`}>
           {approach === "naive" ? (
-            <Tooltip.Root>
-              <Tooltip.Trigger render={<Button disabled>Publish</Button>} />
-              <Tooltip.Content description="Add at least one section before publishing.">Publishing unavailable</Tooltip.Content>
-            </Tooltip.Root>
+            <Tooltip content="Publishing unavailable" description="Add at least one section before publishing.">
+              <Button disabled>Publish</Button>
+            </Tooltip>
           ) : (
-            <Tooltip.Root>
-              <Tooltip.Trigger
-                render={<span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2" />}
-              >
+            <Tooltip content="Publishing unavailable" description="Add at least one section before publishing.">
+              <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
                 <Button disabled className="pointer-events-none">
                   Publish
                 </Button>
-              </Tooltip.Trigger>
-              <Tooltip.Content description="Add at least one section before publishing.">Publishing unavailable</Tooltip.Content>
-            </Tooltip.Root>
+              </span>
+            </Tooltip>
           )}
         </div>
       }

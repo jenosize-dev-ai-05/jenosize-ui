@@ -487,6 +487,18 @@
                 "description": "Helper text (Field.Description, rendered as a <div>). Hidden while an error shows."
               },
               {
+                "prop": "tooltip",
+                "type": "string",
+                "default": "—",
+                "description": "Help-circle tooltip trigger after the label (the tooltip's title line). Stays reachable even when the field is disabled."
+              },
+              {
+                "prop": "tooltipDescription",
+                "type": "string",
+                "default": "—",
+                "description": "Optional secondary line under tooltip in the tooltip surface."
+              },
+              {
                 "prop": "invalid",
                 "type": "boolean",
                 "default": "false",
@@ -1100,6 +1112,18 @@
                 "type": "ReactNode",
                 "default": "—",
                 "description": "Helper text. Hidden while an error shows."
+              },
+              {
+                "prop": "tooltip",
+                "type": "string",
+                "default": "—",
+                "description": "Help-circle tooltip trigger after the label (the tooltip's title line). Stays reachable even when the field is disabled."
+              },
+              {
+                "prop": "tooltipDescription",
+                "type": "string",
+                "default": "—",
+                "description": "Optional secondary line under tooltip in the tooltip surface."
               },
               {
                 "prop": "invalid",
@@ -3810,6 +3834,107 @@
             ],
             "rows": [
               {
+                "prop": "content",
+                "type": "ReactNode (required)",
+                "default": "—",
+                "description": "The tooltip message — the primary line. **Text-only** by convention."
+              },
+              {
+                "prop": "children",
+                "type": "ReactElement (required)",
+                "default": "—",
+                "description": "The element the tooltip attaches to — a **single** focusable React element (button, link, …). Behavioral only; the tooltip never styles it."
+              },
+              {
+                "prop": "description",
+                "type": "ReactNode",
+                "default": "—",
+                "description": "Optional supporting line under content — UUI's two-line tooltip. Text-only."
+              },
+              {
+                "prop": "side",
+                "type": "\"top\" | \"right\" | \"bottom\" | \"left\"",
+                "default": "\"top\"",
+                "description": "Preferred placement; auto-flips on collision (handled by Base UI)."
+              },
+              {
+                "prop": "align",
+                "type": "\"start\" | \"center\" | \"end\"",
+                "default": "\"center\"",
+                "description": "Cross-axis alignment against the trigger — with side this yields UUI's full 8-placement set. Corner alignments get UUI's 12px outward balance offset."
+              },
+              {
+                "prop": "showArrow",
+                "type": "boolean",
+                "default": "false",
+                "description": "Render the pointer arrow toward the trigger. UUI's canonical tooltip is arrowless."
+              },
+              {
+                "prop": "collisionBoundary",
+                "type": "Positioner[\"collisionBoundary\"]",
+                "default": "viewport",
+                "description": "Boundary the popup must stay inside when avoiding collisions. Pass an element to contain the auto-flip within a region."
+              },
+              {
+                "prop": "collisionPadding",
+                "type": "Positioner[\"collisionPadding\"]",
+                "default": "—",
+                "description": "Extra space (px) kept between the popup and the collision boundary's edge."
+              },
+              {
+                "prop": "delay",
+                "type": "number",
+                "default": "300",
+                "description": "Per-trigger open delay (ms). Standalone default is UUI's 300ms; inside a Tooltip.Provider the grouped delay applies unless this is set explicitly."
+              },
+              {
+                "prop": "closeDelay",
+                "type": "number",
+                "default": "—",
+                "description": "Per-trigger close delay (ms) before the tooltip hides after the pointer leaves."
+              },
+              {
+                "prop": "defaultOpen",
+                "type": "boolean",
+                "default": "false",
+                "description": "Uncontrolled initial open state."
+              },
+              {
+                "prop": "open",
+                "type": "boolean",
+                "default": "—",
+                "description": "Controlled open state."
+              },
+              {
+                "prop": "onOpenChange",
+                "type": "(open: boolean, event: Event) => void",
+                "default": "—",
+                "description": "Fires when the open state changes."
+              },
+              {
+                "prop": "disabled",
+                "type": "boolean",
+                "default": "false",
+                "description": "When true, the tooltip never opens (e.g. a disabled trigger)."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "description": "**Layout/spacing only** (e.g. max-w-*), merged onto the popup surface. Never restyles the surface or text."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
                 "prop": "delay",
                 "type": "number",
                 "default": "300",
@@ -3831,140 +3956,17 @@
                 "prop": "children",
                 "type": "ReactNode",
                 "default": "—",
-                "description": "Region whose tooltips share the grouped open delay (skip re-delay when moving between triggers)."
-              }
-            ]
-          },
-          {
-            "for": null,
-            "columns": [
-              "Prop",
-              "Type",
-              "Default",
-              "Description"
-            ],
-            "rows": [
-              {
-                "prop": "defaultOpen",
-                "type": "boolean",
-                "default": "false",
-                "description": "Uncontrolled initial open state."
-              },
-              {
-                "prop": "open",
-                "type": "boolean",
-                "default": "—",
-                "description": "Controlled open state."
-              },
-              {
-                "prop": "onOpenChange",
-                "type": "(open: boolean, event: Event) => void",
-                "default": "—",
-                "description": "Fires when open state changes."
-              },
-              {
-                "prop": "disabled",
-                "type": "boolean",
-                "default": "false",
-                "description": "When true, the tooltip never opens."
-              },
-              {
-                "prop": "children",
-                "type": "ReactNode",
-                "default": "—",
-                "description": "Must contain one Tooltip.Trigger and one Tooltip.Content."
-              }
-            ]
-          },
-          {
-            "for": null,
-            "columns": [
-              "Prop",
-              "Type",
-              "Default",
-              "Description"
-            ],
-            "rows": [
-              {
-                "prop": "render",
-                "type": "ReactElement",
-                "default": "<button>",
-                "description": "Base UI composition: render the tooltip onto your own focusable element (icon button, link). Behavioral only — not a styling hook."
-              },
-              {
-                "prop": "delay",
-                "type": "number",
-                "default": "300",
-                "description": "Per-trigger open delay (ms) — how long hover waits before the tooltip opens. Standalone default is UUI's 300ms; inside a Tooltip.Provider the grouped delay applies unless this is set explicitly."
-              },
-              {
-                "prop": "closeDelay",
-                "type": "number",
-                "default": "0",
-                "description": "Per-trigger close delay (ms) after the pointer leaves."
-              },
-              {
-                "prop": "children",
-                "type": "ReactNode",
-                "default": "—",
-                "description": "Trigger label when no render element is supplied (renders a bare <button>)."
-              }
-            ]
-          },
-          {
-            "for": null,
-            "columns": [
-              "Prop",
-              "Type",
-              "Default",
-              "Description"
-            ],
-            "rows": [
-              {
-                "prop": "children",
-                "type": "ReactNode",
-                "default": "—",
-                "description": "Short, **text-only** title (the primary line). No interactive or rich content."
-              },
-              {
-                "prop": "description",
-                "type": "ReactNode",
-                "default": "—",
-                "description": "Optional supporting line under the title — UUI's two-line tooltip. Text-only."
-              },
-              {
-                "prop": "side",
-                "type": "\"top\" | \"right\" | \"bottom\" | \"left\"",
-                "default": "\"top\"",
-                "description": "Preferred placement; auto-flips on collision (handled by Base UI)."
-              },
-              {
-                "prop": "align",
-                "type": "\"start\" | \"center\" | \"end\"",
-                "default": "\"center\"",
-                "description": "Cross-axis alignment against the trigger — with side this yields UUI's full 8-placement set. Corner alignments get UUI's 12px outward balance offset."
-              },
-              {
-                "prop": "showArrow",
-                "type": "boolean",
-                "default": "false",
-                "description": "Render the pointer arrow toward the trigger. UUI's canonical tooltip is arrowless."
-              },
-              {
-                "prop": "className",
-                "type": "string",
-                "default": "—",
-                "description": "**Layout/spacing only** (e.g. max-w-*), merged via cn(). Never restyles the surface or text."
+                "description": "Region whose tooltips share the grouped open delay."
               }
             ]
           }
         ],
-        "usage": "import { Tooltip } from \"jenosizeui\";\n\nexport function CopyButton() {\n  return (\n    <Tooltip.Root>\n      <Tooltip.Trigger render={<button aria-label=\"Copy link\">🔗</button>} />\n      <Tooltip.Content side=\"top\">Copy link</Tooltip.Content>\n    </Tooltip.Root>\n  );\n}\n\n// Optional: wrap a region so adjacent tooltips share the open delay.\nexport function Toolbar() {\n  return <Tooltip.Provider>{/* many <Tooltip.Root> here open instantly after the first */}</Tooltip.Provider>;\n}",
-        "variants": "Tight set — three axes only:\n\n- **`side`** — **`\"top\"`** (default) | `\"right\"` | `\"bottom\"` | `\"left\"`. Drives popup placement, the `data-side` enter-translation direction, and the arrow edge.\n- **`align`** — `\"start\"` | **`\"center\"`** (default) | `\"end\"`. Cross-axis alignment; `side × align` reproduces UUI's 8 placements (top/bottom × start/center/end + left/right centered). Non-center alignments shift the popup 12px outward (UUI's corner balance) so the trigger sits slightly inside the popup edge.\n- **`arrow`** (`showArrow`) — `true` | **`false`** (default). Toggles the `Tooltip.Arrow`; a 10×10 round-tipped dark triangle, single fill = `--color-bg-inverse` (no edge).\n\nNo `size` axis — a single small size is fixed (`--text-xs`, semibold title / medium description, `px-3`, `py-2` title-only / `py-3` + `gap-1` with description, `--radius-md` = 8px, `max-w-xs`). No color/semantic variants — always the dark inverse surface (`--color-bg-inverse`), both modes.",
-        "states": "- **open** — `data-open` / `data-starting-style`: fade + zoom-95 + ~2px slide-in from `data-side` (150ms ease-out). Surface = `--color-bg-inverse` (gray-950 light / gray-900 dark), no border, `--shadow-lg`, `--radius-md`; title = `--color-fg-on-inverse`, description = `--color-fg-on-inverse-muted`.\n- **closed** — `data-closed` / `data-ending-style`: fade + zoom + slide-out (ease-in), then unmount.\n- **disabled** — `disabled` on Root: trigger shows no tooltip; no popup mounts.\n- **trigger hover / focus-visible** — opens after the open delay (hover; 300ms default) or immediately (keyboard focus). The trigger element is the consumer's own; the tooltip does not style its focus ring.",
-        "accessibility": "- **From the primitive (free):** trigger ↔ popup wiring; open on hover and on keyboard focus; the hoverable bridge (move pointer onto the tooltip without closing); `Escape` and outside-interaction dismissal; focus/pointer coordination; portaling + collision-aware positioning; open/close delays and grouped delay via `Tooltip.Provider`.\n- **What we add:** fixed visual styling, the arrow color match (arrow svg is `aria-hidden`), and the opinionated single size. No extra ARIA needed.\n- **Authoring requirements:** the trigger must be a focusable, interactive element (button/link) or the tooltip is unreachable by keyboard — use `render` to attach to one. Icon-only triggers must carry their own `aria-label`. Disabled elements swallow pointer events — wrap them in a focusable `<span tabIndex={0}>` (with `pointer-events-none` on the disabled control) so the tooltip stays reachable. Treat tooltip text as supplementary: it is unavailable on touch and may be skipped by assistive tech, so never hide essential information here.",
-        "fixedByDesign": "- No `size` axis — one fixed small size.\n- No color / semantic variants — single dark inverse surface only (both modes; light/dark handled by the `--color-bg-inverse` token pair).\n- `delay` / `closeDelay` are tunable per-trigger (or grouped on `Tooltip.Provider`), but the surface, arrow, and layout stay fixed.\n- No `sideOffset` / `alignOffset` props — a fixed 6px side gap, and the fixed 12px outward balance on non-center `align`.\n- No cursor-following (`trackCursor`) and no `hoverable` toggle.\n- Text-only title + optional supporting line — no media or interactive elements (use a Popover for click-to-open rich content).\n- No polymorphic `as` on Root/Content; composition is allowed only on `Tooltip.Trigger` via Base UI `render`.\n- `className` is layout/spacing only (merged via `cn()`), never to recolor or resize the popup.",
-        "doDont": "- ✅ Attach the tooltip to a real focusable trigger via `render` (icon button, link).\n- ✅ Keep content to a short phrase or single keyboard shortcut.\n- ✅ Give icon-only triggers an `aria-label`.\n- ✅ Use `side` / `align` to avoid covering nearby UI; let collision handling do the rest.\n- ✅ Wrap a whole toolbar in `Tooltip.Provider` so neighbors open instantly after the first.\n- ❌ Don't put essential-only info in a tooltip (not shown on touch; may be skipped by AT).\n- ❌ Don't place links/buttons/inputs inside `Tooltip.Content` — reach for Popover.\n- ❌ Don't use `className` to recolor, resize, or restyle the popup surface or text.\n- ❌ Don't wrap a non-interactive element as the trigger (breaks keyboard access).",
+        "usage": "import { Tooltip } from \"jenosizeui\";\n\nexport function CopyButton() {\n  return (\n    <Tooltip content=\"Copy link\" side=\"top\">\n      <button aria-label=\"Copy link\">🔗</button>\n    </Tooltip>\n  );\n}\n\n// Optional: wrap a region so adjacent tooltips share the open delay.\nexport function Toolbar() {\n  return <Tooltip.Provider>{/* many <Tooltip> here open instantly after the first */}</Tooltip.Provider>;\n}",
+        "variants": "Tight set — three axes only:\n\n- **`side`** — **`\"top\"`** (default) | `\"right\"` | `\"bottom\"` | `\"left\"`. Drives popup placement, the `data-side` enter-translation direction, and the arrow edge.\n- **`align`** — `\"start\"` | **`\"center\"`** (default) | `\"end\"`. Cross-axis alignment; `side × align` reproduces UUI's 8 placements (top/bottom × start/center/end + left/right centered). Non-center alignments shift the popup 12px outward (UUI's corner balance) so the trigger sits slightly inside the popup edge.\n- **`showArrow`** — `true` | **`false`** (default). Toggles the arrow; a 10×10 round-tipped dark triangle, single fill = `--color-bg-inverse` (no edge).\n\nNo `size` axis — a single small size is fixed (`--text-xs`, semibold title / medium description, `px-3`, `py-2` title-only / `py-3` + `gap-1` with description, `--radius-md` = 8px, `max-w-xs`). No color/semantic variants — always the dark inverse surface (`--color-bg-inverse`), both modes.",
+        "states": "- **open** — `data-open` / `data-starting-style`: fade + zoom-95 + ~2px slide-in from `data-side` (150ms ease-out). Surface = `--color-bg-inverse` (gray-950 light / gray-900 dark), no border, `--shadow-lg`, `--radius-md`; title = `--color-fg-on-inverse`, description = `--color-fg-on-inverse-muted`.\n- **closed** — `data-closed` / `data-ending-style`: fade + zoom + slide-out (ease-in), then unmount.\n- **disabled** — `disabled`: the trigger shows no tooltip; no popup mounts.\n- **trigger hover / focus-visible** — opens after the open delay (hover; 300ms default) or immediately (keyboard focus). The trigger element is the consumer's own; the tooltip does not style its focus ring.",
+        "accessibility": "- **From the primitive (free):** trigger ↔ popup wiring; open on hover and on keyboard focus; the hoverable bridge (move pointer onto the tooltip without closing); `Escape` and outside-interaction dismissal; focus/pointer coordination; portaling + collision-aware positioning; open/close delays and grouped delay via `Tooltip.Provider`.\n- **What we add:** fixed visual styling, the arrow color match (arrow svg is `aria-hidden`), and the opinionated single size. No extra ARIA needed.\n- **Authoring requirements:** `children` must be a focusable, interactive element (button/link) or the tooltip is unreachable by keyboard. Icon-only triggers must carry their own `aria-label`. Disabled elements swallow pointer events — wrap them in a focusable `<span tabIndex={0}>` (with `pointer-events-none` on the disabled control) so the tooltip stays reachable. Treat tooltip text as supplementary: it is unavailable on touch and may be skipped by assistive tech, so never hide essential information here.",
+        "fixedByDesign": "- **No raw `Root`/`Trigger`/`Content` compound** — the flat `<Tooltip>` is fully expressive, so a compound would be redundant and give two inconsistent ways to write the same tooltip. Only `Tooltip.Provider` (a distinct app-level concern) is a sub-export.\n- No `size` axis — one fixed small size.\n- No color / semantic variants — single dark inverse surface only (both modes; light/dark handled by the `--color-bg-inverse` token pair).\n- `delay` / `closeDelay` are tunable per-trigger (or grouped on `Tooltip.Provider`), but the surface, arrow, and layout stay fixed.\n- No `sideOffset` / `alignOffset` props — a fixed 6px side gap, and the fixed 12px outward balance on non-center `align`.\n- No cursor-following (`trackCursor`) and no `hoverable` toggle.\n- Text-only `content` + optional supporting line — no media or interactive elements (use a Popover for click-to-open rich content).\n- `className` is layout/spacing only (merged via `cn()`), never to recolor or resize the popup.",
+        "doDont": "- ✅ Pass a real focusable trigger as `children` (icon button, link).\n- ✅ Keep `content` to a short phrase or single keyboard shortcut.\n- ✅ Give icon-only triggers an `aria-label`.\n- ✅ Use `side` / `align` to avoid covering nearby UI; let collision handling do the rest.\n- ✅ Wrap a whole toolbar in `Tooltip.Provider` so neighbors open instantly after the first.\n- ❌ Don't put essential-only info in a tooltip (not shown on touch; may be skipped by AT).\n- ❌ Don't place links/buttons/inputs in `content` — reach for Popover.\n- ❌ Don't use `className` to recolor, resize, or restyle the popup surface or text.\n- ❌ Don't pass a non-interactive element as `children` (breaks keyboard access).",
         "sections": [
           "Anatomy",
           "Usage",
@@ -4272,6 +4274,18 @@
                 "description": "cursor-not-allowed + disables the close button. The pill keeps full color (per UUI)."
               },
               {
+                "prop": "wrap",
+                "type": "boolean",
+                "default": "false",
+                "description": "Allow the label to wrap onto multiple lines (for unpredictable/user-generated text). Needs a bounded width (max-w-*). Mutually exclusive with truncate (wins)."
+              },
+              {
+                "prop": "truncate",
+                "type": "boolean",
+                "default": "false",
+                "description": "Keep the label on a single line and truncate it with an ellipsis. Needs a bounded width."
+              },
+              {
                 "prop": "className",
                 "type": "string",
                 "default": "—",
@@ -4307,6 +4321,12 @@
                 "description": "Fires with the full selected-key array."
               },
               {
+                "prop": "children",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "Escape hatch: <TagGroup.Item> toggles rendered after any options."
+              },
+              {
                 "prop": "multiple",
                 "type": "boolean",
                 "default": "true",
@@ -4335,6 +4355,18 @@
                 "type": "boolean",
                 "default": "true",
                 "description": "Loop arrow-key focus at the ends."
+              },
+              {
+                "prop": "wrap",
+                "type": "boolean",
+                "default": "false",
+                "description": "Default wrap for every item; each TagGroup.Item / TagOption can override it."
+              },
+              {
+                "prop": "truncate",
+                "type": "boolean",
+                "default": "false",
+                "description": "Default truncate for every item; each item can override it."
               },
               {
                 "prop": "options",
@@ -4406,6 +4438,18 @@
                 "type": "boolean",
                 "default": "false",
                 "description": "Disables this single item."
+              },
+              {
+                "prop": "wrap",
+                "type": "boolean",
+                "default": "—",
+                "description": "Wrap this item's label. Overrides the group's wrap."
+              },
+              {
+                "prop": "truncate",
+                "type": "boolean",
+                "default": "—",
+                "description": "Truncate this item's label. Overrides the group's truncate."
               },
               {
                 "prop": "className",
@@ -4511,6 +4555,18 @@
                 "description": "Optional trailing icon (mirrors leadingIcon, tightening the right edge); auto-sized to 12px, tinted to the accent, forced aria-hidden. Renders before the dismiss button when both are set."
               },
               {
+                "prop": "wrap",
+                "type": "boolean",
+                "default": "false",
+                "description": "Allow the label to **wrap onto multiple lines** (for unpredictable / user-generated text). When wrapping, the leading dot/icon and trailing icon/dismiss button stay **vertically centered** against the whole badge. Needs a bounded width (max-w-* in className, or a constrained parent). Mutually exclusive with truncate (wins; combining logs a dev warning)."
+              },
+              {
+                "prop": "truncate",
+                "type": "boolean",
+                "default": "false",
+                "description": "Keep the label on a **single line and truncate it with an ellipsis** when it exceeds the badge's width — the fixed-width-cell counterpart to wrap. Needs a bounded width (max-w-* in className, or a constrained parent); with none it never triggers."
+              },
+              {
                 "prop": "onDismiss",
                 "type": "() => void",
                 "default": "—",
@@ -4576,6 +4632,12 @@
                 "description": "Whether the sub-badge leads (arrow rides the message, 16px) or trails (arrow rides the sub-badge, 12px/3px stroke)."
               },
               {
+                "prop": "iconLeading",
+                "type": "ReactNode",
+                "default": "—",
+                "description": "Decorative 12px icon **inside the addon, before addonText** (e.g. a sparkle). Tinted like the trailing arrow; aria-hidden."
+              },
+              {
                 "prop": "iconTrailing",
                 "type": "ReactNode | null",
                 "default": "ArrowRight",
@@ -4601,7 +4663,7 @@
         "states": "The badge body is **non-interactive** — it has no hover, focus, active, disabled, or selected state. Only the optional dismiss button is interactive (Untitled UI's `addonButton` recipe):\n\n- **dismiss · resting** — the × glyph sits one stop **lighter** than the label: `--color-utility-{c}-accent-muted` (`-400`; dark `-600`) on `subtle`/`modern`. On `solid`/`outline` it inherits `currentColor`.\n- **dismiss · hover** — the glyph regains the `-500` accent (`--color-utility-{c}-accent`) over a `-100` wash (`--color-utility-{c}-soft-hover`; dark 32 % mix). `solid`/`outline` use a `currentColor/10` overlay instead. Motion is `transition duration-100 ease-linear` (UUI's snappy standard).\n- **dismiss · focus-visible** — a 2px **CSS outline** in `--color-ring` with no offset (UUI's badge-button focus; not a box-shadow ring).\n- **dismiss · active** — no pressed restyle (UUI ships none).\n- **dismiss · radius** — matches the badge: `rounded-full` on `shape=\"pill\"`, `rounded-[3px]` on the chip (Untitled UI).\n\n`BadgeGroup` has a hover state on its root (`light`: soft `-100` wash via `--color-utility-{c}-soft-hover`; `modern`: `--color-bg-subtle`) since UUI treats it as a clickable announcement — wrap it in your own link/button for real interactivity.",
         "accessibility": "- **No primitive**, so there is nothing handled \"for free\" — we own everything below.\n- The badge renders as a plain `<span>`; its label is read as ordinary inline text. No `role` is added by default (a badge is content, not a live region). If a caller needs live status announcements they should wrap the badge in their own `aria-live` region — we deliberately do not bake that in.\n- The leading **dot** and **icons** are purely decorative and are always rendered `aria-hidden=\"true\"`; the **image** defaults to `alt=\"\"` (decorative) — pass `imageAlt` only when the image carries meaning the label doesn't.\n- The **dismiss** control is a real `<button type=\"button\">` with an explicit `aria-label` (from `dismissLabel`). It is keyboard-operable for free via native button semantics (Tab to focus, Enter/Space to activate) and shows a visible 2px `--color-ring` CSS outline on `focus-visible`.\n- **Icon-only badges** have no text — they are decorative by default; don't use one as the sole carrier of status.\n- `BadgeGroup` renders a `<div>` of plain text (dot/arrow are `aria-hidden`); wrap it in a link/button when it navigates.\n- Color is never the only signal: status is expected to be reinforced by the label text (e.g. \"Active\", \"Failed\"), satisfying contrast/non-color-reliance guidance.",
         "fixedByDesign": "- **No polymorphic `as` prop** — always a `<span>` (BadgeGroup: a `<div>`); the dismiss control is always a `<button>`.\n- **No arbitrary colors** — only the fixed 11-value `color` enum (5 feedback + 6 categorical); no arbitrary `bg`/`text`/`border` props. The categorical colors are **soft-only**: `solid`/`outline` accept the 5 feedback colors only, since there is no `utility-*-solid` token tier. Untitled UI's remaining accents (`slate`/`sky`, deep `blue`) are out of scope until those tokens are added.\n- **Three sizes** (`sm`, `md`, `lg`) — no `xs`/`xl`.\n- **Two shapes only** (`badge`, `pill`) — no per-corner control.\n- **Leading slots are mutually exclusive** — precedence `leadingIcon` > `imageSrc` > `dot`; combining any two logs a dev warning.\n- **Non-interactive body** — no `onClick`, `href`, or `as=\"a\"` on the badge itself. For a clickable chip use `Button`; the only interactive affordance is the optional dismiss button. `BadgeGroup` styles a hover but ships no handler of its own — wrap it.\n- **`className` is layout-only** (margin, alignment, order), merged via `cn()` — it must not override internal color, padding, radius, or font.",
-        "doDont": "- ✅ Use `color` to convey status — `success`/`warning`/`error` for state, `gray` for neutral metadata, `brand` for emphasis.\n- ✅ Keep `subtle` as the everyday default; reserve `solid` for a single high-emphasis badge.\n- ✅ Keep labels to 1–3 words; pair a `dot` with status badges for an at-a-glance cue; use `trailingIcon` for metric trends (`12% ↑`).\n- ✅ Provide a clear `dismissLabel` (e.g. \"Remove status filter\") whenever `onDismiss` is used.\n- ❌ Don't put links, menus, or other interactive content inside the badge body.\n- ❌ Don't use `className` to recolor, repad, or reshape the badge — pick the right `variant`/`color`/`size` instead.\n- ❌ Don't use a badge as a button — reach for `Button`.\n- ❌ Don't combine leading slots (`dot`/`leadingIcon`/`imageSrc`), and don't rely on color alone to communicate meaning.",
+        "doDont": "- ✅ Use `color` to convey status — `success`/`warning`/`error` for state, `gray` for neutral metadata, `brand` for emphasis.\n- ✅ Keep `subtle` as the everyday default; reserve `solid` for a single high-emphasis badge.\n- ✅ Keep labels to 1–3 words; pair a `dot` with status badges for an at-a-glance cue; use `trailingIcon` for metric trends (`12% ↑`).\n- ✅ By default a label stays on **one line** (it overflows a too-narrow container rather than reflowing). For unavoidable long/unpredictable text, reach for `truncate` (ellipsis in a fixed-width cell/nav) or `wrap` (multi-line filter chips) with a bounding `max-w-*` — don't fight the default with `className` white-space overrides.\n- ✅ Provide a clear `dismissLabel` (e.g. \"Remove status filter\") whenever `onDismiss` is used.\n- ❌ Don't put links, menus, or other interactive content inside the badge body.\n- ❌ Don't use `className` to recolor, repad, or reshape the badge — pick the right `variant`/`color`/`size` instead.\n- ❌ Don't use a badge as a button — reach for `Button`.\n- ❌ Don't combine leading slots (`dot`/`leadingIcon`/`imageSrc`), and don't rely on color alone to communicate meaning.",
         "sections": [
           "Anatomy",
           "Usage",
@@ -4773,6 +4835,18 @@
                 "description": "Accessible name for the list (e.g. \"Project members\"). Dev-warned when missing."
               },
               {
+                "prop": "onReveal",
+                "type": "() => void",
+                "default": "undefined",
+                "description": "Fires when the \"+N\" tile opens. Wire it for **server-side lazy reveal**: render only the first page of avatars as children, set total to the real group size, then fetch the rest on open and feed them back as children. Providing it makes the \"+N\" interactive even with nothing loaded behind it."
+              },
+              {
+                "prop": "revealing",
+                "type": "boolean",
+                "default": "false",
+                "description": "Show a loading skeleton inside the reveal popover — keep it true while onReveal is fetching."
+              },
+              {
                 "prop": "children",
                 "type": "ReactNode",
                 "default": "—",
@@ -4844,6 +4918,12 @@
                 "description": "Override the avatar's icon fallback."
               },
               {
+                "prop": "imageProps",
+                "type": "ComponentPropsWithoutRef<\"img\">",
+                "default": "undefined",
+                "description": "Extra attributes forwarded to the inner <Avatar>'s <img> (e.g. loading=\"lazy\", decoding)."
+              },
+              {
                 "prop": "className",
                 "type": "string",
                 "default": "undefined",
@@ -4883,6 +4963,12 @@
                 "type": "—",
                 "default": "—",
                 "description": "Same contract as <Avatar> (no count — profile photos don't count)."
+              },
+              {
+                "prop": "imageProps",
+                "type": "ComponentPropsWithoutRef<\"img\">",
+                "default": "undefined",
+                "description": "Same contract as <Avatar> — extra <img> attributes for lazy-loading / image-CDN needs."
               },
               {
                 "prop": "className",

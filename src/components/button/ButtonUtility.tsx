@@ -78,9 +78,8 @@ export function ButtonUtility(props: ButtonUtilityProps) {
   if (!tooltip) return element;
 
   return (
-    <Tooltip.Root disabled={disabled}>
-      <Tooltip.Trigger render={element} />
-      <Tooltip.Content side={tooltipSide}>{tooltip}</Tooltip.Content>
-    </Tooltip.Root>
+    <Tooltip content={tooltip} side={tooltipSide} disabled={disabled}>
+      {element}
+    </Tooltip>
   );
 }

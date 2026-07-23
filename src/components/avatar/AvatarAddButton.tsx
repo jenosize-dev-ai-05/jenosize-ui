@@ -46,30 +46,25 @@ export function AvatarAddButton(props: AvatarAddButtonProps) {
   const { size = "md", title = "Add user", className, type = "button", ...rest } = props;
 
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger
-        render={
-          <button
-            {...rest}
-            type={type}
-            aria-label={title}
-            className={cn(
-              // UUI: border-dashed border-primary bg-primary text-fg-quaternary →
-              // gray-300 dashed ring-slot border on the page surface, resting-icon gray.
-              "flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-border-strong bg-bg text-fg-quaternary",
-              "transition duration-100 ease-linear hover:bg-bg-subtle hover:text-fg-quaternary-hover",
-              // OUTSET focus convention: CSS outline, 2px ring + 2px transparent gap.
-              "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
-              "disabled:cursor-not-allowed disabled:opacity-50",
-              ADD_SIZE[size].root,
-              className
-            )}
-          >
-            <PlusIcon className={ADD_SIZE[size].icon} />
-          </button>
-        }
-      />
-      <Tooltip.Content>{title}</Tooltip.Content>
-    </Tooltip.Root>
+    <Tooltip content={title}>
+      <button
+        {...rest}
+        type={type}
+        aria-label={title}
+        className={cn(
+          // UUI: border-dashed border-primary bg-primary text-fg-quaternary →
+          // gray-300 dashed ring-slot border on the page surface, resting-icon gray.
+          "flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-border-strong bg-bg text-fg-quaternary",
+          "transition duration-100 ease-linear hover:bg-bg-subtle hover:text-fg-quaternary-hover",
+          // OUTSET focus convention: CSS outline, 2px ring + 2px transparent gap.
+          "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
+          "disabled:cursor-not-allowed disabled:opacity-50",
+          ADD_SIZE[size].root,
+          className
+        )}
+      >
+        <PlusIcon className={ADD_SIZE[size].icon} />
+      </button>
+    </Tooltip>
   );
 }

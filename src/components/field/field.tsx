@@ -131,26 +131,19 @@ export function FieldFrame(props: FieldFrameProps) {
             </span>
           ) : null}
           {tooltip ? (
-            <Tooltip.Root>
-              <Tooltip.Trigger
-                render={
-                  <button
-                    type="button"
-                    // Untitled UI keeps the help trigger enabled even when the field is
-                    // disabled — the hint should stay reachable. `disabled={false}` opts
-                    // this button out of Field's disabled propagation.
-                    disabled={false}
-                    aria-label={tooltip}
-                    className="flex cursor-pointer text-fg-quaternary transition-colors duration-200 outline-none hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover"
-                  />
-                }
+            <Tooltip content={tooltip} description={tooltipDescription} side="top">
+              <button
+                type="button"
+                // Untitled UI keeps the help trigger enabled even when the field is
+                // disabled — the hint should stay reachable. `disabled={false}` opts
+                // this button out of Field's disabled propagation.
+                disabled={false}
+                aria-label={tooltip}
+                className="flex cursor-pointer text-fg-quaternary transition-colors duration-200 outline-none hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover"
               >
                 <HelpCircleIcon />
-              </Tooltip.Trigger>
-              <Tooltip.Content side="top" description={tooltipDescription}>
-                {tooltip}
-              </Tooltip.Content>
-            </Tooltip.Root>
+              </button>
+            </Tooltip>
           ) : null}
         </Field.Label>
       ) : null}

@@ -42,21 +42,19 @@ function TooltipProvider(props: TooltipProviderProps) {
     </InsideProviderContext.Provider>
   );
 }
+TooltipProvider.displayName = "Tooltip.Provider";
 
 /* -------------------------------------------------------------------------- */
-/*  Tooltip.Root                                                              */
+/*  TooltipRoot (INTERNAL)                                                     */
+/*  The open-state owner. Not public: the flat `<Tooltip>` composes it —       */
+/*  a tooltip is fully expressible flat, so we do not ship the raw compound.   */
 /* -------------------------------------------------------------------------- */
 
-export interface TooltipRootProps {
-  /** Uncontrolled initial open state. @default false */
+interface TooltipRootProps {
   defaultOpen?: boolean;
-  /** Controlled open state. */
   open?: boolean;
-  /** Fires when the open state changes. */
   onOpenChange?: (open: boolean, event: Event) => void;
-  /** When `true`, the tooltip never opens. @default false */
   disabled?: boolean;
-  /** Must contain one `Tooltip.Trigger` and one `Tooltip.Content`. */
   children?: React.ReactNode;
 }
 
@@ -74,6 +72,7 @@ function TooltipRoot(props: TooltipRootProps) {
     </BaseTooltip.Root>
   );
 }
+TooltipRoot.displayName = "Tooltip.Root";
 
 /* -------------------------------------------------------------------------- */
 /*  Tooltip.Trigger                                                           */
@@ -82,12 +81,12 @@ function TooltipRoot(props: TooltipRootProps) {
 /*  `closeDelay` (ms) tune how long hover/focus waits before open/close.        */
 /* -------------------------------------------------------------------------- */
 
-export type TooltipTriggerProps = Omit<BaseTooltip.Trigger.Props, "payload" | "handle">;
+type TooltipTriggerProps = Omit<BaseTooltip.Trigger.Props, "payload" | "handle">;
 
 /**
- * Thin wrapper over Base UI's Trigger so the standalone open delay defaults to
- * UUI's 300ms (Base UI ships 600ms). Inside a `Tooltip.Provider` the default
- * yields to the grouped delay; an explicit per-trigger `delay` always wins.
+ * INTERNAL. Thin wrapper over Base UI's Trigger so the standalone open delay
+ * defaults to UUI's 300ms (Base UI ships 600ms). Inside a `Tooltip.Provider` the
+ * default yields to the grouped delay; an explicit per-trigger `delay` always wins.
  * `render` composition and ref forwarding pass straight through.
  */
 const TooltipTrigger = React.forwardRef<HTMLButtonElement, TooltipTriggerProps>(function TooltipTrigger(props, ref) {
@@ -95,6 +94,7 @@ const TooltipTrigger = React.forwardRef<HTMLButtonElement, TooltipTriggerProps>(
   const insideProvider = React.useContext(InsideProviderContext);
   return <BaseTooltip.Trigger ref={ref} delay={delay ?? (insideProvider ? undefined : 300)} {...rest} />;
 });
+TooltipTrigger.displayName = "Tooltip.Trigger";
 
 /* -------------------------------------------------------------------------- */
 /*  Arrow (fixed by design — single dark fill = --color-bg-inverse, no edge).   */
@@ -142,7 +142,7 @@ const ARROW = cn(
   "data-[side=right]:left-[-9px] data-[side=right]:rotate-90"
 );
 
-export interface TooltipContentProps {
+interface TooltipContentProps {
   /** Short **text-only** title (the primary line). No interactive or rich content. */
   children?: React.ReactNode;
   /** Optional supporting line under the title — UUI's two-line tooltip. Text-only. */
@@ -200,14 +200,96 @@ function TooltipContent(props: TooltipContentProps) {
     </BaseTooltip.Portal>
   );
 }
+TooltipContent.displayName = "Tooltip.Content";
 
 /* -------------------------------------------------------------------------- */
-/*  Compound export                                                           */
+/*  Tooltip (flat, opinionated — the ONLY public form)                         */
+/*                                                                             */
+/*  A tooltip is just "a trigger + a floating message": `content` says what,   */
+/*  `children` is the single element it attaches to, and placement/behaviour   */
+/*  are flat props. The flat form is fully expressive, so — unlike Select/     */
+/*  Combobox, whose compound parts unlock per-item rendering the flat `options`*/
+/*  cannot — we deliberately DON'T ship a raw Root/Trigger/Content escape      */
+/*  hatch: it would be redundant and give two inconsistent ways to write the   */
+/*  same tooltip. Only `Tooltip.Provider` (app-level grouped delay) stays.     */
 /* -------------------------------------------------------------------------- */
 
-export const Tooltip = {
-  Provider: TooltipProvider,
-  Root: TooltipRoot,
-  Trigger: TooltipTrigger,
-  Content: TooltipContent,
-};
+export interface TooltipProps {
+  /** The tooltip message — the primary line. Text-only by convention. */
+  content: React.ReactNode;
+  /** Optional supporting second line under `content` — UUI's two-line tooltip. Text-only. */
+  description?: React.ReactNode;
+  /** The element the tooltip attaches to — a **single** focusable React element (button, link, …). */
+  children: React.ReactElement;
+  /** Preferred placement; auto-flips on collision. @default "top" */
+  side?: TooltipSide;
+  /** Cross-axis alignment against the trigger (with `side` → UUI's 8 placements). @default "center" */
+  align?: TooltipAlign;
+  /** Render the pointer arrow toward the trigger. @default false */
+  showArrow?: boolean;
+  /** Boundary the popup must stay inside when avoiding collisions. Defaults to the viewport. */
+  collisionBoundary?: BaseTooltip.Positioner.Props["collisionBoundary"];
+  /** Extra space (px) kept between the popup and the collision boundary's edge. */
+  collisionPadding?: BaseTooltip.Positioner.Props["collisionPadding"];
+  /** Per-trigger hover/focus open delay (ms). Defaults to 300 (or the `Tooltip.Provider` group). */
+  delay?: number;
+  /** Per-trigger close delay (ms) before the tooltip hides after the pointer leaves. */
+  closeDelay?: number;
+  /** Uncontrolled initial open state. @default false */
+  defaultOpen?: boolean;
+  /** Controlled open state. */
+  open?: boolean;
+  /** Fires when the open state changes. */
+  onOpenChange?: (open: boolean, event: Event) => void;
+  /** When `true`, the tooltip never opens (e.g. a disabled trigger). @default false */
+  disabled?: boolean;
+  /** Layout/spacing only (e.g. `max-w-*`), merged onto the popup surface. Never restyles it. */
+  className?: string;
+}
+
+function Tooltip(props: TooltipProps) {
+  const {
+    content,
+    description,
+    children,
+    side = "top",
+    align = "center",
+    showArrow = false,
+    collisionBoundary,
+    collisionPadding,
+    delay,
+    closeDelay,
+    defaultOpen,
+    open,
+    onOpenChange,
+    disabled = false,
+    className,
+  } = props;
+
+  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !React.isValidElement(children)) {
+    console.warn("[jenosizeui] <Tooltip> `children` must be a single focusable React element (the trigger).");
+  }
+
+  return (
+    <TooltipRoot defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange} disabled={disabled}>
+      <TooltipTrigger delay={delay} closeDelay={closeDelay} render={children} />
+      <TooltipContent
+        side={side}
+        align={align}
+        showArrow={showArrow}
+        description={description}
+        collisionBoundary={collisionBoundary}
+        collisionPadding={collisionPadding}
+        className={className}
+      >
+        {content}
+      </TooltipContent>
+    </TooltipRoot>
+  );
+}
+Tooltip.displayName = "Tooltip";
+
+/** `<Tooltip content=… >{trigger}</Tooltip>` — plus `Tooltip.Provider` for an app-level grouped delay. */
+const TooltipExport = Object.assign(Tooltip, { Provider: TooltipProvider });
+
+export { TooltipExport as Tooltip };
