@@ -85,7 +85,11 @@ export function Avatar(props: AvatarProps) {
   // (its ring would otherwise clip the avatar edge), the verified seal is flush
   // except at the smallest boxes where it nudges out a hair; the presence dot
   // stays flush. Precedence here matches AvatarIndicator's (badge > verified).
-  const indicatorPosition = badge != null ? "-right-0.5 -bottom-0.5" : verified && (size === "xxs" || size === "xs") ? "-right-px -bottom-px" : undefined;
+  // A custom badge and the numeric count both carry a page-bg cutout ring, so they sit
+  // slightly outset (their ring would otherwise clip the avatar edge); the verified seal
+  // nudges out a hair only at the smallest boxes; the presence dot stays flush.
+  const indicatorPosition =
+    badge != null || count != null ? "-right-0.5 -bottom-0.5" : verified && (size === "xxs" || size === "xs") ? "-right-px -bottom-px" : undefined;
 
   return (
     <AvatarPrimitive.Root

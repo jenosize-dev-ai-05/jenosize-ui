@@ -169,13 +169,19 @@ export function AvatarIndicator({ badge, verified, status, count, boxClass, dotC
   }
 
   if (count != null) {
-    // Untitled UI AvatarCount: a fixed-size (14px) error-solid numeric badge in a
-    // 1px padded pocket; no page-background cutout ring (matches UUI exactly).
+    // Error-solid numeric badge sharing the SAME slot geometry as the verified seal /
+    // custom badge: `boxClass` (per-size) + `positionClass` + the page-bg cutout ring,
+    // so count sits and scales identically to the other indicators.
     return (
-      <span className={cn("absolute p-px", positionClass)}>
-        <span className="flex size-3.5 items-center justify-center rounded-full bg-bg-error text-center text-[10px] leading-[13px] font-bold text-fg-on-brand">
-          {count}
-        </span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute inline-flex items-center justify-center rounded-full bg-bg-error font-bold text-fg-on-brand ring-[1.5px] ring-bg",
+          positionClass,
+          boxClass
+        )}
+      >
+        <span className="text-[0.625rem] leading-none">{count}</span>
       </span>
     );
   }

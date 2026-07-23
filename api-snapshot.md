@@ -17,7 +17,7 @@
 - `interface` **AvatarAddButtonProps** — extends Omit<React.ComponentPropsWithoutRef<"button">, "className" | "children" | "title"> { size?: AvatarAddButtonSize; title?: string; className?: string; }
 - `type` **AvatarAddButtonSize** — "xs" | "sm" | "md"
 - `function` **AvatarGroup** — (props: AvatarGroupProps) => React.JSX.Element
-- `interface` **AvatarGroupProps** — { max?: number; size?: AvatarSize; shape?: AvatarShape; spacing?: "normal" | "tight"; "aria-label"?: string; children?: React.ReactNode; className?: string; }
+- `interface` **AvatarGroupProps** — { max?: number; total?: number; size?: AvatarSize; shape?: AvatarShape; spacing?: "normal" | "tight"; "aria-label"?: string; children?: React.ReactNode; className?: string; }
 - `function` **AvatarLabelGroup** — (props: AvatarLabelGroupProps) => React.JSX.Element
 - `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; imageProps?: React.ComponentPropsWithoutRef<"img">; className?: string; }
 - `type` **AvatarLabelGroupSize** — "sm" | "md" | "lg"
@@ -533,7 +533,7 @@
 - `interface` **AvatarAddButtonProps** — extends Omit<React.ComponentPropsWithoutRef<"button">, "className" | "children" | "title"> { size?: AvatarAddButtonSize; title?: string; className?: string; }
 - `type` **AvatarAddButtonSize** — "xs" | "sm" | "md"
 - `function` **AvatarGroup** — (props: AvatarGroupProps) => React.JSX.Element
-- `interface` **AvatarGroupProps** — { max?: number; size?: AvatarSize; shape?: AvatarShape; spacing?: "normal" | "tight"; "aria-label"?: string; children?: React.ReactNode; className?: string; }
+- `interface` **AvatarGroupProps** — { max?: number; total?: number; size?: AvatarSize; shape?: AvatarShape; spacing?: "normal" | "tight"; "aria-label"?: string; children?: React.ReactNode; className?: string; }
 - `function` **AvatarLabelGroup** — (props: AvatarLabelGroupProps) => React.JSX.Element
 - `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; imageProps?: React.ComponentPropsWithoutRef<"img">; className?: string; }
 - `type` **AvatarLabelGroupSize** — "sm" | "md" | "lg"

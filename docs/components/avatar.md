@@ -20,6 +20,7 @@ We expose **flat components** (no compound API). Internally `<Avatar>` composes 
  └─ indicator slot (bottom-right) ← ONE of: badge > verified > status > count
 
 <AvatarGroup>                     ← <ul role="list">, overlapping <li>s + optional "+N" tile
+                                     (a Base UI Popover revealing the hidden avatars when they exist)
 <AvatarLabelGroup>                ← <Avatar border …> + title + optional subtitle
 <AvatarProfilePhoto>              ← page-bg frame ring + padded inner photo circle (shadow at md/lg)
 <AvatarAddButton>                 ← dashed circular <button> + tooltip
@@ -72,7 +73,7 @@ export function Example() {
 | `border`          | `boolean`                                                | `false`         | Outer hairline frame: a `ring-1` of `--color-border-alt` plus per-size inner padding (`p-px` xxs–md · `1.5px` lg · `p-0.5` xl/2xl). `AvatarLabelGroup` applies it automatically (Untitled UI's `border`).                                                    |
 | `status`          | `"online" \| "offline"`                                  | `undefined`     | Presence dot in the bottom-right slot. Hidden when `verified` or `badge` is set.                                                                                                                                                                             |
 | `verified`        | `boolean`                                                | `false`         | Untitled UI's scalloped verification **seal** in the bottom-right slot, filled with `--color-verified` (a conventional "verified blue" — not the brand purple). Wins over `status`/`count`; hidden when `badge` is set.                                      |
-| `count`           | `number`                                                 | `undefined`     | Fixed-size (14px) numeric micro-badge (e.g. unread notifications) on `--color-bg-error`, bottom-right. **Lowest priority** — any of `badge`/`verified`/`status` wins.                                                                                        |
+| `count`           | `number`                                                 | `undefined`     | Numeric badge on `--color-bg-error`, bottom-right — shares the verified/badge slot geometry (per-size box + page-bg cutout ring), so it sits and scales like the other indicators. **Lowest priority** — any of `badge`/`verified`/`status` wins.            |
 | `placeholderIcon` | `ReactNode`                                              | `<UserIcon />`  | Overrides the default icon fallback (shown when there is no image **and** no initials). Auto-sized to the avatar's icon box; forced `aria-hidden`.                                                                                                           |
 | `placeholder`     | `ReactNode`                                              | `undefined`     | Free-form fallback node — replaces the **entire** fallback content. Lowest fallback priority (initials and `placeholderIcon` win). Renders as-is; the node controls its own look.                                                                            |
 | `badge`           | `ReactNode`                                              | `undefined`     | Custom node (e.g. a company logo) in the bottom-right slot. **Highest priority** — wins over `verified`/`status`/`count`. The slot only positions + clips (circle) + contrast-rings it; **the node fully controls its own background/fill**. `aria-hidden`.  |
@@ -84,15 +85,16 @@ export function Example() {
 
 ### `<AvatarGroup>`
 
-| Prop         | Type                                                     | Default        | Description                                                                                  |
-| ------------ | -------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
-| `max`        | `number`                                                 | all            | Visible avatars before the rest collapse into a "+N" tile. `max ≥ children` → no tile.       |
-| `size`       | `"xxs" \| "xs" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl"` | **`"md"`**     | Size injected into every child avatar and the "+N" tile (overrides each child's own `size`). |
-| `shape`      | `"circle" \| "square"`                                   | **`"circle"`** | Shape injected into every child avatar and the "+N" tile.                                    |
-| `spacing`    | `"normal" \| "tight"`                                    | **`"normal"`** | Overlap amount between stacked avatars (≈ box×0.3 normal / box×0.45 tight).                  |
-| `aria-label` | `string`                                                 | `undefined`    | Accessible name for the list (e.g. "Project members"). Dev-warned when missing.              |
-| `children`   | `ReactNode`                                              | —              | `<Avatar>` elements.                                                                         |
-| `className`  | `string`                                                 | `undefined`    | **Layout/spacing only**, merged via `cn()`.                                                  |
+| Prop         | Type                                                     | Default        | Description                                                                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `max`        | `number`                                                 | all            | Visible avatars before the rest collapse into a "+N" tile. `max ≥ children` → no tile.                                                                                                                                                |
+| `total`      | `number`                                                 | `undefined`    | Total people represented, when it exceeds the avatars passed as children (so 4 loaded avatars can read "+196"). `+N` = `total − visible`. If `total` overflows past the children, the "+N" tile is static (nothing hidden to reveal). |
+| `size`       | `"xxs" \| "xs" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl"` | **`"md"`**     | Size injected into every child avatar and the "+N" tile (overrides each child's own `size`).                                                                                                                                          |
+| `shape`      | `"circle" \| "square"`                                   | **`"circle"`** | Shape injected into every child avatar and the "+N" tile.                                                                                                                                                                             |
+| `spacing`    | `"normal" \| "tight"`                                    | **`"normal"`** | Overlap amount between stacked avatars (≈ box×0.3 normal / box×0.45 tight).                                                                                                                                                           |
+| `aria-label` | `string`                                                 | `undefined`    | Accessible name for the list (e.g. "Project members"). Dev-warned when missing.                                                                                                                                                       |
+| `children`   | `ReactNode`                                              | —              | `<Avatar>` elements.                                                                                                                                                                                                                  |
+| `className`  | `string`                                                 | `undefined`    | **Layout/spacing only**, merged via `cn()`.                                                                                                                                                                                           |
 
 ### `<AvatarLabelGroup>`
 

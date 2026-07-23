@@ -88,13 +88,14 @@ describe("Avatar", () => {
     expect(screen.getByText("Online")).toHaveClass("sr-only");
   });
 
-  it("count renders the error-solid numeric micro-badge", () => {
+  it("count renders the error-solid numeric badge in the shared indicator slot", () => {
     render(<Avatar name="Jane Doe" count={3} />);
-    const badge = screen.getByText("3");
+    const badge = screen.getByText("3").parentElement!;
     expect(badge.className).toContain("bg-bg-error");
-    expect(badge.className).toContain("size-3.5");
-    expect(badge.className).toContain("text-[10px]");
     expect(badge.className).toContain("font-bold");
+    // shares the verified/badge slot geometry: per-size box (md = size-3.5) + page-bg cutout ring
+    expect(badge.className).toContain("size-3.5");
+    expect(badge.className).toContain("ring-bg");
   });
 
   it("indicator slot precedence: verified wins over status, status wins over count", () => {
@@ -125,7 +126,7 @@ describe("Avatar", () => {
 });
 
 describe("AvatarGroup", () => {
-  it("renders a named list and collapses the overflow into a '+N' tile", () => {
+  it("collapses the overflow into a '+N' reveal button when there are hidden avatars", () => {
     render(
       <AvatarGroup aria-label="Project members" max={2}>
         <Avatar name="Jane Doe" />
@@ -135,9 +136,25 @@ describe("AvatarGroup", () => {
       </AvatarGroup>
     );
     expect(screen.getByRole("list", { name: "Project members" })).toBeInTheDocument();
-    const tile = screen.getByRole("img", { name: "2 more" });
+    // hidden avatars exist → the tile is a popover trigger that reveals the rest
+    const tile = screen.getByRole("button", { name: "Show 2 more" });
     expect(tile).toHaveTextContent("+2");
     expect(tile.className).toContain("bg-bg-muted");
+  });
+
+  it("`total` shows a '+N' beyond the children, static when nothing is hidden to reveal", () => {
+    render(
+      <AvatarGroup aria-label="Members" max={4} total={8}>
+        <Avatar name="Jane Doe" />
+        <Avatar name="John Roe" />
+        <Avatar name="Ada Lovelace" />
+        <Avatar name="Alan Turing" />
+      </AvatarGroup>
+    );
+    // 8 total − 4 visible = "+4", but no hidden children back it → static, non-interactive tile
+    const tile = screen.getByRole("img", { name: "4 more" });
+    expect(tile).toHaveTextContent("+4");
+    expect(screen.queryByRole("button", { name: /Show/ })).not.toBeInTheDocument();
   });
 
   it("injects size/shape into children and renders no tile when max >= children", () => {
