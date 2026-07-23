@@ -1,0 +1,70 @@
+name: visual-regression
+
+# Deterministic pixel regression of the "ready" playground pages against OUR committed
+# baselines (the Untitled UI 1:1 fidelity check is the separate LM-judge visual-eval.yml).
+#
+# Runs inside the PINNED Playwright container so Linux font rendering is byte-stable
+# regardless of the runner — the baselines live at tests/visual/__screenshots__/*-linux.png
+# (the macOS *-darwin.png set is committed alongside for local `pnpm test:visual`).
+#
+# BOOTSTRAP: the Linux baselines don't exist until you generate them once — run this
+# workflow manually with `update = true` (Actions ▸ visual-regression ▸ Run workflow) and
+# it screenshots + commits them. After that, every push regression-checks against them.
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      update:
+        description: "Regenerate and commit the Linux baselines"
+        type: boolean
+        default: false
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    container:
+      # Keep in sync with the @playwright/test devDependency (browsers preinstalled).
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Regression check
+        if: ${{ github.event.inputs.update != 'true' }}
+        run: pnpm exec playwright test # webServer boots `pnpm dev` on :5173
+
+      - name: Update baselines
+        if: ${{ github.event.inputs.update == 'true' }}
+        run: pnpm exec playwright test --update-snapshots
+
+      - name: Commit refreshed baselines
+        if: ${{ github.event.inputs.update == 'true' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add tests/visual/__screenshots__
+          git commit -m "chore(visual): refresh Linux baselines" || echo "no baseline changes"
+          git push
+
+      - name: Upload diff report on failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression-report
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore

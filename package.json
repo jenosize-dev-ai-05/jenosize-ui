@@ -118,6 +118,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:visual": "playwright test",
+    "test:visual:update": "playwright test --update-snapshots",
     "eval:visual": "tsx scripts/capture-candidates.ts && tsx scripts/visual-judge.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

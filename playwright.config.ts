@@ -2,11 +2,14 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Deterministic visual-regression of the "ready" playground pages (vs OUR own
 // baselines — fidelity-vs-Untitled is the separate LM-judge eval). Baselines are
-// OS/font dependent, so generate + commit them on Linux/CI only:
-//   pnpm exec playwright test --update-snapshots   (in CI)
+// OS/font dependent, so the snapshot path is suffixed with `{platform}`: the macOS
+// set (committed for local `pnpm test:visual`) and the Linux set (regenerated in the
+// pinned Playwright container by visual-regression.yml) coexist without colliding.
+// Refresh a platform's set with:
+//   pnpm exec playwright test --update-snapshots
 export default defineConfig({
   testDir: "tests/visual",
-  snapshotPathTemplate: "{testDir}/__screenshots__/{arg}{ext}",
+  snapshotPathTemplate: "{testDir}/__screenshots__/{arg}-{platform}{ext}",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? "github" : "list",
