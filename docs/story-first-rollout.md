@@ -28,9 +28,10 @@ Each prompt below is short because it leans on the repo's own docs. Any agent ru
    the behavioral rubric that applies) → the family playgrounds (if any) → Reference
    appendix (exhaustive matrix — coverage kept, not dropped)**. Four principles the Avatar
    pilot review nailed down (all in the eval-rubric): (a) **every playground — including the
-   family/sibling ones — exposes every prop** as a control, not a reduced set; (b) behavioral
-   states are an **interactive state-selector** playground, not a row of static examples to
-   decode; (c) when a story shows a transform, **show the raw input beside the result**
+   family/sibling ones — exposes every prop** as a control, not a reduced set; (b) **every behavioral story is its own
+   interactive playground** (a control + one live preview + a note), exposing every relevant
+   option and real scenario — async / server-side fetch (loaded-N-of-M, a simulated refetch),
+   enable/disable of a behaviour — never a static row of examples the reader must decode; (c) when a story shows a transform, **show the raw input beside the result**
    (source image next to the cropped avatar); (d) real-context stories are **few, self-
    explanatory, and source-visible** (inline JSX / `code`) — no opaque `<CommentThread/>`.
 3. Use **deterministic** assets in behavioral stories (inline data-URIs, the pravatar stub) —

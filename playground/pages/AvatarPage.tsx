@@ -624,30 +624,180 @@ const TALL_SRC =
     `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="320"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17b26a"/><stop offset="1" stop-color="#f79009"/></linearGradient></defs><rect width="160" height="320" fill="url(#g)"/><circle cx="80" cy="160" r="44" fill="#fff" fill-opacity="0.9"/></svg>`
   );
 
-/** Loading & de-flicker story: a "Reload" button remounts the avatars (via `key`) so the
- *  image refetches — showing that the fallback holds the space and the 600ms delay window
- *  suppresses a flash for fast/cached images. A broken src stays on its fallback for good. */
-function LoadingStory() {
-  const [nonce, setNonce] = React.useState(0);
+/* Shared shell so every behavioral story reads as ONE thing: a live preview + the controls
+ * that drive it (+ an optional note/code). Keeps the story playgrounds visually consistent. */
+function StoryPlayground({
+  title,
+  description,
+  preview,
+  controls,
+  footer,
+}: {
+  title: string;
+  description: React.ReactNode;
+  preview: React.ReactNode;
+  controls: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div key={nonce} className="flex flex-wrap items-center gap-4">
-        <Avatar size="lg" src={`${photo(1)}&r=${nonce}`} name="Olivia Rhye" />
-        <Avatar size="lg" src={`${photo(12)}&r=${nonce}`} name="Phoenix Baker" imageProps={{ loading: "lazy" }} />
-        <Avatar size="lg" src={BROKEN_SRC} name="Kate Morrison" />
-        <span className="text-sm text-fg-muted">
-          The fallback holds the box while the image loads; a 600&nbsp;ms delay suppresses a flash for cached images; a broken src stays on its fallback. The
-          second avatar sets <code className="rounded bg-bg-muted px-1 text-xs">imageProps={"{{ loading: 'lazy' }}"}</code> — pass-through for lazy/CDN needs.
-        </span>
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-fg">{title}</h3>
+        <p className="text-sm text-fg-muted">{description}</p>
       </div>
-      <button
-        type="button"
-        onClick={() => setNonce((n) => n + 1)}
-        className="w-fit rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
-      >
-        Reload images
-      </button>
-    </div>
+      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+        <ControlPanel>{controls}</ControlPanel>
+      </div>
+      {footer}
+    </section>
+  );
+}
+
+/* -------- Loading playground: pick the load scenario, see + read what each means -------- */
+
+type LoadScenario = "normal" | "lazy" | "broken";
+const LOAD_OPTIONS = [
+  { value: "normal", label: "Normal load" },
+  { value: "lazy", label: "Lazy (loading=lazy)" },
+  { value: "broken", label: "Broken → fallback" },
+] as const;
+const LOAD_NOTE: Record<LoadScenario, string> = {
+  normal: "The image loads; the fallback held the box until it did — a 600 ms delay suppresses any flash for a cached image.",
+  lazy: "imageProps={{ loading: 'lazy' }} defers the fetch until the avatar nears the viewport. Same fallback-holds-the-box behaviour.",
+  broken: "A broken or missing src never shows a broken-image glyph — it stays on the initials fallback for good.",
+};
+
+function LoadingPlayground() {
+  const [scenario, setScenario] = React.useState<LoadScenario>("normal");
+  const [nonce, setNonce] = React.useState(0);
+  const src = scenario === "broken" ? BROKEN_SRC : `${photo(1)}&r=${nonce}`;
+  return (
+    <StoryPlayground
+      title="Loading playground"
+      description="Pick a load scenario and read what happens; “Reload” refetches the image so you can watch the fallback hold the box during the load window."
+      preview={
+        <Avatar key={`${scenario}-${nonce}`} size="2xl" src={src} name="Olivia Rhye" imageProps={scenario === "lazy" ? { loading: "lazy" } : undefined} />
+      }
+      controls={
+        <>
+          <ControlSelect label="Scenario" value={scenario} options={LOAD_OPTIONS} onChange={(v) => setScenario(v)} />
+          <button
+            type="button"
+            onClick={() => setNonce((n) => n + 1)}
+            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+          >
+            Reload image
+          </button>
+        </>
+      }
+      footer={<p className="text-sm text-fg-muted">{LOAD_NOTE[scenario]}</p>}
+    />
+  );
+}
+
+/* -------- Object-fit playground: raw source → cropped result, per source + shape -------- */
+
+const NONSQUARE_OPTIONS = [
+  { value: "wide", label: "Landscape 2:1" },
+  { value: "tall", label: "Portrait 1:2" },
+] as const;
+
+function NonSquarePlayground() {
+  const [source, setSource] = React.useState<"wide" | "tall">("wide");
+  const [shape, setShape] = React.useState<"circle" | "square">("circle");
+  const url = source === "wide" ? WIDE_SRC : TALL_SRC;
+  return (
+    <StoryPlayground
+      title="Object-fit playground"
+      description="object-cover center-crops any source to fill the box — never distorted. Compare the raw source with the cropped avatar for each source shape."
+      preview={
+        <div className="flex items-center gap-4">
+          <figure className="flex flex-col items-center gap-1.5">
+            <img src={url} alt="" className={source === "wide" ? "w-40 rounded-md ring-1 ring-border" : "w-20 rounded-md ring-1 ring-border"} />
+            <figcaption className="text-xs text-fg-muted">source</figcaption>
+          </figure>
+          <span aria-hidden="true" className="text-fg-quaternary">
+            →
+          </span>
+          <Avatar size="2xl" shape={shape} src={url} name="Cropped source" />
+        </div>
+      }
+      controls={
+        <>
+          <ControlSelect label="Source" value={source} options={NONSQUARE_OPTIONS} onChange={(v) => setSource(v)} />
+          <Field label="Shape">
+            <SegmentedControl aria-label="Shape" value={shape} options={SHAPE_OPTIONS} onChange={(v) => setShape(v)} />
+          </Field>
+        </>
+      }
+    />
+  );
+}
+
+/* -------- Overflow & server-side playground: reveal the rest · "N of M" · simulate fetch -------- */
+
+const SERVER_TOTAL_OPTIONS = [
+  { value: "auto", label: "Auto (loaded count)" },
+  { value: "24", label: "24" },
+  { value: "200", label: "200" },
+] as const;
+
+function OverflowPlayground() {
+  const [loaded, setLoaded] = React.useState(6);
+  const [max, setMax] = React.useState(4);
+  const [serverTotal, setServerTotal] = React.useState("auto");
+  const [fetching, setFetching] = React.useState(false);
+  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  React.useEffect(() => () => clearTimeout(timer.current), []);
+
+  const refetch = () => {
+    setFetching(true);
+    timer.current = setTimeout(() => setFetching(false), 900);
+  };
+
+  const people = PEOPLE.slice(0, loaded);
+  const total = serverTotal === "auto" ? undefined : Number(serverTotal);
+
+  return (
+    <StoryPlayground
+      title="Overflow & server-side playground"
+      description={
+        <>
+          Click the “+N” tile to <strong>reveal the rest</strong>. Set a server total above the loaded count for the “N of M” case (the “+N” reads the total;
+          with no hidden avatars left to show it stays static). “Refetch” simulates loading the group from a server.
+        </>
+      }
+      preview={
+        fetching ? (
+          <div className="flex items-center">
+            {Array.from({ length: Math.min(max, loaded) }, (_, i) => (
+              <span key={i} className={`size-10 animate-pulse rounded-full bg-bg-muted ring-[1.5px] ring-bg ${i > 0 ? "-ml-2.5" : ""}`} />
+            ))}
+          </div>
+        ) : (
+          <AvatarGroup aria-label="Team members" max={max < loaded ? max : undefined} total={total}>
+            {people.map((p) => (
+              <Avatar key={p.img} src={photo(p.img)} name={p.name} />
+            ))}
+          </AvatarGroup>
+        )
+      }
+      controls={
+        <>
+          <ControlSelect label="Loaded avatars" value={String(loaded)} options={NUMS} onChange={(v) => setLoaded(Number(v))} />
+          <ControlSelect label="Max visible" value={String(max)} options={NUMS} onChange={(v) => setMax(Number(v))} />
+          <ControlSelect label="Total (server)" value={serverTotal} options={SERVER_TOTAL_OPTIONS} onChange={(v) => setServerTotal(v)} />
+          <button
+            type="button"
+            onClick={refetch}
+            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+          >
+            Refetch (simulate server)
+          </button>
+        </>
+      }
+    />
   );
 }
 
@@ -815,54 +965,11 @@ export function AvatarPage() {
 
       <FallbackPlayground />
 
-      <ExampleBlock
-        title="Non-square & oversized sources"
-        description="object-cover center-crops any source to fill the box — never distorted. The raw source is shown beside each avatar so you can see exactly what got cropped. (Sources are inline SVGs — no network.)"
-        code={`<Avatar size="xl" src={wideLandscape} name="Wide source" />
-<Avatar size="xl" shape="square" src={tallPortrait} name="Tall source" />`}
-      >
-        <div className="flex flex-col gap-6">
-          {[
-            { label: "Landscape 2:1", src: WIDE_SRC, w: "w-40" },
-            { label: "Portrait 1:2", src: TALL_SRC, w: "w-20" },
-          ].map((row) => (
-            <div key={row.label} className="flex flex-wrap items-center gap-5">
-              <figure className="flex flex-col items-center gap-1.5">
-                <img src={row.src} alt="" className={`rounded-md ring-1 ring-border ${row.w}`} />
-                <figcaption className="text-xs text-fg-muted">source ({row.label})</figcaption>
-              </figure>
-              <span aria-hidden="true" className="text-fg-quaternary">
-                →
-              </span>
-              <Avatar size="xl" src={row.src} name={`${row.label} circle`} />
-              <Avatar size="xl" shape="square" src={row.src} name={`${row.label} square`} />
-            </div>
-          ))}
-        </div>
-      </ExampleBlock>
+      <NonSquarePlayground />
 
-      <ExampleBlock
-        title="Loading & de-flicker"
-        description="Reload to refetch the images: the fallback holds the box during load, a 600 ms delay suppresses a flash for cached images, and a broken src stays on its fallback."
-      >
-        <LoadingStory />
-      </ExampleBlock>
+      <LoadingPlayground />
 
-      <ExampleBlock
-        title="Overflow & quantity"
-        description="A group collapses its overflow into a “+N” tile; a width-constrained label group truncates the subtitle (only) with an ellipsis while the title wraps."
-      >
-        <div className="flex w-full flex-col gap-6">
-          <AvatarGroup aria-label="Project members" max={5}>
-            {PEOPLE.map((p) => (
-              <Avatar key={p.img} src={photo(p.img)} name={p.name} />
-            ))}
-          </AvatarGroup>
-          <div className="w-full max-w-[220px] rounded-lg border border-border bg-bg p-3">
-            <AvatarLabelGroup src={photo(5)} title="Alexandria Konstantinopoulous" subtitle="alexandria.konstantinopoulous@untitledui.com" />
-          </div>
-        </div>
-      </ExampleBlock>
+      <OverflowPlayground />
 
       <ExampleBlock
         title="Focus & selection rings"

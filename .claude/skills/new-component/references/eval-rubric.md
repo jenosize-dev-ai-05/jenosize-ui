@@ -40,10 +40,13 @@ working code-gen).
       (account menu, settings row, a real form …), not a swatch grid. Keep them **few and self-explanatory**,
       and each must show its **source** (inline JSX or a `code` prop) — never an opaque custom component
       (`<CommentThread/>`) the reader can't inspect. At least one with a focused mini-playground.
-- [ ] **Behavioral rubric** — a story for **each applicable** dimension below. **Prefer an interactive
-      state-selector** (a mini-playground whose control switches scenario and shows which props produce it)
-      over a row of static examples the reader has to decode. Per component, cover the ones that apply
-      (mark N/A explicitly):
+- [ ] **Behavioral rubric** — **each applicable dimension is its OWN interactive playground**, not a
+      static preview+code row. A playground = a control that switches scenario/option + one live preview +
+      a note on what the current selection means, so the reader learns each state by driving it (a row of N
+      unlabeled avatars is exactly the failure to avoid). Expose **every relevant option and real scenario**,
+      including async / **server-side fetch** (loaded-N-of-M, a simulated refetch/loading window) and any
+      enable/disable of a behaviour — not a token selector. Per component, cover the ones that apply (mark
+      N/A explicitly):
   - [ ] **Empty / fallback** — no data / no value (avatar with no image, empty list, no selection).
   - [ ] **Media resilience** — a broken image → graceful fallback (no broken-glyph); a non-square /
         over- or under-sized source → `object-cover`, **shown next to the raw source** so the crop's
