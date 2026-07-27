@@ -3,14 +3,27 @@ import { useRender } from "@base-ui/react/use-render";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { SOLID, SOLID_HOVER, type SemanticColor } from "../../lib/color";
+import { SEAMLESS_CONTROL, useSeamlessSlot } from "../../lib/seamless";
 
-export type ButtonVariant =
-  "primary" | "secondary" | "tertiary" | "destructive" | "secondary-destructive" | "tertiary-destructive" | "link" | "link-gray" | "link-destructive";
+/** Emphasis / shape — orthogonal to `color` (the tone). `primary` = solid fill ·
+ *  `secondary` = outlined white box · `tertiary` = ghost · `link` = inline text. */
+export type ButtonVariant = "primary" | "secondary" | "tertiary" | "link";
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 export interface ButtonProps extends useRender.ComponentProps<"button"> {
-  /** Visual intent. @default "primary" */
+  /** Emphasis / shape. @default "primary" */
   variant?: ButtonVariant;
+  /**
+   * Semantic tone — one of the library's six (`neutral`/`brand`/`success`/`warning`/
+   * `error`/`info`). Orthogonal to `variant`: `<Button color="error">` is the old
+   * "destructive", `<Button variant="secondary" color="error">` the old
+   * "secondary-destructive", `<Button variant="link" color="neutral">` the old
+   * "link-gray". Its **default is variant-aware** — `brand` for the brand-forward
+   * `primary`/`link`, `neutral` for the quiet `secondary`/`tertiary` — so a bare
+   * `<Button variant="…">` keeps its familiar look. Pass `color` to override.
+   */
+  color?: SemanticColor;
   /**
    * Control size. For box variants this drives height/padding/text/icon size.
    * For link variants (no box) only the text size, gap, and underline offset
@@ -18,10 +31,10 @@ export interface ButtonProps extends useRender.ComponentProps<"button"> {
    */
   size?: ButtonSize;
   /** Icon before the label; also the icon source when `iconOnly`. */
-  leadingIcon?: React.ReactNode;
+  leading?: React.ReactNode;
   /** Icon after the label. Ignored when `iconOnly`. */
-  trailingIcon?: React.ReactNode;
-  /** Square button showing only `leadingIcon`. Requires `aria-label`. @default false */
+  trailing?: React.ReactNode;
+  /** Square button showing only `leading`. Requires `aria-label`. @default false */
   iconOnly?: boolean;
   /**
    * Loading state: sets `aria-busy`, disables interaction, keeps full opacity with
@@ -44,6 +57,14 @@ export interface ButtonProps extends useRender.ComponentProps<"button"> {
   noTextPadding?: boolean;
   /** Stretches to `w-full` of the container. @default false */
   fullWidth?: boolean;
+  /**
+   * Drop this button's own box (radius/shadow/ring/bg + the offset focus outline) so it sits
+   * FLUSH inside an `<Input>` add-on slot. Inside a slot it auto-adds the size-matched divider +
+   * bleed + `self-stretch` and defers focus to the host's ring; standalone it keeps an inset
+   * focus ring. Intended for the box variants (primarily `secondary`). See `docs/seamless-policy.md`.
+   * @default false
+   */
+  seamless?: boolean;
 }
 
 // Untitled UI 1:1: semibold label, uniform 8px control radius, and a faded
@@ -53,10 +74,16 @@ export interface ButtonProps extends useRender.ComponentProps<"button"> {
 // transparent offset — never clipped, no painted gap), matching UUI's
 // `outline-2 outline-offset-2`. Icons animate their tint like the root
 // (UUI `transition-inherit-all` on `data-icon` children).
-const BASE =
+const BASE_CORE =
   "relative inline-flex items-center justify-center font-sans font-semibold whitespace-nowrap cursor-pointer " +
-  "transition duration-100 ease-linear outline-ring focus-visible:outline-2 focus-visible:outline-offset-2 " +
+  "transition duration-100 ease-linear " +
   "[&_svg]:shrink-0 [&_svg]:transition-colors [&_svg]:duration-100 [&_svg]:ease-linear";
+
+// Default focus: UUI's OUTSET outline (2px brand at a 2px transparent offset — never clipped).
+const FOCUS_OUTSET = "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2";
+// Seamless-standalone focus: the same ring but INSET, so a boxless button is never
+// focus-invisible and nothing pokes outside a host that clips its corners.
+const FOCUS_INSET = "outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2";
 
 // Untitled UI's white top-gloss on SOLID fills: a 1px white inner border that fades
 // downward via a mask, inset 1px inside the 8px corner (so rounded-[7px]).
@@ -64,68 +91,110 @@ const GLOSS =
   "before:pointer-events-none before:absolute before:inset-px before:rounded-[7px] " +
   "before:border before:border-white/12 before:[mask-image:linear-gradient(to_bottom,black,transparent)]";
 
-// Per-variant icon tints (UUI `*:data-icon:text-*` layers): icons rest LIGHTER than
-// the label and darken one step on hover.
-//  · solid fills: white/60 → white/70 (fg-on-brand is constant #fff)
-//  · gray tiers:  fg-quaternary (gray-400) → fg-quaternary-hover (gray-500)
-//  · error tiers: fg-error-secondary (error-500) → fg-error (error-600)
-//  · brand link:  fg-brand-secondary (brand-500) → fg-brand-secondary-hover (brand-600)
+// Icon tints (UUI `*:data-icon:text-*`): icons rest one step LIGHTER than the label
+// and darken on hover. Solid fills use a constant white/60→white/70 (fg-on-brand is
+// #fff); the boxed non-solid tiers tint per tone (BOX_ICON).
 const ICON_SOLID = "[&_svg]:text-fg-on-brand/60 hover:[&_svg]:text-fg-on-brand/70";
-const ICON_GRAY = "[&_svg]:text-fg-quaternary hover:[&_svg]:text-fg-quaternary-hover";
-const ICON_ERROR = "[&_svg]:text-fg-error-secondary hover:[&_svg]:text-fg-error";
-const ICON_BRAND = "[&_svg]:text-fg-brand-secondary hover:[&_svg]:text-fg-brand-secondary-hover";
+const BOX_ICON: Record<SemanticColor, string> = {
+  neutral: "[&_svg]:text-fg-quaternary hover:[&_svg]:text-fg-quaternary-hover",
+  brand: "[&_svg]:text-fg-brand-secondary hover:[&_svg]:text-fg-brand-secondary-hover",
+  success: "[&_svg]:text-utility-success-accent hover:[&_svg]:text-utility-success-fg",
+  warning: "[&_svg]:text-utility-warning-accent hover:[&_svg]:text-utility-warning-fg",
+  error: "[&_svg]:text-fg-error-secondary hover:[&_svg]:text-fg-error",
+  info: "[&_svg]:text-utility-info-accent hover:[&_svg]:text-utility-info-fg",
+};
 
-// Link variants take no box: `group` anchors the label's group-hover underline
-// fade-in (see LINK_LABEL); UUI `rounded` (4px) = our rounded-xs for the focus outline.
+// The `secondary` box ring per tone. Only `error` recolors the focus outline
+// (FOCUS_TONE); every other tone inherits the brand FOCUS_OUTSET.
+const BOX_RING: Record<SemanticColor, string> = {
+  neutral: "ring-border-strong",
+  brand: "ring-border-brand",
+  success: "ring-border-success",
+  warning: "ring-border-warning",
+  error: "ring-border-error",
+  info: "ring-utility-info-border",
+};
+const FOCUS_TONE: Partial<Record<SemanticColor, string>> = { error: "outline-ring-error" };
+
+// Label text (rest → hover) for the `secondary` boxed tier — `neutral` is UUI's gray
+// secondary (fg-secondary), NOT the muted ghost text. `hover:text-utility-*-fg` maps
+// UUI `text-*-primary_hover` (the on-wash -700 stop).
+const SECONDARY_TEXT: Record<SemanticColor, string> = {
+  neutral: "text-fg-secondary hover:text-fg-secondary-hover",
+  brand: "text-fg-brand hover:text-fg-brand-hover",
+  success: "text-fg-success hover:text-utility-success-fg",
+  warning: "text-fg-warning hover:text-utility-warning-fg",
+  error: "text-fg-error hover:text-utility-error-fg",
+  info: "text-fg-info hover:text-utility-info-fg",
+};
+// Label text for the ghost `tertiary` + inline `link` tiers — `neutral` is muted→secondary.
+const GHOST_TEXT: Record<SemanticColor, string> = {
+  neutral: "text-fg-muted hover:text-fg-secondary",
+  brand: "text-fg-brand hover:text-fg-brand-hover",
+  success: "text-fg-success hover:text-utility-success-fg",
+  warning: "text-fg-warning hover:text-utility-warning-fg",
+  error: "text-fg-error hover:text-utility-error-fg",
+  info: "text-fg-info hover:text-utility-info-fg",
+};
+// The soft hover / data-loading wash for the boxed `secondary` + ghost `tertiary` tiers.
+const SOFT_WASH: Record<SemanticColor, string> = {
+  neutral: "hover:bg-bg-subtle data-[loading]:bg-bg-subtle",
+  brand: "hover:bg-bg-brand-soft data-[loading]:bg-bg-brand-soft",
+  success: "hover:bg-bg-success-soft data-[loading]:bg-bg-success-soft",
+  warning: "hover:bg-bg-warning-soft data-[loading]:bg-bg-warning-soft",
+  error: "hover:bg-bg-error-soft data-[loading]:bg-bg-error-soft",
+  info: "hover:bg-utility-info-soft data-[loading]:bg-utility-info-soft",
+};
+
+// Link tier takes no box: `group` anchors the label's group-hover underline fade-in
+// (see LINK_LABEL); UUI `rounded` (4px) = our rounded-xs for the focus outline.
 const LINK_BASE = "group justify-normal rounded-xs";
 
-// Solid fills carry an inset 1px transparent ring as a border slot (UUI), so they
-// box-size identically to the outlined secondary and the focus outline sits clean.
-// `data-[loading]:bg-*` = UUI's data-loading fill: a loading button takes its
-// HOVER surface (link variants have none).
-// `hover:text-utility-error-fg` maps UUI `text-error-primary_hover` exactly
-// (error-700 light / error-300 dark) — no dedicated fg-error-hover role yet.
-const VARIANT: Record<ButtonVariant, string> = {
-  primary: cn(
-    "bg-bg-brand text-fg-on-brand shadow-skeuomorphic ring-1 ring-transparent ring-inset",
-    "hover:bg-bg-brand-hover data-[loading]:bg-bg-brand-hover",
-    ICON_SOLID,
-    GLOSS
-  ),
-  secondary: cn(
-    "bg-bg text-fg-secondary shadow-skeuomorphic ring-1 ring-border-strong ring-inset",
-    "hover:bg-bg-subtle hover:text-fg-secondary-hover data-[loading]:bg-bg-subtle",
-    ICON_GRAY
-  ),
-  tertiary: cn("text-fg-muted hover:bg-bg-subtle hover:text-fg-secondary data-[loading]:bg-bg-subtle", ICON_GRAY),
-  destructive: cn(
-    "bg-bg-error text-fg-on-brand shadow-skeuomorphic ring-1 ring-transparent outline-ring-error ring-inset",
-    "hover:bg-bg-error-hover data-[loading]:bg-bg-error-hover",
-    ICON_SOLID,
-    GLOSS
-  ),
-  "secondary-destructive": cn(
-    "bg-bg text-fg-error shadow-skeuomorphic ring-1 ring-border-error outline-ring-error ring-inset",
-    "hover:bg-bg-error-soft hover:text-utility-error-fg data-[loading]:bg-bg-error-soft",
-    ICON_ERROR
-  ),
-  "tertiary-destructive": cn("text-fg-error outline-ring-error hover:bg-bg-error-soft hover:text-utility-error-fg data-[loading]:bg-bg-error-soft", ICON_ERROR),
-  link: cn(LINK_BASE, "text-fg-brand hover:text-fg-brand-hover", ICON_BRAND),
-  "link-gray": cn(LINK_BASE, "text-fg-muted hover:text-fg-secondary", ICON_GRAY),
-  "link-destructive": cn(LINK_BASE, "text-fg-error outline-ring-error hover:text-utility-error-fg", ICON_ERROR),
+// Variant-aware default tone: the brand-forward emphases (primary CTA, inline link)
+// default to `brand`; the quiet emphases (secondary/tertiary) default to `neutral`.
+// So a bare `<Button variant="…">` renders exactly as it did pre-color-axis.
+const DEFAULT_COLOR: Record<ButtonVariant, SemanticColor> = {
+  primary: "brand",
+  secondary: "neutral",
+  tertiary: "neutral",
+  link: "brand",
 };
+
+// The variant × color recipe. The four emphases compose the per-tone maps above with
+// the SHARED solid fills from src/lib/color.ts (SOLID / SOLID_HOVER) — the single
+// source of truth for the color axis. Solid fills carry an inset 1px transparent ring
+// so they box-size identically to the outlined secondary.
+function variantClasses(variant: ButtonVariant, color: SemanticColor): string {
+  switch (variant) {
+    case "primary": {
+      return cn(SOLID[color], SOLID_HOVER[color], "shadow-skeuomorphic ring-1 ring-transparent ring-inset", FOCUS_TONE[color], ICON_SOLID, GLOSS);
+    }
+    case "secondary": {
+      return cn("bg-bg shadow-skeuomorphic ring-1 ring-inset", BOX_RING[color], SECONDARY_TEXT[color], SOFT_WASH[color], FOCUS_TONE[color], BOX_ICON[color]);
+    }
+    case "tertiary": {
+      return cn(GHOST_TEXT[color], SOFT_WASH[color], FOCUS_TONE[color], BOX_ICON[color]);
+    }
+    case "link": {
+      return cn(LINK_BASE, GHOST_TEXT[color], FOCUS_TONE[color], BOX_ICON[color]);
+    }
+  }
+}
 
 // Untitled UI's fade-in underline on link buttons: the text carries a resting
 // underline whose decoration-color is transparent, colored in on hover (so the
 // line appears to fade in). Scoped to the label span so icons stay un-underlined.
-// Decoration hover colors are deliberately per-variant (UUI): brand link fades to
-// brand-500 (LIGHTER than the brand-800 hover text), gray link to gray-400, and
-// the destructive link to currentColor at a fixed 2px offset.
+// Decoration hover colors are per-tone (UUI): the brand link fades to brand-500
+// (LIGHTER than the hover text), the gray link to gray-400; the feedback tones fade
+// to currentColor at a fixed 2px offset.
 const LINK_LABEL_BASE = "underline decoration-transparent transition-colors duration-100 ease-linear";
-const LINK_LABEL: Partial<Record<ButtonVariant, string>> = {
-  link: cn(LINK_LABEL_BASE, "group-hover:decoration-fg-brand-secondary"),
-  "link-gray": cn(LINK_LABEL_BASE, "group-hover:decoration-fg-quaternary"),
-  "link-destructive": cn(LINK_LABEL_BASE, "underline-offset-2 group-hover:decoration-current"),
+const LINK_LABEL: Record<SemanticColor, string> = {
+  neutral: cn(LINK_LABEL_BASE, "group-hover:decoration-fg-quaternary"),
+  brand: cn(LINK_LABEL_BASE, "group-hover:decoration-fg-brand-secondary"),
+  success: cn(LINK_LABEL_BASE, "underline-offset-2 group-hover:decoration-current"),
+  warning: cn(LINK_LABEL_BASE, "underline-offset-2 group-hover:decoration-current"),
+  error: cn(LINK_LABEL_BASE, "underline-offset-2 group-hover:decoration-current"),
+  info: cn(LINK_LABEL_BASE, "underline-offset-2 group-hover:decoration-current"),
 };
 
 // Gaps match Untitled UI: xs/sm/md gap-1 (4px), lg/xl gap-1.5 (6px). Icons are a
@@ -191,14 +260,16 @@ export function Button(props: ButtonProps) {
   const {
     render,
     variant = "primary",
+    color,
     size = "md",
-    leadingIcon,
-    trailingIcon,
+    leading,
+    trailing,
     iconOnly = false,
     loading = false,
     showTextWhileLoading = false,
     noTextPadding = false,
     fullWidth = false,
+    seamless = false,
     disabled = false,
     type = "button",
     className,
@@ -206,11 +277,17 @@ export function Button(props: ButtonProps) {
     ...rest
   } = props;
 
+  // A `seamless` control reads its host add-on slot (side + size) from context, so it needs
+  // no caller-supplied placement — the source of the fragility this convention removes.
+  const seamlessSlot = useSeamlessSlot();
+
   if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && iconOnly && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
     console.warn("[jenosizeui] <Button iconOnly> requires an `aria-label` (or `aria-labelledby`).");
   }
 
-  const isLinkType = ["link", "link-gray", "link-destructive"].includes(variant);
+  const isLinkType = variant === "link";
+  // Variant-aware default (see DEFAULT_COLOR): a bare button keeps its pre-color look.
+  const effColor = color ?? DEFAULT_COLOR[variant];
   const isDisabled = disabled || loading;
   // Default loading mode (UUI): content stays in the DOM but turns `invisible`
   // (width is preserved) while an absolutely-centered spinner shows.
@@ -218,12 +295,29 @@ export function Button(props: ButtonProps) {
   // Inline loading mode: the spinner takes the leading slot, icons drop out.
   const inlineSpinner = loading && showTextWhileLoading;
 
-  const sizeClasses = isLinkType ? LINK_SIZE[size] : iconOnly ? ICON_ONLY_SIZE[size] : SIZE[size];
+  // Inside a host add-on slot a `seamless` Button adopts the FIELD's size (from context) so its
+  // width/text/padding match the input at every size — the same rule `NativeSelect` follows via
+  // `effSize`. Standalone (or non-seamless) it keeps its own `size`. The slot size union (sm/md/lg)
+  // is a subset of Button's (xs–xl), so this is always a valid key.
+  const effSize = seamlessSlot ? seamlessSlot.size : size;
+  const sizeClasses = isLinkType ? LINK_SIZE[effSize] : iconOnly ? ICON_ONLY_SIZE[effSize] : SIZE[effSize];
+
+  // Focus is STRUCTURAL, not an override: seamless never emits the outset outline (the source
+  // of the lingering-3px-outline bug). In a host slot it defers to the host's focus-within;
+  // standalone it keeps a visible inset ring.
+  const focusCls = !seamless ? FOCUS_OUTSET : seamlessSlot ? "outline-hidden" : FOCUS_INSET;
+  // `tailwind-merge` collapses the box classes (rounded-md → rounded-none, ring-1 → ring-0,
+  // shadow-skeuomorphic → shadow-none, bg-bg → bg-transparent, h-10 → h-auto) so they are
+  // physically absent. The divider + bleed are the HOST slot's job (Button is `position:relative`,
+  // so a divider on it would paint over the field's outline) — so seamless is the same in-slot or not.
+  const seamlessCls = seamless ? SEAMLESS_CONTROL : undefined;
 
   const className_ = cn(
-    BASE,
-    VARIANT[variant],
+    BASE_CORE,
+    focusCls,
+    variantClasses(variant, effColor),
     sizeClasses,
+    seamlessCls,
     // UUI loading: FULL opacity + pointer lock (the `disabled` attribute stays for
     // behavior/a11y, but its opacity-50 fade must not apply). Resolved here in JS
     // instead of a data-[loading]:opacity-100 override so CSS order can't flip it.
@@ -237,7 +331,7 @@ export function Button(props: ButtonProps) {
   const label = iconOnly ? (
     <span className="sr-only">{children}</span>
   ) : isLinkType ? (
-    <span className={cn(LINK_LABEL[variant], hideContent && "invisible")}>{children}</span>
+    <span className={cn(LINK_LABEL[effColor], hideContent && "invisible")}>{children}</span>
   ) : (
     <span className={cn(!noTextPadding && "px-0.5", hideContent && "invisible")}>{children}</span>
   );
@@ -248,12 +342,12 @@ export function Button(props: ButtonProps) {
         <Slot>
           <Spinner />
         </Slot>
-      ) : leadingIcon ? (
-        <Slot className={hideContent ? "invisible" : undefined}>{leadingIcon}</Slot>
+      ) : leading ? (
+        <Slot className={hideContent ? "invisible" : undefined}>{leading}</Slot>
       ) : null}
       {hideContent ? <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" /> : null}
       {label}
-      {!iconOnly && !inlineSpinner && trailingIcon ? <Slot className={hideContent ? "invisible" : undefined}>{trailingIcon}</Slot> : null}
+      {!iconOnly && !inlineSpinner && trailing ? <Slot className={hideContent ? "invisible" : undefined}>{trailing}</Slot> : null}
     </>
   );
 

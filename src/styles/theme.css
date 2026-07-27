@@ -155,9 +155,18 @@
    * Used for the Tag leading dot (reusable for positive-metric glyphs). */
   --color-fg-success-secondary: var(--color-success-500);
   --color-fg-warning: var(--color-warning-700);
-  /* a11y deviation from UUI 1:1: UUI's error-600 is 4.44 on the error-soft wash (just
-   * under AA). Bumped to -700 (6.05) to clear AA. Enforced by `pnpm contrast`. */
-  --color-fg-error: var(--color-error-700);
+  /* fg-error is error text on the NEUTRAL page surface (white / bg) — UUI's -600
+   * (4.83 on white) clears AA there, and matches the field border/ring so the whole
+   * error field reads as one hue. Error text on a COLORED soft wash (Toast, a
+   * highlighted destructive menu row) does NOT use this — it uses `utility-error-fg`
+   * (-700), the on-tint token, which clears AA on the wash (6.05). Enforced by
+   * `pnpm contrast` (the neutral-bg pair) + the error-on-wash source tripwire there. */
+  --color-fg-error: var(--color-error-600);
+  /* Info text on the NEUTRAL page surface — blue-600 (4.57 on white, AA), one stop
+   * lighter than the on-tint `utility-info-fg` (blue-700) it hovers into, mirroring the
+   * fg-error → utility-error-fg pair. Literal hexes because `info` aliases the
+   * categorical blue ramp, which has no 25–950 stops (see --color-bg-info above). */
+  --color-fg-info: #1570ef;
   /* Badge/Tag leading-dot roles — the saturated -500 stop (one step brighter than
    * the -600/-700 label text); mirrors --color-fg-success-secondary above. */
   --color-fg-brand-secondary: var(--color-brand-500);
@@ -175,8 +184,26 @@
    * Intentionally constant across themes (no .dark remap): a -600 solid pill keeps
    * sufficient contrast on the dark surface, matching Untitled UI's solid badges. */
   --color-bg-neutral-solid: var(--color-gray-600);
-  --color-bg-success-solid: var(--color-success-600);
-  --color-bg-warning-solid: var(--color-warning-600);
+  --color-bg-neutral-solid-hover: var(--color-gray-700);
+  /* success/warning solids bumped -600→-700 so a WHITE label clears WCAG AA on the fill
+   * (Button `primary` color=success/warning + Badge `solid`); -600 was sub-AA on white.
+   * Enforced by the `fg-on-brand on bg-*-solid` pairs in `pnpm contrast`.
+   * The `-hover` steps go one stop DARKER and stay theme-constant ON PURPOSE: a solid
+   * fill carries a white `fg-on-brand` label, and the lighter stop these would need in
+   * dark (success/warning-600) is the one already rejected as sub-AA for that label.
+   * So solids darken on hover in both themes, unlike brand/error whose `.dark` hover
+   * lightens (their -500/-600 pair clears AA in both directions). */
+  --color-bg-success-solid: var(--color-success-700);
+  --color-bg-success-solid-hover: var(--color-success-800);
+  --color-bg-warning-solid: var(--color-warning-700);
+  --color-bg-warning-solid-hover: var(--color-warning-800);
+  /* Info SEAL fill — the conventional "verified" blue (#2e90fa). Used by the Indicator
+   * seal + small info dots (decorative). NOT for label-bearing solids (sub-AA on white). */
+  --color-bg-info-solid: var(--color-verified);
+  /* Info SOLID for label-bearing surfaces (Button `primary` color=info, Badge `solid`
+   * color=info): blue-600 fill / blue-700 hover — clears AA on white. Constant across themes. */
+  --color-bg-info: #1570ef;
+  --color-bg-info-hover: #175cd3;
 
   /* Modal/scrim overlay — gray-950 at 50% (matches Tailwind's `/50` oklab mix).
    * Stays dark in both themes; no .dark remap. */
@@ -259,6 +286,15 @@
   --color-utility-pink-soft-hover: #fce7f6;
   --color-utility-orange-soft-hover: #fdead7;
   --color-utility-teal-soft-hover: #ccfbef;
+  /* Info (semantic blue) utility triplet — ALIASES the categorical `blue` ramp (already
+   * contrast-proven) so Badge `color="info"` gets soft/subtle/outline/dot/dismiss with zero
+   * new hexes. `blue` remains the categorical color name; `info` is its semantic alias. */
+  --color-utility-info-soft: var(--color-utility-blue-soft);
+  --color-utility-info-fg: var(--color-utility-blue-fg);
+  --color-utility-info-border: var(--color-utility-blue-border);
+  --color-utility-info-accent: var(--color-utility-blue-accent);
+  --color-utility-info-accent-muted: var(--color-utility-blue-accent-muted);
+  --color-utility-info-soft-hover: var(--color-utility-blue-soft-hover);
 
   /* ── Textarea resize grip — Untitled UI draws a custom glyph into the native
    * ::-webkit-resizer corner instead of the OS default handle. An <svg> data-URL
@@ -400,6 +436,10 @@
   --color-fg-success-secondary: var(--color-success-400);
   --color-fg-warning: var(--color-warning-400);
   --color-fg-error: var(--color-error-400);
+  /* Dark pairing for fg-info — blue-400 (8.16 on the dark surface), one stop DARKER
+   * than the dark `utility-info-fg` (#84d4ff) it hovers into, so the label lightens on
+   * hover exactly like the other feedback tones do in dark. */
+  --color-fg-info: #53b1fd;
   --color-fg-brand-secondary: var(--color-brand-400);
   --color-fg-warning-secondary: var(--color-warning-400);
   --color-fg-error-secondary: var(--color-error-400);
@@ -469,6 +509,13 @@
   --color-utility-pink-soft-hover: color-mix(in oklab, #ee46bc 32%, transparent);
   --color-utility-orange-soft-hover: color-mix(in oklab, #ef6820 32%, transparent);
   --color-utility-teal-soft-hover: color-mix(in oklab, #15b79e 32%, transparent);
+  /* Info (semantic blue) utility triplet — dark aliases of the categorical `blue` ramp
+   * (accent stays `:root`-only/constant, like every other utility accent). */
+  --color-utility-info-soft: var(--color-utility-blue-soft);
+  --color-utility-info-fg: var(--color-utility-blue-fg);
+  --color-utility-info-border: var(--color-utility-blue-border);
+  --color-utility-info-accent-muted: var(--color-utility-blue-accent-muted);
+  --color-utility-info-soft-hover: var(--color-utility-blue-soft-hover);
 
   /* Textarea resize grip — gray-700 (#344054) in dark (tracks border-strong). */
   --textarea-resize-handle: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='18'%20height='18'%20viewBox='0%200%2018%2018'%20fill='none'%3E%3Cpath%20d='M10%202L2%2010'%20stroke='%23344054'%20stroke-linecap='round'/%3E%3Cpath%20d='M11%207L7%2011'%20stroke='%23344054'%20stroke-linecap='round'/%3E%3C/svg%3E");

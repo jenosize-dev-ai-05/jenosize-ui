@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { SeamlessProvider } from "../../lib/seamless";
+
 import { Button } from "./Button";
 import { ButtonUtility } from "./ButtonUtility";
 import { CloseButton } from "./CloseButton";
@@ -30,12 +32,35 @@ describe("Button", () => {
     expect(btn.className).toContain("rounded-md"); // uniform 8px control radius (Untitled UI 1:1)
   });
 
-  it("styles the destructive tier variants with error roles", () => {
+  it("a bare variant keeps its pre-color-axis default tone (DEFAULT_COLOR)", () => {
+    // The variant-aware default is the no-regression guarantee of the color axis:
+    // brand for primary/link, neutral for the quiet secondary/tertiary.
     render(
       <div>
-        <Button variant="secondary-destructive">Outlined</Button>
-        <Button variant="tertiary-destructive">Ghost</Button>
-        <Button variant="link-destructive">Link</Button>
+        <Button variant="secondary">Outlined</Button>
+        <Button variant="tertiary">Ghost</Button>
+      </div>
+    );
+    const outlined = screen.getByRole("button", { name: "Outlined" });
+    expect(outlined.className).toContain("ring-border-strong");
+    expect(outlined.className).toContain("text-fg-secondary");
+    const ghost = screen.getByRole("button", { name: "Ghost" });
+    expect(ghost.className).toContain("text-fg-muted");
+    expect(ghost.className).toContain("hover:bg-bg-subtle");
+  });
+
+  it("color='error' recolors each variant to the error roles (variant × color)", () => {
+    render(
+      <div>
+        <Button variant="secondary" color="error">
+          Outlined
+        </Button>
+        <Button variant="tertiary" color="error">
+          Ghost
+        </Button>
+        <Button variant="link" color="error">
+          Link
+        </Button>
       </div>
     );
     const outlined = screen.getByRole("button", { name: "Outlined" });
@@ -50,8 +75,12 @@ describe("Button", () => {
     expect(link.className).not.toContain("h-10"); // links have no box
   });
 
-  it("styles link-gray as a boxless gray link", () => {
-    render(<Button variant="link-gray">Learn more</Button>);
+  it("color='neutral' on a link is the boxless gray link (the old link-gray)", () => {
+    render(
+      <Button variant="link" color="neutral">
+        Learn more
+      </Button>
+    );
     const btn = screen.getByRole("button", { name: "Learn more" });
     expect(btn.className).toContain("text-fg-muted");
     expect(btn.className).not.toContain("h-10");
@@ -59,6 +88,21 @@ describe("Button", () => {
     const label = screen.getByText("Learn more");
     expect(label.className).toContain("decoration-transparent");
     expect(label.className).toContain("group-hover:decoration-fg-quaternary");
+  });
+
+  it("primary color=success/warning/info fill the AA-safe solids with a white label", () => {
+    render(
+      <div>
+        <Button color="success">Save</Button>
+        <Button color="warning">Warn</Button>
+        <Button color="info">Info</Button>
+      </div>
+    );
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-bg-success-solid");
+    expect(screen.getByRole("button", { name: "Warn" }).className).toContain("bg-bg-warning-solid");
+    const info = screen.getByRole("button", { name: "Info" });
+    expect(info.className).toContain("bg-bg-info");
+    expect(info.className).toContain("text-fg-on-brand");
   });
 
   it("tints icons lighter than the label per variant (UUI data-icon layer)", () => {
@@ -89,7 +133,7 @@ describe("Button", () => {
 
   it("iconOnly renders a square button and keeps the label as sr-only text", () => {
     render(
-      <Button iconOnly aria-label="Settings" leadingIcon={<svg data-testid="icon" />}>
+      <Button iconOnly aria-label="Settings" leading={<svg data-testid="icon" />}>
         Settings
       </Button>
     );
@@ -107,7 +151,7 @@ describe("Button", () => {
 
   it("loading keeps full opacity, hides content invisibly, and centers the spinner (UUI default)", () => {
     const { container } = render(
-      <Button loading leadingIcon={<svg data-testid="lead" />} trailingIcon={<svg data-testid="trail" />}>
+      <Button loading leading={<svg data-testid="lead" />} trailing={<svg data-testid="trail" />}>
         Save
       </Button>
     );
@@ -128,7 +172,7 @@ describe("Button", () => {
 
   it("showTextWhileLoading keeps the label visible with an inline spinner and drops the icons", () => {
     const { container } = render(
-      <Button loading showTextWhileLoading leadingIcon={<svg data-testid="lead" />}>
+      <Button loading showTextWhileLoading leading={<svg data-testid="lead" />}>
         Saving
       </Button>
     );
@@ -169,7 +213,7 @@ describe("Button", () => {
   it("warns in dev when iconOnly has no accessible name", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(
-      <Button iconOnly leadingIcon={<svg />}>
+      <Button iconOnly leading={<svg />}>
         X
       </Button>
     );
@@ -223,6 +267,65 @@ describe("ButtonUtility", () => {
   it("has no axe violations", async () => {
     const { container } = render(<ButtonUtility icon={<svg />} tooltip="Copy" />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("Button — seamless", () => {
+  it("drops its own box (radius/shadow/ring/bg) so it can sit flush in an addon", () => {
+    render(
+      <Button variant="secondary" seamless>
+        Copy
+      </Button>
+    );
+    const btn = screen.getByRole("button", { name: "Copy" });
+    expect(btn.className).toContain("rounded-none");
+    expect(btn.className).toContain("shadow-none");
+    expect(btn.className).toContain("ring-0");
+    expect(btn.className).toContain("bg-transparent");
+    // never emits the OUTSET focus outline (the source of the lingering-3px-outline bug)
+    expect(btn.className).not.toContain("focus-visible:outline-offset-2");
+  });
+
+  it("standalone seamless keeps a visible INSET focus ring (never focus-invisible)", () => {
+    render(
+      <Button variant="secondary" seamless>
+        Copy
+      </Button>
+    );
+    const btn = screen.getByRole("button", { name: "Copy" });
+    expect(btn.className).toContain("focus-visible:-outline-offset-2");
+  });
+
+  it("inside a host slot it fills the height, drops its box, and defers focus to the host", () => {
+    render(
+      <SeamlessProvider value={{ side: "trailing", size: "lg" }}>
+        <Button variant="secondary" iconOnly seamless leading={<svg />} aria-label="Copy" />
+      </SeamlessProvider>
+    );
+    const btn = screen.getByRole("button", { name: "Copy" });
+    expect(btn.className).toContain("self-stretch");
+    expect(btn.className).toContain("outline-hidden"); // host owns the focus ring in-slot
+    expect(btn.className).not.toContain("focus-visible:-outline-offset-2");
+    // the divider + bleed are the HOST slot's job, NOT the (position:relative) button — else the
+    // divider would paint over the field's inset outline. See the Input integration test.
+    expect(btn.className).not.toContain("border-l");
+    expect(btn.className).not.toContain("-mr-3.5");
+  });
+
+  it("in a slot it ADOPTS the field size (from context), not its own default, so it matches the input at every size", () => {
+    // No explicit `size` on the button (default md) — the lg slot must win → w-11, not w-10.
+    const { rerender } = render(
+      <SeamlessProvider value={{ side: "trailing", size: "lg" }}>
+        <Button variant="secondary" iconOnly seamless leading={<svg />} aria-label="Copy" />
+      </SeamlessProvider>
+    );
+    expect(screen.getByRole("button", { name: "Copy" }).className).toContain("w-11");
+    rerender(
+      <SeamlessProvider value={{ side: "trailing", size: "sm" }}>
+        <Button variant="secondary" iconOnly seamless leading={<svg />} aria-label="Copy" />
+      </SeamlessProvider>
+    );
+    expect(screen.getByRole("button", { name: "Copy" }).className).toContain("w-9");
   });
 });
 

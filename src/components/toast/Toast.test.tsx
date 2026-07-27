@@ -75,7 +75,7 @@ describe("Toast", () => {
       info: ["bg-bg-brand-soft", "text-fg-brand"],
       success: ["bg-bg-success-soft", "text-fg-success"],
       warning: ["bg-bg-warning-soft", "text-fg-warning"],
-      error: ["bg-bg-error-soft", "text-fg-error"],
+      error: ["bg-bg-error-soft", "text-utility-error-fg"],
     };
     for (const type of ["info", "success", "warning", "error"] as const) {
       const circle = cardFor(type).querySelector<HTMLElement>('span[aria-hidden="true"]');

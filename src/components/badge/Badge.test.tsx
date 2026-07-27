@@ -56,16 +56,16 @@ describe("Badge", () => {
     expect(el.className).toContain("rounded-md");
   });
 
-  it("categorical (utility) colors resolve to the utility-* soft roles", () => {
+  it("the `info` tone resolves to the utility-info-* soft roles (aliased to blue)", () => {
     render(
-      <Badge color="blue" variant="subtle">
+      <Badge color="info" variant="subtle">
         Info
       </Badge>
     );
     const el = screen.getByText("Info");
-    expect(el.className).toContain("bg-utility-blue-soft");
-    expect(el.className).toContain("text-utility-blue-fg");
-    expect(el.className).toContain("ring-utility-blue-border");
+    expect(el.className).toContain("bg-utility-info-soft");
+    expect(el.className).toContain("text-utility-info-fg");
+    expect(el.className).toContain("ring-utility-info-border");
   });
 
   it("variant='modern' is a neutral chip with a gray-300 ring (color survives only on the dot/icon)", () => {
@@ -95,16 +95,16 @@ describe("Badge", () => {
     expect(dot?.getAttribute("class")).toContain("text-utility-success-accent");
   });
 
-  it("trailingIcon tightens the right edge and scales the gap (md: gap-1 pr-1.5 on the chip)", () => {
-    render(<Badge trailingIcon={<svg />}>Up</Badge>);
+  it("trailing tightens the right edge and scales the gap (md: gap-1 pr-1.5 on the chip)", () => {
+    render(<Badge trailing={<svg />}>Up</Badge>);
     const el = screen.getByText("Up");
     expect(el.className).toContain("gap-1");
     expect(el.className).toContain("pr-1.5");
     expect(el.className).toContain("pl-2");
   });
 
-  it("leadingIcon with no label collapses to the icon-only square chip (UUI BadgeIcon)", () => {
-    const { container } = render(<Badge color="brand" leadingIcon={<svg data-testid="i" />} />);
+  it("leading with no label collapses to the icon-only square chip (UUI BadgeIcon)", () => {
+    const { container } = render(<Badge color="brand" leading={<svg data-testid="i" />} />);
     const el = container.firstElementChild as HTMLElement;
     expect(el.className).toContain("p-1.5");
     expect(el.className).not.toContain("py-0.5");
@@ -121,6 +121,21 @@ describe("Badge", () => {
     expect(el.className).not.toContain("gap-");
   });
 
+  it("a named slot-only badge takes role='img' (aria-label is prohibited on a role-less span)", () => {
+    const { container } = render(<Badge color="success" dot aria-label="Active" />);
+    expect((container.firstElementChild as HTMLElement).getAttribute("role")).toBe("img");
+  });
+
+  it("adds no role to a labelled badge, nor to an unnamed slot-only chip", () => {
+    const { container } = render(
+      <>
+        <Badge color="brand">Beta</Badge>
+        <Badge color="brand" leading={<svg />} />
+      </>
+    );
+    for (const el of container.children) expect(el.getAttribute("role")).toBeNull();
+  });
+
   it("imageSrc renders a leading 16px round image and tightens the left edge", () => {
     render(
       <Badge shape="pill" imageSrc="/x.jpg" imageAlt="">
@@ -135,25 +150,25 @@ describe("Badge", () => {
     expect(el.className).toContain("pl-1");
   });
 
-  it("warns when a categorical color is paired with a solid/outline variant", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("every tone (incl. info) supports the solid variant — a filled fill + white label", () => {
     render(
-      <Badge color="purple" variant="solid">
-        Nope
+      <Badge color="info" variant="solid">
+        Yes
       </Badge>
     );
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("soft-only"));
-    warn.mockRestore();
+    const el = screen.getByText("Yes");
+    expect(el.className).toContain("bg-bg-info");
+    expect(el.className).toContain("text-fg-on-brand");
   });
 
-  it("warns when both dot and leadingIcon are supplied", () => {
+  it("warns when both dot and leading are supplied", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(
-      <Badge dot leadingIcon={<svg />}>
+      <Badge dot leading={<svg />}>
         Tag
       </Badge>
     );
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("leadingIcon"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("leading"));
     warn.mockRestore();
   });
 
@@ -198,9 +213,9 @@ describe("Badge", () => {
     expect(btn.className).toContain("hover:bg-current/10");
   });
 
-  it("renders a trailingIcon alongside the label (and the dismiss button)", () => {
+  it("renders a trailing alongside the label (and the dismiss button)", () => {
     render(
-      <Badge leadingIcon={<span>L</span>} trailingIcon={<span>T</span>} onDismiss={() => {}}>
+      <Badge leading={<span>L</span>} trailing={<span>T</span>} onDismiss={() => {}}>
         Tag
       </Badge>
     );
@@ -251,7 +266,7 @@ describe("Badge", () => {
 
   it("wrap keeps the leading icon slot vertically centered (no first-line pinning)", () => {
     const { container } = render(
-      <Badge wrap leadingIcon={<svg data-testid="i" />} className="max-w-24">
+      <Badge wrap leading={<svg data-testid="i" />} className="max-w-24">
         A long wrapping label here
       </Badge>
     );
@@ -276,6 +291,16 @@ describe("Badge", () => {
     const { container } = render(<Badge color="brand">Beta</Badge>);
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it("has no axe violations for the named dot-only / icon-only chips (no aria-prohibited-attr)", async () => {
+    const { container } = render(
+      <>
+        <Badge color="success" shape="pill" dot aria-label="Active" />
+        <Badge color="brand" shape="pill" leading={<svg />} aria-label="Add" />
+      </>
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
 });
 
 describe("BadgeGroup", () => {
@@ -297,7 +322,7 @@ describe("BadgeGroup", () => {
 
   it("modern theme is a neutral 10px-radius card with a colored halo dot", () => {
     const { container } = render(
-      <BadgeGroup theme="modern" color="success" addonText="Online" iconTrailing={null}>
+      <BadgeGroup theme="modern" color="success" addonText="Online" trailing={null}>
         All systems operational
       </BadgeGroup>
     );
@@ -309,13 +334,13 @@ describe("BadgeGroup", () => {
     expect(root.className).toContain("shadow-xs");
     const dot = root.querySelector(":scope span > span[aria-hidden]") ?? root.querySelector(":scope span[aria-hidden]");
     expect(dot?.className).toContain("bg-utility-success-accent");
-    // iconTrailing={null} hides the arrow
+    // trailing={null} hides the arrow
     expect(root.querySelector("svg")).toBeNull();
   });
 
-  it("iconLeading renders a decorative 12px icon inside the addon, before addonText", () => {
+  it("leading renders a decorative 12px icon inside the addon, before addonText", () => {
     render(
-      <BadgeGroup addonText="New feature" iconLeading={<svg data-testid="spark" />}>
+      <BadgeGroup addonText="New feature" leading={<svg data-testid="spark" />}>
         Check out the dashboard
       </BadgeGroup>
     );

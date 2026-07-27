@@ -1,23 +1,21 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { ACCENT, DISMISS, OUTLINE, SOLID, SUBTLE, type SemanticColor } from "../../lib/color";
+import { useHostBadgeRecipe } from "../../lib/host-badge";
 import { XIcon } from "../icons";
 
-/** Feedback palette — available in every variant (subtle · solid · outline · modern). */
-export type BadgeFeedbackColor = "gray" | "brand" | "success" | "warning" | "error";
-/** Categorical (utility) palette — soft surfaces only (`subtle` / `modern`). */
-export type BadgeUtilityColor = "blue" | "indigo" | "purple" | "pink" | "orange" | "teal";
-export type BadgeColor = BadgeFeedbackColor | BadgeUtilityColor;
+/** The library's six semantic tones — available in EVERY variant (subtle · solid · outline · modern). */
+export type BadgeColor = SemanticColor;
 export type BadgeVariant = "subtle" | "solid" | "outline" | "modern";
 export type BadgeSize = "sm" | "md" | "lg";
 export type BadgeShape = "badge" | "pill";
 
 export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">, "color"> {
   /**
-   * Semantic palette. Drives fill, text, ring, and dot color. The categorical
-   * colors (`blue`/`indigo`/`purple`/`pink`/`orange`/`teal`) are **soft only** —
-   * they render on `subtle`/`modern`; `solid`/`outline` accept the 5 feedback
-   * colors only. @default "gray"
+   * Semantic tone — one of the library's six (`neutral`/`brand`/`success`/`warning`/
+   * `error`/`info`). Drives fill, text, ring, and dot color, and works in every
+   * `variant`. There is no free-form/categorical color (opinionated). @default "neutral"
    */
   color?: BadgeColor;
   /**
@@ -29,16 +27,16 @@ export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">,
   shape?: BadgeShape;
   /** Three fixed sizes (`sm` = text-xs · `md` = text-sm, default · `lg` = text-sm with taller py-1 padding). @default "md" */
   size?: BadgeSize;
-  /** Leading status dot — Untitled UI's constant 8×8 Dot SVG (5px visual circle) at every size, tinted the palette's saturated -500 accent. Ignored if `leadingIcon` or `imageSrc` is set. @default false */
+  /** Leading status dot — Untitled UI's constant 8×8 Dot SVG (5px visual circle) at every size, tinted the palette's saturated -500 accent. Ignored if `leading` or `imageSrc` is set. @default false */
   dot?: boolean;
   /** Leading icon (a `ReactNode`); auto-sized (12px), tinted to the -500 accent (subtle/modern), forced `aria-hidden`. With no `children`, the badge becomes an icon-only square chip (Untitled UI's BadgeIcon). */
-  leadingIcon?: React.ReactNode;
-  /** Leading 16px round image (avatar / country flag) — Untitled UI's BadgeWithImage/BadgeWithFlag slot. Ignored if `leadingIcon` is set. */
+  leading?: React.ReactNode;
+  /** Leading 16px round image (avatar / country flag) — Untitled UI's BadgeWithImage/BadgeWithFlag slot. Ignored if `leading` is set. */
   imageSrc?: string;
   /** Alt text for `imageSrc`. Defaults to `""` (decorative — screen readers announce only the label). */
   imageAlt?: string;
-  /** Trailing icon (a `ReactNode`); auto-sized (12px), tinted like `leadingIcon`, forced `aria-hidden`. Renders before the dismiss button when both are set. */
-  trailingIcon?: React.ReactNode;
+  /** Trailing icon (a `ReactNode`); auto-sized (12px), tinted like `leading`, forced `aria-hidden`. Renders before the dismiss button when both are set. */
+  trailing?: React.ReactNode;
   /**
    * Allow the label to **wrap onto multiple lines** (for unpredictable / user-generated
    * text). Off by default — a badge is normally a 1–3 word chip that stays on one line.
@@ -57,7 +55,7 @@ export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">,
   onDismiss?: () => void;
   /** Accessible label for the dismiss button. Only used when `onDismiss` is set. @default "Dismiss" */
   dismissLabel?: string;
-  /** The label. Keep it short (1–3 words). Omit it with `leadingIcon` for an icon-only badge. */
+  /** The label. Keep it short (1–3 words). Omit it with `leading` for an icon-only badge. */
   children?: React.ReactNode;
   /** **Layout/spacing only** (margin, alignment, order), merged via `cn()`. Never restyles internals. */
   className?: string;
@@ -75,92 +73,23 @@ function shapeClasses(shape: BadgeShape, size: BadgeSize): string {
   return size === "lg" ? "rounded-md" : "rounded-sm";
 }
 
-// ── Root color maps ──────────────────────────────────────────────────────────
-// Untitled UI badges consume the utility-* layer for EVERY color: `bg -50 /
-// text -700 / ring -200` (dark: soft 24% mix / -300 / 40% mix; gray follows the
-// neutral ladder). `solid` and `outline` are house extensions (UUI ships neither)
-// and stay feedback-only.
+// ── Root color recipe ────────────────────────────────────────────────────────
+// Every color surface comes from the shared `src/lib/color.ts` config (the single
+// source of truth for the 6-tone `color` axis) — Badge no longer re-declares its own
+// per-color maps. `subtle` → SUBTLE (soft wash + -700 text + hairline ring), `solid`
+// → SOLID (filled + white label, AA-safe), `outline` → OUTLINE (1px border + tone
+// text). The leading dot/icon carries the saturated -500 ACCENT on soft variants;
+// the dismiss-X uses DISMISS. All four now cover every one of the six tones.
 
-const SUBTLE: Record<BadgeColor, string> = {
-  gray: "bg-utility-gray-soft text-utility-gray-fg ring-1 ring-inset ring-utility-gray-border",
-  brand: "bg-utility-brand-soft text-utility-brand-fg ring-1 ring-inset ring-utility-brand-border",
-  success: "bg-utility-success-soft text-utility-success-fg ring-1 ring-inset ring-utility-success-border",
-  warning: "bg-utility-warning-soft text-utility-warning-fg ring-1 ring-inset ring-utility-warning-border",
-  error: "bg-utility-error-soft text-utility-error-fg ring-1 ring-inset ring-utility-error-border",
-  blue: "bg-utility-blue-soft text-utility-blue-fg ring-1 ring-inset ring-utility-blue-border",
-  indigo: "bg-utility-indigo-soft text-utility-indigo-fg ring-1 ring-inset ring-utility-indigo-border",
-  purple: "bg-utility-purple-soft text-utility-purple-fg ring-1 ring-inset ring-utility-purple-border",
-  pink: "bg-utility-pink-soft text-utility-pink-fg ring-1 ring-inset ring-utility-pink-border",
-  orange: "bg-utility-orange-soft text-utility-orange-fg ring-1 ring-inset ring-utility-orange-border",
-  teal: "bg-utility-teal-soft text-utility-teal-fg ring-1 ring-inset ring-utility-teal-border",
-};
-
-// Solid fills map to semantic roles only: neutral/success/warning use the dedicated
-// --color-bg-*-solid roles; brand/error reuse --color-bg-brand / --color-bg-error.
-const SOLID: Record<BadgeFeedbackColor, string> = {
-  gray: "bg-bg-neutral-solid text-fg-on-brand",
-  brand: "bg-bg-brand text-fg-on-brand",
-  success: "bg-bg-success-solid text-fg-on-brand",
-  warning: "bg-bg-warning-solid text-fg-on-brand",
-  error: "bg-bg-error text-fg-on-brand",
-};
-
-const OUTLINE: Record<BadgeFeedbackColor, string> = {
-  gray: "border border-border-strong text-fg",
-  brand: "border border-border-brand text-fg-brand",
-  success: "border border-fg-success text-fg-success",
-  warning: "border border-fg-warning text-fg-warning",
-  error: "border border-fg-error text-fg-error",
-};
-
-// Untitled UI "modern" type: neutral chip for every color; the palette survives
-// only on the leading dot/icon (see ACCENT_TEXT). Ring = UUI `ring-primary`
-// (border-primary, gray-300/700) — one stop stronger than the subtle hairline.
+// Untitled UI "modern" type: a neutral chip for every color; the tone survives only on
+// the leading dot/icon (see ACCENT). Ring = UUI `ring-primary` — one stop stronger than
+// the subtle hairline.
 const MODERN_ROOT = "bg-bg text-fg-secondary ring-1 ring-inset ring-border-strong shadow-xs";
-
-// Saturated -500 accent for the leading dot/icon (UUI's `addon` tint = utility-*-500
-// in BOTH modes), applied on `subtle` + `modern`. `solid`/`outline` inherit the
-// badge text color instead.
-const ACCENT_TEXT: Record<BadgeColor, string> = {
-  gray: "text-utility-gray-accent",
-  brand: "text-utility-brand-accent",
-  success: "text-utility-success-accent",
-  warning: "text-utility-warning-accent",
-  error: "text-utility-error-accent",
-  blue: "text-utility-blue-accent",
-  indigo: "text-utility-indigo-accent",
-  purple: "text-utility-purple-accent",
-  pink: "text-utility-pink-accent",
-  orange: "text-utility-orange-accent",
-  teal: "text-utility-teal-accent",
-};
-
-// Untitled UI dismiss-X recipe (`addonButton`): resting glyph one stop LIGHTER than
-// the label (-400), hover restores the -500 accent + a -100 soft wash. Applied on
-// `subtle`/`modern`; `solid`/`outline` fall back to the currentColor overlay.
-const DISMISS_TINT: Record<BadgeColor, string> = {
-  gray: "text-utility-gray-accent-muted hover:text-utility-gray-accent hover:bg-utility-gray-soft-hover",
-  brand: "text-utility-brand-accent-muted hover:text-utility-brand-accent hover:bg-utility-brand-soft-hover",
-  success: "text-utility-success-accent-muted hover:text-utility-success-accent hover:bg-utility-success-soft-hover",
-  warning: "text-utility-warning-accent-muted hover:text-utility-warning-accent hover:bg-utility-warning-soft-hover",
-  error: "text-utility-error-accent-muted hover:text-utility-error-accent hover:bg-utility-error-soft-hover",
-  blue: "text-utility-blue-accent-muted hover:text-utility-blue-accent hover:bg-utility-blue-soft-hover",
-  indigo: "text-utility-indigo-accent-muted hover:text-utility-indigo-accent hover:bg-utility-indigo-soft-hover",
-  purple: "text-utility-purple-accent-muted hover:text-utility-purple-accent hover:bg-utility-purple-soft-hover",
-  pink: "text-utility-pink-accent-muted hover:text-utility-pink-accent hover:bg-utility-pink-soft-hover",
-  orange: "text-utility-orange-accent-muted hover:text-utility-orange-accent hover:bg-utility-orange-soft-hover",
-  teal: "text-utility-teal-accent-muted hover:text-utility-teal-accent hover:bg-utility-teal-soft-hover",
-};
-
-const UTILITY_COLORS: readonly BadgeUtilityColor[] = ["blue", "indigo", "purple", "pink", "orange", "teal"];
-function isUtilityColor(color: BadgeColor): color is BadgeUtilityColor {
-  return (UTILITY_COLORS as readonly string[]).includes(color);
-}
 
 function rootClasses(color: BadgeColor, variant: BadgeVariant): string {
   if (variant === "modern") return MODERN_ROOT;
-  if (variant === "solid") return SOLID[color as BadgeFeedbackColor] ?? SUBTLE[color];
-  if (variant === "outline") return OUTLINE[color as BadgeFeedbackColor] ?? SUBTLE[color];
+  if (variant === "solid") return SOLID[color];
+  if (variant === "outline") return OUTLINE[color];
   return SUBTLE[color];
 }
 
@@ -266,15 +195,15 @@ function DotIcon({ className }: { className?: string }) {
 
 export function Badge(props: BadgeProps) {
   const {
-    color = "gray",
+    color = "neutral",
     variant = "subtle",
     shape = "badge",
     size = "md",
     dot = false,
-    leadingIcon,
+    leading,
     imageSrc,
     imageAlt = "",
-    trailingIcon,
+    trailing,
     wrap = false,
     truncate = false,
     onDismiss,
@@ -284,38 +213,56 @@ export function Badge(props: BadgeProps) {
     ...rest
   } = props;
 
+  // Inside a HOST control (a Tab strip, a Tag pill) the host is like an <Input> add-on slot for a
+  // `seamless` control: the Badge drops its OWN color recipe and adopts the host's badge look. The
+  // host supplies the exact recipe string via context (a tab's neutral→brand-soft-active pill; a
+  // tag's muted count chip), so only the label (`children`) and layout `className` carry through —
+  // color / variant / shape / size / slots are the host recipe's job. `trailing={<Badge>8</Badge>}`
+  // then renders the exact host badge with no extra props. See `src/lib/host-badge.tsx`.
+  const hostBadgeRecipe = useHostBadgeRecipe();
+  if (hostBadgeRecipe) {
+    return (
+      <span className={cn(hostBadgeRecipe, className)} {...rest}>
+        {children}
+      </span>
+    );
+  }
+
   const isDev = typeof process !== "undefined" && process.env.NODE_ENV !== "production";
-  if (isDev && (dot || imageSrc) && leadingIcon) {
-    console.warn("[jenosizeui] <Badge> received `leadingIcon` alongside `dot`/`imageSrc`; `leadingIcon` wins and the others are ignored.");
+  if (isDev && (dot || imageSrc) && leading) {
+    console.warn("[jenosizeui] <Badge> received `leading` alongside `dot`/`imageSrc`; `leading` wins and the others are ignored.");
   } else if (isDev && dot && imageSrc) {
     console.warn("[jenosizeui] <Badge> received both `dot` and `imageSrc`; `imageSrc` wins and `dot` is ignored.");
-  }
-  if (isDev && (variant === "solid" || variant === "outline") && isUtilityColor(color)) {
-    console.warn(
-      `[jenosizeui] <Badge> color="${color}" is a categorical color; it is soft-only and unsupported for variant="${variant}". Rendering as \`subtle\`.`
-    );
   }
   if (isDev && wrap && truncate) {
     console.warn("[jenosizeui] <Badge> received both `wrap` and `truncate`; they are mutually exclusive — `wrap` wins and `truncate` is ignored.");
   }
 
   // Leading slots are mutually exclusive — icon > image > dot.
-  const leadingKind: LeadingKind = leadingIcon ? "icon" : imageSrc ? "image" : dot ? "dot" : "none";
+  const leadingKind: LeadingKind = leading ? "icon" : imageSrc ? "image" : dot ? "dot" : "none";
   const hasLabel = children !== undefined && children !== null && children !== false && children !== "";
   // A leading dot/icon/image with no label (and nothing trailing) collapses to a square
   // chip with uniform padding — the glyph centers instead of inheriting label geometry.
-  const slotOnly = leadingKind !== "none" && !hasLabel && !trailingIcon && !onDismiss;
+  const slotOnly = leadingKind !== "none" && !hasLabel && !trailing && !onDismiss;
+  // A badge with NO text label but an accessible name (a dot-only status chip, an icon-only
+  // chip) needs a role that PERMITS naming: `aria-label`/`aria-labelledby` is prohibited on a
+  // role-less <span> (role=generic — axe `aria-prohibited-attr`), so the name would be dropped
+  // and the status announced to nobody. `img` is the minimal role for a graphic-only chip. A
+  // labelled badge stays a plain role-less span (a badge is content, not a live region), and an
+  // unnamed slot-only chip stays decorative.
+  const isNamed = rest["aria-label"] !== undefined || rest["aria-labelledby"] !== undefined;
+  const role = rest.role ?? (!hasLabel && isNamed ? "img" : undefined);
   const isSoft = variant === "subtle" || variant === "modern";
   // The -500 accent tint applies to soft variants; solid/outline inherit badge text color.
-  const accent = isSoft ? ACCENT_TEXT[color] : undefined;
+  const accent = isSoft ? ACCENT[color] : undefined;
 
   // When wrapping, the leading dot/icon/image and trailing icon/dismiss stay VERTICALLY
   // CENTERED against the whole multi-line badge (plain `items-center`) — pinning them to the
   // first line reads as detached from a tall rounded `pill`.
-  const leading =
+  const leadingSlot =
     leadingKind === "icon" ? (
       <span aria-hidden="true" className={cn("inline-flex shrink-0", accent, GLYPH)}>
-        {leadingIcon}
+        {leading}
       </span>
     ) : leadingKind === "image" ? (
       // 16px round image (UUI BadgeWithImage / BadgeWithFlag); alt="" = decorative.
@@ -332,17 +279,18 @@ export function Badge(props: BadgeProps) {
         (wrap || truncate) && "min-w-0",
         shapeClasses(shape, size),
         rootClasses(color, variant),
-        slotOnly ? SLOT_ONLY_PAD[size] : badgeGeometry(shape, size, leadingKind, !!onDismiss, !!trailingIcon),
+        slotOnly ? SLOT_ONLY_PAD[size] : badgeGeometry(shape, size, leadingKind, !!onDismiss, !!trailing),
         TEXT_SIZE[size],
         className
       )}
       {...rest}
+      role={role}
     >
-      {leading}
+      {leadingSlot}
       {hasLabel && (wrap || truncate) ? <span className={cn("min-w-0", truncate && !wrap && "truncate")}>{children}</span> : children}
-      {trailingIcon ? (
+      {trailing ? (
         <span aria-hidden="true" className={cn("inline-flex shrink-0", accent, GLYPH)}>
-          {trailingIcon}
+          {trailing}
         </span>
       ) : null}
       {onDismiss ? (
@@ -356,7 +304,7 @@ export function Badge(props: BadgeProps) {
             // UUI BadgeWithButton: 100ms linear motion + a plain CSS focus outline
             // (2px, no offset) — no pressed/active restyle.
             "outline-ring transition duration-100 ease-linear focus-visible:outline-2",
-            isSoft ? DISMISS_TINT[color] : "text-current hover:bg-current/10",
+            isSoft ? DISMISS[color] : "text-current hover:bg-current/10",
             GLYPH
           )}
         >

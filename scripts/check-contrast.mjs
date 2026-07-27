@@ -10,7 +10,7 @@
 // drifts) is caught as a number, not a screenshot. This reads src/styles/theme.css
 // (the single source of truth), resolves var()/color-mix()/oklch() to sRGB,
 // composites translucent surfaces over their backdrop, and applies WCAG 2.1 AA.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -163,14 +163,15 @@ function role(name, theme, backdropName = "bg") {
 // AA text = 4.5 · AA large-text / UI component = 3.0. Disabled text is WCAG-exempt.
 const TEXT = 4.5;
 const UI = 3.0;
-const UTIL = ["gray", "brand", "success", "warning", "error", "blue", "indigo", "purple", "pink", "orange", "teal"];
+const UTIL = ["gray", "brand", "success", "warning", "error", "info", "blue", "indigo", "purple", "pink", "orange", "teal"];
 
 // Escape hatch for pairs we deliberately allow below AA (e.g. a color we keep exactly
 // at Untitled UI's value despite the 1:1 contract outranking AA). Such a pair is FROZEN
 // at its current ratio — the gate still fails if it REGRESSES below the floor, and always
-// reports it as a sub-AA warning. Currently EMPTY: the four UUI pairs that used to sit
-// below AA (fg-success/fg-error/dark fg-subtle) were bumped one ramp step in theme.css to
-// clear AA outright (an intentional a11y deviation from UUI — see the comments there).
+// reports it as a sub-AA warning. Currently EMPTY, and by design: rather than waive a
+// sub-AA pair we either (a) bump the token one ramp step (fg-success/fg-warning/dark
+// fg-subtle) or (b) point the on-tint context at the -700 `utility-*-fg` token instead
+// of the neutral-surface `fg-*` (error text on a soft wash — see the tripwire below).
 const WAIVERS = new Map();
 
 const PAIRS = [
@@ -183,12 +184,26 @@ const PAIRS = [
   ["fg-brand", "bg", TEXT, "link text"],
   ["fg-on-brand", "bg-brand", TEXT, "primary button label"],
   ["fg-error", "bg", TEXT, "error text"],
-  ["fg-error", "bg-error-soft", TEXT, "error text on error surface"],
+  // NOTE: no ["fg-error","bg-error-soft"] pair — `fg-error` (-600) is for error text on
+  // the NEUTRAL surface only. Error text on a colored soft wash uses `utility-error-fg`
+  // (-700), whose contrast on the wash is covered by the badge `utility-error-fg` pair
+  // below. That the two never mix is enforced by the error-on-wash tripwire (bottom).
   ["fg-on-brand", "bg-error", TEXT, "destructive button label"],
+  // Solid-fill button labels — Button `primary` (and Badge `solid`) in every color: a
+  // WHITE label on the -600/-700 solid fill. success/warning are the -700 stops (bumped
+  // from -600, which was sub-AA); `info` is the label-safe blue-600 `bg-info` (NOT the
+  // sub-AA verified seal `bg-info-solid`). No waivers — each must clear AA for real.
+  ["fg-on-brand", "bg-neutral-solid", TEXT, "neutral solid button label"],
+  ["fg-on-brand", "bg-success-solid", TEXT, "success solid button label"],
+  ["fg-on-brand", "bg-warning-solid", TEXT, "warning solid button label"],
+  ["fg-on-brand", "bg-info", TEXT, "info solid button label"],
   ["fg-success", "bg", TEXT, "success text"],
   ["fg-success", "bg-success-soft", TEXT, "success text on success surface"],
   ["fg-warning", "bg", TEXT, "warning text"],
   ["fg-warning", "bg-warning-soft", TEXT, "warning text on warning surface"],
+  // Like fg-error: `fg-info` is info text on the NEUTRAL surface only (the on-wash
+  // context uses the -700 `utility-info-fg`, covered by the badge pair below).
+  ["fg-info", "bg", TEXT, "info text"],
   ["fg-on-inverse", "bg-inverse", TEXT, "tooltip text"],
   ["fg-on-inverse-muted", "bg-inverse", TEXT, "tooltip supporting text"],
   ["fg-brand-tertiary", "bg", UI, "required asterisk"],
@@ -235,10 +250,16 @@ const CONSTANT_IN_DARK = new Set([
   "status-online",
   "verified",
   "bg-neutral-solid",
+  "bg-neutral-solid-hover",
   "bg-success-solid",
+  "bg-success-solid-hover",
   "bg-warning-solid",
+  "bg-warning-solid-hover",
+  "bg-info-solid",
+  "bg-info",
+  "bg-info-hover",
   "bg-overlay",
-  ...["gray", "brand", "success", "warning", "error", "blue", "indigo", "purple", "pink", "orange", "teal"].map((c) => `utility-${c}-accent`),
+  ...["gray", "brand", "success", "warning", "error", "info", "blue", "indigo", "purple", "pink", "orange", "teal"].map((c) => `utility-${c}-accent`),
 ]);
 const isPrimitive = (n) => /^--color-(gray|brand|success|warning|error)-\d+$/.test(n);
 const parityMissing = [];
@@ -264,7 +285,40 @@ if (report) {
   process.exit(0);
 }
 
+// ─────────────────── error-on-wash source tripwire ───────────────────────────
+// The computed pairs above prove each TOKEN pair is ≥AA; this proves COMPONENTS pick
+// the right token for their background. `fg-error` (-600) clears AA on the neutral
+// surface but only 4.44 on the error soft wash — so error text sitting on the wash must
+// use the on-tint `utility-error-fg` (-700) instead. We scan component sources for a
+// className that puts `text-fg-error` on a `*bg-error-soft` surface WITHOUT the
+// `text-utility-error-fg` override on the same line. Per-line (class maps here are
+// one-line-per-variant); a legitimately multi-line cn() could slip past, but the check
+// only ever under-reports — it never false-positives on correct code.
+const COMPONENTS_DIR = join(ROOT, "src/components");
+const FG_ERROR = /text-fg-error(?![\w-])/; // not text-fg-error-secondary
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return walk(p);
+    return e.isFile() && e.name.endsWith(".tsx") && !e.name.endsWith(".test.tsx") ? [p] : [];
+  });
+const washViolations = [];
+for (const file of walk(COMPONENTS_DIR)) {
+  const lines = readFileSync(file, "utf8").split("\n");
+  lines.forEach((line, i) => {
+    if (line.includes("bg-error-soft") && FG_ERROR.test(line) && !line.includes("text-utility-error-fg")) {
+      washViolations.push({ file: file.replace(ROOT + "/", ""), line: i + 1 });
+    }
+  });
+}
+
 let ok = true;
+if (washViolations.length) {
+  ok = false;
+  console.error("✖ error text on a soft wash must use `text-utility-error-fg` (-700), not `text-fg-error` (-600 → 4.44 on the wash):");
+  for (const v of washViolations) console.error(`  ${v.file}:${v.line}`);
+  console.error("");
+}
 if (failures.length) {
   ok = false;
   console.error("✖ WCAG AA contrast failures:\n");

@@ -6,6 +6,11 @@ export { cn } from "./lib/cn";
 export type { Option, OptionGroup, OptionOrGroup } from "./components/field/options";
 export { isOptionGroup } from "./components/field/options";
 
+// The library's semantic COLOR axis — the six tones shared by Badge / Button /
+// Indicator (`color` prop). See src/lib/color.ts + AGENTS §7.
+export type { SemanticColor } from "./lib/color";
+export { SEMANTIC_COLORS, isSemanticColor } from "./lib/color";
+
 // Phase 1 — pilots
 export * from "./components/button/Button";
 export * from "./components/input/Input";

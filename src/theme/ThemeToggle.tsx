@@ -60,7 +60,7 @@ export function ThemeToggle({ size = "sm", className }: ThemeToggleProps) {
       aria-label={label}
       onClick={toggle}
       className={className}
-      leadingIcon={
+      leading={
         <>
           <MoonIcon />
           <SunIcon />
