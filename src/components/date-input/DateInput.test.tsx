@@ -215,7 +215,7 @@ describe("DateInput", () => {
   });
 
   it("renders leading and trailing icon affixes", () => {
-    render(<DateInput label="Date" leadingIcon={<span>LEAD</span>} trailingIcon={<span>TRAIL</span>} />);
+    render(<DateInput label="Date" leading={<span>LEAD</span>} trailing={<span>TRAIL</span>} />);
     expect(screen.getByText("LEAD")).toBeInTheDocument();
     expect(screen.getByText("TRAIL")).toBeInTheDocument();
   });

@@ -1,8 +1,8 @@
 /* Shared Tag geometry, tokens, and presentational pieces used by `Tag` (the
- * removable/display pill, a <span>) and `TagGroup.Item` (the selectable pill, a
+ * removable/display pill, a <span>) and by `TagGroup`'s internal selectable pill (a
  * Base UI Toggle <button>). Intentionally NOT re-exported by the package barrel —
- * the style maps stay internal; only the public `TagSize` / `TagDotColor` types are
- * re-exported (from Tag.tsx). Every value is a 1:1 map of Untitled UI's Tag onto
+ * the style maps stay internal; only the public `TagSize` type is re-exported (from
+ * Tag.tsx). Every value is a 1:1 map of Untitled UI's Tag onto
  * our semantic @theme roles (see docs/components/tag.md "Tokens used"):
  *   bg-primary→bg-bg · text-secondary→fg-secondary · ring-primary→border-strong
  *   fg-quaternary→fg-quaternary · fg-quaternary_hover→fg-subtle
@@ -14,27 +14,6 @@
 import { cn } from "../../lib/cn";
 
 export type TagSize = "sm" | "md" | "lg";
-
-/** Constrained dot-color union over the `--color-utility-*-accent` roles (house
- *  extension of UUI's arbitrary `dotClassName` escape hatch). */
-export type TagDotColor = "gray" | "brand" | "success" | "warning" | "error" | "blue" | "indigo" | "purple" | "pink" | "orange" | "teal";
-
-/** Dot fill per color. `success` (the default) keeps UUI's exact
- *  `text-fg-success-secondary` role (flips -500 → -400 in dark); the other ten map
- *  to the mode-constant `utility-*-accent` roles. */
-export const TAG_DOT_COLOR: Record<TagDotColor, string> = {
-  success: "text-fg-success-secondary",
-  gray: "text-utility-gray-accent",
-  brand: "text-utility-brand-accent",
-  warning: "text-utility-warning-accent",
-  error: "text-utility-error-accent",
-  blue: "text-utility-blue-accent",
-  indigo: "text-utility-indigo-accent",
-  purple: "text-utility-purple-accent",
-  pink: "text-utility-pink-accent",
-  orange: "text-utility-orange-accent",
-  teal: "text-utility-teal-accent",
-};
 
 // UUI root: flex items-center gap-0.75 rounded-md bg-primary text-secondary ring-1 ring-primary ring-inset.
 // The pill stays NEUTRAL at every state (no hover, no selected tint) — selection is
@@ -51,13 +30,16 @@ interface TagSizeStyle {
   /** Root base padding + text (before per-slot pad overrides). */
   root: string;
   padCheckbox: string;
-  padAvatar: string;
-  padDot: string;
-  padCount: string;
+  /** Leading-slot left pad — one value for any leading node (an 8px `<Indicator size="sm"/>`
+   *  dot, a 16px `<Avatar size="xxs"/>`, an icon). A compromise between UUI's old per-kind
+   *  pads (the 8px dot wants a touch more pad than the 16px avatar); the generic node-slot
+   *  can't know the kind, so it splits the ~2px difference. */
+  padLeading: string;
+  padTrailing: string;
   padClose: string;
-  /** Gap inside the content wrapper (checkbox·leading·label·count). */
+  /** Gap inside the content wrapper (checkbox·leading·label·trailing). */
   content: string;
-  /** Count badge padding + text. */
+  /** Count-badge padding + text (the recipe a hosted `<Badge>` in `trailing` adopts). */
   count: string;
   /** Mini-checkbox box (persistent in selectable mode). */
   checkboxBox: string;
@@ -72,9 +54,8 @@ export const TAG_SIZE: Record<TagSize, TagSizeStyle> = {
   sm: {
     root: "px-2 py-0.75 text-xs",
     padCheckbox: "pl-1.25",
-    padAvatar: "pl-1",
-    padDot: "pl-1.5",
-    padCount: "pr-1",
+    padLeading: "pl-1.25",
+    padTrailing: "pr-1",
     padClose: "pr-1",
     content: "gap-1",
     count: "px-1 text-xs",
@@ -86,9 +67,8 @@ export const TAG_SIZE: Record<TagSize, TagSizeStyle> = {
   md: {
     root: "px-2.25 py-0.5 text-sm",
     padCheckbox: "pl-1",
-    padAvatar: "pl-1.25",
-    padDot: "pl-1.75",
-    padCount: "pr-0.75",
+    padLeading: "pl-1.5",
+    padTrailing: "pr-0.75",
     padClose: "pr-1",
     content: "gap-1.25",
     count: "px-1.25 text-xs",
@@ -100,9 +80,8 @@ export const TAG_SIZE: Record<TagSize, TagSizeStyle> = {
   lg: {
     root: "px-2.5 py-1 text-sm",
     padCheckbox: "pl-1.25",
-    padAvatar: "pl-1.75",
-    padDot: "pl-2.25",
-    padCount: "pr-1",
+    padLeading: "pl-2",
+    padTrailing: "pr-1",
     padClose: "pr-1",
     content: "gap-1.5",
     count: "px-1.5 text-sm",
@@ -115,9 +94,10 @@ export const TAG_SIZE: Record<TagSize, TagSizeStyle> = {
 
 export interface TagRootFlags {
   withCheckbox?: boolean;
-  withAvatar?: boolean;
-  withDot?: boolean;
-  withCount?: boolean;
+  /** Any leading node (`<Indicator size="sm"/>` dot / `<Avatar size="xxs"/>` / icon) — tightens the left pad. */
+  withLeading?: boolean;
+  /** Any trailing node (a count `<Badge>`, glyph) — tightens the right pad. */
+  withTrailing?: boolean;
   withClose?: boolean;
   disabled?: boolean;
   /** Let the label wrap onto multiple lines — drops `whitespace-nowrap`. */
@@ -128,7 +108,7 @@ export interface TagRootFlags {
 
 /** Compose the root pill class. Slot pad-overrides are appended in UUI's exact
  *  order so tailwind-merge resolves left/right padding conflicts identically
- *  (checkbox `pl` wins over avatar/dot `pl`; count `pr` wins over close `pr`). */
+ *  (checkbox `pl` wins over the leading pad; the trailing pad wins over close `pr`). */
 export function tagRootClass(size: TagSize, flags: TagRootFlags): string {
   const s = TAG_SIZE[size];
   return cn(
@@ -138,10 +118,9 @@ export function tagRootClass(size: TagSize, flags: TagRootFlags): string {
     !flags.wrap && "whitespace-nowrap",
     (flags.wrap || flags.truncate) && "min-w-0",
     s.root,
-    flags.withAvatar && s.padAvatar,
+    flags.withLeading && s.padLeading,
     flags.withClose && s.padClose,
-    flags.withDot && s.padDot,
-    flags.withCount && s.padCount,
+    flags.withTrailing && s.padTrailing,
     flags.withCheckbox && s.padCheckbox,
     flags.disabled && "cursor-not-allowed"
   );
@@ -195,7 +174,9 @@ export function tagCheckboxGlyphClass(size: TagSize): string {
   );
 }
 
-/** Count badge. */
+/** Tag count-badge recipe — the muted `rounded-[3px]` chip a hosted `<Badge>` adopts when placed
+ *  in a Tag's `trailing` slot (Tag passes this to `HostBadgeProvider`, so `trailing={<Badge>5</Badge>}`
+ *  renders the exact UUI tag count with no extra props). Size-dependent (padding + text scale). */
 export function tagCountClass(size: TagSize): string {
   return cn("inline-flex shrink-0 items-center justify-center rounded-[3px] bg-bg-muted text-center", TAG_SIZE[size].count);
 }
@@ -219,8 +200,3 @@ export function tagCloseClass(size: TagSize): string {
     iconSel
   );
 }
-
-/** Leading avatar (fixed 16px, UUI's contrast hairline). */
-export const TAG_AVATAR_BOX =
-  "relative inline-flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-full bg-bg-muted " +
-  "outline-[0.5px] -outline-offset-[0.5px] outline-black/16"; /* raw-ramp-ok: constant contrast cutout, not a ramp color */

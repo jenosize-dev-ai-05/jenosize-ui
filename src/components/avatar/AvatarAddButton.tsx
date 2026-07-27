@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { PlusIcon } from "../icons";
 import { Tooltip } from "../tooltip/Tooltip";
 
 /** Matches the avatar boxes it sits beside: xs 24px · sm 32px · md 40px. */
@@ -11,24 +12,6 @@ const ADD_SIZE: Record<AvatarAddButtonSize, { root: string; icon: string }> = {
   sm: { root: "size-8", icon: "size-4" },
   md: { root: "size-10", icon: "size-5" },
 };
-
-function PlusIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
-    </svg>
-  );
-}
 
 export interface AvatarAddButtonProps extends Omit<React.ComponentPropsWithoutRef<"button">, "className" | "children" | "title"> {
   /** Circle diameter, matching the sibling avatars. @default "md" */

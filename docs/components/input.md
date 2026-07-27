@@ -17,10 +17,10 @@ Public surface is a **single** `<Input>` component. Label, hint, and error are p
  │                               optional help-circle tooltip from `tooltip`/`tooltipDescription`)
  ├─ control row (our styled wrapper)
  │   ├─ leadingAddon          ← optional bordered/interactive segment (InputAddon, <select>, <Button>)
- │   ├─ leadingIcon | prefix  ← optional start affix (icon = fg-quaternary, text = fg-muted)
+ │   ├─ leading               ← optional start slot (node = icon fg-quaternary; string = text affix fg-muted)
  │   ├─ Field.Control         ← native <input>, receives all native props
  │   ├─ shortcut chip         ← optional ⌘K keyboard-shortcut chip (decorative, hidden < md breakpoint)
- │   ├─ trailingIcon | suffix ← optional end affix (password type owns this slot)
+ │   ├─ trailing              ← optional end slot (node = icon; string = text affix; password type owns this slot)
  │   └─ trailingAddon         ← optional bordered/interactive segment
  ├─ Field.Description         ← from `hint` prop (accepts rich ReactNode)
  └─ Field.Error               ← from `error` prop / Field validity
@@ -35,24 +35,16 @@ import { MailIcon, CopyIcon } from "lucide-react";
 export function SignUpFields() {
   return (
     <>
-      <Input label="Email" type="email" name="email" placeholder="you@example.com" hint="We’ll never share your email." leadingIcon={<MailIcon />} required />
+      <Input label="Email" type="email" name="email" placeholder="you@example.com" hint="We’ll never share your email." leading={<MailIcon />} required />
 
       <Input label="Password" type="password" /* auto-renders a show/hide toggle in the trailing slot */ name="password" autoComplete="new-password" />
 
-      <Input label="Website" type="text" prefix="https://" /* static text affix */ placeholder="acme.com" />
+      <Input label="Website" type="text" leading="https://" /* static text affix */ placeholder="acme.com" />
 
       <Input
         label="Copy link"
         defaultValue="https://acme.com/i/abc"
-        trailingAddon={
-          <Button
-            variant="secondary"
-            iconOnly
-            leadingIcon={<CopyIcon />}
-            aria-label="Copy"
-            className="-mr-3 self-stretch rounded-none border-0 border-l border-border-strong shadow-none outline-none"
-          />
-        }
+        trailingAddon={<Button variant="secondary" iconOnly seamless leading={<CopyIcon />} aria-label="Copy" /* flush add-on — see seamless-policy.md */ />}
       />
 
       <Input label="Workspace" defaultValue="acme!" required error="Only letters, numbers, and dashes are allowed." /* the required * turns red */ />
@@ -76,11 +68,9 @@ export function SignUpFields() {
 | `hint`                                                        | `ReactNode`                       | —           | Helper text under the field (`Field.Description`, rendered as a `<div>` so rich content like a validation checklist is valid). Hidden while an `error` is shown.                         |
 | `invalid`                                                     | `boolean`                         | `false`     | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                                                                      |
 | `error`                                                       | `string`                          | `undefined` | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.                                                     |
-| `leadingIcon`                                                 | `ReactNode`                       | —           | Icon rendered at the start of the control. Sized + colored by us; not a button.                                                                                                          |
-| `trailingIcon`                                                | `ReactNode`                       | —           | Icon rendered at the end. Ignored when `type="password"` (reveal toggle owns that slot).                                                                                                 |
-| `prefix`                                                      | `string`                          | —           | Static text affix at the start (e.g. `"https://"`). Mutually exclusive with `leadingIcon`.                                                                                               |
-| `suffix`                                                      | `string`                          | —           | Static text affix at the end (e.g. `"USD"`). Mutually exclusive with `trailingIcon`.                                                                                                     |
-| `leadingAddon`                                                | `ReactNode`                       | —           | Bordered/interactive segment flush to the **start** edge — a unit, a `<select>`, or an icon `<Button>`. Wrap static content in `<InputAddon side="leading">`.                            |
+| `leading`                                                     | `ReactNode`                       | —           | Start slot. A **node** renders as an icon (sized + `fg-quaternary`); a **string** renders as a muted text affix (e.g. `"https://"`, `"$"`).                                              |
+| `trailing`                                                    | `ReactNode`                       | —           | End slot. A **node** renders as an icon; a **string** as a muted text affix (`"USD"`). Ignored when `type="password"` (reveal toggle owns that slot).                                    |
+| `leadingAddon`                                                | `ReactNode`                       | —           | Bordered/interactive segment flush to the **start** edge — a unit, a `<select>`, or an icon `<Button>`. Wrap static content in `<InputAddon>`.                                           |
 | `trailingAddon`                                               | `ReactNode`                       | —           | Bordered/interactive segment flush to the **end** edge (Copy button, currency `<select>`, …). See `InputAddon`.                                                                          |
 | `placeholder`                                                 | `string`                          | —           | Native placeholder. Colored with `--color-fg-subtle`.                                                                                                                                    |
 | `disabled`                                                    | `boolean`                         | `false`     | Disables the control via Field (propagates to label + control).                                                                                                                          |
@@ -98,16 +88,19 @@ export function SignUpFields() {
 ### `<InputAddon>` (helper for static add-on segments)
 
 A bordered, full-height segment that butts flush against an `<Input>` edge — the "input group" pattern.
-Corners are clipped by the Input wrapper's `overflow-hidden`; `InputAddon` only draws the 1px inner
-divider + a bleed margin. For an **interactive** add-on (a `<Button>` or `<select>`), pass it to
-`leadingAddon`/`trailingAddon` directly with a layout-only `className` (avoids double padding).
+Corners are clipped by the Input wrapper's `overflow-hidden`. `InputAddon` is for **static** content
+(a unit/currency label, short text). The edge it sits on, its divider, and its bleed are owned by the
+host add-on slot (never a prop on the addon), and `size` defaults from that slot too — so a bare
+`<InputAddon>USD</InputAddon>` needs no props at all. For an **interactive** add-on (a picker or button), pass a
+`<NativeSelect seamless>` / `<Button seamless>` — the `seamless` prop drops the control's own box and
+self-derives the divider + bleed from the same slot context (never a hand-rolled className). See
+[seamless policy](../seamless-policy.md).
 
-| Prop        | Type                      | Default | Description                                                                         |
-| ----------- | ------------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `side`      | `"leading" \| "trailing"` | —       | Which end the addon sits on — sets the divider edge and the bleed margin.           |
-| `size`      | `"sm" \| "md" \| "lg"`    | `"md"`  | **Must match the sibling `<Input size>`** so the bleed cancels its padding exactly. |
-| `children`  | `ReactNode`               | —       | A unit/currency label, icon, or short static text (rendered `--color-fg-muted`).    |
-| `className` | `string`                  | —       | Layout/spacing only, merged via `cn()`.                                             |
+| Prop        | Type                   | Default            | Description                                                                                       |
+| ----------- | ---------------------- | ------------------ | ------------------------------------------------------------------------------------------------- |
+| `size`      | `"sm" \| "md" \| "lg"` | host slot / `"md"` | Matches the sibling `<Input size>` so the bleed cancels its padding. Defaults from the host slot. |
+| `children`  | `ReactNode`            | —                  | A unit/currency label, icon, or short static text (rendered `--color-fg-muted`).                  |
+| `className` | `string`               | —                  | Layout/spacing only, merged via `cn()`.                                                           |
 
 ## Variants
 
@@ -118,13 +111,13 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
   - `md` (**default**): `h-10`, `px-3`, `text-md`, 20px icon, `gap-2`, `--radius-md`.
   - `lg`: `h-11`, `px-3.5`, `text-md`, 20px icon (icons never grow past md), `gap-2`, `--radius-md`.
 - **state** — **`"default"`** · `"error"`
-  - `default`: background `--color-bg`, border `--color-border`, text `--color-fg`, `--shadow-xs`.
+  - `default`: background `--color-bg`, edge `--color-border-strong` (the inset outline — see States), text `--color-fg`, `--shadow-xs`.
   - `error`: border `--color-border-error`, error text/icon `--color-fg-error`, focus ring `--color-ring-error`. Set via the `invalid` prop (or a truthy `error`) or Field validity — never styled directly.
 
 ## States
 
-- **resting** — the edge is a 1px inset ring `--color-border-strong` (Untitled UI: the resting border IS the ring; there is no separate hover state).
-- **focus-within** — the ring widens to 2px and recolors to `--color-ring` (brand); in error state it is `--color-ring-error`. Animated via `transition-shadow duration-100 ease-linear`; shadow stays `--shadow-xs`.
+- **resting** — the edge is a 1px **inset outline** `--color-border-strong` (`outline-1 -outline-offset-1`). Untitled UI: the resting border IS the focus ring widened, so there is no separate hover state. It is an _outline_ rather than a ring/inset box-shadow because an outline paints **above** children — a full-height add-on divider therefore cannot cover it (the "eaten border" bug). Same treatment as NumberInput.
+- **focus-within** — the outline widens to 2px and recolors to `--color-ring` (brand): `focus-within:outline-2 focus-within:-outline-offset-2`; in error state it is `--color-ring-error`. Animated via `transition-all duration-100 ease-linear`; shadow stays `--shadow-xs`.
 - **disabled** — the whole control fades via `opacity-50` (resting colors retained) with `cursor-not-allowed` — matching Untitled UI, **not** a gray `bg-bg-muted` / `text-fg-disabled` swap. Driven by Field.
 - **read-only** — visually identical to default; value not editable.
 - **error** — see error variant above; `Field.Error` text uses `--color-fg-error`.
@@ -171,9 +164,8 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
 **What we add:**
 
 - Visible focus ring via `:focus-visible` (token-driven), distinct from the always-on border.
-- Decorative `leadingIcon` / `trailingIcon` are wrapped with `aria-hidden` and `pointer-events-none` so they aren't announced and don't steal focus.
+- `leading` / `trailing` are wrapped by tone, not blanket-hidden. A **string** affix (`"https://"`, `"USD"`) is decorative: the wrapper gets `aria-hidden` and `--color-fg-muted`, so it is never announced — meaningful context must live in `label` or `hint`. A **node** slot is neither `aria-hidden` nor pointer-inert: a bare `<svg>` has no accessible name so AT ignores it anyway, while an **interactive** node (a search-clear `<button aria-label="Clear search">`) stays reachable — that is the supported way to carry an inline control without a bordered add-on.
 - The `type="password"` reveal toggle is a real `<button type="button">` with `aria-label` "Show password" / "Hide password", reachable in tab order after the input (matching UUI's focusable AriaButton); its focus affordance is the quaternary→quaternary-hover text recolor, not an outline.
-- `prefix` / `suffix` text is decorative (`aria-hidden`); meaningful context must live in `label` or `hint`.
 - The `shortcut` chip is decorative (`pointer-events-none`, `select-none`) and never announced as interactive; the real key binding is the app's responsibility.
 - The label `tooltip` help-circle is a focusable button that stays enabled even when the field is `disabled`, so the hint remains reachable. (House decision: the tooltip lives at the **label** level — UUI's alternative in-field trailing HelpCircle was declined family-wide.)
 
@@ -184,7 +176,7 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
 - **Only 3 `type` values** (`text` / `email` / `password`). No `tel` / `url` / `search` / `date` / `file` / `number` — use a dedicated component (`NumberInput`, `DateInput`, …).
 - **Not a compound API** — `label` / `hint` / `error` are props; the internal Field parts are not exported and cannot be individually restyled.
 - **No polymorphic `as`** and **no per-part `className`/`style`**; `className` only adjusts outer wrapper layout.
-- **Affixes are constrained** — one `prefix`/`suffix`/icon slot per side (decorative text/icons). Interactive/bordered segments go through `leadingAddon`/`trailingAddon` instead.
+- **Affixes are constrained** — one `leading`/`trailing` slot per side (an icon node or a text string). Interactive/bordered segments go through `leadingAddon`/`trailingAddon` instead.
 - **No built-in number stepper UI** — `type="number"` is not supported; use `NumberInput`.
 - **No multiline** — use `Textarea`.
 
@@ -193,8 +185,8 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
 - ✅ Use `label` + `hint` + `error` props and let Field own the a11y wiring.
 - ✅ Pass native input props (`name`, `autoComplete`, `inputMode`, `onChange`) straight through.
 - ✅ Use `fullWidth` to stretch the control, and `className` for grid placement (`col-span-2`).
-- ✅ Use `leadingIcon` for context (mail, search) and `prefix`/`suffix` for static units (`https://`, `USD`).
+- ✅ Use `leading` for context (mail, search) and a `leading`/`trailing` string for static units (`https://`, `USD`).
 - ❌ Don't hand-build your own `<label>`/error markup around `<Input>` — you'll break the auto-association.
 - ❌ Don't use `className` (or any prop) to recolor the border, background, or text.
 - ❌ Don't reach for `type` values outside the allow-list, or fake a textarea/select with this component.
-- ❌ Don't put interactive controls inside `prefix`/`suffix` — they're decorative text only.
+- ❌ Don't put interactive controls in a `leading`/`trailing` string — those are decorative text only.

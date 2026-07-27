@@ -53,8 +53,11 @@ const BAR_PX: Record<ControlSize, string> = {
 };
 
 /** Fixed-height bar controls: Input, Select trigger, DateInput, NumberInput.
- *  UUI's sm bar uses a 6px icon→text gap (icon left-3 + size-4 + input pl-8.5);
- *  md/lg stay at 8px. */
+ *  The sm gap is 6px, taken from UUI's DATE input (`input-date.tsx`: icon
+ *  `left-3` + `size-4` + input `pl-8.5` → 12+16 = 34px ⇒ 6px). UUI's plain
+ *  Input (`input.tsx`: `pl-9`) and Select (`select-shared.tsx`: `gap-2`) are
+ *  8px at sm — so those three run 2px tight here, deliberately traded for ONE
+ *  shared bar geometry. md/lg are 8px everywhere and match exactly. */
 export const BAR_SIZE: Record<ControlSize, string> = {
   sm: `h-9 ${BAR_PX.sm} gap-1.5 ${CONTROL_TEXT.sm} ${CONTROL_ICON.sm} ${CONTROL_RADIUS}`,
   md: `h-10 ${BAR_PX.md} gap-2 ${CONTROL_TEXT.md} ${CONTROL_ICON.md} ${CONTROL_RADIUS}`,

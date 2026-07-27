@@ -16,7 +16,7 @@ Public surface is a **single** `<DateInput>` component:
 <DateInput>                     ← renders Field.Root
  ├─ Field.Label                 ← from `label` prop (required `*`: brand → red when invalid)
  ├─ field shell
- │   ├─ leadingIcon             ← optional (e.g. calendar), decorative
+ │   ├─ leading             ← optional (e.g. calendar), decorative
  │   ├─ role="group"
  │   │   └─ N × role="spinbutton"  ← Month / Day / Year (+ Hour / Minute / Second / AM-PM when showTime)
  │   └─ Field.Control           ← hidden <input> holding "YYYY-MM-DD" (or "YYYY-MM-DDTHH:mm[:ss]")
@@ -63,8 +63,8 @@ export function Appointment() {
 | `timePrecision`         | `"minute" \| "second"`            | `"minute"`  | `HH:mm` or `HH:mm:ss`.                                                                                                     |
 | `era`                   | `"ce" \| "be"`                    | `"ce"`      | Year segment shown/typed as ค.ศ. or พ.ศ. (พ.ศ. = ค.ศ. + 543). Value stays CE.                                              |
 | `segmentOrder`          | `"mdy" \| "dmy"`                  | `"mdy"`     | Date-segment order: `MM/DD/YYYY` (US) or `DD/MM/YYYY` (Thai/intl). Display-only.                                           |
-| `leadingIcon`           | `ReactNode`                       | —           | Optional decorative leading icon (e.g. a calendar).                                                                        |
-| `trailingIcon`          | `ReactNode`                       | —           | Optional decorative trailing icon (e.g. a calendar); pairs with `leadingIcon`.                                             |
+| `leading`               | `ReactNode`                       | —           | Optional decorative leading icon (e.g. a calendar).                                                                        |
+| `trailing`              | `ReactNode`                       | —           | Optional decorative trailing icon (e.g. a calendar); pairs with `leading`.                                                 |
 | `label`                 | `string`                          | —           | Visible label; also names the segment group.                                                                               |
 | `hint`                  | `ReactNode`                       | —           | Helper text. Hidden while an `error` shows.                                                                                |
 | `tooltip`               | `string`                          | —           | Help-circle tooltip trigger after the label (the tooltip's title line). Stays reachable even when the field is `disabled`. |

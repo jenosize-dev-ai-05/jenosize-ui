@@ -55,9 +55,9 @@ export interface DateInputProps {
   /** Date-segment order: `"mdy"` (MM/DD/YYYY, US) or `"dmy"` (DD/MM/YYYY — the conventional Thai order, pairs with `era="be"`). Display-only; the emitted value stays ISO. @default "mdy" */
   segmentOrder?: SegmentOrder;
   /** Optional leading icon (e.g. a calendar), sized + tinted like Input's affix. */
-  leadingIcon?: React.ReactNode;
-  /** Optional trailing icon (e.g. a calendar), sized + tinted like Input's affix (pairs with `leadingIcon`). */
-  trailingIcon?: React.ReactNode;
+  leading?: React.ReactNode;
+  /** Optional trailing icon (e.g. a calendar), sized + tinted like Input's affix (pairs with `leading`). */
+  trailing?: React.ReactNode;
   /** Visible label (`Field.Label`), auto-associated with the control. */
   label?: string;
   /** Help-circle tooltip after the label (title line). @see tooltipDescription */
@@ -104,8 +104,8 @@ export function DateInput(props: DateInputProps) {
     timePrecision = "minute",
     era = "ce",
     segmentOrder = "mdy",
-    leadingIcon,
-    trailingIcon,
+    leading,
+    trailing,
     label,
     tooltip,
     tooltipDescription,
@@ -323,9 +323,9 @@ export function DateInput(props: DateInputProps) {
       className={className}
     >
       <div className={shell}>
-        {leadingIcon ? (
+        {leading ? (
           <span aria-hidden="true" className="inline-flex shrink-0 text-fg-quaternary">
-            {leadingIcon}
+            {leading}
           </span>
         ) : null}
 
@@ -364,9 +364,9 @@ export function DateInput(props: DateInputProps) {
           })}
         </div>
 
-        {trailingIcon ? (
+        {trailing ? (
           <span aria-hidden="true" className="inline-flex shrink-0 text-fg-quaternary">
-            {trailingIcon}
+            {trailing}
           </span>
         ) : null}
 

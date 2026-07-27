@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect } from "vitest";
 import { axe } from "vitest-axe";
 
+import { Button } from "../button/Button";
+
 import { Input, InputAddon } from "./Input";
 
 describe("Input", () => {
@@ -29,9 +31,9 @@ describe("Input", () => {
     expect(screen.getByLabelText("Email")).not.toHaveAttribute("aria-invalid", "true");
   });
 
-  it("error ring token is applied to the field wrapper", () => {
+  it("error outline token is applied to the field wrapper", () => {
     const { container } = render(<Input label="Email" error="Required" />);
-    expect(container.querySelector('[class*="ring-border-error"]')).not.toBeNull();
+    expect(container.querySelector('[class*="outline-border-error"]')).not.toBeNull();
   });
 
   it("required renders a decorative asterisk in the label, omitted otherwise", () => {
@@ -56,14 +58,54 @@ describe("Input", () => {
     expect(screen.getByRole("textbox")).toBeRequired();
   });
 
+  it("a STRING affix is decorative: muted tone + aria-hidden", () => {
+    render(<Input label="URL" leading="https://" />);
+    const affix = screen.getByText("https://");
+    expect(affix).toHaveAttribute("aria-hidden", "true");
+    expect(affix.className).toContain("text-fg-muted");
+  });
+
+  it("a NODE slot is NOT aria-hidden, so an interactive trailing control stays reachable", () => {
+    render(<Input label="Search" trailing={<button type="button" aria-label="Clear" />} />);
+    // getByRole skips aria-hidden subtrees, so this passing IS the assertion that the
+    // wrapper stays exposed — the contract the search-clear affordance relies on.
+    const clear = screen.getByRole("button", { name: "Clear" });
+    const affix = clear.parentElement as HTMLElement;
+    expect(affix).not.toHaveAttribute("aria-hidden");
+    expect(affix.className).toContain("text-fg-quaternary");
+  });
+
+  it('type="password" owns the trailing slot: the reveal toggle replaces `trailing`', () => {
+    render(<Input label="Password" type="password" trailing={<svg data-testid="marker" />} />);
+    expect(screen.queryByTestId("marker")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show password" })).toBeInTheDocument();
+  });
+
   it("renders leading/trailing add-ons and clips the wrapper", () => {
     const { container } = render(
-      <Input label="Website" leadingAddon={<InputAddon side="leading">https://</InputAddon>} trailingAddon={<span data-testid="copy">Copy</span>} />
+      <Input label="Website" leadingAddon={<InputAddon>https://</InputAddon>} trailingAddon={<span data-testid="copy">Copy</span>} />
     );
     expect(screen.getByText("https://")).toBeInTheDocument();
     expect(screen.getByTestId("copy")).toBeInTheDocument();
     // The control row gains overflow-hidden so full-height add-ons clip to the corners.
     expect(container.querySelector('[class*="overflow-hidden"]')).not.toBeNull();
+  });
+
+  it("wraps a seamless add-on in a STATIC host slot that owns the divider + bleed (child just drops its box)", () => {
+    render(<Input label="Invite link" defaultValue="…" trailingAddon={<Button variant="secondary" iconOnly seamless leading={<svg />} aria-label="Copy" />} />);
+    const copy = screen.getByRole("button", { name: "Copy" });
+    // The child drops its own box + fills the height...
+    expect(copy.className).toContain("ring-0");
+    expect(copy.className).toContain("shadow-none");
+    expect(copy.className).toContain("self-stretch");
+    // ...but the divider + bleed live on the STATIC host slot wrapper (the button's parent <span>),
+    // NOT the position:relative button — so the divider is capped by the field's inset outline.
+    const slot = copy.parentElement as HTMLElement;
+    expect(slot.tagName).toBe("SPAN");
+    expect(slot.className).toContain("border-l"); // trailing → left divider
+    expect(slot.className).toContain("-mr-3"); // md host → bleed cancels px-3
+    expect(slot.className).toContain("text-fg-muted"); // muted affix tone owned by the slot
+    expect(copy.className).not.toContain("border-l");
   });
 
   it("password type renders a reveal toggle that flips the input type", async () => {
@@ -105,13 +147,13 @@ describe("Input", () => {
     expect(screen.queryByText("⌘K")).not.toBeInTheDocument();
   });
 
-  it("wrapper geometry follows size (h-9 / h-10 / h-11) with the resting ring + shadow", () => {
+  it("wrapper geometry follows size (h-9 / h-10 / h-11) with the resting outline + shadow", () => {
     const { container, rerender } = render(<Input label="Email" />);
-    const wrapper = () => container.querySelector('[class*="ring-border-strong"]') as HTMLElement;
+    const wrapper = () => container.querySelector('[class*="outline-border-strong"]') as HTMLElement;
     expect(wrapper().className).toContain("h-10");
     expect(wrapper().className).toContain("shadow-xs");
     expect(wrapper().className).toContain("rounded-md");
-    expect(wrapper().className).toContain("focus-within:ring-2");
+    expect(wrapper().className).toContain("focus-within:outline-2");
     rerender(<Input label="Email" size="sm" />);
     expect(wrapper().className).toContain("h-9");
     rerender(<Input label="Email" size="lg" />);

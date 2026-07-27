@@ -5,7 +5,7 @@ import { cn } from "../../lib/cn";
 import { CONTROL_RADIUS, CONTROL_TEXT } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
-import { ChevronDownIcon } from "../icons";
+import { ChevronDownIcon, PlusIcon } from "../icons";
 
 export type NumberInputSize = "sm" | "md" | "lg";
 export type NumberInputVariant = "horizontal" | "vertical";
@@ -106,15 +106,6 @@ const CHEVRON_ICON: Record<NumberInputSize, string> = {
 function MinusIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12h14" />
-    </svg>
-  );
-}
-
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 5v14" />
       <path d="M5 12h14" />
     </svg>
   );

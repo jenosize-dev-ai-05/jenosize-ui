@@ -2,6 +2,7 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { addonSlotClasses, SeamlessProvider, useSeamlessSlot } from "../../lib/seamless";
 import { BAR_SIZE } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
@@ -27,18 +28,16 @@ export interface InputProps extends Omit<React.ComponentPropsWithoutRef<"input">
   invalid?: boolean;
   /** Optional error message (`Field.Error`). A truthy `error` also implies `invalid`. */
   error?: string;
-  /** Icon at the start of the control. */
-  leadingIcon?: React.ReactNode;
-  /** Icon at the end (ignored when `type="password"`). */
-  trailingIcon?: React.ReactNode;
-  /** Static text affix at the start (mutually exclusive with `leadingIcon`). */
-  prefix?: string;
-  /** Static text affix at the end (mutually exclusive with `trailingIcon`). */
-  suffix?: string;
+  /** Start slot: a **node** renders as an icon (`fg-quaternary`); a **string** renders as a
+   *  muted text affix (e.g. `"https://"`, `"$"`). */
+  leading?: React.ReactNode;
+  /** End slot: a **node** renders as an icon; a **string** as a muted text affix (`"USD"`,
+   *  `".00"`). Ignored when `type="password"`. */
+  trailing?: React.ReactNode;
   /**
    * Bordered/interactive segment flush to the START edge — a unit, a `<select>`,
-   * or an icon `<Button>`. Wrap static content in `<InputAddon side="leading">`;
-   * pass a `<Button>`/`<select>` directly with a layout `className`. @see InputAddon
+   * or an icon `<Button>`. Wrap static content in `<InputAddon>` (it reads the edge
+   * + size from the slot); pass a `<Button>`/`<select>` directly. @see InputAddon
    */
   leadingAddon?: React.ReactNode;
   /** Bordered/interactive segment flush to the END edge (Copy button, currency `<select>`, …). @see InputAddon */
@@ -63,18 +62,9 @@ const SHORTCUT_CHIP =
   "pointer-events-none hidden shrink-0 items-center rounded-sm px-1 py-px font-sans text-xs font-medium text-fg-subtle " +
   "ring-1 ring-inset ring-border select-none md:inline-flex";
 
-/** Bleed margin that cancels the wrapper's side padding so an addon sits flush to
- *  the rounded edge (paired with the wrapper's `overflow-hidden`). Keyed by size
- *  because `lg` pads `px-3.5` where `sm`/`md` pad `px-3`. */
-function addonBleed(side: "leading" | "trailing", size: InputSize): string {
-  if (side === "leading") return size === "lg" ? "-ml-3.5" : "-ml-3";
-  return size === "lg" ? "-mr-3.5" : "-mr-3";
-}
-
 export interface InputAddonProps {
-  /** Which end of the field the addon sits on — sets the divider edge + bleed margin. */
-  side: "leading" | "trailing";
-  /** Must match the sibling `<Input size>` so the bleed cancels its padding exactly. @default "md" */
+  /** Must match the sibling `<Input size>` so the bleed cancels its padding exactly.
+   *  Defaults from the host slot. @default "md" */
   size?: InputSize;
   /** Addon content: a unit/currency label, an icon, or short static text. */
   children: React.ReactNode;
@@ -82,26 +72,19 @@ export interface InputAddonProps {
   className?: string;
 }
 
-/** A bordered, full-height segment that butts flush against an `<Input>` edge —
- *  the "input group" add-on. Corners are clipped by the Input wrapper's
- *  `overflow-hidden`; this only draws the 1px inner divider + bleed. For an
- *  interactive add-on, pass a `<Button>`/`<select>` to `leading/trailingAddon`
- *  directly instead of wrapping it here (avoids double padding). */
-export function InputAddon({ side, size = "md", children, className }: InputAddonProps) {
-  return (
-    <span
-      className={cn(
-        "flex shrink-0 items-center gap-1.5 self-stretch px-3",
-        size === "sm" ? "text-sm" : "text-md",
-        "text-fg-muted",
-        side === "leading" ? "border-r border-border-strong" : "border-l border-border-strong",
-        addonBleed(side, size),
-        className
-      )}
-    >
-      {children}
-    </span>
-  );
+/** The STATIC content of a bordered, full-height segment that butts flush against an
+ *  `<Input>` edge — the "input group" add-on. This only lays out the content (padding +
+ *  text size); the divider, bleed, muted tone, and clipped corners belong to the host
+ *  add-on slot. For an INTERACTIVE add-on, pass a `<Button seamless>` / `<NativeSelect
+ *  seamless>` to `leading/trailingAddon` directly instead of wrapping it here (avoids
+ *  double padding) — see `docs/seamless-policy.md`. */
+export function InputAddon({ size: sizeProp, children, className }: InputAddonProps) {
+  // Static content only. The divider, bleed, and muted tone are owned by the host add-on slot
+  // (see `addonSlotClasses` in Input's wrapper) — a bare `<InputAddon>USD</InputAddon>` inherits
+  // all of it. `size` (from context) only picks the text size.
+  const slot = useSeamlessSlot();
+  const size = sizeProp ?? slot?.size ?? "md";
+  return <span className={cn("flex items-center gap-1.5 px-3", size === "sm" ? "text-sm" : "text-md", className)}>{children}</span>;
 }
 
 /** Untitled UI `eye` / `eye-off` glyphs (MIT icons, re-expressed inline per the
@@ -123,11 +106,17 @@ function EyeIcon({ off }: { off?: boolean }) {
   );
 }
 
-/** Leading/trailing affix. Icons resolve to `fg-quaternary` (UUI resting icon);
- *  static text prefix/suffix resolve to `fg-muted` (UUI tertiary). */
+/** Leading/trailing affix. A `tone="text"` string affix (`"$"`, `"USD"`) is decorative → muted +
+ *  `aria-hidden`. A `tone="icon"` NODE is NOT aria-hidden: a bare `<svg>` has no accessible name so
+ *  it's ignored by AT anyway, while an INTERACTIVE node (a search-clear `<button aria-label>`) must
+ *  stay reachable — this is how the `trailing` slot carries an inline interactive control without a
+ *  bordered add-on. */
 function Affix({ tone = "icon", children }: { tone?: "icon" | "text"; children: React.ReactNode }) {
   return (
-    <span aria-hidden="true" className={cn("inline-flex shrink-0", tone === "text" ? "text-fg-muted" : "text-fg-quaternary")}>
+    <span
+      aria-hidden={tone === "text" ? true : undefined}
+      className={cn("inline-flex shrink-0 items-center", tone === "text" ? "text-fg-muted" : "text-fg-quaternary")}
+    >
       {children}
     </span>
   );
@@ -144,10 +133,8 @@ export function Input(props: InputProps) {
     hint,
     invalid = false,
     error,
-    leadingIcon,
-    trailingIcon,
-    prefix,
-    suffix,
+    leading,
+    trailing,
     leadingAddon,
     trailingAddon,
     scrollFade = false,
@@ -174,15 +161,16 @@ export function Input(props: InputProps) {
   const { ref: inputRef, style: fadeStyle } = useControlScrollFade<HTMLInputElement>(scrollFade);
 
   const wrapper = cn(
-    "flex w-full items-center bg-bg font-sans text-fg shadow-xs ring-1 transition-shadow duration-100 ease-linear ring-inset",
-    // Untitled UI: the resting edge IS an inset ring; focus widens it to 2px and recolors it to
-    // brand — one clean line, no gray border left underneath. Animated via transition-shadow.
-    "focus-within:ring-2",
-    // Clip full-height add-on fills/dividers to the rounded corners. The inset ring
-    // is drawn inside the box, so it is not clipped.
+    "flex w-full items-center bg-bg font-sans text-fg shadow-xs transition-all duration-100 ease-linear",
+    // Untitled UI: the resting edge is an INSET OUTLINE (not a ring). An outline paints on TOP of
+    // children, so a full-height add-on divider can't cover it (a ring is an inset box-shadow that
+    // child borders paint over — the "eaten border"/focus-chip bug). Mirrors NumberInput. Focus
+    // widens it to 2px brand — one clean line.
+    "outline-1 -outline-offset-1 focus-within:outline-2 focus-within:-outline-offset-2",
+    // Clip full-height add-on fills/dividers to the rounded corners (outlines are not clipped).
     hasAddon && "overflow-hidden",
     BAR_SIZE[size],
-    isInvalid ? "ring-border-error focus-within:ring-ring-error" : "ring-border-strong focus-within:ring-ring",
+    isInvalid ? "outline-border-error focus-within:outline-ring-error" : "outline-border-strong focus-within:outline-ring",
     disabled && "cursor-not-allowed opacity-50"
   );
 
@@ -204,8 +192,18 @@ export function Input(props: InputProps) {
       className={className}
     >
       <div className={wrapper}>
-        {leadingAddon}
-        {leadingIcon ? <Affix>{leadingIcon}</Affix> : prefix ? <Affix tone="text">{prefix}</Affix> : null}
+        {/* The add-on slot is a STATIC wrapper that owns the input-group chrome (divider + bleed +
+            muted tone). Being static, its divider is capped by the field's inset outline instead of
+            crossing it — an interactive child (Button/NativeSelect) is `position: relative`, so a
+            divider on IT would paint over the outline. The child just drops its own box (`seamless`)
+            or is a bare <InputAddon>; the SeamlessProvider signals "in a slot" for focus + text size. */}
+        {leadingAddon != null ? (
+          <span className={addonSlotClasses("leading", size)}>
+            <SeamlessProvider value={{ side: "leading", size }}>{leadingAddon}</SeamlessProvider>
+          </span>
+        ) : null}
+        {/* A string renders as a muted text affix ("$", "https://"); a node as an icon. */}
+        {leading != null ? <Affix tone={typeof leading === "string" ? "text" : "icon"}>{leading}</Affix> : null}
 
         <Field.Control
           id={id}
@@ -241,13 +239,15 @@ export function Input(props: InputProps) {
           >
             <EyeIcon off={revealed} />
           </button>
-        ) : trailingIcon ? (
-          <Affix>{trailingIcon}</Affix>
-        ) : suffix ? (
-          <Affix tone="text">{suffix}</Affix>
+        ) : trailing != null ? (
+          <Affix tone={typeof trailing === "string" ? "text" : "icon"}>{trailing}</Affix>
         ) : null}
 
-        {trailingAddon}
+        {trailingAddon != null ? (
+          <span className={addonSlotClasses("trailing", size)}>
+            <SeamlessProvider value={{ side: "trailing", size }}>{trailingAddon}</SeamlessProvider>
+          </span>
+        ) : null}
       </div>
     </FieldFrame>
   );

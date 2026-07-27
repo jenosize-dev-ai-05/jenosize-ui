@@ -67,3 +67,20 @@ export function XIcon({ className, strokeWidth = 2 }: IconProps) {
     </svg>
   );
 }
+
+export function PlusIcon({ className, strokeWidth = 2 }: IconProps) {
+  return (
+    <svg
+      viewBox={SVG}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}

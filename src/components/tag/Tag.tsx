@@ -3,9 +3,10 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { HostBadgeProvider } from "../../lib/host-badge";
 
-import { TagCheckbox, TagLeading } from "./pieces";
-import { TAG_SELECTED, type TagDotColor, type TagSize, tagCloseClass, tagContentClass, tagCountClass, tagLabelClass, tagRootClass } from "./shared";
+import { TagCheckbox } from "./pieces";
+import { TAG_SELECTED, type TagSize, tagCloseClass, tagContentClass, tagCountClass, tagLabelClass, tagRootClass } from "./shared";
 
 import type { Option } from "../field/options";
 
@@ -27,16 +28,13 @@ export interface TagProps extends Omit<React.ComponentPropsWithoutRef<"span">, "
   children?: React.ReactNode;
   /** Control size. @default "md" */
   size?: TagSize;
-  /** Trailing count badge. */
-  count?: number;
-  /** Leading 16px avatar image. Wins over `dot` if both are set. */
-  avatarSrc?: string;
-  /** Alt text for the avatar image. @default "" */
-  avatarAlt?: string;
-  /** Leading dot. Ignored when `avatarSrc` is set. @default false */
-  dot?: boolean;
-  /** Dot color over the `utility-*-accent` roles. @default "success" */
-  dotColor?: TagDotColor;
+  /** Leading node (decorative) — a status `<Indicator/>`, a 16px `<Avatar size="xxs"/>`, or an
+   *  icon. The caller composes and sizes the node; the tag just places it (`aria-hidden`, `shrink-0`). */
+  leading?: React.ReactNode;
+  /** Trailing node — a count `<Badge>`, a glyph. A `<Badge>` here self-configures to the tag
+   *  count-chip look (muted `rounded-[3px]` chip) with no extra props, exactly like a `seamless`
+   *  control in an `<Input>` add-on. Rendered before the close button. */
+  trailing?: React.ReactNode;
   /** When set, renders a trailing close `<button>` that calls this on activate. */
   onRemove?: () => void;
   /** Accessible label for the close button. @default `Remove ${children}` (string label) or "Remove tag". */
@@ -67,11 +65,8 @@ export function Tag(props: TagProps) {
   const {
     children,
     size = "md",
-    count,
-    avatarSrc,
-    avatarAlt,
-    dot = false,
-    dotColor,
+    leading,
+    trailing,
     onRemove,
     removeLabel,
     removeExcludeFromTabOrder = false,
@@ -83,9 +78,6 @@ export function Tag(props: TagProps) {
   } = props;
 
   const isDev = typeof process !== "undefined" && process.env.NODE_ENV !== "production";
-  if (isDev && dot && avatarSrc) {
-    console.warn("[jenosizeui] <Tag> received both `avatarSrc` and `dot`; the avatar wins and `dot` is ignored.");
-  }
   if (isDev && wrap && truncate) {
     console.warn("[jenosizeui] <Tag> received both `wrap` and `truncate`; they are mutually exclusive — `wrap` wins and `truncate` is ignored.");
   }
@@ -100,9 +92,8 @@ export function Tag(props: TagProps) {
         // (appended inside tagRootClass) wins the tailwind-merge.
         "cursor-default",
         tagRootClass(size, {
-          withAvatar: !!avatarSrc,
-          withDot: dot && !avatarSrc,
-          withCount: typeof count === "number",
+          withLeading: leading != null,
+          withTrailing: trailing != null,
           withClose: !!onRemove,
           disabled,
           wrap,
@@ -112,11 +103,18 @@ export function Tag(props: TagProps) {
       )}
       {...rest}
     >
-      <span className={tagContentClass(size, bounded)}>
-        <TagLeading avatarSrc={avatarSrc} avatarAlt={avatarAlt} dot={dot} dotColor={dotColor} />
-        {bounded ? <span className={tagLabelClass(wrap, truncate && !wrap)}>{children}</span> : children}
-        {typeof count === "number" ? <span className={tagCountClass(size)}>{count}</span> : null}
-      </span>
+      {/* The tag is the host: a `<Badge>` in `trailing` self-configures to the tag count chip. */}
+      <HostBadgeProvider value={tagCountClass(size)}>
+        <span className={tagContentClass(size, bounded)}>
+          {leading != null ? (
+            <span aria-hidden="true" className="inline-flex shrink-0">
+              {leading}
+            </span>
+          ) : null}
+          {bounded ? <span className={tagLabelClass(wrap, truncate && !wrap)}>{children}</span> : children}
+          {trailing != null ? <span className="inline-flex shrink-0">{trailing}</span> : null}
+        </span>
+      </HostBadgeProvider>
 
       {onRemove ? (
         <button
@@ -149,25 +147,21 @@ interface TagGroupContextValue {
 const TagGroupContext = React.createContext<TagGroupContextValue>({ size: "md", disabled: false, showCheck: true, wrap: false, truncate: false });
 
 /** A data-first option for `TagGroup` `options` — the flat-props shape each
- *  `TagGroup.Item` takes. `label` (base `Option.label`) becomes the pill content. */
+ *  selectable pill takes. `label` (base `Option.label`) becomes the pill content. */
 export interface TagOption extends Option {
-  /** Trailing count badge. */
-  count?: number;
-  /** Leading 16px avatar image. Wins over `dot` if both are set. */
-  avatarSrc?: string;
-  /** Alt text for the avatar image. @default "" */
-  avatarAlt?: string;
-  /** Leading dot. Ignored when `avatarSrc` is set. @default false */
-  dot?: boolean;
-  /** Dot color over the `utility-*-accent` roles. @default "success" */
-  dotColor?: TagDotColor;
+  /** Leading node (decorative) — a status `<Indicator/>`, a 16px `<Avatar size="xxs"/>`, or an icon. */
+  leading?: React.ReactNode;
+  /** Trailing node — a count `<Badge>` (self-configures to the tag count chip), a glyph. */
+  trailing?: React.ReactNode;
   /** Wrap this item's label onto multiple lines. Overrides the group's `wrap`. */
   wrap?: boolean;
   /** Truncate this item's label to one line. Overrides the group's `truncate`. */
   truncate?: boolean;
+  /** **Layout/spacing only** for this pill (margin, order, basis), merged via `cn()`. Never restyles internals. */
+  className?: string;
 }
 
-export interface TagGroupProps extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color"> {
+export interface TagGroupProps extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children"> {
   /** Controlled selected keys. */
   value?: string[];
   /** Initial selected keys (uncontrolled). @default [] */
@@ -177,7 +171,7 @@ export interface TagGroupProps extends Omit<React.ComponentPropsWithoutRef<"div"
   /** Allow more than one selected tag at a time. `false` = single-select, which
    *  also disallows an empty selection (clicking the pressed tag keeps it, per UUI). @default true */
   multiple?: boolean;
-  /** Control size; inherited by every `TagGroup.Item`. @default "md" */
+  /** Control size; inherited by every pill. @default "md" */
   size?: TagSize;
   /** Disables every item in the group. @default false */
   disabled?: boolean;
@@ -186,20 +180,18 @@ export interface TagGroupProps extends Omit<React.ComponentPropsWithoutRef<"div"
   showCheck?: boolean;
   /** Loop arrow-key focus at the ends. @default true */
   loopFocus?: boolean;
-  /** Wrap every item's label onto multiple lines (group default; a `TagGroup.Item` /
-   *  option can override). Needs a bounded item width. Mutually exclusive with
+  /** Wrap every item's label onto multiple lines (group default; a `TagOption` can
+   *  override). Needs a bounded item width. Mutually exclusive with
    *  `truncate` (wins). @default false */
   wrap?: boolean;
   /** Truncate every item's label to a single line with an ellipsis (group default;
-   *  a `TagGroup.Item` / option can override). Needs a bounded item width. @default false */
+   *  a `TagOption` can override). Needs a bounded item width. @default false */
   truncate?: boolean;
-  /** Data-first options — renders one `TagGroup.Item` per entry. The canonical
-   *  API; `children` (raw `TagGroup.Item`s) still work and render after them. */
+  /** Data-first options — the canonical (and only) API: renders one selectable
+   *  pill per entry. `TagGroup` is flat-only (no compound parts). */
   options?: TagOption[];
   /** **Layout/spacing only**, merged via `cn()`. */
   className?: string;
-  /** One or more `TagGroup.Item` (escape hatch — prefer `options`). */
-  children?: React.ReactNode;
 }
 
 function TagGroupRoot(props: TagGroupProps) {
@@ -216,7 +208,6 @@ function TagGroupRoot(props: TagGroupProps) {
     truncate = false,
     options,
     className,
-    children,
     ...rest
   } = props;
 
@@ -258,19 +249,16 @@ function TagGroupRoot(props: TagGroupProps) {
           <TagGroupItem
             key={o.value}
             value={o.value}
-            count={o.count}
-            avatarSrc={o.avatarSrc}
-            avatarAlt={o.avatarAlt}
-            dot={o.dot}
-            dotColor={o.dotColor}
+            leading={o.leading}
+            trailing={o.trailing}
             disabled={o.disabled}
             wrap={o.wrap}
             truncate={o.truncate}
+            className={o.className}
           >
             {o.label}
           </TagGroupItem>
         ))}
-        {children}
       </ToggleGroup>
     </TagGroupContext.Provider>
   );
@@ -278,21 +266,16 @@ function TagGroupRoot(props: TagGroupProps) {
 
 TagGroupRoot.displayName = "TagGroup";
 
-export interface TagGroupItemProps {
+/** Internal — `TagGroup` is flat-only; pills are authored via the `options` prop. */
+interface TagGroupItemProps {
   /** **Required.** Unique selection key. */
   value: string;
   /** Label (keep short). */
   children?: React.ReactNode;
-  /** Trailing count badge. */
-  count?: number;
-  /** Leading 16px avatar image. Wins over `dot` if both are set. */
-  avatarSrc?: string;
-  /** Alt text for the avatar image. @default "" */
-  avatarAlt?: string;
-  /** Leading dot. Ignored when `avatarSrc` is set. @default false */
-  dot?: boolean;
-  /** Dot color over the `utility-*-accent` roles. @default "success" */
-  dotColor?: TagDotColor;
+  /** Leading node (decorative) — a status `<Indicator/>`, a 16px `<Avatar size="xxs"/>`, or an icon. */
+  leading?: React.ReactNode;
+  /** Trailing node — a count `<Badge>` (self-configures to the tag count chip), a glyph. */
+  trailing?: React.ReactNode;
   /** Disables this single item. @default false */
   disabled?: boolean;
   /** Wrap this item's label onto multiple lines. Overrides the group's `wrap`. */
@@ -304,7 +287,7 @@ export interface TagGroupItemProps {
 }
 
 function TagGroupItem(props: TagGroupItemProps) {
-  const { value, children, count, avatarSrc, avatarAlt, dot = false, dotColor, disabled = false, wrap, truncate, className } = props;
+  const { value, children, leading, trailing, disabled = false, wrap, truncate, className } = props;
   const ctx = React.useContext(TagGroupContext);
   const isDisabled = ctx.disabled || disabled;
   // Item props override the group default; `undefined` inherits (like `disabled`).
@@ -325,31 +308,41 @@ function TagGroupItem(props: TagGroupItemProps) {
         "cursor-pointer",
         tagRootClass(ctx.size, {
           withCheckbox: ctx.showCheck,
-          withAvatar: !!avatarSrc,
-          withDot: dot && !avatarSrc,
-          withCount: typeof count === "number",
+          withLeading: leading != null,
+          withTrailing: trailing != null,
           disabled: isDisabled,
           wrap: isWrap,
           truncate: isTruncate,
         }),
-        // House fallback: with the checkbox hidden, selection reads from the brand tint.
-        !ctx.showCheck && TAG_SELECTED,
+        // House fallback: with the checkbox hidden, selection reads from the brand tint —
+        // and, since the checkbox is also the sole carrier of the disabled dim, the pill
+        // itself has to dim here (the UUI-faithful `showCheck` path keeps full color).
+        !ctx.showCheck && cn(TAG_SELECTED, "data-[disabled]:opacity-50"),
         "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
         className
       )}
     >
-      <span className={tagContentClass(ctx.size, bounded)}>
-        {ctx.showCheck ? <TagCheckbox size={ctx.size} /> : null}
-        <TagLeading avatarSrc={avatarSrc} avatarAlt={avatarAlt} dot={dot} dotColor={dotColor} />
-        {bounded ? <span className={tagLabelClass(isWrap, isTruncate && !isWrap)}>{children}</span> : children}
-        {typeof count === "number" ? <span className={tagCountClass(ctx.size)}>{count}</span> : null}
-      </span>
+      {/* The tag is the host: a `<Badge>` in `trailing` self-configures to the tag count chip. */}
+      <HostBadgeProvider value={tagCountClass(ctx.size)}>
+        <span className={tagContentClass(ctx.size, bounded)}>
+          {ctx.showCheck ? <TagCheckbox size={ctx.size} /> : null}
+          {leading != null ? (
+            <span aria-hidden="true" className="inline-flex shrink-0">
+              {leading}
+            </span>
+          ) : null}
+          {bounded ? <span className={tagLabelClass(isWrap, isTruncate && !isWrap)}>{children}</span> : children}
+          {trailing != null ? <span className="inline-flex shrink-0">{trailing}</span> : null}
+        </span>
+      </HostBadgeProvider>
     </Toggle>
   );
 }
 
-TagGroupItem.displayName = "TagGroup.Item";
+TagGroupItem.displayName = "TagGroupItem";
 
-export const TagGroup = Object.assign(TagGroupRoot, { Item: TagGroupItem });
+/** Data-first, flat-only (AGENTS §11 / docs/api-policy.md): `<TagGroup options=… />`
+ *  renders the whole selectable-pill set from data. No public compound parts. */
+export const TagGroup = TagGroupRoot;
 
-export { type TagSize, type TagDotColor } from "./shared";
+export { type TagSize } from "./shared";

@@ -4,6 +4,10 @@ import * as React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { Avatar } from "../avatar/Avatar";
+import { Badge } from "../badge/Badge";
+import { Indicator } from "../indicator/Indicator";
+
 import { Tag, TagGroup } from "./Tag";
 
 describe("Tag", () => {
@@ -60,39 +64,44 @@ describe("Tag", () => {
     expect(screen.getByRole("button", { name: "Remove react" })).toHaveAttribute("tabindex", "-1");
   });
 
-  it("renders count, dot, and avatar slots", () => {
-    const { rerender } = render(<Tag count={8}>Label</Tag>);
+  it("renders leading and trailing nodes (count Badge, avatar, status dot)", () => {
+    const { rerender, container } = render(<Tag trailing={<Badge>8</Badge>}>Label</Tag>);
     expect(screen.getByText("8")).toBeInTheDocument();
 
-    rerender(
-      <Tag avatarSrc="/olivia.png" avatarAlt="Olivia">
-        Olivia
-      </Tag>
-    );
-    expect(screen.getByAltText("Olivia")).toBeInTheDocument();
+    rerender(<Tag leading={<Avatar size="xxs" src="/olivia.png" name="Olivia" />}>Olivia</Tag>);
+    // The Avatar root carries role="img" + aria-label={name}; the leading slot is
+    // aria-hidden, so query the DOM attribute directly rather than the a11y tree.
+    expect(container.querySelector('[role="img"][aria-label="Olivia"]')).toBeInTheDocument();
+
+    rerender(<Tag leading={<Indicator size="sm" color="success" label="Live status" />}>Live</Tag>);
+    // The Indicator's sr-only label proves the dot node rendered in the pill.
+    expect(screen.getByText("Live status")).toBeInTheDocument();
   });
 
-  it("dot defaults to the success role; dotColor maps to the utility accents", () => {
-    const { container, rerender } = render(<Tag dot>Live</Tag>);
-    expect(container.querySelector("svg.size-2")!.getAttribute("class")).toContain("text-fg-success-secondary");
+  it("hosts a trailing <Badge> as the tag count chip (host-badge context), scaled by size", () => {
+    // Without the HostBadgeProvider the Badge would render its own SUBTLE.neutral
+    // pill (`rounded-sm`, badge padding) — these classes come ONLY from tagCountClass.
+    const { rerender } = render(<Tag trailing={<Badge>8</Badge>}>Label</Tag>);
+    const chip = screen.getByText("8");
+    expect(chip.className).toContain("rounded-[3px]");
+    expect(chip.className).toContain("bg-bg-muted");
+    expect(chip.className).toContain("px-1.25"); // md
+    expect(chip.className).toContain("text-xs");
 
     rerender(
-      <Tag dot dotColor="blue">
-        Blue
+      <Tag size="lg" trailing={<Badge>8</Badge>}>
+        Label
       </Tag>
     );
-    expect(container.querySelector("svg.size-2")!.getAttribute("class")).toContain("text-utility-blue-accent");
+    expect(screen.getByText("8").className).toContain("px-1.5"); // lg
+    expect(screen.getByText("8").className).toContain("text-sm");
   });
 
-  it("warns when both avatarSrc and dot are supplied", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    render(
-      <Tag avatarSrc="/x.png" dot>
-        Both
-      </Tag>
-    );
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("avatar"));
-    warn.mockRestore();
+  it("places a leading node inside an aria-hidden decorative slot", () => {
+    const { container } = render(<Tag leading={<span data-testid="lead-node" />}>Live</Tag>);
+    const slot = container.querySelector('span[aria-hidden="true"]');
+    expect(slot).toBeInTheDocument();
+    expect(slot!.querySelector('[data-testid="lead-node"]')).toBeInTheDocument();
   });
 
   it("is whitespace-nowrap by default with a bare label (no min-w-0, no wrapper span)", () => {
@@ -143,7 +152,7 @@ describe("Tag", () => {
     const { container } = render(
       <div>
         <Tag>Design</Tag>
-        <Tag dot count={3}>
+        <Tag leading={<Indicator size="sm" color="success" />} trailing={<Badge>3</Badge>}>
           Live
         </Tag>
         <Tag onRemove={() => {}}>react</Tag>
@@ -156,13 +165,17 @@ describe("Tag", () => {
 function Group({ multiple, initial = ["design"] }: { multiple?: boolean; initial?: string[] }) {
   const [value, setValue] = React.useState<string[]>(initial);
   return (
-    <TagGroup aria-label="Filters" multiple={multiple} value={value} onValueChange={setValue}>
-      <TagGroup.Item value="design">Design</TagGroup.Item>
-      <TagGroup.Item value="research">Research</TagGroup.Item>
-      <TagGroup.Item value="product" disabled>
-        Product
-      </TagGroup.Item>
-    </TagGroup>
+    <TagGroup
+      aria-label="Filters"
+      multiple={multiple}
+      value={value}
+      onValueChange={setValue}
+      options={[
+        { value: "design", label: "Design" },
+        { value: "research", label: "Research" },
+        { value: "product", label: "Product", disabled: true },
+      ]}
+    />
   );
 }
 
@@ -208,10 +221,14 @@ describe("TagGroup", () => {
   it("works uncontrolled via defaultValue", async () => {
     const user = userEvent.setup();
     render(
-      <TagGroup aria-label="Filters" defaultValue={["design"]}>
-        <TagGroup.Item value="design">Design</TagGroup.Item>
-        <TagGroup.Item value="research">Research</TagGroup.Item>
-      </TagGroup>
+      <TagGroup
+        aria-label="Filters"
+        defaultValue={["design"]}
+        options={[
+          { value: "design", label: "Design" },
+          { value: "research", label: "Research" },
+        ]}
+      />
     );
     expect(screen.getByRole("button", { name: "Design", pressed: true })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Research" }));
@@ -237,19 +254,11 @@ describe("TagGroup", () => {
   });
 
   it("scales the checkbox with size (sm 14px · lg 18px) and pads the pill for it", () => {
-    const { rerender } = render(
-      <TagGroup aria-label="Filters" size="sm" defaultValue={[]}>
-        <TagGroup.Item value="design">Design</TagGroup.Item>
-      </TagGroup>
-    );
+    const { rerender } = render(<TagGroup aria-label="Filters" size="sm" defaultValue={[]} options={[{ value: "design", label: "Design" }]} />);
     expect(checkboxOf("Design")!.className).toContain("size-3.5");
     expect(screen.getByRole("button", { name: "Design" }).className).toContain("pl-1.25");
 
-    rerender(
-      <TagGroup aria-label="Filters" size="lg" defaultValue={[]}>
-        <TagGroup.Item value="design">Design</TagGroup.Item>
-      </TagGroup>
-    );
+    rerender(<TagGroup aria-label="Filters" size="lg" defaultValue={[]} options={[{ value: "design", label: "Design" }]} />);
     expect(checkboxOf("Design")!.className).toContain("size-4.5");
     expect(screen.getByRole("button", { name: "Design" }).className).toContain("pl-1.25");
   });
@@ -264,15 +273,23 @@ describe("TagGroup", () => {
   });
 
   it("showCheck={false} hides the checkbox and falls back to the house brand tint", () => {
-    render(
-      <TagGroup aria-label="Filters" showCheck={false} value={["design"]} onValueChange={() => {}}>
-        <TagGroup.Item value="design">Design</TagGroup.Item>
-      </TagGroup>
-    );
+    render(<TagGroup aria-label="Filters" showCheck={false} value={["design"]} onValueChange={() => {}} options={[{ value: "design", label: "Design" }]} />);
     const item = screen.getByRole("button", { name: "Design" });
     expect(item.querySelector("[data-tag-checkbox]")).not.toBeInTheDocument();
     expect(item.className).toContain("data-[pressed]:bg-bg-brand-soft");
     expect(item.className).toContain("data-[pressed]:text-fg-brand");
+  });
+
+  it("showCheck={false} dims the pill itself when disabled (the checkbox that normally carries it is gone)", () => {
+    render(<TagGroup aria-label="Filters" showCheck={false} disabled defaultValue={["design"]} options={[{ value: "design", label: "Design" }]} />);
+    const item = screen.getByRole("button", { name: "Design" });
+    expect(item.className).toContain("data-[disabled]:opacity-50");
+    expect(item).toHaveAttribute("data-disabled");
+  });
+
+  it("keeps the pill full-color when disabled WITH the checkbox showing (UUI)", () => {
+    render(<TagGroup aria-label="Filters" disabled defaultValue={["design"]} options={[{ value: "design", label: "Design" }]} />);
+    expect(screen.getByRole("button", { name: "Design" }).className).not.toContain("opacity-50");
   });
 
   it("disabled dims only the checkbox, not the pill (UUI)", () => {
@@ -310,16 +327,16 @@ describe("TagGroup", () => {
         onValueChange={onValueChange}
         options={[
           { value: "design", label: "Design" },
-          { value: "research", label: "Research", count: 3 },
+          { value: "research", label: "Research", trailing: <Badge>3</Badge> },
           { value: "product", label: "Product", disabled: true },
-          { value: "live", label: "Live", dot: true, dotColor: "gray" },
+          { value: "live", label: "Live", leading: <Indicator size="sm" color="neutral" /> },
         ]}
       />
     );
     expect(screen.getByRole("button", { name: /Design/ })).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Product/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Live/ }).querySelector("svg.size-2")!.getAttribute("class")).toContain("text-utility-gray-accent");
+    expect(screen.getByRole("button", { name: /Live/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Design/ }));
     expect(onValueChange).toHaveBeenCalledWith(["design"]);
