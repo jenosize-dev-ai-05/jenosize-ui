@@ -22,7 +22,10 @@ export const FAST = [
   "api:check",
   "docs:check",
   "play:check",
+  "snippet:check",
   "compound:check",
+  "slots:check",
+  "seamless:check",
   "contrast",
   "graph:check",
 ];
