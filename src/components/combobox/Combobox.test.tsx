@@ -8,60 +8,48 @@ import { Combobox, type ComboboxOption } from "./Combobox";
 const PEOPLE: Record<string, string> = { ada: "Ada Lovelace", alan: "Alan Turing" };
 
 const PEOPLE_ITEMS: ComboboxOption[] = [
-  { value: "ada", label: "Ada Lovelace", supportingText: "ada@example.com", avatar: { src: "https://example.com/ada.jpg", name: "Ada Lovelace" } },
-  { value: "alan", label: "Alan Turing", supportingText: "alan@example.com" },
+  { value: "ada", label: "Ada Lovelace", supporting: "ada@example.com", leading: <img src="https://example.com/ada.jpg" alt="Ada Lovelace" /> },
+  { value: "alan", label: "Alan Turing", supporting: "alan@example.com" },
 ];
+
+// The search glyph is the only svg carrying a <circle> (the chevron trigger is path-only),
+// so its presence is a robust proxy that survives the always-present trailing chevron.
+const hasSearchIcon = (c: HTMLElement) => [...c.querySelectorAll("svg")].some((svg) => svg.querySelector("circle") !== null);
 
 describe("Combobox", () => {
   it("labels the input via the field label (aria-labelledby wiring)", () => {
-    render(
-      <Combobox.Root label="Fruit">
-        <Combobox.Input />
-      </Combobox.Root>
-    );
+    render(<Combobox label="Fruit" options={[]} />);
     expect(screen.getByRole("combobox", { name: "Fruit" })).toBeInTheDocument();
   });
 
   it("renders the error message and hides the hint when error is set", () => {
-    render(
-      <Combobox.Root label="Fruit" hint="Type to search" error="Required">
-        <Combobox.Input />
-      </Combobox.Root>
-    );
+    render(<Combobox label="Fruit" hint="Type to search" error="Required" options={[]} />);
     expect(screen.getByText("Required")).toBeInTheDocument();
     expect(screen.queryByText("Type to search")).not.toBeInTheDocument();
   });
 
   it("has no axe violations (with a label)", async () => {
-    const { container } = render(
-      <Combobox.Root label="Fruit">
-        <Combobox.Input />
-      </Combobox.Root>
-    );
+    const { container } = render(<Combobox label="Fruit" options={[]} />);
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it("shows a leading search icon by default and hides it when searchIcon={false}", () => {
-    const { container, rerender } = render(
-      <Combobox.Root label="Fruit">
-        <Combobox.Input />
-      </Combobox.Root>
-    );
-    expect(container.querySelectorAll("svg").length).toBe(1);
+    const { container, rerender } = render(<Combobox label="Fruit" options={[]} />);
+    expect(hasSearchIcon(container)).toBe(true);
 
-    rerender(
-      <Combobox.Root label="Fruit">
-        <Combobox.Input searchIcon={false} />
-      </Combobox.Root>
-    );
-    expect(container.querySelectorAll("svg").length).toBe(0);
+    rerender(<Combobox label="Fruit" searchIcon={false} options={[]} />);
+    expect(hasSearchIcon(container)).toBe(false);
   });
 
   it("renderChip maps a value to a labelled + avatar pill with a remove button", () => {
     render(
-      <Combobox.Root label="People" multiple defaultValue={["ada"]}>
-        <Combobox.Input renderChip={(v) => ({ label: PEOPLE[v], avatarSrc: `https://example.com/${v}.jpg`, avatarAlt: PEOPLE[v] })} />
-      </Combobox.Root>
+      <Combobox
+        label="People"
+        multiple
+        defaultValue={["ada"]}
+        options={[]}
+        renderChip={(v) => ({ label: PEOPLE[v], leading: <img src={`https://example.com/${v}.jpg`} alt={PEOPLE[v]} /> })}
+      />
     );
     // The pill shows the mapped label + avatar, not the raw "ada" value.
     expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
@@ -70,11 +58,7 @@ describe("Combobox", () => {
   });
 
   it("derives chips from the `options` metadata channel when no renderChip is given", () => {
-    render(
-      <Combobox.Root label="People" multiple options={PEOPLE_ITEMS} defaultValue={["ada"]}>
-        <Combobox.Input />
-      </Combobox.Root>
-    );
+    render(<Combobox label="People" multiple options={PEOPLE_ITEMS} defaultValue={["ada"]} />);
     // The chip label + avatar come from `options` (value → metadata), not the raw value.
     expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
     expect(screen.getByAltText("Ada Lovelace")).toBeInTheDocument();
@@ -84,9 +68,7 @@ describe("Combobox", () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
     render(
-      <Combobox.Root label="People" multiple defaultValue={["ada", "alan"]} onValueChange={onValueChange}>
-        <Combobox.Input renderChip={(v) => ({ label: PEOPLE[v] })} />
-      </Combobox.Root>
+      <Combobox label="People" multiple defaultValue={["ada", "alan"]} onValueChange={onValueChange} options={[]} renderChip={(v) => ({ label: PEOPLE[v] })} />
     );
 
     await user.click(screen.getByRole("button", { name: "Remove Ada Lovelace" }));
@@ -95,27 +77,16 @@ describe("Combobox", () => {
     expect(value).not.toContain("ada");
   });
 
-  it("enriches an item's supporting text + avatar from `options` by value", async () => {
+  it("enriches a row's supporting text + avatar from `options`", async () => {
     const user = userEvent.setup();
-    render(
-      <Combobox.Root label="People" options={PEOPLE_ITEMS}>
-        <Combobox.Input />
-        <Combobox.Content>
-          <Combobox.Item value="ada">Ada Lovelace</Combobox.Item>
-        </Combobox.Content>
-      </Combobox.Root>
-    );
+    render(<Combobox label="People" options={PEOPLE_ITEMS} />);
     await user.click(screen.getByRole("combobox", { name: "People" }));
-    // supportingText was NOT set on <Combobox.Item> — it's read from `options` by value.
+    // supportingText comes from the `options` entry, not a hand-written row.
     expect(await screen.findByText("ada@example.com")).toBeInTheDocument();
   });
 
   it("ghost-text keeps the input opaque and shows a preselected value's LABEL (not a blank field or raw value)", () => {
-    render(
-      <Combobox.Root label="Fruit" options={[{ value: "apple", label: "Apple" }]} defaultValue="apple">
-        <Combobox.Input />
-      </Combobox.Root>
-    );
+    render(<Combobox label="Fruit" options={[{ value: "apple", label: "Apple" }]} defaultValue="apple" />);
     const input = screen.getByRole("combobox", { name: "Fruit" }) as HTMLInputElement;
     // The opaque input is the source of truth: it must NOT be text-transparent (which blanked
     // a preselected value in the old mirror design), and it shows the LABEL via itemToStringLabel.
@@ -126,51 +97,27 @@ describe("Combobox", () => {
 
   it("shows the inline-autocomplete remainder as the user types", async () => {
     const user = userEvent.setup();
-    render(
-      <Combobox.Root label="Fruit" filter={null} options={[{ value: "apple", label: "Apple" }]}>
-        <Combobox.Input />
-      </Combobox.Root>
-    );
+    render(<Combobox label="Fruit" filter={null} options={[{ value: "apple", label: "Apple" }]} />);
     await user.type(screen.getByRole("combobox", { name: "Fruit" }), "Ap");
     // Overlay renders the typed part + the muted remainder ("ple").
     expect(screen.getByText("ple")).toBeInTheDocument();
   });
 
   it("renders a ⌘K shortcut chip when `shortcut` is set", () => {
-    render(
-      <Combobox.Root label="Fruit">
-        <Combobox.Input shortcut />
-      </Combobox.Root>
-    );
+    render(<Combobox label="Fruit" shortcut options={[]} />);
     expect(screen.getByText("⌘K")).toBeInTheDocument();
   });
 
-  it("renders an item's trailingIcon in the popup", async () => {
+  it("renders an option's trailing node in the popup", async () => {
     const user = userEvent.setup();
-    render(
-      <Combobox.Root label="Command">
-        <Combobox.Input />
-        <Combobox.Content>
-          <Combobox.Item value="new" leadingIcon={<span>L</span>} trailingIcon={<span>⌘N</span>}>
-            New file
-          </Combobox.Item>
-        </Combobox.Content>
-      </Combobox.Root>
-    );
+    render(<Combobox label="Command" options={[{ value: "new", label: "New file", leading: <span>L</span>, trailing: <span>⌘N</span> }]} />);
     await user.click(screen.getByRole("combobox", { name: "Command" }));
     expect(await screen.findByText("⌘N")).toBeInTheDocument();
   });
 
   it("multi-select defaults to the checkbox indicator (no trailing checkmark)", async () => {
     const user = userEvent.setup();
-    const { container } = render(
-      <Combobox.Root label="Roles" multiple options={PEOPLE_ITEMS} defaultValue={["ada"]}>
-        <Combobox.Input />
-        <Combobox.Content>
-          <Combobox.Item value="ada">Ada Lovelace</Combobox.Item>
-        </Combobox.Content>
-      </Combobox.Root>
-    );
+    const { container } = render(<Combobox label="Roles" multiple options={PEOPLE_ITEMS} defaultValue={["ada"]} />);
     await user.click(screen.getByRole("combobox", { name: "Roles" }));
     await screen.findByRole("option", { name: /Ada Lovelace/ });
     // The checkbox marker uses the 14×14 CheckGlyph; the checkmark indicator uses a 24×24
@@ -184,11 +131,7 @@ describe("Combobox", () => {
   // ── Visual contract (UUI 1:1 class recipe) ────────────────────────────────
 
   it("field shell carries the UUI ring recipe (inset ring, focus-within 2px, error swap, no hover step)", () => {
-    const { container } = render(
-      <Combobox.Root label="Fruit">
-        <Combobox.Input />
-      </Combobox.Root>
-    );
+    const { container } = render(<Combobox label="Fruit" options={[]} />);
     const shell = container.querySelector('[class*="ring-border-strong"]')!;
     const cls = shell.className;
     expect(cls).toContain("ring-1");
@@ -219,14 +162,7 @@ describe("Combobox", () => {
   });
 
   it("trailing trigger/clear icons rest at fg-quaternary with a quaternary-hover step (no fg-disabled swap)", () => {
-    render(
-      <Combobox.Root label="Fruit" clearable defaultValue="apple" options={[{ value: "apple", label: "Apple" }]}>
-        <Combobox.Input>
-          <Combobox.Clear />
-          <Combobox.Trigger />
-        </Combobox.Input>
-      </Combobox.Root>
-    );
+    render(<Combobox label="Fruit" clearable defaultValue="apple" options={[{ value: "apple", label: "Apple" }]} />);
     // Base UI keeps the trigger/clear out of the a11y tree next to the combobox input —
     // query them by their aria-labels directly.
     const trigger = document.querySelector('[aria-label="Show options"]');
@@ -243,11 +179,7 @@ describe("Combobox", () => {
   });
 
   it("shortcut chip uses the 4px corner + subtle text + border ring", () => {
-    render(
-      <Combobox.Root label="Fruit">
-        <Combobox.Input shortcut />
-      </Combobox.Root>
-    );
+    render(<Combobox label="Fruit" shortcut options={[]} />);
     const cls = screen.getByText("⌘K").className;
     expect(cls).toContain("rounded-xs");
     expect(cls).toContain("text-fg-subtle");
@@ -274,11 +206,7 @@ describe("Combobox", () => {
   });
 
   it("plain single-select input renders the value at font-medium with a normal-weight placeholder", () => {
-    render(
-      <Combobox.Root label="Fruit">
-        <Combobox.Input />
-      </Combobox.Root>
-    );
+    render(<Combobox label="Fruit" options={[]} />);
     const cls = (screen.getByRole("combobox", { name: "Fruit" }) as HTMLInputElement).className;
     expect(cls).toContain("font-medium");
     expect(cls).toContain("placeholder:font-normal");
@@ -316,6 +244,25 @@ describe("Combobox", () => {
 
     await user.click(screen.getByRole("combobox", { name: "People" }));
     expect(await screen.findByText("Searching…")).toBeInTheDocument();
+  });
+
+  // Mirrors the Select-side guard: `List` is the `role="listbox"` element and a
+  // <button> is not a legal listbox child, so the footer must sit OUTSIDE it.
+  it("actions render bounded footer rows OUTSIDE role=listbox that fire onClick", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<Combobox label="Tags" options={PEOPLE_ITEMS} actions={[{ label: "Create new tag", onClick }]} />);
+
+    await user.click(screen.getByRole("combobox", { name: "Tags" }));
+    const action = await screen.findByRole("button", { name: /Create new tag/ });
+    expect(action.closest('[role="listbox"]')).toBeNull();
+
+    const listbox = screen.getByRole("listbox");
+    expect(listbox.querySelectorAll('[role="option"]')).toHaveLength(PEOPLE_ITEMS.length);
+    expect(listbox.querySelector("button")).toBeNull();
+
+    await user.click(action);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it("callable <Combobox options> has no axe violations", async () => {

@@ -1,149 +1,93 @@
 import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
 import * as React from "react";
 
-import { cn } from "../../lib/cn";
-
-import { DialogBody, DialogContentImpl, DialogDescription, DialogFooter, DialogHeader, DialogTitle, type DialogContentProps } from "./shared";
+import { DialogSurface, useControllableOpen, type DialogFooter, type DialogSize } from "./shared";
 
 /* -------------------------------------------------------------------------- */
-/*  AlertDialog — a blocking confirmation on Base UI's AlertDialog primitive. */
+/*  AlertDialog — a flat blocking confirmation on Base UI's AlertDialog.      */
 /*                                                                             */
-/*  Same styled surface as Dialog (Base UI's AlertDialog reuses Dialog's       */
-/*  Portal/Backdrop/Popup/Title/Description/Close parts), but the popup gets   */
+/*  Same styled surface as Dialog (Base UI's AlertDialog shares Dialog's       */
+/*  Portal/Backdrop/Popup/Title/Description parts), but the popup gets          */
 /*  role="alertdialog" and the primitive is non-dismissible by design: a       */
-/*  backdrop click never closes it (Esc still works, per WAI-ARIA). Use it     */
-/*  for destructive or irreversible confirmations.                             */
+/*  backdrop click never closes it (Esc still works, per WAI-ARIA), and the    */
+/*  close icon is off by default. Use it for destructive / irreversible        */
+/*  confirmations — a deliberate choice the user must answer.                  */
 /* -------------------------------------------------------------------------- */
 
-export interface AlertDialogRootProps {
+export interface AlertDialogProps {
+  /** Opens the dialog from your own element (e.g. a `<Button>`) and wires focus-return
+   *  automatically. Use for simple, sync cases; omit and control `open` for async flows. */
+  trigger?: React.ReactElement;
   /** Controlled open state. */
   open?: boolean;
   /** Uncontrolled initial open state. @default false */
   defaultOpen?: boolean;
-  /** Called when the alert dialog requests to open/close. */
-  onOpenChange?: (open: boolean, event: Event) => void;
-  /** `AlertDialog.Trigger` + `AlertDialog.Content`. */
+  /** Fires whenever the dialog requests to open or close. */
+  onOpenChange?: (open: boolean) => void;
+  /** Max width of the popup surface. @default "md" */
+  size?: DialogSize;
+  /** Render the top-right close icon button. @default false */
+  showClose?: boolean;
+  /** Draw a full-bleed hairline between the header and body, and the body and footer. @default true */
+  dividers?: boolean;
+  /** Keep the portal mounted (hidden) while closed, preserving body state instead of unmounting. @default false */
+  keepMounted?: boolean;
+  /** Title text (wired to `aria-labelledby`). Provide this or `aria-label`. */
+  title?: React.ReactNode;
+  /** Supporting description (wired to `aria-describedby`). */
+  description?: React.ReactNode;
+  /** Right-aligned action row; a render-fn receives a `close()` helper. */
+  footer?: DialogFooter;
+  /** Accessible name when no `title` is rendered. */
+  "aria-label"?: string;
+  /** Layout/spacing overrides for the popup only (merged via `cn()`). Cannot recolor the surface or scrim. */
+  className?: string;
+  /** Main content — rendered in the scrollable body (auto scroll-fade). */
   children?: React.ReactNode;
 }
 
-function AlertDialogRoot(props: AlertDialogRootProps) {
-  const { open, defaultOpen = false, onOpenChange, children } = props;
+export function AlertDialog(props: AlertDialogProps) {
+  const {
+    trigger,
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    size = "md",
+    showClose = false,
+    dividers = true,
+    keepMounted = false,
+    title,
+    description,
+    footer,
+    className,
+    children,
+  } = props;
+  const ariaLabel = props["aria-label"];
+
+  const [value, setOpen] = useControllableOpen(open, defaultOpen, onOpenChange);
+  const close = React.useCallback(() => setOpen(false), [setOpen]);
 
   return (
     // Fixed by the primitive: always modal, role="alertdialog", and backdrop /
     // outside-press dismissal is disabled (no `dismissible` escape hatch here).
-    <BaseAlertDialog.Root
-      open={open}
-      defaultOpen={defaultOpen}
-      onOpenChange={(nextOpen, details) => {
-        onOpenChange?.(nextOpen, details.event);
-      }}
-    >
-      {children}
+    <BaseAlertDialog.Root open={value} onOpenChange={(nextOpen) => setOpen(nextOpen)}>
+      {trigger ? <BaseAlertDialog.Trigger render={trigger} /> : null}
+      <DialogSurface
+        size={size}
+        showClose={showClose}
+        dividers={dividers}
+        keepMounted={keepMounted}
+        title={title}
+        description={description}
+        footer={footer}
+        className={className}
+        aria-label={ariaLabel}
+        close={close}
+      >
+        {children}
+      </DialogSurface>
     </BaseAlertDialog.Root>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  AlertDialog.Trigger — behavior-only; wrap your own element via `render`.  */
-/* -------------------------------------------------------------------------- */
-
-export interface AlertDialogTriggerProps extends Omit<BaseAlertDialog.Trigger.Props, "className"> {
-  /** Layout/spacing overrides only (merged via `cn()`). No styling applied. */
-  className?: string;
-}
-
-function AlertDialogTrigger(props: AlertDialogTriggerProps) {
-  const { className, ...rest } = props;
-  return <BaseAlertDialog.Trigger className={className ? cn(className) : undefined} {...rest} />;
-}
-
-/* -------------------------------------------------------------------------- */
-/*  AlertDialog.Content — same surface as Dialog.Content; no close icon by    */
-/*  default (a blocking confirm should be answered, not escaped).             */
-/* -------------------------------------------------------------------------- */
-
-export type AlertDialogContentProps = DialogContentProps;
-
-function AlertDialogContent(props: AlertDialogContentProps) {
-  const { size = "md", showClose = false, className, children } = props;
-  return (
-    <DialogContentImpl size={size} showClose={showClose} className={className}>
-      {children}
-    </DialogContentImpl>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  AlertDialog.Close — behavior-only; wrap your own element via `render`.    */
-/* -------------------------------------------------------------------------- */
-
-export interface AlertDialogCloseProps extends Omit<BaseAlertDialog.Close.Props, "className"> {
-  /** Layout/spacing overrides only (merged via `cn()`). No styling applied. */
-  className?: string;
-}
-
-function AlertDialogClose(props: AlertDialogCloseProps) {
-  const { className, ...rest } = props;
-  return <BaseAlertDialog.Close className={className ? cn(className) : undefined} {...rest} />;
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Public dotted `displayName`s                                              */
-/*                                                                             */
-/*  The layout slots (Header/Title/Description/Body/Footer) are shared verbatim */
-/*  with Dialog from `./shared`, so we CANNOT set their displayName directly    */
-/*  (the same object can't be both `Dialog.Title` and `AlertDialog.Title`).     */
-/*  Wrap each in a thin passthrough that carries the `AlertDialog`-namespaced   */
-/*  name so serialized code / React devtools show the PUBLIC part name.         */
-/* -------------------------------------------------------------------------- */
-
-AlertDialogRoot.displayName = "AlertDialog.Root";
-AlertDialogTrigger.displayName = "AlertDialog.Trigger";
-AlertDialogContent.displayName = "AlertDialog.Content";
-AlertDialogClose.displayName = "AlertDialog.Close";
-
-function AlertDialogHeaderPart(props: React.ComponentProps<typeof DialogHeader>) {
-  return <DialogHeader {...props} />;
-}
-AlertDialogHeaderPart.displayName = "AlertDialog.Header";
-
-function AlertDialogTitlePart(props: React.ComponentProps<typeof DialogTitle>) {
-  return <DialogTitle {...props} />;
-}
-AlertDialogTitlePart.displayName = "AlertDialog.Title";
-
-function AlertDialogDescriptionPart(props: React.ComponentProps<typeof DialogDescription>) {
-  return <DialogDescription {...props} />;
-}
-AlertDialogDescriptionPart.displayName = "AlertDialog.Description";
-
-function AlertDialogBodyPart(props: React.ComponentProps<typeof DialogBody>) {
-  return <DialogBody {...props} />;
-}
-AlertDialogBodyPart.displayName = "AlertDialog.Body";
-
-function AlertDialogFooterPart(props: React.ComponentProps<typeof DialogFooter>) {
-  return <DialogFooter {...props} />;
-}
-AlertDialogFooterPart.displayName = "AlertDialog.Footer";
-
-/* -------------------------------------------------------------------------- */
-/*  Compound export — layout slots are shared with Dialog verbatim.           */
-/* -------------------------------------------------------------------------- */
-
-export const AlertDialog = {
-  Root: AlertDialogRoot,
-  Trigger: AlertDialogTrigger,
-  Content: AlertDialogContent,
-  Header: AlertDialogHeaderPart,
-  Title: AlertDialogTitlePart,
-  Description: AlertDialogDescriptionPart,
-  Body: AlertDialogBodyPart,
-  Footer: AlertDialogFooterPart,
-  Close: AlertDialogClose,
-};
-
-// Tier-B object-literal namespace has no callable root to attach the bare name to
-// (cf. `TabsRoot.displayName = "Tabs"`), so stamp it on the namespace object.
-(AlertDialog as { displayName?: string }).displayName = "AlertDialog";
+AlertDialog.displayName = "AlertDialog";

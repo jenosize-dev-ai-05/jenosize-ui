@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
-import { DropdownMenu } from "./DropdownMenu";
+import { DropdownMenu, type DropdownMenuItem } from "./DropdownMenu";
 
 /** Opens a menu rendered by `ui` by clicking its trigger. */
 async function openMenu(name: string | RegExp) {
@@ -12,20 +12,15 @@ async function openMenu(name: string | RegExp) {
   return user;
 }
 
+const BASIC_ITEMS: DropdownMenuItem[] = [
+  { label: "Profile", leading: <svg data-testid="lead" />, shortcut: "⌘P" },
+  { label: "Locked", disabled: true },
+  { separator: true },
+  { label: "Delete", variant: "destructive" },
+];
+
 function BasicMenu(props: { size?: "sm" | "md" | "lg" }) {
-  return (
-    <DropdownMenu.Root size={props.size}>
-      <DropdownMenu.Trigger>Options</DropdownMenu.Trigger>
-      <DropdownMenu.Content>
-        <DropdownMenu.Item leadingIcon={<svg data-testid="lead" />} shortcut="⌘P">
-          Profile
-        </DropdownMenu.Item>
-        <DropdownMenu.Item disabled>Locked</DropdownMenu.Item>
-        <DropdownMenu.Separator />
-        <DropdownMenu.Item variant="destructive">Delete</DropdownMenu.Item>
-      </DropdownMenu.Content>
-    </DropdownMenu.Root>
-  );
+  return <DropdownMenu size={props.size} trigger={<button type="button">Options</button>} items={BASIC_ITEMS} />;
 }
 
 describe("DropdownMenu", () => {
@@ -45,36 +40,33 @@ describe("DropdownMenu", () => {
     expect(screen.getByRole("separator")).toBeInTheDocument();
   });
 
-  it("CheckboxItem is role=menuitemcheckbox and toggles aria-checked via onCheckedChange", async () => {
+  it("a checkbox item is role=menuitemcheckbox and toggles aria-checked via onCheckedChange", async () => {
     const onCheckedChange = vi.fn();
     render(
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger>View</DropdownMenu.Trigger>
-        <DropdownMenu.Content>
-          <DropdownMenu.CheckboxItem defaultChecked onCheckedChange={onCheckedChange}>
-            Word wrap
-          </DropdownMenu.CheckboxItem>
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>
+      <DropdownMenu trigger={<button type="button">View</button>} items={[{ type: "checkbox", label: "Word wrap", defaultChecked: true, onCheckedChange }]} />
     );
     const user = await openMenu("View");
     const item = await screen.findByRole("menuitemcheckbox", { name: "Word wrap" });
     expect(item).toHaveAttribute("aria-checked", "true");
     await user.click(item);
-    expect(onCheckedChange).toHaveBeenCalledWith(false, expect.anything());
+    expect(onCheckedChange).toHaveBeenCalledWith(false);
   });
 
-  it("RadioItems are role=menuitemradio with exactly one aria-checked", async () => {
+  it("a radio cluster is role=menuitemradio with exactly one aria-checked", async () => {
     render(
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger>Sort</DropdownMenu.Trigger>
-        <DropdownMenu.Content>
-          <DropdownMenu.RadioGroup defaultValue="name">
-            <DropdownMenu.RadioItem value="name">Name</DropdownMenu.RadioItem>
-            <DropdownMenu.RadioItem value="date">Date</DropdownMenu.RadioItem>
-          </DropdownMenu.RadioGroup>
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>
+      <DropdownMenu
+        trigger={<button type="button">Sort</button>}
+        items={[
+          {
+            type: "radio",
+            defaultValue: "name",
+            options: [
+              { value: "name", label: "Name" },
+              { value: "date", label: "Date" },
+            ],
+          },
+        ]}
+      />
     );
     await openMenu("Sort");
     const radios = await screen.findAllByRole("menuitemradio");
@@ -82,25 +74,29 @@ describe("DropdownMenu", () => {
     expect(radios.filter((r) => r.getAttribute("aria-checked") === "true")).toHaveLength(1);
   });
 
-  it("Group is aria-labelledby-wired to Label; a standalone Label renders without crashing", async () => {
+  it("a group entry is aria-labelledby-wired to its heading", async () => {
     render(
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger>Workspace</DropdownMenu.Trigger>
-        <DropdownMenu.Content>
-          <DropdownMenu.Label>Standalone</DropdownMenu.Label>
-          <DropdownMenu.Group>
-            <DropdownMenu.Label>My account</DropdownMenu.Label>
-            <DropdownMenu.Item>Profile</DropdownMenu.Item>
-          </DropdownMenu.Group>
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>
+      <DropdownMenu trigger={<button type="button">Workspace</button>} items={[{ group: "My account", items: [{ label: "Profile" }, { label: "Billing" }] }]} />
     );
     await openMenu("Workspace");
     const group = await screen.findByRole("group");
     const label = screen.getByText("My account");
     expect(group).toHaveAttribute("aria-labelledby", label.id);
-    // Standalone label fell back to a plain presentational div (no GroupLabel throw).
-    expect(screen.getByText("Standalone")).toBeInTheDocument();
+  });
+
+  it("header + footer node slots render pinned around the item list", async () => {
+    render(
+      <DropdownMenu
+        trigger={<button type="button">Account</button>}
+        header={<div>Olivia Rhye</div>}
+        footer={<button type="button">Sign out</button>}
+        items={[{ label: "Settings" }]}
+      />
+    );
+    await openMenu("Account");
+    await screen.findByRole("menu");
+    expect(screen.getByText("Olivia Rhye")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
   it("has no axe violations while open", async () => {
@@ -166,6 +162,8 @@ describe("DropdownMenu", () => {
     const destructive = await screen.findByRole("menuitem", { name: "Delete" });
     expect(destructive.className).toContain("text-fg-error");
     expect(destructive.className).toContain("data-[highlighted]:bg-bg-error-soft");
+    // highlighted row sits on the error soft wash → text flips to the on-tint token to stay ≥AA
+    expect(destructive.className).toContain("data-[highlighted]:text-utility-error-fg");
 
     const disabled = screen.getByRole("menuitem", { name: "Locked" });
     expect(disabled).toHaveAttribute("data-disabled");
@@ -181,7 +179,7 @@ describe("DropdownMenu", () => {
     expect(separator.className).toContain("bg-border");
   });
 
-  it("size context: Root size=sm changes item geometry", async () => {
+  it("size sm changes item geometry", async () => {
     render(<BasicMenu size="sm" />);
     await openMenu("Options");
     const item = await screen.findByRole("menuitem", { name: /Profile/ });
@@ -201,16 +199,12 @@ describe("DropdownMenu", () => {
 
   /* ── selection indicators ─────────────────────────────────────────────── */
 
-  it('selectionIndicator="checkbox" renders the box marker (ring-border-strong, brand fill on checked)', async () => {
+  it('selectionIndicator "checkbox" renders the box marker (ring-border-strong, brand fill on checked)', async () => {
     render(
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger>Assign</DropdownMenu.Trigger>
-        <DropdownMenu.Content>
-          <DropdownMenu.CheckboxItem selectionIndicator="checkbox" defaultChecked>
-            Olivia
-          </DropdownMenu.CheckboxItem>
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>
+      <DropdownMenu
+        trigger={<button type="button">Assign</button>}
+        items={[{ type: "checkbox", selectionIndicator: "checkbox", label: "Olivia", defaultChecked: true }]}
+      />
     );
     await openMenu("Assign");
     const item = await screen.findByRole("menuitemcheckbox", { name: "Olivia" });
@@ -222,15 +216,13 @@ describe("DropdownMenu", () => {
 
   it("checkmark indicator renders LEADING without an icon and TRAILING with one, pinned at size-4", async () => {
     render(
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger>View</DropdownMenu.Trigger>
-        <DropdownMenu.Content>
-          <DropdownMenu.CheckboxItem defaultChecked>No icon</DropdownMenu.CheckboxItem>
-          <DropdownMenu.CheckboxItem leadingIcon={<svg data-testid="cb-lead" />} defaultChecked>
-            With icon
-          </DropdownMenu.CheckboxItem>
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>
+      <DropdownMenu
+        trigger={<button type="button">View</button>}
+        items={[
+          { type: "checkbox", label: "No icon", defaultChecked: true },
+          { type: "checkbox", label: "With icon", leading: <svg data-testid="cb-lead" />, defaultChecked: true },
+        ]}
+      />
     );
     await openMenu("View");
     const noIcon = await screen.findByRole("menuitemcheckbox", { name: "No icon" });
@@ -280,28 +272,12 @@ describe("DropdownMenu", () => {
     expect(screen.getByRole("button", { name: "Options" })).toHaveFocus();
   });
 
-  /* ── DotsTrigger ──────────────────────────────────────────────────────── */
+  /* ── submenus ─────────────────────────────────────────────────────────── */
 
-  it("DotsTrigger: accessible name + bare-icon recipe (fg-quaternary → hover darken, outset outline)", () => {
-    render(
-      <DropdownMenu.Root>
-        <DropdownMenu.DotsTrigger />
-        <DropdownMenu.Content>
-          <DropdownMenu.Item>Edit</DropdownMenu.Item>
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>
-    );
-    const trigger = screen.getByRole("button", { name: "Open menu" });
-    for (const cls of [
-      "text-fg-quaternary",
-      "hover:text-fg-quaternary-hover",
-      "rounded-md",
-      "outline-ring",
-      "focus-visible:outline-2",
-      "focus-visible:outline-offset-2",
-    ]) {
-      expect(trigger.className).toContain(cls);
-    }
-    expect(trigger.querySelector("svg")).toBeInTheDocument();
+  it("an entry with nested items renders a submenu trigger (aria-haspopup=menu)", async () => {
+    render(<DropdownMenu trigger={<button type="button">File</button>} items={[{ label: "Share", items: [{ label: "Email link" }, { label: "Message" }] }]} />);
+    await openMenu("File");
+    const subTrigger = await screen.findByRole("menuitem", { name: /Share/ });
+    expect(subTrigger).toHaveAttribute("aria-haspopup", "menu");
   });
 });

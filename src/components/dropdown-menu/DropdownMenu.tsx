@@ -10,41 +10,118 @@ export type DropdownMenuSize = "sm" | "md" | "lg";
 export type DropdownMenuSide = "top" | "right" | "bottom" | "left";
 export type DropdownMenuAlign = "start" | "center" | "end";
 export type DropdownMenuItemVariant = "default" | "destructive";
-/** Selection marker on `CheckboxItem`: brand checkmark (default) or a real checkbox box. */
+/** Selection marker on a checkbox item: brand checkmark (default) or a real checkbox box. */
 export type DropdownMenuSelectionIndicator = "checkmark" | "checkbox";
 
 /* -------------------------------------------------------------------------- */
-/*  Shared context (size), populated by `DropdownMenu.Root`.                   */
-/*  Root owns density and shares it with every descendant item/label.         */
+/*  The `items` union — one flat, recursive data model for the whole menu.     */
+/*                                                                             */
+/*  A menu is arbitrary but ENUMERABLE (unlike a Dialog body), so it flattens  */
+/*  to data like antd's `menu={{items}}`: each entry is one of six kinds,      */
+/*  discriminated structurally. Submenus reuse the SAME `items` key at any     */
+/*  depth (multi-level), so the tree is fully recursive.                       */
 /* -------------------------------------------------------------------------- */
 
-interface DropdownMenuContextValue {
-  size: DropdownMenuSize;
+/** A horizontal rule between rows. */
+export interface DropdownMenuSeparatorItem {
+  separator: true;
 }
 
-const DropdownMenuContext = React.createContext<DropdownMenuContextValue>({
-  size: "md",
-});
+/** A titled cluster (aria-labelledby-wired). Its `items` nest further. */
+export interface DropdownMenuGroupItem {
+  /** Group heading. */
+  group: React.ReactNode;
+  /** Rows in the cluster (any item kind, recursively). */
+  items: DropdownMenuItem[];
+}
 
-const useDropdownMenuContext = () => React.useContext(DropdownMenuContext);
+/** A submenu row — presence of `items` (with a `label`) makes it a submenu. Recursive. */
+export interface DropdownMenuSubmenuItem {
+  /** Row label. */
+  label: React.ReactNode;
+  /** Nested menu (same item union → multi-level). */
+  items: DropdownMenuItem[];
+  /** Leading icon, auto-sized to the menu `size`. */
+  leading?: React.ReactNode;
+  /** Disable the row (dimmed, not openable). */
+  disabled?: boolean;
+  /** Layout/spacing only, merged via `cn()`. */
+  className?: string;
+}
 
-/* -------------------------------------------------------------------------- */
-/*  Group presence flag.                                                       */
-/*  Base UI's `Menu.GroupLabel` throws unless it sits inside a `Menu.Group` /  */
-/*  `Menu.RadioGroup`. We mirror that with our own flag so `Label` can render  */
-/*  a plain heading when used standalone instead of crashing the whole tree.   */
-/* -------------------------------------------------------------------------- */
+/** A checkbox (toggle) row. */
+export interface DropdownMenuCheckboxItem {
+  type: "checkbox";
+  /** Row label. */
+  label: React.ReactNode;
+  /** Controlled checked state. */
+  checked?: boolean;
+  /** Uncontrolled initial state. @default false */
+  defaultChecked?: boolean;
+  /** Fires on toggle. */
+  onCheckedChange?: (checked: boolean) => void;
+  /** Optional leading icon (moves the selection marker trailing). */
+  leading?: React.ReactNode;
+  /** Selection marker: brand checkmark or a real checkbox box. @default "checkmark" */
+  selectionIndicator?: DropdownMenuSelectionIndicator;
+  /** Disable the row. */
+  disabled?: boolean;
+  /** Layout/spacing only, merged via `cn()`. */
+  className?: string;
+}
 
-const DropdownMenuInGroupContext = React.createContext(false);
+/** A radio cluster — single-select among `options`. */
+export interface DropdownMenuRadioItem {
+  type: "radio";
+  /** Value → single-select cluster of `options`. */
+  options: Array<{
+    /** Value this row selects. */
+    value: string;
+    /** Row label. */
+    label: React.ReactNode;
+    /** Optional leading icon (moves the checkmark trailing). */
+    leading?: React.ReactNode;
+    /** Disable the row. */
+    disabled?: boolean;
+    /** Layout/spacing only, merged via `cn()`. */
+    className?: string;
+  }>;
+  /** Controlled selected value. */
+  value?: string;
+  /** Uncontrolled initial value. */
+  defaultValue?: string;
+  /** Fires on selection change. */
+  onValueChange?: (value: string) => void;
+  /** Optional heading above the cluster. */
+  label?: React.ReactNode;
+}
 
-/* -------------------------------------------------------------------------- */
-/*  Submenu presence flag.                                                     */
-/*  A `Content` rendered inside `Sub` defaults to Untitled UI's submenu        */
-/*  placement — right-aligned to the parent row, top-aligned, overlapping the  */
-/*  parent popup by 6px (`offset={-6}`). Explicit `side`/`align` still win.    */
-/* -------------------------------------------------------------------------- */
+/** A plain action row (the default kind). */
+export interface DropdownMenuActionItem {
+  /** Row label. */
+  label: React.ReactNode;
+  /** Leading icon, auto-sized to the menu `size`. */
+  leading?: React.ReactNode;
+  /** Trailing node (icon/badge/kbd) — renders after `shortcut`. */
+  trailing?: React.ReactNode;
+  /** Trailing keyboard-shortcut hint (muted). */
+  shortcut?: string;
+  /** Tone; `destructive` renders error fg + error-soft highlight. @default "default" */
+  variant?: DropdownMenuItemVariant;
+  /** Disable the row. */
+  disabled?: boolean;
+  /** Click handler (the menu closes on click unless `closeOnClick={false}`). */
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
+  /** Render the row as a link to this href. */
+  href?: string;
+  /** Keep the menu open after a click. @default false (closes) */
+  closeOnClick?: boolean;
+  /** Layout/spacing only, merged via `cn()`. */
+  className?: string;
+}
 
-const DropdownMenuSubContext = React.createContext(false);
+export type DropdownMenuItem =
+  DropdownMenuSeparatorItem | DropdownMenuGroupItem | DropdownMenuCheckboxItem | DropdownMenuRadioItem | DropdownMenuSubmenuItem | DropdownMenuActionItem;
 
 /* -------------------------------------------------------------------------- */
 /*  Icons (fixed by design — no custom check/chevron slots).                  */
@@ -63,25 +140,6 @@ function CheckGlyph({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={className}>
       <path d="M11.6666 3.5 5.24992 9.91667 2.33325 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function DotsVerticalIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="size-5"
-    >
-      <circle cx="12" cy="5" r="1" />
-      <circle cx="12" cy="12" r="1" />
-      <circle cx="12" cy="19" r="1" />
     </svg>
   );
 }
@@ -125,7 +183,11 @@ const ITEM_BASE =
 
 const ITEM_VARIANT: Record<DropdownMenuItemVariant, string> = {
   default: "text-fg-secondary data-[highlighted]:bg-bg-subtle data-[highlighted]:text-fg-secondary-hover",
-  destructive: "text-fg-error data-[highlighted]:bg-bg-error-soft",
+  // Resting: error text on the neutral menu surface (fg-error / -600). Highlighted:
+  // the row background flips to the error soft wash, so the text flips to the on-tint
+  // token (utility-error-fg / -700) to stay ≥AA on that wash — same fg-follows-bg move
+  // Button's destructive variants make on hover.
+  destructive: "text-fg-error data-[highlighted]:bg-bg-error-soft data-[highlighted]:text-utility-error-fg",
 };
 
 const LABEL_SLOT = "min-w-0 flex-1 truncate text-left font-semibold";
@@ -134,9 +196,10 @@ const LABEL_SLOT = "min-w-0 flex-1 truncate text-left font-semibold";
 // (gray-500) = our fg-subtle. tabular-nums is a visually inert house nicety.
 const SHORTCUT_SLOT = "ml-1 shrink-0 pr-1 text-xs font-medium text-fg-subtle tabular-nums";
 
+const GROUP_LABEL = "font-sans text-xs font-semibold text-fg-subtle select-none";
+
 /** Leading-icon wrapper; resting-icon tone (`fg-quaternary`), error tone when destructive. */
-function LeadingIcon({ children, destructive = false }: { children: React.ReactNode; destructive?: boolean }) {
-  const { size } = useDropdownMenuContext();
+function LeadingIcon({ children, size, destructive = false }: { children: React.ReactNode; size: DropdownMenuSize; destructive?: boolean }) {
   return (
     <span aria-hidden="true" className={cn("inline-flex shrink-0", ICON_SIZE[size], destructive ? "text-fg-error" : "text-fg-quaternary")}>
       {children}
@@ -181,122 +244,145 @@ function CheckboxBoxIndicator({ trailing = false }: { trailing?: boolean }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  DropdownMenu.Root                                                         */
+/*  Row renderers (one per item kind) — internal, data-driven.                */
 /* -------------------------------------------------------------------------- */
 
-export interface DropdownMenuRootProps {
-  /** Density of all items/labels; provided to descendants via context. @default "md" */
-  size?: DropdownMenuSize;
-  /** Controlled open state. */
-  open?: boolean;
-  /** Uncontrolled initial open state. @default false */
-  defaultOpen?: boolean;
-  /** Fires when the open state changes. */
-  onOpenChange?: (open: boolean, event: Event) => void;
-  /** Trap focus + lock background scroll while open. @default true */
-  modal?: boolean;
-  /** `Trigger` + `Content`. */
-  children?: React.ReactNode;
-}
-
-function DropdownMenuRoot(props: DropdownMenuRootProps) {
-  const { size = "md", open, defaultOpen, onOpenChange, modal = true, children } = props;
-
-  const ctx = React.useMemo<DropdownMenuContextValue>(() => ({ size }), [size]);
-
+function ActionRow({ item, size }: { item: DropdownMenuActionItem; size: DropdownMenuSize }) {
+  const { label, leading, trailing, shortcut, variant = "default", disabled, onClick, href, closeOnClick, className } = item;
+  const destructive = variant === "destructive";
   return (
-    <DropdownMenuContext.Provider value={ctx}>
-      <Menu.Root
-        open={open}
-        defaultOpen={defaultOpen}
-        modal={modal}
-        onOpenChange={onOpenChange ? (nextOpen, details) => onOpenChange(nextOpen, details.event) : undefined}
-      >
-        {children}
-      </Menu.Root>
-    </DropdownMenuContext.Provider>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  DropdownMenu.Trigger (Base UI Trigger — render-composes with Button)      */
-/* -------------------------------------------------------------------------- */
-
-export interface DropdownMenuTriggerProps extends Omit<Menu.Trigger.Props, "className" | "children"> {
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
-  className?: string;
-  /** Trigger label when not using `render`. */
-  children?: React.ReactNode;
-}
-
-function DropdownMenuTrigger(props: DropdownMenuTriggerProps) {
-  const { className, ...rest } = props;
-  // Bare (un-`render`ed) triggers keep a visible focus indicator — UUI's own
-  // bare triggers show a 2px outset brand outline. Render-composed Buttons
-  // merge their own outline classes over these via cn()/tailwind-merge.
-  return (
-    <Menu.Trigger
-      className={cn("cursor-pointer rounded-md font-sans outline-ring focus-visible:outline-2 focus-visible:outline-offset-2", className)}
-      {...rest}
-    />
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  DropdownMenu.DotsTrigger (UUI Dropdown.DotsButton — bare ⋮ icon trigger)  */
-/* -------------------------------------------------------------------------- */
-
-export interface DropdownMenuDotsTriggerProps extends Omit<Menu.Trigger.Props, "className" | "children"> {
-  /** Accessible name for the bare icon button. @default "Open menu" */
-  "aria-label"?: string;
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
-  className?: string;
-}
-
-/** Icon-only ⋮ trigger (the table-row overflow menu). Borderless bare icon:
- *  resting `fg-quaternary`, hover/press/open darken one step, outset focus outline. */
-function DropdownMenuDotsTrigger(props: DropdownMenuDotsTriggerProps) {
-  const { "aria-label": ariaLabel = "Open menu", className, ...rest } = props;
-  return (
-    <Menu.Trigger
-      aria-label={ariaLabel}
-      className={cn(
-        "inline-flex cursor-pointer rounded-md text-fg-quaternary transition duration-100 ease-linear",
-        "hover:text-fg-quaternary-hover active:text-fg-quaternary-hover data-[popup-open]:text-fg-quaternary-hover",
-        "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
-        "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
-        className
-      )}
-      {...rest}
+    <Menu.Item
+      className={cn(ITEM_BASE, ITEM_VARIANT[variant], ITEM_SIZE[size], className)}
+      disabled={disabled}
+      closeOnClick={closeOnClick}
+      onClick={onClick}
+      render={href ? <a href={href} /> : undefined}
     >
-      <DotsVerticalIcon />
-    </Menu.Trigger>
+      {leading ? (
+        <LeadingIcon size={size} destructive={destructive}>
+          {leading}
+        </LeadingIcon>
+      ) : null}
+      <span className={LABEL_SLOT}>{label}</span>
+      {shortcut ? <span className={SHORTCUT_SLOT}>{shortcut}</span> : null}
+      {trailing ? <span className={cn("inline-flex shrink-0 items-center text-fg-quaternary", ICON_SIZE[size])}>{trailing}</span> : null}
+    </Menu.Item>
+  );
+}
+
+function CheckboxRow({ item, size }: { item: DropdownMenuCheckboxItem; size: DropdownMenuSize }) {
+  const { label, leading, selectionIndicator = "checkmark", checked, defaultChecked, onCheckedChange, disabled, className } = item;
+  // UUI places the selection marker LEADING when the row has no icon; an
+  // occupied leading slot moves the marker trailing.
+  const indicator =
+    selectionIndicator === "checkbox" ? <CheckboxBoxIndicator trailing={leading != null} /> : <CheckmarkIndicator kind="checkbox" trailing={leading != null} />;
+  return (
+    <Menu.CheckboxItem
+      className={cn(ITEM_BASE, ITEM_VARIANT.default, ITEM_SIZE[size], className)}
+      checked={checked}
+      defaultChecked={defaultChecked}
+      disabled={disabled}
+      onCheckedChange={onCheckedChange ? (next) => onCheckedChange(next) : undefined}
+    >
+      {leading ? <LeadingIcon size={size}>{leading}</LeadingIcon> : indicator}
+      <span className={LABEL_SLOT}>{label}</span>
+      {leading ? indicator : null}
+    </Menu.CheckboxItem>
+  );
+}
+
+function RadioCluster({ item, size }: { item: DropdownMenuRadioItem; size: DropdownMenuSize }) {
+  const { options, value, defaultValue, onValueChange, label } = item;
+  return (
+    <Menu.RadioGroup
+      className="flex flex-col"
+      value={value}
+      defaultValue={defaultValue}
+      onValueChange={onValueChange ? (next: string) => onValueChange(next) : undefined}
+    >
+      {label ? <Menu.GroupLabel className={cn(GROUP_LABEL, LABEL_SIZE[size])}>{label}</Menu.GroupLabel> : null}
+      {options.map((opt, i) => (
+        <Menu.RadioItem key={i} value={opt.value} disabled={opt.disabled} className={cn(ITEM_BASE, ITEM_VARIANT.default, ITEM_SIZE[size], opt.className)}>
+          {opt.leading ? <LeadingIcon size={size}>{opt.leading}</LeadingIcon> : <CheckmarkIndicator kind="radio" />}
+          <span className={LABEL_SLOT}>{opt.label}</span>
+          {opt.leading ? <CheckmarkIndicator kind="radio" trailing /> : null}
+        </Menu.RadioItem>
+      ))}
+    </Menu.RadioGroup>
+  );
+}
+
+function GroupCluster({ item, size }: { item: DropdownMenuGroupItem; size: DropdownMenuSize }) {
+  // flex-col so the rows' my-px rhythm never collapses inside the group box.
+  return (
+    <Menu.Group className="flex flex-col">
+      <Menu.GroupLabel className={cn(GROUP_LABEL, LABEL_SIZE[size])}>{item.group}</Menu.GroupLabel>
+      <ItemList items={item.items} size={size} />
+    </Menu.Group>
+  );
+}
+
+function SubmenuRow({ item, size }: { item: DropdownMenuSubmenuItem; size: DropdownMenuSize }) {
+  const { label, leading, items, disabled, className } = item;
+  return (
+    <Menu.SubmenuRoot>
+      <Menu.SubmenuTrigger disabled={disabled} className={cn(ITEM_BASE, ITEM_VARIANT.default, "data-[popup-open]:bg-bg-subtle", ITEM_SIZE[size], className)}>
+        {leading ? <LeadingIcon size={size}>{leading}</LeadingIcon> : null}
+        <span className={LABEL_SLOT}>{label}</span>
+        <span aria-hidden="true" className={cn("inline-flex shrink-0 text-fg-quaternary", ICON_SIZE[size])}>
+          <ChevronRightIcon />
+        </span>
+      </Menu.SubmenuTrigger>
+      {/* Submenus OVERLAP the parent popup by 6px, right/top-aligned (UUI). */}
+      <MenuPopup items={items} size={size} side="right" align="start" inSub />
+    </Menu.SubmenuRoot>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/*  DropdownMenu.Content (Portal + Positioner + Popup — fixed surface)        */
+/*  Recursive item list + popup shell                                          */
 /* -------------------------------------------------------------------------- */
 
-export interface DropdownMenuContentProps {
-  /** Preferred placement against the trigger. @default "bottom" (root) / "right" (inside `Sub`) */
-  side?: DropdownMenuSide;
-  /** Alignment along the chosen side. @default "start" */
-  align?: DropdownMenuAlign;
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
-  className?: string;
-  /** Items, groups, separators, submenus. */
-  children?: React.ReactNode;
+function ItemList({ items, size }: { items: DropdownMenuItem[]; size: DropdownMenuSize }) {
+  return (
+    <>
+      {items.map((item, i) => {
+        if ("separator" in item) return <Menu.Separator key={i} className="my-1 h-px w-full bg-border" />;
+        if ("type" in item)
+          return item.type === "checkbox" ? <CheckboxRow key={i} item={item} size={size} /> : <RadioCluster key={i} item={item} size={size} />;
+        if ("group" in item) return <GroupCluster key={i} item={item} size={size} />;
+        if ("items" in item) return <SubmenuRow key={i} item={item} size={size} />;
+        return <ActionRow key={i} item={item} size={size} />;
+      })}
+    </>
+  );
 }
 
-function DropdownMenuContent(props: DropdownMenuContentProps) {
-  const { side, align = "start", className, children } = props;
-  const inSub = React.useContext(DropdownMenuSubContext);
-
+function MenuPopup({
+  items,
+  size,
+  side,
+  align = "start",
+  className,
+  inSub = false,
+  header,
+  footer,
+}: {
+  items: DropdownMenuItem[];
+  size: DropdownMenuSize;
+  side?: DropdownMenuSide;
+  align?: DropdownMenuAlign;
+  className?: string;
+  inSub?: boolean;
+  header?: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
   // UUI offsets: root popovers sit 8px from the trigger; submenus OVERLAP the
-  // parent popup by 6px, top-aligned (`placement="right top" offset={-6}`).
+  // parent popup by 6px, top-aligned.
   const resolvedSide = side ?? (inSub ? "right" : "bottom");
   const sideOffset = inSub ? -6 : 8;
+  // A framed popup (header/footer) clips its pinned regions to the rounded corners.
+  const framed = header != null || footer != null;
 
   return (
     <Menu.Portal>
@@ -307,15 +393,20 @@ function DropdownMenuContent(props: DropdownMenuContentProps) {
             // inset hairline (border-secondary_alt) — not a solid gray border.
             "w-62 rounded-md bg-bg shadow-lg ring-1 ring-border-alt ring-inset",
             "font-sans text-fg outline-none",
+            framed && "overflow-hidden",
             POPUP_MOTION,
             className
           )}
         >
+          {/* Pinned header (e.g. a profile card) — stays put while the item list scrolls. */}
+          {header != null ? <div className="border-b border-border p-3">{header}</div> : null}
           {/* Scroll + fade live on an inner viewport so the Popup's ring/shadow/motion
               aren't masked. flex-col so the rows' my-px margins never collapse. */}
           <PopupScrollViewport max="var(--available-height)" className="flex flex-col py-1">
-            {children}
+            <ItemList items={items} size={size} />
           </PopupScrollViewport>
+          {/* Pinned footer (e.g. an action button) — stays put below the item list. */}
+          {footer != null ? <div className="border-t border-border p-3">{footer}</div> : null}
         </Menu.Popup>
       </Menu.Positioner>
     </Menu.Portal>
@@ -323,290 +414,50 @@ function DropdownMenuContent(props: DropdownMenuContentProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  DropdownMenu.Item (Base UI Item + leadingIcon + shortcut)                 */
+/*  DropdownMenu — flat, data-driven, no compound parts.                       */
+/*                                                                             */
+/*  Open it from a `trigger` (any element — compose a Button / ButtonUtility)  */
+/*  OR control `open`. The whole menu is the `items` array; there is no        */
+/*  `DropdownMenu.Item` etc. For a ⋮ overflow trigger, pass a composed         */
+/*  `trigger={<ButtonUtility icon={<EllipsisVertical/>} title="…" />}`.        */
 /* -------------------------------------------------------------------------- */
 
-export interface DropdownMenuItemProps extends Omit<Menu.Item.Props, "className" | "children"> {
-  /** Item label. */
-  children?: React.ReactNode;
-  /** Leading icon, auto-sized to the menu `size`. */
-  leadingIcon?: React.ReactNode;
-  /** Trailing keyboard-shortcut hint (muted). */
-  shortcut?: string;
-  /** Trailing node (icon/badge/kbd) — the free-form counterpart of `leadingIcon`; renders after `shortcut`. */
-  trailing?: React.ReactNode;
-  /** Tone; `destructive` renders error fg + error-soft highlight. @default "default" */
-  variant?: DropdownMenuItemVariant;
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
-  className?: string;
-}
-
-function DropdownMenuItem(props: DropdownMenuItemProps) {
-  const { children, leadingIcon, shortcut, trailing, variant = "default", className, ...rest } = props;
-  const { size } = useDropdownMenuContext();
-  const destructive = variant === "destructive";
-
-  return (
-    <Menu.Item className={cn(ITEM_BASE, ITEM_VARIANT[variant], ITEM_SIZE[size], className)} {...rest}>
-      {leadingIcon ? <LeadingIcon destructive={destructive}>{leadingIcon}</LeadingIcon> : null}
-      <span className={LABEL_SLOT}>{children}</span>
-      {shortcut ? <span className={SHORTCUT_SLOT}>{shortcut}</span> : null}
-      {trailing ? <span className={cn("inline-flex shrink-0 items-center text-fg-quaternary", ICON_SIZE[size])}>{trailing}</span> : null}
-    </Menu.Item>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  DropdownMenu.CheckboxItem (Base UI CheckboxItem + selection indicator)    */
-/* -------------------------------------------------------------------------- */
-
-export interface DropdownMenuCheckboxItemProps extends Omit<Menu.CheckboxItem.Props, "className" | "children" | "onCheckedChange"> {
-  /** Item label. */
-  children?: React.ReactNode;
-  /** Controlled checked state. */
-  checked?: boolean;
-  /** Uncontrolled initial state. @default false */
-  defaultChecked?: boolean;
-  /** Fires on toggle. */
-  onCheckedChange?: (checked: boolean, event: Event) => void;
-  /** Optional leading icon (moves the selection indicator trailing). */
-  leadingIcon?: React.ReactNode;
-  /** Selection marker: brand checkmark or a real checkbox box. @default "checkmark" */
-  selectionIndicator?: DropdownMenuSelectionIndicator;
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
-  className?: string;
-}
-
-function DropdownMenuCheckboxItem(props: DropdownMenuCheckboxItemProps) {
-  const { children, leadingIcon, selectionIndicator = "checkmark", onCheckedChange, className, ...rest } = props;
-  const { size } = useDropdownMenuContext();
-
-  // UUI places the selection marker LEADING (before the label) when the row has
-  // no icon; an occupied leading slot moves the marker trailing.
-  const indicator =
-    selectionIndicator === "checkbox" ? (
-      <CheckboxBoxIndicator trailing={leadingIcon != null} />
-    ) : (
-      <CheckmarkIndicator kind="checkbox" trailing={leadingIcon != null} />
-    );
-
-  return (
-    <Menu.CheckboxItem
-      className={cn(ITEM_BASE, ITEM_VARIANT.default, ITEM_SIZE[size], className)}
-      onCheckedChange={onCheckedChange ? (checked, details) => onCheckedChange(checked, details.event) : undefined}
-      {...rest}
-    >
-      {leadingIcon ? <LeadingIcon>{leadingIcon}</LeadingIcon> : indicator}
-      <span className={LABEL_SLOT}>{children}</span>
-      {leadingIcon ? indicator : null}
-    </Menu.CheckboxItem>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  DropdownMenu.RadioGroup / DropdownMenu.RadioItem                          */
-/* -------------------------------------------------------------------------- */
-
-export interface DropdownMenuRadioGroupProps extends Omit<Menu.RadioGroup.Props, "className" | "value" | "defaultValue" | "onValueChange"> {
-  /** `RadioItem`s (+ optional `Label`). */
-  children?: React.ReactNode;
-  /** Controlled selected value. */
-  value?: string;
-  /** Uncontrolled initial value. */
-  defaultValue?: string;
-  /** Fires on selection change. */
-  onValueChange?: (value: string, event: Event) => void;
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
-  className?: string;
-}
-
-function DropdownMenuRadioGroup(props: DropdownMenuRadioGroupProps) {
-  const { onValueChange, className, ...rest } = props;
-  return (
-    <DropdownMenuInGroupContext.Provider value={true}>
-      <Menu.RadioGroup
-        className={cn("flex flex-col", className)}
-        onValueChange={onValueChange ? (value: string, details) => onValueChange(value, details.event) : undefined}
-        {...rest}
-      />
-    </DropdownMenuInGroupContext.Provider>
-  );
-}
-
-export interface DropdownMenuRadioItemProps extends Omit<Menu.RadioItem.Props, "className" | "children" | "value"> {
-  /** Item label. */
-  children?: React.ReactNode;
-  /** Value this item selects (required). */
-  value: string;
-  /** Optional leading icon (moves the checkmark trailing). */
-  leadingIcon?: React.ReactNode;
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
-  className?: string;
-}
-
-function DropdownMenuRadioItem(props: DropdownMenuRadioItemProps) {
-  const { children, leadingIcon, className, ...rest } = props;
-  const { size } = useDropdownMenuContext();
-
-  const indicator = <CheckmarkIndicator kind="radio" trailing={leadingIcon != null} />;
-
-  return (
-    <Menu.RadioItem className={cn(ITEM_BASE, ITEM_VARIANT.default, ITEM_SIZE[size], className)} {...rest}>
-      {leadingIcon ? <LeadingIcon>{leadingIcon}</LeadingIcon> : indicator}
-      <span className={LABEL_SLOT}>{children}</span>
-      {leadingIcon ? indicator : null}
-    </Menu.RadioItem>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  DropdownMenu.Separator                                                    */
-/* -------------------------------------------------------------------------- */
-
-export interface DropdownMenuSeparatorProps {
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
-  className?: string;
-}
-
-function DropdownMenuSeparator(props: DropdownMenuSeparatorProps) {
-  const { className } = props;
-  // Full-bleed (UUI: my-1 h-px w-full) — the viewport has no horizontal inset.
-  return <Menu.Separator className={cn("my-1 h-px w-full bg-border", className)} />;
-}
-
-/* -------------------------------------------------------------------------- */
-/*  DropdownMenu.Group                                                        */
-/* -------------------------------------------------------------------------- */
-
-export interface DropdownMenuGroupProps extends Omit<Menu.Group.Props, "className"> {
-  /** A `Label` + related items. */
-  children?: React.ReactNode;
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
-  className?: string;
-}
-
-function DropdownMenuGroup(props: DropdownMenuGroupProps) {
-  const { className, ...rest } = props;
-  // flex-col so the rows' my-px rhythm never collapses inside the group box.
-  return (
-    <DropdownMenuInGroupContext.Provider value={true}>
-      <Menu.Group className={cn("flex flex-col", className)} {...rest} />
-    </DropdownMenuInGroupContext.Provider>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  DropdownMenu.Label (Base UI GroupLabel)                                   */
-/* -------------------------------------------------------------------------- */
-
-export interface DropdownMenuLabelProps extends Omit<Menu.GroupLabel.Props, "className"> {
-  /** Group heading text. */
-  children?: React.ReactNode;
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
-  className?: string;
-}
-
-function DropdownMenuLabel(props: DropdownMenuLabelProps) {
-  const { className, ...rest } = props;
-  const { size } = useDropdownMenuContext();
-  const inGroup = React.useContext(DropdownMenuInGroupContext);
-
-  const labelClassName = cn("font-sans text-xs font-semibold text-fg-subtle select-none", LABEL_SIZE[size], className);
-
-  // Inside a Group/RadioGroup, use Base UI's GroupLabel so the group is
-  // properly `aria-labelledby`-wired. Standalone, GroupLabel would throw, so
-  // fall back to a plain heading element instead of crashing the menu.
-  if (!inGroup) {
-    return (
-      <div role="presentation" className={labelClassName}>
-        {rest.children}
-      </div>
-    );
-  }
-
-  return <Menu.GroupLabel className={labelClassName} {...rest} />;
-}
-
-/* -------------------------------------------------------------------------- */
-/*  DropdownMenu.Sub (Base UI SubmenuRoot) / SubTrigger (SubmenuTrigger)      */
-/* -------------------------------------------------------------------------- */
-
-export interface DropdownMenuSubProps {
-  /** A `SubTrigger` + a nested `Content`. */
-  children?: React.ReactNode;
-  /** Uncontrolled initial open state of the submenu. @default false */
+export interface DropdownMenuProps {
+  /** The whole menu, as data (action / separator / group / submenu / checkbox / radio; recursive). */
+  items: DropdownMenuItem[];
+  /** Element that opens the menu (e.g. a `<Button>` / `<ButtonUtility>`), wired via Base UI's render. */
+  trigger?: React.ReactElement;
+  /** Density of every row. @default "md" */
+  size?: DropdownMenuSize;
+  /** Preferred placement against the trigger. @default "bottom" */
+  side?: DropdownMenuSide;
+  /** Alignment along the chosen side. @default "start" */
+  align?: DropdownMenuAlign;
+  /** Controlled open state. */
+  open?: boolean;
+  /** Uncontrolled initial open state. @default false */
   defaultOpen?: boolean;
-}
-
-function DropdownMenuSub(props: DropdownMenuSubProps) {
-  const { children, defaultOpen } = props;
-  return (
-    <DropdownMenuSubContext.Provider value={true}>
-      <Menu.SubmenuRoot defaultOpen={defaultOpen}>{children}</Menu.SubmenuRoot>
-    </DropdownMenuSubContext.Provider>
-  );
-}
-
-export interface DropdownMenuSubTriggerProps extends Omit<Menu.SubmenuTrigger.Props, "className" | "children"> {
-  /** Item label. */
-  children?: React.ReactNode;
-  /** Leading icon. */
-  leadingIcon?: React.ReactNode;
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
+  /** Fires when the open state changes. */
+  onOpenChange?: (open: boolean) => void;
+  /** Trap focus + lock background scroll while open. @default true */
+  modal?: boolean;
+  /** Pinned node above the item list (e.g. a profile card). Renders with a bottom hairline. */
+  header?: React.ReactNode;
+  /** Pinned node below the item list (e.g. an action button). Renders with a top hairline. */
+  footer?: React.ReactNode;
+  /** Layout/spacing overrides for the popup only (merged via `cn()`). */
   className?: string;
 }
 
-function DropdownMenuSubTrigger(props: DropdownMenuSubTriggerProps) {
-  const { children, leadingIcon, className, ...rest } = props;
-  const { size } = useDropdownMenuContext();
+export function DropdownMenu(props: DropdownMenuProps) {
+  const { items, trigger, size = "md", side, align, open, defaultOpen, onOpenChange, modal = true, header, footer, className } = props;
 
   return (
-    <Menu.SubmenuTrigger className={cn(ITEM_BASE, ITEM_VARIANT.default, "data-[popup-open]:bg-bg-subtle", ITEM_SIZE[size], className)} {...rest}>
-      {leadingIcon ? <LeadingIcon>{leadingIcon}</LeadingIcon> : null}
-      <span className={LABEL_SLOT}>{children}</span>
-      <span aria-hidden="true" className={cn("inline-flex shrink-0 text-fg-quaternary", ICON_SIZE[size])}>
-        <ChevronRightIcon />
-      </span>
-    </Menu.SubmenuTrigger>
+    <Menu.Root open={open} defaultOpen={defaultOpen} modal={modal} onOpenChange={onOpenChange ? (next) => onOpenChange(next) : undefined}>
+      {trigger ? <Menu.Trigger render={trigger} /> : null}
+      <MenuPopup items={items} size={size} side={side} align={align} className={className} header={header} footer={footer} />
+    </Menu.Root>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Compound export                                                           */
-/* -------------------------------------------------------------------------- */
-
-// Public dotted `displayName`s so serialized playground code / React devtools show
-// the PUBLIC part name (`DropdownMenu.Item`), never the internal function name.
-DropdownMenuRoot.displayName = "DropdownMenu.Root";
-DropdownMenuTrigger.displayName = "DropdownMenu.Trigger";
-DropdownMenuDotsTrigger.displayName = "DropdownMenu.DotsTrigger";
-DropdownMenuContent.displayName = "DropdownMenu.Content";
-DropdownMenuItem.displayName = "DropdownMenu.Item";
-DropdownMenuCheckboxItem.displayName = "DropdownMenu.CheckboxItem";
-DropdownMenuRadioGroup.displayName = "DropdownMenu.RadioGroup";
-DropdownMenuRadioItem.displayName = "DropdownMenu.RadioItem";
-DropdownMenuSeparator.displayName = "DropdownMenu.Separator";
-DropdownMenuGroup.displayName = "DropdownMenu.Group";
-DropdownMenuLabel.displayName = "DropdownMenu.Label";
-DropdownMenuSub.displayName = "DropdownMenu.Sub";
-DropdownMenuSubTrigger.displayName = "DropdownMenu.SubTrigger";
-
-export const DropdownMenu = {
-  Root: DropdownMenuRoot,
-  Trigger: DropdownMenuTrigger,
-  DotsTrigger: DropdownMenuDotsTrigger,
-  Content: DropdownMenuContent,
-  Item: DropdownMenuItem,
-  CheckboxItem: DropdownMenuCheckboxItem,
-  RadioGroup: DropdownMenuRadioGroup,
-  RadioItem: DropdownMenuRadioItem,
-  Separator: DropdownMenuSeparator,
-  Group: DropdownMenuGroup,
-  Label: DropdownMenuLabel,
-  Sub: DropdownMenuSub,
-  SubTrigger: DropdownMenuSubTrigger,
-};
-
-// The namespace root carries the bare `"DropdownMenu"` name (Tier-B object literal has
-// no callable root to attach it to — cf. `TabsRoot.displayName = "Tabs"`).
-(DropdownMenu as { displayName?: string }).displayName = "DropdownMenu";
+DropdownMenu.displayName = "DropdownMenu";

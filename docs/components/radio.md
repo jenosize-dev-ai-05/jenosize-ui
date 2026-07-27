@@ -9,20 +9,19 @@
 
 ## Anatomy
 
-`RadioGroup` is the Base UI group root. Each option is a `RadioGroup.Item` that internally renders a Base UI `Radio.Root` (the styled circle + `Radio.Indicator` dot — the dot stays mounted and fades via opacity) alongside a label and optional hint. Items render in a vertical stack (default) or a horizontal row driven by `orientation`; `size` flows to items via context.
+`RadioGroup` is **flat-only** — the public API is a single callable component driven by the `options` prop. There are no public compound parts; you never assemble items yourself.
+
+Internally (not public API), the component renders a Base UI `RadioGroup` root and maps each entry in `options` to one row — a Base UI `Radio.Root` (the styled circle + `Radio.Indicator` dot, which stays mounted and fades via opacity) alongside a label and optional hint. Rows stack vertically (default) or flow in a horizontal wrapping row driven by `orientation`; `size` flows to each row via internal context. Nested `{ label, options }` groups render a non-interactive section heading above their cluster.
 
 ```
-RadioGroup                       (Base UI RadioGroup — owns value, name, required, disabled; size + orientation are our context/layout additions)
- └─ RadioGroup.Item              (one option = Base UI Radio.Root + text block)
-     ├─ <control>                (styled circle; Base UI Radio.Indicator = inner dot, always mounted, opacity-toggled)
-     └─ <text>
-         ├─ <label>              (always)
-         └─ <hint>               (optional)
+RadioGroup  options=[…]                (flat, callable — the whole radio set from data)
+ └─ (internal) Base UI RadioGroup       owns value, name, required, disabled
+     └─ (internal) one row per option   Base UI Radio.Root + Radio.Indicator + label/hint
 ```
 
 ## Usage
 
-**Data-first** — pass `options` (see [API policy](../api-policy.md)); each entry renders one item. `RadioGroup.Item` children remain as an escape hatch.
+**Data-first** — pass `options` (see [API policy](../api-policy.md)); each entry renders one radio. This is the canonical and only authoring surface.
 
 ```tsx
 import { RadioGroup } from "jenosizeui";
@@ -43,36 +42,65 @@ export function PlanPicker() {
 }
 ```
 
+Grouped options — pass nested `{ label, options }` entries to render titled clusters:
+
+```tsx
+<RadioGroup
+  aria-label="Notification frequency"
+  options={[
+    {
+      label: "Instant",
+      options: [
+        { value: "email", label: "Email" },
+        { value: "sms", label: "SMS" },
+      ],
+    },
+    {
+      label: "Digest",
+      options: [{ value: "daily", label: "Daily summary" }],
+    },
+  ]}
+/>
+```
+
 ## Props
 
-### `RadioGroup` (root)
+### `RadioGroup`
 
-| Prop            | Type                                    | Default      | Description                                                                                                                                                      |
-| --------------- | --------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`         | `string`                                | —            | Controlled selected value.                                                                                                                                       |
-| `defaultValue`  | `string`                                | —            | Initial selected value (uncontrolled).                                                                                                                           |
-| `onValueChange` | `(value: string, event: Event) => void` | —            | Fires when selection changes.                                                                                                                                    |
-| `size`          | `"sm" \| "md"`                          | `"md"`       | Control + text scale; inherited by every item.                                                                                                                   |
-| `orientation`   | `"vertical" \| "horizontal"`            | `"vertical"` | Stack items in a column or a row.                                                                                                                                |
-| `name`          | `string`                                | —            | Form field name for the emitted hidden input.                                                                                                                    |
-| `disabled`      | `boolean`                               | `false`      | Disables every item in the group.                                                                                                                                |
-| `required`      | `boolean`                               | `false`      | Marks the group as required for form submission.                                                                                                                 |
-| `bordered`      | `boolean`                               | `false`      | Render each item as a full-width card whose border turns brand (`--color-border-brand`) + ring when selected.                                                    |
-| `invalid`       | `boolean`                               | `false`      | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                                              |
-| `error`         | `string`                                | `undefined`  | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.                             |
-| `options`       | `RadioOption[]`                         | —            | **Data-first** — renders one `RadioGroup.Item` per entry (`{ value, label, hint?, disabled? }`). The canonical API; `children` still work and render after them. |
-| `className`     | `string`                                | —            | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals.                                                           |
-| `children`      | `ReactNode`                             | —            | One or more `RadioGroup.Item` (escape hatch — prefer `options`).                                                                                                 |
+| Prop                    | Type                                    | Default      | Description                                                                                                                                               |
+| ----------------------- | --------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `options`               | `OptionOrGroup<RadioOption>[]`          | —            | **Data-first** — the canonical (and only) API. Renders one radio per entry. Accepts a flat list or nested `{ label, options }` titled groups. See below.  |
+| `value`                 | `string`                                | —            | Controlled selected value.                                                                                                                                |
+| `defaultValue`          | `string`                                | —            | Initial selected value (uncontrolled).                                                                                                                    |
+| `onValueChange`         | `(value: string, event: Event) => void` | —            | Fires when selection changes, with the new value and the native event.                                                                                    |
+| `size`                  | `"sm" \| "md"`                          | `"md"`       | Control + text scale; inherited by every row.                                                                                                             |
+| `orientation`           | `"vertical" \| "horizontal"`            | `"vertical"` | Stack rows in a column or a wrapping row.                                                                                                                 |
+| `name`                  | `string`                                | —            | Form field name for the emitted hidden input.                                                                                                             |
+| `disabled`              | `boolean`                               | `false`      | Disables every row in the group.                                                                                                                          |
+| `required`              | `boolean`                               | `false`      | Marks the group as required for form submission (and appends a `*` after `label`).                                                                        |
+| `label`                 | `React.ReactNode`                       | —            | Visible label naming the whole group, associated via `aria-labelledby`. Omit and pass `aria-label`/`aria-labelledby` for a group with no visible heading. |
+| `hideRequiredIndicator` | `boolean`                               | `false`      | Suppress the visual `*` while keeping `required` semantics.                                                                                               |
+| `tooltip`               | `string`                                | —            | Help-circle tooltip after the group `label` (title line).                                                                                                 |
+| `tooltipDescription`    | `string`                                | —            | Optional secondary line under `tooltip`.                                                                                                                  |
+| `hint`                  | `React.ReactNode`                       | —            | Helper text under the group; hidden while an `error` shows.                                                                                               |
+| `bordered`              | `boolean`                               | `false`      | Render each row as a full-width card whose border turns brand (`--color-border-brand`) + ring when selected.                                              |
+| `invalid`               | `boolean`                               | `false`      | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                                       |
+| `error`                 | `string`                                | `undefined`  | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.                      |
+| `className`             | `string`                                | —            | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals.                                                    |
 
-### `RadioGroup.Item`
+### `RadioOption` (the `options` entry shape)
 
-| Prop        | Type      | Default | Description                                                                                            |
-| ----------- | --------- | ------- | ------------------------------------------------------------------------------------------------------ |
-| `value`     | `string`  | —       | **Required.** Unique value submitted when this item is selected.                                       |
-| `label`     | `string`  | —       | **Required.** Primary text; also the item's accessible name.                                           |
-| `hint`      | `string`  | —       | Optional secondary text rendered under the label (was `description` before 2026-07-03 — breaking).     |
-| `disabled`  | `boolean` | `false` | Disables this single item.                                                                             |
-| `className` | `string`  | —       | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals. |
+`RadioOption` extends the shared `Option` base and re-declares `label` as a **required string** (the item's accessible name, not arbitrary JSX).
+
+| Field       | Type      | Default | Description                                                                               |
+| ----------- | --------- | ------- | ----------------------------------------------------------------------------------------- |
+| `value`     | `string`  | —       | **Required.** Unique value submitted when this option is selected.                        |
+| `label`     | `string`  | —       | **Required.** Primary text; also the option's accessible name.                            |
+| `hint`      | `string`  | —       | Optional secondary text rendered under the label.                                         |
+| `disabled`  | `boolean` | `false` | Disables this single option.                                                              |
+| `className` | `string`  | —       | Layout/spacing only for this row (margin, width, flex/grid placement), merged via `cn()`. |
+
+For titled clusters, pass nested `{ label: string, options: RadioOption[] }` entries in the same `options` array; each renders a non-interactive section heading above its cluster.
 
 ## Variants
 
@@ -80,8 +108,8 @@ export function PlanPicker() {
   - `sm`: control 16px (`h-4 w-4`), dot 6px, label + hint `--text-sm`, row `gap-2`.
   - `md` (default): control 20px (`h-5 w-5`), dot 8px, label + hint `--text-md`, row `gap-3`, label↔hint `gap-0.5`.
   - Both: control radius `--radius-full`; unselected resting: 1px inset ring `--color-border-strong`, fill `--color-bg`; selected fill `--color-bg-brand` with a seamless `--color-border-brand-solid` rim, inner dot `--color-fg-on-brand`; label `--color-fg-secondary` + `--font-weight-medium`, hint `--color-fg-muted` + `--font-weight-normal`.
-- **`orientation`** — **`vertical`** | `horizontal` — `vertical` stacks items in a column (`gap-3`); `horizontal` lays them in a wrapping row (`gap-x-6 gap-y-3`). No token impact; layout only.
-- **`bordered`** — `false` (default) | `true` — wraps each item in a full-width card (`rounded-xl border border-border`, `p-4` at md / `p-3` at sm). The selected item's card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill (UUI radio-button card default). The card container is shared with Switch via `field/option-row`.
+- **`orientation`** — **`vertical`** | `horizontal` — `vertical` stacks rows in a column (`gap-4`); `horizontal` lays them in a wrapping row (`gap-x-6 gap-y-3`). No token impact; layout only.
+- **`bordered`** — `false` (default) | `true` — wraps each row in a full-width card (`rounded-xl border border-border`, `p-4` at md / `p-3` at sm). The selected row's card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill (UUI radio-button card default). The card container is shared with Switch via `field/option-row`.
 
 ## States
 
@@ -116,20 +144,21 @@ export function PlanPicker() {
 
 ## Accessibility
 
-- **From the primitive (Base UI):** `role="radiogroup"` on the root and `role="radio"` + `aria-checked` on each item; roving tabindex (only the selected — or first — item is tabbable); Arrow Up/Down/Left/Right move and select between enabled items; Space selects the focused item; disabled items are skipped; hidden form input wired via `name`; `required` propagation.
-- **What we add:** the styled circle's resting ring uses `--color-border-strong` so the control is perceivable against `--color-bg`; we link `label` to the control via `aria-labelledby` and, when present, `hint` via `aria-describedby`; the focus outline is `focus-visible`-only (keyboard), never on mouse click.
+- **From the primitive (Base UI):** `role="radiogroup"` on the root and `role="radio"` + `aria-checked` on each option; roving tabindex (only the selected — or first — option is tabbable); Arrow Up/Down/Left/Right move and select between enabled options; Space selects the focused option; disabled options are skipped; hidden form input wired via `name`; `required` propagation.
+- **What we add:** the styled circle's resting ring uses `--color-border-strong` so the control is perceivable against `--color-bg`; we link each `label` to its control via `aria-labelledby` and, when present, `hint` via `aria-describedby`; the focus outline is `focus-visible`-only (keyboard), never on mouse click. Titled clusters render as `role="group"` with an `aria-label`.
 - The group needs an accessible name: pass `aria-label` or `aria-labelledby` on `RadioGroup`.
 
 ## Fixed by design (what we deliberately do NOT expose)
 
+- **Flat-only — no public compound parts.** There is no `RadioGroup.Item` (or any other dotted part); options are authored exclusively through the `options` prop.
 - No `lg`/`xl` size — only `sm` | `md`.
-- No custom colors — selection is always brand; no per-item color prop, no success styling on the control.
+- No custom colors — selection is always brand; no per-option color prop, no success styling on the control.
 - No polymorphic `as`/`render` prop on the public surface.
-- `label`/`hint` are plain strings — no arbitrary children, icons, or rich JSX slots inside an item.
+- `label`/`hint` are plain strings — no arbitrary children, icons, or rich JSX slots inside an option.
 - No hover or pressed styling on the control — it changes only on selection (Untitled UI).
 - Single-select only (it is a radio group); no indeterminate state, no multi-select.
 - No custom indicator icon — the dot is fixed.
-- No standalone single `Radio` export; items only exist inside a `RadioGroup`.
+- No standalone single `Radio` export; options only exist inside a `RadioGroup`.
 - `className` is for layout/spacing only — it cannot restyle the control, dot, or text.
 
 ## Do / Don't

@@ -44,7 +44,10 @@ Distributed as a **git dependency pinned by tag** — never published to npm.
 | `pnpm check:component <name>`               | the deterministic component gate                                  |
 | `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)            |
 | `pnpm play:check`                           | playground "always show the code" gate                            |
+| `pnpm snippet:check`                        | playground "code is self-contained" gate (no opaque refs shown)   |
 | `pnpm compound:check`                       | opinionated-compound-API gate (flat default + dotted displayName) |
+| `pnpm slots:check`                          | slot-naming gate (`leading`/`trailing`, never `*Icon`)            |
+| `pnpm seamless:check`                       | seamless-affordance gate (boxless `seamless` prop; bans the hack) |
 
 ## 4. LOCKED conventions (verbatim from `docs/IMPLEMENTATION-PLAN.md`)
 
@@ -57,6 +60,26 @@ Every component follows these — do not deviate:
 - **Validity:** `invalid?: boolean` (+ `error?: string`) wired through Base UI `Field`.
 - **Polymorphism:** Base UI `render` prop via `useRender` — **no `as` string prop.**
 - **Sizing:** `sm` (h-9) · **`md` (h-10, default)** · `lg` (h-11).
+- **Slots:** a leading/trailing content slot is **always** named **`leading` / `trailing`** (never
+  `leadingIcon`/`trailingIcon`/`startIcon`/`endIcon`) and is **node-typed** (`React.ReactNode`) — the
+  caller composes the node (`<Avatar>`/`<Badge>`/icon/dot) and owns its size; the component just
+  places it (`aria-hidden`, `shrink-0`; a bare `<svg>` auto-sizes via `[&>svg]:size-*`). This is
+  **one name across the whole library** so callers + code-gen never guess. A **text affix** is not
+  a separate slot — pass a **string** to `leading`/`trailing` (it renders as muted affix text, e.g.
+  Input `leading="https://"`); there is no `prefix`/`suffix`. Enforced by `pnpm slots:check` (bans
+  `leadingIcon`/`trailingIcon`/`startIcon`/`endIcon`/`iconLeading`/`iconTrailing`/`prefix`/`suffix`).
+  Genuinely out of scope (different concepts, keep their names): a single-icon control's `icon` (e.g.
+  `ButtonUtility`) and interactive bordered `leadingAddon`/`trailingAddon`. `supporting` is a
+  listbox-only field (Select/Combobox), not a universal slot.
+- **Seamless:** an interactive control that must sit **flush inside an `<Input>` add-on slot** (a Copy
+  button, a protocol/currency picker) exposes a boolean **`seamless`** prop that drops its own box
+  (radius/shadow/ring/border/bg + the offset focus outline) — never a hand-rolled `rounded-none border-0
+shadow-none ring-0` className pile, and never spelled `borderless`/`bare`/`flush`/`unstyled`/`naked`.
+  Inside a slot it auto-derives its divider + size-matched bleed + `self-stretch` from the host context
+  (`src/lib/seamless.tsx`) and defers focus to the host; standalone it keeps an inset ring. Field-wrapped
+  controls (Select/NativeSelect) bypass `FieldFrame` when seamless (no `label`/`hint` — use `aria-label`).
+  Capable today: **Button, Select, NativeSelect**. Full doc: **`docs/seamless-policy.md`**. Enforced by
+  `pnpm seamless:check`.
 
 ## 5. Component file pattern
 
@@ -80,16 +103,34 @@ Canonical exemplars — read these instead of guessing:
 ## 6. Field / validity contract
 
 `Field`-based controls (Input, Textarea, Select, Combobox, Checkbox, Radio, NumberInput,
-DateInput, FileInput, PaymentInput, TagInput) wire validity through Base UI `Field`:
-`invalid?: boolean`; a **non-empty** `error?: string` **implies** `invalid`; the error message
-renders via `Field.Error` and the hint (`Field.Description`) is hidden while an error shows.
+DateInput, FileInput, PaymentInput, TagInput — plus the **RadioGroup / CheckboxGroup** groups) wire
+validity through Base UI `Field`: `invalid?: boolean`; a **non-empty** `error?: string` **implies**
+`invalid`; the error message renders via `Field.Error` and the hint (`Field.Description`) is hidden
+while an error shows. (**Switch** is the one form control with **no** validity — it is a setting
+toggle, never "invalid".)
 
 This contract is **centralized — do NOT copy Input's JSX.** Use `useFieldValidity(invalid, error)`
-together with the `FieldFrame` scaffold from `src/components/field/` (internal, like
-`avatar/shared.ts`). `FieldFrame` owns `Field.Root` + label (+ required `*`) + hint + error; a
-control just supplies its control tree as children (pass `labelId` when its trigger/input needs
-`aria-labelledby`, e.g. Select / Combobox / DateInput). Bar controls take geometry from
-`control-size.ts` (`BAR_SIZE` / `SHELL_SIZE` / `CONTROL_TEXT` / …).
+with one of the two internal scaffolds from `src/components/field/` (like `avatar/shared.ts`):
+
+- **`FieldFrame`** — a **single** control. Owns `Field.Root` + label (+ required `*`) + optional help
+  tooltip + hint + error; the control tree is its `children`. Pass `labelId` when the trigger/input
+  wires `aria-labelledby` itself (Select / Combobox / DateInput). Bar geometry from `control-size.ts`
+  (`BAR_SIZE` / `SHELL_SIZE` / `CONTROL_TEXT` / …).
+- **`FieldGroupFrame`** — a **group** of controls (RadioGroup, CheckboxGroup). Identical chrome, but
+  the label is a plain element named via `aria-labelledby={labelId}` (**never** a `<label>` — a group
+  has many controls and a `<label>` would activate one). The caller generates `labelId` and sets the
+  same id as `aria-labelledby` on the Base UI group root.
+
+Toggle-style rows (Checkbox / Radio item / Switch) lay out via **`OptionRow`** (control beside a
+label+hint column, whole-row clickable, optional `bordered` card) — NOT a frame. Their `required` is
+**aria-only**: no visible `*` (the `*` is a field/group-label convention, matching UUI). Compose a
+marker into the `label` node if a lone toggle needs a visible indicator.
+
+**Boolean controls are invalid only while `required && !checked`.** A Checkbox / Radio item / Switch
+that is checked has satisfied its requirement, so it can **never** be invalid — the form layer drives
+`invalid`/`error` onto the _unchecked_ state only. The checked brand ring deliberately covers the
+error ring (so a "checked + invalid" state renders no red — correct, because it must not exist); never
+author that contradictory combination in code or demos.
 
 ## 7. Token discipline — `theme.css` is the source of truth
 
@@ -164,6 +205,28 @@ behavioral/story mini-playground — must render the **source that reproduces it
 toggle). A preview with controls but no code is half a doc. `pnpm play:check` gates this
 (`scripts/check-playground-code.mjs`): controls present ⇒ code present.
 
+**Show self-contained code (enforced).** "Shows code" is not enough — the shown source must be
+**copy-pasteable and faithful to the preview**. Two rules: (a) a snippet must reference **only symbols
+the reader can see** — library components/icons a reader can import, or things defined **inline in the
+same snippet** — **never** a page-local data const (`items={MANY_TABS}`) or a phantom/local component
+(`content: <Preview/>`); inline the real data or define an in-snippet helper. (b) code generated from
+live controls (`build…Code`) must **serialize from the SAME config the preview renders from**, so the
+two can't drift (a status dot, exact label, placeholder present in the preview must appear in the code).
+`pnpm snippet:check` gates rule (a) deterministically (`scripts/check-playground-snippets.mjs`); rule
+(b) — render↔code parity — is a review concern a static gate can't prove, so keep the single-source
+discipline. Idiomatic doc abstractions (a generic `onClick={() => {}}`, a lowercase stand-in var,
+elided surrounding layout) are fine — they don't misrepresent the component's own props.
+
+**Readable, not a wall (convention).** A shown snippet that presents **multiple sibling examples** must
+not read as one undifferentiated cluster: separate each distinct example with a **blank line** and a
+short comment naming it (`{/* solid — emphasis */}` for JSX, `// …` for imperative), mirroring the
+block's description. Exemplar: `BadgePage.tsx` `GLANCE_CODE`. **Exception:** a uniform one-prop grid
+(a sizes row `sm/md/lg`, a tones row) needs only blank-line separation — don't comment every
+identical-shape item. Note that a `<CodeBlock>`/`<ExampleBlock>` whose children are wrapped in one
+`<div>` still auto-serializes to a single wall, so such blocks need an explicit `code={…}` to be
+readable. This is a review concern (not gated) — the serializer (`playground/ui/childrenToCode.ts`)
+only blank-line-separates top-level siblings.
+
 **Dev server + screenshots (avoid the theme/port traps):** the dev server is pinned to
 **`:5173`** (`strictPort` — a second `pnpm dev` errors instead of hopping to 5174/5176; reuse the
 running one). The route is **`/#/components/<slug>`** (not `/#/<slug>`). Theme is a **global**
@@ -185,35 +248,60 @@ The "no raw ramp" and "no `as` prop" rules are enforced at three layers sharing 
 Escape hatch for a genuinely irreducible raw ramp: annotate the line `/* raw-ramp-ok: <reason> */`.
 Prefer adding a semantic token instead (that's what `bg-bg-overlay` / `bg-bg-*-solid` are).
 
-## 11. List API policy — data-first with escape hatch
+## 11. List API policy — data-first, flat-only
 
 Full doc: **`docs/api-policy.md`** (source of truth; this section is the summary).
 
-**Decision rule:** a list-driven component is **data-first** (leads with a canonical `options` prop,
-keeps compound parts as an escape hatch) **iff** every item = `value + label + fixed display metadata`
-**and** items are homogeneous. Else **compound-first** (no `options`).
+**Decision rule:** a list-driven component is **data-first, flat-only** (its whole public API is a
+canonical `options` prop + bounded props, with **no exported compound parts**) **iff** every item =
+`value + label + fixed display metadata` **and** items are homogeneous. Else **compound-first** (a bare
+parts-namespace, no `options`).
 
-- **Tier A · data-first** (`options` prop): **Select, Combobox, RadioGroup, TagGroup**. `Select`/`Combobox`
-  are callable (`<Select options=…/>` renders the whole tree; `Object.assign(Flat, { Root, … })`); no
-  `options` → alias of `.Root`. `RadioGroup`/`TagGroup` map `options`, then render `children`.
-- **Tier B · compound-first** (no `options`): **DropdownMenu, Tabs** (heterogeneous items / arbitrary panels).
-- **Tier C · single control**: Checkbox, Switch. Gap: no `CheckboxGroup` yet.
+- **Tier A · data-first, flat-only** (`options` prop, **zero public parts**): **Select, Combobox,
+  RadioGroup, CheckboxGroup, TagGroup**. `<Select options=…/>` renders the whole control from data; there
+  is no `Object.assign` parts-namespace, no trailing `children`, and no "omit `options` = alias of `.Root`"
+  mode (all removed). Capabilities the old parts held are bounded props: `actions={[{label,onClick,icon?}]}`
+  (pinned footer action rows) ＋ `meta` (muted footer status line), `emptyMessage` / `loading` /
+  `loadingMessage`, `filter={null}`+`onInputChange` (async search), the root `selectionIndicatorAlign`
+  enum, `selectAllLabel`/`allValues` (CheckboxGroup), and the fixed option metadata.
+- **DropdownMenu + Tabs · data-first, flat-only too** — but their data channel is **`items`**:
+  DropdownMenu takes a recursive union of _actions_ (action / separator / group / submenu / checkbox /
+  radio) plus a `trigger` element and `header` / `footer` node slots; Tabs takes `TabItem[]`
+  (`value` + `label` + `leading`/`trailing` + `content`, a node or a lazily-evaluated thunk) and renders
+  strip ＋ panels itself. NOT value-`options`: their rows are actions / panels, not a value selection, so
+  they are the two flat controls whose prop is `items`.
+- **Tier B · compound-first** (no `options`): **currently NONE.** Tabs was the last member and is now flat,
+  so the `TIER_B` allowlist is empty. (Dialog / AlertDialog are FLAT too — `trigger`/`title`/`description`/
+  `footer` props + a `close()` render-fn.)
+- **Tier C · single control**: Checkbox, Switch.
 
-**Rules:** prop is always `options` (never `items` — that channel was removed); groups use nested
-`{ label, options }[]`; each component extends the shared base in `src/components/field/options.ts`
-(`Option` / `ListboxOption`) rather than one universal type — `SelectOption`/`ComboboxOption =
-ListboxOption`, `RadioOption` re-declares `label: string`, `TagOption` adds count/avatar/dot. Playground
-pages + docs **lead with `options`**; keep compound examples as escape-hatch demos.
+**Rules:** for value-selection lists the prop is always `options` (never `items` — that channel was
+removed; **the only exceptions are DropdownMenu and Tabs, whose data is `items`** because their rows are
+actions / panels, not selectable values); groups use nested
+`{ label, options }[]` (Select, Combobox, **and RadioGroup** titled clusters; CheckboxGroup and TagGroup
+are flat rows);
+each component extends the shared base in `src/components/field/options.ts` (`Option` / `ListboxOption`)
+rather than one universal type — `SelectOption`/`ComboboxOption = ListboxOption` (`supporting` +
+`leading`/`trailing` nodes), `RadioOption`/`CheckboxGroupOption`
+re-declare `label: string` (+ `hint?` / `className?`), `TagOption` adds `leading?`/`trailing?` node slots
+(a count is `trailing={<Badge>N</Badge>}`, a status dot is `leading={<Indicator/>}`, an avatar is
+`leading={<Avatar size="xxs"/>}` — like Tabs; a `<Badge>` in `trailing` self-configures to the tag count chip) `+ className?`.
+Playground pages + docs **lead with `options`**; there are no compound examples to demo.
 
 **Compound APIs — the generalized rule (enforced by `pnpm compound:check`):** expose the SIMPLEST
 form that is still fully expressive. A component may ship a raw parts-namespace (`X.Root`/`X.Trigger`/…)
-**only** when the compound genuinely unlocks capability a flat call cannot (heterogeneous parts —
-`Dialog`, `AlertDialog`, `DropdownMenu`, the Tier-B allowlist). Otherwise it must be **callable with a
-flat default** (`Object.assign(Flat, { …parts })`, like Select/Combobox/Tooltip): shipping a redundant
-compound gives two inconsistent ways to write the same thing. **`Tooltip` is flat** —
-`<Tooltip content=… side=…>{trigger}</Tooltip>` (only `Tooltip.Provider` is a sub-export), because a
-tooltip is fully flat-expressible. Every part of a compound must also set `displayName` to its public
-dotted name (`Tooltip.Provider`, `Select.Item`) so generated code / devtools never leak internal names.
+**only** when the compound genuinely unlocks capability a flat call cannot — the **`TIER_B`** allowlist,
+which is **empty today** (nothing in the library has earned it; Tabs, its last member, is now flat).
+Everything else is **flat with no public parts**: the Tier-A list controls (**`TIER_A`** allowlist —
+Select/Combobox/RadioGroup/CheckboxGroup/TagGroup/**DropdownMenu**/**Tabs**), **`Tooltip`**
+(`<Tooltip content=… side=…>{trigger}</Tooltip>`, only `Tooltip.Provider` is a sub-export), and
+**`Dialog`/`AlertDialog`** (flat `trigger`/`title`/`description`/`footer` props + a `close()` render-fn).
+`DropdownMenu` and `Tabs` are flat too (a `trigger`/strip + an `items` array — recursive action union for
+the menu, `TabItem[]` with `content` for tabs). Shipping a redundant compound gives two inconsistent ways
+to write the same thing. Where a Tier-B compound (or `Tooltip.Provider`) _does_ expose a part, that part
+must set `displayName` to its public dotted name so generated code / devtools never leak internal names.
+The gate cross-checks both allowlists: a `TIER_A` name that ships any part **fails**; a bare namespace not
+in `TIER_B` **fails**.
 
 ## Static vs dynamic context
 

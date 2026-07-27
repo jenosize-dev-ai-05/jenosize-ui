@@ -57,6 +57,83 @@ export function useFieldValidity(invalid = false, error?: string): FieldValidity
   return { isInvalid: invalid || showError, showError };
 }
 
+/* ── Shared chrome ─────────────────────────────────────────────────────────
+ * The label row + hint/error block are IDENTICAL whether they wrap a single
+ * control (`FieldFrame`) or a group of controls (`FieldGroupFrame`). Extracted
+ * here so the two frames stay byte-for-byte consistent — the only real
+ * difference between them is the label ELEMENT (a real `<label>` for a single
+ * control vs a plain element for a group; see `FieldGroupFrame`). */
+
+/** Label row styling — shared by both frames. */
+const FIELD_LABEL_CLASS = "flex items-center gap-0.5 font-sans text-sm font-medium text-fg-secondary";
+
+interface LabelInnerProps {
+  label: React.ReactNode;
+  required: boolean;
+  hideRequiredIndicator: boolean;
+  isInvalid: boolean;
+  tooltip?: string;
+  tooltipDescription?: string;
+}
+
+/** The label's inner content: text + optional required `*` + optional help
+ *  tooltip. Rendered inside whichever label element each frame chooses. */
+function LabelInner({ label, required, hideRequiredIndicator, isInvalid, tooltip, tooltipDescription }: LabelInnerProps) {
+  return (
+    <>
+      {label}
+      {required && !hideRequiredIndicator ? (
+        <span aria-hidden="true" className={isInvalid ? "text-fg-error" : "text-fg-brand-tertiary"}>
+          *
+        </span>
+      ) : null}
+      {tooltip ? (
+        <Tooltip content={tooltip} description={tooltipDescription} side="top">
+          <button
+            type="button"
+            // Untitled UI keeps the help trigger enabled even when the field is
+            // disabled — the hint should stay reachable. `disabled={false}` opts
+            // this button out of Field's disabled propagation.
+            disabled={false}
+            aria-label={tooltip}
+            className="flex cursor-pointer text-fg-quaternary transition-colors duration-200 outline-none hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover"
+          >
+            <HelpCircleIcon />
+          </button>
+        </Tooltip>
+      ) : null}
+    </>
+  );
+}
+
+interface FieldMessagesProps {
+  hint?: React.ReactNode;
+  error?: string;
+  showError: boolean;
+  size: ControlSize;
+}
+
+/** The hint (`Field.Description`) + error (`Field.Error`) block. Both frames
+ *  render it inside their own `Field.Root`, so Base UI auto-links it to the
+ *  registered control via `aria-describedby`. The hint hides while an error
+ *  shows (AGENTS §6). */
+function FieldMessages({ hint, error, showError, size }: FieldMessagesProps) {
+  return (
+    <>
+      {hint && !showError ? (
+        <Field.Description render={<div />} className={cn("font-sans text-fg-muted", HINT_TEXT[size])}>
+          {hint}
+        </Field.Description>
+      ) : null}
+      {showError ? (
+        <Field.Error match className={cn("font-sans text-fg-error", HINT_TEXT[size])}>
+          {error}
+        </Field.Error>
+      ) : null}
+    </>
+  );
+}
+
 export interface FieldFrameProps {
   /** Visible label (`Field.Label`, auto-associated with the control). */
   label?: React.ReactNode;
@@ -123,44 +200,109 @@ export function FieldFrame(props: FieldFrameProps) {
   return (
     <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", fullWidth ? "w-full" : "w-auto", className)}>
       {label ? (
-        <Field.Label id={labelId} className="flex items-center gap-0.5 font-sans text-sm font-medium text-fg-secondary">
-          {label}
-          {required && !hideRequiredIndicator ? (
-            <span aria-hidden="true" className={isInvalid ? "text-fg-error" : "text-fg-brand-tertiary"}>
-              *
-            </span>
-          ) : null}
-          {tooltip ? (
-            <Tooltip content={tooltip} description={tooltipDescription} side="top">
-              <button
-                type="button"
-                // Untitled UI keeps the help trigger enabled even when the field is
-                // disabled — the hint should stay reachable. `disabled={false}` opts
-                // this button out of Field's disabled propagation.
-                disabled={false}
-                aria-label={tooltip}
-                className="flex cursor-pointer text-fg-quaternary transition-colors duration-200 outline-none hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover"
-              >
-                <HelpCircleIcon />
-              </button>
-            </Tooltip>
-          ) : null}
+        <Field.Label id={labelId} className={FIELD_LABEL_CLASS}>
+          <LabelInner
+            label={label}
+            required={required}
+            hideRequiredIndicator={hideRequiredIndicator}
+            isInvalid={isInvalid}
+            tooltip={tooltip}
+            tooltipDescription={tooltipDescription}
+          />
         </Field.Label>
       ) : null}
 
       {children}
 
-      {hint && !showError ? (
-        <Field.Description render={<div />} className={cn("font-sans text-fg-muted", HINT_TEXT[size])}>
-          {hint}
-        </Field.Description>
+      <FieldMessages hint={hint} error={error} showError={showError} size={size} />
+    </Field.Root>
+  );
+}
+
+export interface FieldGroupFrameProps {
+  /** Group label. Rendered as a **plain element** (NOT a `<label>`) and associated
+   *  to the group via `aria-labelledby={labelId}`, which the caller wires onto its
+   *  `role="radiogroup"` / checkbox-group element. A `<label>` is intentionally
+   *  avoided: a group has many controls, and clicking a `<label>` would activate
+   *  one of them. */
+  label?: React.ReactNode;
+  /** Id for the label element. Generate it in the caller and set the SAME id as
+   *  `aria-labelledby` on the group control so the visible label names the group. */
+  labelId: string;
+  /** Append a required `*` after the label (brand-tertiary, or error when invalid). */
+  required?: boolean;
+  /** Suppress the visual `*` while keeping `required` semantics (UUI parity). */
+  hideRequiredIndicator?: boolean;
+  /** Show a help-circle tooltip trigger after the label (title line). */
+  tooltip?: string;
+  /** Optional secondary line under {@link tooltip} in the tooltip surface. */
+  tooltipDescription?: string;
+  /** Helper text under the group (`Field.Description`); hidden while an error shows. */
+  hint?: React.ReactNode;
+  /** Error message (`Field.Error`); rendered only when `showError`. */
+  error?: string;
+  /** Derived by the caller via {@link useFieldValidity}. */
+  isInvalid: boolean;
+  /** @see useFieldValidity — gates the hint/error swap. */
+  showError: boolean;
+  /** Sizes the hint/error text. @default "md" */
+  size?: ControlSize;
+  /** Disabled styling/state, forwarded to `Field.Root`. @default false */
+  disabled?: boolean;
+  /** Field name, forwarded to `Field.Root`. */
+  name?: string;
+  /** Stretch the group column to `w-full`. @default false */
+  fullWidth?: boolean;
+  /** Layout/spacing only, merged via `cn()` onto `Field.Root`. */
+  className?: string;
+  /** The group control subtree (Base UI `RadioGroup` / `CheckboxGroup` + items). */
+  children: React.ReactNode;
+}
+
+/** Renders the outer `Field.Root` + label/hint/error chrome around a GROUP of
+ *  controls (RadioGroup, CheckboxGroup). Identical chrome to {@link FieldFrame},
+ *  but the label is a plain element named via `aria-labelledby` (see
+ *  {@link FieldGroupFrameProps.label}) rather than a control-linked `<label>`.
+ *  Hint/error still associate to the group control through Base UI's `Field`
+ *  context (the group primitive is Field-aware). */
+export function FieldGroupFrame(props: FieldGroupFrameProps) {
+  const {
+    label,
+    labelId,
+    required = false,
+    hideRequiredIndicator = false,
+    tooltip,
+    tooltipDescription,
+    hint,
+    error,
+    isInvalid,
+    showError,
+    size = "md",
+    disabled = false,
+    name,
+    fullWidth = false,
+    className,
+    children,
+  } = props;
+
+  return (
+    <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", fullWidth ? "w-full" : "w-auto", className)}>
+      {label ? (
+        <span id={labelId} className={FIELD_LABEL_CLASS}>
+          <LabelInner
+            label={label}
+            required={required}
+            hideRequiredIndicator={hideRequiredIndicator}
+            isInvalid={isInvalid}
+            tooltip={tooltip}
+            tooltipDescription={tooltipDescription}
+          />
+        </span>
       ) : null}
 
-      {showError ? (
-        <Field.Error match className={cn("font-sans text-fg-error", HINT_TEXT[size])}>
-          {error}
-        </Field.Error>
-      ) : null}
+      {children}
+
+      <FieldMessages hint={hint} error={error} showError={showError} size={size} />
     </Field.Root>
   );
 }

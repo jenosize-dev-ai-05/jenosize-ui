@@ -1,9 +1,8 @@
 import { CheckboxGroup as BaseCheckboxGroup } from "@base-ui/react/checkbox-group";
-import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { useFieldValidity } from "../field/field";
+import { FieldGroupFrame, useFieldValidity } from "../field/field";
 
 import { Checkbox, type CheckboxSize } from "./Checkbox";
 import { CheckboxGroupStyleContext } from "./group-context";
@@ -49,6 +48,19 @@ export interface CheckboxGroupProps extends Omit<React.ComponentPropsWithoutRef<
   orientation?: CheckboxGroupOrientation;
   /** Disables every checkbox in the group. @default false */
   disabled?: boolean;
+  /** Visible label naming the whole group (`aria-labelledby`-associated). Omit and
+   *  pass `aria-label`/`aria-labelledby` for a group with no visible heading. */
+  label?: React.ReactNode;
+  /** Append a required `*` after the group label. @default false */
+  required?: boolean;
+  /** Suppress the visual required `*` while keeping `required` semantics. @default false */
+  hideRequiredIndicator?: boolean;
+  /** Help-circle tooltip after the group label (title line). */
+  tooltip?: string;
+  /** Optional secondary line under {@link tooltip}. */
+  tooltipDescription?: string;
+  /** Helper text under the group; hidden while an error shows. */
+  hint?: React.ReactNode;
   /** Error state for the whole group: red rings + error focus rings and `aria-invalid` on every child. @default false */
   invalid?: boolean;
   /** Optional error message rendered below the group. A truthy `error` also implies `invalid`. */
@@ -92,18 +104,29 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
     size = "md",
     orientation = "vertical",
     disabled = false,
+    label,
+    required = false,
+    hideRequiredIndicator = false,
+    tooltip,
+    tooltipDescription,
+    hint,
     invalid = false,
     error,
     bordered = false,
     className,
     children,
+    "aria-labelledby": ariaLabelledby,
     ...rest
   } = props;
 
   const { isInvalid, showError } = useFieldValidity(invalid, error);
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
-    console.warn("[jenosizeui] <CheckboxGroup> needs an accessible name — pass `aria-label` or `aria-labelledby`.");
+  const reactId = React.useId();
+  const labelId = `${reactId}-label`;
+  const hasLabel = label != null && label !== "";
+
+  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !hasLabel && ariaLabelledby == null && !("aria-label" in rest)) {
+    console.warn("[jenosizeui] <CheckboxGroup> needs an accessible name — pass `label`, `aria-label`, or `aria-labelledby`.");
   }
 
   // The parent checkbox needs the full roster of controlled values. Derived from
@@ -126,7 +149,21 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
   );
 
   return (
-    <Field.Root disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", className)}>
+    <FieldGroupFrame
+      label={label}
+      labelId={labelId}
+      required={required}
+      hideRequiredIndicator={hideRequiredIndicator}
+      tooltip={tooltip}
+      tooltipDescription={tooltipDescription}
+      hint={hint}
+      error={error}
+      isInvalid={isInvalid}
+      showError={showError}
+      size={size}
+      disabled={disabled}
+      className={className}
+    >
       <BaseCheckboxGroup
         value={value}
         defaultValue={defaultValue}
@@ -134,6 +171,7 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
         disabled={disabled}
         onValueChange={onValueChange ? (next: string[], details: BaseCheckboxGroup.ChangeEventDetails) => onValueChange(next, details.event) : undefined}
         className={ORIENTATION[orientation]}
+        aria-labelledby={hasLabel ? labelId : ariaLabelledby}
         {...rest}
       >
         <CheckboxGroupStyleContext.Provider value={contextValue}>
@@ -147,13 +185,7 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
           )}
         </CheckboxGroupStyleContext.Provider>
       </BaseCheckboxGroup>
-
-      {showError ? (
-        <Field.Error match className="font-sans text-sm text-fg-error">
-          {error}
-        </Field.Error>
-      ) : null}
-    </Field.Root>
+    </FieldGroupFrame>
   );
 }
 

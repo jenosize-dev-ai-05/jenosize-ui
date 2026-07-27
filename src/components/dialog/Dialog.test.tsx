@@ -11,30 +11,42 @@ import { Dialog } from "./Dialog";
 function renderDialog(ui?: {
   size?: "sm" | "md" | "lg";
   showClose?: boolean;
+  dividers?: boolean;
   dismissible?: boolean;
   description?: boolean;
-  onOpenChange?: (open: boolean, event: Event) => void;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const { size, showClose, dismissible, description = true, onOpenChange } = ui ?? {};
+  const { size, showClose, dividers, dismissible, description = true, onOpenChange } = ui ?? {};
   return render(
-    <Dialog.Root defaultOpen dismissible={dismissible} onOpenChange={onOpenChange}>
-      <Dialog.Trigger render={<Button variant="secondary">Open</Button>} />
-      <Dialog.Content size={size} showClose={showClose}>
-        <Dialog.Header>
-          <Dialog.Title>Edit profile</Dialog.Title>
-          {description ? <Dialog.Description>Make changes to your profile.</Dialog.Description> : null}
-        </Dialog.Header>
-        <Dialog.Body>
-          <p>Body content</p>
-        </Dialog.Body>
-        <Dialog.Footer>
-          <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
+    <Dialog
+      defaultOpen
+      dismissible={dismissible}
+      onOpenChange={onOpenChange}
+      size={size}
+      showClose={showClose}
+      dividers={dividers}
+      title="Edit profile"
+      description={description ? "Make changes to your profile." : undefined}
+      footer={(close) => (
+        <>
+          <Button variant="secondary" onClick={close}>
+            Cancel
+          </Button>
           <Button>Save</Button>
-        </Dialog.Footer>
-      </Dialog.Content>
-    </Dialog.Root>
+        </>
+      )}
+    >
+      <p>Body content</p>
+    </Dialog>
   );
 }
+
+// Hoisted out of the `it` below (eslint unicorn/consistent-function-scoping): closes over nothing local.
+const persistedDialog = (open: boolean, keepMounted: boolean) => (
+  <Dialog open={open} keepMounted={keepMounted} title="Persisted" footer={(close) => <Button onClick={close}>Done</Button>}>
+    <p>persisted-body</p>
+  </Dialog>
+);
 
 describe("Dialog", () => {
   it("renders role=dialog and wires aria-labelledby / aria-describedby", () => {
@@ -46,9 +58,18 @@ describe("Dialog", () => {
     expect(dialog).toHaveAccessibleDescription("Make changes to your profile.");
   });
 
-  it("omitting Dialog.Description leaves aria-describedby off (optional slot)", () => {
+  it("omitting description leaves aria-describedby off (optional slot)", () => {
     renderDialog({ description: false });
     expect(screen.getByRole("dialog", { name: "Edit profile" })).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("falls back to aria-label when no title is given", () => {
+    render(
+      <Dialog defaultOpen aria-label="Untitled dialog">
+        <p>Body content</p>
+      </Dialog>
+    );
+    expect(screen.getByRole("dialog", { name: "Untitled dialog" })).toBeInTheDocument();
   });
 
   it("popup carries the fixed surface recipe and the default md width", () => {
@@ -109,12 +130,90 @@ describe("Dialog", () => {
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     const header = screen.getByText("Edit profile").parentElement as HTMLElement;
     expect(header.className).not.toContain("pr-10");
+    expect(header.className).not.toContain("pr-16");
   });
 
-  it("header reserves pr-10 for the 36px close icon when it shows", () => {
-    renderDialog();
+  // The gutter is measured from wherever the header box starts: un-bled it starts at the
+  // padded content edge (pr-10 clears the 36px icon), bled by `dividers` it starts at the
+  // popup edge, so it needs the extra 24px of bleed back (pr-16) for the same clearance.
+  it.each([
+    [true, "pr-16", "pr-10"],
+    [false, "pr-10", "pr-16"],
+  ] as const)("dividers=%s reserves %s for the close icon (not %s)", (dividers, expected, notExpected) => {
+    renderDialog({ dividers });
     const header = screen.getByText("Edit profile").parentElement as HTMLElement;
-    expect(header.className).toContain("pr-10");
+    expect(header.className).toContain(expected);
+    expect(header.className).not.toContain(notExpected);
+  });
+
+  it("dividers draws a hairline on the header (border-b) and footer (border-t)", () => {
+    render(
+      <Dialog defaultOpen dividers title="Edit profile" footer={(close) => <Button onClick={close}>Save</Button>}>
+        <p>Body content</p>
+      </Dialog>
+    );
+    const header = screen.getByText("Edit profile").parentElement as HTMLElement;
+    expect(header.className).toContain("border-b");
+    const footer = screen.getByRole("button", { name: "Save" }).parentElement as HTMLElement;
+    expect(footer.className).toContain("border-t");
+  });
+
+  it("dividers={false} drops both hairlines and the full-bleed", () => {
+    render(
+      <Dialog defaultOpen dividers={false} title="Edit profile" footer={(close) => <Button onClick={close}>Save</Button>}>
+        <p>Body content</p>
+      </Dialog>
+    );
+    const header = screen.getByText("Edit profile").parentElement as HTMLElement;
+    for (const cls of ["border-b", "-mx-6", "px-6"]) expect(header.className).not.toContain(cls);
+    const footer = screen.getByRole("button", { name: "Save" }).parentElement as HTMLElement;
+    for (const cls of ["border-t", "-mx-6", "px-6"]) expect(footer.className).not.toContain(cls);
+  });
+
+  it("keepMounted leaves the body in the DOM while closed (default unmounts it)", () => {
+    const { rerender } = render(persistedDialog(true, true));
+    expect(screen.getByText("persisted-body")).toBeInTheDocument();
+    // Closed but kept mounted → still in the DOM (just hidden), not removed.
+    rerender(persistedDialog(false, true));
+    expect(screen.getByText("persisted-body")).toBeInTheDocument();
+  });
+
+  it("keepMounted: the closed overlay never blankets the page (hidden scrim + click-through layer)", () => {
+    render(persistedDialog(false, true));
+    const backdrop = document.querySelector(".bg-bg-overlay") as HTMLElement;
+    expect(backdrop).not.toBeNull();
+    expect(backdrop.className).toContain("data-[closed]:hidden");
+    const popup = screen.getByText("persisted-body").closest(".rounded-2xl") as HTMLElement;
+    const centering = popup.parentElement as HTMLElement;
+    expect(centering.className).toContain("pointer-events-none");
+    expect(popup.className).toContain("pointer-events-auto");
+  });
+
+  it("opens from a trigger (uncontrolled) and restores on close", async () => {
+    const user = userEvent.setup();
+    render(
+      <Dialog trigger={<Button variant="secondary">Open</Button>} title="Triggered" footer={(close) => <Button onClick={close}>Got it</Button>}>
+        <p>Body content</p>
+      </Dialog>
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(await screen.findByRole("dialog", { name: "Triggered" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Got it" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("controlled: renders while open and reports close via onOpenChange", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog open onOpenChange={onOpenChange} title="Controlled" footer={(close) => <Button onClick={close}>Done</Button>}>
+        <p>Body content</p>
+      </Dialog>
+    );
+    expect(screen.getByRole("dialog", { name: "Controlled" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it("Esc closes when dismissible (default)", async () => {
@@ -124,7 +223,7 @@ describe("Dialog", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("dismissible={false} cancels Esc but Dialog.Close still closes", async () => {
+  it("dismissible={false} cancels Esc but the footer close() still closes", async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     renderDialog({ dismissible: false, onOpenChange });
@@ -153,21 +252,25 @@ describe("Dialog", () => {
   });
 });
 
-function renderAlert(onOpenChange?: (open: boolean, event: Event) => void) {
+function renderAlert(ui?: { showClose?: boolean; onOpenChange?: (open: boolean) => void }) {
+  const { showClose, onOpenChange } = ui ?? {};
   return render(
-    <AlertDialog.Root defaultOpen onOpenChange={onOpenChange}>
-      <AlertDialog.Trigger render={<Button variant="secondary">Delete project</Button>} />
-      <AlertDialog.Content size="sm">
-        <AlertDialog.Header>
-          <AlertDialog.Title>Delete project</AlertDialog.Title>
-          <AlertDialog.Description>This action cannot be undone.</AlertDialog.Description>
-        </AlertDialog.Header>
-        <AlertDialog.Footer>
-          <AlertDialog.Close render={<Button variant="secondary">Cancel</Button>} />
-          <AlertDialog.Close render={<Button variant="destructive">Delete</Button>} />
-        </AlertDialog.Footer>
-      </AlertDialog.Content>
-    </AlertDialog.Root>
+    <AlertDialog
+      defaultOpen
+      onOpenChange={onOpenChange}
+      showClose={showClose}
+      size="sm"
+      title="Delete project"
+      description="This action cannot be undone."
+      footer={(close) => (
+        <>
+          <Button variant="secondary" onClick={close}>
+            Cancel
+          </Button>
+          <Button color="error">Delete</Button>
+        </>
+      )}
+    />
   );
 }
 
@@ -185,7 +288,16 @@ describe("AlertDialog", () => {
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
   });
 
-  it("AlertDialog.Close closes it", async () => {
+  it("showClose opts the close icon back in, and it dismisses the alertdialog", async () => {
+    const user = userEvent.setup();
+    renderAlert({ showClose: true });
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(close.className).toContain("size-9");
+    await user.click(close);
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  });
+
+  it("the footer close() closes it", async () => {
     const user = userEvent.setup();
     renderAlert();
     await user.click(screen.getByRole("button", { name: "Cancel" }));

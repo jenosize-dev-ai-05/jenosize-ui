@@ -1,128 +1,118 @@
 # Tabs
 
-> Compound tab navigation with fixed Untitled-UI styling — underline or pill, two sizes, horizontal/vertical, optional icon + count.
+> Flat, data-driven tab navigation with fixed Untitled-UI styling — underline or pill, three sizes, horizontal/vertical, optional leading icon + trailing node (count `<Badge>`, status dot, glyph).
 
 - **Status:** ready
-- **Primitive:** Base UI `Tabs` (`Tabs.Root`, `Tabs.List`, `Tabs.Tab`, `Tabs.Indicator`, `Tabs.Panel`) — _gives roving focus, arrow-key navigation, `role="tab"`/`tablist`/`tabpanel`, tab↔panel id wiring, and a position-tracking indicator for free; the styling is ours._
+- **Primitive:** Base UI `Tabs` (`Tabs.Root`, `Tabs.List`, `Tabs.Tab`, `Tabs.Indicator`, `Tabs.Panel`) — _used internally; gives roving focus, arrow-key navigation, `role="tab"`/`tablist`/`tabpanel`, tab↔panel id wiring, and a position-tracking indicator for free; the styling is ours._
 - **Import:** `import { Tabs } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
 
-`Tabs` is the Base UI `Tabs.Root` and owns the active `value` plus the `variant`/`size`/`orientation` context. `Tabs.List` renders the tab strip and the moving `Tabs.Indicator` internally (you never place the indicator yourself). Each `Tabs.Tab` is one trigger with an optional leading icon and trailing count badge. Each `Tabs.Panel` renders the content for the tab of the same `value`.
-
-```
-Tabs                       (Base UI Tabs.Root — owns value + variant/size/orientation context)
- ├─ Tabs.List              (Base UI Tabs.List — the strip; renders Tabs.Indicator internally)
- │   ├─ Tabs.Tab           (Base UI Tabs.Tab — [leadingIcon?] label [count?])
- │   └─ … more Tabs.Tab
- └─ Tabs.Panel             (Base UI Tabs.Panel — content for one value)
-     └─ … more Tabs.Panel
-```
+`Tabs` is **flat**: pass one `items` array and the whole control renders from data. There are **no compound parts** — the library renders Base UI's `Tabs.List` / `Tabs.Tab` / `Tabs.Indicator` / `Tabs.Panel` internally, so the full a11y wiring, the moving indicator, `keepMounted`, and the overflow scroll-fade all come for free. Each item is one tab (`label` + optional `leading`/`trailing`) and, optionally, its panel `content`. A count badge is not a bespoke prop — pass a `<Badge>` to `trailing`; inside a tab it self-configures to the tab-badge look (neutral idle → brand-soft when active), exactly like a `seamless` control inside an `<Input>` add-on. Omit every `content` for a strip-only nav that you wire to your own outlet via `value`/`onValueChange`.
 
 ## Usage
 
 ```tsx
-import { Tabs } from "jenosizeui";
+import { Tabs, Badge } from "jenosizeui";
 import { House, Users, Settings } from "lucide-react";
 
 export function AccountTabs() {
   return (
-    <Tabs defaultValue="overview" variant="underline" size="md">
-      <Tabs.List aria-label="Account sections">
-        <Tabs.Tab value="overview" leadingIcon={<House />}>
-          Overview
-        </Tabs.Tab>
-        <Tabs.Tab value="members" leadingIcon={<Users />} count={8}>
-          Members
-        </Tabs.Tab>
-        <Tabs.Tab value="settings" leadingIcon={<Settings />} disabled>
-          Settings
-        </Tabs.Tab>
-      </Tabs.List>
-
-      <Tabs.Panel value="overview">Overview content…</Tabs.Panel>
-      <Tabs.Panel value="members">Members content…</Tabs.Panel>
-      <Tabs.Panel value="settings">Settings content…</Tabs.Panel>
-    </Tabs>
+    <Tabs
+      aria-label="Account sections"
+      variant="underline"
+      size="md"
+      defaultValue="overview"
+      items={[
+        { value: "overview", label: "Overview", leading: <House />, content: <p>Overview content…</p> },
+        { value: "members", label: "Members", leading: <Users />, trailing: <Badge>8</Badge>, content: <p>Members content…</p> },
+        { value: "settings", label: "Settings", leading: <Settings />, disabled: true, content: <p>Settings content…</p> },
+      ]}
+    />
   );
 }
 
 // Pill style, controlled
-<Tabs value={tab} onValueChange={setTab} variant="pill" size="sm">
-  <Tabs.List aria-label="View">
-    <Tabs.Tab value="grid">Grid</Tabs.Tab>
-    <Tabs.Tab value="list">List</Tabs.Tab>
-  </Tabs.List>
-  <Tabs.Panel value="grid">…</Tabs.Panel>
-  <Tabs.Panel value="list">…</Tabs.Panel>
-</Tabs>;
+<Tabs
+  aria-label="View"
+  variant="pill"
+  size="sm"
+  value={tab}
+  onValueChange={setTab}
+  items={[
+    { value: "grid", label: "Grid", content: <Grid /> },
+    { value: "list", label: "List", content: <ListView /> },
+  ]}
+/>;
+
+// Strip-only nav (omit content) — drive your own outlet from value/onValueChange
+<Tabs
+  aria-label="Sections"
+  value={route}
+  onValueChange={setRoute}
+  items={[
+    { value: "a", label: "A" },
+    { value: "b", label: "B" },
+  ]}
+/>;
 ```
 
 ## Props
 
 ### `Tabs` (root)
 
-| Prop            | Type                                    | Default        | Description                                                       |
-| --------------- | --------------------------------------- | -------------- | ----------------------------------------------------------------- |
-| `value`         | `string`                                | —              | Controlled active tab value.                                      |
-| `defaultValue`  | `string`                                | —              | Initial active tab (uncontrolled).                                |
-| `onValueChange` | `(value: string, event: Event) => void` | —              | Fires when the active tab changes.                                |
-| `variant`       | `"underline" \| "pill"`                 | `"underline"`  | Visual style of the tab strip; inherited by every tab.            |
-| `size`          | `"sm" \| "md"`                          | `"md"`         | Tab padding, text, icon, and badge scale; inherited by every tab. |
-| `orientation`   | `"horizontal" \| "vertical"`            | `"horizontal"` | Lay tabs in a row or a column.                                    |
-| `className`     | `string`                                | —              | Layout/spacing overrides only (merged via `cn()`).                |
-| `children`      | `ReactNode`                             | —              | One `Tabs.List` plus the `Tabs.Panel`s.                           |
+| Prop              | Type                                    | Default              | Description                                                                        |
+| ----------------- | --------------------------------------- | -------------------- | ---------------------------------------------------------------------------------- |
+| `items`           | `TabItem[]`                             | —                    | **Required.** The tabs (and optional panel `content`), in strip order.             |
+| `value`           | `string`                                | —                    | Controlled active tab value.                                                       |
+| `defaultValue`    | `string`                                | first item's `value` | Initial active tab (uncontrolled).                                                 |
+| `onValueChange`   | `(value: string, event: Event) => void` | —                    | Fires when the active tab changes.                                                 |
+| `variant`         | `"underline" \| "pill"`                 | `"underline"`        | Visual style of the tab strip.                                                     |
+| `size`            | `"sm" \| "md" \| "lg"`                  | `"md"`               | Tab padding, text, and icon scale (~32 / 40 / 48px tall).                          |
+| `orientation`     | `"horizontal" \| "vertical"`            | `"horizontal"`       | Lay tabs in a row or a column.                                                     |
+| `keepMounted`     | `boolean`                               | `false`              | Keep inactive panels mounted (hidden) to preserve state. Per-item value overrides. |
+| `aria-label`      | `string`                                | —                    | Accessible name for the tablist. Provide this or `aria-labelledby`.                |
+| `aria-labelledby` | `string`                                | —                    | Names the tablist from a visible heading's id instead of `aria-label`.             |
+| `className`       | `string`                                | —                    | Layout/spacing overrides for the root container only (merged via `cn()`).          |
+| `listClassName`   | `string`                                | —                    | Layout/spacing overrides for the strip wrapper (e.g. `max-h-60`, `grid w-full`).   |
+| `panelClassName`  | `string`                                | —                    | Layout/spacing overrides applied to every panel (e.g. `pt-4`).                     |
 
-### `Tabs.List`
+### `TabItem`
 
-| Prop         | Type        | Default | Description                                                                                                         |
-| ------------ | ----------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `aria-label` | `string`    | —       | Accessible name for the tablist (recommended). Use `aria-labelledby` instead if a visible heading already names it. |
-| `className`  | `string`    | —       | Layout/spacing overrides only (merged via `cn()`).                                                                  |
-| `children`   | `ReactNode` | —       | One or more `Tabs.Tab`.                                                                                             |
-
-### `Tabs.Tab`
-
-| Prop          | Type        | Default | Description                                                                                                  |
-| ------------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------------ |
-| `value`       | `string`    | —       | **Required.** Links the tab to the `Tabs.Panel` with the same `value`.                                       |
-| `leadingIcon` | `ReactNode` | —       | Optional leading icon; auto-sized per `size` and recolored to match tab state.                               |
-| `count`       | `number`    | —       | Optional trailing count badge.                                                                               |
-| `trailing`    | `ReactNode` | —       | Optional trailing node (icon/dot/badge) — the free-form counterpart of `leadingIcon`; renders after `count`. |
-| `disabled`    | `boolean`   | `false` | Disables this single tab (skipped by keyboard nav).                                                          |
-| `className`   | `string`    | —       | Layout/spacing overrides only (merged via `cn()`).                                                           |
-| `children`    | `ReactNode` | —       | Tab label (keep to a short string).                                                                          |
-
-### `Tabs.Panel`
-
-| Prop          | Type        | Default | Description                                                                 |
-| ------------- | ----------- | ------- | --------------------------------------------------------------------------- |
-| `value`       | `string`    | —       | **Required.** Associates the panel with the `Tabs.Tab` of the same `value`. |
-| `keepMounted` | `boolean`   | `false` | Keep the panel mounted (hidden) when inactive instead of unmounting it.     |
-| `className`   | `string`    | —       | Layout/spacing overrides only (merged via `cn()`).                          |
-| `children`    | `ReactNode` | —       | Panel content.                                                              |
+| Field         | Type                             | Default | Description                                                                                                                                                                                                 |
+| ------------- | -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`       | `string`                         | —       | **Required.** Unique id; wires the tab to its panel.                                                                                                                                                        |
+| `label`       | `ReactNode`                      | —       | Tab label (short string). Omit for an icon-only tab + `ariaLabel`.                                                                                                                                          |
+| `ariaLabel`   | `string`                         | —       | Accessible name when `label` is omitted (icon-only tabs).                                                                                                                                                   |
+| `leading`     | `ReactNode`                      | —       | Optional leading icon; auto-sized per `size` and recolored to match tab state.                                                                                                                              |
+| `trailing`    | `ReactNode`                      | —       | Trailing node (count `<Badge>`, status dot, glyph) — the free-form counterpart of `leading`. A `<Badge>` self-configures to the tab-badge look (neutral idle → brand-soft when active) with no extra props. |
+| `disabled`    | `boolean`                        | `false` | Disables this single tab (focusable per the ARIA pattern, but never activates).                                                                                                                             |
+| `className`   | `string`                         | —       | Layout/spacing overrides for this tab button only (e.g. `flex-1`).                                                                                                                                          |
+| `keepMounted` | `boolean`                        | —       | Keep this panel mounted (hidden) when inactive — overrides the root `keepMounted`.                                                                                                                          |
+| `content`     | `ReactNode \| (() => ReactNode)` | —       | Panel content. A function is evaluated lazily (only when the panel mounts). Omit → strip-only.                                                                                                              |
 
 ## Variants
 
 - **`variant`** — **`underline`** | `pill`
-  - **`underline`** (default): the strip carries a 1px rule (`--color-border`) along the bottom edge (horizontal) / inline-start edge (vertical); the active tab text + icon are `--color-fg-brand`, and a 2px `Tabs.Indicator` bar in `--color-bg-brand` slides along that edge. No tab background.
-  - `pill`: the strip is a `--color-bg-muted` track with `--radius-lg` and inner padding; a `--color-bg` `Tabs.Indicator` pill (`--radius-md`, `--shadow-sm`) slides behind the active tab; active text + icon are `--color-fg`. No edge rule.
-- **`size`** — `sm` | **`md`**
-  - `sm`: `text-sm`, `px-3 py-2`, `gap-1.5`, icon 20px, badge `text-xs`.
-  - **`md`** (default): `text-sm`, `px-3.5 py-2.5`, `gap-2`, icon 20px, badge `text-xs`.
-  - The icon is 20px at **both** sizes (Button parity — every size except Button's `xs` pins a 20px icon).
+  - **`underline`** (default): the strip carries a 1px rule (`--color-border`) along the bottom edge (horizontal) / inline-start edge (vertical); the active tab text + icon are `--color-fg-brand`, and a 2px indicator bar in `--color-bg-brand` slides along that edge. No tab background.
+  - `pill`: the strip is a `--color-bg-muted` track with `--radius-lg` and inner padding; a `--color-bg` indicator pill (`--radius-md`, `--shadow-sm`) slides behind the active tab; active text + icon are `--color-fg`. No edge rule.
+- **`size`** — `sm` | **`md`** | `lg` (three visibly-distinct steps, ~32 / 40 / 48px tall; each step changes more than padding so they never blur)
+  - `sm`: `text-sm` (14px), icon `size-4` (16px), `px-2.5 py-1.5`, `gap-1.5`, badge `text-xs`.
+  - **`md`** (default): `text-sm` (14px), icon `size-5` (20px), `px-3.5 py-2.5`, `gap-2`, badge `text-xs`.
+  - `lg`: `text-md` (16px), icon `size-5` (20px), `px-4 py-3`, `gap-2`, badge `text-xs`.
+  - `sm → md` steps the icon (16px → 20px); `md → lg` steps the text (14px → 16px). The badge is `text-xs` at every size.
 - **`orientation`** — **`horizontal`** | `vertical`
-  - **`horizontal`**: List is a row; the indicator runs along the bottom edge (underline) / pills sit in a row (pill).
-  - `vertical`: List is a column with left-aligned tabs; the indicator runs along the inline-start edge (underline) / pills stack (pill). Layout only — no token change.
+  - **`horizontal`**: the strip is a row; the indicator runs along the bottom edge (underline) / pills sit in a row (pill).
+  - `vertical`: the strip is a column with left-aligned tabs; the indicator runs along the inline-start edge (underline) / pills stack (pill). Layout only — no token change.
 
 ## States
 
-- **idle (unselected):** label + icon `--color-fg-muted`; count badge takes the house Badge gray-soft recipe — bg `--color-bg-subtle`, text `--color-fg-secondary`, 1px inset ring `--color-border` (so the chip stays visible on the pill's `--color-bg-muted` track). Label weight is `--font-weight-semibold` at **every** state (selection never changes the weight, so an active tab never grows wider and shifts its neighbors).
+- **idle (unselected):** label + icon `--color-fg-muted`; a trailing count `<Badge>` self-configures to the house Badge gray-soft recipe — bg `--color-bg-subtle`, text `--color-fg-secondary`, 1px inset ring `--color-border` (so the chip stays visible on the pill's `--color-bg-muted` track). Label weight is `--font-weight-semibold` at **every** state (selection never changes the weight, so an active tab never grows wider and shifts its neighbors).
 - **hover (unselected):** label + icon move **one ramp step** → `--color-fg-secondary` (Button-tertiary parity — never all the way to `--color-fg`, which would match the pill's selected text); `pill` variant adds a subtle `--color-bg-subtle` tab fill. Color changes ease with the house motion recipe (`transition-colors` 100ms linear) on both the tab and the badge.
 - **focus-visible:** a 2px outset outline in `--color-ring` at a 2px offset (a CSS `outline`, not a ring — never clipped and never paints a `--color-bg` gap over the `pill` track). Keyboard only.
 - **active (pressing):** no token change beyond the press feedback.
-- **selected:** `underline` → label + icon `--color-fg-brand`, indicator bar `--color-bg-brand`; `pill` → label + icon `--color-fg`, indicator pill `--color-bg` + `--shadow-sm`; selected count badge switches to the Badge brand-soft recipe — bg `--color-bg-brand-soft`, text `--color-fg-brand`, inset ring `--color-utility-brand-border`. (Weight is unchanged — see idle.)
+- **selected:** `underline` → label + icon `--color-fg-brand`, indicator bar `--color-bg-brand`; `pill` → label + icon `--color-fg`, indicator pill `--color-bg` + `--shadow-sm`; a trailing count `<Badge>` switches to the Badge brand-soft recipe — bg `--color-bg-brand-soft`, text `--color-fg-brand`, inset ring `--color-utility-brand-border` (pure CSS via `group-data-[active]`, no React state). (Weight is unchanged — see idle.)
 - **disabled:** the whole tab (label, icon, and badge) fades to `opacity-50` while keeping its color, plus `cursor-not-allowed`; no hover/indicator reaction; skipped by roving focus.
 - **overflow (scroll + fade):** when the strip is wider than its container it scrolls along the orientation axis (horizontal by default, vertical when `orientation="vertical"`) — **always on, no prop.** A soft edge fade appears on whichever side still has hidden tabs and retracts once you reach that end. Only the scrolling tabs (plus the moving indicator) are masked; the underline baseline / pill surface lives on a static outer wrapper, so the **border stays crisp** and never scrolls or fades. The native scrollbar is hidden — the fade is the sole affordance.
 
@@ -138,31 +128,33 @@ export function AccountTabs() {
 
 ## Accessibility
 
-- **From Base UI Tabs (free):** `role="tablist"` on `Tabs.List`, `role="tab"` + `aria-selected` + `aria-controls` on each `Tabs.Tab`, `role="tabpanel"` + `aria-labelledby` on each `Tabs.Panel`, with the tab↔panel `id` wiring generated automatically; roving tabindex (only the active tab is tabbable); Arrow keys move along the orientation axis (Left/Right when horizontal, Up/Down when vertical), Home/End jump to the first/last enabled tab, disabled tabs are skipped; activate-on-focus (focusing a tab selects it); the moving `Tabs.Indicator` exposes its position/size via CSS vars to drive the slide animation.
-- **What we add:** the focus outline is `focus-visible`-only (keyboard), never on mouse click; selection is conveyed by both color **and** the indicator bar/pill (not color alone); the count badge is decorative and marked `aria-hidden`, so it is not part of the tab's accessible name — fold the number into the label text if it must be announced; `Tabs.List` needs a name via `aria-label` or `aria-labelledby`.
+- **From Base UI Tabs (free):** `role="tablist"` on the strip, `role="tab"` + `aria-selected` + `aria-controls` on each tab, `role="tabpanel"` + `aria-labelledby` on each panel, with the tab↔panel `id` wiring generated automatically; roving tabindex (only the active tab is tabbable); Arrow keys move along the orientation axis (Left/Right when horizontal, Up/Down when vertical), Home/End jump to the first/last enabled tab, disabled tabs are skipped; activate-on-focus (focusing a tab selects it); the moving indicator exposes its position/size via CSS vars to drive the slide animation.
+- **What we add:** the focus outline is `focus-visible`-only (keyboard), never on mouse click; selection is conveyed by both color **and** the indicator bar/pill (not color alone); a trailing node (a count `<Badge>`, a status dot) is decorative — its enclosing slot is marked `aria-hidden`, so it is not part of the tab's accessible name; fold a meaningful number into the `label` if it must be announced; the tablist needs a name via `aria-label` or `aria-labelledby` (a dev warning fires if neither is set); an icon-only tab (no `label`) takes its name from `ariaLabel`.
 
 ## Fixed by design (what we deliberately do NOT expose)
 
-- Only two variants — `underline` | `pill`. No segmented/“button group”, bordered-card, or full-bleed variants.
-- Only `sm` | `md` — no `lg`/`xl`.
+- **No compound parts** — the API is the flat `items` array only. There is no `Tabs.List`/`Tabs.Tab`/`Tabs.Panel` to compose (heterogeneous per-tab content is the item's `content` node).
+- Only two variants — `underline` | `pill`. No segmented/"button group", bordered-card, or full-bleed variants.
+- Only `sm` | `md` | `lg` — no `xs`/`xl`.
 - No custom colors — selection is always brand (underline) / neutral pill; no per-tab color or status props.
-- No polymorphic `as`/`render` prop on the public surface.
-- `Tabs.Indicator` is internal and fixed — you cannot place, restyle, or remove it; the slide animation is built in.
-- `count` is a `number` only — for arbitrary trailing content (a status dot, colored badge, icon) use the `trailing` node slot.
-- `leadingIcon` (open) pairs with the `trailing` node slot; there's still no built-in close button (tabs are not closeable).
+- No polymorphic `as`/`render` prop.
+- The indicator is internal and fixed — you cannot place, restyle, or remove it; the slide animation is built in.
+- **No `count` prop** — a count badge is not bespoke: pass a `<Badge>` to `trailing`. Inside a tab it self-configures to the tab-badge look (neutral idle → brand-soft when active) via context, exactly like a `seamless` control inside an `<Input>` add-on; the same slot equally takes a status dot or a glyph.
+- `leading` pairs with the `trailing` node; there's still no built-in close button (tabs are not closeable).
 - Activation is automatic (activate-on-focus) and keyboard looping is on — not configurable.
 - `value` is a `string` only — no numbers or object values.
-- Overflow handling is fixed: an overflowing strip **scrolls with an edge fade** (always on, see [States](#states)) — there is no prop to toggle it, no wrap, and no “more”/dropdown-menu collapse.
-- `className` is layout/spacing only — it cannot restyle tabs, the track, the indicator, or the badge.
+- Overflow handling is fixed: an overflowing strip **scrolls with an edge fade** (always on, see [States](#states)) — there is no prop to toggle it, no wrap, and no "more"/dropdown-menu collapse.
+- `className` / `listClassName` / `panelClassName` are layout/spacing only — they cannot restyle tabs, the track, the indicator, or the badge.
 
 ## Do / Don't
 
-- ✅ Name the strip with `aria-label` on `Tabs.List` and keep labels short.
-- ✅ Match each `Tabs.Panel` `value` to its `Tabs.Tab` `value`; pair `defaultValue`/`value` with the right one.
+- ✅ Name the strip with `aria-label` (or `aria-labelledby`) and keep labels short.
+- ✅ Give each item a unique `value`; pair `defaultValue`/`value` with one of them.
 - ✅ Use `pill` for compact in-page view switches, `underline` for primary page sections.
 - ✅ Use `keepMounted` when a panel holds form state you don't want to lose on tab switch.
+- ✅ Use a function `content` to defer building a heavy panel until its tab is activated.
 - ✅ Use `className` only for outer width/margins (e.g. `className="w-full"`).
 - ❌ Don't hardcode hex/oklch or `dark:` overrides — the semantic tokens flip with `.dark` automatically.
 - ❌ Don't pass color/variant props to recolor a tab — selection styling is fixed.
-- ❌ Don't put close buttons into a tab (tabs aren't closeable); keep tab content to `leadingIcon` + label + `count`/`trailing`.
+- ❌ Don't put close buttons into a tab (tabs aren't closeable); keep tab content to `leading` + label + `trailing`.
 - ❌ Don't use `className` to override the indicator, track, ring, or badge.

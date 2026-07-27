@@ -2,10 +2,11 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { Avatar } from "../avatar/Avatar";
+import { SEAMLESS_CONTROL, useSeamlessSlot, warnSeamlessFieldChrome } from "../../lib/seamless";
 import { BAR_SIZE, CONTROL_ICON, LISTBOX_PX_SM, SHELL_SIZE } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
-import { buildOptionMap, mapOptions, type ListboxOption, type OptionOrGroup } from "../field/options";
+import { ListboxFooter } from "../field/listbox-footer";
+import { buildOptionMap, mapOptions, type ListboxAction, type ListboxOption, type OptionOrGroup } from "../field/options";
 import { CheckIcon, ChevronDownIcon } from "../icons";
 import { POPUP_MOTION } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
@@ -25,18 +26,18 @@ export type SelectIndicator = "checkmark" | "checkbox";
 export type SelectIndicatorAlign = "left" | "right";
 
 /* -------------------------------------------------------------------------- */
-/*  Rich-option metadata. Passed as `Select` / `Select.Root` `options={…}`;     */
-/*  both the trigger mirror and each `Select.Item` read fields from it by       */
-/*  value, so authors never repeat avatar/dot/label/supporting.                 */
-/*  The shape is the shared `ListboxOption` (see `field/options.ts`) — same as  */
-/*  Combobox — with `value` + `label?` + `disabled?` + display metadata.        */
+/*  Option display metadata. Passed as `<Select options={…} />`; the row, the    */
+/*  trigger mirror, and each multi-select chip read it by value. The shape is    */
+/*  the shared `ListboxOption` (see `field/options.ts`) — same as Combobox —     */
+/*  `value` + `label?` + `disabled?` + node slots `leading`/`trailing`/          */
+/*  `supporting` (drop in an `<Avatar>` / `<Badge>` / icon / dot yourself).       */
 /* -------------------------------------------------------------------------- */
 
 export type SelectOption = ListboxOption;
 
 /* -------------------------------------------------------------------------- */
 /*  Shared context (size + validity + multi/indicator + option map).          */
-/*  Populated by `Select.Root`, read by Trigger/Item.                          */
+/*  Populated by the internal root, read by the trigger + rows.                */
 /* -------------------------------------------------------------------------- */
 
 interface SelectContextValue {
@@ -46,8 +47,12 @@ interface SelectContextValue {
   labelId?: string;
   multiple: boolean;
   indicator: SelectIndicator;
+  /** Which edge the checkbox marker sits on (checkbox mode only). */
+  indicatorAlign: SelectIndicatorAlign;
   /** value → metadata, for trigger mirroring + item enrichment. */
   optionMap: Map<string, SelectOption>;
+  /** The trigger drops its own box + bypasses field chrome (flush inside an Input add-on). */
+  seamless: boolean;
 }
 
 const SelectContext = React.createContext<SelectContextValue>({
@@ -55,7 +60,9 @@ const SelectContext = React.createContext<SelectContextValue>({
   invalid: false,
   multiple: false,
   indicator: "checkmark",
+  indicatorAlign: "left",
   optionMap: new Map(),
+  seamless: false,
 });
 
 const useSelectContext = () => React.useContext(SelectContext);
@@ -86,12 +93,25 @@ function CheckGlyph({ className }: { className?: string }) {
 /*  Presentational leading pieces (dot + multi checkbox marker).              */
 /* -------------------------------------------------------------------------- */
 
-const DOT_SIZE: Record<SelectSize, string> = { sm: "size-2", md: "size-2.5", lg: "size-2.5" };
+// Leading/trailing SLOT icon sizing. `[&>svg]` (DIRECT child only) sizes a bare
+// icon node to the control, but leaves a composed `<Avatar>` / `<Badge>` (whose
+// inner svgs aren't direct children) exactly as the caller built it.
+const SLOT_ICON: Record<SelectSize, string> = {
+  sm: "[&>svg]:size-4 [&>svg]:[stroke-width:2.25px]",
+  md: "[&>svg]:size-5",
+  lg: "[&>svg]:size-5",
+};
 
-/** Success status dot — a `rounded-full` span (NOT an svg) so the item's icon
- *  sizing never touches it. Colour = Untitled UI `fg-success-secondary`. */
-function SuccessDot({ size }: { size: SelectSize }) {
-  return <span aria-hidden="true" className={cn("shrink-0 rounded-full bg-fg-success-secondary", DOT_SIZE[size])} />;
+/** Places a caller-supplied leading/trailing node: decorative (`aria-hidden` —
+ *  the row's accessible name is its label), `shrink-0`, muted currentColor for
+ *  bare icons. The caller owns the node's size (a `<svg>` auto-sizes to the
+ *  control; components render as built). */
+function Slot({ node, size, className }: { node: React.ReactNode; size: SelectSize; className?: string }) {
+  return (
+    <span aria-hidden="true" className={cn("inline-flex shrink-0 items-center text-fg-muted", SLOT_ICON[size], className)}>
+      {node}
+    </span>
+  );
 }
 
 const CB_BOX: Record<SelectSize, string> = { sm: "size-4 rounded-xs", md: "size-4 rounded-xs", lg: "size-5 rounded-sm" };
@@ -118,7 +138,9 @@ function SelectItemCheckbox({ size, className }: { size: SelectSize; className?:
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Select.Root                                                               */
+/*  Root (internal) — the value/validity/field contract the public `<Select>`   */
+/*  inherits. `SelectRootProps` stays EXPORTED because `SelectProps` extends it; */
+/*  the component itself is module-private (flat-only, AGENTS §11).             */
 /* -------------------------------------------------------------------------- */
 
 export interface SelectRootProps<Value = string, Multiple extends boolean | undefined = false> extends Omit<
@@ -127,14 +149,16 @@ export interface SelectRootProps<Value = string, Multiple extends boolean | unde
 > {
   /** Fires when the selection changes (`value` is an array when `multiple`). */
   onValueChange?: (value: (Multiple extends true ? Value[] : Value) | (Multiple extends true ? never : null), event: Event) => void;
-  /** Rich-option metadata (flat or grouped) for trigger mirroring + item
-   *  enrichment. The callable `<Select options>` form also renders the rows
-   *  from this; in compound mode it only enriches the `Select.Item` children. */
+  /** The rows to render — a flat list or nested `{ label, options }` groups; also the
+   *  mirror source for the trigger and the multi-select chips. */
   options?: OptionOrGroup<SelectOption>[];
   /** Density of trigger + items; shared with descendants via context. @default "md" */
   size?: SelectSize;
   /** Per-row selection marker. @default `multiple ? "checkbox" : "checkmark"` */
   selectionIndicator?: SelectIndicator;
+  /** Which edge the `checkbox` marker sits on (checkbox mode only — the checkmark
+   *  is always trailing, as in Untitled UI's `SelectItem`). @default "left" */
+  selectionIndicatorAlign?: SelectIndicatorAlign;
   /** Visible label above the trigger (`Field.Label`, associated via `aria-labelledby`). */
   label?: string;
   /** Suppress the visual required `*` while keeping `required` semantics (UUI parity). */
@@ -149,9 +173,13 @@ export interface SelectRootProps<Value = string, Multiple extends boolean | unde
   invalid?: boolean;
   /** Optional error message (Base UI `Field.Error`). A truthy `error` also implies `invalid`. */
   error?: string;
+  /** Drop the trigger's own box so it sits FLUSH inside an `<Input>` add-on slot. Bypasses the
+   *  field chrome — no `label`/`hint`/`error`; use `aria-label`. See `docs/seamless-policy.md`.
+   *  @default false */
+  seamless?: boolean;
 }
 
-export function SelectRoot<Value = string, Multiple extends boolean | undefined = false>(props: SelectRootProps<Value, Multiple>) {
+function SelectRoot<Value = string, Multiple extends boolean | undefined = false>(props: SelectRootProps<Value, Multiple>) {
   const {
     size = "md",
     label,
@@ -165,6 +193,8 @@ export function SelectRoot<Value = string, Multiple extends boolean | undefined 
     multiple,
     options,
     selectionIndicator,
+    selectionIndicatorAlign = "left",
+    seamless = false,
     onValueChange,
     children,
     ...rest
@@ -172,8 +202,10 @@ export function SelectRoot<Value = string, Multiple extends boolean | undefined 
 
   const { isInvalid, showError } = useFieldValidity(invalid, error);
 
+  if (seamless) warnSeamlessFieldChrome("Select", { label, hint, error });
+
   const reactId = React.useId();
-  const labelId = label != null ? `${reactId}-label` : undefined;
+  const labelId = label != null && !seamless ? `${reactId}-label` : undefined;
 
   const isMulti = multiple === true;
   const indicator: SelectIndicator = selectionIndicator ?? (isMulti ? "checkbox" : "checkmark");
@@ -181,36 +213,45 @@ export function SelectRoot<Value = string, Multiple extends boolean | undefined 
   const optionMap = React.useMemo(() => buildOptionMap(options), [options]);
 
   const ctx = React.useMemo<SelectContextValue>(
-    () => ({ size, invalid: isInvalid, labelId, multiple: isMulti, indicator, optionMap }),
-    [size, isInvalid, labelId, isMulti, indicator, optionMap]
+    () => ({ size, invalid: isInvalid, labelId, multiple: isMulti, indicator, indicatorAlign: selectionIndicatorAlign, optionMap, seamless }),
+    [size, isInvalid, labelId, isMulti, indicator, selectionIndicatorAlign, optionMap, seamless]
+  );
+
+  const tree = (
+    <BaseSelect.Root<Value, Multiple>
+      multiple={multiple}
+      disabled={disabled}
+      onValueChange={onValueChange ? (next, details) => onValueChange(next, details.event) : undefined}
+      {...rest}
+    >
+      {children}
+    </BaseSelect.Root>
   );
 
   return (
     <SelectContext.Provider value={ctx}>
-      <FieldFrame
-        label={label}
-        labelId={labelId}
-        required={props.required}
-        hideRequiredIndicator={hideRequiredIndicator}
-        tooltip={tooltip}
-        tooltipDescription={tooltipDescription}
-        hint={hint}
-        error={error}
-        isInvalid={isInvalid}
-        showError={showError}
-        size={size}
-        disabled={disabled}
-        className="items-start font-sans"
-      >
-        <BaseSelect.Root<Value, Multiple>
-          multiple={multiple}
+      {seamless ? (
+        // Seamless bypasses FieldFrame so the trigger is the direct flex child of the Input wrapper.
+        tree
+      ) : (
+        <FieldFrame
+          label={label}
+          labelId={labelId}
+          required={props.required}
+          hideRequiredIndicator={hideRequiredIndicator}
+          tooltip={tooltip}
+          tooltipDescription={tooltipDescription}
+          hint={hint}
+          error={error}
+          isInvalid={isInvalid}
+          showError={showError}
+          size={size}
           disabled={disabled}
-          onValueChange={onValueChange ? (next, details) => onValueChange(next, details.event) : undefined}
-          {...rest}
+          className="items-start font-sans"
         >
-          {children}
-        </BaseSelect.Root>
-      </FieldFrame>
+          {tree}
+        </FieldFrame>
+      )}
     </SelectContext.Provider>
   );
 }
@@ -221,25 +262,17 @@ export function SelectRoot<Value = string, Multiple extends boolean | undefined 
 
 const TRIGGER_TAG_SIZE: Record<SelectSize, TagSize> = { sm: "sm", md: "md", lg: "md" };
 
-/** Rich single-value mirror: leading (avatar > icon > dot) + label + supporting. */
+/** Single-value mirror: the option's `leading` node + label + `supporting`. */
 function TriggerOption({ opt, value, size }: { opt?: SelectOption; value: unknown; size: SelectSize }) {
   const label = opt?.label ?? String(value);
   return (
     <span className="flex min-w-0 items-center gap-2">
-      {opt?.avatar ? (
-        <Avatar aria-hidden size="xs" src={opt.avatar.src} name={opt.avatar.name} className={cn("shrink-0", size === "sm" && "size-5")} />
-      ) : opt?.leadingIcon ? (
-        <span aria-hidden="true" className={cn("inline-flex shrink-0 text-fg-muted", CONTROL_ICON[size])}>
-          {opt.leadingIcon}
-        </span>
-      ) : opt?.dot ? (
-        <SuccessDot size={size} />
-      ) : null}
-      {/* Label keeps priority: with a supporting string it's capped (and truncates only past the
+      {opt?.leading ? <Slot node={opt.leading} size={size} /> : null}
+      {/* Label keeps priority: with supporting text it's capped (and truncates only past the
           cap) so the label stays legible while the supporting text gives up width first; alone,
           the label fills the row and truncates. */}
-      <span className={cn("truncate font-medium text-fg", opt?.supportingText ? "max-w-[60%] shrink-0" : "min-w-0 flex-1")}>{label}</span>
-      {opt?.supportingText ? <span className="min-w-0 flex-1 truncate text-fg-muted">{opt.supportingText}</span> : null}
+      <span className={cn("truncate font-medium text-fg", opt?.supporting ? "max-w-[60%] shrink-0" : "min-w-0 flex-1")}>{label}</span>
+      {opt?.supporting ? <span className="min-w-0 flex-1 truncate text-fg-muted">{opt.supporting}</span> : null}
     </span>
   );
 }
@@ -268,7 +301,14 @@ function renderTriggerValue(v: unknown, c: RenderValueCtx): React.ReactNode {
         {values.map((val) => {
           const opt = c.optionMap.get(String(val));
           return (
-            <Tag key={String(val)} size={TRIGGER_TAG_SIZE[c.size]} avatarSrc={opt?.avatar?.src} avatarAlt={opt?.avatar?.name} dot={opt?.dot}>
+            <Tag key={String(val)} size={TRIGGER_TAG_SIZE[c.size]}>
+              {/* Chips render the option's `leading` node as-is (aria-hidden) — keep it small
+                  (e.g. <Avatar size="xxs" />) since it isn't re-sized for the chip. */}
+              {opt?.leading ? (
+                <span aria-hidden="true" className="mr-1 -ml-0.5 inline-flex shrink-0 items-center [&>svg]:size-3.5">
+                  {opt.leading}
+                </span>
+              ) : null}
               {opt?.label ?? String(val)}
             </Tag>
           );
@@ -286,10 +326,10 @@ function renderTriggerValue(v: unknown, c: RenderValueCtx): React.ReactNode {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Select.Trigger (Base UI Trigger + Value + Icon, fixed-styled)             */
+/*  Trigger (internal) — Base UI Trigger + Value + Icon, fixed-styled          */
 /* -------------------------------------------------------------------------- */
 
-export interface SelectTriggerProps extends Omit<BaseSelect.Trigger.Props, "render" | "className" | "children"> {
+interface SelectTriggerProps extends Omit<BaseSelect.Trigger.Props, "render" | "className" | "children"> {
   /** Text shown (in `--color-fg-subtle`) when no value is selected. @default "Select…" */
   placeholder?: string;
   /** Multi-select trigger layout: a count string or wrapping pills. @default "count" */
@@ -304,7 +344,8 @@ export interface SelectTriggerProps extends Omit<BaseSelect.Trigger.Props, "rend
 
 function SelectTrigger(props: SelectTriggerProps) {
   const { placeholder = "Select…", display = "count", supportingText, fullWidth = false, className, ...rest } = props;
-  const { size, invalid, labelId, multiple, optionMap } = useSelectContext();
+  const { size, invalid, labelId, multiple, optionMap, seamless } = useSelectContext();
+  const slot = useSeamlessSlot();
 
   const useRenderFn = multiple || optionMap.size > 0;
   const isTags = multiple && display === "tags";
@@ -314,13 +355,7 @@ function SelectTrigger(props: SelectTriggerProps) {
       aria-invalid={invalid || undefined}
       aria-labelledby={labelId}
       className={cn(
-        "group inline-flex cursor-pointer items-center justify-between bg-bg font-sans text-fg select-none",
-        // Untitled UI: the resting edge IS an inset ring; focus widens it to 2px and recolors it to
-        // brand — one clean line, no gray border underneath. Animated via transition-shadow.
-        "shadow-xs ring-1 transition-shadow duration-100 ease-linear outline-none ring-inset",
-        // UUI select.tsx: `(isFocused || isOpen) && "ring-2 ring-brand"` — the 2px ring fires on
-        // ANY focus (mouse click included) and stays on the whole time the popup is open.
-        "focus:ring-2 data-[popup-open]:ring-2",
+        "group inline-flex cursor-pointer items-center justify-between font-sans text-fg select-none",
         "data-[placeholder]:text-fg-subtle",
         // UUI disabled = cursor + opacity-50 only; the shadow-xs stays (dimmed under the opacity).
         "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
@@ -328,10 +363,26 @@ function SelectTrigger(props: SelectTriggerProps) {
         isTags ? cn(SHELL_SIZE[size], "flex-wrap py-1") : BAR_SIZE[size],
         // UUI's sm select trims the chevron side to 10px (`pl-3 pr-2.5`) — select-family only.
         size === "sm" && LISTBOX_PX_SM,
-        invalid
-          ? "ring-border-error focus:ring-ring-error data-[popup-open]:ring-ring-error"
-          : "ring-border-strong focus:ring-ring data-[popup-open]:ring-ring",
-        fullWidth ? "w-full" : "w-auto",
+        seamless
+          ? // Flush inside an Input add-on: drop the box structurally (a focus ring can't be
+            // cancelled by an override). The divider + bleed are the host slot's job; defer focus
+            // to the host in-slot / inset ring standalone.
+            cn(
+              "transition-all duration-100 ease-linear",
+              SEAMLESS_CONTROL,
+              slot ? "outline-hidden" : "outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2"
+            )
+          : cn(
+              // Untitled UI: the resting edge IS an inset ring; focus widens it to 2px and recolors
+              // it to brand — one clean line. `focus:ring-2 data-[popup-open]:ring-2` fires on ANY
+              // focus and stays while the popup is open.
+              "bg-bg shadow-xs ring-1 transition-shadow duration-100 ease-linear outline-none ring-inset",
+              "focus:ring-2 data-[popup-open]:ring-2",
+              invalid
+                ? "ring-border-error focus:ring-ring-error data-[popup-open]:ring-ring-error"
+                : "ring-border-strong focus:ring-ring data-[popup-open]:ring-ring",
+              fullWidth ? "w-full" : "w-auto"
+            ),
         className
       )}
       {...rest}
@@ -356,12 +407,20 @@ function SelectTrigger(props: SelectTriggerProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Select.Content (Base UI Portal + Positioner + Popup + scroll arrows)      */
+/*  Content (internal) — Base UI Portal + Positioner + Popup + List            */
 /* -------------------------------------------------------------------------- */
 
-export interface SelectContentProps {
-  /** `Select.Item`, optionally wrapped in `Select.Group`. */
+interface SelectContentProps {
+  /** The option rows (optionally wrapped in groups) — the ONLY children of the
+   *  `role="listbox"` list. */
   children?: React.ReactNode;
+  /** Copy shown in place of the rows when the list is empty. Rendered OUTSIDE the
+   *  listbox, so an empty-state CTA node never becomes an illegal listbox child. */
+  empty?: React.ReactNode;
+  /** The pinned `meta` + `actions` footer. Rendered as a SIBLING of the list, outside
+   *  `role="listbox"` — a `<button>` is not a legal listbox child (`aria-required-children`).
+   *  It stays keyboard-reachable: the popup is non-modal, so Tab lands on it. */
+  footer?: React.ReactNode;
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
   className?: string;
 }
@@ -371,7 +430,7 @@ export interface SelectContentProps {
 const POPUP_MAX_H: Record<SelectSize, string> = { sm: "14rem", md: "16rem", lg: "20rem" };
 
 function SelectContent(props: SelectContentProps) {
-  const { children, className } = props;
+  const { children, empty, footer, className } = props;
   const { size } = useSelectContext();
 
   return (
@@ -390,7 +449,14 @@ function SelectContent(props: SelectContentProps) {
         >
           {/* Scroll + fade on an inner viewport so the Popup's ring/shadow/motion aren't masked.
               Replaces Base UI's ScrollUp/DownArrow chevrons with an edge fade. */}
-          <PopupScrollViewport max={`min(var(--available-height), ${POPUP_MAX_H[size]})`}>{children}</PopupScrollViewport>
+          <PopupScrollViewport max={`min(var(--available-height), ${POPUP_MAX_H[size]})`}>
+            {/* Base UI's List owns `role="listbox"` (mounting it downgrades the Popup to
+                `role="presentation"`), so ONLY rows live inside it and the empty copy +
+                the pinned footer are legal siblings rather than illegal listbox children. */}
+            <BaseSelect.List>{children}</BaseSelect.List>
+            {empty}
+          </PopupScrollViewport>
+          {footer}
         </BaseSelect.Popup>
       </BaseSelect.Positioner>
     </BaseSelect.Portal>
@@ -398,7 +464,7 @@ function SelectContent(props: SelectContentProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Select.Item (Base UI Item + ItemText + leading + indicator)               */
+/*  Item (internal) — Base UI Item + ItemText + leading + indicator            */
 /* -------------------------------------------------------------------------- */
 
 // Height/padding/gap/text per size (icon sizing lives on the leading/indicator
@@ -413,22 +479,15 @@ const ITEM_SIZE: Record<SelectSize, string> = {
 // Untitled UI select-item text container gap (label ↔ supporting text).
 const ITEM_TEXT_GAP: Record<SelectSize, string> = { sm: "gap-x-1.5", md: "gap-x-2", lg: "gap-x-2" };
 
-export interface SelectItemProps extends Omit<BaseSelect.Item.Props, "render" | "className" | "children" | "value"> {
+interface SelectItemProps extends Omit<BaseSelect.Item.Props, "render" | "className" | "children" | "value"> {
   /** The value submitted when this item is chosen. Required, unique. */
   value: string;
-  /** Optional leading icon (sized to the active `size`, tinted `--color-fg-muted`). */
-  leadingIcon?: React.ReactNode;
-  /** Leading avatar (wins over `leadingIcon` and `dot`). */
-  avatar?: { src?: string; name?: string };
-  /** Leading success status dot (ignored when `avatar` is set). */
-  dot?: boolean;
-  /** Secondary muted text after the label (renders inline). */
-  supportingText?: React.ReactNode;
-  /** Trailing icon/badge/meta at the row's end, before the selection marker (pairs with `leadingIcon`). */
-  trailingIcon?: React.ReactNode;
-  /** Which edge the checkbox marker sits on. Only meaningful in checkbox mode —
-   *  the checkmark is always trailing (UUI `selectionIndicatorAlign`). @default "left" */
-  selectionIndicatorAlign?: SelectIndicatorAlign;
+  /** Leading node at the row's start — `<Avatar>`, `<Badge>`, icon, or a status dot. */
+  leading?: React.ReactNode;
+  /** Secondary muted text (or node) after the label (renders inline). */
+  supporting?: React.ReactNode;
+  /** Trailing node at the row's end, before the selection marker — a `<Badge>`, ⌘K, count, … */
+  trailing?: React.ReactNode;
   /** The visible item label. */
   children?: React.ReactNode;
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
@@ -436,20 +495,16 @@ export interface SelectItemProps extends Omit<BaseSelect.Item.Props, "render" | 
 }
 
 function SelectItem(props: SelectItemProps) {
-  const { value, leadingIcon, avatar, dot, supportingText, trailingIcon, selectionIndicatorAlign = "left", children, className, ...rest } = props;
-  const { size, indicator, optionMap } = useSelectContext();
+  const { value, leading, supporting, trailing, children, className, ...rest } = props;
+  const { size, indicator, indicatorAlign, optionMap } = useSelectContext();
 
   const opt = optionMap.get(value);
-  // Leading slot (avatar > leadingIcon > dot) resolves as a UNIT — an explicit Item choice
-  // must not be silently overridden by the option's avatar (mirrors Combobox).
-  const hasExplicitLeading = avatar !== undefined || leadingIcon !== undefined || dot !== undefined;
-  const rAvatar = hasExplicitLeading ? avatar : opt?.avatar;
-  const rLeadingIcon = hasExplicitLeading ? leadingIcon : opt?.leadingIcon;
-  const rDot = (hasExplicitLeading ? dot : opt?.dot) === true;
-  const rSupporting = supportingText ?? opt?.supportingText;
-  const rTrailingIcon = trailingIcon ?? opt?.trailingIcon;
+  // Explicit Item props win; otherwise fall back to the option's metadata by value.
+  const rLeading = leading ?? opt?.leading;
+  const rSupporting = supporting ?? opt?.supporting;
+  const rTrailing = trailing ?? opt?.trailing;
   const isCheckbox = indicator === "checkbox";
-  const checkboxLeft = selectionIndicatorAlign === "left";
+  const checkboxLeft = indicatorAlign === "left";
 
   return (
     <BaseSelect.Item
@@ -474,44 +529,32 @@ function SelectItem(props: SelectItemProps) {
     >
       {isCheckbox && checkboxLeft ? <SelectItemCheckbox size={size} /> : null}
 
-      {rAvatar ? (
-        <Avatar aria-hidden size="xs" src={rAvatar.src} name={rAvatar.name} className={cn("shrink-0", size === "sm" && "size-5")} />
-      ) : rLeadingIcon ? (
-        <span aria-hidden="true" className={cn("inline-flex shrink-0 text-fg-muted", CONTROL_ICON[size])}>
-          {rLeadingIcon}
-        </span>
-      ) : rDot ? (
-        <SuccessDot size={size} />
-      ) : null}
+      {rLeading ? <Slot node={rLeading} size={size} /> : null}
 
       <span className={cn("flex min-w-0 flex-1 flex-wrap items-baseline", ITEM_TEXT_GAP[size])}>
         <BaseSelect.ItemText className="truncate font-medium whitespace-nowrap text-fg">{children}</BaseSelect.ItemText>
         {rSupporting ? <span className="truncate whitespace-nowrap text-fg-muted">{rSupporting}</span> : null}
       </span>
 
-      {rTrailingIcon ? (
-        <span aria-hidden="true" className={cn("ml-auto inline-flex shrink-0 text-fg-muted", CONTROL_ICON[size])}>
-          {rTrailingIcon}
-        </span>
-      ) : null}
+      {rTrailing ? <Slot node={rTrailing} size={size} className="ml-auto" /> : null}
 
       {!isCheckbox ? (
-        <BaseSelect.ItemIndicator className={cn("inline-flex shrink-0 text-fg-brand", !rTrailingIcon && "ml-auto", CONTROL_ICON[size])}>
+        <BaseSelect.ItemIndicator className={cn("inline-flex shrink-0 text-fg-brand", !rTrailing && "ml-auto", CONTROL_ICON[size])}>
           <CheckIcon />
         </BaseSelect.ItemIndicator>
       ) : null}
 
-      {isCheckbox && !checkboxLeft ? <SelectItemCheckbox size={size} className={cn(!rTrailingIcon && "ml-auto")} /> : null}
+      {isCheckbox && !checkboxLeft ? <SelectItemCheckbox size={size} className={cn(!rTrailing && "ml-auto")} /> : null}
     </BaseSelect.Item>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Select.Group / Select.GroupLabel                                          */
+/*  Group / GroupLabel (internal)                                             */
 /* -------------------------------------------------------------------------- */
 
-export interface SelectGroupProps extends Omit<BaseSelect.Group.Props, "render" | "className"> {
-  /** A `Select.GroupLabel` plus the `Select.Item`s in this group. */
+interface SelectGroupProps extends Omit<BaseSelect.Group.Props, "render" | "className"> {
+  /** The group's label element plus the rows in this group. */
   children?: React.ReactNode;
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
   className?: string;
@@ -522,7 +565,7 @@ function SelectGroup(props: SelectGroupProps) {
   return <BaseSelect.Group className={cn("py-1", className)} {...rest} />;
 }
 
-export interface SelectGroupLabelProps extends Omit<BaseSelect.GroupLabel.Props, "render" | "className"> {
+interface SelectGroupLabelProps extends Omit<BaseSelect.GroupLabel.Props, "render" | "className"> {
   /** The group's label text. */
   children?: React.ReactNode;
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
@@ -535,12 +578,18 @@ function SelectGroupLabel(props: SelectGroupLabelProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Select (callable, data-first) — `<Select options=… />` renders the whole   */
-/*  Root → Trigger → Content tree from data; the compound parts stay attached  */
-/*  as an escape hatch (custom rows, a footer). See docs/api-policy.md.         */
+/*  Select (callable, data-first, FLAT-ONLY) — `<Select options=… />` renders   */
+/*  the whole trigger + listbox from data. There are NO public compound parts   */
+/*  (AGENTS §11 / docs/api-policy.md); every capability lands on a bounded prop. */
 /* -------------------------------------------------------------------------- */
 
-export interface SelectProps<Value = string, Multiple extends boolean | undefined = false> extends SelectRootProps<Value, Multiple> {
+/** A pinned footer action row (create / see-all / manage / bulk / load-more) — shared with
+ *  Combobox via {@link ListboxAction}. The component owns the look + keyboard focus. */
+export type SelectAction = ListboxAction;
+
+export interface SelectProps<Value = string, Multiple extends boolean | undefined = false> extends Omit<SelectRootProps<Value, Multiple>, "children"> {
+  /** The rows to render — a flat list or nested `{ label, options }` groups. */
+  options: OptionOrGroup<SelectOption>[];
   /** Text shown (in `--color-fg-subtle`) when nothing is selected. @default "Select…" */
   placeholder?: string;
   /** Multi-select trigger layout: a count string or wrapping pills. @default "count" */
@@ -549,26 +598,36 @@ export interface SelectProps<Value = string, Multiple extends boolean | undefine
   supportingText?: React.ReactNode;
   /** Stretch the control to `w-full` of its container. @default false */
   fullWidth?: boolean;
-  /** Escape-hatch nodes appended inside `Content` after the mapped options
-   *  (e.g. a sticky "＋ Add new" footer). */
-  footer?: React.ReactNode;
+  /** Bounded action row(s) pinned under the options — the opinionated replacement for a
+   *  free-form footer. Each is a brand-styled, keyboard-reachable button (create, "see all",
+   *  manage, bulk, …). Rendered in order after the options. */
+  actions?: SelectAction[];
+  /** A muted, non-interactive status line pinned in the footer above the actions
+   *  (e.g. `"Showing 10 of 240"` — pairs with a "Load more" action). */
+  meta?: React.ReactNode;
+  /** Copy shown in the popup when `options` yields no rows (an empty array, or groups
+   *  whose `options` are all empty). Accepts a node, so an empty-state CTA (e.g. an
+   *  "Invite by email" button) is valid — it renders beside, not inside, the listbox. */
+  emptyMessage?: React.ReactNode;
   /** Layout/spacing only for the trigger (margin, width, placement), merged via `cn()`. */
   triggerClassName?: string;
 }
 
 function SelectFlat<Value = string, Multiple extends boolean | undefined = false>(props: SelectProps<Value, Multiple>) {
-  const { options, placeholder, display, supportingText, fullWidth, footer, triggerClassName, children, ...rootProps } = props;
+  const { options, placeholder, display, supportingText, fullWidth, actions, meta, emptyMessage, triggerClassName, ...rootProps } = props;
+  const size = props.size ?? "md";
 
-  // Unmanaged: `<Select>` with no `options` is a thin alias of `<Select.Root>` —
-  // the caller composes Trigger/Content themselves (full escape hatch).
-  if (options === undefined) {
-    return <SelectRoot<Value, Multiple> {...rootProps}>{children}</SelectRoot>;
-  }
+  // "Empty" means no ROWS — flatten first, so an array of groups whose `options` are all
+  // empty still shows the empty copy instead of a silently blank popup.
+  const isEmpty = React.useMemo(() => buildOptionMap(options).size === 0, [options]);
 
   return (
     <SelectRoot<Value, Multiple> options={options} {...rootProps}>
       <SelectTrigger placeholder={placeholder} display={display} supportingText={supportingText} fullWidth={fullWidth} className={triggerClassName} />
-      <SelectContent>
+      <SelectContent
+        empty={isEmpty && emptyMessage ? <div className="px-2.5 py-6 text-center text-sm text-fg-muted">{emptyMessage}</div> : null}
+        footer={<ListboxFooter meta={meta} actions={actions} size={size} />}
+      >
         {mapOptions(options, {
           item: (opt) => (
             <SelectItem key={opt.value} value={opt.value} disabled={opt.disabled}>
@@ -582,33 +641,22 @@ function SelectFlat<Value = string, Multiple extends boolean | undefined = false
             </SelectGroup>
           ),
         })}
-        {footer}
       </SelectContent>
     </SelectRoot>
   );
 }
 
-// Public dotted displayNames so serialized playground code + React devtools show
-// `Select.Item` (not the internal `SelectItem`). Root name lives on the flat fn.
+// Internal parts keep a readable devtools name; none are public (flat-only).
 SelectFlat.displayName = "Select";
-SelectRoot.displayName = "Select.Root";
-SelectTrigger.displayName = "Select.Trigger";
-SelectContent.displayName = "Select.Content";
-SelectItem.displayName = "Select.Item";
-SelectGroup.displayName = "Select.Group";
-SelectGroupLabel.displayName = "Select.GroupLabel";
+SelectRoot.displayName = "SelectRoot";
+SelectTrigger.displayName = "SelectTrigger";
+SelectContent.displayName = "SelectContent";
+SelectItem.displayName = "SelectItem";
+SelectGroup.displayName = "SelectGroup";
+SelectGroupLabel.displayName = "SelectGroupLabel";
 
-/** Data-first Select: `<Select options=… label=… onValueChange=… />` is the
- *  canonical API. The compound parts (`Select.Root` / `.Trigger` / `.Content` /
- *  `.Item` / `.Group` / `.GroupLabel`) remain for cases the data model can't
- *  express — see docs/api-policy.md. */
-export const Select = Object.assign(SelectFlat, {
-  Root: SelectRoot,
-  Trigger: SelectTrigger,
-  Content: SelectContent,
-  Item: SelectItem,
-  Group: SelectGroup,
-  GroupLabel: SelectGroupLabel,
-});
+/** Data-first, flat-only Select: `<Select options=… label=… onValueChange=… />` is
+ *  the entire public API — no compound parts (see docs/api-policy.md). */
+export const Select = SelectFlat;
 
 export * from "./NativeSelect";

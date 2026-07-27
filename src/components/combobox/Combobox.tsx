@@ -3,22 +3,22 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { useScrollFade } from "../../lib/scroll-fade";
-import { Avatar } from "../avatar/Avatar";
 import { CONTROL_ICON, LISTBOX_PX_SM, SHELL_SIZE } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
-import { buildOptionMap, isOptionGroup, mapOptions, type ListboxOption, type OptionOrGroup } from "../field/options";
+import { ListboxFooter } from "../field/listbox-footer";
+import { buildOptionMap, isOptionGroup, mapOptions, type ListboxAction, type ListboxOption, type OptionOrGroup } from "../field/options";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
 import { CheckIcon, ChevronDownIcon, XIcon } from "../icons";
 import { POPUP_MOTION } from "../overlay/motion";
-import { TagAvatar } from "../tag/pieces";
 import { tagCloseClass, tagContentClass, tagRootClass } from "../tag/shared";
 
 import type { ComboboxRootProps as BaseComboboxRootProps } from "@base-ui/react/combobox";
 
 export type ComboboxSize = "sm" | "md" | "lg";
 
-/** Rich-option metadata for `Combobox` `options`. The shared `ListboxOption`
- *  shape (see `field/options.ts`) — identical to `Select`'s `SelectOption`. */
+/** Option display metadata for `Combobox` `options`. The shared `ListboxOption`
+ *  shape (see `field/options.ts`) — identical to `Select`'s `SelectOption`:
+ *  `value` + `label?` + `disabled?` + node slots `leading`/`trailing`/`supporting`. */
 export type ComboboxOption = ListboxOption;
 
 /** Per-row selection marker. Defaults to `checkbox` for multi-select, `checkmark`
@@ -91,7 +91,7 @@ function SearchIcon() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Combobox.Root                                                              */
+/* Root (internal) — the value/validity/field contract `<Combobox>` inherits.  */
 /* -------------------------------------------------------------------------- */
 
 export interface ComboboxRootProps<Value = string, Multiple extends boolean | undefined = false> extends Omit<
@@ -100,11 +100,10 @@ export interface ComboboxRootProps<Value = string, Multiple extends boolean | un
 > {
   /** Density of the field + items. Shared via context. @default "md" */
   size?: ComboboxSize;
-  /** Rich-option metadata (flat or grouped; same shape as `Select` `options`):
-   *  enriches the dropdown rows + the multi-select chips by value, and feeds the
-   *  ghost-text autocomplete. The callable `<Combobox options>` form also renders
-   *  + filters the rows from this; in compound mode it is metadata only (rows are
-   *  the `Combobox.Item` children). NOT the Base UI filter collection. */
+  /** The rows to render — a flat list or nested `{ label, options }` groups (same shape
+   *  as `Select` `options`). `<Combobox options>` renders AND filters the rows from this,
+   *  and it is the mirror source for the multi-select chips + the ghost-text
+   *  autocomplete. NOT the Base UI filter collection. */
   options?: OptionOrGroup<ComboboxOption>[];
   /** Per-row selection marker. @default `multiple ? "checkbox" : "checkmark"` */
   selectionIndicator?: ComboboxIndicator;
@@ -132,7 +131,7 @@ export interface ComboboxRootProps<Value = string, Multiple extends boolean | un
   onInputChange?: BaseComboboxRootProps<Value, Multiple>["onInputValueChange"];
 }
 
-export function ComboboxRoot<Value = string, Multiple extends boolean | undefined = false>(props: ComboboxRootProps<Value, Multiple>) {
+function ComboboxRoot<Value = string, Multiple extends boolean | undefined = false>(props: ComboboxRootProps<Value, Multiple>) {
   const {
     size = "md",
     options,
@@ -223,7 +222,7 @@ export function ComboboxRoot<Value = string, Multiple extends boolean | undefine
 }
 
 /* -------------------------------------------------------------------------- */
-/* Combobox.Input — field shell (Base UI InputGroup + Input + chips)          */
+/* Input (internal) — field shell (Base UI InputGroup + Input + chips)        */
 /* -------------------------------------------------------------------------- */
 
 // Untitled UI input family: the resting edge IS an inset ring; focus widens it to 2px
@@ -254,13 +253,12 @@ const CHIP_SIZE: Record<ComboboxSize, "sm" | "md"> = { sm: "sm", md: "md", lg: "
 export interface ComboboxChip {
   /** Pill label. Defaults to the value's `options` label, else the raw value. */
   label: React.ReactNode;
-  /** Leading 16px avatar in the pill. */
-  avatarSrc?: string;
-  /** Avatar alt text (also used in the remove button's a11y label). */
-  avatarAlt?: string;
+  /** Leading node in the pill (defaults to the option's `leading`). Keep it small
+   *  (e.g. `<Avatar size="xxs" />`) — it renders as-is, not re-sized for the chip. */
+  leading?: React.ReactNode;
 }
 
-export interface ComboboxInputProps {
+interface ComboboxInputProps {
   /** Placeholder shown (`--color-fg-subtle`) when the field is empty. @default "Search…" */
   placeholder?: string;
   /** Fixed leading search glyph (Untitled UI `#search`). @default true */
@@ -270,7 +268,7 @@ export interface ComboboxInputProps {
   shortcut?: boolean | React.ReactNode;
   /** Multiple mode: override the chip display for a value (else it's read from `options`). */
   renderChip?: (value: string) => ComboboxChip;
-  /** Trailing controls — `Combobox.Clear` and/or `Combobox.Trigger`. */
+  /** Trailing controls — the internal clear button and/or chevron trigger. */
   children?: React.ReactNode;
   /** Fade the overflowing edge of a long query as a scroll hint instead of a hard clip.
    *  Single-select field only (multi wraps chips instead of scrolling). @default false */
@@ -299,7 +297,7 @@ function ghostRemainder(optionMap: Map<string, ComboboxOption>, query: string): 
   return completion;
 }
 
-export function ComboboxInput({
+function ComboboxInput({
   placeholder = "Search…",
   searchIcon = true,
   shortcut = false,
@@ -337,24 +335,28 @@ export function ComboboxInput({
                 const opt = optionMap.get(String(value));
                 const chip: ComboboxChip = renderChip?.(String(value)) ?? {
                   label: opt?.label ?? String(value),
-                  avatarSrc: opt?.avatar?.src,
-                  avatarAlt: opt?.avatar?.name,
+                  leading: opt?.leading,
                 };
                 return (
                   <BaseCombobox.Chip
                     key={`${String(value)}-${index}`}
                     className={cn(
-                      tagRootClass(CHIP_SIZE[size], { withAvatar: !!chip.avatarSrc, withClose: true }),
+                      tagRootClass(CHIP_SIZE[size], { withLeading: !!chip.leading, withClose: true }),
                       // Disabled = the shell's uniform opacity-50 fade (LOCKED); no per-chip color swap.
                       "max-w-full"
                     )}
                   >
                     <span className={tagContentClass(CHIP_SIZE[size])}>
-                      {chip.avatarSrc ? <TagAvatar src={chip.avatarSrc} alt={chip.avatarAlt ?? ""} /> : null}
+                      {/* The option's `leading` node, as-is (aria-hidden) — keep it small. */}
+                      {chip.leading ? (
+                        <span aria-hidden="true" className="inline-flex shrink-0 items-center [&>svg]:size-3.5">
+                          {chip.leading}
+                        </span>
+                      ) : null}
                       <span className="truncate">{chip.label}</span>
                     </span>
                     <BaseCombobox.ChipRemove
-                      aria-label={`Remove ${chip.avatarAlt || (typeof chip.label === "string" ? chip.label : String(value))}`}
+                      aria-label={`Remove ${typeof chip.label === "string" ? chip.label : String(value)}`}
                       className={tagCloseClass(CHIP_SIZE[size])}
                     >
                       <XIcon />
@@ -407,7 +409,7 @@ export function ComboboxInput({
 }
 
 /* -------------------------------------------------------------------------- */
-/* Combobox.Trigger — fixed chevron toggle                                    */
+/* Trigger (internal) — fixed chevron toggle                                  */
 /* -------------------------------------------------------------------------- */
 
 // UUI trailing field icons: fg-quaternary (gray-400) resting → fg-quaternary_hover
@@ -418,12 +420,12 @@ const TRAILING_BTN =
   "transition-colors hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover " +
   "data-[disabled]:cursor-not-allowed";
 
-export interface ComboboxTriggerProps {
+interface ComboboxTriggerProps {
   /** Layout/spacing only, merged via `cn()`; never restyles internals. */
   className?: string;
 }
 
-export function ComboboxTrigger({ className }: ComboboxTriggerProps) {
+function ComboboxTrigger({ className }: ComboboxTriggerProps) {
   return (
     <BaseCombobox.Trigger aria-label="Show options" className={cn(TRAILING_BTN, className)}>
       <BaseCombobox.Icon className="inline-flex transition-transform duration-200 group-data-[popup-open]:rotate-180">
@@ -434,15 +436,15 @@ export function ComboboxTrigger({ className }: ComboboxTriggerProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Combobox.Clear — fixed clear button (only when clearable + has value)      */
+/* Clear (internal) — clear button (only when clearable + has value)          */
 /* -------------------------------------------------------------------------- */
 
-export interface ComboboxClearProps {
+interface ComboboxClearProps {
   /** Layout/spacing only, merged via `cn()`; never restyles internals. */
   className?: string;
 }
 
-export function ComboboxClear({ className }: ComboboxClearProps) {
+function ComboboxClear({ className }: ComboboxClearProps) {
   const { clearable } = useComboboxContext();
   if (!clearable) {
     return null;
@@ -455,7 +457,7 @@ export function ComboboxClear({ className }: ComboboxClearProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Combobox.Content — Portal → Positioner → Popup → List                      */
+/* Content (internal) — Portal → Positioner → Popup → List (+ pinned footer)  */
 /* -------------------------------------------------------------------------- */
 
 // The cap + scroll live on the inner List (below), so the Popup keeps its ring/shadow/motion
@@ -471,14 +473,19 @@ const LIST_MAX_H: Record<ComboboxSize, string> = {
   lg: "max-h-[min(var(--available-height),20rem)]",
 };
 
-export interface ComboboxContentProps {
-  /** `Item`s (optionally in `Group`s), plus `Empty` / `Loading`. */
+interface ComboboxContentProps {
+  /** `Item`s (optionally in `Group`s), plus `Empty` / `Loading` — the children of the
+   *  `role="listbox"` list. */
   children?: React.ReactNode;
+  /** The pinned `meta` + `actions` footer. Rendered as a SIBLING of the list, outside
+   *  `role="listbox"` — a `<button>` is not a legal listbox child (`aria-required-children`).
+   *  It stays keyboard-reachable: the popup is non-modal, so Tab lands on it. */
+  footer?: React.ReactNode;
   /** Layout/spacing only, merged via `cn()`; never restyles internals. */
   className?: string;
 }
 
-export function ComboboxContent({ children, className }: ComboboxContentProps) {
+function ComboboxContent({ children, footer, className }: ComboboxContentProps) {
   const { size } = useComboboxContext();
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const { maskImage } = useScrollFade(listRef, { axis: "vertical" });
@@ -493,6 +500,7 @@ export function ComboboxContent({ children, className }: ComboboxContentProps) {
           >
             {children}
           </BaseCombobox.List>
+          {footer}
         </BaseCombobox.Popup>
       </BaseCombobox.Positioner>
     </BaseCombobox.Portal>
@@ -500,7 +508,7 @@ export function ComboboxContent({ children, className }: ComboboxContentProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Combobox.Item — Base UI Item + label + selection marker (+ leading icon)   */
+/* Item (internal) — Base UI Item + label + selection marker (+ leading slot) */
 /* -------------------------------------------------------------------------- */
 
 // `group` lets the checkbox marker's `group-data-[selected]` fill react to the Item's
@@ -524,12 +532,22 @@ const ITEM_SIZE: Record<ComboboxSize, string> = {
 // Untitled UI select-item text container gap (label ↔ supporting text).
 const ITEM_TEXT_GAP: Record<ComboboxSize, string> = { sm: "gap-x-1.5", md: "gap-x-2", lg: "gap-x-2" };
 
-const DOT_SIZE: Record<ComboboxSize, string> = { sm: "size-2", md: "size-2.5", lg: "size-2.5" };
+// Leading/trailing SLOT icon sizing. `[&>svg]` (DIRECT child only) sizes a bare
+// icon node to the control, but leaves a composed `<Avatar>` / `<Badge>` alone.
+const SLOT_ICON: Record<ComboboxSize, string> = {
+  sm: "[&>svg]:size-4 [&>svg]:[stroke-width:2.25px]",
+  md: "[&>svg]:size-5",
+  lg: "[&>svg]:size-5",
+};
 
-/** Success status dot — a `rounded-full` span (NOT an svg) so the row's icon
- *  sizing never touches it. Colour = Untitled UI `fg-success-secondary`. */
-function SuccessDot({ size }: { size: ComboboxSize }) {
-  return <span aria-hidden="true" className={cn("shrink-0 rounded-full bg-fg-success-secondary", DOT_SIZE[size])} />;
+/** Places a caller-supplied leading/trailing node (decorative, `shrink-0`, muted
+ *  currentColor for bare icons). The caller owns the node's size. Mirrors Select's `Slot`. */
+function Slot({ node, size, className }: { node: React.ReactNode; size: ComboboxSize; className?: string }) {
+  return (
+    <span aria-hidden="true" className={cn("inline-flex shrink-0 items-center text-fg-muted", SLOT_ICON[size], className)}>
+      {node}
+    </span>
+  );
 }
 
 const CB_BOX: Record<ComboboxSize, string> = { sm: "size-4 rounded-xs", md: "size-4 rounded-xs", lg: "size-5 rounded-sm" };
@@ -554,19 +572,15 @@ function ComboboxItemCheckbox({ size, className }: { size: ComboboxSize; classNa
   );
 }
 
-export interface ComboboxItemProps {
+interface ComboboxItemProps {
   /** The value submitted when this item is chosen. Required. */
   value: string;
-  /** Optional leading icon (tinted `--color-fg-muted`, sized to the active `size`). */
-  leadingIcon?: React.ReactNode;
-  /** Leading avatar (wins over `leadingIcon` and `dot`). */
-  avatar?: { src?: string; name?: string };
-  /** Leading success status dot (ignored when `avatar` is set). @default false */
-  dot?: boolean;
-  /** Secondary muted text after the label (renders inline). */
-  supportingText?: React.ReactNode;
-  /** Trailing icon/badge/meta at the row's end, before the selection marker (pairs with `leadingIcon`). */
-  trailingIcon?: React.ReactNode;
+  /** Leading node at the row's start — `<Avatar>`, `<Badge>`, icon, or a status dot. */
+  leading?: React.ReactNode;
+  /** Secondary muted text (or node) after the label (renders inline). */
+  supporting?: React.ReactNode;
+  /** Trailing node at the row's end, before the selection marker — a `<Badge>`, ⌘K, count, … */
+  trailing?: React.ReactNode;
   /** Makes the item unselectable and dimmed. @default false */
   disabled?: boolean;
   /** The visible item label. */
@@ -575,20 +589,14 @@ export interface ComboboxItemProps {
   className?: string;
 }
 
-export function ComboboxItem({ value, leadingIcon, avatar, dot, supportingText, trailingIcon, disabled = false, children, className }: ComboboxItemProps) {
+function ComboboxItem({ value, leading, supporting, trailing, disabled = false, children, className }: ComboboxItemProps) {
   const { size, indicator, indicatorAlign, optionMap } = useComboboxContext();
 
   // Explicit props win; anything omitted falls back to the value's `options` metadata.
   const opt = optionMap.get(value);
-  // The leading slot (avatar > leadingIcon > dot) resolves as a UNIT: if the Item sets ANY
-  // of the three, honour only the Item's choice; else fall back to the option's. (Merging
-  // each independently would let an option's avatar silently override an Item's explicit icon.)
-  const hasExplicitLeading = avatar !== undefined || leadingIcon !== undefined || dot !== undefined;
-  const rAvatar = hasExplicitLeading ? avatar : opt?.avatar;
-  const rLeadingIcon = hasExplicitLeading ? leadingIcon : opt?.leadingIcon;
-  const rDot = (hasExplicitLeading ? dot : opt?.dot) === true;
-  const rSupporting = supportingText ?? opt?.supportingText;
-  const rTrailingIcon = trailingIcon ?? opt?.trailingIcon;
+  const rLeading = leading ?? opt?.leading;
+  const rSupporting = supporting ?? opt?.supporting;
+  const rTrailing = trailing ?? opt?.trailing;
   const isCheckbox = indicator === "checkbox";
   // UUI: only the checkbox marker honours the align; the checkmark is always trailing.
   const checkboxLeft = isCheckbox && indicatorAlign === "left";
@@ -609,31 +617,19 @@ export function ComboboxItem({ value, leadingIcon, avatar, dot, supportingText, 
     >
       {checkboxLeft ? <ComboboxItemCheckbox size={size} /> : null}
 
-      {rAvatar ? (
-        <Avatar aria-hidden size="xs" src={rAvatar.src} name={rAvatar.name} className={cn("shrink-0", size === "sm" && "size-5")} />
-      ) : rLeadingIcon ? (
-        <span aria-hidden="true" className={cn("inline-flex shrink-0 text-fg-muted", CONTROL_ICON[size])}>
-          {rLeadingIcon}
-        </span>
-      ) : rDot ? (
-        <SuccessDot size={size} />
-      ) : null}
+      {rLeading ? <Slot node={rLeading} size={size} /> : null}
 
       <span className={cn("flex min-w-0 flex-1 flex-wrap items-baseline", ITEM_TEXT_GAP[size])}>
         <span className="truncate whitespace-nowrap">{children ?? opt?.label}</span>
         {rSupporting ? <span className="truncate font-normal whitespace-nowrap text-fg-muted">{rSupporting}</span> : null}
       </span>
 
-      {rTrailingIcon ? (
-        <span aria-hidden="true" className={cn("ml-auto inline-flex shrink-0 text-fg-muted", CONTROL_ICON[size])}>
-          {rTrailingIcon}
-        </span>
-      ) : null}
+      {rTrailing ? <Slot node={rTrailing} size={size} className="ml-auto" /> : null}
 
-      {checkboxRight ? <ComboboxItemCheckbox size={size} className={!rTrailingIcon ? "ml-auto" : undefined} /> : null}
+      {checkboxRight ? <ComboboxItemCheckbox size={size} className={!rTrailing ? "ml-auto" : undefined} /> : null}
 
       {!isCheckbox ? (
-        <BaseCombobox.ItemIndicator className={cn("inline-flex shrink-0 text-fg-brand", !rTrailingIcon && "ml-auto", CONTROL_ICON[size])}>
+        <BaseCombobox.ItemIndicator className={cn("inline-flex shrink-0 text-fg-brand", !rTrailing && "ml-auto", CONTROL_ICON[size])}>
           <CheckIcon />
         </BaseCombobox.ItemIndicator>
       ) : null}
@@ -642,58 +638,58 @@ export function ComboboxItem({ value, leadingIcon, avatar, dot, supportingText, 
 }
 
 /* -------------------------------------------------------------------------- */
-/* Combobox.Group / Combobox.GroupLabel                                       */
+/* Group / GroupLabel (internal)                                              */
 /* -------------------------------------------------------------------------- */
 
-export interface ComboboxGroupProps {
+interface ComboboxGroupProps {
   /** Items belonging to this group. */
   children?: React.ReactNode;
   /** Layout/spacing only, merged via `cn()`; never restyles internals. */
   className?: string;
 }
 
-export function ComboboxGroup({ children, className }: ComboboxGroupProps) {
+function ComboboxGroup({ children, className }: ComboboxGroupProps) {
   return <BaseCombobox.Group className={cn("py-1", className)}>{children}</BaseCombobox.Group>;
 }
 
-export interface ComboboxGroupLabelProps {
+interface ComboboxGroupLabelProps {
   /** Group label text. */
   children?: React.ReactNode;
   /** Layout/spacing only, merged via `cn()`; never restyles internals. */
   className?: string;
 }
 
-export function ComboboxGroupLabel({ children, className }: ComboboxGroupLabelProps) {
+function ComboboxGroupLabel({ children, className }: ComboboxGroupLabelProps) {
   return <BaseCombobox.GroupLabel className={cn("px-2 py-1.5 font-sans text-sm font-medium text-fg-muted", className)}>{children}</BaseCombobox.GroupLabel>;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Combobox.Empty — no-results row (auto-shown when filtered list is empty)   */
+/* Empty (internal) — no-results row (shown when the filtered list is empty)  */
 /* -------------------------------------------------------------------------- */
 
-export interface ComboboxEmptyProps {
+interface ComboboxEmptyProps {
   /** No-results copy. */
   children?: React.ReactNode;
   /** Layout/spacing only, merged via `cn()`; never restyles internals. */
   className?: string;
 }
 
-export function ComboboxEmpty({ children, className }: ComboboxEmptyProps) {
+function ComboboxEmpty({ children, className }: ComboboxEmptyProps) {
   return <BaseCombobox.Empty className={cn("px-3 py-6 text-center font-sans text-sm text-fg-muted", className)}>{children}</BaseCombobox.Empty>;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Combobox.Loading — async-pending row (announced via the live region)       */
+/* Loading (internal) — async-pending row (announced via the live region)     */
 /* -------------------------------------------------------------------------- */
 
-export interface ComboboxLoadingProps {
+interface ComboboxLoadingProps {
   /** Async-pending copy. @default "Loading…" */
   children?: React.ReactNode;
   /** Layout/spacing only, merged via `cn()`; never restyles internals. */
   className?: string;
 }
 
-export function ComboboxLoading({ children = "Loading…", className }: ComboboxLoadingProps) {
+function ComboboxLoading({ children = "Loading…", className }: ComboboxLoadingProps) {
   return (
     <BaseCombobox.Status className={cn("flex items-center justify-center gap-2 px-3 py-6 font-sans text-sm text-fg-muted [&_svg]:size-4", className)}>
       <Spinner />
@@ -703,10 +699,10 @@ export function ComboboxLoading({ children = "Loading…", className }: Combobox
 }
 
 /* -------------------------------------------------------------------------- */
-/* Combobox (callable, data-first) — `<Combobox options=… />` renders AND       */
-/* filters the whole field + popup from data. The compound parts stay attached  */
-/* as an escape hatch. Unlike the compound wrapper (which never used Base UI's   */
-/* filtering), the flat form owns query state + a built-in `contains` filter.    */
+/* Combobox (callable, data-first, FLAT-ONLY) — `<Combobox options=… />` renders */
+/* AND filters the whole field + popup from data. There are NO public compound   */
+/* parts (AGENTS §11 / docs/api-policy.md); the flat form owns query state + a    */
+/* built-in `contains` filter, and every capability lands on a bounded prop.      */
 /* -------------------------------------------------------------------------- */
 
 /** Text used for the built-in filter (label falls back to value). */
@@ -777,8 +773,12 @@ export interface ComboboxProps<Value = string, Multiple extends boolean | undefi
   scrollFade?: boolean;
   /** `multiple` mode: override a selected value's pill display (else it's read from `options`). */
   renderChip?: (value: string) => ComboboxChip;
-  /** Escape-hatch nodes appended inside the popup after the mapped options. */
-  footer?: React.ReactNode;
+  /** Bounded action row(s) pinned under the results — the opinionated replacement for a
+   *  free-form footer (create / see-all / manage / bulk / load-more). Rendered in order. */
+  actions?: ListboxAction[];
+  /** A muted, non-interactive status line pinned in the footer above the actions
+   *  (e.g. `"Showing 10 of 240"` — pairs with a "Load more" action). */
+  meta?: React.ReactNode;
 }
 
 function ComboboxFlat<Value = string, Multiple extends boolean | undefined = false>(props: ComboboxProps<Value, Multiple>) {
@@ -793,13 +793,15 @@ function ComboboxFlat<Value = string, Multiple extends boolean | undefined = fal
     shortcut,
     scrollFade,
     renderChip,
-    footer,
+    actions,
+    meta,
     multiple,
     onInputChange,
     onValueChange,
     ...rootProps
   } = props;
 
+  const size = props.size ?? "md";
   const [query, setQuery] = React.useState("");
 
   // Track the single-select value so "re-open shows the full list" keys off an ACTUAL
@@ -843,7 +845,7 @@ function ComboboxFlat<Value = string, Multiple extends boolean | undefined = fal
         <ComboboxClear />
         <ComboboxTrigger />
       </ComboboxInput>
-      <ComboboxContent>
+      <ComboboxContent footer={<ListboxFooter meta={meta} actions={actions} size={size} />}>
         {loading ? <ComboboxLoading>{loadingMessage}</ComboboxLoading> : null}
         {isEmpty ? <ComboboxEmpty>{emptyMessage}</ComboboxEmpty> : null}
         {loading
@@ -861,39 +863,27 @@ function ComboboxFlat<Value = string, Multiple extends boolean | undefined = fal
                 </ComboboxGroup>
               ),
             })}
-        {footer}
       </ComboboxContent>
     </ComboboxRoot>
   );
 }
 
-// Public dotted displayNames so serialized playground code + React devtools show
-// `Combobox.Item` (not the internal `ComboboxItem`). Root name lives on the flat fn.
+// Internal parts keep a readable devtools name; none are public (flat-only).
 ComboboxFlat.displayName = "Combobox";
-ComboboxRoot.displayName = "Combobox.Root";
-ComboboxInput.displayName = "Combobox.Input";
-ComboboxTrigger.displayName = "Combobox.Trigger";
-ComboboxClear.displayName = "Combobox.Clear";
-ComboboxContent.displayName = "Combobox.Content";
-ComboboxItem.displayName = "Combobox.Item";
-ComboboxGroup.displayName = "Combobox.Group";
-ComboboxGroupLabel.displayName = "Combobox.GroupLabel";
-ComboboxEmpty.displayName = "Combobox.Empty";
-ComboboxLoading.displayName = "Combobox.Loading";
+ComboboxRoot.displayName = "ComboboxRoot";
+ComboboxInput.displayName = "ComboboxInput";
+ComboboxTrigger.displayName = "ComboboxTrigger";
+ComboboxClear.displayName = "ComboboxClear";
+ComboboxContent.displayName = "ComboboxContent";
+ComboboxItem.displayName = "ComboboxItem";
+ComboboxGroup.displayName = "ComboboxGroup";
+ComboboxGroupLabel.displayName = "ComboboxGroupLabel";
+ComboboxEmpty.displayName = "ComboboxEmpty";
+ComboboxLoading.displayName = "ComboboxLoading";
 
-/** Data-first Combobox: `<Combobox options=… />` renders + filters the field and
- *  popup. The compound parts (`Combobox.Root` / `.Input` / `.Trigger` / `.Clear`
- *  / `.Content` / `.Item` / `.Group` / `.GroupLabel` / `.Empty` / `.Loading`)
- *  remain for cases data can't express — see docs/api-policy.md. */
-export const Combobox = Object.assign(ComboboxFlat, {
-  Root: ComboboxRoot,
-  Input: ComboboxInput,
-  Trigger: ComboboxTrigger,
-  Clear: ComboboxClear,
-  Content: ComboboxContent,
-  Item: ComboboxItem,
-  Group: ComboboxGroup,
-  GroupLabel: ComboboxGroupLabel,
-  Empty: ComboboxEmpty,
-  Loading: ComboboxLoading,
-});
+/** Data-first, flat-only Combobox: `<Combobox options=… />` renders + filters the
+ *  field and popup from data — the entire public API (no compound parts). Async
+ *  search via `filter={null}` + `onInputChange`; empty/loading via
+ *  `emptyMessage`/`loading`; a pinned action row via `actions`. See
+ *  docs/api-policy.md. */
+export const Combobox = ComboboxFlat;

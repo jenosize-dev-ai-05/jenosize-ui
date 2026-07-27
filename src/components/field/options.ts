@@ -1,6 +1,6 @@
 /* The shared vocabulary for the library's DATA-FIRST list controls (AGENTS §11 /
- * `docs/api-policy.md`): Select, Combobox, RadioGroup, TagGroup all take a
- * canonical `options` prop whose entries derive from one base shape here.
+ * `docs/api-policy.md`): Select, Combobox, RadioGroup, CheckboxGroup, TagGroup
+ * all take a canonical `options` prop whose entries derive from one base shape here.
  *
  * Intentionally NOT re-exported wholesale by the package barrel — like
  * `control-size.ts` / `option-row.tsx` it is an internal building block. Only
@@ -8,10 +8,10 @@
  * `isOptionGroup`) are re-exported by `src/index.ts`; each component re-exports
  * its own option type (`SelectOption`, `ComboboxOption`, …) via `export *`.
  *
- * Why a shared BASE and not one universal Option: the four controls carry
- * genuinely different display metadata (Select/Combobox: avatar/dot/supporting/
- * icons; Radio: hint; Tag: count/avatarSrc). So `Option` is only the
- * irreducible identity (`value` + `label` + `disabled`); every control EXTENDS
+ * Why a shared BASE and not one universal Option: the controls carry genuinely
+ * different display metadata (Select/Combobox: `supporting` + `leading`/`trailing`
+ * nodes; Radio/CheckboxGroup: `hint`; Tag: `leading`/`trailing` nodes). So `Option`
+ * is only the irreducible identity (`value` + `label` + `disabled`); every control EXTENDS
  * it with its own fields. This also ends the old Select→Combobox back-dependency
  * (Combobox used to import `SelectOption` from Select). */
 
@@ -40,24 +40,39 @@ export interface OptionGroup<O extends Option = Option> {
 /** An `options` entry: either a bare option or a titled group of them. */
 export type OptionOrGroup<O extends Option = Option> = O | OptionGroup<O>;
 
+/** A pinned footer action row for the listbox controls (Select / Combobox) — the bounded
+ *  replacement for a free-form footer: create / see-all / manage / bulk / load-more. The
+ *  component owns the row's look + keyboard focus; the caller supplies label + intent. */
+export interface ListboxAction {
+  /** Row label (e.g. "Create new role", "See all results"). */
+  label: React.ReactNode;
+  /** Fired when the row is activated. */
+  onClick: () => void;
+  /** Optional leading glyph (no default — a generic action isn't always "＋"). */
+  icon?: React.ReactNode;
+}
+
 /** Narrows an `options` entry to a group. */
 export function isOptionGroup<O extends Option>(entry: OptionOrGroup<O>): entry is OptionGroup<O> {
   return typeof entry === "object" && entry !== null && "options" in entry && Array.isArray((entry as OptionGroup<O>).options);
 }
 
-/** Rich display metadata shared by the TWO listbox controls (Select + Combobox).
- *  Radio/Tag do NOT use this — they extend {@link Option} with their own fields. */
+/** Display metadata shared by the TWO listbox controls (Select + Combobox).
+ *  Radio/Tag do NOT use this — they extend {@link Option} with their own fields.
+ *
+ *  Deliberately node-slot, not typed: the caller drops whatever they want into
+ *  `leading` / `trailing` — an `<Avatar>`, a `<Badge>`, an icon, a status dot —
+ *  and the control just places it (aria-hidden, `shrink-0`). You size the node;
+ *  a bare `<svg>` icon auto-sizes to the control, composed components render as
+ *  built. The node is rendered as-is in the row AND mirrored into the trigger /
+ *  multi-select chip, so keep it small (e.g. `<Avatar size="xs">`). */
 export interface ListboxOption extends Option {
-  /** Secondary muted text after the label. */
-  supportingText?: React.ReactNode;
-  /** Leading avatar (wins over `leadingIcon` and `dot`). */
-  avatar?: { src?: string; name?: string };
-  /** Leading success status dot (ignored when `avatar` is set). */
-  dot?: boolean;
-  /** Leading icon (used when there's no `avatar`). */
-  leadingIcon?: React.ReactNode;
-  /** Trailing icon/badge/meta at the row's end, before the selection marker. */
-  trailingIcon?: React.ReactNode;
+  /** Secondary muted text (or node) after the label. */
+  supporting?: React.ReactNode;
+  /** Leading node at the row's start — `<Avatar>`, `<Badge>`, icon, or a status dot. */
+  leading?: React.ReactNode;
+  /** Trailing node at the row's end, before the selection marker — a `<Badge>`, ⌘K, count, … */
+  trailing?: React.ReactNode;
 }
 
 /** Flattens `options` (groups included) into a `value → option` map — the

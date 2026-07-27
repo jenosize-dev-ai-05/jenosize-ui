@@ -1,0 +1,53 @@
+/* The SHARED footer for the two data-first listbox controls (Select + Combobox).
+ *
+ * Both controls pin the SAME two things under their options — a muted `meta`
+ * status line and a stack of brand `actions` rows — via {@link ListboxAction}
+ * (`docs/api-policy.md`: a bounded action slot, never a free-form footer). This
+ * used to be copy-pasted into both files (`ACTION_ROW` + the render block),
+ * which could silently drift. It now lives HERE so Select↔Combobox footer
+ * parity is structural — a single source of truth, not a convention a guard
+ * has to police. Add a footer capability once and both controls gain it.
+ *
+ * NOT shared here: the empty / loading rows. Those genuinely differ (Select
+ * gates its `emptyMessage` on the flattened row count; Combobox owns
+ * filter-driven empty + async loading rows), so each control renders its own.
+ *
+ * PLACEMENT CONTRACT: both controls render this as a SIBLING of the Base UI
+ * `List` inside the popup — never inside it. The `List` is the `role="listbox"`
+ * element and a `<button>` is not a legal listbox child (axe
+ * `aria-required-children`). Focus still reaches the rows because the popup is
+ * non-modal: one Tab out of the open list lands on the first action. */
+
+import { cn } from "../../lib/cn";
+
+import { CONTROL_ICON, type ControlSize } from "./control-size";
+
+import type { ListboxAction } from "./options";
+import type * as React from "react";
+
+/** Brand-styled, keyboard-reachable footer action row — one class shared by
+ *  every pinned action in both listbox controls. */
+export const ACTION_ROW = cn(
+  "flex w-full cursor-pointer items-center gap-2 rounded-sm px-2.5 py-2 font-sans text-sm font-medium text-fg-brand transition-colors outline-none",
+  "hover:bg-bg-subtle focus-visible:bg-bg-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+);
+
+/** Renders the pinned `meta` line + `actions` rows shared by Select & Combobox.
+ *  Emits nothing when both are absent (so callers can drop it in unconditionally). */
+export function ListboxFooter({ meta, actions, size }: { meta?: React.ReactNode; actions?: ListboxAction[]; size: ControlSize }): React.ReactNode {
+  return (
+    <>
+      {meta != null ? <div className="px-2.5 py-1.5 font-sans text-xs text-fg-muted">{meta}</div> : null}
+      {actions?.map((a, i) => (
+        <button key={i} type="button" onClick={a.onClick} className={ACTION_ROW}>
+          {a.icon ? (
+            <span aria-hidden="true" className={cn("inline-flex shrink-0", CONTROL_ICON[size])}>
+              {a.icon}
+            </span>
+          ) : null}
+          {a.label}
+        </button>
+      ))}
+    </>
+  );
+}

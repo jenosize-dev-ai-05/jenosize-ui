@@ -5,17 +5,23 @@
 //   node scripts/check-compound-api.mjs   — survey mode: print the report, exit 0
 //
 // WHY: the house rule is "opinionated, not flexible" (AGENTS.md §1) — expose the SIMPLEST form
-// that is still fully expressive. A component may only ship a raw compound namespace
-// (`X.Root`/`X.Trigger`/…) when the compound genuinely unlocks capability a flat prop-driven
-// call cannot (heterogeneous parts — Dialog, DropdownMenu). Otherwise it must be CALLABLE with a
-// flat default (`Object.assign(Flat, { …parts })`, like Select/Combobox/Tooltip). Shipping a
-// redundant compound gives two inconsistent ways to write the same thing.
+// that is still fully expressive. Two tiers, one shared vocabulary (a "namespace" = an exported
+// PascalCase value carrying ≥1 PascalCase component property):
+//   • Tier B ships a bare parts-namespace ONLY when the compound genuinely unlocks capability a
+//     flat prop-driven call cannot. It is EMPTY today: Dialog/AlertDialog are FLAT
+//     (trigger/title/description/footer props + a `close()` render-fn), DropdownMenu is FLAT
+//     (trigger + a recursive `items` union) and Tabs is FLAT (`items: TabItem[]`, content included).
+//   • Tier A (the data-first list controls — Select, Combobox, RadioGroup, CheckboxGroup, TagGroup,
+//     DropdownMenu, Tabs) like Tooltip: `<Select options=… />` with ZERO public compound parts. Every
+//     capability lands on a bounded prop (option metadata / a fixed enum / a named slot like `actions`),
+//     never a render prop or children. A redundant compound = two inconsistent ways to write one thing.
 //
-// Two checks, both blocking:
-//   1. FLAT-DEFAULT POLICY — every compound namespace is callable OR in the Tier-B allowlist.
-//   2. PART displayName — every part carries `displayName = "<Namespace>.<Part>"` (and the root
-//      "<Namespace>") so serialized playground code / React devtools show the PUBLIC name, never
-//      an internal one (this is what produced the `TooltipTrigger2` leak in auto-generated code).
+// Three checks, all blocking:
+//   1. FLAT-DEFAULT POLICY  — every detected namespace is callable OR in the Tier-B allowlist.
+//   2. TIER-A FLAT-ONLY     — no Tier-A name may appear as a namespace (i.e. ship parts) at all.
+//   3. PART displayName     — every detected part carries `displayName = "<Namespace>.<Part>"` (and
+//      the root "<Namespace>" for a callable) so serialized code / devtools show the PUBLIC name
+//      (this is what produced the `TooltipTrigger2` leak in auto-generated code).
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
@@ -26,12 +32,23 @@ import ts from "typescript";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BARREL = join(ROOT, "src/index.ts");
 
-// Tier-B: genuinely compound-first (heterogeneous parts / arbitrary panels) — a flat call can't
-// express them, so a bare namespace is correct. Keep this list SHORT and justified.
-const TIER_B = new Map([
-  ["Dialog", "heterogeneous parts (Trigger/Title/Description/Close/Footer) — not flat-expressible"],
-  ["AlertDialog", "heterogeneous parts + forced action buttons — not flat-expressible"],
-  ["DropdownMenu", "arbitrary items/separators/submenus/checkbox-radio items — not flat-expressible"],
+// Tier-B: genuinely compound-first (heterogeneous parts a flat call can't express), so a bare
+// namespace is correct. Keep this list SHORT and justified. EMPTY today — Tabs was the last member
+// and is now flat (`items: TabItem[]`), so it lives in TIER_A below instead.
+const TIER_B = new Map();
+
+// Tier-A: data-first list controls that MUST be flat-only — a homogeneous `options` (or enumerable
+// `items`) list plus bounded props expresses everything, so shipping ANY public compound part is
+// forbidden (the inverse of Tier-B, which REQUIRES parts). If a capability seems to need a part, fold
+// it into a bounded option field / fixed enum / named slot (e.g. `actions`) — never a render prop.
+const TIER_A = new Map([
+  ["Select", "flat-only: options + actions/meta + fixed ListboxOption metadata — no public parts"],
+  ["Combobox", "flat-only: options + filter/loading/emptyMessage + actions/meta — no public parts"],
+  ["RadioGroup", "flat-only: options (label/hint/disabled/className, nested groups) — no public parts"],
+  ["CheckboxGroup", "flat-only: options (label/hint/disabled) + selectAllLabel/allValues — no public parts"],
+  ["TagGroup", "flat-only: options (label/leading/trailing/wrap/truncate/className) — no public parts"],
+  ["DropdownMenu", "flat-only: trigger + recursive items[] union (action/separator/group/submenu/checkbox/radio) — no public parts"],
+  ["Tabs", "flat-only: items[] (label/leading/trailing/content) — no public parts"],
 ]);
 
 const cfgPath = ts.findConfigFile(ROOT, ts.sys.fileExists, "tsconfig.json");
@@ -96,9 +113,17 @@ for (const ns of namespaces.sort((a, b) => a.name.localeCompare(b.name))) {
   if (missing.length) nameFails.push({ name: ns.name, missing });
 }
 
+// TIER-A FLAT-ONLY: a Tier-A name appearing in `namespaces` means it re-grew a PascalCase component
+// part (zero-part exports fall out at the `parts.length === 0` guard, so presence here IS the
+// regression signal). Keep the allowlists honest: every Tier-A/Tier-B name must resolve to a real
+// barrel export, else a typo would silently disable the rule.
+const exportNames = new Set(exports.map((e) => e.getName()));
+const tierAFails = namespaces.filter((ns) => TIER_A.has(ns.name));
+const missingAllowlisted = [...TIER_A.keys(), ...TIER_B.keys()].filter((n) => !exportNames.has(n));
+
 const check = process.argv.includes("--check");
-if (!policyFails.length && !nameFails.length) {
-  console.log(`✓ compound APIs OK — ${namespaces.length} namespaces (callable-or-Tier-B, all parts named)`);
+if (!policyFails.length && !nameFails.length && !tierAFails.length && !missingAllowlisted.length) {
+  console.log(`✓ compound APIs OK — ${namespaces.length} namespace(s) (callable-or-Tier-B, parts named); ${TIER_A.size} Tier-A flat-only`);
   process.exit(0);
 }
 
@@ -111,11 +136,26 @@ if (policyFails.length) {
   }
   console.error("");
 }
+if (tierAFails.length) {
+  console.error("✖ Tier-A must be FLAT-ONLY — a data-first list control is exporting compound parts:\n");
+  for (const ns of tierAFails) {
+    console.error(`  ${ns.name}  (parts: ${ns.parts.join(", ")})`);
+    console.error(`    → ${TIER_A.get(ns.name)}`);
+    console.error(`      Fold the capability into a bounded option field / fixed enum / named slot (never a render prop or children),`);
+    console.error(`      and export the callable flat fn only (no Object.assign parts). Remove the name from TIER_A only if it truly becomes Tier-B.`);
+  }
+  console.error("");
+}
 if (nameFails.length) {
   console.error("✖ compound part(s) missing a public dotted `displayName` (serialized code will leak internal names):\n");
   for (const f of nameFails) console.error(`  ${f.name}: add ${f.missing.map((n) => `\`${n}\``).join(", ")} via \`Fn.displayName = "…"\``);
   console.error("");
 }
+if (missingAllowlisted.length) {
+  console.error(`✖ allowlist drift — these Tier-A/Tier-B names are not barrel exports (typo? renamed?): ${missingAllowlisted.join(", ")}\n`);
+}
 
 if (check) process.exit(1);
-console.log(`(survey — ${policyFails.length} policy, ${nameFails.length} name; run with --check to gate)`);
+console.log(
+  `(survey — ${policyFails.length} policy, ${nameFails.length} name, ${tierAFails.length} tier-A, ${missingAllowlisted.length} allowlist; run with --check to gate)`
+);

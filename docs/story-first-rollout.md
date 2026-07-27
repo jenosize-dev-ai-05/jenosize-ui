@@ -185,7 +185,7 @@ Each prompt below is short because it leans on the repo's own docs. Any agent ru
 > Behavioral: **open/keyboard interaction**, **overflow (long menu → scroll)**, disabled
 > items, checkbox/radio items. Reference: item variants, separators, submenus. Capture OPEN.
 
-### 19 · Tabs `(compound-first)`
+### 19 · Tabs `(flat · items)`
 
 > Redo `playground/pages/TabsPage.tsx` to story-first. Real-context: a settings page with
 > panels, a segmented filter. Behavioral: **overflow (many tabs → scroll/no-scrollbar)**,

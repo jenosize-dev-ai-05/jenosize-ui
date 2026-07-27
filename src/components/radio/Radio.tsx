@@ -1,13 +1,13 @@
-import { Field } from "@base-ui/react/field";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { useFieldValidity } from "../field/field";
+import { FieldGroupFrame, useFieldValidity } from "../field/field";
 import { OptionRow } from "../field/option-row";
+import { mapOptions } from "../field/options";
 
-import type { Option } from "../field/options";
+import type { Option, OptionOrGroup } from "../field/options";
 
 export type RadioGroupSize = "sm" | "md";
 export type RadioGroupOrientation = "vertical" | "horizontal";
@@ -20,9 +20,12 @@ export interface RadioOption extends Option {
   label: string;
   /** Optional secondary text rendered under the label. */
   hint?: string;
+  /** Layout/spacing only for this item's row (margin, width, flex/grid placement),
+   *  merged via `cn()`. Never restyles internals. */
+  className?: string;
 }
 
-export interface RadioGroupProps extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color"> {
+export interface RadioGroupProps extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children"> {
   /** Controlled selected value. */
   value?: string;
   /** Initial selected value (uncontrolled). */
@@ -39,22 +42,33 @@ export interface RadioGroupProps extends Omit<React.ComponentPropsWithoutRef<"di
   disabled?: boolean;
   /** Marks the group as required for form submission. @default false */
   required?: boolean;
+  /** Visible label naming the whole group (`aria-labelledby`-associated). Omit and
+   *  pass `aria-label`/`aria-labelledby` for a group with no visible heading. */
+  label?: React.ReactNode;
+  /** Suppress the visual required `*` while keeping `required` semantics. @default false */
+  hideRequiredIndicator?: boolean;
+  /** Help-circle tooltip after the group label (title line). */
+  tooltip?: string;
+  /** Optional secondary line under {@link tooltip}. */
+  tooltipDescription?: string;
+  /** Helper text under the group; hidden while an error shows. */
+  hint?: React.ReactNode;
   /** Error state: red border + error focus ring and `aria-invalid`. @default false */
   invalid?: boolean;
   /** Optional error message (rendered below, linked via `aria-describedby`). A truthy `error` also implies `invalid`. */
   error?: string;
   /** Render each item as a bordered card whose border turns brand when selected. @default false */
   bordered?: boolean;
-  /** Data-first options — renders one `RadioGroup.Item` per entry. The canonical
-   *  API; `children` (raw `RadioGroup.Item`s) still work and render after them. */
-  options?: RadioOption[];
+  /** Data-first options — the canonical (and only) API: renders one radio per
+   *  entry. Accepts a flat list or nested `{ label, options }` groups (a titled
+   *  cluster). `RadioGroup` is flat-only (no compound parts). */
+  options?: OptionOrGroup<RadioOption>[];
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
   className?: string;
-  /** One or more `RadioGroup.Item` (escape hatch — prefer `options`). */
-  children?: React.ReactNode;
 }
 
-export interface RadioGroupItemProps extends Omit<React.ComponentPropsWithoutRef<"label">, "color" | "onChange"> {
+/** Internal — `RadioGroup` is flat-only; radios are authored via the `options` prop. */
+interface RadioGroupItemProps extends Omit<React.ComponentPropsWithoutRef<"label">, "color" | "onChange"> {
   /** Unique value submitted when this item is selected. */
   value: string;
   /** Primary text; also the item's accessible name. */
@@ -125,7 +139,7 @@ function controlClasses(size: RadioGroupSize, invalid: boolean, disabled: boolea
   );
 }
 
-export function RadioGroupItem(props: RadioGroupItemProps) {
+function RadioGroupItem(props: RadioGroupItemProps) {
   const { value, label, hint, disabled = false, className, ...rest } = props;
 
   const ctx = React.useContext(RadioGroupContext);
@@ -171,7 +185,13 @@ export function RadioGroupItem(props: RadioGroupItemProps) {
   );
 }
 
-RadioGroupItem.displayName = "RadioGroup.Item";
+RadioGroupItem.displayName = "RadioGroupItem";
+
+/** Titled cluster heading for grouped `options` — a non-interactive section label
+ *  (bounded: plain string, no arbitrary node). */
+function RadioGroupSectionLabel({ children }: { children: React.ReactNode }) {
+  return <span className="font-sans text-sm font-medium text-fg">{children}</span>;
+}
 
 function RadioGroupRoot(props: RadioGroupProps) {
   const {
@@ -183,52 +203,78 @@ function RadioGroupRoot(props: RadioGroupProps) {
     name,
     disabled = false,
     required = false,
+    label,
+    hideRequiredIndicator = false,
+    tooltip,
+    tooltipDescription,
+    hint,
     invalid = false,
     error,
     bordered = false,
     options,
     className,
-    children,
+    "aria-labelledby": ariaLabelledby,
     ...rest
   } = props;
 
   const { isInvalid, showError } = useFieldValidity(invalid, error);
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
-    console.warn("[jenosizeui] <RadioGroup> needs an accessible name — pass `aria-label` or `aria-labelledby`.");
+  const reactId = React.useId();
+  const labelId = `${reactId}-label`;
+  const hasLabel = label != null && label !== "";
+
+  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !hasLabel && ariaLabelledby == null && !("aria-label" in rest)) {
+    console.warn("[jenosizeui] <RadioGroup> needs an accessible name — pass `label`, `aria-label`, or `aria-labelledby`.");
   }
 
   const contextValue = React.useMemo<RadioGroupContextValue>(() => ({ size, invalid: isInvalid, disabled, bordered }), [size, isInvalid, disabled, bordered]);
 
   return (
-    <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", className)}>
+    <FieldGroupFrame
+      label={label}
+      labelId={labelId}
+      required={required}
+      hideRequiredIndicator={hideRequiredIndicator}
+      tooltip={tooltip}
+      tooltipDescription={tooltipDescription}
+      hint={hint}
+      error={error}
+      isInvalid={isInvalid}
+      showError={showError}
+      size={size}
+      disabled={disabled}
+      name={name}
+      className={className}
+    >
       <BaseRadioGroup
         value={value}
         defaultValue={defaultValue}
         required={required}
         onValueChange={onValueChange ? (next: string, details: BaseRadioGroup.ChangeEventDetails) => onValueChange(next, details.event) : undefined}
         className={ORIENTATION[orientation]}
+        aria-labelledby={hasLabel ? labelId : ariaLabelledby}
         {...rest}
       >
         <RadioGroupContext.Provider value={contextValue}>
-          {options?.map((o) => (
-            <RadioGroupItem key={o.value} value={o.value} label={o.label} hint={o.hint} disabled={o.disabled} />
-          ))}
-          {children}
+          {options
+            ? mapOptions(options, {
+                item: (o) => <RadioGroupItem key={o.value} value={o.value} label={o.label} hint={o.hint} disabled={o.disabled} className={o.className} />,
+                group: (groupLabel, groupChildren) => (
+                  <div key={groupLabel} role="group" aria-label={groupLabel} className={ORIENTATION[orientation]}>
+                    <RadioGroupSectionLabel>{groupLabel}</RadioGroupSectionLabel>
+                    {groupChildren}
+                  </div>
+                ),
+              })
+            : null}
         </RadioGroupContext.Provider>
       </BaseRadioGroup>
-
-      {showError ? (
-        <Field.Error match className="font-sans text-sm text-fg-error">
-          {error}
-        </Field.Error>
-      ) : null}
-    </Field.Root>
+    </FieldGroupFrame>
   );
 }
 
 RadioGroupRoot.displayName = "RadioGroup";
 
-export const RadioGroup = Object.assign(RadioGroupRoot, {
-  Item: RadioGroupItem,
-});
+/** Data-first, flat-only (AGENTS §11 / docs/api-policy.md): `<RadioGroup options=… />`
+ *  renders the whole radio set from data. No public compound parts. */
+export const RadioGroup = RadioGroupRoot;

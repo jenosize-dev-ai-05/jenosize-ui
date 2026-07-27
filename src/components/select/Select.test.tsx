@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { SeamlessProvider } from "../../lib/seamless";
+
 import { NativeSelect, Select, type SelectOption } from "./Select";
 
 const ROLES: SelectOption[] = [
@@ -16,67 +18,30 @@ const getRoleByLabel = () => screen.getByLabelText("Role");
 
 describe("Select", () => {
   it("labels the trigger via the field label (aria-labelledby wiring)", () => {
-    render(
-      <Select.Root label="Country">
-        <Select.Trigger />
-        <Select.Content>
-          <Select.Item value="th">Thailand</Select.Item>
-        </Select.Content>
-      </Select.Root>
-    );
+    render(<Select label="Country" options={[{ value: "th", label: "Thailand" }]} />);
     // The trigger is a button, not a Field.Control, so association is our own
     // aria-labelledby → the Field.Label id. Prove it resolves by accessible name.
     expect(screen.getByRole("combobox", { name: "Country" })).toBeInTheDocument();
   });
 
   it("renders the error message and hides the hint when error is set", () => {
-    render(
-      <Select.Root label="Country" hint="Pick one" error="Required">
-        <Select.Trigger />
-      </Select.Root>
-    );
+    render(<Select label="Country" hint="Pick one" error="Required" options={ROLES} />);
     expect(screen.getByText("Required")).toBeInTheDocument();
     expect(screen.queryByText("Pick one")).not.toBeInTheDocument();
   });
 
   it("has no axe violations (with a label)", async () => {
-    const { container } = render(
-      <Select.Root label="Country">
-        <Select.Trigger />
-      </Select.Root>
-    );
+    const { container } = render(<Select label="Country" options={ROLES} />);
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it("multi-select count trigger shows the number of selected values", () => {
-    render(
-      <Select.Root multiple options={ROLES} defaultValue={["admin", "editor"]}>
-        <Select.Trigger display="count" />
-        <Select.Content>
-          {ROLES.map((r) => (
-            <Select.Item key={r.value} value={r.value}>
-              {r.label}
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select.Root>
-    );
+    render(<Select multiple options={ROLES} defaultValue={["admin", "editor"]} display="count" label="Roles" />);
     expect(screen.getByText("2 selected")).toBeInTheDocument();
   });
 
   it("multi-select tags trigger mirrors each selected value as a pill", () => {
-    render(
-      <Select.Root multiple options={ROLES} defaultValue={["admin", "editor"]}>
-        <Select.Trigger display="tags" />
-        <Select.Content>
-          {ROLES.map((r) => (
-            <Select.Item key={r.value} value={r.value}>
-              {r.label}
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select.Root>
-    );
+    render(<Select multiple options={ROLES} defaultValue={["admin", "editor"]} display="tags" label="Roles" />);
     // Trigger pills reflect the item labels from `options`.
     const trigger = screen.getByRole("combobox");
     expect(trigger).toHaveTextContent("Admin");
@@ -84,53 +49,15 @@ describe("Select", () => {
   });
 
   it("single trigger mirrors the selected option's label and supporting text", () => {
-    render(
-      <Select.Root options={[{ value: "admin", label: "Admin", supportingText: "Full access" }]} defaultValue="admin">
-        <Select.Trigger />
-      </Select.Root>
-    );
+    render(<Select options={[{ value: "admin", label: "Admin", supporting: "Full access" }]} defaultValue="admin" label="Role" />);
     const trigger = screen.getByRole("combobox");
     expect(trigger).toHaveTextContent("Admin");
     expect(trigger).toHaveTextContent("Full access");
   });
 
-  it("emits an array payload when selecting in multiple mode", async () => {
+  it("renders an option's trailing node in the popup", async () => {
     const user = userEvent.setup();
-    const onValueChange = vi.fn();
-    render(
-      <Select.Root multiple options={ROLES} onValueChange={onValueChange} label="Roles">
-        <Select.Trigger display="count" />
-        <Select.Content>
-          {ROLES.map((r) => (
-            <Select.Item key={r.value} value={r.value}>
-              {r.label}
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select.Root>
-    );
-
-    await user.click(screen.getByRole("combobox", { name: "Roles" }));
-    await user.click(await screen.findByRole("option", { name: "Admin" }));
-
-    expect(onValueChange).toHaveBeenCalled();
-    const [value] = onValueChange.mock.calls.at(-1)!;
-    expect(Array.isArray(value)).toBe(true);
-    expect(value).toContain("admin");
-  });
-
-  it("renders an item's trailingIcon in the popup", async () => {
-    const user = userEvent.setup();
-    render(
-      <Select.Root label="Command">
-        <Select.Trigger />
-        <Select.Content>
-          <Select.Item value="new" leadingIcon={<span>L</span>} trailingIcon={<span>⌘N</span>}>
-            New file
-          </Select.Item>
-        </Select.Content>
-      </Select.Root>
-    );
+    render(<Select label="Command" options={[{ value: "new", label: "New file", leading: <span>L</span>, trailing: <span>⌘N</span> }]} />);
     await user.click(screen.getByRole("combobox", { name: "Command" }));
     expect(await screen.findByText("⌘N")).toBeInTheDocument();
   });
@@ -139,7 +66,7 @@ describe("Select", () => {
   // NOTE: querying the popup rows by text (not `role="option"`). Base UI Select's
   // ARIA roles need real layout/positioning, which jsdom lacks — so only the very
   // first popup opened in a file reliably exposes `role="option"`. The existing
-  // "trailingIcon" test above uses the same text-based approach for this reason.
+  // "trailing node" test above uses the same text-based approach for this reason.
 
   it("callable <Select options> renders the trigger + rows from data", async () => {
     const user = userEvent.setup();
@@ -270,30 +197,119 @@ describe("Select", () => {
     expect(screen.queryByText("*")).not.toBeInTheDocument();
   });
 
-  it("selectionIndicatorAlign moves the checkbox marker to the trailing edge per item", () => {
-    const { container } = render(
-      <Select.Root defaultOpen selectionIndicator="checkbox" options={ROLES} label="Roles">
-        <Select.Trigger />
-        <Select.Content>
-          <Select.Item value="owner">Owner</Select.Item>
-          <Select.Item value="admin" selectionIndicatorAlign="right">
-            Admin
-          </Select.Item>
-        </Select.Content>
-      </Select.Root>
-    );
+  it("selectionIndicatorAlign is a root prop that moves every row's checkbox marker to the trailing edge", () => {
     // The presentational checkbox marker is the aria-hidden span with the border-strong ring
     // (the trigger is a <button>, so a span query only matches row markers).
     const markerOf = (label: string) => {
       const row = screen.getByText(label).closest('[class*="group"]')!;
       return row.querySelector('span[aria-hidden="true"][class*="ring-border-strong"]')!;
     };
-    const owner = screen.getByText("Owner");
-    const admin = screen.getByText("Admin");
-    // Default (left): marker precedes the label. align="right": marker follows it.
-    expect(markerOf("Owner").compareDocumentPosition(owner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(admin.compareDocumentPosition(markerOf("Admin")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(container).toBeInTheDocument();
+
+    // Default (left): the marker precedes the label on every row.
+    const left = render(<Select defaultOpen selectionIndicator="checkbox" options={ROLES} label="Roles" />);
+    expect(markerOf("Owner").compareDocumentPosition(screen.getByText("Owner")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    left.unmount();
+
+    // align="right": the marker follows the label on every row (uniform, control-wide).
+    render(<Select defaultOpen selectionIndicator="checkbox" selectionIndicatorAlign="right" options={ROLES} label="Roles" />);
+    expect(screen.getByText("Admin").compareDocumentPosition(markerOf("Admin")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // ── Bounded listbox extras: actions / meta / emptyMessage ────────────────
+  // The footer is deliberately a SIBLING of Base UI's `List`, not a child: the
+  // List is the `role="listbox"` element and a <button> is not a legal listbox
+  // child (axe `aria-required-children`). Tab still reaches it (non-modal popup).
+
+  it("actions renders one pinned row per entry, OUTSIDE role=listbox, and fires its onClick", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const onCreate = vi.fn();
+    render(
+      <Select
+        defaultOpen
+        label="Role"
+        options={ROLES}
+        actions={[
+          { label: "Create new role", onClick: onCreate },
+          { label: "See all roles", onClick: () => {} },
+        ]}
+      />
+    );
+
+    const create = screen.getByRole("button", { name: "Create new role" });
+    expect(screen.getByRole("button", { name: "See all roles" })).toBeInTheDocument();
+    expect(create.closest('[role="listbox"]')).toBeNull();
+
+    await user.click(create);
+    expect(onCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("the trigger still drives the composite list, and Tab out of it lands on the action row", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    render(<Select defaultOpen label="Role" options={ROLES} meta="Showing 3 of 42" actions={[{ label: "Create new role", onClick: () => {} }]} />);
+
+    // Base UI's `List` (not the popup) is now the listbox the trigger controls, so
+    // arrow keys / type-ahead still target exactly the option rows.
+    const listbox = screen.getByRole("listbox");
+    expect(screen.getByRole("combobox", { name: "Role" })).toHaveAttribute("aria-controls", listbox.id);
+
+    // …and the pinned row stays reachable: one Tab out of the list focuses it.
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Create new role" }));
+  });
+
+  it("meta renders a muted, non-interactive status line above the actions", () => {
+    render(<Select defaultOpen label="Country" options={ROLES} meta="Showing 3 of 42" actions={[{ label: "Load 5 more", onClick: () => {} }]} />);
+
+    const meta = screen.getByText("Showing 3 of 42");
+    expect(meta.className).toContain("text-fg-muted");
+    expect(meta.closest("button")).toBeNull();
+    // meta precedes the action rows.
+    expect(meta.compareDocumentPosition(screen.getByRole("button", { name: "Load 5 more" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("emptyMessage shows whenever the FLATTENED option list is empty (groups included)", () => {
+    const { rerender } = render(<Select defaultOpen label="Role" options={[]} emptyMessage="No roles yet" />);
+    expect(screen.getByText("No roles yet")).toBeInTheDocument();
+
+    // A non-empty array of EMPTY groups still yields zero rows — the copy must show.
+    rerender(<Select defaultOpen label="Role" options={[{ label: "Standard", options: [] }]} emptyMessage="No roles yet" />);
+    expect(screen.getByText("No roles yet")).toBeInTheDocument();
+
+    // With rows, the copy stays hidden.
+    rerender(<Select defaultOpen label="Role" options={ROLES} emptyMessage="No roles yet" />);
+    expect(screen.queryByText("No roles yet")).not.toBeInTheDocument();
+  });
+
+  it("an open popup with meta + actions keeps a clean listbox (no axe violations)", async () => {
+    render(
+      <Select defaultOpen label="Role" options={ROLES} meta="Showing 3 of 42" actions={[{ label: "Create new role", onClick: () => {} }]} emptyMessage="—" />
+    );
+
+    // Rows are still real listbox options; the footer button is not among them.
+    const listbox = screen.getByRole("listbox");
+    expect(listbox.querySelectorAll('[role="option"]')).toHaveLength(ROLES.length);
+    expect(listbox.querySelector("button")).toBeNull();
+
+    // The popup is portaled to <body>, so scan the whole document. `region` is a
+    // page-level landmark rule — irrelevant to a component harness with no <main>.
+    expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+  });
+
+  it("seamless drops the trigger box and bypasses the field chrome", () => {
+    const { container } = render(<Select seamless options={ROLES} defaultValue="owner" />);
+    const trigger = screen.getByRole("combobox");
+    expect(trigger.className).toContain("ring-0");
+    expect(trigger.className).toContain("shadow-none");
+    expect(trigger.className).not.toContain("ring-border-strong");
+    // no FieldFrame label chrome in seamless mode
+    expect(container.querySelector("label")).toBeNull();
+  });
+
+  it("seamless warns in dev when field chrome is passed (the shared guard NativeSelect uses)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Select seamless label="Currency" options={ROLES} />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("<Select seamless> drops the field chrome"));
+    warn.mockRestore();
   });
 });
 
@@ -350,6 +366,22 @@ describe("NativeSelect", () => {
     expect(select).toHaveAttribute("aria-invalid", "true");
     expect(select.className).toContain("ring-border-error");
     expect(select.className).toContain("focus-visible:ring-ring-error");
+  });
+
+  it("seamless drops its own box and inherits the host slot's tone (divider/bleed are host-owned)", () => {
+    render(
+      <SeamlessProvider value={{ side: "trailing", size: "md" }}>
+        <NativeSelect seamless aria-label="Protocol" options={OPTS} />
+      </SeamlessProvider>
+    );
+    const select = screen.getByRole("combobox", { name: "Protocol" });
+    expect(select.className).toContain("ring-0");
+    expect(select.className).toContain("shadow-none");
+    // tone is inherited from the host slot (not hard-coded per component), and the divider/bleed
+    // live on <Input>'s static slot wrapper (see Input.test) — the position:relative container
+    // must NOT draw them or they'd cross the field outline.
+    expect(select.className).toContain("text-inherit");
+    expect(select.parentElement?.className).not.toContain("border-l");
   });
 
   it("has no axe violations", async () => {

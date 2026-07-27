@@ -141,6 +141,17 @@ describe("CheckboxGroup", () => {
     expect(screen.getByRole("checkbox", { name: "Marketing emails" })).toHaveAttribute("aria-checked", "false");
   });
 
+  it("names the group from a visible `label` (aria-labelledby) and swaps hint→error", () => {
+    const { rerender } = render(<CheckboxGroup label="Notifications" hint="Pick what you want to hear about." options={TOPICS} />);
+    // The visible group label supplies the group's accessible name.
+    expect(screen.getByRole("group", { name: "Notifications" })).toBeInTheDocument();
+    expect(screen.getByText("Pick what you want to hear about.")).toBeInTheDocument();
+
+    rerender(<CheckboxGroup label="Notifications" hint="Pick what you want to hear about." error="Choose at least one." options={TOPICS} />);
+    expect(screen.getByText("Choose at least one.")).toBeInTheDocument();
+    expect(screen.queryByText("Pick what you want to hear about.")).not.toBeInTheDocument();
+  });
+
   it("toggling a child reports the next value array via onValueChange", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();

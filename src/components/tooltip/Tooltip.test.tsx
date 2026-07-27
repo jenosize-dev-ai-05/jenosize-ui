@@ -101,6 +101,17 @@ describe("Tooltip", () => {
     expect(svg.querySelector("path")?.getAttribute("fill")).toBe("var(--color-bg-inverse)");
   });
 
+  it("arrow sits 9px (not 10px) off the popup edge so its base overlaps by 1px — no hairline seam", () => {
+    // Deliberate 1px overlap from 943392f: the 10px arrow box is offset 9px, so its base tucks
+    // inside the same-colored popup and the two fills always share a pixel. The visual harness
+    // cannot see this (sub-tolerance), so the offsets are asserted here — a change is intentional.
+    renderTooltip({ showArrow: true });
+    const arrow = (document.querySelector('svg[viewBox="0 0 100 100"]') as SVGSVGElement).parentElement as HTMLElement;
+    for (const cls of ["data-[side=top]:bottom-[-9px]", "data-[side=bottom]:top-[-9px]", "data-[side=left]:right-[-9px]", "data-[side=right]:left-[-9px]"]) {
+      expect(arrow.className).toContain(cls);
+    }
+  });
+
   it("className merges as layout-only (max-w override wins via cn)", () => {
     renderTooltip({ className: "max-w-sm" });
     const popup = getPopup();

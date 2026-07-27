@@ -1,168 +1,157 @@
 # Dialog
 
-> A modal, focus-trapping dialog with fixed-style header/body/footer slots, built on Base UI Dialog — plus an `AlertDialog` compound (`role="alertdialog"`, non-dismissible) for blocking confirmations.
+> A modal, focus-trapping dialog with a flat, prop-driven API on Base UI Dialog — plus a flat `AlertDialog` (`role="alertdialog"`, non-dismissible) for blocking confirmations.
 
 - **Status:** ready
-- **Primitive:** Base UI `Dialog` (`Dialog.Root`, `Dialog.Trigger`, `Dialog.Portal`, `Dialog.Backdrop`, `Dialog.Popup`, `Dialog.Title`, `Dialog.Description`, `Dialog.Close`) — _best-in-slot: gives focus trap, focus restore, scroll lock, `aria-modal` labelling, and Esc/outside dismissal for free._ `AlertDialog` rides Base UI `AlertDialog` (same parts, `role="alertdialog"`, no outside-press dismissal).
+- **Primitive:** Base UI `Dialog` (`Dialog.Root`, `Dialog.Trigger`, `Dialog.Portal`, `Dialog.Backdrop`, `Dialog.Popup`, `Dialog.Title`, `Dialog.Description`, `Dialog.Close`) — _best-in-slot: gives focus trap, focus restore, scroll lock, `aria-modal` labelling, and Esc/outside dismissal for free._ `AlertDialog` rides Base UI `AlertDialog` (same parts, `role="alertdialog"`, no outside-press dismissal). Those primitive parts are an INTERNAL detail — the public API is flat.
 - **Import:** `import { Dialog, AlertDialog } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
 
-`Dialog.Content` composes the Base UI Portal + Backdrop + Popup into one styled surface and auto-renders the top-right close icon button. The header/body/footer are our fixed layout slots.
+`Dialog` is a single flat component — no exported compound parts. It composes the Base UI Portal + Backdrop + Popup into one styled surface and drives the slots from props: `title`/`description` (the header), `children` (the scrollable body, with an automatic scroll-fade), and `footer` (the right-aligned action row). The top-right close icon renders automatically (`showClose`).
 
 ```
-Dialog.Root                       Base UI Dialog.Root — open state, modal focus trap, dismiss behavior
- ├─ Dialog.Trigger                Base UI Dialog.Trigger — behavior-only; wrap a jenosizeui Button via render
- └─ Dialog.Content (size)         Portal + Backdrop (scrim) + Popup (styled surface)
-     ├─ [close icon]              Base UI Dialog.Close — auto top-right icon button (toggle via showClose)
-     ├─ Dialog.Header
-     │   ├─ Dialog.Title          Base UI Dialog.Title  → wires aria-labelledby
-     │   └─ Dialog.Description    Base UI Dialog.Description → wires aria-describedby
-     ├─ Dialog.Body               scrollable content region
-     └─ Dialog.Footer             right-aligned action row
-          └─ Dialog.Close         Base UI Dialog.Close — behavior-only; wrap a jenosizeui Button (e.g. Cancel)
+<Dialog>
+  trigger        →  optional opener (Base UI Trigger wraps your element; focus-return for free)
+  [close icon]   →  auto top-right icon button (toggle via showClose)
+  title          →  Base UI Title       → wires aria-labelledby
+  description    →  Base UI Description  → wires aria-describedby
+  children       →  scrollable body region (auto scroll-fade)
+  footer         →  right-aligned action row — a node, or (close) => node
 ```
 
-`AlertDialog` mirrors the same anatomy 1:1 (`AlertDialog.Root/Trigger/Content/Header/Title/Description/Body/Footer/Close`) on Base UI's AlertDialog primitive. The layout slots (`Header`/`Title`/`Description`/`Body`/`Footer`) are literally shared with `Dialog`; only `Root`/`Trigger`/`Content`/`Close` differ.
+Two ways to drive open state:
+
+- **`trigger`** (uncontrolled) — for a simple "click a button to open" case. Base UI restores focus to the trigger on close automatically.
+- **`open` + `onOpenChange`** (controlled) — for async flows (close after an `await`), opening from anywhere, or programmatic control.
+
+`AlertDialog` mirrors the same flat API 1:1, on Base UI's AlertDialog primitive — only its defaults and dismiss contract differ (see below).
 
 ## Usage
 
 ```tsx
 import { Dialog, Button } from "jenosizeui";
 
+// Uncontrolled — a trigger opens it, footer's close() dismisses it.
 export function EditProfileDialog() {
   return (
-    <Dialog.Root>
-      <Dialog.Trigger render={<Button variant="secondary">Edit profile</Button>} />
-
-      <Dialog.Content size="md">
-        <Dialog.Header>
-          <Dialog.Title>Edit profile</Dialog.Title>
-          <Dialog.Description>Make changes to your profile here. Click save when you're done.</Dialog.Description>
-        </Dialog.Header>
-
-        <Dialog.Body>
-          <p>Form fields go here.</p>
-        </Dialog.Body>
-
-        <Dialog.Footer>
-          <Dialog.Close render={<Button variant="secondary">Cancel</Button>} />
-          <Button>Save changes</Button>
-        </Dialog.Footer>
-      </Dialog.Content>
-    </Dialog.Root>
+    <Dialog
+      trigger={<Button variant="secondary">Edit profile</Button>}
+      size="md"
+      title="Edit profile"
+      description="Make changes to your profile here. Click save when you're done."
+      footer={(close) => (
+        <>
+          <Button variant="secondary" onClick={close}>
+            Cancel
+          </Button>
+          <Button onClick={close}>Save changes</Button>
+        </>
+      )}
+    >
+      <p>Form fields go here.</p>
+    </Dialog>
   );
 }
 ```
 
-Destructive confirmations use `AlertDialog` — same slots, `role="alertdialog"`, no backdrop dismissal, no close icon by default:
+```tsx
+// Controlled — own the open state for async work or opening from anywhere.
+export function PublishDialog() {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Publish</Button>
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Publish changes?"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={publish}>Publish</Button>
+          </>
+        }
+      >
+        <p>This makes your edits live for everyone.</p>
+      </Dialog>
+    </>
+  );
+}
+```
+
+Destructive confirmations use `AlertDialog` — same flat props, `role="alertdialog"`, no backdrop dismissal, no close icon by default:
 
 ```tsx
 import { AlertDialog, Button } from "jenosizeui";
 
 export function DeleteProjectConfirm() {
   return (
-    <AlertDialog.Root>
-      <AlertDialog.Trigger render={<Button variant="secondary">Delete project</Button>} />
-
-      <AlertDialog.Content size="sm">
-        <AlertDialog.Header>
-          <AlertDialog.Title>Delete project</AlertDialog.Title>
-          <AlertDialog.Description>This permanently removes the project and all of its data. This action cannot be undone.</AlertDialog.Description>
-        </AlertDialog.Header>
-
-        <AlertDialog.Footer>
-          <AlertDialog.Close render={<Button variant="secondary">Cancel</Button>} />
-          <AlertDialog.Close render={<Button variant="destructive">Delete</Button>} />
-        </AlertDialog.Footer>
-      </AlertDialog.Content>
-    </AlertDialog.Root>
+    <AlertDialog
+      trigger={<Button color="error">Delete project</Button>}
+      size="sm"
+      title="Delete project"
+      description="This permanently removes the project and all of its data. This action cannot be undone."
+      footer={(close) => (
+        <>
+          <Button variant="secondary" onClick={close}>
+            Cancel
+          </Button>
+          <Button color="error" onClick={close}>
+            Delete
+          </Button>
+        </>
+      )}
+    />
   );
 }
 ```
 
 ## Props
 
-### `Dialog.Root`
+### `Dialog`
 
-| Prop           | Type                                    | Default | Description                                                                                            |
-| -------------- | --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
-| `open`         | `boolean`                               | —       | Controlled open state.                                                                                 |
-| `defaultOpen`  | `boolean`                               | `false` | Uncontrolled initial open state.                                                                       |
-| `onOpenChange` | `(open: boolean, event: Event) => void` | —       | Called when the dialog requests to open/close.                                                         |
-| `dismissible`  | `boolean`                               | `true`  | Allow closing via backdrop click and `Esc`. The close icon and `Dialog.Close` still work when `false`. |
-| `children`     | `ReactNode`                             | —       | Trigger + Content.                                                                                     |
+| Prop           | Type                                              | Default | Description                                                                                                                                                                |
+| -------------- | ------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trigger`      | `ReactElement`                                    | —       | Opens the dialog from your own element (e.g. a `Button`) and wires focus-return automatically. Omit and control `open` for async flows.                                    |
+| `open`         | `boolean`                                         | —       | Controlled open state.                                                                                                                                                     |
+| `defaultOpen`  | `boolean`                                         | `false` | Uncontrolled initial open state.                                                                                                                                           |
+| `onOpenChange` | `(open: boolean) => void`                         | —       | Fires whenever the dialog requests to open or close.                                                                                                                       |
+| `size`         | `"sm" \| "md" \| "lg"`                            | `"md"`  | Max width of the popup surface. See [Variants](#variants).                                                                                                                 |
+| `showClose`    | `boolean`                                         | `true`  | Render the top-right close icon button.                                                                                                                                    |
+| `dividers`     | `boolean`                                         | `true`  | Draw a full-bleed hairline between the header and body, and the body and footer (a sectioned look — useful when the body scrolls). Pass `dividers={false}` to remove them. |
+| `keepMounted`  | `boolean`                                         | `false` | Keep the portal mounted (hidden) while closed, preserving body state (form values, scroll) instead of unmounting on close.                                                 |
+| `dismissible`  | `boolean`                                         | `true`  | Allow closing via backdrop click and `Esc`. The close icon and the footer's `close()` still work when `false`.                                                             |
+| `title`        | `ReactNode`                                       | —       | Title text (wired to `aria-labelledby`). Provide this or `aria-label`.                                                                                                     |
+| `description`  | `ReactNode`                                       | —       | Supporting description (wired to `aria-describedby`).                                                                                                                      |
+| `footer`       | `ReactNode \| ((close: () => void) => ReactNode)` | —       | Right-aligned action row. A render-fn receives a `close()` helper that dismisses in both controlled and uncontrolled modes.                                                |
+| `aria-label`   | `string`                                          | —       | Accessible name when no `title` is rendered.                                                                                                                               |
+| `className`    | `string`                                          | —       | Layout/spacing overrides for the popup only (merged via `cn()`). Cannot recolor the surface or scrim.                                                                      |
+| `children`     | `ReactNode`                                       | —       | Main content — rendered in the scrollable body (auto scroll-fade).                                                                                                         |
 
-### `Dialog.Trigger`
+### `AlertDialog`
 
-| Prop        | Type           | Default | Description                                                                                                     |
-| ----------- | -------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `render`    | `ReactElement` | —       | Compose trigger behavior onto your own element (e.g. a jenosizeui `Button`). Behavior-only; no styling applied. |
-| `className` | `string`       | —       | Layout/spacing overrides only (merged via `cn()`).                                                              |
-| `children`  | `ReactNode`    | —       | Used when `render` is omitted.                                                                                  |
+Identical to `Dialog` minus `dismissible` (the primitive never dismisses on backdrop; `Esc` still closes), and `showClose` defaults to `false`.
 
-### `Dialog.Content`
-
-| Prop        | Type                   | Default | Description                                                                                           |
-| ----------- | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `size`      | `"sm" \| "md" \| "lg"` | `"md"`  | Max width of the popup surface. See [Variants](#variants).                                            |
-| `showClose` | `boolean`              | `true`  | Render the top-right close icon button.                                                               |
-| `className` | `string`               | —       | Layout/spacing overrides for the popup only (merged via `cn()`). Cannot recolor the surface or scrim. |
-| `children`  | `ReactNode`            | —       | Header / Body / Footer slots.                                                                         |
-
-### `Dialog.Header`
-
-| Prop        | Type        | Default | Description                                        |
-| ----------- | ----------- | ------- | -------------------------------------------------- |
-| `className` | `string`    | —       | Layout/spacing overrides only (merged via `cn()`). |
-| `children`  | `ReactNode` | —       | Title + Description.                               |
-
-### `Dialog.Title`
-
-| Prop        | Type        | Default | Description                                        |
-| ----------- | ----------- | ------- | -------------------------------------------------- |
-| `className` | `string`    | —       | Layout/spacing overrides only (merged via `cn()`). |
-| `children`  | `ReactNode` | —       | The dialog title text.                             |
-
-### `Dialog.Description`
-
-| Prop        | Type        | Default | Description                                        |
-| ----------- | ----------- | ------- | -------------------------------------------------- |
-| `className` | `string`    | —       | Layout/spacing overrides only (merged via `cn()`). |
-| `children`  | `ReactNode` | —       | Supporting description text.                       |
-
-### `Dialog.Body`
-
-| Prop        | Type        | Default | Description                                        |
-| ----------- | ----------- | ------- | -------------------------------------------------- |
-| `className` | `string`    | —       | Layout/spacing overrides only (merged via `cn()`). |
-| `children`  | `ReactNode` | —       | Main scrollable content.                           |
-
-### `Dialog.Footer`
-
-| Prop        | Type        | Default | Description                                        |
-| ----------- | ----------- | ------- | -------------------------------------------------- |
-| `className` | `string`    | —       | Layout/spacing overrides only (merged via `cn()`). |
-| `children`  | `ReactNode` | —       | Action buttons (right-aligned).                    |
-
-### `Dialog.Close`
-
-| Prop        | Type           | Default | Description                                                                                                   |
-| ----------- | -------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
-| `render`    | `ReactElement` | —       | Compose close behavior onto your own element (e.g. a jenosizeui `Button`). Behavior-only; no styling applied. |
-| `className` | `string`       | —       | Layout/spacing overrides only (merged via `cn()`).                                                            |
-| `children`  | `ReactNode`    | —       | Used when `render` is omitted.                                                                                |
-
-### `AlertDialog.*`
-
-Same props as the matching `Dialog.*` parts, with two deliberate differences on the primitive's behavior:
-
-| Part                  | Difference vs `Dialog`                                                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AlertDialog.Root`    | No `dismissible` prop — backdrop/outside clicks **never** close it (Base UI AlertDialog contract). `Esc` still works, per WAI-ARIA. Always modal. |
-| `AlertDialog.Content` | `showClose` defaults to **`false`** (a blocking confirm should be answered via the footer, not escaped). Same `size` / `className` / `children`.  |
-| Layout slots          | `Header` / `Title` / `Description` / `Body` / `Footer` are the exact same components as `Dialog`'s.                                               |
+| Prop           | Type                                              | Default | Description                                                                                      |
+| -------------- | ------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `trigger`      | `ReactElement`                                    | —       | Opens the dialog and wires focus-return automatically.                                           |
+| `open`         | `boolean`                                         | —       | Controlled open state.                                                                           |
+| `defaultOpen`  | `boolean`                                         | `false` | Uncontrolled initial open state.                                                                 |
+| `onOpenChange` | `(open: boolean) => void`                         | —       | Fires whenever the dialog requests to open or close.                                             |
+| `size`         | `"sm" \| "md" \| "lg"`                            | `"md"`  | Max width of the popup surface.                                                                  |
+| `showClose`    | `boolean`                                         | `false` | Render the top-right close icon button (off by default — a blocking confirm should be answered). |
+| `dividers`     | `boolean`                                         | `true`  | Draw a full-bleed hairline between the header and body, and the body and footer.                 |
+| `keepMounted`  | `boolean`                                         | `false` | Keep the portal mounted (hidden) while closed, preserving body state instead of unmounting.      |
+| `title`        | `ReactNode`                                       | —       | Title text (wired to `aria-labelledby`). Provide this or `aria-label`.                           |
+| `description`  | `ReactNode`                                       | —       | Supporting description (wired to `aria-describedby`).                                            |
+| `footer`       | `ReactNode \| ((close: () => void) => ReactNode)` | —       | Right-aligned action row. A render-fn receives a `close()` helper.                               |
+| `aria-label`   | `string`                                          | —       | Accessible name when no `title` is rendered.                                                     |
+| `className`    | `string`                                          | —       | Layout/spacing overrides for the popup only (merged via `cn()`).                                 |
+| `children`     | `ReactNode`                                       | —       | Main content — rendered in the scrollable body.                                                  |
 
 The popup renders `role="alertdialog"`. Use it for destructive or irreversible confirmations (delete, discard-changes).
 
@@ -184,13 +173,14 @@ The popup is always centered and width-capped; on small viewports it shrinks wit
 - **close icon — hover** — Icon color goes `--color-fg-quaternary` → `--color-fg-subtle`; background becomes `--color-bg-subtle`. Motion is pinned `duration-100 ease-linear` (UUI CloseButton).
 - **close icon — focus-visible** — the locked outset CSS outline: 2px `--color-ring` outline at 2px offset (`outline-ring focus-visible:outline-2 focus-visible:outline-offset-2`, Button parity — no box-shadow ring, no painted offset). Keyboard-only.
 - **close icon — no pressed/active restyle** — matches UUI free tier (no `active:` classes anywhere).
-- **body — scroll** — When content overflows, `Dialog.Body` scrolls internally (with a scroll-fade mask) while header/footer stay pinned; page scroll is locked by the primitive.
+- **body — scroll** — When content overflows, the body scrolls internally (with a scroll-fade mask) while header/footer stay pinned; page scroll is locked by the primitive.
 
 ## Tokens used
 
 - `--color-bg` — popup surface
 - `--color-bg-overlay` — backdrop scrim (gray-950 @ 50%, constant in both themes)
 - `--color-border-alt` — 1px **inset ring** popup edge (black/10% light, gray-800 dark)
+- `--color-border` — header / footer divider hairline (`dividers`)
 - `--color-fg` — title text
 - `--color-fg-muted` — description and default body text
 - `--color-fg-quaternary` — close icon rest
@@ -210,10 +200,10 @@ The popup is always centered and width-capped; on small viewports it shrinks wit
 Provided for free by Base UI Dialog:
 
 - `role="dialog"` + `aria-modal="true"` on the popup.
-- Focus trap while open; focus restored to the trigger on close.
+- Focus trap while open; focus restored to the opener on close.
 - `Esc` closes (when `dismissible`); outside/backdrop click closes (when `dismissible`).
 - Page scroll lock and inert background.
-- `aria-labelledby` auto-wired to `Dialog.Title`; `aria-describedby` auto-wired to `Dialog.Description` (omitting the Description simply omits `aria-describedby`).
+- `aria-labelledby` auto-wired to `title`; `aria-describedby` auto-wired to `description` (omitting the description simply omits `aria-describedby`).
 - Initial focus moves into the popup; returns to opener on unmount.
 - `AlertDialog` renders `role="alertdialog"` and never closes on outside press (Esc still closes, per WAI-ARIA).
 
@@ -221,27 +211,29 @@ What we add:
 
 - Visible `focus-visible` ring (`--color-ring`) on the close icon button.
 - `aria-label="Close"` on the auto close icon button (it is icon-only).
-- A `Dialog.Title` should always be present so the dialog has an accessible name; `Dialog.Description` is encouraged for context.
+- Always give the dialog an accessible name: a `title`, or `aria-label` for a chromeless dialog. A `description` is encouraged for context.
 
 ## Fixed by design (what we deliberately do NOT expose)
 
+- **No compound parts** — the API is flat (`title` / `description` / `footer` / `children` props); there is no `Dialog.Root` / `Dialog.Title` / `Dialog.Close` namespace. Closing is `onOpenChange(false)`, the close icon, Esc/backdrop, or the `close()` handed to a `footer` render-fn.
 - **No drawer / side-sheet / bottom-sheet variant** — modal centered dialog only.
 - **No full-screen variant.**
 - **`size` limited to `sm | md | lg`** — no arbitrary `maxWidth`/width prop.
 - **Always modal** — `modal` is forced `true`; no non-modal/popover-style dialog.
 - **Backdrop is always rendered, fixed, and non-restyleable** — no custom scrim color, opacity, or blur prop.
 - **No `initialFocus` / `finalFocus` props** — rely on the primitive's defaults.
-- **No polymorphic `as` prop** — composition is only via Base UI `render` on `Dialog.Trigger` / `Dialog.Close` (behavior wrappers), never to restyle styled internals.
-- **No featured-icon / illustration header slot** — put media in `Dialog.Body`.
+- **No polymorphic `as` prop** — `trigger` composes onto your element via Base UI `render` internally; it never restyles styled internals.
+- **No featured-icon / illustration header slot** — put media in the body.
 - **`className` is layout/spacing only** — cannot recolor surface, title, scrim, or close icon.
 - **No nested/stacked-dialog styling guarantees** beyond Base UI defaults.
 
 ## Do / Don't
 
-- ✅ Always provide a `Dialog.Title`; add a `Dialog.Description` for context.
-- ✅ Put actions in `Dialog.Footer`, using `<Dialog.Close render={<Button variant="secondary">Cancel</Button>} />` for the dismiss action.
-- ✅ Keep body content focused; let long content scroll inside `Dialog.Body`.
+- ✅ Always give the dialog an accessible name (`title`, or `aria-label`); add a `description` for context.
+- ✅ Put actions in `footer`, using the `(close) => …` render-fn so buttons can dismiss in any mode.
+- ✅ Keep body content focused; let long content scroll inside the body.
 - ✅ Use `AlertDialog` (not `dismissible={false}` on a plain Dialog) for destructive/irreversible confirmations — it carries the correct `role="alertdialog"` semantics.
+- ✅ Reach for `trigger` for simple sync dialogs; control `open` for async / open-from-anywhere.
 - ❌ Don't use Dialog for transient, non-blocking messages — use Toast.
 - ❌ Don't restyle the surface or scrim via `className` (layout/spacing only).
 - ❌ Don't fake a drawer by stretching `size` or overriding width.

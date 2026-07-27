@@ -2,7 +2,7 @@ import { useFormContext } from "react-hook-form";
 
 import { Button, type ButtonProps } from "../components/button/Button";
 import { Checkbox, type CheckboxProps } from "../components/checkbox/Checkbox";
-import { Combobox, type ComboboxProps, type ComboboxRootProps } from "../components/combobox/Combobox";
+import { Combobox, type ComboboxProps } from "../components/combobox/Combobox";
 import { DateInput, type DateInputProps } from "../components/date-input/DateInput";
 import { FileInput, type FileInputProps } from "../components/file-input/FileInput";
 import { Input, type InputProps } from "../components/input/Input";
@@ -16,7 +16,6 @@ import { Textarea, type TextareaProps } from "../components/textarea/Textarea";
 
 import { FormField } from "./FormField";
 
-import type * as React from "react";
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
 
 /** Component props minus everything the adapter drives, plus name/control. */
@@ -52,59 +51,32 @@ export function FormTextarea<TFieldValues extends FieldValues = FieldValues>({ n
   );
 }
 
-/** Data-first (AGENTS §11): pass `options` and the callable `<Select>` renders the
- *  whole Trigger+Content tree. Omit `options` to compose `Select.Trigger` /
- *  `Select.Content` children yourself (the compound escape hatch). */
-export function FormSelect<TFieldValues extends FieldValues = FieldValues>({ name, control, children, ...rest }: Bound<SelectProps, TFieldValues>) {
+/** Data-first, flat-only (AGENTS §11): pass `options` and the callable `<Select>`
+ *  renders the whole control from data. */
+export function FormSelect<TFieldValues extends FieldValues = FieldValues>({ name, control, ...rest }: Bound<SelectProps, TFieldValues>) {
   return (
     <FormField<TFieldValues>
       name={name}
       control={control}
       render={({ field, invalid, error }) => (
-        <Select {...rest} name={field.name} value={field.value ?? null} onValueChange={(value) => field.onChange(value)} invalid={invalid} error={error}>
-          {children}
-        </Select>
+        <Select {...rest} name={field.name} value={field.value ?? null} onValueChange={(value) => field.onChange(value)} invalid={invalid} error={error} />
       )}
     />
   );
 }
 
-export type FormComboboxProps<TFieldValues extends FieldValues = FieldValues> = Bound<Omit<ComboboxProps, "options">, TFieldValues> & {
-  /** Data-first (AGENTS §11): rows rendered + filtered from data by the callable
-   *  `<Combobox>`. Omit to compose `Combobox.Input`/`Content` children yourself. */
-  options?: ComboboxProps["options"];
-  children?: React.ReactNode;
-};
+/** Data-first, flat-only (AGENTS §11): rows are rendered + filtered from `options`
+ *  by the callable `<Combobox>`. */
+export type FormComboboxProps<TFieldValues extends FieldValues = FieldValues> = Bound<ComboboxProps, TFieldValues>;
 
-export function FormCombobox<TFieldValues extends FieldValues = FieldValues>({ name, control, options, children, ...rest }: FormComboboxProps<TFieldValues>) {
+export function FormCombobox<TFieldValues extends FieldValues = FieldValues>({ name, control, ...rest }: FormComboboxProps<TFieldValues>) {
   return (
     <FormField<TFieldValues>
       name={name}
       control={control}
-      render={({ field, invalid, error }) =>
-        options === undefined ? (
-          <Combobox.Root
-            {...(rest as ComboboxRootProps)}
-            name={field.name}
-            value={field.value ?? null}
-            onValueChange={(value) => field.onChange(value)}
-            invalid={invalid}
-            error={error}
-          >
-            {children}
-          </Combobox.Root>
-        ) : (
-          <Combobox
-            {...rest}
-            options={options}
-            name={field.name}
-            value={field.value ?? null}
-            onValueChange={(value) => field.onChange(value)}
-            invalid={invalid}
-            error={error}
-          />
-        )
-      }
+      render={({ field, invalid, error }) => (
+        <Combobox {...rest} name={field.name} value={field.value ?? null} onValueChange={(value) => field.onChange(value)} invalid={invalid} error={error} />
+      )}
     />
   );
 }
@@ -121,15 +93,13 @@ export function FormCheckbox<TFieldValues extends FieldValues = FieldValues>({ n
   );
 }
 
-export function FormRadioGroup<TFieldValues extends FieldValues = FieldValues>({ name, control, children, ...rest }: Bound<RadioGroupProps, TFieldValues>) {
+export function FormRadioGroup<TFieldValues extends FieldValues = FieldValues>({ name, control, ...rest }: Bound<RadioGroupProps, TFieldValues>) {
   return (
     <FormField<TFieldValues>
       name={name}
       control={control}
       render={({ field, invalid, error }) => (
-        <RadioGroup {...rest} name={field.name} value={field.value ?? ""} onValueChange={(value) => field.onChange(value)} invalid={invalid} error={error}>
-          {children}
-        </RadioGroup>
+        <RadioGroup {...rest} name={field.name} value={field.value ?? ""} onValueChange={(value) => field.onChange(value)} invalid={invalid} error={error} />
       )}
     />
   );

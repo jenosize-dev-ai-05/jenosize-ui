@@ -12,11 +12,15 @@ afterEach(() => {
 
 function Plans(props: React.ComponentProps<typeof RadioGroup>) {
   return (
-    <RadioGroup aria-label="Plan" {...props}>
-      <RadioGroup.Item value="starter" label="Starter" hint="For individuals." />
-      <RadioGroup.Item value="pro" label="Pro" hint="For teams." />
-      <RadioGroup.Item value="enterprise" label="Enterprise" />
-    </RadioGroup>
+    <RadioGroup
+      aria-label="Plan"
+      options={[
+        { value: "starter", label: "Starter", hint: "For individuals." },
+        { value: "pro", label: "Pro", hint: "For teams." },
+        { value: "enterprise", label: "Enterprise" },
+      ]}
+      {...props}
+    />
   );
 }
 
@@ -142,6 +146,29 @@ describe("RadioGroup", () => {
     expect(pro).toHaveAttribute("aria-checked", "true");
   });
 
+  it("renders titled clusters from grouped options (nested { label, options })", () => {
+    render(
+      <RadioGroup
+        aria-label="Plan"
+        options={[
+          {
+            label: "Personal",
+            options: [
+              { value: "free", label: "Free" },
+              { value: "pro", label: "Pro" },
+            ],
+          },
+          { label: "Business", options: [{ value: "team", label: "Team" }] },
+        ]}
+      />
+    );
+    // Section headings render (non-interactive), plus every nested radio.
+    expect(screen.getByText("Personal")).toBeInTheDocument();
+    expect(screen.getByText("Business")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Free" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Team" })).toBeInTheDocument();
+  });
+
   it("supports the controlled contract (value + onValueChange)", async () => {
     const user = userEvent.setup();
     render(<ControlledPlans />);
@@ -149,6 +176,38 @@ describe("RadioGroup", () => {
     await user.click(screen.getByText("Pro"));
     expect(screen.getByRole("radio", { name: "Pro" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("radio", { name: "Starter" })).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("names the group from a visible `label` (aria-labelledby) — no aria-label needed", () => {
+    render(
+      <RadioGroup
+        label="Billing plan"
+        required
+        hint="Choose the plan for this workspace."
+        options={[
+          { value: "starter", label: "Starter" },
+          { value: "pro", label: "Pro" },
+        ]}
+      />
+    );
+    // The visible group label supplies the radiogroup's accessible name.
+    expect(screen.getByRole("radiogroup", { name: "Billing plan" })).toBeInTheDocument();
+    // Group-level hint renders under the group.
+    expect(screen.getByText("Choose the plan for this workspace.")).toBeInTheDocument();
+  });
+
+  it("shows a group-level error (and hides the hint) when `error` is set", () => {
+    render(
+      <RadioGroup
+        label="Billing plan"
+        hint="Choose the plan for this workspace."
+        error="Please pick a plan."
+        options={[{ value: "starter", label: "Starter" }]}
+      />
+    );
+    expect(screen.getByText("Please pick a plan.")).toBeInTheDocument();
+    // Hint is suppressed while the error shows (AGENTS §6).
+    expect(screen.queryByText("Choose the plan for this workspace.")).not.toBeInTheDocument();
   });
 
   it("submits the selection through the hidden input when `name` is set", () => {

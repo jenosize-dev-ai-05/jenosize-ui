@@ -1,41 +1,81 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import * as React from "react";
 
-import { cn } from "../../lib/cn";
+import { DialogSurface, useControllableOpen, type DialogFooter, type DialogSize } from "./shared";
 
-import { DialogBody, DialogContentImpl, DialogDescription, DialogFooter, DialogHeader, DialogTitle, type DialogContentProps } from "./shared";
-
-export type { DialogSize, DialogContentProps, DialogHeaderProps, DialogTitleProps, DialogDescriptionProps, DialogBodyProps, DialogFooterProps } from "./shared";
+export type { DialogSize, DialogFooter } from "./shared";
 
 /* -------------------------------------------------------------------------- */
-/*  Dialog.Root — open state, forced-modal focus trap, dismiss policy.        */
+/*  Dialog — a flat, modal, focus-trapping dialog on Base UI Dialog.          */
+/*                                                                             */
+/*  No compound parts: the whole surface is prop-driven. Open it from a        */
+/*  `trigger` (sync, focus-return for free) OR control `open` (async / open-   */
+/*  from-anywhere). Header/footer are node props; children are the scrollable  */
+/*  body. Closing is `onOpenChange(false)`, the close icon, Esc/backdrop, or   */
+/*  the `close()` handed to a `footer` render-fn — no `Dialog.Close` needed.   */
 /* -------------------------------------------------------------------------- */
 
-export interface DialogRootProps {
+export interface DialogProps {
+  /** Opens the dialog from your own element (e.g. a `<Button>`) and wires focus-return
+   *  automatically. Use for simple, sync cases; omit and control `open` for async flows. */
+  trigger?: React.ReactElement;
   /** Controlled open state. */
   open?: boolean;
   /** Uncontrolled initial open state. @default false */
   defaultOpen?: boolean;
-  /** Called when the dialog requests to open/close. */
-  onOpenChange?: (open: boolean, event: Event) => void;
-  /**
-   * Allow closing via backdrop click and `Esc`. The close icon and
-   * `Dialog.Close` still work when `false`. @default true
-   */
+  /** Fires whenever the dialog requests to open or close. */
+  onOpenChange?: (open: boolean) => void;
+  /** Max width of the popup surface. @default "md" */
+  size?: DialogSize;
+  /** Render the top-right close icon button. @default true */
+  showClose?: boolean;
+  /** Draw a full-bleed hairline between the header and body, and the body and footer. @default true */
+  dividers?: boolean;
+  /** Keep the portal mounted (hidden) while closed, preserving body state instead of unmounting. @default false */
+  keepMounted?: boolean;
+  /** Allow closing via backdrop click and `Esc`. The close icon and footer still close when `false`. @default true */
   dismissible?: boolean;
-  /** `Dialog.Trigger` + `Dialog.Content`. */
+  /** Title text (wired to `aria-labelledby`). Provide this or `aria-label`. */
+  title?: React.ReactNode;
+  /** Supporting description (wired to `aria-describedby`). */
+  description?: React.ReactNode;
+  /** Right-aligned action row; a render-fn receives a `close()` helper. */
+  footer?: DialogFooter;
+  /** Accessible name when no `title` is rendered. */
+  "aria-label"?: string;
+  /** Layout/spacing overrides for the popup only (merged via `cn()`). Cannot recolor the surface or scrim. */
+  className?: string;
+  /** Main content — rendered in the scrollable body (auto scroll-fade). */
   children?: React.ReactNode;
 }
 
-function DialogRoot(props: DialogRootProps) {
-  const { open, defaultOpen = false, onOpenChange, dismissible = true, children } = props;
+export function Dialog(props: DialogProps) {
+  const {
+    trigger,
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    size = "md",
+    showClose = true,
+    dividers = true,
+    keepMounted = false,
+    dismissible = true,
+    title,
+    description,
+    footer,
+    className,
+    children,
+  } = props;
+  const ariaLabel = props["aria-label"];
+
+  const [value, setOpen] = useControllableOpen(open, defaultOpen, onOpenChange);
+  const close = React.useCallback(() => setOpen(false), [setOpen]);
 
   return (
     <BaseDialog.Root
       // Fixed by design: always modal (focus trap + scroll lock + inert background).
       modal
-      open={open}
-      defaultOpen={defaultOpen}
+      open={value}
       // Backdrop / outside-press dismissal.
       disablePointerDismissal={!dismissible}
       onOpenChange={(nextOpen, details) => {
@@ -44,115 +84,29 @@ function DialogRoot(props: DialogRootProps) {
           details.cancel();
           return;
         }
-        onOpenChange?.(nextOpen, details.event);
+        setOpen(nextOpen);
       }}
     >
-      {children}
+      {trigger ? <BaseDialog.Trigger render={trigger} /> : null}
+      <DialogSurface
+        size={size}
+        showClose={showClose}
+        dividers={dividers}
+        keepMounted={keepMounted}
+        title={title}
+        description={description}
+        footer={footer}
+        className={className}
+        aria-label={ariaLabel}
+        close={close}
+      >
+        {children}
+      </DialogSurface>
     </BaseDialog.Root>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Dialog.Trigger — behavior-only; wrap your own element via `render`.       */
-/* -------------------------------------------------------------------------- */
-
-export interface DialogTriggerProps extends Omit<BaseDialog.Trigger.Props, "className"> {
-  /** Layout/spacing overrides only (merged via `cn()`). No styling applied. */
-  className?: string;
-}
-
-function DialogTrigger(props: DialogTriggerProps) {
-  const { className, ...rest } = props;
-  return <BaseDialog.Trigger className={className ? cn(className) : undefined} {...rest} />;
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Dialog.Content — Portal + Backdrop (scrim) + centered Popup surface.      */
-/* -------------------------------------------------------------------------- */
-
-function DialogContent(props: DialogContentProps) {
-  const { size = "md", showClose = true, className, children } = props;
-  return (
-    <DialogContentImpl size={size} showClose={showClose} className={className}>
-      {children}
-    </DialogContentImpl>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Dialog.Close — behavior-only; wrap your own element via `render`.         */
-/* -------------------------------------------------------------------------- */
-
-export interface DialogCloseProps extends Omit<BaseDialog.Close.Props, "className"> {
-  /** Layout/spacing overrides only (merged via `cn()`). No styling applied. */
-  className?: string;
-}
-
-function DialogClose(props: DialogCloseProps) {
-  const { className, ...rest } = props;
-  return <BaseDialog.Close className={className ? cn(className) : undefined} {...rest} />;
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Public dotted `displayName`s                                              */
-/*                                                                             */
-/*  So serialized playground code / React devtools show the PUBLIC part name   */
-/*  (`Dialog.Title`), never the internal function name. The layout slots        */
-/*  (Header/Title/Description/Body/Footer) are shared verbatim with AlertDialog */
-/*  from `./shared`, so we CANNOT set their displayName directly (the same      */
-/*  object can't be both `Dialog.Title` and `AlertDialog.Title`). Each compound */
-/*  wraps them in its own thin passthrough that carries its namespaced name.    */
-/* -------------------------------------------------------------------------- */
-
-DialogRoot.displayName = "Dialog.Root";
-DialogTrigger.displayName = "Dialog.Trigger";
-DialogContent.displayName = "Dialog.Content";
-DialogClose.displayName = "Dialog.Close";
-
-function DialogHeaderPart(props: React.ComponentProps<typeof DialogHeader>) {
-  return <DialogHeader {...props} />;
-}
-DialogHeaderPart.displayName = "Dialog.Header";
-
-function DialogTitlePart(props: React.ComponentProps<typeof DialogTitle>) {
-  return <DialogTitle {...props} />;
-}
-DialogTitlePart.displayName = "Dialog.Title";
-
-function DialogDescriptionPart(props: React.ComponentProps<typeof DialogDescription>) {
-  return <DialogDescription {...props} />;
-}
-DialogDescriptionPart.displayName = "Dialog.Description";
-
-function DialogBodyPart(props: React.ComponentProps<typeof DialogBody>) {
-  return <DialogBody {...props} />;
-}
-DialogBodyPart.displayName = "Dialog.Body";
-
-function DialogFooterPart(props: React.ComponentProps<typeof DialogFooter>) {
-  return <DialogFooter {...props} />;
-}
-DialogFooterPart.displayName = "Dialog.Footer";
-
-/* -------------------------------------------------------------------------- */
-/*  Compound export                                                           */
-/* -------------------------------------------------------------------------- */
-
-export const Dialog = {
-  Root: DialogRoot,
-  Trigger: DialogTrigger,
-  Content: DialogContent,
-  Header: DialogHeaderPart,
-  Title: DialogTitlePart,
-  Description: DialogDescriptionPart,
-  Body: DialogBodyPart,
-  Footer: DialogFooterPart,
-  Close: DialogClose,
-};
-
-// Tier-B object-literal namespace has no callable root to attach the bare name to
-// (cf. `TabsRoot.displayName = "Tabs"`), so stamp it on the namespace object.
-(Dialog as { displayName?: string }).displayName = "Dialog";
+Dialog.displayName = "Dialog";
 
 /* Family sub-component: role="alertdialog" confirmations (same styled surface). */
 export * from "./AlertDialog";

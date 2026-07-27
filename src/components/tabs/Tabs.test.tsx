@@ -3,26 +3,18 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
-import { Tabs } from "./Tabs";
+import { Badge } from "../badge/Badge";
 
-/** Fixed three-tab harness — Overview (default), Members (count 8), Billing (disabled). */
+import { Tabs, type TabItem } from "./Tabs";
+
+/** Fixed three-tab harness — Overview (default), Members (trailing count Badge), Billing (disabled). */
 function Harness({ variant, onValueChange }: { variant?: "underline" | "pill"; onValueChange?: (value: string) => void }) {
-  return (
-    <Tabs defaultValue="overview" variant={variant} onValueChange={onValueChange}>
-      <Tabs.List aria-label="Sections">
-        <Tabs.Tab value="overview">Overview</Tabs.Tab>
-        <Tabs.Tab value="members" count={8}>
-          Members
-        </Tabs.Tab>
-        <Tabs.Tab value="billing" disabled>
-          Billing
-        </Tabs.Tab>
-      </Tabs.List>
-      <Tabs.Panel value="overview">Overview content</Tabs.Panel>
-      <Tabs.Panel value="members">Members content</Tabs.Panel>
-      <Tabs.Panel value="billing">Billing content</Tabs.Panel>
-    </Tabs>
-  );
+  const items: TabItem[] = [
+    { value: "overview", label: "Overview", content: "Overview content" },
+    { value: "members", label: "Members", trailing: <Badge>8</Badge>, content: "Members content" },
+    { value: "billing", label: "Billing", disabled: true, content: "Billing content" },
+  ];
+  return <Tabs aria-label="Sections" defaultValue="overview" variant={variant} onValueChange={onValueChange} items={items} />;
 }
 
 describe("Tabs", () => {
@@ -99,34 +91,31 @@ describe("Tabs", () => {
     expect(tab.className).not.toMatch(/(?:bg|text|border|ring|outline)-(?:gray|brand|success|warning|error)-\d{2,3}\b/);
   });
 
-  it("pins a 20px icon at both sizes (Button parity — no thin 16px icon at sm)", () => {
-    const { rerender } = render(
-      <Tabs defaultValue="a" size="sm">
-        <Tabs.List aria-label="Sizes">
-          <Tabs.Tab value="a">A</Tabs.Tab>
-        </Tabs.List>
-        <Tabs.Panel value="a">A content</Tabs.Panel>
-      </Tabs>
-    );
-    expect(screen.getByRole("tab", { name: "A" }).className).toContain("[&_svg]:size-5");
+  it("steps the icon 16px → 20px → 20px and text sm → sm → md across the three sizes", () => {
+    const items: TabItem[] = [{ value: "a", label: "A", content: "A content" }];
+    const { rerender } = render(<Tabs aria-label="Sizes" defaultValue="a" size="sm" items={items} />);
+    let cls = screen.getByRole("tab", { name: "A" }).className;
+    expect(cls).toContain("[&_svg]:size-4"); // sm → 16px icon
+    expect(cls).toContain("text-sm");
 
-    rerender(
-      <Tabs defaultValue="a" size="md">
-        <Tabs.List aria-label="Sizes">
-          <Tabs.Tab value="a">A</Tabs.Tab>
-        </Tabs.List>
-        <Tabs.Panel value="a">A content</Tabs.Panel>
-      </Tabs>
-    );
-    expect(screen.getByRole("tab", { name: "A" }).className).toContain("[&_svg]:size-5");
+    rerender(<Tabs aria-label="Sizes" defaultValue="a" size="md" items={items} />);
+    cls = screen.getByRole("tab", { name: "A" }).className;
+    expect(cls).toContain("[&_svg]:size-5"); // md → 20px icon
+    expect(cls).toContain("text-sm");
+
+    rerender(<Tabs aria-label="Sizes" defaultValue="a" size="lg" items={items} />);
+    cls = screen.getByRole("tab", { name: "A" }).className;
+    expect(cls).toContain("[&_svg]:size-5"); // lg → 20px icon
+    expect(cls).toContain("text-md"); // lg → 16px text
   });
 
-  it("the count badge is decorative (aria-hidden), excluded from the tab name, and brand-soft when active", () => {
+  it("a <Badge> in the trailing slot self-configures to the tab-badge recipe: decorative (aria-hidden via its slot), excluded from the tab name, and brand-soft when active", () => {
     render(<Harness />);
     expect(screen.getByRole("tab", { name: "Members" })).toHaveAccessibleName("Members");
 
     const badge = screen.getByText("8");
-    expect(badge).toHaveAttribute("aria-hidden", "true");
+    // the badge is decorative — its enclosing trailing slot carries aria-hidden
+    expect(badge.parentElement).toHaveAttribute("aria-hidden", "true");
     // neutral chip = the house Badge gray-soft recipe (visible on the pill's gray-100 track)
     expect(badge.className).toContain("bg-bg-subtle");
     expect(badge.className).toContain("text-fg-secondary");
@@ -143,49 +132,60 @@ describe("Tabs", () => {
     expect(badge.className).toContain("ease-linear");
   });
 
-  it("renders the leadingIcon and trailing slots as decorative, without polluting the tab name", () => {
-    render(
-      <Tabs defaultValue="home">
-        <Tabs.List aria-label="Nav">
-          <Tabs.Tab value="home" leadingIcon={<svg data-testid="lead" />} trailing={<svg data-testid="trail" />}>
-            Home
-          </Tabs.Tab>
-        </Tabs.List>
-        <Tabs.Panel value="home">Home content</Tabs.Panel>
-      </Tabs>
-    );
+  it("renders the leading and trailing slots as decorative, without polluting the tab name", () => {
+    const items: TabItem[] = [
+      { value: "home", label: "Home", leading: <svg data-testid="lead" />, trailing: <svg data-testid="trail" />, content: "Home content" },
+    ];
+    render(<Tabs aria-label="Nav" defaultValue="home" items={items} />);
     expect(screen.getByRole("tab", { name: "Home" })).toHaveAccessibleName("Home");
     expect(screen.getByTestId("lead").parentElement).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByTestId("trail").parentElement).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("keepMounted keeps a hidden panel in the DOM", () => {
-    render(
-      <Tabs defaultValue="a">
-        <Tabs.List aria-label="Kept">
-          <Tabs.Tab value="a">A</Tabs.Tab>
-          <Tabs.Tab value="b">B</Tabs.Tab>
-        </Tabs.List>
-        <Tabs.Panel value="a">Panel A</Tabs.Panel>
-        <Tabs.Panel value="b" keepMounted>
-          Panel B
-        </Tabs.Panel>
-      </Tabs>
-    );
+  it("an icon-only tab (no label) takes its accessible name from `ariaLabel`", () => {
+    const items: TabItem[] = [{ value: "home", ariaLabel: "Home", leading: <svg data-testid="lead" />, content: "Home content" }];
+    render(<Tabs aria-label="Icon nav" defaultValue="home" items={items} />);
+    expect(screen.getByRole("tab", { name: "Home" })).toBeInTheDocument();
+  });
+
+  it("keepMounted keeps a hidden panel in the DOM (per-item override)", () => {
+    const items: TabItem[] = [
+      { value: "a", label: "A", content: "Panel A" },
+      { value: "b", label: "B", keepMounted: true, content: "Panel B" },
+    ];
+    render(<Tabs aria-label="Kept" defaultValue="a" items={items} />);
     // B is inactive but keepMounted → its content stays rendered (just hidden)
     expect(screen.getByText("Panel B")).toBeInTheDocument();
   });
 
-  it("warns in dev when Tabs.List has no accessible name", () => {
+  it("a lazy `content` function is not evaluated until the panel activates", async () => {
+    const user = userEvent.setup();
+    const renderB = vi.fn(() => "Panel B");
+    const items: TabItem[] = [
+      { value: "a", label: "A", content: "Panel A" },
+      { value: "b", label: "B", content: renderB },
+    ];
+    render(<Tabs aria-label="Lazy" defaultValue="a" items={items} />);
+    expect(renderB).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("tab", { name: "B" }));
+    expect(renderB).toHaveBeenCalled();
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Panel B");
+  });
+
+  it("renders a strip-only nav (no panels) when every item omits `content`", () => {
+    const items: TabItem[] = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B" },
+    ];
+    render(<Tabs aria-label="Nav only" defaultValue="a" items={items} />);
+    expect(screen.getByRole("tablist", { name: "Nav only" })).toBeInTheDocument();
+    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+  });
+
+  it("warns in dev when the tablist has no accessible name", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    render(
-      <Tabs defaultValue="a">
-        <Tabs.List>
-          <Tabs.Tab value="a">A</Tabs.Tab>
-        </Tabs.List>
-        <Tabs.Panel value="a">A content</Tabs.Panel>
-      </Tabs>
-    );
+    render(<Tabs defaultValue="a" items={[{ value: "a", label: "A", content: "A content" }]} />);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("aria-label"));
     warn.mockRestore();
   });
