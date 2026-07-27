@@ -47,6 +47,10 @@ Roles, keyboard interactions, ARIA — note what the primitive handles for free 
 
 Explicitly list the flexibility we are dropping (the "less customizable" promise), e.g. "no polymorphic 'as' prop", "no custom colors beyond the variant enum", "single-select only".
 
+- **Seamless (required decision — see `docs/seamless-policy.md`):** state whether this component is
+  seamless-capable. Either "seamless: yes (embeds flush in an `<Input>` add-on)" **or** the one-line
+  reason it is not (e.g. "not seamless: a decorative dot has no box to strip and is not interactive").
+
 ## Do / Don't
 
 - ✅ ...

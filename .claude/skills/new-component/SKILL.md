@@ -27,6 +27,7 @@ A component is done only when ALL pass:
 3. `pnpm lint && pnpm format:check` clean.
 4. The **Untitled UI 1:1 fidelity rubric** (`references/eval-rubric.md`) passes by eye in **light AND dark** — height, padding, radius, shadow, typography, color, and every interaction state match the reference.
 5. The **playground page is COMPLETE** (see step 4): every variant, size, applicable state, slot, and public prop is shown, grouped into clearly-titled categories, in light AND dark. A token sample is NOT enough.
+6. The **`seamless` decision is recorded** (the seamless sub-step under Spec, step 1). Either the component declares `seamless?:` and is in the `SEAMLESS_CAPABLE` allowlist, or its spec's "Fixed by design" states the one-line reason it is not seamless. Most components are **not** seamless — that is the common, correct answer, but it must be a decision, not an omission.
 
 ## Steps
 
@@ -37,6 +38,13 @@ A component is done only when ALL pass:
 1. **Spec.** Fill `docs/components/<name>.md` (scaffolded from `docs/components/_TEMPLATE.md`):
    anatomy, the fixed public API, variants (concrete unions, default in bold), states, the exact
    `@theme` tokens, a11y, and "Fixed by design". The spec is the contract — write it before the pixels.
+   - **Seamless decision (required, one line — part of the Definition of Done).** Ask: is this an
+     interactive control WITH its own box that would realistically sit flush inside an `<Input>` add-on
+     slot (a Copy button, a currency picker)? See `docs/seamless-policy.md` → "The decision rule". If
+     **yes**, add `seamless?:` + the mechanism + the `SEAMLESS_CAPABLE` allowlist entry. If **no** (the
+     usual answer — display-only like Indicator/Badge, inline-in-padding like a clear ✕, or a field
+     host), write the one-line reason in "Fixed by design" (e.g. "not seamless: a decorative dot has no
+     box to strip and is not interactive"). Never leave it unanswered.
 2. **Implement.** `src/components/<name>/<Name>.tsx` on the right Base UI primitive, using the
    `BASE` / `VARIANT` / `SIZE` const-map + `cn()` pattern. Exemplars: `Button.tsx` (render),
    `Input.tsx` (Field validity), `Badge.tsx` (pure), `Avatar.tsx` + `shared.ts` (compound).
