@@ -31,6 +31,7 @@ export default defineConfig({
     tag: "src/entries/tag.ts",
     badge: "src/entries/badge.ts",
     avatar: "src/entries/avatar.ts",
+    indicator: "src/entries/indicator.ts",
     toast: "src/entries/toast.ts",
   },
   format: ["esm"],

@@ -22,6 +22,7 @@ const DialogPage = page(() => import("./pages/DialogPage"), "DialogPage");
 const DropdownMenuPage = page(() => import("./pages/DropdownMenuPage"), "DropdownMenuPage");
 const FileInputPage = page(() => import("./pages/FileInputPage"), "FileInputPage");
 const FormPage = page(() => import("./pages/FormPage"), "FormPage");
+const IndicatorPage = page(() => import("./pages/IndicatorPage"), "IndicatorPage");
 const InputPage = page(() => import("./pages/InputPage"), "InputPage");
 const NumberInputPage = page(() => import("./pages/NumberInputPage"), "NumberInputPage");
 const PaymentInputPage = page(() => import("./pages/PaymentInputPage"), "PaymentInputPage");
@@ -88,6 +89,7 @@ export const REGISTRY: RegistryGroup[] = [
     items: [
       { slug: "tag", title: "Tag", page: TagPage, status: "ready" },
       { slug: "badge", title: "Badge", page: BadgePage, status: "ready" },
+      { slug: "indicator", title: "Indicator", page: IndicatorPage, status: "ready" },
       { slug: "avatar", title: "Avatar", page: AvatarPage, status: "ready" },
       { slug: "toast", title: "Toast", page: ToastPage, status: "ready" },
     ],

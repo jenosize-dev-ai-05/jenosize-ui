@@ -36,6 +36,7 @@ export * from "./components/tabs/Tabs";
 // Phase 4 — display & feedback
 export * from "./components/tag/Tag";
 export * from "./components/badge/Badge";
+export * from "./components/indicator/Indicator";
 export * from "./components/avatar/Avatar";
 export * from "./components/avatar/AvatarGroup";
 export * from "./components/avatar/AvatarLabelGroup";
