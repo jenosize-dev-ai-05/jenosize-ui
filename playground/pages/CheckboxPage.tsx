@@ -66,7 +66,10 @@ function CheckboxPlayground() {
   }
 
   // Controlled preview: clicking the box drives `checked` and clears the
-  // tri-state dash (toggling an indeterminate box resolves it to checked).
+  // tri-state dash. A boolean checkbox is invalid ONLY when it is required but
+  // still unticked (invalid ⟺ required && !checked) — a ticked box has already
+  // satisfied the requirement — so ticking it clears invalid/error, keeping the
+  // preview in a state that can actually occur.
   const preview = (
     <Checkbox
       size={cfg.size}
@@ -74,7 +77,9 @@ function CheckboxPlayground() {
       hint={cfg.hint || undefined}
       aria-label={!cfg.label && !cfg.hint ? "Subscribe" : undefined}
       checked={cfg.checked}
-      onCheckedChange={(next) => setCfg((s) => ({ ...s, checked: next, indeterminate: false }))}
+      onCheckedChange={(next) =>
+        setCfg((s) => ({ ...s, checked: next, indeterminate: false, invalid: next ? false : s.invalid, error: next ? false : s.error }))
+      }
       indeterminate={cfg.indeterminate}
       required={cfg.required}
       invalid={cfg.invalid}
@@ -100,12 +105,16 @@ function CheckboxPlayground() {
           </Field>
           <ControlTextInput label="Label" value={cfg.label} onChange={(v) => set("label", v)} />
           <ControlTextInput label="Hint" value={cfg.hint} onChange={(v) => set("hint", v)} />
-          <ControlToggle label="Checked" checked={cfg.checked} onChange={(v) => set("checked", v)} />
+          <ControlToggle
+            label="Checked"
+            checked={cfg.checked}
+            onChange={(v) => setCfg((s) => ({ ...s, checked: v, invalid: v ? false : s.invalid, error: v ? false : s.error }))}
+          />
           <ControlToggle label="Indeterminate" checked={cfg.indeterminate} onChange={(v) => set("indeterminate", v)} />
           <ControlToggle label="Bordered (card)" checked={cfg.bordered} onChange={(v) => set("bordered", v)} />
           <ControlToggle label="Required" checked={cfg.required} onChange={(v) => set("required", v)} />
-          <ControlToggle label="Invalid" checked={cfg.invalid} onChange={(v) => set("invalid", v)} />
-          <ControlToggle label="Error" checked={cfg.error} onChange={(v) => set("error", v)} />
+          <ControlToggle label="Invalid" checked={cfg.invalid} onChange={(v) => setCfg((s) => ({ ...s, invalid: v, checked: v ? false : s.checked }))} />
+          <ControlToggle label="Error" checked={cfg.error} onChange={(v) => setCfg((s) => ({ ...s, error: v, checked: v ? false : s.checked }))} />
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
         </ControlPanel>
       </div>
@@ -129,19 +138,36 @@ const GROUP_CODE = `const TOPICS = [
   { value: "security", label: "Security alerts", hint: "Important account activity." },
 ];
 
-// Data-first: one \`value\` string array instead of N booleans.
-<CheckboxGroup aria-label="Email notifications" options={TOPICS} defaultValue={["product"]} />
-
-// Tri-state “select all” is a one-liner:
+{/* data-first + group field chrome (label + hint, associated via aria-labelledby) —
+    shared with RadioGroup and the input family via the internal FieldGroupFrame */}
 <CheckboxGroup
-  aria-label="Notification topics"
+  label="Email notifications"
+  hint="Choose what lands in your inbox."
   options={TOPICS}
+  defaultValue={["product"]}
+/>
+
+{/* tri-state “select all” parent + a help tooltip — both one-liners */}
+<CheckboxGroup
+  label="Notification topics"
+  tooltip="How often you hear from us"
+  tooltipDescription="You can fine-tune this later in settings."
   selectAllLabel="Select all"
+  options={TOPICS.map(({ value, label }) => ({ value, label }))}
   defaultValue={["marketing"]}
 />
 
-// Group-level error (implies invalid on every child):
-<CheckboxGroup aria-label="Legal" options={LEGAL} error="Pick at least one topic" />`;
+{/* required asterisk + group-level error (implies invalid on every child) */}
+<CheckboxGroup
+  label="Legal"
+  required
+  size="sm"
+  error="Pick at least one topic"
+  options={[
+    { value: "tos", label: "Terms of service" },
+    { value: "privacy", label: "Privacy policy" },
+  ]}
+/>`;
 
 /* ---------------------------------------------------------------- killer demo */
 
@@ -212,7 +238,15 @@ function BulkSelectionTable() {
   );
 }
 
-const BULK_TABLE_CODE = `const [selected, setSelected] = React.useState<string[]>(["olivia", "lana"]);
+const BULK_TABLE_CODE = `const MEMBERS = [
+  { id: "olivia", name: "Olivia Rhye", handle: "@olivia", role: "Product Designer" },
+  { id: "phoenix", name: "Phoenix Baker", handle: "@phoenix", role: "Product Manager" },
+  { id: "lana", name: "Lana Steiner", handle: "@lana", role: "Frontend Developer" },
+  { id: "demi", name: "Demi Wilkinson", handle: "@demi", role: "Backend Developer" },
+  { id: "candice", name: "Candice Wu", handle: "@candice", role: "Pending invite", disabled: true },
+];
+
+const [selected, setSelected] = React.useState<string[]>(["olivia", "lana"]);
 // Exclude the disabled "pending invite" row from select-all's roster.
 const selectable = MEMBERS.filter((m) => !m.disabled).map((m) => m.id);
 
@@ -309,8 +343,8 @@ function onSubmit(event: React.FormEvent<HTMLFormElement>) {
 }
 
 <form noValidate onSubmit={onSubmit}>
-  <Checkbox name="newsletter" defaultChecked label="Subscribe to the newsletter" />
-  <Checkbox name="digest" value="weekly" label="Weekly digest" />
+  <Checkbox name="newsletter" defaultChecked label="Subscribe to the newsletter" hint={'Submits the default value="on".'} />
+  <Checkbox name="digest" value="weekly" label="Weekly digest" hint={'Submits a custom value="weekly".'} />
   <Checkbox
     id="terms"
     name="terms"
@@ -346,6 +380,20 @@ export function CheckboxPage() {
         hero
         title="Sizes & box states"
         description="Two sizes — sm (16px box, gap-2, text-sm) and md (20px box, gap-3, text-md, default) — across the three box states: unchecked, checked, and the indeterminate tri-state dash. The fill is always brand; the glyph crossfades in and out on the same 100ms linear curve as the fill. The bottom row shows the bare md boxes."
+        code={`{/* sm — unchecked · checked · indeterminate */}
+<Checkbox size="sm" label="Unchecked (sm)" />
+<Checkbox size="sm" defaultChecked label="Checked (sm)" />
+<Checkbox size="sm" indeterminate label="Indeterminate (sm)" />
+
+{/* md (default) — unchecked · checked · indeterminate */}
+<Checkbox label="Unchecked (md)" />
+<Checkbox defaultChecked label="Checked (md)" />
+<Checkbox indeterminate label="Indeterminate (md)" />
+
+{/* bare md boxes — aria-label only */}
+<Checkbox aria-label="Unchecked md" />
+<Checkbox defaultChecked aria-label="Checked md" />
+<Checkbox indeterminate aria-label="Indeterminate md" />`}
       >
         <div className="flex flex-col gap-5">
           {(["sm", "md"] as const).map((s) => (
@@ -367,6 +415,14 @@ export function CheckboxPage() {
       <ExampleBlock
         title="Label & hint"
         description="A label makes the whole row clickable (including the hint — a deliberate house behavior; see the spec). Add a hint for supporting text under the label — it is wired to the input via aria-describedby and aligns with the box at the top (items-start)."
+        code={`{/* label only — whole row clickable */}
+<Checkbox label="Remember me on this device" />
+
+{/* label + hint — hint wired via aria-describedby, box aligned to the top */}
+<Checkbox defaultChecked label="Email notifications" hint="Get notified when someone mentions you in a comment." />
+
+{/* sm size + hint */}
+<Checkbox size="sm" defaultChecked label="Subscribe to the newsletter" hint="Product news and the occasional offer. Unsubscribe at any time." />`}
       >
         <div className="flex flex-col gap-5">
           <Checkbox label="Remember me on this device" />
@@ -378,6 +434,21 @@ export function CheckboxPage() {
       <ExampleBlock
         title="Bordered (card)"
         description="With `bordered`, the box + text sit in a full-width card whose border turns brand when checked. The whole card is clickable. Shown stacked (unchecked, checked, disabled, both sizes) and as a 2-column add-on picker grid."
+        code={`{/* bordered cards — border turns brand when checked; the whole card is clickable */}
+<Checkbox bordered defaultChecked label="Email notifications" hint="Get notified when someone mentions you." />
+<Checkbox bordered label="Product updates" hint="Occasional news about new features." />
+<Checkbox bordered size="sm" defaultChecked label="Security alerts" hint="Important account activity." />
+
+{/* disabled + checked — brand fill dims, the card border stays */}
+<Checkbox bordered disabled defaultChecked label="Locked preference" hint="You don't have permission to change this." />
+
+{/* 2-column add-on picker grid */}
+<div className="grid grid-cols-2 gap-3">
+  <Checkbox bordered size="sm" defaultChecked label="Extra seats" hint="$8 per seat/month." />
+  <Checkbox bordered size="sm" label="Priority support" hint="$29 per month." />
+  <Checkbox bordered size="sm" label="Audit logs" hint="$19 per month." />
+  <Checkbox bordered size="sm" defaultChecked label="SSO / SAML" hint="$49 per month." />
+</div>`}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <Checkbox bordered label="Email notifications" hint="Get notified when someone mentions you." defaultChecked data-fidelity="checked" />
@@ -396,6 +467,13 @@ export function CheckboxPage() {
       <ExampleBlock
         title="Disabled"
         description="Non-interactive: only the box fades to opacity-50. A disabled + checked box keeps its brand fill (simply dimmed) — it does NOT swap to gray — and the label and hint keep their full resting color (matching Untitled UI)."
+        code={`<Checkbox disabled label="Disabled · unchecked" />
+
+<Checkbox disabled defaultChecked label="Disabled · checked" hint="Only the box dims — this text stays full color." />
+
+<Checkbox disabled indeterminate label="Disabled · indeterminate" />
+
+<Checkbox size="sm" disabled defaultChecked label="Disabled · checked (sm)" />`}
       >
         <div className="flex flex-col gap-5">
           <Checkbox disabled label="Disabled · unchecked" />
@@ -407,11 +485,19 @@ export function CheckboxPage() {
 
       <ExampleBlock
         title="Error & invalid"
-        description="invalid paints a red ring and switches the focus outline to the error ring; error adds a message below (and implies invalid). Both set aria-invalid on the input."
+        description="invalid paints a red ring and switches the focus outline to the error ring; error adds a message below (and implies invalid). Both set aria-invalid on the input. For a boolean checkbox the invalid state only occurs while it is required but still unticked (invalid ⟺ required && !checked) — ticking it satisfies the requirement — so the red ring shows on the unticked box, not a ticked one."
+        code={`{/* invalid — red ring, no message */}
+<Checkbox invalid label="Invalid (no message)" />
+
+{/* required + invalid — the state that actually occurs: required but unticked */}
+<Checkbox required invalid label="Required — not yet accepted" />
+
+{/* error — renders a message below and implies invalid */}
+<Checkbox error="You must accept the terms to continue" label="I agree to the terms" />`}
       >
         <div className="flex flex-col gap-5">
           <Checkbox invalid label="Invalid (no message)" />
-          <Checkbox invalid defaultChecked label="Invalid · checked" />
+          <Checkbox required invalid label="Required — not yet accepted" />
           <Checkbox error="You must accept the terms to continue" label="I agree to the terms" data-fidelity="error" />
         </div>
       </ExampleBlock>
@@ -419,6 +505,11 @@ export function CheckboxPage() {
       <ExampleBlock
         title="Focus"
         description="Keyboard focus paints a 2px brand outline offset 2px outside the box — a true CSS outline (outset), so it is never clipped by the box. Tab through these to see it; an invalid box focuses with the error ring."
+        code={`<Checkbox label="Tab to focus" />
+
+<Checkbox defaultChecked label="Focus · checked" />
+
+<Checkbox invalid label="Focus · invalid" />`}
       >
         <div className="flex flex-wrap items-center gap-8">
           <Checkbox label="Tab to focus" />
@@ -430,6 +521,29 @@ export function CheckboxPage() {
       <ExampleBlock
         title="Required"
         description="required sets aria-required on the hidden input — it does not add its own asterisk. Compose a marker into the label node when you want a visible indicator, and pair with error for validation feedback."
+        code={`{/* required is aria-only — no visible asterisk of its own */}
+<Checkbox required label="I accept the privacy policy" />
+
+{/* compose your own * marker into the label node */}
+<Checkbox
+  required
+  label={
+    <>
+      I agree to the terms <span className="text-fg-error">*</span>
+    </>
+  }
+/>
+
+{/* pair with error for validation feedback */}
+<Checkbox
+  required
+  error="You must accept the terms to continue"
+  label={
+    <>
+      I agree to the terms <span className="text-fg-error">*</span>
+    </>
+  }
+/>`}
       >
         <div className="flex flex-col gap-5">
           <Checkbox required label="I accept the privacy policy" />
@@ -441,6 +555,14 @@ export function CheckboxPage() {
       <ExampleBlock
         title="Standalone & hint-only"
         description="A bare box (no label) needs an aria-label for assistive tech — see the bulk-selection table below for the real table-row composition. A checkbox with a hint but no label renders the supporting text inline."
+        code={`{/* bare boxes — aria-label only (no visible label) */}
+<Checkbox aria-label="Select row 1" />
+<Checkbox aria-label="Select row 2" defaultChecked />
+<Checkbox aria-label="Select row 3" indeterminate />
+<Checkbox size="sm" aria-label="Select row 4 (sm)" defaultChecked />
+
+{/* hint but no label — the supporting text renders inline */}
+<Checkbox aria-label="Acknowledge" hint="I understand this action cannot be undone." />`}
       >
         <div className="flex flex-col gap-5">
           <div className="flex items-center gap-6">
@@ -456,18 +578,21 @@ export function CheckboxPage() {
       <ExampleBlock
         title="Checkbox group"
         code={GROUP_CODE}
-        description="CheckboxGroup holds one value string array instead of N booleans. Lead with the data-first options prop (value + label + optional hint per entry); selectAllLabel adds a tri-state “select all” parent as a one-liner — dash while partial, check when everything is ticked. size / disabled / invalid / bordered cascade to every child; raw <Checkbox value=…> children remain the composition escape hatch."
+        description="CheckboxGroup holds one value string array instead of N booleans. It owns the same field chrome as RadioGroup and the inputs (shared via the internal FieldGroupFrame): a visible label (associated via aria-labelledby), a required asterisk, a help tooltip, a hint below, and the hint→error swap. Lead with the data-first options prop; selectAllLabel adds a tri-state “select all” parent as a one-liner. size / disabled / invalid / bordered cascade to every child; raw <Checkbox value=…> children remain the escape hatch."
       >
         <div className="flex flex-wrap items-start gap-12">
-          <CheckboxGroup aria-label="Email notifications" options={TOPIC_OPTIONS} defaultValue={["product"]} />
+          <CheckboxGroup label="Email notifications" hint="Choose what lands in your inbox." options={TOPIC_OPTIONS} defaultValue={["product"]} />
           <CheckboxGroup
-            aria-label="Notification topics"
+            label="Notification topics"
+            tooltip="How often you hear from us"
+            tooltipDescription="You can fine-tune this later in settings."
             selectAllLabel="Select all"
             options={TOPIC_OPTIONS.map(({ value, label }) => ({ value, label }))}
             defaultValue={["marketing"]}
           />
           <CheckboxGroup
-            aria-label="Legal"
+            label="Legal"
+            required
             size="sm"
             options={[
               { value: "tos", label: "Terms of service" },
@@ -497,6 +622,31 @@ export function CheckboxPage() {
       <ExampleBlock
         title="Edge cases"
         description="Long label text wraps to multiple lines while the box stays pinned to the first line (items-start); a long hint wraps beneath the label; a width-constrained bordered card grows with its wrapping text, box pinned top. className stays layout-only (width/margin/grid placement — e.g. the max-w wrappers here)."
+        code={`{/* long label wraps; the box stays pinned to the first line (items-start) */}
+<div className="max-w-xs rounded-lg border border-border bg-bg p-4">
+  <Checkbox
+    defaultChecked
+    label="I agree to receive marketing communications, product announcements, and occasional survey invitations from the team"
+  />
+</div>
+
+{/* long hint wraps beneath the label */}
+<div className="max-w-xs rounded-lg border border-border bg-bg p-4">
+  <Checkbox
+    label="Background sync"
+    hint="Keep your data up to date by allowing the app to refresh content in the background even when it is not actively open on your screen."
+  />
+</div>
+
+{/* width-constrained bordered card grows with its wrapping text */}
+<div className="max-w-xs">
+  <Checkbox
+    bordered
+    defaultChecked
+    label="Automatically archive conversations that have been resolved for more than thirty days"
+    hint="Archived conversations stay searchable and can be restored at any time from the archive tab — nothing is deleted, and participants are not notified."
+  />
+</div>`}
       >
         <div className="flex flex-wrap items-start gap-6">
           <div className="max-w-xs rounded-lg border border-border bg-bg p-4">

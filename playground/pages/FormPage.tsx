@@ -96,7 +96,13 @@ function buildPgCode(c: PgCfg): string {
   if (c.bio) schemaLines.push(`  bio: z.string().max(120, "Max 120 characters").optional(),`);
   if (c.terms) schemaLines.push(`  terms: z.boolean().refine(Boolean, "You must accept the terms"),`);
 
-  const formProps = [`  schema={schema}`, `  defaultValues={DEFAULTS}`];
+  const defaults = [`name: ""`];
+  if (c.email) defaults.push(`email: ${c.disabledEmail ? '"jane@jenosize.com"' : '""'}`);
+  if (c.role) defaults.push(`role: ""`);
+  if (c.bio) defaults.push(`bio: ""`);
+  if (c.terms) defaults.push(`terms: false`);
+
+  const formProps = [`  schema={schema}`, `  defaultValues={{ ${defaults.join(", ")} }}`];
   if (c.mode !== "onSubmit") formProps.push(`  mode="${c.mode}"`);
   formProps.push(`  onSubmit={(v) => toast.success("Submitted — all fields valid")}`);
   if (c.invalidToast) formProps.push("  onInvalid={(errors) => toast.error(`${Object.keys(errors).length} field(s) need attention`)}");
@@ -109,7 +115,10 @@ function buildPgCode(c: PgCfg): string {
       } fullWidth />`
     );
   }
-  if (c.role) fields.push(`  <Form.Select name="role" label="Role" placeholder="Select a role…" options={ROLE_OPTIONS} fullWidth />`);
+  if (c.role)
+    fields.push(
+      `  <Form.Select name="role" label="Role" placeholder="Select a role…" options={[{ value: "design", label: "Design" }, { value: "engineering", label: "Engineering" }, { value: "product", label: "Product" }]} fullWidth />`
+    );
   if (c.bio) fields.push(`  <Form.Textarea name="bio" label="Bio"${c.hints ? ' hint="Max 120 characters"' : ""} fullWidth />`);
   if (c.terms) fields.push(`  <Form.Checkbox name="terms" label="I accept the terms" />`);
   fields.push(`  <Form.Submit className="w-fit">Submit</Form.Submit>`);
@@ -229,7 +238,7 @@ const SIGNUP_DEFAULTS: Signup = {
 
 const SIGNUP_CODE = `<Form<Signup>
   schema={signupSchema}
-  defaultValues={SIGNUP_DEFAULTS}
+  defaultValues={{ name: "", email: "", company: "Jenosize Co.", role: "", bio: "", newsletter: false, acceptTerms: false }}
   onSubmit={(v) => toast.success(\`Submitted as \${v.name}\`)}
   onInvalid={(errors) => toast.error(\`\${Object.keys(errors).length} field(s) need attention\`)}
 >
@@ -241,7 +250,17 @@ const SIGNUP_CODE = `<Form<Signup>
   <Form.Input<Signup> name="company" label="Company" disabled hint="Managed by SSO" fullWidth />
 
   {/* Data-first: options renders the whole trigger + popup (AGENTS §11). */}
-  <Form.Select<Signup> name="role" label="Role" placeholder="Select a role…" options={ROLE_OPTIONS} fullWidth />
+  <Form.Select<Signup>
+    name="role"
+    label="Role"
+    placeholder="Select a role…"
+    options={[
+      { value: "design", label: "Design" },
+      { value: "engineering", label: "Engineering" },
+      { value: "product", label: "Product" },
+    ]}
+    fullWidth
+  />
 
   <Form.Textarea<Signup> name="bio" label="Bio" hint="Optional, max 200 characters" fullWidth />
 
@@ -273,7 +292,11 @@ type Layout = z.infer<typeof layoutSchema>;
 const LAYOUT_DEFAULTS: Layout = { firstName: "", lastName: "", email: "", incidentChannel: "", city: "", state: "", zip: "", address: "" };
 
 const LAYOUT_CODE = `{/* Form only wires RHF + Zod — grids and sections are YOUR own wrappers. */}
-<Form<Layout> schema={layoutSchema} defaultValues={LAYOUT_DEFAULTS} onSubmit={onSubmit}>
+<Form<Layout>
+  schema={layoutSchema}
+  defaultValues={{ firstName: "", lastName: "", email: "", incidentChannel: "", city: "", state: "", zip: "", address: "" }}
+  onSubmit={onSubmit}
+>
   <section className="flex flex-col gap-4">
     <h4 className="text-sm font-semibold text-fg">Contact</h4>
     {/* two per row */}
@@ -309,7 +332,16 @@ const LAYOUT_CODE = `{/* Form only wires RHF + Zod — grids and sections are YO
     default flex-col gap-6 stack — an inline filter bar with zero wrappers. */}
 <Form className="flex-row items-end gap-3" defaultValues={{ q: "", status: "" }} onSubmit={onFilter}>
   <Form.Input name="q" label="Search" placeholder="Order #, customer…" />
-  <Form.Select name="status" label="Status" placeholder="Any" options={STATUS_OPTIONS} />
+  <Form.Select
+    name="status"
+    label="Status"
+    placeholder="Any"
+    options={[
+      { value: "open", label: "Open" },
+      { value: "paid", label: "Paid" },
+      { value: "refunded", label: "Refunded" },
+    ]}
+  />
   <Form.Submit variant="secondary">Filter</Form.Submit>
 </Form>`;
 
@@ -372,8 +404,10 @@ const schema = z.object({
 
 <Form.Input<All> name="fullName" label="Full name" fullWidth />
 <Form.Textarea<All> name="bio" label="Bio" fullWidth />
-<Form.Select<All> name="role" label="Role" options={ROLE_OPTIONS} fullWidth />
-<Form.Combobox<All> name="country" label="Country" options={COUNTRY_OPTIONS} fullWidth />
+<Form.Select<All> name="role" label="Role"
+  options={[{ value: "design", label: "Design" }, { value: "engineering", label: "Engineering" }, { value: "product", label: "Product" }]} fullWidth />
+<Form.Combobox<All> name="country" label="Country"
+  options={[{ value: "th", label: "Thailand" }, { value: "sg", label: "Singapore" }, { value: "jp", label: "Japan" }, { value: "us", label: "United States" }]} fullWidth />
 <Form.RadioGroup<All> name="plan" aria-label="Plan" orientation="horizontal"
   options={[{ value: "free", label: "Free" }, { value: "pro", label: "Pro" }]} />
 <Form.NumberInput<All> name="quantity" label="Quantity" fullWidth />
@@ -576,7 +610,13 @@ const EVENT_DEFAULTS: EventReg = {
   terms: false,
 };
 
-const EVENT_CODE = `const form = useForm<EventReg>({ resolver: zodResolver(eventSchema), defaultValues: EVENT_DEFAULTS });
+const EVENT_CODE = `const form = useForm<EventReg>({
+  resolver: zodResolver(eventSchema),
+  defaultValues: {
+    fullName: "", email: "", country: "", ticket: "", billing: "monthly", seats: 1,
+    arrival: "", dietary: [], card: "", visaLetter: [], newsletter: true, terms: false,
+  },
+});
 
 <Form<EventReg>
   form={form}
@@ -723,7 +763,7 @@ const HATCH_CODE = `// Form.Field hands you { field, invalid, error } — wire A
       multiple
       label="Design tools"
       placeholder="Pick tools…"
-      options={TOOL_OPTIONS}
+      options={[{ value: "figma", label: "Figma" }, { value: "framer", label: "Framer" }, { value: "sketch", label: "Sketch" }]}
       value={field.value ?? []}
       onValueChange={(v) => field.onChange(v)}
       invalid={invalid}

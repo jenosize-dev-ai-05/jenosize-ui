@@ -19,19 +19,7 @@ export interface ControlSelectProps<T extends string> {
 export function ControlSelect<T extends string>({ label, value, options, onChange }: ControlSelectProps<T>) {
   return (
     <Field label={label}>
-      <Select.Root value={value} onValueChange={(v) => onChange(v as T)}>
-        <Select.Trigger fullWidth />
-        <Select.Content>
-          {options.map((o) => {
-            const opt = normalize(o);
-            return (
-              <Select.Item key={opt.value} value={opt.value}>
-                {opt.label}
-              </Select.Item>
-            );
-          })}
-        </Select.Content>
-      </Select.Root>
+      <Select fullWidth value={value} onValueChange={(v) => onChange(v as T)} options={options.map(normalize)} />
     </Field>
   );
 }

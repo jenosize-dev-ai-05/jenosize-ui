@@ -81,18 +81,11 @@ export function ExampleBlock({ title, description, code, align = "start", classN
             iconOnly
             aria-label={dark ? "Preview in light theme" : "Preview in dark theme"}
             onClick={toggleDark}
-            leadingIcon={dark ? <Sun /> : <Moon />}
+            leading={dark ? <Sun /> : <Moon />}
           >
             Toggle preview theme
           </Button>
-          <Button
-            variant="tertiary"
-            size="sm"
-            iconOnly
-            aria-label={copied ? "Copied" : "Copy code"}
-            onClick={onCopy}
-            leadingIcon={copied ? <Check /> : <Copy />}
-          >
+          <Button variant="tertiary" size="sm" iconOnly aria-label={copied ? "Copied" : "Copy code"} onClick={onCopy} leading={copied ? <Check /> : <Copy />}>
             Copy code
           </Button>
           <div role="group" aria-label="View" className="inline-flex gap-0.5 rounded-lg border border-border p-0.5">

@@ -1,7 +1,7 @@
 import { AtSign, Check, Copy, Lock, LoaderCircle, Mail, Search, X } from "lucide-react";
 import * as React from "react";
 
-import { Button, cn, Input, InputAddon, type InputSize } from "../../src";
+import { Button, cn, Input, InputAddon, type InputSize, NativeSelect } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -29,10 +29,10 @@ type InputType = (typeof TYPE_OPTIONS)[number]["value"];
 
 const AFFIX_OPTIONS = [
   { value: "none", label: "none" },
-  { value: "leadingIcon", label: "leading icon" },
-  { value: "trailingIcon", label: "trailing icon" },
-  { value: "prefix", label: "prefix (https://)" },
-  { value: "suffix", label: "suffix (USD)" },
+  { value: "leading", label: "leading icon" },
+  { value: "trailing", label: "trailing icon" },
+  { value: "prefix", label: 'leading text ("https://")' },
+  { value: "suffix", label: 'trailing text ("USD")' },
   { value: "addonSelect", label: "leading addon (protocol select)" },
   { value: "addonButton", label: "trailing addon (Copy button)" },
   { value: "addonUnit", label: "trailing addon (USD unit)" },
@@ -40,16 +40,17 @@ const AFFIX_OPTIONS = [
 
 type Affix = (typeof AFFIX_OPTIONS)[number]["value"];
 
-// Interactive add-ons flush to an edge — the leading/trailing variants differ only in which
-// side gets the bleed margin + divider border. The unsuffixed aliases are the common cases.
-const PROTOCOL_SELECT_LEADING = "-ml-3 self-stretch border-r border-border-strong bg-transparent pr-2 pl-3 text-md text-fg-muted outline-none";
-const PROTOCOL_SELECT_TRAILING = "-mr-3 self-stretch border-l border-border-strong bg-transparent pl-2 pr-3 text-md text-fg-muted outline-none";
-const COPY_BUTTON_TRAILING = "-mr-3 self-stretch rounded-none border-0 border-l border-border-strong shadow-none ring-0 outline-none";
-const COPY_BUTTON_LEADING = "-ml-3 self-stretch rounded-none border-0 border-r border-border-strong shadow-none ring-0 outline-none";
-const PROTOCOL_SELECT_CLASS = PROTOCOL_SELECT_LEADING;
-const COPY_BUTTON_CLASS = COPY_BUTTON_TRAILING;
+// Protocol picker for the workspace-URL add-on — a REAL `<NativeSelect seamless>` (no className
+// hacks). Inside an Input add-on slot it auto-derives its divider + size-matched bleed from context.
+const PROTOCOLS = [
+  { value: "https://", label: "https://" },
+  { value: "http://", label: "http://" },
+];
+
 // A borderless inline clear/reset control that sits INSIDE the padding (no bleed, no divider) —
-// the search-field affordance, styled like the password reveal toggle.
+// the search-field affordance, styled like the password reveal toggle. Deliberately NOT `seamless`:
+// seamless is for bordered, full-height add-on SEGMENTS; an inline icon button lives inside the
+// field padding with no divider (docs/seamless-policy.md draws this distinction).
 const INLINE_ICON_BUTTON_CLASS =
   "inline-flex shrink-0 cursor-pointer rounded-md p-0.5 text-fg-quaternary transition duration-100 ease-linear outline-none " +
   "hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover [&_svg]:size-4! [&_svg]:[stroke-width:2.25px]";
@@ -148,29 +149,22 @@ type Cfg = {
 
 const AFFIX_CODE: Record<Affix, string | null> = {
   none: null,
-  leadingIcon: "leadingIcon={<Mail />}",
-  trailingIcon: "trailingIcon={<Mail />}",
-  prefix: 'prefix="https://"',
-  suffix: 'suffix="USD"',
-  addonSelect: `leadingAddon={
-    <select aria-label="Protocol" defaultValue="https://" className="${PROTOCOL_SELECT_CLASS}">
-      <option value="https://">https://</option>
-      <option value="http://">http://</option>
-    </select>
-  }`,
-  addonButton: `trailingAddon={
-    <Button variant="secondary" iconOnly leadingIcon={<Copy />} aria-label="Copy link" className="${COPY_BUTTON_CLASS}" />
-  }`,
-  addonUnit: 'trailingAddon={<InputAddon side="trailing">USD</InputAddon>}',
+  leading: "leading={<Mail />}",
+  trailing: "trailing={<Mail />}",
+  prefix: 'leading="https://"',
+  suffix: 'trailing="USD"',
+  addonSelect:
+    'leadingAddon={<NativeSelect seamless aria-label="Protocol" options={[{ value: "https://", label: "https://" }, { value: "http://", label: "http://" }]} defaultValue="https://" />}',
+  addonButton: 'trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy link" />}',
+  addonUnit: "trailingAddon={<InputAddon>USD</InputAddon>}",
 };
 
 function buildCode(c: Cfg): string {
   const p = ['label="Email"', `type="${c.type}"`, `placeholder="${PLACEHOLDER[c.type]}"`];
   if (c.size !== "md") p.push(`size="${c.size}"`);
-  // The USD addon mirrors the field size in the preview, so its codegen must too
-  // (InputAddon defaults size="md" — a hardcoded string would misrender at sm/lg).
-  const affixProp =
-    c.affix === "addonUnit" ? `trailingAddon={<InputAddon side="trailing"${c.size === "md" ? "" : ` size="${c.size}"`}>USD</InputAddon>}` : AFFIX_CODE[c.affix];
+  // InputAddon (and any seamless add-on) reads the field size from the add-on slot context, so
+  // the code carries no size on the add-on — the host `<Input size>` drives it.
+  const affixProp = AFFIX_CODE[c.affix];
   if (affixProp) p.push(affixProp);
   if (c.hint) p.push('hint="We\'ll never share it."');
   if (c.tooltip) p.push('tooltip="We only use this to send receipts."');
@@ -223,25 +217,14 @@ function InputPlayground() {
             type={cfg.type}
             label="Email"
             placeholder={PLACEHOLDER[cfg.type]}
-            leadingIcon={cfg.affix === "leadingIcon" ? <Mail /> : undefined}
-            trailingIcon={cfg.affix === "trailingIcon" ? <Mail /> : undefined}
-            prefix={cfg.affix === "prefix" ? "https://" : undefined}
-            suffix={cfg.affix === "suffix" ? "USD" : undefined}
-            leadingAddon={
-              cfg.affix === "addonSelect" ? (
-                <select aria-label="Protocol" defaultValue="https://" className={PROTOCOL_SELECT_CLASS}>
-                  <option value="https://">https://</option>
-                  <option value="http://">http://</option>
-                </select>
-              ) : undefined
-            }
+            leading={cfg.affix === "leading" ? <Mail /> : cfg.affix === "prefix" ? "https://" : undefined}
+            trailing={cfg.affix === "trailing" ? <Mail /> : cfg.affix === "suffix" ? "USD" : undefined}
+            leadingAddon={cfg.affix === "addonSelect" ? <NativeSelect seamless aria-label="Protocol" options={PROTOCOLS} defaultValue="https://" /> : undefined}
             trailingAddon={
               cfg.affix === "addonButton" ? (
-                <Button variant="secondary" iconOnly leadingIcon={<Copy />} aria-label="Copy link" className={COPY_BUTTON_CLASS} />
+                <Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy link" />
               ) : cfg.affix === "addonUnit" ? (
-                <InputAddon side="trailing" size={cfg.size}>
-                  USD
-                </InputAddon>
+                <InputAddon>USD</InputAddon>
               ) : undefined
             }
             hint={cfg.hint ? "We'll never share it." : undefined}
@@ -294,27 +277,45 @@ function InputPlayground() {
 const SIGN_IN_CODE = String.raw`function SignIn() {
   const [email, setEmail] = React.useState("");
   const [error, setError] = React.useState<string>();
+  const [done, setDone] = React.useState(false);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? undefined : "Enter a valid email address");
+    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    setError(ok ? undefined : "Enter a valid email address");
+    setDone(ok);
   }
 
   return (
     <form onSubmit={submit} noValidate className="…card…">
+      <div>
+        <h4>Sign in</h4>
+        <p>Welcome back — enter your details.</p>
+      </div>
+
+      {/* a non-empty error ⇒ invalid: red outline + red required asterisk */}
       <Input
         type="email"
         label="Email"
         required
-        leadingIcon={<Mail />}
+        leading={<Mail />}
         placeholder="you@company.com"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        error={error}       {/* non-empty error ⇒ invalid: red ring + red * */}
+        error={error}
         fullWidth
       />
-      <Input type="password" label="Password" required leadingIcon={<Lock />} placeholder="••••••••" fullWidth />
+
+      <div>
+        <Input type="password" label="Password" required leading={<Lock />} placeholder="••••••••" autoComplete="current-password" fullWidth />
+        <a href="#">Forgot password?</a>
+      </div>
+
       <Button type="submit" fullWidth>Sign in</Button>
+      {done ? <p>Signed in — welcome back, {email}.</p> : null}
+      <p>
+        Don’t have an account? <a href="#">Sign up</a>
+      </p>
     </form>
   );
 }`;
@@ -342,7 +343,7 @@ function SignInForm() {
         type="email"
         label="Email"
         required
-        leadingIcon={<Mail />}
+        leading={<Mail />}
         placeholder="you@company.com"
         value={email}
         onChange={(e) => {
@@ -354,7 +355,7 @@ function SignInForm() {
       />
 
       <div className="flex flex-col gap-1.5">
-        <Input type="password" label="Password" required leadingIcon={<Lock />} placeholder="••••••••" autoComplete="current-password" fullWidth />
+        <Input type="password" label="Password" required leading={<Lock />} placeholder="••••••••" autoComplete="current-password" fullWidth />
         <a href="#" onClick={(e) => e.preventDefault()} className="self-end text-sm font-semibold text-fg-brand hover:underline">
           Forgot password?
         </a>
@@ -379,12 +380,15 @@ function SignInForm() {
 type SearchCfg = { size: InputSize; shortcut: boolean };
 
 function buildSearchCode(c: SearchCfg): string {
-  const p = ['aria-label="Search"', "leadingIcon={<Search />}", 'placeholder="Search projects…"'];
+  const p = ['aria-label="Search"', "leading={<Search />}", 'placeholder="Search projects…"'];
   if (c.size !== "md") p.push(`size="${c.size}"`);
   p.push("value={query}", "onChange={(e) => setQuery(e.target.value)}");
   if (c.shortcut) p.push("shortcut={!query} // the ⌘K hint yields to the value");
+  // An inline clear is a `trailing` control, NOT a `trailingAddon`: it lives inside the padding
+  // with no divider (the add-on slot would draw one). The trailing slot keeps interactive nodes
+  // reachable, so a real <button> works here.
   p.push(
-    `trailingAddon={
+    `trailing={
     query ? (
       <button type="button" aria-label="Clear search" onClick={() => setQuery("")} className="${INLINE_ICON_BUTTON_CLASS}">
         <X />
@@ -403,17 +407,17 @@ function SearchPlayground() {
   return (
     <StoryPlayground
       title="Search field"
-      description="The canonical search input: a leading Search icon, a ⌘K hint while empty, and an inline clear button that appears once you type. Type or clear to watch the trailing slot swap."
+      description="The canonical search input: a leading Search icon, a ⌘K hint while empty, and an inline clear button that appears once you type. The clear is a trailing control (inline, no divider) — not a bordered add-on."
       preview={
         <Input
           aria-label="Search"
           size={cfg.size}
-          leadingIcon={<Search />}
+          leading={<Search />}
           placeholder="Search projects…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           shortcut={cfg.shortcut && !query}
-          trailingAddon={
+          trailing={
             query ? (
               <button type="button" aria-label="Clear search" onClick={() => setQuery("")} className={INLINE_ICON_BUTTON_CLASS}>
                 <X />
@@ -445,27 +449,22 @@ function SearchPlayground() {
   );
 }
 
-/* ---- Prefix / suffix + add-ons in a real settings fragment ---- */
+/* ---- Text affixes + add-ons in a real settings fragment ---- */
 
 const ADDONS_CODE = `<Input
   label="Workspace URL"
   defaultValue="acme"
-  leadingAddon={
-    <select aria-label="Protocol" defaultValue="https://" className="…">
-      <option value="https://">https://</option>
-      <option value="http://">http://</option>
-    </select>
-  }
-  suffix=".jenosize.app"
+  leadingAddon={<NativeSelect seamless aria-label="Protocol" options={[{ value: "https://", label: "https://" }, { value: "http://", label: "http://" }]} defaultValue="https://" />}
+  trailing=".jenosize.app"
   fullWidth
 />
 
-<Input label="Price per seat" prefix="$" suffix="/mo" placeholder="0.00" trailingAddon={<InputAddon side="trailing">USD</InputAddon>} fullWidth />
+<Input label="Price per seat" leading="$" trailing="/mo" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
 
 <Input
   label="Invite link"
   defaultValue="https://acme.jenosize.app/i/abc123"
-  trailingAddon={<Button variant="secondary" iconOnly leadingIcon={<Copy />} aria-label="Copy invite link" className="…" />}
+  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
   fullWidth
 />`;
 
@@ -476,20 +475,15 @@ function AddonsComposition() {
       <Input
         label="Workspace URL"
         defaultValue="acme"
-        leadingAddon={
-          <select aria-label="Protocol" defaultValue="https://" className={PROTOCOL_SELECT_CLASS}>
-            <option value="https://">https://</option>
-            <option value="http://">http://</option>
-          </select>
-        }
-        suffix=".jenosize.app"
+        leadingAddon={<NativeSelect seamless aria-label="Protocol" options={PROTOCOLS} defaultValue="https://" />}
+        trailing=".jenosize.app"
         fullWidth
       />
-      <Input label="Price per seat" prefix="$" suffix="/mo" placeholder="0.00" trailingAddon={<InputAddon side="trailing">USD</InputAddon>} fullWidth />
+      <Input label="Price per seat" leading="$" trailing="/mo" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
       <Input
         label="Invite link"
         defaultValue="https://acme.jenosize.app/i/abc123"
-        trailingAddon={<Button variant="secondary" iconOnly leadingIcon={<Copy />} aria-label="Copy invite link" className={COPY_BUTTON_CLASS} />}
+        trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
         fullWidth
       />
     </div>
@@ -503,7 +497,7 @@ function AddonsComposition() {
 function buildValidationCode(hasError: boolean, required: boolean, showHint: boolean): string {
   const p = ['type="email"', 'label="Email"'];
   if (required) p.push("required");
-  p.push("leadingIcon={<Mail />}", 'placeholder="you@company.com"', "value={email}", "onChange={(e) => setEmail(e.target.value)}");
+  p.push("leading={<Mail />}", 'placeholder="you@company.com"', "value={email}", "onChange={(e) => setEmail(e.target.value)}");
   if (showHint) p.push('hint="We\'ll send a reset link here."');
   if (hasError) p.push('error="Enter a valid email address"  // truthy ⇒ invalid; hint is hidden');
   p.push("fullWidth");
@@ -536,7 +530,7 @@ function ValidationPlayground() {
             type="email"
             label="Email"
             required={required}
-            leadingIcon={<Mail />}
+            leading={<Mail />}
             placeholder="you@company.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -595,10 +589,13 @@ const STATE_NOTE: Record<FieldState, string> = {
   readonly: "Stays full-contrast and its text is selectable/copyable, but it can’t be edited — and unlike disabled, its value IS submitted.",
 };
 
+const API_KEY_VALUE = "sk_live_51H8xJmVpQ";
+
 function buildStateCode(state: FieldState, hasValue: boolean): string {
   const p = ['label="API key"'];
-  if (hasValue) p.push('defaultValue="sk_live_51H8x…"');
+  if (hasValue) p.push(`defaultValue="${API_KEY_VALUE}"`);
   else p.push('placeholder="sk_live_…"');
+  p.push("leading={<Lock />}");
   if (state === "disabled") p.push("disabled");
   else if (state === "readonly") p.push("readOnly");
   p.push("fullWidth");
@@ -608,7 +605,7 @@ function buildStateCode(state: FieldState, hasValue: boolean): string {
 function StatePlayground() {
   const [state, setState] = React.useState<FieldState>("disabled");
   const [hasValue, setHasValue] = React.useState(true);
-  const value = hasValue ? "sk_live_51H8xДmVpQ" : "";
+  const value = hasValue ? API_KEY_VALUE : "";
 
   return (
     <StoryPlayground
@@ -620,7 +617,7 @@ function StatePlayground() {
             label="API key"
             defaultValue={value || undefined}
             placeholder={hasValue ? undefined : "sk_live_…"}
-            leadingIcon={<Lock />}
+            leading={<Lock />}
             disabled={state === "disabled"}
             readOnly={state === "readonly"}
             fullWidth
@@ -756,16 +753,17 @@ React.useEffect(() => {
 
 <Input
   label="Username"
-  leadingIcon={<AtSign />}
+  leading={<AtSign />}
+  placeholder="pick a handle"
   value={name}
   onChange={(e) => setName(e.target.value)}
-  trailingIcon={
+  trailing={
     status === "checking" ? <LoaderCircle className="animate-spin" />
     : status === "available" ? <Check className="text-fg-success" />
     : status === "taken" ? <X className="text-fg-error" />
     : undefined
   }
-  hint={status === "available" ? "Nice — that one's free." : "3–20 characters."}
+  hint={status === "available" ? "Nice — that one’s free." : "3–20 characters, letters and numbers."}
   error={status === "taken" ? "That username is taken — try another." : undefined}
   fullWidth
 />`;
@@ -810,11 +808,11 @@ function LoadingPlayground() {
         <div className="w-full max-w-sm">
           <Input
             label="Username"
-            leadingIcon={<AtSign />}
+            leading={<AtSign />}
             placeholder="pick a handle"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            trailingIcon={trailing}
+            trailing={trailing}
             hint={status === "available" ? "Nice — that one’s free." : "3–20 characters, letters and numbers."}
             error={status === "taken" ? "That username is taken — try another." : undefined}
             fullWidth
@@ -867,48 +865,33 @@ const ADDON_CONTENT_OPTIONS = [
   { value: "button", label: "Copy <Button>" },
 ] as const;
 
-function addonNode(content: AddonContent, side: AddonSide, size: InputSize): React.ReactNode {
+// The add-on content is placement- and size-agnostic: dropped into `leadingAddon`/`trailingAddon`,
+// it reads the host slot from context and self-configures its divider + size-matched bleed.
+function addonNode(content: AddonContent): React.ReactNode {
   switch (content) {
     case "unit": {
-      return (
-        <InputAddon side={side} size={size}>
-          USD
-        </InputAddon>
-      );
+      return <InputAddon>USD</InputAddon>;
     }
     case "select": {
-      return (
-        <select aria-label="Protocol" defaultValue="https://" className={side === "leading" ? PROTOCOL_SELECT_LEADING : PROTOCOL_SELECT_TRAILING}>
-          <option value="https://">https://</option>
-          <option value="http://">http://</option>
-        </select>
-      );
+      return <NativeSelect seamless aria-label="Protocol" options={PROTOCOLS} defaultValue="https://" />;
     }
     case "button": {
-      return (
-        <Button
-          variant="secondary"
-          iconOnly
-          leadingIcon={<Copy />}
-          aria-label="Copy"
-          className={side === "trailing" ? COPY_BUTTON_TRAILING : COPY_BUTTON_LEADING}
-        />
-      );
+      return <Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy" />;
     }
   }
 }
 
 function buildAddonCode(content: AddonContent, side: AddonSide, size: InputSize): string {
-  const sizeProp = size === "md" ? "" : ` size="${size}"`;
   const prop = side === "leading" ? "leadingAddon" : "trailingAddon";
-  let node = "";
-  if (content === "unit") node = `<InputAddon side="${side}"${sizeProp}>USD</InputAddon>`;
-  else if (content === "select")
-    node = `<select aria-label="Protocol" className="…">\n      <option>https://</option>\n      <option>http://</option>\n    </select>`;
-  else node = `<Button variant="secondary" iconOnly leadingIcon={<Copy />} aria-label="Copy" className="…" />`;
-  const attrs = [`label="Workspace URL"`];
+  const node =
+    content === "unit"
+      ? "<InputAddon>USD</InputAddon>"
+      : content === "select"
+        ? '<NativeSelect seamless aria-label="Protocol" options={[{ value: "https://", label: "https://" }, { value: "http://", label: "http://" }]} defaultValue="https://" />'
+        : '<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy" />';
+  const attrs = ['label="Workspace URL"'];
   if (size !== "md") attrs.push(`size="${size}"`);
-  attrs.push(`${prop}={${node}}`, "fullWidth");
+  attrs.push('defaultValue="acme"', `${prop}={${node}}`, "fullWidth");
   return `<Input\n${attrs.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -916,12 +899,12 @@ function AddonPlayground() {
   const [content, setContent] = React.useState<AddonContent>("unit");
   const [side, setSide] = React.useState<AddonSide>("trailing");
   const [size, setSize] = React.useState<InputSize>("md");
-  const node = addonNode(content, side, size);
+  const node = addonNode(content);
 
   return (
     <StoryPlayground
-      title="InputAddon playground"
-      description="Bordered, full-height segments flush to an edge — the “input group”. Wrap static content in InputAddon (match its size to the field so the bleed cancels the padding); pass an interactive <select>/<Button> directly. Every prop is a control."
+      title="Add-on playground"
+      description="Bordered, full-height segments flush to an edge — the “input group”. Static content goes in <InputAddon>; an interactive picker/button uses the seamless prop (<NativeSelect seamless> / <Button seamless>). All three read the host slot from context — divider, size-matched bleed, flush corners, AND the field size all come for free: flip Field size below and the add-on tracks it (height, width, text, bleed) with no per-call size prop."
       preview={
         <div className="w-full max-w-sm">
           <Input
@@ -940,7 +923,7 @@ function AddonPlayground() {
           <Field label="Side">
             <SegmentedControl aria-label="Side" value={side} options={ADDON_SIDE_OPTIONS} onChange={(v) => setSide(v)} />
           </Field>
-          <Field label="Size (match the field)">
+          <Field label="Field size">
             <SegmentedControl aria-label="Size" value={size} options={SIZE_OPTIONS} onChange={(v) => setSize(v)} />
           </Field>
         </>
@@ -949,8 +932,8 @@ function AddonPlayground() {
         <div className="flex flex-col gap-3">
           <p className="text-sm text-fg-muted">
             {content === "unit"
-              ? "InputAddon draws the divider + bleed; its size must match the field (sm/md pad px-3, lg pads px-3.5)."
-              : "Interactive add-ons go in the slot directly with a layout className — they share the one wrapper ring."}
+              ? "InputAddon is static text/units; it reads {side, size} from the host slot — the sm/md (px-3) vs lg (px-3.5) bleed is automatic."
+              : "Interactive add-ons drop their own box via the seamless prop and share the field's one outline; the divider, bleed, AND size all come from the host slot — the segment adopts the field size (sm→w-9 · md→w-10 · lg→w-11), no size prop needed."}
           </p>
           <CodeBlock code={buildAddonCode(content, side, size)} />
         </div>
@@ -960,6 +943,158 @@ function AddonPlayground() {
 }
 
 /* ============================================================ 5 · REFERENCE (appendix) */
+
+/* Hand-authored source for the Reference blocks. Each block wraps its examples in ONE layout
+ * `<div>`, and the fallback serializer only blank-line-separates TOP-LEVEL siblings — so an
+ * auto-serialized Code tab would be a single wall that also leaks the page's own wrapper
+ * (AGENTS §9). These strings show the examples themselves, blank-line separated, each named by
+ * a short JSX comment (a uniform one-prop grid gets the blank line only, no per-item comment). */
+
+const REF_SIZES_CODE = `<Input size="sm" label="Size sm" placeholder="Placeholder" fullWidth />
+
+<Input label="Size md" placeholder="Placeholder" fullWidth />
+
+<Input size="lg" label="Size lg" placeholder="Placeholder" fullWidth />`;
+
+const REF_TYPES_CODE = `<Input type="text" label="Text" placeholder="Olivia Rhye" fullWidth />
+
+<Input type="email" label="Email" placeholder="jane@acme.com" fullWidth />
+
+{/* password auto-renders the reveal toggle in the trailing slot */}
+<Input type="password" label="Password" placeholder="••••••••" fullWidth />`;
+
+const REF_LABEL_CODE = `{/* label + hint */}
+<Input label="Email" hint="We'll never share it." placeholder="jane@acme.com" fullWidth />
+
+{/* no visible label — name the control with aria-label instead */}
+<Input aria-label="Search" leading={<Search />} placeholder="Label-less (aria-label)" fullWidth />
+
+{/* required — a brand-tertiary asterisk after the label */}
+<Input label="Workspace name" required placeholder="acme" fullWidth />
+
+{/* required + invalid — the asterisk turns red along with the outline */}
+<Input label="Workspace name" required error="Only letters, numbers, and dashes are allowed." defaultValue="acme!" fullWidth />
+
+{/* hideRequiredIndicator — required semantics, no visible asterisk */}
+<Input label="Company" required hideRequiredIndicator placeholder="Acme Inc." hint="Still required — the asterisk is just hidden." fullWidth />`;
+
+const REF_TOOLTIP_CODE = `{/* tooltip — a help-circle after the label */}
+<Input label="Email" tooltip="We only use this to send receipts." placeholder="jane@acme.com" fullWidth />
+
+{/* tooltipDescription — a second line under the title */}
+<Input
+  label="Tax ID"
+  required
+  tooltip="Business tax identifier"
+  tooltipDescription="Found on your registration certificate."
+  placeholder="00-0000000"
+  fullWidth
+/>
+
+{/* the help-circle stays reachable even when the field itself is disabled */}
+<Input label="Legacy code" tooltip="Kept for older integrations." placeholder="ABC-123" disabled fullWidth />`;
+
+const REF_RICH_HINT_CODE = `<Input
+  type="password"
+  label="Password"
+  placeholder="••••••••"
+  hint={
+    <ul className="mt-0.5 flex flex-col gap-1.5">
+      <li className="flex items-center gap-2">
+        <Check className="size-4 shrink-0 text-fg-success" />
+        <span className="text-fg">At least 8 characters</span>
+      </li>
+      <li className="flex items-center gap-2">
+        <Check className="size-4 shrink-0 text-fg-success" />
+        <span className="text-fg">One uppercase letter</span>
+      </li>
+      <li className="flex items-center gap-2">
+        <Check className="size-4 shrink-0 text-fg-subtle" />
+        <span className="text-fg-muted">One number</span>
+      </li>
+    </ul>
+  }
+  fullWidth
+/>`;
+
+const REF_AFFIX_CODE = `{/* icon node — 16px at sm (2.25 stroke) … */}
+<Input size="sm" label="Search (sm — 16px icon)" leading={<Search />} placeholder="Search…" fullWidth />
+
+{/* … 20px at md … */}
+<Input label="Search (md — 20px icon)" leading={<Search />} placeholder="Search…" fullWidth />
+
+{/* … and still 20px at lg — icons never grow past md */}
+<Input size="lg" label="Search (lg — still 20px icon)" leading={<Search />} placeholder="Search…" fullWidth />
+
+{/* the same slot on the other side */}
+<Input label="Email" trailing={<Mail />} placeholder="jane@acme.com" fullWidth />
+
+{/* a STRING on either slot renders as a muted, aria-hidden text affix */}
+<Input label="Price" leading="$" trailing="USD" placeholder="0.00" fullWidth />`;
+
+const REF_ADDONS_CODE = `{/* leading add-on — a real <NativeSelect seamless> protocol picker */}
+<Input
+  label="Website"
+  placeholder="acme.com"
+  leadingAddon={<NativeSelect seamless aria-label="Protocol" options={[{ value: "https://", label: "https://" }, { value: "http://", label: "http://" }]} defaultValue="https://" />}
+  fullWidth
+/>
+
+{/* trailing add-on — a static unit, alongside a leading text affix */}
+<Input label="Amount" placeholder="0.00" leading="$" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
+
+{/* trailing add-on — an icon <Button seamless> */}
+<Input
+  label="Share link"
+  defaultValue="https://acme.com/i/abc123"
+  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy link" />}
+  fullWidth
+/>
+
+{/* the add-on reads the host slot, so it tracks the field size — sm bleeds px-3 … */}
+<Input size="sm" label="Amount (sm addon)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
+
+{/* … and lg bleeds px-3.5, with no size prop on the add-on */}
+<Input size="lg" label="Amount (lg addon — px-3.5 bleed)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
+
+{/* NOT an add-on — a separate submit action pairs a standalone Button beside the field */}
+<div className="flex w-full items-end gap-3">
+  <Input aria-label="Search" leading={<Search />} placeholder="Inline pairing…" fullWidth className="min-w-0 flex-1" />
+  <Button>Search</Button>
+</div>`;
+
+const REF_SHORTCUT_CODE = `{/* the default ⌘K glyph */}
+<Input aria-label="Search" leading={<Search />} placeholder="Search…" shortcut fullWidth />
+
+{/* any string/node works */}
+<Input aria-label="Search" leading={<Search />} placeholder="Search…" shortcut="Ctrl K" fullWidth />`;
+
+const REF_STATES_CODE = `{/* resting — a 1px inset outline */}
+<Input label="Default" placeholder="Click to focus" fullWidth />
+
+{/* focus-within — the outline widens to 2px brand (click the live field to see it) */}
+<Input label="Focus — click me (2px brand outline)" placeholder="jane@acme.com" fullWidth />
+
+{/* focus-within + invalid — the same 2px, recoloured to the error ring */}
+<Input label="Focus + invalid — click me (2px error outline)" invalid defaultValue="bad value" fullWidth />
+
+{/* disabled — the whole control fades (opacity-50, not-allowed cursor) */}
+<Input label="Disabled" placeholder="jane@acme.com" disabled fullWidth />
+
+{/* read-only — full contrast, selectable, but not editable */}
+<Input label="Read-only" defaultValue="read-only-value" readOnly fullWidth />
+
+{/* invalid with no message — red outline + aria-invalid only */}
+<Input label="Invalid (no message)" defaultValue="bad value" invalid fullWidth />
+
+{/* a non-empty error implies invalid AND renders the message */}
+<Input label="Error (with message)" error="Enter a valid email" defaultValue="not-an-email" fullWidth />`;
+
+const REF_SCROLL_FADE_CODE = `{/* default — overflowing text clips hard at the edge */}
+<Input aria-label="Without scroll fade" defaultValue="A pre-filled value long enough to overflow the field and clip hard at the edge." />
+
+{/* scrollFade — the clipped edge softens into a gradient scroll hint */}
+<Input aria-label="With scroll fade" scrollFade defaultValue="A pre-filled value long enough to overflow the field and fade softly at the edge." />`;
 
 export function InputPage() {
   return (
@@ -989,8 +1124,8 @@ export function InputPage() {
       <SearchPlayground />
 
       <ExampleBlock
-        title="Prefix, suffix & add-ons"
-        description="A settings fragment showing every affix tone at once: a protocol <select> add-on + a static suffix, a currency prefix/suffix pair with an InputAddon unit, and a Copy-button add-on."
+        title="Text affixes & add-ons"
+        description="A settings fragment showing every affix tone at once: a protocol <select> add-on + a trailing text affix, a currency leading/trailing pair with an InputAddon unit, and a Copy-button add-on."
         code={ADDONS_CODE}
         align="center"
       >
@@ -1022,6 +1157,7 @@ export function InputPage() {
       <ExampleBlock
         title="Sizes"
         description="sm (h-9) · md (h-10, default) · lg (h-11). Text steps sm → md/lg (14 → 16px, capped at 16px — it never grows past md, matching Untitled UI)."
+        code={REF_SIZES_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
@@ -1030,7 +1166,11 @@ export function InputPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="Types" description="The fixed allow-list: text · email · password (reveal toggle). Numeric entry lives in a dedicated NumberInput.">
+      <ExampleBlock
+        title="Types"
+        description="The fixed allow-list: text · email · password (reveal toggle). Numeric entry lives in a dedicated NumberInput."
+        code={REF_TYPES_CODE}
+      >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input type="text" label="Text" placeholder="Olivia Rhye" fullWidth />
           <Input type="email" label="Email" placeholder="jane@acme.com" fullWidth />
@@ -1041,10 +1181,11 @@ export function InputPage() {
       <ExampleBlock
         title="Label, hint & required"
         description="Field.Label + Field.Description, auto-associated; omit the label only with an aria-label. required adds a brand-tertiary asterisk that turns red the moment the field is invalid — and hideRequiredIndicator suppresses it (keeping required semantics) for forms where every field is required."
+        code={REF_LABEL_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input label="Email" hint="We'll never share it." placeholder="jane@acme.com" fullWidth />
-          <Input aria-label="Search" leadingIcon={<Search />} placeholder="Label-less (aria-label)" fullWidth />
+          <Input aria-label="Search" leading={<Search />} placeholder="Label-less (aria-label)" fullWidth />
           <Input label="Workspace name" required placeholder="acme" fullWidth />
           <Input label="Workspace name" required error="Only letters, numbers, and dashes are allowed." defaultValue="acme!" fullWidth data-fidelity="error" />
           <Input label="Company" required hideRequiredIndicator placeholder="Acme Inc." hint="Still required — the asterisk is just hidden." fullWidth />
@@ -1054,6 +1195,7 @@ export function InputPage() {
       <ExampleBlock
         title="Label tooltip"
         description="tooltip adds a help-circle after the label (and after the required asterisk); tooltipDescription adds a second line. Hover or focus the icon to reveal it — it stays reachable even when the field itself is disabled, matching Untitled UI."
+        code={REF_TOOLTIP_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input label="Email" tooltip="We only use this to send receipts." placeholder="jane@acme.com" fullWidth />
@@ -1072,6 +1214,7 @@ export function InputPage() {
       <ExampleBlock
         title="Rich hint (password strength)"
         description="hint accepts any ReactNode — here a requirement checklist, mirroring Untitled UI's password input. It renders in a <div>, so block content is valid HTML and stays aria-describedby-linked."
+        code={REF_RICH_HINT_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input type="password" label="Password" placeholder="••••••••" hint={<PasswordChecklist />} fullWidth />
@@ -1079,65 +1222,42 @@ export function InputPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Affixes (icons · prefix/suffix)"
-        description="One slot per side: leading/trailing icons or static text prefix/suffix. Icons render fg-quaternary, static text fg-muted; both are decorative. Icons are 16px (2.25 stroke) at sm and 20px at md AND lg — they never grow past md, matching Untitled UI."
+        title="Affixes (icon nodes · text strings)"
+        description="One slot per side, node-or-string: a node renders as an icon (fg-quaternary), a string as a text affix (fg-muted). A string affix is decorative (aria-hidden); a node slot is not — it can carry an interactive control, which is what the Search story above uses. Icons are 16px (2.25 stroke) at sm and 20px at md AND lg — they never grow past md, matching Untitled UI."
+        code={REF_AFFIX_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Input size="sm" label="Search (sm — 16px icon)" leadingIcon={<Search />} placeholder="Search…" fullWidth />
-          <Input label="Search (md — 20px icon)" leadingIcon={<Search />} placeholder="Search…" fullWidth />
-          <Input size="lg" label="Search (lg — still 20px icon)" leadingIcon={<Search />} placeholder="Search…" fullWidth />
-          <Input label="Email" trailingIcon={<Mail />} placeholder="jane@acme.com" fullWidth />
-          <Input label="Price" prefix="$" suffix="USD" placeholder="0.00" fullWidth />
+          <Input size="sm" label="Search (sm — 16px icon)" leading={<Search />} placeholder="Search…" fullWidth />
+          <Input label="Search (md — 20px icon)" leading={<Search />} placeholder="Search…" fullWidth />
+          <Input size="lg" label="Search (lg — still 20px icon)" leading={<Search />} placeholder="Search…" fullWidth />
+          <Input label="Email" trailing={<Mail />} placeholder="jane@acme.com" fullWidth />
+          <Input label="Price" leading="$" trailing="USD" placeholder="0.00" fullWidth />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
-        title="Add-ons (InputAddon · select · button)"
-        description="leadingAddon / trailingAddon place bordered, full-height segments flush to the edge — a unit via InputAddon, a native <select>, or an icon Button — all sharing the one wrapper ring. InputAddon takes a size matching the Input (the sm/lg rows prove the px-3 vs px-3.5 bleed). For a separate submit action, pair the Input with a standalone Button instead of fusing them."
+        title="Add-ons (InputAddon · NativeSelect · Button)"
+        description="leadingAddon / trailingAddon place bordered, full-height segments flush to the edge — a unit via InputAddon, a real <NativeSelect seamless> picker, or an icon <Button seamless> — all sharing the field's one outline. Each reads the host slot from context, so the divider + size-matched bleed (px-3 at sm/md, px-3.5 at lg) are automatic. For a separate submit action, pair the Input with a standalone Button instead of fusing them."
+        code={REF_ADDONS_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input
             label="Website"
             placeholder="acme.com"
-            leadingAddon={
-              <select aria-label="Protocol" defaultValue="https://" className={PROTOCOL_SELECT_CLASS}>
-                <option value="https://">https://</option>
-                <option value="http://">http://</option>
-              </select>
-            }
+            leadingAddon={<NativeSelect seamless aria-label="Protocol" options={PROTOCOLS} defaultValue="https://" />}
             fullWidth
           />
-          <Input label="Amount" placeholder="0.00" prefix="$" trailingAddon={<InputAddon side="trailing">USD</InputAddon>} fullWidth />
+          <Input label="Amount" placeholder="0.00" leading="$" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
           <Input
             label="Share link"
             defaultValue="https://acme.com/i/abc123"
-            trailingAddon={<Button variant="secondary" iconOnly leadingIcon={<Copy />} aria-label="Copy link" className={COPY_BUTTON_CLASS} />}
+            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy link" />}
             fullWidth
           />
-          <Input
-            size="sm"
-            label="Amount (sm addon)"
-            placeholder="0.00"
-            trailingAddon={
-              <InputAddon side="trailing" size="sm">
-                USD
-              </InputAddon>
-            }
-            fullWidth
-          />
-          <Input
-            size="lg"
-            label="Amount (lg addon — px-3.5 bleed)"
-            placeholder="0.00"
-            trailingAddon={
-              <InputAddon side="trailing" size="lg">
-                USD
-              </InputAddon>
-            }
-            fullWidth
-          />
+          <Input size="sm" label="Amount (sm addon)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
+          <Input size="lg" label="Amount (lg addon — px-3.5 bleed)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
           <div className="flex w-full items-end gap-3">
-            <Input aria-label="Search" leadingIcon={<Search />} placeholder="Inline pairing…" fullWidth className="min-w-0 flex-1" />
+            <Input aria-label="Search" leading={<Search />} placeholder="Inline pairing…" fullWidth className="min-w-0 flex-1" />
             <Button>Search</Button>
           </div>
         </div>
@@ -1146,24 +1266,26 @@ export function InputPage() {
       <ExampleBlock
         title="Keyboard shortcut"
         description="shortcut renders a trailing ⌘K chip (pass true for the default glyph, or any node). It is decorative and pointer-transparent, and hides below the md breakpoint — matching Untitled UI. Mirrors the Combobox chip 1:1."
+        code={REF_SHORTCUT_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Input aria-label="Search" leadingIcon={<Search />} placeholder="Search…" shortcut fullWidth />
-          <Input aria-label="Search" leadingIcon={<Search />} placeholder="Search…" shortcut="Ctrl K" fullWidth />
+          <Input aria-label="Search" leading={<Search />} placeholder="Search…" shortcut fullWidth />
+          <Input aria-label="Search" leading={<Search />} placeholder="Search…" shortcut="Ctrl K" fullWidth />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="States"
-        description="Click any live field to see the 2px brand focus ring (red in the error state) — the two captured rows below pin focus for the visual harness. Disabled fades the whole control; read-only stays readable but locked."
+        description="Resting · focus-within · disabled · read-only · invalid · error. Focus is a live state — click either “click me” row to widen its inset outline to 2px (brand, or red while invalid); the rows are marked for a focus-capable crop, but nothing here auto-focuses. Disabled fades the whole control; read-only stays readable but locked."
+        code={REF_STATES_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input label="Default" placeholder="Click to focus" fullWidth />
           <div data-fidelity="focus">
-            <Input label="Focus (2px brand ring)" placeholder="jane@acme.com" fullWidth />
+            <Input label="Focus — click me (2px brand outline)" placeholder="jane@acme.com" fullWidth />
           </div>
           <div data-fidelity="focus-error">
-            <Input label="Focus + invalid (2px error ring)" invalid defaultValue="bad value" fullWidth />
+            <Input label="Focus + invalid — click me (2px error outline)" invalid defaultValue="bad value" fullWidth />
           </div>
           <Input label="Disabled" placeholder="jane@acme.com" disabled fullWidth />
           <Input label="Read-only" defaultValue="read-only-value" readOnly fullWidth />
@@ -1175,6 +1297,7 @@ export function InputPage() {
       <ExampleBlock
         title="Scroll fade"
         description="scrollFade fades the overflowing edge of the text horizontally as a hint, instead of a hard clip at the border (the border is on the wrapper, so it stays crisp). Both fields are pre-filled past their width — focus and move the caret to see the fade follow left/right. Top is the default hard clip for comparison. (The same affordance is available for any scrollable panel via the standalone ScrollFade wrapper in src/lib/scroll-fade.)"
+        code={REF_SCROLL_FADE_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input aria-label="Without scroll fade" defaultValue="A pre-filled value long enough to overflow the field and clip hard at the edge." />

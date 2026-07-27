@@ -152,6 +152,7 @@ function TagInputPlayground() {
 
 const INVITE_CODE = String.raw`const isEmail = (t: string) => /^\S+@\S+\.\S+$/.test(t);
 
+{/* Inner — the whole API on realistic data */}
 <form
   noValidate
   onSubmit={(e) => {
@@ -174,7 +175,18 @@ const INVITE_CODE = String.raw`const isEmail = (t: string) => /^\S+@\S+\.\S+$/.t
     fullWidth
   />
   <Button type="submit">Send invites</Button>
-</form>`;
+</form>
+
+{/* Outer — same composer, pills render in a block below the field */}
+<TagInputOuter
+  label="Same composer, outer layout"
+  placeholder="Add email…"
+  separators={["Enter", ",", " "]}
+  validate={isEmail}
+  hint="Long recipient lists read better below the field."
+  defaultValue={["demi@acme.com", "drew@acme.com", "kari@acme.com", "noah@acme.com", "zahir@acme.com"]}
+  fullWidth
+/>`;
 
 /** Every differentiator at once: validate + separators (space commits) + paste-split +
  *  max + maxRows + name/FormData + hint + tooltip + required, on realistic data. */
@@ -296,6 +308,120 @@ function ControlledFormDemo() {
   );
 }
 
+/* ── Static-example snippets (authored so each cluster reads as distinct units) ─ */
+
+const LAYOUTS_CODE = `{/* Inner — pills wrap inside the field, which grows as they wrap */}
+<TagInput label="Skills (inner)" defaultValue={["react", "typescript", "css"]} fullWidth />
+
+{/* Outer — single-line field, pills render in a block underneath */}
+<TagInputOuter label="Recipients (outer)" defaultValue={["olivia@acme.com", "phoenix@acme.com"]} placeholder="Add email…" fullWidth />`;
+
+const SIZES_CODE = `{/* Inner — sm · md (default) · lg */}
+<TagInput size="sm" label="Inner sm" defaultValue={["one", "two"]} fullWidth />
+<TagInput size="md" label="Inner md" defaultValue={["one", "two"]} fullWidth />
+<TagInput size="lg" label="Inner lg" defaultValue={["one", "two"]} fullWidth />
+
+{/* Outer — sm · md (default) · lg */}
+<TagInputOuter size="sm" label="Outer sm" defaultValue={["one", "two"]} fullWidth />
+<TagInputOuter size="md" label="Outer md" defaultValue={["one", "two"]} fullWidth />
+<TagInputOuter size="lg" label="Outer lg" defaultValue={["one", "two"]} fullWidth />`;
+
+const LABEL_HINT_CODE = `{/* hint — helper text under the label */}
+<TagInput label="Skills" hint="Type and press Enter or comma." fullWidth />
+
+{/* tooltip (+ tooltipDescription) — help-circle after the label */}
+<TagInput
+  label="Topics"
+  tooltip="Topics group related posts."
+  tooltipDescription="Shown on the post header and in search."
+  defaultValue={["release"]}
+  fullWidth
+/>
+
+{/* outer, empty — the hint shows while there are no pills */}
+<TagInputOuter label="Outer, empty — hint shows" hint="Add at least one recipient." placeholder="Add email…" fullWidth />
+
+{/* outer, with pills — the pill block replaces the hint line */}
+<TagInputOuter label="Outer, with pills — hint hides" hint="Add at least one recipient." defaultValue={["olivia@acme.com"]} fullWidth />`;
+
+const VALIDATION_CODE = String.raw`const isEmail = (t: string) => /^\S+@\S+\.\S+$/.test(t);
+
+{/* max — caps the tag count */}
+<TagInput label="Up to 3" defaultValue={["a", "b", "c"]} max={3} hint="Max reached — new tags are ignored." fullWidth />
+
+{/* allowDuplicates — otherwise duplicates are rejected */}
+<TagInput label="Allow duplicates" defaultValue={["dup", "dup"]} allowDuplicates fullWidth />
+
+{/* validate — rejects non-matching input (it stays in the draft) */}
+<TagInput label="Emails only" validate={isEmail} placeholder="name@acme.com" hint="Invalid entries are rejected and stay in the draft." fullWidth />`;
+
+const SEPARATORS_CODE = `{/* space also commits the draft */}
+<TagInput label="Space also commits" separators={["Enter", ",", " "]} hint='separators={["Enter", ",", " "]} — try typing two words.' fullWidth />
+
+{/* semicolon commits; comma types literally */}
+<TagInput label="Semicolon commits" separators={["Enter", ";"]} hint='separators={["Enter", ";"]} — comma types literally here.' fullWidth />`;
+
+const STATES_CODE = `{/* inner — default */}
+<TagInput label="Default" defaultValue={["hello"]} fullWidth />
+
+{/* inner — focus ring + roving pill focus on Backspace */}
+<TagInput label="Focus me" defaultValue={["press", "backspace"]} hint="Focus ring: brand, 2px. Backspace focuses the last pill." fullWidth />
+
+{/* inner — invalid alone keeps the hint */}
+<TagInput label="Invalid (no message)" invalid defaultValue={["oops"]} hint="The hint stays visible with invalid alone." fullWidth />
+
+{/* inner — required (brand asterisk) */}
+<TagInput label="Required" required hint="Brand asterisk until invalid." fullWidth />
+
+{/* inner — required + error swaps the hint for the message */}
+<TagInput label="Required + error" required error="Add at least one tag." fullWidth />
+
+{/* inner — disabled */}
+<TagInput label="Disabled" defaultValue={["locked", "tags"]} disabled fullWidth />
+
+{/* outer — default */}
+<TagInputOuter label="Outer default" defaultValue={["hello"]} fullWidth />
+
+{/* outer — invalid (focus-within ring on click) */}
+<TagInputOuter label="Outer invalid + focused ring" invalid defaultValue={["oops"]} fullWidth />
+
+{/* outer — required + error */}
+<TagInputOuter label="Outer required + error" required error="Add at least one recipient." defaultValue={["x@acme.com"]} fullWidth />
+
+{/* outer — disabled */}
+<TagInputOuter label="Outer disabled" defaultValue={["locked"]} disabled fullWidth />`;
+
+const OVERFLOW_CODE = `{/* inner — capped to 2 rows; the overflow scrolls the field */}
+<TagInput
+  label="Inner — max 2 rows"
+  defaultValue={["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "kilo", "lima"]}
+  maxRows={2}
+  fullWidth
+/>
+
+{/* outer — capped to 2 rows; the overflow scrolls the pill block */}
+<TagInputOuter
+  label="Outer — max 2 rows"
+  defaultValue={["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "kilo", "lima"]}
+  maxRows={2}
+  fullWidth
+/>
+
+{/* no cap — the pills just wrap */}
+<TagInput label="No cap — wraps freely" defaultValue={["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"]} fullWidth />`;
+
+const EDGE_CODE = `{/* long tag — truncates inside the pill */}
+<TagInput label="Long tag" defaultValue={["supercalifragilisticexpialidocious-tag-name"]} fullWidth />
+
+{/* empty — the placeholder shows */}
+<TagInput label="Empty — placeholder shows" placeholder="Add a tag to hide me…" fullWidth />
+
+{/* filled — the placeholder is gone */}
+<TagInput label="Filled — placeholder gone" placeholder="Add a tag to hide me…" defaultValue={["tag"]} fullWidth />
+
+{/* no fullWidth — the field hugs its content */}
+<TagInput label="Auto width (no fullWidth)" defaultValue={["compact"]} />`;
+
 /* ── Page ───────────────────────────────────────────────────────────────────── */
 
 export function TagInputPage() {
@@ -327,6 +453,7 @@ export function TagInputPage() {
         hero
         title="Layouts — inner vs outer"
         description="TagInput wraps the pills before the caret and the field grows as they wrap; TagInputOuter keeps a single-line field and renders the pills in a block underneath."
+        code={LAYOUTS_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-6">
           <TagInput label="Skills (inner)" defaultValue={["react", "typescript", "css"]} fullWidth data-fidelity="default" />
@@ -337,6 +464,7 @@ export function TagInputPage() {
       <ExampleBlock
         title="Sizes"
         description="sm · md (default) · lg for both layouts. The outer field bar is fixed-height (h-9/h-10/h-11); the inner shell grows from the same minimums. Pills cap at md — UUI downshifts lg fields to md pills."
+        code={SIZES_CODE}
       >
         <div className="grid w-full max-w-3xl gap-8 sm:grid-cols-2">
           <div className="flex flex-col gap-4">
@@ -355,6 +483,7 @@ export function TagInputPage() {
       <ExampleBlock
         title="Label, hint & tooltip"
         description="tooltip adds a help-circle after the label (tooltipDescription adds a second line). Note the outer layout shows its hint only while empty — once pills exist, the pill block replaces the helper line (error always shows)."
+        code={LABEL_HINT_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <TagInput label="Skills" hint="Type and press Enter or comma." fullWidth />
@@ -373,6 +502,7 @@ export function TagInputPage() {
       <ExampleBlock
         title="Validation & limits"
         description="max caps the count; duplicates are rejected unless allowDuplicates; validate rejects silently — the rejected input stays in the draft, so pair it with a hint or error for messaging."
+        code={VALIDATION_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <TagInput label="Up to 3" defaultValue={["a", "b", "c"]} max={3} hint="Max reached — new tags are ignored." fullWidth />
@@ -389,6 +519,7 @@ export function TagInputPage() {
             single-character ones plus newlines. Paste <code className="text-fg">alpha, bravo, charlie</code> into the first field — three pills appear.
           </>
         }
+        code={SEPARATORS_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <TagInput label="Space also commits" separators={["Enter", ",", " "]} hint='separators={["Enter", ",", " "]} — try typing two words.' fullWidth />
@@ -399,6 +530,7 @@ export function TagInputPage() {
       <ExampleBlock
         title="States"
         description="Click into “Focus me” for the 2px brand focus-within ring — then press Backspace to see the roving pill focus ring. invalid alone keeps the hint; error swaps it for the message and reddens the required asterisk. Both layouts shown."
+        code={STATES_CODE}
       >
         <div className="grid w-full max-w-3xl gap-8 sm:grid-cols-2">
           <div className="flex flex-col gap-4">
@@ -421,6 +553,7 @@ export function TagInputPage() {
       <ExampleBlock
         title="Overflow (maxRows)"
         description="maxRows caps the height to exactly N rows (measured at runtime) and the excess scrolls behind a subtle fade — the inner layout scrolls the field, the outer scrolls the pill block. Without maxRows the pills just wrap."
+        code={OVERFLOW_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-6">
           <TagInput label="Inner — max 2 rows" defaultValue={MANY_TAGS} maxRows={2} fullWidth />
@@ -440,6 +573,7 @@ export function TagInputPage() {
       <ExampleBlock
         title="Edge cases"
         description="Long tags truncate inside the pill; the placeholder shows only while the field is empty; without fullWidth the field hugs its content."
+        code={EDGE_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <TagInput label="Long tag" defaultValue={["supercalifragilisticexpialidocious-tag-name"]} fullWidth />

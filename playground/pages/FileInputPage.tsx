@@ -198,11 +198,6 @@ function UploadTriggerDemo() {
       </div>
       <FileList files={picked} />
       {dirCount != null ? <p className="text-sm text-fg-muted">Folder contained {dirCount} file(s).</p> : null}
-      <CodeBlock
-        code={`<FileUploadTrigger accept="image/*" multiple onFilesChange={setFiles} render={<Button variant="secondary" />}>
-  Upload images
-</FileUploadTrigger>`}
-      />
     </div>
   );
 }
@@ -281,6 +276,11 @@ export function FileInputPage() {
       <ExampleBlock
         title="Sizes"
         description="sm (h-9) · md (h-10, default) · lg (h-11). The trigger is a full-size secondary Button attached flush (-1px overlap, square inner corners)."
+        code={`<FileInput size="sm" label="Size sm" fullWidth />
+
+<FileInput size="md" label="Size md" fullWidth />
+
+<FileInput size="lg" label="Size lg" fullWidth />`}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
@@ -295,6 +295,11 @@ export function FileInputPage() {
         hero
         title="Single vs multiple"
         description="Single shows the picked filename; multiple shows an 'N files selected' summary after picking more than one."
+        code={`{/* single — shows the one picked filename */}
+<FileInput label="Avatar" accept="image/*" hint="One image, SVG/PNG/JPG." fullWidth />
+
+{/* multiple — shows an "N files selected" summary after picking >1 */}
+<FileInput label="Attachments" multiple hint="Pick several files." fullWidth />`}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <FileInput label="Avatar" accept="image/*" hint="One image, SVG/PNG/JPG." fullWidth />
@@ -305,6 +310,11 @@ export function FileInputPage() {
       <ExampleBlock
         title="Trigger button & placeholder"
         description="buttonLabel and placeholder are configurable; accept filters the dialog to the listed types."
+        code={`{/* defaults — placeholder "Choose a file", button "Upload" (UUI) */}
+<FileInput label="Defaults" hint='placeholder "Choose a file" · button "Upload" (UUI).' fullWidth />
+
+{/* custom buttonLabel + placeholder + accept filter */}
+<FileInput label="Résumé" accept=".pdf,.doc,.docx" buttonLabel="Browse…" placeholder="No document selected" fullWidth />`}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <FileInput label="Defaults" hint='placeholder "Choose a file" · button "Upload" (UUI).' fullWidth />
@@ -315,6 +325,19 @@ export function FileInputPage() {
       <ExampleBlock
         title="Label, hint, tooltip & required"
         description="The label row can carry a required * (brand, red when invalid) and a help-circle tooltip with a title + description line; the hint renders below and swaps out for an error."
+        code={`{/* required * + help tooltip + accept + hint */}
+<FileInput
+  label="Contract"
+  required
+  tooltip="Signed copies only"
+  tooltipDescription="Scans and photos of the signed page are accepted."
+  accept=".pdf"
+  hint="PDF only — max 10 MB."
+  fullWidth
+/>
+
+{/* required, no error message yet */}
+<FileInput label="Cover letter (required, no error)" required fullWidth />`}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <FileInput
@@ -333,6 +356,20 @@ export function FileInputPage() {
       <ExampleBlock
         title="States"
         description="Default · focus-visible (Tab: the field shows the 2px brand ring; Tab again: the trigger shows its own outset outline — never both) · disabled (single opacity-50 fade) · invalid without a message (red ring, hint stays) · error (message replaces the hint, asterisk turns red)."
+        code={`{/* default */}
+<FileInput label="Default" fullWidth />
+
+{/* focus-visible — Tab into the field, then onto the button */}
+<FileInput label="Focus" hint="Tab into the field, then onto the button." fullWidth />
+
+{/* disabled — single opacity-50 fade */}
+<FileInput label="Disabled" disabled fullWidth />
+
+{/* invalid, no message — red ring, hint stays */}
+<FileInput label="Invalid (no message)" invalid hint="The hint stays visible without an error message." fullWidth />
+
+{/* error — message replaces the hint, asterisk turns red */}
+<FileInput label="Required" required error="Please choose a file." fullWidth />`}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <FileInput label="Default" fullWidth />
@@ -361,17 +398,71 @@ export function FileInputPage() {
       <ExampleBlock
         title="Reading the selection"
         description="onFilesChange fires with the picked File[] — here rendered as a live name + size list under the field."
+        code={`const [files, setFiles] = React.useState<File[]>([]);
+
+{/* onFilesChange hands you the picked File[] */}
+<FileInput
+  label="Attachments"
+  multiple
+  onFilesChange={setFiles}
+  hint={files.length === 0 ? "Pick one or many files — the callback lists them below." : undefined}
+  fullWidth
+/>
+
+{/* render the live selection — name + size per file */}
+<ul>
+  {files.map((f, i) => (
+    <li key={\`\${f.name}-\${i}\`} className="flex justify-between gap-4">
+      <span className="truncate">{f.name}</span>
+      <span className="tabular-nums">{(f.size / 1024).toFixed(1)} KB</span>
+    </li>
+  ))}
+</ul>`}
       >
         <SelectionReadout />
       </ExampleBlock>
 
-      <ExampleBlock title="In a form" description="name + required ride the real native file input, so FormData and native constraint validation just work.">
+      <ExampleBlock
+        title="In a form"
+        description="name + required ride the real native file input, so FormData and native constraint validation just work."
+        code={`{/* name + required ride the real native <input> — FormData + native validation just work */}
+<form
+  onSubmit={(e) => {
+    e.preventDefault();
+    const file = new FormData(e.currentTarget).get("attachment");
+    // file is the picked File (or "" when empty) — POST the FormData, read file.name, …
+  }}
+>
+  <FileInput
+    label="Attachment"
+    name="attachment"
+    required
+    hint="Submitting empty triggers the native “please select a file” bubble."
+    fullWidth
+  />
+  <Button type="submit">Submit</Button>
+</form>`}
+      >
         <NativeFormDemo />
       </ExampleBlock>
 
       <ExampleBlock
         title="FileUploadTrigger (headless)"
         description="Wrap ANY trigger to open the file dialog — no field chrome. defaultCamera opens the camera on mobile; acceptDirectory picks a whole folder (webkitdirectory)."
+        code={`{/* pick multiple images */}
+<FileUploadTrigger accept="image/*" multiple onFilesChange={setFiles} render={<Button variant="secondary" />}>
+  Upload images
+</FileUploadTrigger>
+
+{/* pick a whole folder (webkitdirectory) */}
+<FileUploadTrigger acceptDirectory onFilesChange={setFiles} render={<Button variant="secondary" />}>
+  Upload folder
+</FileUploadTrigger>
+
+{/* open the camera on mobile */}
+<FileUploadTrigger accept="image/*" defaultCamera="environment" onFilesChange={setFiles} render={<Button variant="secondary" />}>
+  Take a photo
+</FileUploadTrigger>`}
       >
         <UploadTriggerDemo />
       </ExampleBlock>
@@ -379,6 +470,63 @@ export function FileInputPage() {
       <ExampleBlock
         title="Job application — résumé & portfolio uploader"
         description="One realistic flow: required résumé with tooltip + accept + a 5 MB size check that flips the hint to an error; a multiple portfolio picker with a live file list; Submit sets loading on both for 1.5 s, then swaps the hint to a success message."
+        code={`const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+
+function JobApplication() {
+  const [resumeError, setResumeError] = React.useState<string>();
+  const [portfolio, setPortfolio] = React.useState<File[]>([]);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [submitted, setSubmitted] = React.useState(false);
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (resumeError) return;
+        setSubmitting(true);
+        setTimeout(() => {
+          setSubmitting(false);
+          setSubmitted(true);
+        }, 1500);
+      }}
+    >
+      {/* required résumé — a 5 MB size check flips the hint to an error */}
+      <FileInput
+        label="Résumé"
+        name="resume"
+        required
+        tooltip="PDF preferred"
+        tooltipDescription="We parse PDFs automatically."
+        accept=".pdf,.doc,.docx"
+        loading={submitting}
+        error={resumeError}
+        hint={submitted ? "Application received — we’ll be in touch." : "PDF, DOC or DOCX — max 5 MB."}
+        onFilesChange={(files) => {
+          const f = files[0];
+          setResumeError(f && f.size > MAX_RESUME_BYTES ? \`\${f.name} exceeds 5 MB\` : undefined);
+        }}
+        fullWidth
+      />
+
+      {/* multiple portfolio picker — read \`portfolio\` to render a file list */}
+      <FileInput
+        label="Portfolio images"
+        name="portfolio"
+        multiple
+        accept="image/*"
+        loading={submitting}
+        hint="Up to 10 PNG/JPG files."
+        onFilesChange={setPortfolio}
+        fullWidth
+      />
+
+      {/* Submit sets loading on both for 1.5 s */}
+      <Button type="submit" loading={submitting}>
+        Submit application
+      </Button>
+    </form>
+  );
+}`}
       >
         <JobApplicationDemo />
       </ExampleBlock>
@@ -386,6 +534,23 @@ export function FileInputPage() {
       <ExampleBlock
         title="Edge cases"
         description="Long names truncate with an ellipsis inside the field; a long label wraps and keeps the control aligned; without fullWidth the field hugs its content."
+        code={`{/* long filename — truncates with an ellipsis inside a narrow field */}
+<div className="max-w-xs">
+  <FileInput label="Long filename (truncate)" placeholder="quarterly-financial-report-2026-Q2-consolidated-FINAL-v7-revised.xlsx" fullWidth />
+</div>
+
+{/* long label — wraps to a second line, control + hint stay aligned */}
+<FileInput
+  label="A deliberately long field label that wraps onto a second line to prove the control and hint stay aligned"
+  hint="The label above wraps; the field below stays put."
+  fullWidth
+/>
+
+{/* no fullWidth — the field hugs its content */}
+<FileInput label="Auto width (no fullWidth)" />
+
+{/* many files — summarizes as "N files selected" */}
+<FileInput label="Many files" multiple hint="Pick a dozen files — the field summarizes as 'N files selected'." fullWidth />`}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <div className="max-w-xs">

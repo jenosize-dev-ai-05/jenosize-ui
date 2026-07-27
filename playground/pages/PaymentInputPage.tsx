@@ -206,7 +206,16 @@ const BRAND_NAME: Record<CardType, string> = {
   unknown: "Unknown",
 };
 
-const CHECKOUT_CODE = `const [value, setValue] = React.useState("");
+const CHECKOUT_CODE = `const BRAND_NAME: Record<CardType, string> = {
+  visa: "Visa",
+  mastercard: "Mastercard",
+  amex: "American Express",
+  discover: "Discover",
+  unionpay: "UnionPay",
+  unknown: "Unknown",
+};
+
+const [value, setValue] = React.useState("");
 const [meta, setMeta] = React.useState<PaymentInputChangeMeta>({ cardType: "unknown", digits: "", accepted: true });
 const target = meta.cardType === "amex" ? 15 : 16;
 
@@ -276,6 +285,126 @@ function CheckoutTelemetryDemo() {
   );
 }
 
+const BRANDS_CODE = `{/* Visa — 16 digits */}
+<PaymentInput label="Visa" defaultValue="4242424242424242" fullWidth />
+
+{/* Mastercard */}
+<PaymentInput label="Mastercard" defaultValue="5555555555554444" fullWidth />
+
+{/* Amex — 15 digits, shorter last block */}
+<PaymentInput label="Amex (15 digits)" defaultValue="378282246310005" fullWidth />
+
+{/* Discover */}
+<PaymentInput label="Discover" defaultValue="6011111111111117" fullWidth />
+
+{/* UnionPay — up to 19 digits */}
+<PaymentInput label="UnionPay (19 digits)" defaultValue="6212345678901234567" fullWidth />
+
+{/* Unrecognized — falls back to the Mastercard mark (UUI parity) */}
+<PaymentInput label="Unknown" defaultValue="9111222233334444" fullWidth />`;
+
+const DEFAULT_ICON_CODE = `{/* no defaultBrand — the resting "unknown" mark */}
+<PaymentInput label="unknown (default)" fullWidth />
+
+{/* Visa resting logo */}
+<PaymentInput label='defaultBrand="visa"' defaultBrand="visa" fullWidth />
+
+{/* Mastercard resting logo */}
+<PaymentInput label='defaultBrand="mastercard"' defaultBrand="mastercard" fullWidth />
+
+{/* Amex resting logo */}
+<PaymentInput label='defaultBrand="amex"' defaultBrand="amex" fullWidth />`;
+
+const RESTRICTED_CODE = `{/* accepted — a Visa number matches the Visa-only set */}
+<PaymentInput label="Visa only — accepted" acceptedBrands={["visa"]} defaultValue="4242424242424242" fullWidth />
+
+{/* rejected — a Mastercard number fails the Visa-only set (default message) */}
+<PaymentInput label="Visa only — rejected (Mastercard number)" acceptedBrands={["visa"]} defaultValue="5555555555554444" fullWidth />
+
+{/* multi-brand set — a Discover number falls outside visa/mastercard/amex */}
+<PaymentInput
+  label="Visa / Mastercard / Amex — rejected (Discover number)"
+  acceptedBrands={["visa", "mastercard", "amex"]}
+  defaultValue="6011111111111117"
+  fullWidth
+/>
+
+{/* custom rejection copy via brandError */}
+<PaymentInput
+  label="Visa only — custom message"
+  acceptedBrands={["visa"]}
+  brandError="We only accept Visa cards."
+  defaultValue="378282246310005"
+  fullWidth
+/>`;
+
+const SIZES_CODE = `<PaymentInput size="sm" label="Size sm" defaultValue="4242424242424242" fullWidth />
+
+<PaymentInput size="md" label="Size md" defaultValue="4242424242424242" fullWidth />
+
+<PaymentInput size="lg" label="Size lg" defaultValue="4242424242424242" fullWidth />`;
+
+const LABEL_HINT_TOOLTIP_CODE = `{/* hint — renders under the field */}
+<PaymentInput label="Card number" hint="We accept Visa, Mastercard and Amex." fullWidth />
+
+{/* tooltip — help-circle after the label; tooltipDescription adds a second line */}
+<PaymentInput
+  label="Card number"
+  tooltip="Your card details are encrypted"
+  tooltipDescription="We never store the full number."
+  placeholder="Card number"
+  fullWidth
+/>
+
+{/* required — appends the brand asterisk */}
+<PaymentInput label="Card number (required)" required fullWidth />
+
+{/* required, asterisk hidden — keeps required semantics (UUI parity) */}
+<PaymentInput
+  label="Card number (required, asterisk hidden)"
+  required
+  hideRequiredIndicator
+  hint="Still required — the asterisk is just hidden."
+  fullWidth
+/>`;
+
+const STATES_CODE = `{/* default — empty placeholder */}
+<PaymentInput label="Default" fullWidth />
+
+{/* focus — focus-within paints the 2px brand ring */}
+<PaymentInput label="Tab to focus — brand ring" fullWidth />
+
+{/* focus + invalid — the ring turns red */}
+<PaymentInput label="Tab to focus — error ring" invalid defaultValue="4242" fullWidth />
+
+{/* disabled */}
+<PaymentInput label="Disabled" defaultValue="4242424242424242" disabled fullWidth />
+
+{/* invalid without a message — red border only */}
+<PaymentInput label="Invalid (no message)" defaultValue="4242424242424242" invalid fullWidth />
+
+{/* error — red border/ring + message + red required asterisk */}
+<PaymentInput label="Required" required error="Enter a valid card number." defaultValue="4242" fullWidth />`;
+
+const SCROLL_FADE_CODE = `{/* default hard clip — for comparison */}
+<PaymentInput label="Without scroll fade" defaultValue="4242424242424242" fullWidth />
+
+{/* scrollFade — fades the overflowing edge instead of a hard clip */}
+<PaymentInput label="With scroll fade" scrollFade defaultValue="4242424242424242" fullWidth />`;
+
+const EDGE_CASES_CODE = `{/* long label wraps; the field + hint stay aligned */}
+<PaymentInput
+  label="A deliberately long field label that wraps onto a second line to prove the control and hint stay aligned"
+  hint="The label above wraps; the field below stays put."
+  fullWidth
+/>
+
+{/* no fullWidth — the field hugs its content box */}
+<PaymentInput label="Auto width (no fullWidth)" defaultValue="4242424242424242" />
+
+{/* no label — the placeholder becomes the accessible name */}
+<PaymentInput placeholder="Card number (no label — placeholder is the accessible name)" fullWidth />`;
+
 export function PaymentInputPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -291,6 +420,7 @@ export function PaymentInputPage() {
         hero
         title="Card brands & formatting"
         description="The leading logo is detected from the number — Visa, Mastercard, Amex, Discover, UnionPay; unrecognized numbers fall back to the Mastercard mark (UUI parity). Every brand groups in blocks of 4: Amex is 15 digits so its last block is shorter, and the digit cap is maxDigits (default 19, UUI parity) — long 17–19-digit UnionPay PANs fit."
+        code={BRANDS_CODE}
       >
         <div className="grid w-full gap-4 sm:grid-cols-2">
           {BRANDS.map((b) => (
@@ -304,6 +434,7 @@ export function PaymentInputPage() {
       <ExampleBlock
         title="Default icon"
         description="`defaultBrand` sets the resting logo shown while the field is empty or the number hasn't matched a brand yet. Auto-detection still wins once a brand is identified as you type."
+        code={DEFAULT_ICON_CODE}
       >
         <div className="grid w-full gap-4 sm:grid-cols-2">
           <PaymentInput label="unknown (default)" fullWidth />
@@ -316,6 +447,7 @@ export function PaymentInputPage() {
       <ExampleBlock
         title="Restricted brands"
         description="`acceptedBrands` invalidates the field when the detected brand is outside the set (default message, overridable via `brandError`). Pass several brands for a multi-brand set. A parent-supplied `error` always wins."
+        code={RESTRICTED_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <PaymentInput label="Visa only — accepted" acceptedBrands={["visa"]} defaultValue="4242424242424242" fullWidth />
@@ -339,6 +471,7 @@ export function PaymentInputPage() {
       <ExampleBlock
         title="Sizes"
         description="sm (h-9) · md (h-10, default) · lg (h-11). The logo offset and the input's left padding are bumped per size to clear the ~34px logo."
+        code={SIZES_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
@@ -350,6 +483,7 @@ export function PaymentInputPage() {
       <ExampleBlock
         title="Label, hint & tooltip"
         description="hint renders under the field (hidden while an error shows); tooltip adds a help-circle after the label (tooltipDescription adds a second line); required appends the brand asterisk — hideRequiredIndicator hides it while keeping required semantics (UUI parity)."
+        code={LABEL_HINT_TOOLTIP_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <PaymentInput label="Card number" hint="We accept Visa, Mastercard and Amex." fullWidth />
@@ -382,6 +516,7 @@ export function PaymentInputPage() {
       <ExampleBlock
         title="States"
         description="Default (empty placeholder), focus (tab into a field: focus-within paints the 2px brand ring — the error ring when invalid), disabled, invalid without a message (red border only), and error (red border/ring + message + red required asterisk)."
+        code={STATES_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <PaymentInput label="Default" fullWidth />
@@ -396,6 +531,7 @@ export function PaymentInputPage() {
       <ExampleBlock
         title="Scroll fade"
         description="scrollFade fades the overflowing edge of the card number horizontally as a hint, instead of a hard clip at the border (the border is on the shell, so it stays crisp). Both fields hold a full number in a narrow container — focus and move the caret to see the fade follow left/right. Top is the default hard clip for comparison."
+        code={SCROLL_FADE_CODE}
       >
         <div className="flex w-full max-w-[12rem] flex-col gap-4">
           <PaymentInput label="Without scroll fade" defaultValue="4242424242424242" fullWidth />
@@ -408,6 +544,7 @@ export function PaymentInputPage() {
       <ExampleBlock
         title="Edge cases"
         description="A long label wraps and keeps the field aligned; without fullWidth the field hugs its content box; without a label the input takes its accessible name from the placeholder (UUI parity)."
+        code={EDGE_CASES_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <PaymentInput

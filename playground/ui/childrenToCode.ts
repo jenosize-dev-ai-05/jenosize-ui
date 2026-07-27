@@ -11,16 +11,20 @@ import reactElementToJSXString from "react-element-to-jsx-string";
  */
 export function renderChildrenToCode(children: React.ReactNode): string {
   const nodes = React.Children.toArray(children);
-  return nodes
-    .map((node) =>
-      reactElementToJSXString(node, {
-        showFunctions: false,
-        sortProps: false,
-        useBooleanShorthandSyntax: true,
-        // Keep the sample clean: drop React `key`, internal visual-test hooks,
-        // and props left `undefined` (they render as noisy `foo={undefined}`).
-        filterProps: (value, key) => key !== "key" && key !== "data-fidelity" && value !== undefined,
-      })
-    )
-    .join("\n");
+  return (
+    nodes
+      .map((node) =>
+        reactElementToJSXString(node, {
+          showFunctions: false,
+          sortProps: false,
+          useBooleanShorthandSyntax: true,
+          // Keep the sample clean: drop React `key`, internal visual-test hooks,
+          // and props left `undefined` (they render as noisy `foo={undefined}`).
+          filterProps: (value, key) => key !== "key" && key !== "data-fidelity" && value !== undefined,
+        })
+      )
+      // Blank line between top-level siblings so a multi-element showcase reads as distinct
+      // units, not one wall. (A single child / a wrapped grid is unaffected.)
+      .join("\n\n")
+  );
 }

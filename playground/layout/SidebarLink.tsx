@@ -22,7 +22,7 @@ export function SidebarLink({ to, label, active, soon, onNavigate }: SidebarLink
     >
       <span className="truncate">{label}</span>
       {soon ? (
-        <Badge color="gray" variant="subtle" size="sm">
+        <Badge color="neutral" variant="subtle" size="sm">
           soon
         </Badge>
       ) : null}

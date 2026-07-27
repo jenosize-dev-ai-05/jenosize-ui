@@ -113,9 +113,12 @@ function jsxStringAttr(name: string, value: string): string {
 
 function buildTooltipCode(c: Cfg): string {
   const props: string[] = [];
+  // Mirror the preview's `open={openProp}` (see TooltipPlayground): pinning drives the
+  // CONTROLLED `open` prop, so the snippet has to carry it or it renders nothing.
+  if (c.pin && !c.disabled) props.push("open");
   if (c.side !== "top") props.push(`side="${c.side}"`);
   if (c.align !== "center") props.push(`align="${c.align}"`);
-  if (c.description) props.push(`description="${c.description}"`);
+  if (c.description) props.push(jsxStringAttr("description", c.description));
   if (c.showArrow) props.push("showArrow");
   if (c.delay !== "default") props.push(`delay={${c.delay}}`);
   if (c.closeDelay !== "default") props.push(`closeDelay={${c.closeDelay}}`);
@@ -212,7 +215,7 @@ function buildTruncatedLabelCode(name: string, width: "narrow" | "wide"): string
     `      ${name}`,
     `    </button>`,
     `  </Tooltip>`,
-    `  <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leadingIcon={<Trash2 />} />`,
+    `  <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<Trash2 />} />`,
     `</div>`,
   ].join("\n");
 }
@@ -233,7 +236,7 @@ function TruncatedLabelStory() {
           {name}
         </button>
       </Tooltip>
-      <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leadingIcon={<Trash2 />} />
+      <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<Trash2 />} />
     </div>
   );
 
@@ -286,13 +289,13 @@ const EDITOR_TOOLBAR = [
 const EDITOR_TOOLBAR_CODE = `<Tooltip.Provider delay={300} closeDelay={100} timeout={400}>
   <div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1">
     <Tooltip content="Bold" description="⌘B">
-      <Button variant="tertiary" iconOnly aria-label="Bold" leadingIcon={<Bold />} />
+      <Button variant="tertiary" iconOnly aria-label="Bold" leading={<Bold />} />
     </Tooltip>
     {/* … Italic ⌘I · Underline ⌘U · Insert link ⌘K · Undo ⌘Z … */}
     {/* Disabled buttons swallow pointer events — wrap in a focusable span. */}
     <Tooltip content="Nothing to redo">
       <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
-        <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leadingIcon={<Redo2 />} />
+        <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<Redo2 />} />
       </span>
     </Tooltip>
   </div>
@@ -328,12 +331,12 @@ export function TooltipPage() {
           <div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1" data-fidelity="editor-toolbar">
             {EDITOR_TOOLBAR.map((t) => (
               <Tooltip key={t.label} content={t.label} description={t.shortcut}>
-                <Button variant="tertiary" iconOnly aria-label={t.label} leadingIcon={t.icon} />
+                <Button variant="tertiary" iconOnly aria-label={t.label} leading={t.icon} />
               </Tooltip>
             ))}
             <Tooltip content="Nothing to redo">
               <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
-                <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leadingIcon={<Redo2 />} />
+                <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<Redo2 />} />
               </span>
             </Tooltip>
           </div>
@@ -371,6 +374,14 @@ export function TooltipPage() {
       <CollisionStory />
       <DisabledTriggerStory />
 
+      {/* ================================ THE FAMILY ==================================== */}
+      <Category
+        title="The family"
+        description="Tooltip.Provider — the component's only sibling. It scopes a region so its tooltips share one open delay instead of each waiting alone."
+      />
+
+      <ProviderStory />
+
       {/* =============================== REFERENCE ====================================== */}
       <Category
         title="Reference"
@@ -382,6 +393,37 @@ export function TooltipPage() {
         title="Placement"
         description="side (top / right / bottom / left) × align (start / center / end) — UUI's eight placements. Corner alignments carry UUI's 12px outward balance offset so the trigger sits slightly inside the popup edge. Base UI auto-flips on collision. Each shown open."
         align="center"
+        code={`<Tooltip open side="top" align="start" content="Tooltip · top · start">
+  <Button variant="secondary">top · start</Button>
+</Tooltip>
+
+<Tooltip open side="top" content="Tooltip · top">
+  <Button variant="secondary">top</Button>
+</Tooltip>
+
+<Tooltip open side="top" align="end" content="Tooltip · top · end">
+  <Button variant="secondary">top · end</Button>
+</Tooltip>
+
+<Tooltip open side="left" content="Tooltip · left">
+  <Button variant="secondary">left</Button>
+</Tooltip>
+
+<Tooltip open side="right" content="Tooltip · right">
+  <Button variant="secondary">right</Button>
+</Tooltip>
+
+<Tooltip open side="bottom" align="start" content="Tooltip · bottom · start">
+  <Button variant="secondary">bottom · start</Button>
+</Tooltip>
+
+<Tooltip open side="bottom" content="Tooltip · bottom">
+  <Button variant="secondary">bottom</Button>
+</Tooltip>
+
+<Tooltip open side="bottom" align="end" content="Tooltip · bottom · end">
+  <Button variant="secondary">bottom · end</Button>
+</Tooltip>`}
       >
         <div className="grid w-full max-w-2xl grid-cols-3 place-items-center gap-x-12 gap-y-20 px-8 py-16">
           {PLACEMENTS.slice(0, 3).map((p) => (
@@ -416,6 +458,13 @@ export function TooltipPage() {
         title="Arrow"
         description="The canonical UUI tooltip is arrowless — showArrow defaults to false. Opt in with showArrow for the small dark pointer toward the trigger."
         align="center"
+        code={`<Tooltip open side="top" content="No arrow (default)">
+  <Button variant="secondary">Default</Button>
+</Tooltip>
+
+<Tooltip open side="top" showArrow content="showArrow">
+  <Button variant="secondary">With arrow</Button>
+</Tooltip>`}
       >
         <div className="flex w-full flex-wrap items-center justify-center gap-x-16 gap-y-12 py-12">
           <div data-fidelity="no-arrow">
@@ -435,6 +484,9 @@ export function TooltipPage() {
         title="With supporting text"
         description="Pass description for UUI's two-line tooltip — a semibold title over a muted supporting line, with taller padding (py-3 instead of py-2)."
         align="center"
+        code={`<Tooltip open side="top" content="Tooltip title" description="This is a supporting text that explains the title in a little more detail.">
+  <Button variant="secondary">Title + description</Button>
+</Tooltip>`}
       >
         <div className="flex w-full items-center justify-center py-16" data-fidelity="supporting">
           <Tooltip open side="top" description="This is a supporting text that explains the title in a little more detail." content="Tooltip title">
@@ -444,8 +496,42 @@ export function TooltipPage() {
       </ExampleBlock>
 
       <ExampleBlock
+        title="Uncontrolled first open (defaultOpen)"
+        description="Every other example here pins its tooltip with the CONTROLLED open prop. defaultOpen is the uncontrolled twin: it opens once at mount and then behaves like any tooltip — hover away, press Esc, or open another tooltip and it closes for good (defaultOpen only applies at mount, so the demo remounts it)."
+        align="center"
+        code={`// \`defaultOpen\` applies at mount only — remount to see the first open again.
+const [nonce, setNonce] = React.useState(0);
+
+<div className="flex items-center gap-3">
+  <Tooltip key={nonce} defaultOpen side="top" content="Open at mount — dismiss it and it stays closed">
+    <Button variant="secondary">defaultOpen</Button>
+  </Tooltip>
+  <Button variant="tertiary" size="sm" onClick={() => setNonce((n) => n + 1)}>
+    Show again
+  </Button>
+</div>`}
+      >
+        <DefaultOpenExample />
+      </ExampleBlock>
+
+      <ExampleBlock
         title="Delays"
         description="Per-trigger timing on Tooltip: delay (hover wait before opening — defaults to UUI's 300ms) and closeDelay (linger after the pointer leaves — defaults to 0). For a whole region, set them once on Tooltip.Provider instead (see the icon-button toolbar above). These respond to real hover — the delay is the point."
+        code={`<Tooltip delay={0} content="delay={0}">
+  <Button variant="secondary">Instant</Button>
+</Tooltip>
+
+<Tooltip content="Opens after 300ms — the UUI default">
+  <Button variant="secondary">Default (300ms)</Button>
+</Tooltip>
+
+<Tooltip delay={1000} content="delay={1000}">
+  <Button variant="secondary">Slow (1s)</Button>
+</Tooltip>
+
+<Tooltip closeDelay={500} content="closeDelay={500} — stays half a second after the pointer leaves">
+  <Button variant="secondary">Lingers on leave</Button>
+</Tooltip>`}
       >
         <div className="flex flex-wrap items-center gap-4">
           <Tooltip delay={0} content="delay={0}">
@@ -466,6 +552,42 @@ export function TooltipPage() {
       <ExampleBlock
         title="Triggers"
         description="Attach the tooltip to any focusable element via the Trigger render prop — a button, an icon button, an inline dotted-underline term, or (with the focusable-wrapper technique) a disabled control."
+        code={`{/* bare help-circle icon button */}
+<Tooltip content="What is an API key?" description="Used to authenticate requests from your server.">
+  <button
+    type="button"
+    aria-label="Help"
+    className="flex cursor-pointer rounded-full text-fg-quaternary outline-ring transition duration-100 ease-linear hover:text-fg-quaternary-hover focus-visible:outline-2 focus-visible:outline-offset-2"
+  >
+    <CircleHelp className="size-4 stroke-[2.25px]" aria-hidden="true" />
+  </button>
+</Tooltip>
+
+{/* labeled secondary button */}
+<Tooltip content="Open settings">
+  <Button variant="secondary" leading={<Settings />}>
+    Settings
+  </Button>
+</Tooltip>
+
+{/* icon-only tertiary button */}
+<Tooltip content="More information">
+  <Button variant="tertiary" iconOnly aria-label="More information" leading={<Info />} />
+</Tooltip>
+
+{/* inline dotted-underline term */}
+<p className="text-sm text-fg-muted">
+  Your{" "}
+  <Tooltip content="A secret token used to authenticate requests">
+    <button
+      type="button"
+      className="cursor-help rounded-xs font-medium text-fg underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      API key
+    </button>
+  </Tooltip>{" "}
+  is required.
+</p>`}
       >
         <div className="flex flex-wrap items-center gap-6">
           <div data-fidelity="help-icon">
@@ -481,13 +603,13 @@ export function TooltipPage() {
           </div>
 
           <Tooltip content="Open settings">
-            <Button variant="secondary" leadingIcon={<Settings />}>
+            <Button variant="secondary" leading={<Settings />}>
               Settings
             </Button>
           </Tooltip>
 
           <Tooltip content="More information">
-            <Button variant="tertiary" iconOnly aria-label="More information" leadingIcon={<Info />} />
+            <Button variant="tertiary" iconOnly aria-label="More information" leading={<Info />} />
           </Tooltip>
 
           <p className="text-sm text-fg-muted">
@@ -559,8 +681,8 @@ const OVERFLOW_BODY: Record<OverflowScenario, { title: string; description?: str
 function buildOverflowCode(scenario: OverflowScenario): string {
   const body = OVERFLOW_BODY[scenario];
   const props: string[] = ["open", `side="bottom"`];
-  if (body.description) props.push(`description="${body.description}"`);
-  if (body.className) props.push(`className="${body.className}"`);
+  if (body.description) props.push(jsxStringAttr("description", body.description));
+  if (body.className) props.push(jsxStringAttr("className", body.className));
   props.push(jsxStringAttr("content", body.title));
   return [`<Tooltip ${props.join(" ")}>`, `  <Button variant="secondary">Trigger</Button>`, `</Tooltip>`].join("\n");
 }
@@ -755,7 +877,7 @@ const DISABLED_NOTE: Record<DisabledApproach, React.ReactNode> = {
 
 const DISABLED_CODE: Record<DisabledApproach, string> = {
   naive: `{/* ✗ disabled button swallows hover + focus — tooltip never opens */}
-<Tooltip content="Add at least one section before publishing.">
+<Tooltip content="Publishing unavailable" description="Add at least one section before publishing.">
   <Button disabled>Publish</Button>
 </Tooltip>`,
   wrapped: `{/* ✓ focusable wrapper keeps the tooltip reachable */}
@@ -801,5 +923,147 @@ function DisabledTriggerStory() {
         </div>
       }
     />
+  );
+}
+
+/* ---------------------------------------------------------------- FAMILY · Tooltip.Provider */
+
+/** The triggers the Provider playground renders. `icon` drives the live preview, `iconName`
+ *  lets the generated snippet inline the very same lucide element (no page-local refs). */
+const PROVIDER_TOOLS = [
+  { label: "Bold", iconName: "Bold", icon: <Bold /> },
+  { label: "Italic", iconName: "Italic", icon: <Italic /> },
+  { label: "Underline", iconName: "Underline", icon: <Underline /> },
+  { label: "Insert link", iconName: "Link2", icon: <Link2 /> },
+] as const;
+
+/** Grouped open delay — the wait before the FIRST tooltip of the region opens. */
+const PROVIDER_DELAY_OPTIONS = [
+  { value: "0", label: "0ms (instant)" },
+  { value: "300", label: "300ms (UUI default)" },
+  { value: "700", label: "700ms" },
+] as const;
+
+const PROVIDER_CLOSE_DELAY_OPTIONS = [
+  { value: "default", label: "0ms (default)" },
+  { value: "100", label: "100ms" },
+  { value: "500", label: "500ms" },
+] as const;
+
+/** `timeout` widens the window after a tooltip closes in which the NEXT trigger still
+ *  opens instantly — the grouped-sweep feel. 0 ends the group the moment one closes. */
+const PROVIDER_TIMEOUT_OPTIONS = [
+  { value: "default", label: "0ms (default)" },
+  { value: "400", label: "400ms" },
+  { value: "1500", label: "1500ms" },
+] as const;
+
+type ProviderCfg = { enabled: boolean; delay: string; closeDelay: string; timeout: string };
+
+const indentBlock = (block: string, spaces: number) =>
+  block
+    .split("\n")
+    .map((line) => (line ? `${" ".repeat(spaces)}${line}` : line))
+    .join("\n");
+
+function buildProviderCode(c: ProviderCfg): string {
+  const tools = PROVIDER_TOOLS.map((t) =>
+    [`<Tooltip content="${t.label}">`, `  <Button variant="tertiary" iconOnly aria-label="${t.label}" leading={<${t.iconName} />} />`, `</Tooltip>`].join("\n")
+  ).join("\n\n");
+  const row = [`<div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1">`, indentBlock(tools, 2), `</div>`].join("\n");
+
+  if (!c.enabled) {
+    return [`{/* No provider — every trigger waits out its own 300ms delay, every time */}`, row].join("\n");
+  }
+
+  const props = [`delay={${c.delay}}`];
+  if (c.closeDelay !== "default") props.push(`closeDelay={${c.closeDelay}}`);
+  if (c.timeout !== "default") props.push(`timeout={${c.timeout}}`);
+  return [`{/* One grouped delay for the whole region */}`, `<Tooltip.Provider ${props.join(" ")}>`, indentBlock(row, 2), `</Tooltip.Provider>`].join("\n");
+}
+
+/** Live by design — NOT pinned open: grouped delay is a timing behaviour, so the only way to
+ *  feel it is to hover the first trigger and sweep across its neighbours. */
+function ProviderStory() {
+  const [cfg, setCfg] = React.useState<ProviderCfg>({ enabled: true, delay: "300", closeDelay: "default", timeout: "400" });
+
+  function set<K extends keyof ProviderCfg>(key: K, value: ProviderCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: value }));
+  }
+
+  const row = (
+    <div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1">
+      {PROVIDER_TOOLS.map((t) => (
+        <Tooltip key={t.label} content={t.label}>
+          <Button variant="tertiary" iconOnly aria-label={t.label} leading={t.icon} />
+        </Tooltip>
+      ))}
+    </div>
+  );
+
+  return (
+    <StoryPlayground
+      title="Tooltip.Provider — one grouped delay for a region"
+      description={
+        <>
+          Standalone, every trigger waits out its own delay — sweeping a toolbar means waiting again at each icon. Wrap the region in{" "}
+          <code className="rounded bg-bg-muted px-1 text-xs">Tooltip.Provider</code> and they act as a group: the first opens after{" "}
+          <code className="rounded bg-bg-muted px-1 text-xs">delay</code>, then neighbours open instantly while the group stays active (
+          <code className="rounded bg-bg-muted px-1 text-xs">timeout</code> is how long that lasts after one closes).
+        </>
+      }
+      preview={
+        cfg.enabled ? (
+          <Tooltip.Provider
+            key={`on|${cfg.delay}|${cfg.closeDelay}|${cfg.timeout}`}
+            delay={Number(cfg.delay)}
+            closeDelay={cfg.closeDelay === "default" ? undefined : Number(cfg.closeDelay)}
+            timeout={cfg.timeout === "default" ? undefined : Number(cfg.timeout)}
+          >
+            {row}
+          </Tooltip.Provider>
+        ) : (
+          <React.Fragment key="off">{row}</React.Fragment>
+        )
+      }
+      controls={
+        <>
+          <ControlToggle label="Wrap in Tooltip.Provider" checked={cfg.enabled} onChange={(v) => set("enabled", v)} />
+          <ControlSelect label="Grouped delay" value={cfg.delay} options={PROVIDER_DELAY_OPTIONS} onChange={(v) => set("delay", v)} />
+          <ControlSelect label="Grouped close delay" value={cfg.closeDelay} options={PROVIDER_CLOSE_DELAY_OPTIONS} onChange={(v) => set("closeDelay", v)} />
+          <ControlSelect label="Timeout (instant window)" value={cfg.timeout} options={PROVIDER_TIMEOUT_OPTIONS} onChange={(v) => set("timeout", v)} />
+        </>
+      }
+      footer={
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">
+            {cfg.enabled
+              ? "Hover the first icon, wait for it to open, then sweep across the others — each neighbour opens with no wait. Turn the provider off to feel the difference."
+              : "No provider: hover each icon in turn and every one of them makes you wait the full 300ms again. Turn it back on to group them."}{" "}
+            The three knobs only apply while the provider wraps the region.
+          </p>
+          <CodeBlock code={buildProviderCode(cfg)} />
+        </div>
+      }
+    />
+  );
+}
+
+/* ---------------------------------------------------------------- REFERENCE · defaultOpen */
+
+/** `defaultOpen` opens the tooltip once at mount and then hands it back to the user (hover
+ *  away, Esc, or another tooltip opening dismisses it for good — unlike the controlled `open`
+ *  every other Reference block uses). It only applies at mount, hence the remount button. */
+function DefaultOpenExample() {
+  const [nonce, setNonce] = React.useState(0);
+  return (
+    <div className="flex w-full items-center justify-center gap-3 py-16" data-fidelity="default-open">
+      <Tooltip key={nonce} defaultOpen side="top" content="Open at mount — dismiss it and it stays closed">
+        <Button variant="secondary">defaultOpen</Button>
+      </Tooltip>
+      <Button variant="tertiary" size="sm" onClick={() => setNonce((n) => n + 1)}>
+        Show again
+      </Button>
+    </div>
   );
 }

@@ -141,7 +141,7 @@ function buildAvatarCode(c: AvatarCfg): string {
       break;
     }
     case "company": {
-      p.push("badge={<CompanyMark />}");
+      p.push('badge={<span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand"><Box className="size-3/4" /></span>}');
       break;
     }
     case "count": {
@@ -452,7 +452,7 @@ function buildProfileCode(c: ProfileCfg): string {
       break;
     }
     case "company": {
-      p.push("badge={<CompanyMark />}");
+      p.push('badge={<span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand"><Box className="size-3/4" /></span>}');
       break;
     }
     default: {
@@ -586,6 +586,30 @@ function ProjectMembersCard() {
     </div>
   );
 }
+
+const GLANCE_CODE = `{/* photo */}
+<Avatar size="lg" src="https://i.pravatar.cc/150?img=1" name="Olivia Rhye" />
+
+{/* derived initials — no image */}
+<Avatar size="lg" name="Phoenix Baker" />
+
+{/* placeholder icon — no image, no name */}
+<Avatar size="lg" aria-label="Add a member" />
+
+{/* online status dot */}
+<Avatar size="lg" src="https://i.pravatar.cc/150?img=3" name="Lana Steiner" status="online" />
+
+{/* verified tick */}
+<Avatar size="lg" src="https://i.pravatar.cc/150?img=5" name="Demi Wilkinson" verified />
+
+{/* grouped stack — overflow past max collapses into a "+N" count */}
+<AvatarGroup size="lg" max={3} aria-label="Team members">
+  <Avatar src="https://i.pravatar.cc/150?img=6" name="Candice Wu" />
+  <Avatar src="https://i.pravatar.cc/150?img=7" name="Natali Craig" />
+  <Avatar src="https://i.pravatar.cc/150?img=8" name="Drew Cano" />
+  <Avatar src="https://i.pravatar.cc/150?img=9" name="Orlando Diggs" />
+  <Avatar src="https://i.pravatar.cc/150?img=10" name="Kate Morrison" />
+</AvatarGroup>`;
 
 const PROJECT_MEMBERS_CODE = `<div className="rounded-xl border border-border bg-bg p-6 shadow-sm">
   {/* owner */}
@@ -933,13 +957,13 @@ function fallbackAvatar(state: FallbackState) {
 }
 
 const FALLBACK_CODE: Record<FallbackState, string> = {
-  photo: `<Avatar src="…?img=1" name="Olivia Rhye" /> {/* the loaded image wins */}`,
-  broken: `<Avatar src="https://invalid.example/broken.jpg" name="Olivia Rhye" />
+  photo: `<Avatar size="2xl" src="https://i.pravatar.cc/150?img=1" name="Olivia Rhye" /> {/* the loaded image wins */}`,
+  broken: `<Avatar size="2xl" src="https://invalid.example/broken.jpg" name="Olivia Rhye" />
 {/* image fails → falls straight through to the initials */}`,
-  initials: `<Avatar name="Phoenix Baker" /> {/* no image → derived initials */}`,
-  icon: `<Avatar /> {/* no image, no name → default user icon */}`,
-  "custom-icon": `<Avatar placeholderIcon={<Building2 />} /> {/* overrides the default icon */}`,
-  placeholder: `<Avatar placeholder={<span>🦊</span>} /> {/* free-form node, lowest priority */}`,
+  initials: `<Avatar size="2xl" name="Phoenix Baker" /> {/* no image → derived initials */}`,
+  icon: `<Avatar size="2xl" /> {/* no image, no name → default user icon */}`,
+  "custom-icon": `<Avatar size="2xl" placeholderIcon={<Building2 />} /> {/* overrides the default icon */}`,
+  placeholder: `<Avatar size="2xl" placeholder={<span className="text-3xl">🦊</span>} /> {/* free-form node, lowest priority */}`,
 };
 
 /** Interactive fallback story: pick a scenario, see which fallback renders + the exact props
@@ -991,6 +1015,7 @@ export function AvatarPage() {
         hero
         title="At a glance"
         description="The distinct looks in one row: photo, derived initials, the placeholder icon, an online status dot, a verified tick, and a grouped stack with overflow count."
+        code={GLANCE_CODE}
       >
         <Avatar size="lg" src={photo(1)} name="Olivia Rhye" />
         <Avatar size="lg" name="Phoenix Baker" />
@@ -1009,39 +1034,33 @@ export function AvatarPage() {
       <ExampleBlock
         title="Account menu"
         description="The classic account switcher: a focusable avatar as a DropdownMenu trigger. The status dot and focus ring do real work here."
-        code={`<DropdownMenu.Root>
-  <DropdownMenu.Trigger
-    render={
-      <button type="button" aria-label="Open account menu" className="group rounded-full outline-none">
-        <Avatar size="md" focusable src={olivia} name="Olivia Rhye" status="online" />
-      </button>
-    }
-  />
-  <DropdownMenu.Content>
-    <DropdownMenu.Item leadingIcon={<User />}>Profile</DropdownMenu.Item>
-    <DropdownMenu.Item leadingIcon={<Settings />}>Settings</DropdownMenu.Item>
-    <DropdownMenu.Separator />
-    <DropdownMenu.Item variant="destructive" leadingIcon={<LogOut />}>Sign out</DropdownMenu.Item>
-  </DropdownMenu.Content>
-</DropdownMenu.Root>`}
+        code={`<DropdownMenu
+  trigger={
+    <button type="button" aria-label="Open account menu" className="group rounded-full outline-none">
+      <Avatar size="md" focusable src={olivia} name="Olivia Rhye" status="online" />
+    </button>
+  }
+  items={[
+    { label: "Profile", leading: <User /> },
+    { label: "Settings", leading: <Settings /> },
+    { separator: true },
+    { label: "Sign out", leading: <LogOut />, variant: "destructive" },
+  ]}
+/>`}
       >
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger
-            render={
-              <button type="button" aria-label="Open account menu" className="group rounded-full outline-none">
-                <Avatar size="md" focusable src={photo(1)} name="Olivia Rhye" status="online" />
-              </button>
-            }
-          />
-          <DropdownMenu.Content>
-            <DropdownMenu.Item leadingIcon={<User />}>Profile</DropdownMenu.Item>
-            <DropdownMenu.Item leadingIcon={<Settings />}>Settings</DropdownMenu.Item>
-            <DropdownMenu.Separator />
-            <DropdownMenu.Item variant="destructive" leadingIcon={<LogOut />}>
-              Sign out
-            </DropdownMenu.Item>
-          </DropdownMenu.Content>
-        </DropdownMenu.Root>
+        <DropdownMenu
+          trigger={
+            <button type="button" aria-label="Open account menu" className="group rounded-full outline-none">
+              <Avatar size="md" focusable src={photo(1)} name="Olivia Rhye" status="online" />
+            </button>
+          }
+          items={[
+            { label: "Profile", leading: <User /> },
+            { label: "Settings", leading: <Settings /> },
+            { separator: true },
+            { label: "Sign out", leading: <LogOut />, variant: "destructive" },
+          ]}
+        />
       </ExampleBlock>
 
       <ExampleBlock
@@ -1069,10 +1088,13 @@ export function AvatarPage() {
       <ExampleBlock
         title="Focus & selection rings"
         description="focusable draws the focus-visible outline on the avatar itself when its wrapping link/button (marked group) is focused. For a persistent selection ring, use a layout-only className."
-        code={`<button type="button" aria-label="Open profile" className="group rounded-full outline-none">
-  <Avatar size="lg" focusable src={olivia} name="Olivia Rhye" />
+        code={`{/* focusable — the avatar draws its own focus-visible ring when its wrapping button is focused */}
+<button type="button" aria-label="Open profile" className="group rounded-full outline-none">
+  <Avatar size="lg" focusable src="https://i.pravatar.cc/150?img=1" name="Olivia Rhye" />
 </button>
-<Avatar size="lg" src={natali} name="Natali Craig" className="ring-2 ring-bg-brand ring-offset-2 ring-offset-bg" />`}
+
+{/* persistent selection ring — a layout-only className, not focusable */}
+<Avatar size="lg" src="https://i.pravatar.cc/150?img=16" name="Natali Craig" className="ring-2 ring-bg-brand ring-offset-2 ring-offset-bg" />`}
       >
         <div className="flex flex-wrap items-center gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
@@ -1165,7 +1187,10 @@ export function AvatarPage() {
       <ExampleBlock
         title="Free-form placeholder"
         description="placeholder replaces the entire fallback with any node (lowest priority — initials and placeholderIcon win). The node controls its own look."
-        code={`<Avatar size="lg" placeholder={<span className="text-xl">🦊</span>} />
+        code={`{/* any node — an emoji */}
+<Avatar size="lg" placeholder={<span className="text-xl">🦊</span>} />
+
+{/* a branded fill the node styles itself */}
 <Avatar size="lg" placeholder={<span className="flex size-full items-center justify-center bg-bg-brand text-sm font-semibold text-fg-on-brand">UI</span>} />`}
       >
         <div className="flex flex-wrap items-center gap-4">
@@ -1180,11 +1205,15 @@ export function AvatarPage() {
       <ExampleBlock
         title="Border frame"
         description="border draws an outer hairline ring with per-size padding — the treatment AvatarLabelGroup applies automatically."
-        code={`{["xxs", "xs", "sm", "md", "lg", "xl", "2xl"].map((size) => (
+        code={`{/* border + photo, across all seven sizes */}
+{["xxs", "xs", "sm", "md", "lg", "xl", "2xl"].map((size) => (
   <Avatar key={size} size={size} border src="https://i.pravatar.cc/150?img=1" name="Olivia Rhye" />
 ))}
 
+{/* border + initials */}
 <Avatar size="lg" border name="Phoenix Baker" />
+
+{/* border + icon fallback */}
 <Avatar size="lg" border />`}
       >
         <div className="flex w-full flex-col gap-5">
@@ -1275,8 +1304,13 @@ export function AvatarPage() {
       <ExampleBlock
         title="Count"
         description="A fixed-size numeric micro-badge (e.g. unread notifications) — lowest priority in the slot."
-        code={`<Avatar size="md" src="https://i.pravatar.cc/150?img=1" name="Olivia Rhye" count={2} />
+        code={`{/* photo + count */}
+<Avatar size="md" src="https://i.pravatar.cc/150?img=1" name="Olivia Rhye" count={2} />
+
+{/* initials + count */}
 <Avatar size="lg" name="Phoenix Baker" count={4} />
+
+{/* photo + larger count */}
 <Avatar size="xl" src="https://i.pravatar.cc/150?img=5" name="Lana Steiner" count={9} />`}
       >
         <div className="flex flex-wrap items-center gap-4">
@@ -1291,17 +1325,26 @@ export function AvatarPage() {
       <ExampleBlock
         title="Square"
         description="The square shape across all seven sizes — photo, initials, and icon fallback."
-        code={`{["xxs", "xs", "sm", "md", "lg", "xl", "2xl"].map((size) => (
+        code={`{/* square + photo, across all seven sizes */}
+{["xxs", "xs", "sm", "md", "lg", "xl", "2xl"].map((size) => (
   <Avatar key={size} size={size} shape="square" src="https://i.pravatar.cc/150?img=1" name="Olivia Rhye" />
 ))}
 
+{/* square + initials, across all seven sizes */}
 {["xxs", "xs", "sm", "md", "lg", "xl", "2xl"].map((size) => (
   <Avatar key={size} size={size} shape="square" name="Phoenix Baker" />
 ))}
 
+{/* square + icon fallback */}
 <Avatar size="lg" shape="square" />
+
+{/* square + online status dot */}
 <Avatar size="lg" shape="square" src="https://i.pravatar.cc/150?img=20" name="Candice Wu" status="online" />
+
+{/* square + verified tick */}
 <Avatar size="lg" shape="square" src="https://i.pravatar.cc/150?img=16" name="Natali Craig" verified />
+
+{/* square + company badge */}
 <Avatar
   size="lg"
   shape="square"

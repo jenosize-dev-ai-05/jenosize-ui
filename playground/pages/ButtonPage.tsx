@@ -6,12 +6,14 @@ import {
   ButtonUtility,
   CloseButton,
   Input,
+  SEMANTIC_COLORS,
   type ButtonSize,
   type ButtonUtilitySize,
   type ButtonUtilityVariant,
   type ButtonVariant,
   type CloseButtonSize,
   type CloseButtonTheme,
+  type SemanticColor,
   type TooltipSide,
 } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -26,19 +28,19 @@ import { PageHeader } from "../ui/PageHeader";
 
 /* ---------------------------------------------------------------- shared data */
 
-const VARIANTS = [
-  "primary",
-  "secondary",
-  "tertiary",
-  "destructive",
-  "secondary-destructive",
-  "tertiary-destructive",
-  "link",
-  "link-gray",
-  "link-destructive",
-] as const;
-const BOX_VARIANTS = ["primary", "secondary", "tertiary", "destructive", "secondary-destructive", "tertiary-destructive"] as const;
-const LINK_VARIANTS = ["link", "link-gray", "link-destructive"] as const;
+/** Emphasis axis — orthogonal to `color`. The four values of `ButtonVariant`. */
+const EMPHASES = ["primary", "secondary", "tertiary", "link"] as const;
+
+/** Variant-aware default tone (mirrors Button's own DEFAULT_COLOR) — the kitchen-sink
+ *  code-gen omits `color` when it equals the emphasis's default so a bare
+ *  `<Button variant="…">` serializes without a redundant `color`. */
+const DEFAULT_COLOR: Record<ButtonVariant, SemanticColor> = {
+  primary: "brand",
+  secondary: "neutral",
+  tertiary: "neutral",
+  link: "brand",
+};
+
 const SIZE_OPTIONS = [
   { value: "xs", label: "xs" },
   { value: "sm", label: "sm" },
@@ -96,9 +98,10 @@ function StoryPlayground({
 
 type Cfg = {
   variant: ButtonVariant;
+  color: SemanticColor;
   size: ButtonSize;
-  leadingIcon: boolean;
-  trailingIcon: boolean;
+  leading: boolean;
+  trailing: boolean;
   loading: boolean;
   showTextWhileLoading: boolean;
   noTextPadding: boolean;
@@ -110,11 +113,13 @@ type Cfg = {
 function buildCode(c: Cfg): string {
   const p: string[] = [];
   if (c.variant !== "primary") p.push(`variant="${c.variant}"`);
+  // `color`'s default is variant-aware — omit it only when it equals that default.
+  if (c.color !== DEFAULT_COLOR[c.variant]) p.push(`color="${c.color}"`);
   if (c.size !== "md") p.push(`size="${c.size}"`);
-  if (c.iconOnly) p.push("iconOnly", 'aria-label="Add"', "leadingIcon={<Plus />}");
+  if (c.iconOnly) p.push("iconOnly", 'aria-label="Add"', "leading={<Plus />}");
   else {
-    if (c.leadingIcon) p.push("leadingIcon={<Plus />}");
-    if (c.trailingIcon) p.push("trailingIcon={<ArrowRight />}");
+    if (c.leading) p.push("leading={<Plus />}");
+    if (c.trailing) p.push("trailing={<ArrowRight />}");
   }
   if (c.loading) p.push("loading");
   if (c.loading && c.showTextWhileLoading) p.push("showTextWhileLoading");
@@ -128,9 +133,10 @@ function buildCode(c: Cfg): string {
 function ButtonPlayground() {
   const [cfg, setCfg] = React.useState<Cfg>({
     variant: "primary",
+    color: "brand",
     size: "md",
-    leadingIcon: false,
-    trailingIcon: false,
+    leading: false,
+    trailing: false,
     loading: false,
     showTextWhileLoading: false,
     noTextPadding: false,
@@ -153,6 +159,7 @@ function ButtonPlayground() {
         <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg">
           <Button
             variant={cfg.variant}
+            color={cfg.color}
             size={cfg.size}
             loading={cfg.loading}
             showTextWhileLoading={cfg.showTextWhileLoading}
@@ -161,20 +168,21 @@ function ButtonPlayground() {
             fullWidth={cfg.fullWidth}
             disabled={cfg.disabled}
             aria-label={cfg.iconOnly ? "Add" : undefined}
-            leadingIcon={cfg.iconOnly || cfg.leadingIcon ? <Plus /> : undefined}
-            trailingIcon={!cfg.iconOnly && cfg.trailingIcon ? <ArrowRight /> : undefined}
+            leading={cfg.iconOnly || cfg.leading ? <Plus /> : undefined}
+            trailing={!cfg.iconOnly && cfg.trailing ? <ArrowRight /> : undefined}
           >
             Button
           </Button>
         </div>
 
         <ControlPanel>
-          <ControlSelect label="Variant" value={cfg.variant} options={VARIANTS} onChange={(v) => set("variant", v)} />
+          <ControlSelect label="Variant" value={cfg.variant} options={EMPHASES} onChange={(v) => set("variant", v)} />
+          <ControlSelect label="Color" value={cfg.color} options={SEMANTIC_COLORS} onChange={(v) => set("color", v)} />
           <Field label="Size">
             <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
           </Field>
-          <ControlToggle label="Leading icon" checked={cfg.leadingIcon} onChange={(v) => set("leadingIcon", v)} />
-          <ControlToggle label="Trailing icon" checked={cfg.trailingIcon} onChange={(v) => set("trailingIcon", v)} />
+          <ControlToggle label="Leading icon" checked={cfg.leading} onChange={(v) => set("leading", v)} />
+          <ControlToggle label="Trailing icon" checked={cfg.trailing} onChange={(v) => set("trailing", v)} />
           <ControlToggle label="Loading" checked={cfg.loading} onChange={(v) => set("loading", v)} />
           <ControlToggle label="Show text while loading" checked={cfg.showTextWhileLoading} onChange={(v) => set("showTextWhileLoading", v)} />
           <ControlToggle label="No text padding" checked={cfg.noTextPadding} onChange={(v) => set("noTextPadding", v)} />
@@ -197,10 +205,10 @@ const ACTION_ROW_CODE = `<form onSubmit={(e) => { e.preventDefault(); save(); }}
   <Input label="Workspace name" defaultValue="Untitled workspace" fullWidth />
   {/* the canonical action row: destructive left, cancel + submit right */}
   <div className="flex items-center justify-between">
-    <Button variant="secondary-destructive" leadingIcon={<Trash2 />}>Delete</Button>
+    <Button variant="secondary" color="error" type="button" leading={<Trash2 />} disabled={saving}>Delete</Button>
     <div className="flex gap-3">
-      <Button variant="tertiary" type="button">Cancel</Button>
-      <Button type="submit" loading={saving} leadingIcon={<Check />}>Save changes</Button>
+      <Button variant="tertiary" type="button" disabled={saving}>Cancel</Button>
+      <Button type="submit" loading={saving} leading={<Check />}>Save changes</Button>
     </div>
   </div>
 </form>`;
@@ -244,14 +252,14 @@ function ActionRowCard() {
         <Input label="Workspace name" defaultValue="Untitled workspace" fullWidth />
 
         <div className="flex items-center justify-between gap-3">
-          <Button variant="secondary-destructive" type="button" leadingIcon={<Trash2 />} disabled={saving}>
+          <Button variant="secondary" color="error" type="button" leading={<Trash2 />} disabled={saving}>
             Delete
           </Button>
           <div className="flex items-center gap-3">
             <Button variant="tertiary" type="button" disabled={saving} onClick={() => setResult("idle")}>
               Cancel
             </Button>
-            <Button type="submit" loading={saving} leadingIcon={<Check />}>
+            <Button type="submit" loading={saving} leading={<Check />}>
               Save changes
             </Button>
           </div>
@@ -312,7 +320,7 @@ const BANNER_CODE = `{/* light announcement banner */}
 <div className="flex items-center gap-3 rounded-xl border border-border bg-bg p-4 shadow-sm">
   <Sparkles className="text-fg-brand" />
   <p className="flex-1 text-sm text-fg-secondary">We’ve shipped a redesigned dashboard.</p>
-  <Button variant="link" size="sm" trailingIcon={<ArrowRight />}>See what’s new</Button>
+  <Button variant="link" size="sm" trailing={<ArrowRight />}>See what’s new</Button>
   <CloseButton size="sm" label="Dismiss announcement" onClick={dismiss} />
 </div>
 
@@ -350,7 +358,7 @@ function DismissibleBanners() {
         <div className="flex items-center gap-3 rounded-xl border border-border bg-bg p-4 shadow-sm">
           <Sparkles className="size-5 shrink-0 text-fg-brand" />
           <p className="flex-1 text-sm text-fg-secondary">We’ve shipped a redesigned dashboard.</p>
-          <Button variant="link" size="sm" trailingIcon={<ArrowRight />} className="shrink-0">
+          <Button variant="link" size="sm" trailing={<ArrowRight />} className="shrink-0">
             See what’s new
           </Button>
           <CloseButton size="sm" label="Dismiss announcement" onClick={() => setLight(false)} />
@@ -389,7 +397,7 @@ function buildLoadingCode(mode: LoadingMode): string {
   {saving ? "Saving…" : "Save changes"}
 </Button>`;
   }
-  return `<Button loading={saving} onClick={save} leadingIcon={<Check />} trailingIcon={<ArrowRight />}>
+  return `<Button loading={saving} onClick={save} leading={<Check />} trailing={<ArrowRight />}>
   Save changes
 </Button>`;
 }
@@ -417,8 +425,8 @@ function LoadingPlayground() {
           loading={loading}
           showTextWhileLoading={inline}
           onClick={start}
-          leadingIcon={inline ? undefined : <Check />}
-          trailingIcon={inline ? undefined : <ArrowRight />}
+          leading={inline ? undefined : <Check />}
+          trailing={inline ? undefined : <ArrowRight />}
         >
           {inline && loading ? "Saving…" : "Save changes"}
         </Button>
@@ -454,8 +462,8 @@ const DISABLED_CODE = String.raw`const [email, setEmail] = React.useState("");
 const valid = /.+@.+\..+/.test(email.trim());
 
 <form onSubmit={(e) => { e.preventDefault(); setEmail(""); }}>
-  <Input label="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} fullWidth />
-  <Button type="submit" fullWidth disabled={!valid} trailingIcon={<ArrowRight />}>
+  <Input label="Email address" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} fullWidth />
+  <Button type="submit" fullWidth disabled={!valid} trailing={<ArrowRight />}>
     Continue
   </Button>
 </form>`;
@@ -477,7 +485,7 @@ function DisabledPlayground() {
           }}
         >
           <Input label="Email address" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} fullWidth />
-          <Button type="submit" fullWidth disabled={!valid} trailingIcon={<ArrowRight />}>
+          <Button type="submit" fullWidth disabled={!valid} trailing={<ArrowRight />}>
             Continue
           </Button>
         </form>
@@ -524,7 +532,7 @@ function buildOverflowCode(width: WidthKey, fullWidth: boolean, longLabel: boole
   const label = longLabel ? LONG_LABEL : SHORT_LABEL;
   const fw = fullWidth ? " fullWidth" : "";
   return `<div style={{ width: ${WIDTH_PX[width]} }}>
-  <Button${fw} trailingIcon={<ArrowRight />} className="min-w-0">
+  <Button${fw} trailing={<ArrowRight />} className="min-w-0">
     ${label}
   </Button>
 </div>`;
@@ -541,7 +549,7 @@ function OverflowPlayground() {
       description="Labels never wrap (whitespace-nowrap) — a long label keeps its intrinsic width rather than truncating, and fullWidth stretches the button to the container. Shrink the container to see how each behaves."
       preview={
         <div className="flex justify-center" style={{ width: WIDTH_PX[width] }}>
-          <Button fullWidth={fullWidth} trailingIcon={<ArrowRight />} className="min-w-0">
+          <Button fullWidth={fullWidth} trailing={<ArrowRight />} className="min-w-0">
             {longLabel ? LONG_LABEL : SHORT_LABEL}
           </Button>
         </div>
@@ -571,7 +579,7 @@ function OverflowPlayground() {
 
 /* -------- Icon-only needs aria-label -------- */
 
-const ICONONLY_VARIANTS = ["primary", "secondary", "tertiary", "destructive", "tertiary-destructive"] as const;
+const ICONONLY_VARIANTS = ["primary", "secondary", "tertiary"] as const;
 
 function buildIconOnlyCode(variant: (typeof ICONONLY_VARIANTS)[number], size: ButtonSize, labelled: boolean): string {
   const p: string[] = [];
@@ -579,7 +587,7 @@ function buildIconOnlyCode(variant: (typeof ICONONLY_VARIANTS)[number], size: Bu
   if (size !== "md") p.push(`size="${size}"`);
   p.push("iconOnly");
   if (labelled) p.push('aria-label="Add item"');
-  p.push("leadingIcon={<Plus />}");
+  p.push("leading={<Plus />}");
   return `<Button ${p.join(" ")} />`;
 }
 
@@ -594,9 +602,9 @@ function IconOnlyPlayground() {
       description="An iconOnly button renders no text, so it MUST carry an aria-label — otherwise screen readers announce nothing and a dev-mode console warning fires. Toggle the label to see the accessible name appear and disappear."
       preview={
         <div className="flex flex-col items-center gap-3">
-          <Button variant={variant} size={size} iconOnly leadingIcon={<Plus />} aria-label={labelled ? "Add item" : undefined}>
-            Add item
-          </Button>
+          {/* No children: `aria-label` is the ONLY labelling channel an iconOnly button has —
+              matching buildIconOnlyCode's self-closing `<Button … />` exactly. */}
+          <Button variant={variant} size={size} iconOnly leading={<Plus />} aria-label={labelled ? "Add item" : undefined} />
           <p className="text-xs text-fg-muted">
             Accessible name:{" "}
             {labelled ? (
@@ -672,6 +680,7 @@ function buildUtilityCode(c: UtilityCfg): string {
   if (c.size !== "sm") p.push(`size="${c.size}"`);
   p.push(`icon={<${UTILITY_ICON_NAME[c.icon]} />}`);
   if (c.tooltip) p.push(`tooltip="${c.tooltip}"`);
+  else p.push('aria-label="Utility action"');
   if (c.tooltipSide !== "top") p.push(`tooltipSide="${c.tooltipSide}"`);
   if (c.disabled) p.push("disabled");
   return `<ButtonUtility ${p.join(" ")} />`;
@@ -807,7 +816,7 @@ export function ButtonPage() {
     <div className="flex flex-col gap-12">
       <PageHeader
         title="Button"
-        description="Nine variants × five sizes (xs·sm·md·lg·xl), with icon, loading, icon-only, and full-width treatments — plus the ButtonUtility and CloseButton family. Polymorphic via Base UI's render prop."
+        description="Four emphases (primary · secondary · tertiary · link) × six semantic colors × five sizes (xs·sm·md·lg·xl), with icon, loading, icon-only, and full-width treatments — plus the ButtonUtility and CloseButton family. Polymorphic via Base UI's render prop."
         importLine={'import { Button, ButtonUtility, CloseButton } from "jenosizeui"'}
       />
 
@@ -874,24 +883,53 @@ export function ButtonPage() {
       />
 
       <ExampleBlock
-        title="Variants"
-        description="The main tier, the destructive tier (solid · outlined · ghost), and the three link colors (brand · gray · destructive)."
+        title="Emphasis × color"
+        description="The full matrix: each of the four emphases (primary · secondary · tertiary · link) across all six semantic colors (neutral · brand · success · warning · error · info). `color` is orthogonal to `variant` — the old destructive tier is simply the error column, and link-gray is link + neutral."
+        code={`{/* primary — solid fill per tone (white label, skeuomorphic lift + gloss) */}
+<Button color="neutral">Neutral</Button>
+<Button color="brand">Brand</Button>
+<Button color="success">Success</Button>
+<Button color="warning">Warning</Button>
+<Button color="error">Error</Button>
+<Button color="info">Info</Button>
+
+{/* secondary — white box; the ring + label take the tone */}
+<Button variant="secondary" color="neutral">Neutral</Button>
+<Button variant="secondary" color="brand">Brand</Button>
+<Button variant="secondary" color="success">Success</Button>
+<Button variant="secondary" color="warning">Warning</Button>
+<Button variant="secondary" color="error">Error</Button>
+<Button variant="secondary" color="info">Info</Button>
+
+{/* tertiary — ghost; the tone shows in the label + the hover wash */}
+<Button variant="tertiary" color="neutral">Neutral</Button>
+<Button variant="tertiary" color="brand">Brand</Button>
+<Button variant="tertiary" color="success">Success</Button>
+<Button variant="tertiary" color="warning">Warning</Button>
+<Button variant="tertiary" color="error">Error</Button>
+<Button variant="tertiary" color="info">Info</Button>
+
+{/* link — no box; the tone drives the label + the fade-in underline */}
+<Button variant="link" color="neutral">Neutral</Button>
+<Button variant="link" color="brand">Brand</Button>
+<Button variant="link" color="success">Success</Button>
+<Button variant="link" color="warning">Warning</Button>
+<Button variant="link" color="error">Error</Button>
+<Button variant="link" color="info">Info</Button>`}
       >
-        <div className="flex w-full flex-wrap items-center gap-4">
-          {(["primary", "secondary", "tertiary", "destructive"] as const).map((v) => (
-            <Button key={v} variant={v} data-fidelity={v === "primary" ? "primary-md" : undefined}>
-              {titleCase(v)}
-            </Button>
+        <div className="flex w-full flex-col gap-5">
+          {EMPHASES.map((v) => (
+            <div key={v} className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-fg-muted">{titleCase(v)}</span>
+              <div className="flex flex-wrap items-center gap-4">
+                {SEMANTIC_COLORS.map((c) => (
+                  <Button key={c} variant={v} color={c} data-fidelity={v === "primary" && c === "brand" ? "primary-md" : undefined}>
+                    {titleCase(c)}
+                  </Button>
+                ))}
+              </div>
+            </div>
           ))}
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-4">
-          <Button variant="secondary-destructive">Secondary destructive</Button>
-          <Button variant="tertiary-destructive">Tertiary destructive</Button>
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-4">
-          <Button variant="link">Link</Button>
-          <Button variant="link-gray">Link gray</Button>
-          <Button variant="link-destructive">Link destructive</Button>
         </div>
       </ExampleBlock>
 
@@ -906,22 +944,31 @@ export function ButtonPage() {
       <ExampleBlock
         title="With icons"
         description="Leading and trailing icons, auto-sized to the control. Hover: icons rest LIGHTER than the label (gray-400 on secondary/tertiary, white/60 on solids) and darken one step separately."
+        code={`{/* leading icons */}
+<Button leading={<Check />}>Save changes</Button>
+<Button variant="secondary" leading={<PenLine />}>Edit</Button>
+<Button color="error" leading={<Trash2 />}>Delete</Button>
+
+{/* trailing icons */}
+<Button trailing={<ArrowRight />}>Continue</Button>
+<Button variant="secondary" trailing={<ArrowRight />}>Next step</Button>
+<Button variant="secondary" color="error" trailing={<Trash2 />}>Remove</Button>`}
       >
         <div className="flex w-full flex-wrap items-center gap-4">
-          <Button leadingIcon={<Check />}>Save changes</Button>
-          <Button variant="secondary" leadingIcon={<PenLine />}>
+          <Button leading={<Check />}>Save changes</Button>
+          <Button variant="secondary" leading={<PenLine />}>
             Edit
           </Button>
-          <Button variant="destructive" leadingIcon={<Trash2 />}>
+          <Button color="error" leading={<Trash2 />}>
             Delete
           </Button>
         </div>
         <div className="flex w-full flex-wrap items-center gap-4">
-          <Button trailingIcon={<ArrowRight />}>Continue</Button>
-          <Button variant="secondary" trailingIcon={<ArrowRight />}>
+          <Button trailing={<ArrowRight />}>Continue</Button>
+          <Button variant="secondary" trailing={<ArrowRight />}>
             Next step
           </Button>
-          <Button variant="secondary-destructive" trailingIcon={<Trash2 />}>
+          <Button variant="secondary" color="error" trailing={<Trash2 />}>
             Remove
           </Button>
         </div>
@@ -929,24 +976,36 @@ export function ButtonPage() {
 
       <ExampleBlock
         title="Icon only"
-        description="Square button; requires an aria-label. Works on every variant — toolbar-style secondary/tertiary/destructive included."
+        description="Square button; requires an aria-label. Works on every emphasis and color — toolbar-style secondary/tertiary and the error tone included."
       >
         <div className="flex w-full flex-wrap items-center gap-4">
           {SIZES.map((s) => (
-            <Button key={s} size={s} iconOnly aria-label="Add" leadingIcon={<Plus />} />
+            <Button key={s} size={s} iconOnly aria-label="Add" leading={<Plus />} />
           ))}
         </div>
         <div className="flex w-full flex-wrap items-center gap-4">
-          <Button variant="secondary" iconOnly aria-label="Copy" leadingIcon={<Copy />} />
-          <Button variant="tertiary" iconOnly aria-label="Edit" leadingIcon={<PenLine />} />
-          <Button variant="destructive" iconOnly aria-label="Delete" leadingIcon={<Trash2 />} />
-          <Button variant="tertiary-destructive" iconOnly aria-label="Delete" leadingIcon={<Trash2 />} />
+          <Button variant="secondary" iconOnly aria-label="Copy" leading={<Copy />} />
+          <Button variant="tertiary" iconOnly aria-label="Edit" leading={<PenLine />} />
+          <Button color="error" iconOnly aria-label="Delete" leading={<Trash2 />} />
+          <Button variant="tertiary" color="error" iconOnly aria-label="Delete" leading={<Trash2 />} />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Link buttons"
-        description="Links have no box — size scales only the label text (xs–md text-sm, lg–xl text-md) and gap. Hover: the underline fades in (brand-500 on link, gray-400 on link-gray, currentColor on link-destructive) and icons tint separately."
+        description="Links have no box — size scales only the label text (xs–md text-sm, lg–xl text-md) and gap. Hover: the underline fades in (brand on the default link, neutral on color='neutral', currentColor on color='error') and icons tint separately."
+        code={`{/* size scale — only the label text + gap grow */}
+<Button variant="link" size="xs">Link xs</Button>
+<Button variant="link" size="sm">Link sm</Button>
+<Button variant="link" size="md">Link md</Button>
+<Button variant="link" size="lg">Link lg</Button>
+<Button variant="link" size="xl">Link xl</Button>
+
+{/* icons + link colors — brand · neutral · error */}
+<Button variant="link" leading={<Plus />}>With icon</Button>
+<Button variant="link" trailing={<ArrowRight />}>Continue</Button>
+<Button variant="link" color="neutral" trailing={<ArrowRight />}>Learn more</Button>
+<Button variant="link" color="error" leading={<Trash2 />}>Delete account</Button>`}
       >
         <div className="flex w-full flex-wrap items-center gap-4">
           {SIZES.map((s) => (
@@ -956,16 +1015,16 @@ export function ButtonPage() {
           ))}
         </div>
         <div className="flex w-full flex-wrap items-center gap-4">
-          <Button variant="link" leadingIcon={<Plus />}>
+          <Button variant="link" leading={<Plus />}>
             With icon
           </Button>
-          <Button variant="link" trailingIcon={<ArrowRight />}>
+          <Button variant="link" trailing={<ArrowRight />}>
             Continue
           </Button>
-          <Button variant="link-gray" trailingIcon={<ArrowRight />}>
+          <Button variant="link" color="neutral" trailing={<ArrowRight />}>
             Learn more
           </Button>
-          <Button variant="link-destructive" leadingIcon={<Trash2 />}>
+          <Button variant="link" color="error" leading={<Trash2 />}>
             Delete account
           </Button>
         </div>
@@ -974,17 +1033,39 @@ export function ButtonPage() {
       <ExampleBlock
         title="Loading"
         description="Default (UUI): full opacity + hover fill, content turns invisible (width stays stable), spinner centers, aria-busy + interaction disabled. showTextWhileLoading keeps the label with an inline spinner."
+        code={`{/* default — content turns invisible, a spinner centers, width stays stable */}
+<Button variant="primary" loading>Saving</Button>
+<Button variant="secondary" loading>Saving</Button>
+<Button variant="tertiary" loading>Saving</Button>
+<Button color="error" loading>Saving</Button>
+<Button variant="secondary" color="error" loading>Saving</Button>
+<Button variant="link" loading>Saving</Button>
+<Button iconOnly loading aria-label="Saving" leading={<Plus />} />
+
+{/* showTextWhileLoading — label stays, spinner sits inline in the leading slot */}
+<Button loading showTextWhileLoading>Saving…</Button>
+<Button variant="secondary" loading showTextWhileLoading>Saving…</Button>`}
       >
         <div className="flex w-full flex-wrap items-center gap-4">
-          {(["primary", "secondary", "tertiary", "destructive", "secondary-destructive"] as const).map((v) => (
-            <Button key={v} variant={v} loading>
-              Saving
-            </Button>
-          ))}
+          <Button variant="primary" loading>
+            Saving
+          </Button>
+          <Button variant="secondary" loading>
+            Saving
+          </Button>
+          <Button variant="tertiary" loading>
+            Saving
+          </Button>
+          <Button color="error" loading>
+            Saving
+          </Button>
+          <Button variant="secondary" color="error" loading>
+            Saving
+          </Button>
           <Button variant="link" loading>
             Saving
           </Button>
-          <Button iconOnly loading aria-label="Saving" leadingIcon={<Plus />} />
+          <Button iconOnly loading aria-label="Saving" leading={<Plus />} />
         </div>
         <div className="flex w-full flex-wrap items-center gap-4">
           <Button loading showTextWhileLoading>
@@ -998,47 +1079,64 @@ export function ButtonPage() {
 
       <ExampleBlock
         title="Disabled"
-        description="Faded to opacity-50 (variant color + its dimmed skeuomorphic shadow retained), cursor-not-allowed — across every variant."
+        description="Faded to opacity-50 (emphasis + color retained, plus the dimmed skeuomorphic shadow), cursor-not-allowed — across every emphasis, at the default color and at color='error'."
       >
         <div className="flex w-full flex-wrap items-center gap-4">
-          {BOX_VARIANTS.map((v) => (
+          {EMPHASES.map((v) => (
             <Button key={v} variant={v} disabled>
-              {titleCase(v).replace("-d", " d")}
+              {titleCase(v)}
             </Button>
           ))}
         </div>
         <div className="flex w-full flex-wrap items-center gap-4">
-          {LINK_VARIANTS.map((v) => (
-            <Button key={v} variant={v} disabled>
-              {titleCase(v).replace("-", " ")}
+          {EMPHASES.map((v) => (
+            <Button key={v} variant={v} color="error" disabled>
+              {titleCase(v)} error
             </Button>
           ))}
-          <Button iconOnly disabled aria-label="Add" leadingIcon={<Plus />} />
+          <Button iconOnly disabled aria-label="Add" leading={<Plus />} />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Focus ring"
-        description="Tab to each — an OUTSET 2px brand outline at a 2px transparent offset (the destructive tier uses the error ring); never clipped, no painted gap."
+        description="Tab to each — an OUTSET 2px brand outline at a 2px transparent offset (color='error' recolors it to the error ring); never clipped, no painted gap."
       >
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
-        <Button variant="destructive">Destructive</Button>
-        <Button variant="secondary-destructive">Secondary destructive</Button>
+        <Button color="error">Error</Button>
+        <Button variant="secondary" color="error">
+          Secondary error
+        </Button>
         <Button variant="link">Link</Button>
-        <Button variant="link-destructive">Link destructive</Button>
+        <Button variant="link" color="error">
+          Link error
+        </Button>
       </ExampleBlock>
 
       <ExampleBlock
         title="Full width"
         description="fullWidth stretches to the container; labels never wrap (whitespace-nowrap). className stays layout-only per house rules (self-start here — never restyling)."
+        code={`<div className="flex w-full max-w-xs flex-col gap-3">
+  {/* stretches to the full container width */}
+  <Button fullWidth>Continue</Button>
+
+  {/* full width with a leading icon */}
+  <Button variant="secondary" fullWidth leading={<Plus />}>Add item</Button>
+
+  {/* a long label never wraps — it stays on one line */}
+  <Button fullWidth trailing={<ArrowRight />}>A deliberately very long call-to-action label</Button>
+
+  {/* className is layout-only: self-start, never restyling internals */}
+  <Button variant="secondary" className="self-start">self-start via className</Button>
+</div>`}
       >
         <div className="flex w-full max-w-xs flex-col gap-3">
           <Button fullWidth>Continue</Button>
-          <Button variant="secondary" fullWidth leadingIcon={<Plus />}>
+          <Button variant="secondary" fullWidth leading={<Plus />}>
             Add item
           </Button>
-          <Button fullWidth trailingIcon={<ArrowRight />}>
+          <Button fullWidth trailing={<ArrowRight />}>
             A deliberately very long call-to-action label
           </Button>
           <Button variant="secondary" className="self-start">
@@ -1047,9 +1145,54 @@ export function ButtonPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="Polymorphic (render)" description="Render as an anchor — styling is preserved, no `as` prop.">
+      <ExampleBlock
+        title="Seamless (inside an Input add-on)"
+        description="seamless drops the button's own box — radius, shadow, ring, background and the offset focus outline — so it sits FLUSH inside an <Input> add-on slot. The slot supplies the divider + size-matched bleed and owns the focus ring, and the button ADOPTS the field's size (the sm field below shrinks its add-on even though the Button's own default is md). It is a slot affordance, not a standalone look."
+        code={`{/* md field — an iconOnly secondary Button as the trailing add-on */}
+<Input
+  label="Invite link"
+  defaultValue="https://acme.jenosize.app/i/abc123"
+  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
+  fullWidth
+/>
+
+{/* sm field — the same add-on adopts the field size from the slot */}
+<Input
+  size="sm"
+  label="Invite link (sm field)"
+  defaultValue="https://acme.jenosize.app/i/abc123"
+  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
+  fullWidth
+/>`}
+      >
+        <div className="flex w-full max-w-sm flex-col gap-4">
+          <Input
+            label="Invite link"
+            defaultValue="https://acme.jenosize.app/i/abc123"
+            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
+            fullWidth
+          />
+          <Input
+            size="sm"
+            label="Invite link (sm field)"
+            defaultValue="https://acme.jenosize.app/i/abc123"
+            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
+            fullWidth
+          />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Polymorphic (render)"
+        description="Render as an anchor — styling is preserved, no `as` prop."
+        code={`{/* box button rendered as an anchor */}
+<Button render={<a href="#/components/button" />}>Link button</Button>
+
+{/* link variant rendered as an anchor */}
+<Button variant="link" render={<a href="#/components/button" />} trailing={<ArrowRight />}>Anchor link button</Button>`}
+      >
         <Button render={<a href="#/components/button" />}>Link button</Button>
-        <Button variant="link" render={<a href="#/components/button" />} trailingIcon={<ArrowRight />}>
+        <Button variant="link" render={<a href="#/components/button" />} trailing={<ArrowRight />}>
           Anchor link button
         </Button>
       </ExampleBlock>
@@ -1057,6 +1200,16 @@ export function ButtonPage() {
       <ExampleBlock
         title="ButtonUtility — variants × sizes"
         description="Compact icon-only utility: secondary (white fill + ring) · tertiary (ghost), in xs (16px icon) and sm (20px icon), plus disabled."
+        code={`{/* secondary — white fill + ring (sm 20px · xs 16px) */}
+<ButtonUtility icon={<Copy />} tooltip="Copy (secondary sm)" />
+<ButtonUtility size="xs" icon={<Copy />} tooltip="Copy (secondary xs)" />
+
+{/* tertiary — ghost (sm · xs) */}
+<ButtonUtility variant="tertiary" icon={<PenLine />} tooltip="Edit (tertiary sm)" />
+<ButtonUtility variant="tertiary" size="xs" icon={<Trash2 />} tooltip="Delete (tertiary xs)" />
+
+{/* disabled */}
+<ButtonUtility icon={<Copy />} tooltip="Disabled" disabled />`}
       >
         <div className="flex w-full flex-wrap items-center gap-4">
           <ButtonUtility icon={<Copy />} tooltip="Copy (secondary sm)" />
@@ -1070,6 +1223,21 @@ export function ButtonPage() {
       <ExampleBlock
         title="CloseButton — sizes × themes"
         description="The square dismiss well in xs–lg, light theme on normal surfaces and dark theme on a constant-dark surface."
+        code={`{/* light theme — normal surfaces (xs · sm · md · lg + disabled) */}
+<CloseButton size="xs" label="Close (xs)" />
+<CloseButton size="sm" label="Close (sm)" />
+<CloseButton size="md" label="Close (md)" />
+<CloseButton size="lg" label="Close (lg)" />
+<CloseButton disabled label="Close (disabled)" />
+
+{/* dark theme — constant-white glyph on an always-dark surface */}
+<div className="flex items-center gap-2 rounded-lg bg-bg-inverse p-2">
+  <span className="px-1 text-sm font-medium text-fg-on-inverse">Dark surface</span>
+  <CloseButton theme="dark" size="xs" label="Close (xs)" />
+  <CloseButton theme="dark" size="sm" label="Close (sm)" />
+  <CloseButton theme="dark" size="md" label="Close (md)" />
+  <CloseButton theme="dark" size="lg" label="Close (lg)" />
+</div>`}
       >
         <div className="flex w-full flex-wrap items-center gap-4">
           {(["xs", "sm", "md", "lg"] as const).map((s) => (

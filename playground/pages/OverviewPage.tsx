@@ -27,7 +27,7 @@ export function OverviewPage() {
                     ready
                   </Badge>
                 ) : (
-                  <Badge color="gray" variant="subtle" size="sm">
+                  <Badge color="neutral" variant="subtle" size="sm">
                     soon
                   </Badge>
                 )}

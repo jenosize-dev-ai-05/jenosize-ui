@@ -31,7 +31,7 @@ export function CodeBlock({ code, className }: CodeBlockProps) {
       <pre className="overflow-x-auto rounded-lg border border-border bg-bg-subtle p-4 pr-24 font-mono text-sm leading-relaxed text-fg">
         <code>{code}</code>
       </pre>
-      <Button variant="secondary" size="sm" className="absolute top-2 right-2" leadingIcon={copied ? <Check /> : <Copy />} onClick={onCopy}>
+      <Button variant="secondary" size="sm" className="absolute top-2 right-2" leading={copied ? <Check /> : <Copy />} onClick={onCopy}>
         {copied ? "Copied" : "Copy"}
       </Button>
     </div>

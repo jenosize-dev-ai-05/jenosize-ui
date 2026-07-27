@@ -1,7 +1,7 @@
 import { FilterX } from "lucide-react";
 import * as React from "react";
 
-import { Tag, TagGroup, cn, type TagDotColor, type TagSize } from "../../src";
+import { Avatar, Badge, Indicator, Tag, TagGroup, cn, type IndicatorColor, type TagSize } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -22,7 +22,7 @@ const AVATAR_3 = photo(33);
 
 const SIZES = ["sm", "md", "lg"] as const;
 
-const DOT_COLORS = ["gray", "brand", "success", "warning", "error", "blue", "indigo", "purple", "pink", "orange", "teal"] as const;
+const DOT_COLORS = ["neutral", "brand", "success", "warning", "error", "info"] as const;
 
 const SIZE_OPTIONS = [
   { value: "sm", label: "sm" },
@@ -92,7 +92,7 @@ type Cfg = {
   mode: Mode;
   size: TagSize;
   leading: Leading;
-  dotColor: TagDotColor;
+  color: IndicatorColor;
   count: boolean;
   disabled: boolean;
   label: string;
@@ -100,8 +100,13 @@ type Cfg = {
 
 function buildCode(c: Cfg): string {
   const size = c.size !== "md" ? ` size="${c.size}"` : "";
-  const lead = c.leading === "avatar" ? ' avatarSrc="…"' : c.leading === "dot" ? (c.dotColor === "success" ? " dot" : ` dot dotColor="${c.dotColor}"`) : "";
-  const count = c.count ? " count={8}" : "";
+  const lead =
+    c.leading === "avatar"
+      ? ' leading={<Avatar size="xxs" src="…" name="Olivia Rhye" />}'
+      : c.leading === "dot"
+        ? ` leading={<Indicator size="sm" color="${c.color}" />}`
+        : "";
+  const count = c.count ? " trailing={<Badge>8</Badge>}" : "";
   const remove = c.mode === "removable" ? " onRemove={() => {}}" : "";
   const disabled = c.disabled ? " disabled" : "";
   return `<Tag${size}${lead}${count}${remove}${disabled}>${c.label}</Tag>`;
@@ -112,7 +117,7 @@ function TagPlayground() {
     mode: "removable",
     size: "md",
     leading: "none",
-    dotColor: "success",
+    color: "success",
     count: false,
     disabled: false,
     label: "Label",
@@ -121,9 +126,13 @@ function TagPlayground() {
     setCfg((c) => ({ ...c, [key]: value }));
   }
 
-  const avatarSrc = cfg.leading === "avatar" ? AVATAR : undefined;
-  const dot = cfg.leading === "dot";
-  const count = cfg.count ? 8 : undefined;
+  const leadingNode =
+    cfg.leading === "avatar" ? (
+      <Avatar size="xxs" src={AVATAR} name="Olivia Rhye" />
+    ) : cfg.leading === "dot" ? (
+      <Indicator size="sm" color={cfg.color} />
+    ) : undefined;
+  const trailingNode = cfg.count ? <Badge>8</Badge> : undefined;
 
   return (
     <section className="flex flex-col gap-4">
@@ -138,10 +147,8 @@ function TagPlayground() {
         <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg p-6">
           <Tag
             size={cfg.size}
-            avatarSrc={avatarSrc}
-            dot={dot}
-            dotColor={cfg.dotColor}
-            count={count}
+            leading={leadingNode}
+            trailing={trailingNode}
             disabled={cfg.disabled}
             onRemove={cfg.mode === "removable" ? () => {} : undefined}
             data-fidelity="default"
@@ -160,7 +167,7 @@ function TagPlayground() {
           <Field label="Leading">
             <SegmentedControl aria-label="Leading" value={cfg.leading} options={LEADING_OPTIONS} onChange={(v) => set("leading", v)} />
           </Field>
-          {cfg.leading === "dot" ? <ControlSelect label="Dot color" value={cfg.dotColor} options={DOT_COLORS} onChange={(v) => set("dotColor", v)} /> : null}
+          {cfg.leading === "dot" ? <ControlSelect label="Dot color" value={cfg.color} options={DOT_COLORS} onChange={(v) => set("color", v)} /> : null}
           <ControlTextInput label="Label" value={cfg.label} onChange={(v) => set("label", v)} />
           <ControlToggle label="Count" checked={cfg.count} onChange={(v) => set("count", v)} />
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
@@ -188,7 +195,7 @@ function RecipientsField() {
       <span className="text-sm font-medium text-fg">To</span>
       <div className="flex min-h-11 flex-wrap items-center gap-2 rounded-lg border border-border bg-bg px-2.5 py-2 ring-1 ring-transparent focus-within:ring-border-brand">
         {to.map((r) => (
-          <Tag key={r.value} avatarSrc={r.src} avatarAlt={r.label} onRemove={() => setTo((v) => v.filter((x) => x.value !== r.value))}>
+          <Tag key={r.value} leading={<Avatar size="xxs" src={r.src} name={r.label} />} onRemove={() => setTo((v) => v.filter((x) => x.value !== r.value))}>
             {r.label}
           </Tag>
         ))}
@@ -207,7 +214,7 @@ const RECIPIENTS_CODE = `const [to, setTo] = React.useState(recipients);
 
 <div className="flex flex-wrap gap-2 rounded-lg border border-border …">
   {to.map((r) => (
-    <Tag key={r.value} avatarSrc={r.src} avatarAlt={r.label} onRemove={() => setTo((v) => v.filter((x) => x.value !== r.value))}>
+    <Tag key={r.value} leading={<Avatar size="xxs" src={r.src} name={r.label} />} onRemove={() => setTo((v) => v.filter((x) => x.value !== r.value))}>
       {r.label}
     </Tag>
   ))}
@@ -216,16 +223,33 @@ const RECIPIENTS_CODE = `const [to, setTo] = React.useState(recipients);
 
 /* ---------------------------------------------------------------- story: filter bar (killer demo) */
 
-const PEOPLE_OPTIONS = [
+// Raw data still carries the numbers + avatar/color metadata that the derived
+// options + the applied-filters row + the result count all read from.
+const PEOPLE_DATA = [
   { value: "olivia", label: "Olivia Rhye", avatarSrc: AVATAR, avatarAlt: "Olivia Rhye", count: 12 },
   { value: "amelia", label: "Amelia Wong", avatarSrc: AVATAR_2, avatarAlt: "Amelia Wong", count: 8 },
   { value: "noah", label: "Noah Pierre", avatarSrc: AVATAR_3, avatarAlt: "Noah Pierre", count: 3, disabled: true }, // on leave
 ];
 
-const STATUS_OPTIONS = [
-  { value: "live", label: "Live", dot: true, count: 24 },
-  { value: "draft", label: "Draft", dotColor: "gray" as const, dot: true, count: 41 },
+const STATUS_DATA = [
+  { value: "live", label: "Live", color: "success" as const, count: 24 },
+  { value: "draft", label: "Draft", color: "neutral" as const, count: 41 },
 ];
+
+const PEOPLE_OPTIONS = PEOPLE_DATA.map((p) => ({
+  value: p.value,
+  label: p.label,
+  disabled: p.disabled,
+  leading: <Avatar size="xxs" src={p.avatarSrc} name={p.avatarAlt} />,
+  trailing: <Badge>{p.count}</Badge>,
+}));
+
+const STATUS_OPTIONS = STATUS_DATA.map((s) => ({
+  value: s.value,
+  label: s.label,
+  leading: <Indicator size="sm" color={s.color} />,
+  trailing: <Badge>{s.count}</Badge>,
+}));
 
 const TOTAL_TASKS = 88;
 
@@ -234,20 +258,23 @@ function TeamFilterBar() {
   const [statuses, setStatuses] = React.useState<string[]>(["live"]);
 
   const shown =
-    PEOPLE_OPTIONS.filter((p) => people.includes(p.value)).reduce((n, p) => n + p.count, 0) +
-    STATUS_OPTIONS.filter((s) => statuses.includes(s.value)).reduce((n, s) => n + s.count, 0);
+    PEOPLE_DATA.filter((p) => people.includes(p.value)).reduce((n, p) => n + p.count, 0) +
+    STATUS_DATA.filter((s) => statuses.includes(s.value)).reduce((n, s) => n + s.count, 0);
 
-  const applied: Array<{ value: string; label: string; avatarSrc?: string; avatarAlt?: string; dot?: boolean; dotColor?: TagDotColor; onRemove: () => void }> =
-    [
-      ...PEOPLE_OPTIONS.filter((p) => people.includes(p.value)).map((p) => ({
-        ...p,
-        onRemove: () => setPeople((v) => v.filter((x) => x !== p.value)),
-      })),
-      ...STATUS_OPTIONS.filter((s) => statuses.includes(s.value)).map((s) => ({
-        ...s,
-        onRemove: () => setStatuses((v) => v.filter((x) => x !== s.value)),
-      })),
-    ];
+  const applied: Array<{ value: string; label: string; leading?: React.ReactNode; onRemove: () => void }> = [
+    ...PEOPLE_DATA.filter((p) => people.includes(p.value)).map((p) => ({
+      value: p.value,
+      label: p.label,
+      leading: <Avatar size="xxs" src={p.avatarSrc} name={p.avatarAlt} />,
+      onRemove: () => setPeople((v) => v.filter((x) => x !== p.value)),
+    })),
+    ...STATUS_DATA.filter((s) => statuses.includes(s.value)).map((s) => ({
+      value: s.value,
+      label: s.label,
+      leading: <Indicator size="sm" color={s.color} />,
+      onRemove: () => setStatuses((v) => v.filter((x) => x !== s.value)),
+    })),
+  ];
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-4">
@@ -270,7 +297,7 @@ function TeamFilterBar() {
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
           <span className="text-xs font-medium text-fg-subtle uppercase">Applied</span>
           {applied.map((f) => (
-            <Tag key={f.value} avatarSrc={f.avatarSrc} avatarAlt={f.avatarAlt} dot={f.dot} dotColor={f.dotColor} onRemove={f.onRemove}>
+            <Tag key={f.value} leading={f.leading} onRemove={f.onRemove}>
               {f.label}
             </Tag>
           ))}
@@ -281,13 +308,13 @@ function TeamFilterBar() {
 }
 
 const TEAM_FILTER_CODE = `const people = [
-  { value: "olivia", label: "Olivia Rhye", avatarSrc: "…", count: 12 },
-  { value: "amelia", label: "Amelia Wong", avatarSrc: "…", count: 8 },
-  { value: "noah",   label: "Noah Pierre", avatarSrc: "…", count: 3, disabled: true }, // on leave
+  { value: "olivia", label: "Olivia Rhye", leading: <Avatar size="xxs" src="…" name="Olivia Rhye" />, trailing: <Badge>12</Badge> },
+  { value: "amelia", label: "Amelia Wong", leading: <Avatar size="xxs" src="…" name="Amelia Wong" />, trailing: <Badge>8</Badge> },
+  { value: "noah",   label: "Noah Pierre", leading: <Avatar size="xxs" src="…" name="Noah Pierre" />, trailing: <Badge>3</Badge>, disabled: true }, // on leave
 ];
 const statuses = [
-  { value: "live",  label: "Live",  dot: true, count: 24 },
-  { value: "draft", label: "Draft", dot: true, dotColor: "gray", count: 41 },
+  { value: "live",  label: "Live",  leading: <Indicator size="sm" color="success" />, trailing: <Badge>24</Badge> },
+  { value: "draft", label: "Draft", leading: <Indicator size="sm" color="neutral" />, trailing: <Badge>41</Badge> },
 ];
 
 <TagGroup aria-label="Filter tasks by assignee" multiple value={selectedPeople} onValueChange={setSelectedPeople} options={people} />
@@ -295,7 +322,7 @@ const statuses = [
 
 {/* applied-filters row stays in sync — removing a pill deselects the group item */}
 {selectedPeople.map((key) => (
-  <Tag key={key} avatarSrc="…" onRemove={() => setSelectedPeople((v) => v.filter((x) => x !== key))}>
+  <Tag key={key} leading={<Avatar size="xxs" src="…" name={labelOf(key)} />} onRemove={() => setSelectedPeople((v) => v.filter((x) => x !== key))}>
     {labelOf(key)}
   </Tag>
 ))}`;
@@ -319,7 +346,9 @@ const INTERACTION_NOTE: Record<Interaction, string> = {
 
 function buildInteractionCode(mode: Interaction): string {
   if (mode === "display") {
-    return ["<Tag>Design</Tag>", "<Tag dot>Live</Tag>", "<Tag count={8}>Backlog</Tag>"].join("\n");
+    return ["<Tag>Design</Tag>", '<Tag leading={<Indicator size="sm" color="success" />}>Live</Tag>', "<Tag trailing={<Badge>8</Badge>}>Backlog</Tag>"].join(
+      "\n"
+    );
   }
   if (mode === "removable") {
     return [
@@ -352,8 +381,8 @@ function RemovableInteractionPlayground() {
     mode === "display" ? (
       <div className="flex flex-wrap items-center gap-2">
         <Tag>Design</Tag>
-        <Tag dot>Live</Tag>
-        <Tag count={8}>Backlog</Tag>
+        <Tag leading={<Indicator size="sm" color="success" />}>Live</Tag>
+        <Tag trailing={<Badge>8</Badge>}>Backlog</Tag>
       </div>
     ) : mode === "removable" ? (
       <div className="flex flex-wrap items-center gap-2">
@@ -485,7 +514,7 @@ function OverflowPlayground() {
   return (
     <StoryPlayground
       title="Overflow & quantity"
-      description="Tag pills are never truncated (whitespace-nowrap) — the CONTAINER decides what happens when they run out of room. Compare wrapping onto new lines with a single scrolling row."
+      description="By DEFAULT a Tag pill is whitespace-nowrap and is not truncated — the CONTAINER decides what happens when they run out of room. Compare wrapping onto new lines with a single scrolling row (the next story covers the opt-in wrap / truncate props)."
       preview={
         <div
           className={cn(
@@ -547,7 +576,13 @@ function buildLongLabelCode(mode: LabelMode, label: string, width: Width): strin
   const container = mode === "nowrap" ? `${base} overflow-x-auto` : base;
   const flag = mode === "wrap" ? " wrap" : mode === "truncate" ? " truncate" : "";
   const cls = mode === "nowrap" ? "" : ' className="max-w-full"';
-  return [`<div className="${container}">`, `  <Tag onRemove={() => {}} count={4}${flag}${cls}>`, `    ${label || "…"}`, "  </Tag>", "</div>"].join("\n");
+  return [
+    `<div className="${container}">`,
+    `  <Tag onRemove={() => {}} trailing={<Badge>4</Badge>}${flag}${cls}>`,
+    `    ${label || "…"}`,
+    "  </Tag>",
+    "</div>",
+  ].join("\n");
 }
 
 function LongLabelPlayground() {
@@ -563,7 +598,13 @@ function LongLabelPlayground() {
         <div className={cn(WIDTH_CLASS[width], "w-full rounded-lg border border-dashed border-border bg-bg p-3", mode === "nowrap" && "overflow-x-auto")}>
           {/* An inline-flex pill isn't bounded by a block parent — `max-w-full` gives
               wrap/truncate a width to work against (see the Tag docs). */}
-          <Tag onRemove={() => {}} count={4} wrap={mode === "wrap"} truncate={mode === "truncate"} className={mode === "nowrap" ? undefined : "max-w-full"}>
+          <Tag
+            onRemove={() => {}}
+            trailing={<Badge>4</Badge>}
+            wrap={mode === "wrap"}
+            truncate={mode === "truncate"}
+            className={mode === "nowrap" ? undefined : "max-w-full"}
+          >
             {label || "…"}
           </Tag>
         </div>
@@ -593,10 +634,43 @@ function LongLabelPlayground() {
 
 const CATEGORY_OPTIONS = [
   { value: "design", label: "Design" },
-  { value: "research", label: "Research", count: 3 },
-  { value: "product", label: "Product", dot: true },
-  { value: "eng", label: "Engineering", dotColor: "blue" as const, dot: true },
+  { value: "research", label: "Research", trailing: <Badge>3</Badge> },
+  { value: "product", label: "Product", leading: <Indicator size="sm" color="success" /> },
+  { value: "eng", label: "Engineering", leading: <Indicator size="sm" color="info" /> },
 ];
+
+/** Serialised from the SAME `CATEGORY_OPTIONS` the preview renders from — inlined so the
+ *  snippet stands on its own (no page-local const). */
+const EMPTY_FILTER_CODE = `const categories = [
+  { value: "design", label: "Design" },
+  { value: "research", label: "Research", trailing: <Badge>3</Badge> },
+  { value: "product", label: "Product", leading: <Indicator size="sm" color="success" /> },
+  { value: "eng", label: "Engineering", leading: <Indicator size="sm" color="info" /> },
+];
+
+const [selected, setSelected] = React.useState<string[]>([]);
+const applied = categories.filter((o) => selected.includes(o.value));
+
+<TagGroup aria-label="Filter by category" multiple value={selected} onValueChange={setSelected} options={categories} />
+
+{applied.length > 0 ? (
+  /* applied row — a removable Tag per selected category, same source of truth */
+  <div className="flex flex-wrap items-center gap-2">
+    <span className="text-xs font-medium text-fg-subtle uppercase">Applied</span>
+    {applied.map((o) => (
+      <Tag key={o.value} leading={o.leading} onRemove={() => setSelected((v) => v.filter((x) => x !== o.value))}>
+        {o.label}
+      </Tag>
+    ))}
+  </div>
+) : (
+  /* empty fallback — a labelled state instead of a bare gap */
+  <div className="flex flex-col items-center gap-1 py-4 text-center">
+    <FilterX className="size-5 text-fg-quaternary" aria-hidden="true" />
+    <p className="text-sm font-medium text-fg">No filters applied</p>
+    <p className="text-xs text-fg-muted">Pick a tag above to narrow the list.</p>
+  </div>
+)}`;
 
 function EmptyFilterPlayground() {
   const [selected, setSelected] = React.useState<string[]>([]);
@@ -614,7 +688,7 @@ function EmptyFilterPlayground() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-fg-subtle uppercase">Applied</span>
                 {applied.map((o) => (
-                  <Tag key={o.value} dot={o.dot} dotColor={o.dotColor} onRemove={() => setSelected((v) => v.filter((x) => x !== o.value))}>
+                  <Tag key={o.value} leading={o.leading} onRemove={() => setSelected((v) => v.filter((x) => x !== o.value))}>
                     {o.label}
                   </Tag>
                 ))}
@@ -649,9 +723,12 @@ function EmptyFilterPlayground() {
         </>
       }
       footer={
-        <p className="text-sm text-fg-muted">
-          Removing the last chip returns to the empty state — the removable Tags and the TagGroup selection share one source of truth.
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">
+            Removing the last chip returns to the empty state — the removable Tags and the TagGroup selection share one source of truth.
+          </p>
+          <CodeBlock code={EMPTY_FILTER_CODE} />
+        </div>
       }
     />
   );
@@ -661,10 +738,14 @@ function EmptyFilterPlayground() {
 
 const FILTER_OPTIONS = [
   { value: "design", label: "Design" },
-  { value: "research", label: "Research", count: 3 },
-  { value: "product", label: "Product", dot: true },
-  { value: "olivia", label: "Olivia", avatarSrc: AVATAR, avatarAlt: "Olivia Rhye" },
+  { value: "research", label: "Research", trailing: <Badge>3</Badge> },
+  { value: "product", label: "Product", leading: <Indicator size="sm" color="success" /> },
+  { value: "olivia", label: "Olivia", leading: <Avatar size="xxs" src={AVATAR} name="Olivia Rhye" /> },
 ];
+
+/** The family playground's data: `FILTER_OPTIONS` plus one deliberately long label whose
+ *  per-option `className` supplies the bounded width `wrap` / `truncate` need to act on. */
+const GROUP_OPTIONS = [...FILTER_OPTIONS, { value: "platform", label: "Platform & developer experience", className: "max-w-[200px]" }];
 
 type GroupCfg = {
   size: TagSize;
@@ -672,6 +753,7 @@ type GroupCfg = {
   showCheck: boolean;
   loopFocus: boolean;
   disabled: boolean;
+  labelMode: LabelMode;
 };
 
 function buildGroupCode(c: GroupCfg): string {
@@ -681,6 +763,7 @@ function buildGroupCode(c: GroupCfg): string {
     c.showCheck ? "" : "showCheck={false}",
     c.loopFocus ? "" : "loopFocus={false}",
     c.disabled ? "disabled" : "",
+    c.labelMode === "wrap" ? "wrap" : c.labelMode === "truncate" ? "truncate" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -688,9 +771,10 @@ function buildGroupCode(c: GroupCfg): string {
   return [
     "const filters = [",
     '  { value: "design", label: "Design" },',
-    '  { value: "research", label: "Research", count: 3 },',
-    '  { value: "product", label: "Product", dot: true },',
-    '  { value: "olivia", label: "Olivia", avatarSrc: "…", avatarAlt: "Olivia Rhye" },',
+    '  { value: "research", label: "Research", trailing: <Badge>3</Badge> },',
+    '  { value: "product", label: "Product", leading: <Indicator size="sm" color="success" /> },',
+    '  { value: "olivia", label: "Olivia", leading: <Avatar size="xxs" src="…" name="Olivia Rhye" /> },',
+    '  { value: "platform", label: "Platform & developer experience", className: "max-w-[200px]" },',
     "];",
     "",
     `<TagGroup aria-label="Filters"${head} value={selected} onValueChange={setSelected} options={filters} />`,
@@ -704,6 +788,7 @@ function GroupPlayground() {
     showCheck: true,
     loopFocus: true,
     disabled: false,
+    labelMode: "nowrap",
   });
   const [selected, setSelected] = React.useState<string[]>(["design"]);
   function set<K extends keyof GroupCfg>(key: K, value: GroupCfg[K]) {
@@ -725,6 +810,7 @@ function GroupPlayground() {
         <h3 className="text-lg font-semibold text-fg">Tag group playground</h3>
         <p className="text-sm text-fg-muted">
           The selectable sibling: a data-first group of toggle pills. Arrow keys move focus; Space/Enter toggles; every pill carries a persistent mini checkbox.
+          The last option is deliberately long (bounded by its own <code>className</code>) so the group-level wrap / truncate axis has something to act on.
         </p>
       </div>
 
@@ -737,15 +823,20 @@ function GroupPlayground() {
             showCheck={cfg.showCheck}
             loopFocus={cfg.loopFocus}
             disabled={cfg.disabled}
+            wrap={cfg.labelMode === "wrap"}
+            truncate={cfg.labelMode === "truncate"}
             value={selected}
             onValueChange={setSelected}
-            options={FILTER_OPTIONS}
+            options={GROUP_OPTIONS}
           />
         </div>
 
         <ControlPanel>
           <Field label="Size">
             <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
+          </Field>
+          <Field label="Label mode">
+            <SegmentedControl aria-label="Label mode" value={cfg.labelMode} options={LABEL_MODE_OPTIONS} onChange={(v) => set("labelMode", v)} />
           </Field>
           <ControlToggle label="Multiple" checked={cfg.multiple} onChange={setMultiple} />
           <ControlToggle label="Check" checked={cfg.showCheck} onChange={(v) => set("showCheck", v)} />
@@ -781,12 +872,168 @@ function SelectableExample(props: { size?: TagSize; multiple?: boolean; disabled
 
 const SELECTABLE_CODE = `const filters = [
   { value: "design", label: "Design" },
-  { value: "research", label: "Research", count: 3 },
-  { value: "product", label: "Product", dot: true },
-  { value: "olivia", label: "Olivia", avatarSrc: "…", avatarAlt: "Olivia Rhye" },
+  { value: "research", label: "Research", trailing: <Badge>3</Badge> },
+  { value: "product", label: "Product", leading: <Indicator size="sm" color="success" /> },
+  { value: "olivia", label: "Olivia", leading: <Avatar size="xxs" src="…" name="Olivia Rhye" /> },
 ];
 
 <TagGroup aria-label="Filters" value={selected} onValueChange={setSelected} options={filters} />`;
+
+/* ---------------------------------------------------------------- authored snippets (multi-example blocks) */
+
+const GLANCE_CODE = `{/* plain label */}
+<Tag>Label</Tag>
+
+{/* removable pill */}
+<Tag onRemove={() => {}}>react</Tag>
+
+{/* leading avatar + a count */}
+<Tag leading={<Avatar size="xxs" src="https://i.pravatar.cc/150?img=12" name="Olivia Rhye" />} trailing={<Badge>5</Badge>}>
+  Olivia
+</Tag>
+
+{/* status dot + a count */}
+<Tag leading={<Indicator size="sm" color="success" />} trailing={<Badge>12</Badge>}>
+  Live
+</Tag>
+
+{/* selectable filter group */}
+<TagGroup
+  aria-label="Categories"
+  defaultValue={["design"]}
+  options={[
+    { value: "design", label: "Design" },
+    { value: "research", label: "Research" },
+  ]}
+/>`;
+
+const LEADING_CODE = `{/* a 16px avatar in each size — \`name\` gives it an accessible name */}
+{["sm", "md", "lg"].map((size) => (
+  <Tag key={size} size={size} leading={<Avatar size="xxs" src="https://i.pravatar.cc/150?img=12" name="Olivia Rhye" />}>
+    Olivia
+  </Tag>
+))}
+
+{/* a broken image falls back to a user glyph */}
+<Tag leading={<Avatar size="xxs" src="https://invalid.example/broken.jpg" name="Broken avatar" />}>Fallback</Tag>
+
+{/* a status Indicator dot in each size — \`size="sm"\` is the 8px stop a tag wants */}
+{["sm", "md", "lg"].map((size) => (
+  <Tag key={size} size={size} leading={<Indicator size="sm" color="success" />}>
+    Online
+  </Tag>
+))}
+
+{/* the six Indicator colors */}
+{["neutral", "brand", "success", "warning", "error", "info"].map((color) => (
+  <Tag key={color} leading={<Indicator size="sm" color={color} />}>
+    {color}
+  </Tag>
+))}`;
+
+const COUNT_CODE = `{/* a trailing count in each size */}
+{["sm", "md", "lg"].map((size) => (
+  <Tag key={size} size={size} trailing={<Badge>8</Badge>}>
+    Label
+  </Tag>
+))}
+
+{/* count beside a status dot */}
+<Tag leading={<Indicator size="sm" color="success" />} trailing={<Badge>12</Badge>}>
+  Live
+</Tag>
+
+{/* count beside an avatar */}
+<Tag leading={<Avatar size="xxs" src="https://i.pravatar.cc/150?img=12" name="Olivia" />} trailing={<Badge>5</Badge>}>
+  Olivia
+</Tag>
+
+{/* the chip stretches for large numbers */}
+<Tag trailing={<Badge>120</Badge>}>Backlog</Tag>`;
+
+const REMOVABLE_CODE = `{/* removable in each size */}
+{["sm", "md", "lg"].map((size) => (
+  <Tag key={size} size={size} onRemove={() => {}}>
+    react
+  </Tag>
+))}
+
+{/* removable beside an avatar */}
+<Tag leading={<Avatar size="xxs" src="https://i.pravatar.cc/150?img=12" name="Olivia" />} onRemove={() => {}}>
+  Olivia
+</Tag>
+
+{/* removable with a count */}
+<Tag trailing={<Badge>3</Badge>} onRemove={() => {}}>
+  typescript
+</Tag>
+
+{/* custom close-button label */}
+<Tag onRemove={() => {}} removeLabel="Remove filter react">
+  react (custom label)
+</Tag>`;
+
+const SELECTABLE_SIZES_CODE = `{["sm", "md", "lg"].map((size) => (
+  <TagGroup key={size} aria-label="Filters" size={size} defaultValue={["design"]} options={filters} />
+))}`;
+
+const STATES_CODE = `{/* focus targets — Tab to see the ring on a pill and on the close X */}
+<TagGroup aria-label="Filters" defaultValue={["design"]} options={filters} />
+<Tag onRemove={() => {}}>focus the X</Tag>
+
+{/* whole group disabled */}
+<TagGroup aria-label="Filters" disabled defaultValue={["design"]} options={filters} />
+
+{/* one disabled item inside a live group */}
+<TagGroup
+  aria-label="Filters with a disabled item"
+  defaultValue={["design"]}
+  options={[
+    { value: "design", label: "Design" },
+    { value: "research", label: "Research" },
+    { value: "archived", label: "Archived", disabled: true },
+  ]}
+/>
+
+{/* disabled display + removable pills (color stays; cursor-not-allowed) */}
+<Tag disabled>Display</Tag>
+<Tag disabled onRemove={() => {}}>Removable</Tag>
+<Tag disabled leading={<Indicator size="sm" color="success" />} trailing={<Badge>4</Badge>}>Slots</Tag>
+
+{/* showCheck={false} — the house brand-tint selected look */}
+<TagGroup aria-label="Filters" showCheck={false} defaultValue={["design", "product"]} options={filters} />
+
+{/* showCheck={false} + disabled — no checkbox left to dim, so the pill itself dims */}
+<TagGroup aria-label="Filters" showCheck={false} disabled defaultValue={["design", "product"]} options={filters} />`;
+
+const GROUP_WRAP_CODE = `{/* group truncate — a per-option className supplies the bounded width both modes need */}
+<TagGroup
+  aria-label="Filters"
+  truncate
+  defaultValue={["platform"]}
+  options={[
+    { value: "design", label: "Design" },
+    { value: "platform", label: "Platform & developer experience", className: "max-w-[160px]" },
+  ]}
+/>
+
+{/* group wrap — with one option overriding back to truncate */}
+<TagGroup
+  aria-label="Filters"
+  wrap
+  defaultValue={["platform"]}
+  options={[
+    { value: "design", label: "Design" },
+    { value: "platform", label: "Platform & developer experience", className: "max-w-[160px]" },
+    { value: "research", label: "Research & discovery workstream", truncate: true, className: "max-w-[160px]" },
+  ]}
+/>`;
+
+const TAB_ORDER_CODE = `{["skipped", "by", "tab"].map((t) => (
+  <Tag key={t} onRemove={() => {}} removeExcludeFromTabOrder>
+    {t}
+  </Tag>
+))}`;
 
 /* ---------------------------------------------------------------- page */
 
@@ -809,13 +1056,14 @@ export function TagPage() {
         hero
         title="At a glance"
         description="The distinct looks in one row: a plain label, a removable pill, a leading avatar with a count, a status dot, and a selectable filter group."
+        code={GLANCE_CODE}
       >
         <Tag>Label</Tag>
         <Tag onRemove={() => {}}>react</Tag>
-        <Tag avatarSrc={AVATAR} avatarAlt="Olivia Rhye" count={5}>
+        <Tag leading={<Avatar size="xxs" src={AVATAR} name="Olivia Rhye" />} trailing={<Badge>5</Badge>}>
           Olivia
         </Tag>
-        <Tag dot count={12}>
+        <Tag leading={<Indicator size="sm" color="success" />} trailing={<Badge>12</Badge>}>
           Live
         </Tag>
         <TagGroup
@@ -878,23 +1126,27 @@ export function TagPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Selectable — compound escape hatch"
-        description="When items need custom composition, drop to TagGroup.Item children (prefer options for plain value + label + metadata)."
-        code={`<TagGroup aria-label="Filters" defaultValue={["design"]}>
-  <TagGroup.Item value="design">Design</TagGroup.Item>
-  <TagGroup.Item value="research" count={3}>Research</TagGroup.Item>
-  <TagGroup.Item value="product" dot>Product</TagGroup.Item>
-</TagGroup>`}
+        title="Selectable — per-item metadata"
+        description="Fold each item's display metadata into its options entry as leading/trailing nodes — one flat call renders the whole selectable set. TagGroup is options-only; there are no compound parts."
+        code={`<TagGroup
+  aria-label="Filters"
+  defaultValue={["design"]}
+  options={[
+    { value: "design", label: "Design" },
+    { value: "research", label: "Research", trailing: <Badge>3</Badge> },
+    { value: "product", label: "Product", leading: <Indicator size="sm" color="success" /> },
+  ]}
+/>`}
       >
-        <TagGroup aria-label="Filters (compound)" defaultValue={["design"]}>
-          <TagGroup.Item value="design">Design</TagGroup.Item>
-          <TagGroup.Item value="research" count={3}>
-            Research
-          </TagGroup.Item>
-          <TagGroup.Item value="product" dot>
-            Product
-          </TagGroup.Item>
-        </TagGroup>
+        <TagGroup
+          aria-label="Filters (per-item metadata)"
+          defaultValue={["design"]}
+          options={[
+            { value: "design", label: "Design" },
+            { value: "research", label: "Research", trailing: <Badge>3</Badge> },
+            { value: "product", label: "Product", leading: <Indicator size="sm" color="success" /> },
+          ]}
+        />
       </ExampleBlock>
 
       {/* =============================== REFERENCE ====================================== */}
@@ -919,29 +1171,28 @@ export function TagPage() {
 
       <ExampleBlock
         title="Leading slots"
-        description="A 16px leading avatar (avatarAlt names it for assistive tech; a broken image falls back to a user glyph), or a leading dot — success by default, recolorable via the constrained dotColor union."
+        description='Compose any node into leading — a 16px <Avatar size="xxs"> (name gives it an accessible name; a broken image falls back to a user glyph), or a status <Indicator size="sm"> dot (the 8px stop a tag wants) over the six colors.'
+        code={LEADING_CODE}
       >
         <div className="flex w-full flex-col gap-4">
           <div className="flex flex-wrap items-end gap-4">
             {SIZES.map((s) => (
-              <Tag key={s} size={s} avatarSrc={AVATAR} avatarAlt="Olivia Rhye">
+              <Tag key={s} size={s} leading={<Avatar size="xxs" src={AVATAR} name="Olivia Rhye" />}>
                 Olivia
               </Tag>
             ))}
-            <Tag avatarSrc="https://invalid.example/broken.jpg" avatarAlt="Broken avatar">
-              Fallback
-            </Tag>
+            <Tag leading={<Avatar size="xxs" src="https://invalid.example/broken.jpg" name="Broken avatar" />}>Fallback</Tag>
           </div>
           <div className="flex flex-wrap items-end gap-4">
             {SIZES.map((s) => (
-              <Tag key={s} size={s} dot>
+              <Tag key={s} size={s} leading={<Indicator size="sm" color="success" />}>
                 Online
               </Tag>
             ))}
           </div>
           <div className="flex flex-wrap items-end gap-4">
             {DOT_COLORS.map((c) => (
-              <Tag key={c} dot dotColor={c}>
+              <Tag key={c} leading={<Indicator size="sm" color={c} />}>
                 {c}
               </Tag>
             ))}
@@ -949,34 +1200,39 @@ export function TagPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="Count" description="A trailing count badge, with and without a leading slot — the badge stretches for large numbers.">
+      <ExampleBlock
+        title="Count"
+        description="A trailing <Badge> self-configures to the tag count chip, with and without a leading slot — the badge stretches for large numbers."
+        code={COUNT_CODE}
+      >
         {SIZES.map((s) => (
-          <Tag key={s} size={s} count={8}>
+          <Tag key={s} size={s} trailing={<Badge>8</Badge>}>
             Label
           </Tag>
         ))}
-        <Tag dot count={12}>
+        <Tag leading={<Indicator size="sm" color="success" />} trailing={<Badge>12</Badge>}>
           Live
         </Tag>
-        <Tag avatarSrc={AVATAR} count={5}>
+        <Tag leading={<Avatar size="xxs" src={AVATAR} name="Olivia" />} trailing={<Badge>5</Badge>}>
           Olivia
         </Tag>
-        <Tag count={120}>Backlog</Tag>
+        <Tag trailing={<Badge>120</Badge>}>Backlog</Tag>
       </ExampleBlock>
 
       <ExampleBlock
         title="Removable"
         description="Set onRemove to render a trailing close button (hover washes it; Tab + Enter works). The accessible name defaults to “Remove <label>” — override it with removeLabel, e.g. removeLabel=“Remove filter react” on the last pill."
+        code={REMOVABLE_CODE}
       >
         {SIZES.map((s) => (
           <Tag key={s} size={s} onRemove={() => {}}>
             react
           </Tag>
         ))}
-        <Tag avatarSrc={AVATAR} onRemove={() => {}}>
+        <Tag leading={<Avatar size="xxs" src={AVATAR} name="Olivia" />} onRemove={() => {}}>
           Olivia
         </Tag>
-        <Tag count={3} onRemove={() => {}}>
+        <Tag trailing={<Badge>3</Badge>} onRemove={() => {}}>
           typescript
         </Tag>
         <Tag onRemove={() => {}} removeLabel="Remove filter react">
@@ -992,7 +1248,11 @@ export function TagPage() {
         <SelectableExample />
       </ExampleBlock>
 
-      <ExampleBlock title="Selectable — sizes" description="Selectable groups honor the size axis (the mini checkbox scales too: 14 · 16 · 18px).">
+      <ExampleBlock
+        title="Selectable — sizes"
+        description="Selectable groups honor the size axis (the mini checkbox scales too: 14 · 16 · 18px)."
+        code={SELECTABLE_SIZES_CODE}
+      >
         <div className="flex flex-col gap-4">
           {SIZES.map((s) => (
             <SelectableExample key={s} size={s} />
@@ -1002,7 +1262,8 @@ export function TagPage() {
 
       <ExampleBlock
         title="States"
-        description="Tab into the groups to see the 2px focus ring on the pill and on the close X. Disabled dims only the mini checkbox — the pill keeps full color and gains cursor-not-allowed (per UUI). Rows: focus targets · disabled group · one disabled item in a live group · disabled display/removable · showCheck={false} house tint fallback."
+        description="Tab into the groups to see the 2px focus ring on the pill and on the close X. Disabled dims only the mini checkbox — the pill keeps full color and gains cursor-not-allowed (per UUI); with showCheck={false} there is no checkbox left to dim, so the pill itself dims instead. Rows: focus targets · disabled group · one disabled item in a live group · disabled display/removable · showCheck={false} house tint fallback · showCheck={false} + disabled."
+        code={STATES_CODE}
       >
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end gap-4">
@@ -1024,17 +1285,47 @@ export function TagPage() {
             <Tag disabled onRemove={() => {}}>
               Removable
             </Tag>
-            <Tag disabled dot count={4}>
+            <Tag disabled leading={<Indicator size="sm" color="success" />} trailing={<Badge>4</Badge>}>
               Slots
             </Tag>
           </div>
           <SelectableExample showCheck={false} initial={["design", "product"]} />
+          <SelectableExample showCheck={false} disabled initial={["design", "product"]} />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Selectable — wrap · truncate · per-option override"
+        description="TagGroup takes the same label axis as Tag, as a group default each TagOption can override; a per-option className (layout only) supplies the bounded width both modes need. Rows: group truncate · group wrap with one option overriding back to truncate."
+        code={GROUP_WRAP_CODE}
+      >
+        <div className="flex flex-col gap-4">
+          <TagGroup
+            aria-label="Filters (group truncate)"
+            truncate
+            defaultValue={["platform"]}
+            options={[
+              { value: "design", label: "Design" },
+              { value: "platform", label: "Platform & developer experience", className: "max-w-[160px]" },
+            ]}
+          />
+          <TagGroup
+            aria-label="Filters (group wrap, one option truncates)"
+            wrap
+            defaultValue={["platform"]}
+            options={[
+              { value: "design", label: "Design" },
+              { value: "platform", label: "Platform & developer experience", className: "max-w-[160px]" },
+              { value: "research", label: "Research & discovery workstream", truncate: true, className: "max-w-[160px]" },
+            ]}
+          />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Tab order"
         description="removeExcludeFromTabOrder takes the close buttons out of the tab order — used when a parent (e.g. TagInput) drives removal via Backspace instead."
+        code={TAB_ORDER_CODE}
       >
         <div className="flex flex-wrap gap-2">
           {["skipped", "by", "tab"].map((t) => (

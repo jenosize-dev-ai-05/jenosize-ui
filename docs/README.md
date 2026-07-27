@@ -79,14 +79,21 @@ filtering to.
 
 - [button](./components/button.md)
 - [input](./components/input.md)
+- [number-input](./components/number-input.md)
 - [textarea](./components/textarea.md)
+- [date-input](./components/date-input.md)
+- [file-input](./components/file-input.md)
+- [payment-input](./components/payment-input.md)
+- [tag-input](./components/tag-input.md)
 - [select](./components/select.md)
 - [combobox](./components/combobox.md)
 - [checkbox](./components/checkbox.md)
 - [radio](./components/radio.md)
 - [switch](./components/switch.md)
 - [badge](./components/badge.md)
+- [tag](./components/tag.md)
 - [avatar](./components/avatar.md)
+- [indicator](./components/indicator.md)
 - [tooltip](./components/tooltip.md)
 - [dialog](./components/dialog.md)
 - [dropdown-menu](./components/dropdown-menu.md)
@@ -103,6 +110,12 @@ filtering to.
   styles.
 - **[`./install.md`](./install.md)** — consuming `jenosizeui` as a git dependency + Tailwind
   v4 setup.
+- **[`./GLOSSARY.md`](./GLOSSARY.md)** — the house vocabulary (slot, variant, tone, seamless,
+  data-first, …) every spec and prop name is written in.
+- **[`./api-policy.md`](./api-policy.md)** — the list-API policy (data-first, flat-only) and the
+  tier classification; source of truth for AGENTS §11.
+- **[`./seamless-policy.md`](./seamless-policy.md)** — the `seamless` boolean: which controls
+  can drop their box to sit flush inside an `<Input>` add-on slot, and how.
 
 ---
 
