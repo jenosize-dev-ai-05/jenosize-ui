@@ -68,17 +68,222 @@ describe("Badge", () => {
     expect(el.className).toContain("ring-utility-info-border");
   });
 
-  it("variant='modern' is a neutral chip with a gray-300 ring (color survives only on the dot/icon)", () => {
-    render(
-      <Badge variant="modern" color="brand" dot>
-        Modern
-      </Badge>
-    );
-    const el = screen.getByText("Modern");
+  it("variant='outline' at the default neutral tone IS Untitled UI's retired 'modern' chip (surface + gray-300 hairline + shadow-xs)", () => {
+    render(<Badge variant="outline">Draft</Badge>);
+    const el = screen.getByText("Draft");
     expect(el.className).toContain("bg-bg");
     expect(el.className).toContain("text-fg-secondary");
     expect(el.className).toContain("ring-border-strong");
     expect(el.className).toContain("shadow-xs");
+  });
+
+  it("variant='outline' colors the BOX per tone — the pale -200 hairline + -700 label (subtle minus the fill)", () => {
+    render(
+      <Badge variant="outline" color="error">
+        Failed
+      </Badge>
+    );
+    const el = screen.getByText("Failed");
+    expect(el.className).toContain("bg-bg");
+    expect(el.className).toContain("text-utility-error-fg");
+    expect(el.className).toContain("ring-utility-error-border");
+    // NOT the old neutral-for-every-tone `modern` recipe
+    expect(el.className).not.toContain("text-fg-secondary");
+    expect(el.className).not.toContain("ring-border-strong");
+  });
+
+  it("outline uses an INSET RING, never a border — a border grew the box 2px past its subtle/solid siblings", () => {
+    const { container } = render(
+      <>
+        <Badge variant="outline">Outline</Badge>
+        <Badge variant="subtle">Subtle</Badge>
+        <Badge variant="solid">Solid</Badge>
+      </>
+    );
+    const [outline, subtle, solid] = [...container.children] as HTMLElement[];
+    expect(outline!.className).toContain("ring-inset");
+    // `border` (the bare width utility) is what added the 2px; `border-<color>` alone is inert
+    expect(outline!.className.split(/\s+/)).not.toContain("border");
+    // all three carry the identical padding/geometry, so the boxes agree
+    for (const el of [outline, subtle, solid]) {
+      expect(el!.className).toContain("py-0.5");
+      expect(el!.className).toContain("pl-2");
+      expect(el!.className).toContain("pr-2");
+    }
+  });
+
+  it("EVERY variant carries the same shadow-xs — elevation is badge-wide, not the ex-modern chip's alone", () => {
+    const { container } = render(
+      <>
+        <Badge variant="subtle">Subtle</Badge>
+        <Badge variant="solid">Solid</Badge>
+        <Badge variant="outline">Outline</Badge>
+      </>
+    );
+    for (const el of container.children) expect(el.className).toContain("shadow-xs");
+  });
+
+  it("seamless opts OUT of the elevation — a count chip inside a host slot stays flat", () => {
+    const { container } = render(<Badge seamless>8</Badge>);
+    expect((container.firstElementChild as HTMLElement).className).not.toContain("shadow-xs");
+  });
+
+  // ── The count-chip box (`seamless` = color AND vertical box) ────────────────
+  // A chip sits in the HOST's line, so emitting `py-*` would make the chip — not the label — set
+  // the host's height. That is what pushed a <Tag> with a count to 26px against 24px for its plain
+  // siblings, and a Sidebar row to 40px against 36px.
+  it("a seamless chip emits NO vertical padding — the host's line box owns its height", () => {
+    const { container } = render(
+      <Badge seamless size="sm">
+        8
+      </Badge>
+    );
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.className).not.toContain("py-");
+    // …and floors to a square at that line box (18px at sm, 20px at md/lg)
+    expect(el.className).toContain("min-h-4.5");
+    expect(el.className).toContain("min-w-4.5");
+  });
+
+  it("the seamless chip's floor steps with its own size, not the host's", () => {
+    const { container } = render(
+      <>
+        <Badge seamless size="sm">
+          8
+        </Badge>
+        <Badge seamless size="md">
+          8
+        </Badge>
+        <Badge seamless size="lg">
+          8
+        </Badge>
+      </>
+    );
+    const [sm, md, lg] = [...container.children] as HTMLElement[];
+    expect(sm!.className).toContain("min-h-4.5"); // text-xs → 18px
+    expect(md!.className).toContain("min-h-5"); //   text-sm → 20px
+    expect(lg!.className).toContain("min-h-5"); //   text-sm too; only the horizontal pad steps
+  });
+
+  it("a seamless chip gets tabular-nums so a changing count doesn't resize it", () => {
+    const { container } = render(<Badge seamless>12</Badge>);
+    expect((container.firstElementChild as HTMLElement).className).toContain("tabular-nums");
+    // a standalone badge keeps the same proportional figures as the text around it
+    const plain = render(<Badge>12</Badge>);
+    expect((plain.container.firstElementChild as HTMLElement).className).not.toContain("tabular-nums");
+  });
+
+  it("a seamless chip keeps its `shape`'s radius — the corner is the badge's own, not the host's", () => {
+    const { container } = render(
+      <>
+        <Badge seamless>8</Badge>
+        <Badge seamless size="lg">
+          8
+        </Badge>
+        <Badge seamless shape="pill">
+          8
+        </Badge>
+      </>
+    );
+    const [chip, lg, pill] = [...container.children] as HTMLElement[];
+    expect(chip!.className).toContain("rounded-sm");
+    expect(lg!.className).toContain("rounded-md");
+    expect(pill!.className).toContain("rounded-full");
+  });
+
+  // The two count elements UUI ships, cloned by ONE `seamless` Badge split on `shape`:
+  // a TAG's count is their tight bespoke span (`tags.tsx`: px-1/1.25/1.5), a TAB's is a real
+  // `pill-color` Badge at px-2 — which our `pill` row already matches, so it must not tighten.
+  it("a bare seamless `badge` chip pads a step tighter than standalone — UUI's tag-count span", () => {
+    const { container } = render(
+      <>
+        <Badge seamless size="sm">
+          8
+        </Badge>
+        <Badge seamless size="md">
+          8
+        </Badge>
+        <Badge seamless size="lg">
+          8
+        </Badge>
+        <Badge size="sm">8</Badge>
+      </>
+    );
+    const [sm, md, lg, standalone] = [...container.children] as HTMLElement[];
+    expect(sm!.className).toContain("px-1");
+    expect(md!.className).toContain("px-1.25");
+    expect(lg!.className).toContain("px-1.5");
+    // the standalone badge is untouched — the tightening is the CHIP's, not the size's
+    expect(standalone!.className).toContain("pl-1.5");
+  });
+
+  it("a seamless `pill` chip keeps the standalone padding — that row already IS UUI's tab-count badge", () => {
+    const { container } = render(
+      <Badge seamless shape="pill" size="sm">
+        8
+      </Badge>
+    );
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.className).toContain("pl-2");
+    expect(el.className).not.toContain("px-1");
+  });
+
+  it("a seamless chip WITH a slot keeps the roomier slot geometry (UUI's count span never has one)", () => {
+    const { container } = render(
+      <Badge seamless dot>
+        8
+      </Badge>
+    );
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.className).toContain("pl-2"); // GEO_LEADING.badge.dot.md, not the tight base row
+    expect(el.className).not.toContain("px-1.25");
+  });
+
+  // ── "At least square" floor ────────────────────────────────────────────────
+  it("every size carries a width floor equal to its own height, so a 1-char badge can't be a portrait sliver", () => {
+    const { container } = render(
+      <>
+        <Badge size="sm">5</Badge>
+        <Badge size="md">5</Badge>
+        <Badge size="lg">5</Badge>
+      </>
+    );
+    const [sm, md, lg] = [...container.children] as HTMLElement[];
+    expect(sm!.className).toContain("min-w-5.5"); // 18 line box + 2·2 py = 22px
+    expect(md!.className).toContain("min-w-6"); //   20 + 2·2 = 24px
+    expect(lg!.className).toContain("min-w-7"); //   20 + 2·4 = 28px
+    // the floor is inert without `justify-center` — the digit would sit against the left padding
+    for (const el of [sm, md, lg]) expect(el!.className).toContain("justify-center");
+  });
+
+  it("a slot-only chip takes NO floor — uniform padding already squares it (a 22px floor would turn an 18px dot landscape)", () => {
+    const { container } = render(<Badge dot aria-label="Active" size="sm" />);
+    expect((container.firstElementChild as HTMLElement).className).not.toContain("min-w-5.5");
+  });
+
+  it("a bounded badge keeps min-w-0 — the floor must not out-merge what lets it shrink", () => {
+    const { container } = render(
+      <>
+        <Badge overflow="truncate">A very long label indeed</Badge>
+        <Badge overflow="wrap">A very long label indeed</Badge>
+        <Badge seamless overflow="truncate">
+          A very long label indeed
+        </Badge>
+      </>
+    );
+    for (const el of container.children) {
+      expect(el.className).toContain("min-w-0");
+      expect(el.className).not.toMatch(/min-w-(5\.5|6|7|4\.5|5)\b/);
+    }
+  });
+
+  it("the leading dot takes the -500 accent on outline too (both unfilled variants sit on a light surface)", () => {
+    const { container } = render(
+      <Badge variant="outline" color="success" dot>
+        Active
+      </Badge>
+    );
+    expect(container.querySelector("svg")?.getAttribute("class")).toContain("text-utility-success-accent");
   });
 
   it("the dot is Untitled UI's constant 8×8 SVG tinted the -500 accent, at every size", () => {
@@ -202,7 +407,7 @@ describe("Badge", () => {
     expect(btn.className).not.toContain("focus-visible:ring-2");
   });
 
-  it("dismiss button on solid/outline falls back to the currentColor overlay", () => {
+  it("dismiss button on solid falls back to the currentColor overlay (the tinted recipe needs a light surface)", () => {
     render(
       <Badge color="brand" variant="solid" onDismiss={() => {}}>
         Tag
@@ -211,6 +416,17 @@ describe("Badge", () => {
     const btn = screen.getByRole("button", { name: "Dismiss" });
     expect(btn.className).toContain("text-current");
     expect(btn.className).toContain("hover:bg-current/10");
+  });
+
+  it("dismiss button on outline keeps the tinted per-tone recipe (it sits on a light card, like subtle)", () => {
+    render(
+      <Badge color="brand" variant="outline" onDismiss={() => {}}>
+        Tag
+      </Badge>
+    );
+    const btn = screen.getByRole("button", { name: "Dismiss" });
+    expect(btn.className).toContain("text-utility-brand-accent-muted");
+    expect(btn.className).toContain("hover:bg-utility-brand-soft-hover");
   });
 
   it("renders a trailing alongside the label (and the dismiss button)", () => {
@@ -229,13 +445,13 @@ describe("Badge", () => {
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toContain("whitespace-nowrap");
     expect(root.className).toContain("items-center");
-    // no leading/trailing slots and no truncate/wrap → the text sits directly on the root
+    // no leading/trailing slots and overflow="visible" → the text sits directly on the root
     expect(root.querySelector("span")).toBeNull();
   });
 
   it("truncate keeps one line and clips the label via a truncating inner span", () => {
     const { container } = render(
-      <Badge truncate className="max-w-24">
+      <Badge overflow="truncate" className="max-w-24">
         Very long label
       </Badge>
     );
@@ -250,13 +466,15 @@ describe("Badge", () => {
 
   it("wrap drops nowrap, keeps slots centered (items-center), and lets the label span wrap (no truncate)", () => {
     render(
-      <Badge wrap className="max-w-24">
+      <Badge overflow="wrap" className="max-w-24">
         A very long wrapping label
       </Badge>
     );
     const label = screen.getByText("A very long wrapping label");
     expect(label.tagName).toBe("SPAN");
     expect(label.className).not.toContain("truncate");
+    // one library-wide rule (lib/overflow.ts): a wrapped label is left-aligned everywhere
+    expect(label.className).toContain("text-left");
     const root = label.parentElement as HTMLElement;
     expect(root.className).toContain("items-center");
     expect(root.className).not.toContain("items-start");
@@ -266,25 +484,27 @@ describe("Badge", () => {
 
   it("wrap keeps the leading icon slot vertically centered (no first-line pinning)", () => {
     const { container } = render(
-      <Badge wrap leading={<svg data-testid="i" />} className="max-w-24">
+      <Badge overflow="wrap" leading={<svg data-testid="i" />} className="max-w-24">
         A long wrapping label here
       </Badge>
     );
-    const iconSlot = container.querySelector('[aria-hidden="true"]') as HTMLElement;
+    // The slot no longer carries `aria-hidden` (the caller's node owns its own semantics —
+    // docs/slot-policy.md), so find it through the node the caller passed.
+    const iconSlot = container.querySelector('[data-testid="i"]')!.parentElement as HTMLElement;
     expect(iconSlot.className).not.toContain("self-start");
     expect(iconSlot.className).not.toContain("h-[1lh]");
   });
 
-  it("warns and lets wrap win when both wrap and truncate are set", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    render(
-      <Badge wrap truncate className="max-w-24">
-        Both flags on this label
-      </Badge>
-    );
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("mutually exclusive"));
-    expect(screen.getByText("Both flags on this label").className).not.toContain("truncate");
-    warn.mockRestore();
+  // `wrap` + `truncate` used to be two booleans that could both be set, so the component
+  // shipped a dev-warn to police the contradiction. The union deletes that state at the type
+  // level instead — there is nothing left to warn about, so what's tested is the third member.
+  it('overflow="visible" (the default) keeps nowrap, adds no min-w-0, and wraps the label in nothing', () => {
+    const { container } = render(<Badge className="max-w-24">Very long label here</Badge>);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("whitespace-nowrap");
+    expect(root.className).not.toContain("min-w-0");
+    // the label is a bare text child — no wrapper span is emitted in `visible` mode
+    expect(root.querySelector("span")).toBeNull();
   });
 
   it("has no axe violations", async () => {
@@ -304,7 +524,7 @@ describe("Badge", () => {
 });
 
 describe("BadgeGroup", () => {
-  it("light theme renders the tinted pill-in-pill with a white sub-badge and a default arrow", () => {
+  it("renders the tinted pill-in-pill with a white sub-badge and a default arrow", () => {
     const { container } = render(<BadgeGroup addonText="New feature">Check out the dashboard</BadgeGroup>);
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toContain("bg-utility-brand-soft");
@@ -320,34 +540,42 @@ describe("BadgeGroup", () => {
     expect(screen.getByText("Check out the dashboard")).toBeInTheDocument();
   });
 
-  it("modern theme is a neutral 10px-radius card with a colored halo dot", () => {
+  it("is always the tinted pill — the neutral 'modern' card + halo dot was removed, so there is no theme axis", () => {
     const { container } = render(
-      <BadgeGroup theme="modern" color="success" addonText="Online" trailing={null}>
+      <BadgeGroup color="success" addonText="Online" trailing={null}>
         All systems operational
       </BadgeGroup>
     );
     const root = container.firstElementChild as HTMLElement;
-    expect(root.className).toContain("rounded-[10px]");
-    expect(root.className).toContain("bg-bg");
-    expect(root.className).toContain("text-fg-secondary");
-    expect(root.className).toContain("ring-border-strong");
-    expect(root.className).toContain("shadow-xs");
-    const dot = root.querySelector(":scope span > span[aria-hidden]") ?? root.querySelector(":scope span[aria-hidden]");
-    expect(dot?.className).toContain("bg-utility-success-accent");
+    expect(root.className).toContain("rounded-full");
+    expect(root.className).toContain("bg-utility-success-soft");
+    expect(root.className).not.toContain("rounded-[10px]");
+    expect(root.className).not.toContain("ring-border-strong");
+    // no halo dot survives anywhere in the tree
+    expect(root.querySelector("span[aria-hidden]")).toBeNull();
     // trailing={null} hides the arrow
     expect(root.querySelector("svg")).toBeNull();
   });
 
-  it("leading renders a decorative 12px icon inside the addon, before addonText", () => {
+  it("both pills carry the family elevation — the outer pill AND the nested addon sub-badge", () => {
+    const { container } = render(<BadgeGroup addonText="New feature">Check out the dashboard</BadgeGroup>);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("shadow-xs");
+    expect(screen.getByText("New feature").className).toContain("shadow-xs");
+  });
+
+  it("leading renders a 12px icon slot inside the addon, before addonText", () => {
     render(
       <BadgeGroup addonText="New feature" leading={<svg data-testid="spark" />}>
         Check out the dashboard
       </BadgeGroup>
     );
     const addon = screen.getByText("New feature");
-    const icon = addon.querySelector('[aria-hidden="true"]');
+    // A caller-supplied node is NOT blanket-hidden (docs/slot-policy.md) — a bare `<svg>` is silent
+    // on its own anyway. The group's DEFAULT arrow is its own glyph and stays `aria-hidden`.
+    const icon = addon.querySelector('[data-testid="spark"]')!.parentElement;
     expect(icon).not.toBeNull();
-    expect(icon?.querySelector('[data-testid="spark"]')).not.toBeNull();
+    expect(icon).not.toHaveAttribute("aria-hidden");
     expect(icon?.className).toContain("[&_svg]:size-3");
     // it sits before the addon text within the addon
     expect(addon.firstElementChild).toBe(icon);
