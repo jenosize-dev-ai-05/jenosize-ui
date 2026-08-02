@@ -3,23 +3,13 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { HostBadgeProvider } from "../../lib/host-badge";
+import { overflowBounded, type OverflowMode } from "../../lib/overflow";
+import { Slot } from "../../lib/slot";
 
-import { TagCheckbox } from "./pieces";
-import { TAG_SELECTED, type TagSize, tagCloseClass, tagContentClass, tagCountClass, tagLabelClass, tagRootClass } from "./shared";
+import { TagCheckbox, TagCloseGlyph } from "./pieces";
+import { TAG_SELECTED, type TagSize, tagCloseClass, tagContentClass, tagLabelClass, tagRootClass, tagSlotClass } from "./shared";
 
 import type { Option } from "../field/options";
-
-/* ── Icons (inline SVG — repo convention) ───────────────────────────────────── */
-
-/** UUI XClose geometry (10/24 span) — lighter than lucide's 12/24 X. */
-function XIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
-      <path d="M17 7 7 17M7 7l10 10" />
-    </svg>
-  );
-}
 
 /* ── Tag (display / removable pill — a <span>) ──────────────────────────────── */
 
@@ -31,9 +21,14 @@ export interface TagProps extends Omit<React.ComponentPropsWithoutRef<"span">, "
   /** Leading node (decorative) — a status `<Indicator/>`, a 16px `<Avatar size="xxs"/>`, or an
    *  icon. The caller composes and sizes the node; the tag just places it (`aria-hidden`, `shrink-0`). */
   leading?: React.ReactNode;
-  /** Trailing node — a count `<Badge>`, a glyph. A `<Badge>` here self-configures to the tag
-   *  count-chip look (muted `rounded-[3px]` chip) with no extra props, exactly like a `seamless`
-   *  control in an `<Input>` add-on. Rendered before the close button. */
+  /** Trailing node — a count `<Badge seamless size="sm">`, a glyph. `seamless` makes the badge take
+   *  the pill's own color (it inherits it) instead of its `color`/`variant`, exactly like a `seamless`
+   *  control in an `<Input>` add-on slot. Rendered before the close button.
+   *
+   *  The chip's `size` is the caller's (inheritance can't carry a padding step) and it steps with the
+   *  TAG, not with itself: `sm`/`md` tags take `size="sm"`, an `lg` tag takes `size="md"` — UUI's own
+   *  count span is `text-xs` at the first two sizes and `text-sm` at `lg`. Unlike a tab or sidebar
+   *  chip this one keeps the default `shape="badge"` (UUI's tight bespoke span, not the pill badge). */
   trailing?: React.ReactNode;
   /** When set, renders a trailing close `<button>` that calls this on activate. */
   onRemove?: () => void;
@@ -44,19 +39,12 @@ export interface TagProps extends Omit<React.ComponentPropsWithoutRef<"span">, "
   /** `cursor-not-allowed` + disables the close button (the pill keeps full color, per UUI). @default false */
   disabled?: boolean;
   /**
-   * Allow the label to **wrap onto multiple lines** (for unpredictable / user-generated
-   * text). Off by default — a tag is normally a short one-line pill. When wrapping, the
-   * leading slot, count, and close button stay **vertically centered** against the whole
-   * multi-line pill. Needs a bounded width (a `max-w-*` in `className`, or a constrained
-   * parent) to have anything to wrap against. Mutually exclusive with `truncate` (wins). @default false
+   * What the label does when it exceeds the pill's width — see {@link OverflowMode}. Either
+   * non-`visible` mode needs a bounded width (a `max-w-*` in `className`, or a constrained
+   * parent) to have anything to act against. When wrapping, the leading slot, count, and close
+   * button stay **vertically centered** against the whole multi-line pill. @default "visible"
    */
-  wrap?: boolean;
-  /**
-   * Keep the label on a **single line and truncate it with an ellipsis** when it exceeds the
-   * pill's width — the fixed-width-cell counterpart to `wrap`. Needs a bounded width (a
-   * `max-w-*` in `className`, or a constrained parent); with none it never triggers. @default false
-   */
-  truncate?: boolean;
+  overflow?: OverflowMode;
   /** **Layout/spacing only** (margin, alignment, order), merged via `cn()`. Never restyles internals. */
   className?: string;
 }
@@ -71,19 +59,13 @@ export function Tag(props: TagProps) {
     removeLabel,
     removeExcludeFromTabOrder = false,
     disabled = false,
-    wrap = false,
-    truncate = false,
+    overflow = "visible",
     className,
     ...rest
   } = props;
 
-  const isDev = typeof process !== "undefined" && process.env.NODE_ENV !== "production";
-  if (isDev && wrap && truncate) {
-    console.warn("[jenosizeui] <Tag> received both `wrap` and `truncate`; they are mutually exclusive — `wrap` wins and `truncate` is ignored.");
-  }
-
   const label = removeLabel ?? (typeof children === "string" ? `Remove ${children}` : "Remove tag");
-  const bounded = wrap || truncate;
+  const bounded = overflowBounded(overflow);
 
   return (
     <span
@@ -96,25 +78,19 @@ export function Tag(props: TagProps) {
           withTrailing: trailing != null,
           withClose: !!onRemove,
           disabled,
-          wrap,
-          truncate,
+          overflow,
         }),
         className
       )}
       {...rest}
     >
-      {/* The tag is the host: a `<Badge>` in `trailing` self-configures to the tag count chip. */}
-      <HostBadgeProvider value={tagCountClass(size)}>
-        <span className={tagContentClass(size, bounded)}>
-          {leading != null ? (
-            <span aria-hidden="true" className="inline-flex shrink-0">
-              {leading}
-            </span>
-          ) : null}
-          {bounded ? <span className={tagLabelClass(wrap, truncate && !wrap)}>{children}</span> : children}
-          {trailing != null ? <span className="inline-flex shrink-0">{trailing}</span> : null}
-        </span>
-      </HostBadgeProvider>
+      {/* The tag tints its own content, so a `<Badge seamless>` in `trailing` inherits it as the
+          count chip — no context, like a `seamless` control in an <Input> add-on slot. */}
+      <span className={tagContentClass(size, bounded)}>
+        {leading != null ? <Slot className={tagSlotClass(size)}>{leading}</Slot> : null}
+        {bounded ? <span className={tagLabelClass(overflow)}>{children}</span> : children}
+        {trailing != null ? <Slot className={tagSlotClass(size)}>{trailing}</Slot> : null}
+      </span>
 
       {onRemove ? (
         <button
@@ -125,7 +101,7 @@ export function Tag(props: TagProps) {
           onClick={onRemove}
           className={tagCloseClass(size)}
         >
-          <XIcon />
+          <TagCloseGlyph />
         </button>
       ) : null}
     </span>
@@ -140,34 +116,38 @@ interface TagGroupContextValue {
   size: TagSize;
   disabled: boolean;
   showCheck: boolean;
-  wrap: boolean;
-  truncate: boolean;
+  overflow: OverflowMode;
 }
 
-const TagGroupContext = React.createContext<TagGroupContextValue>({ size: "md", disabled: false, showCheck: true, wrap: false, truncate: false });
+const TagGroupContext = React.createContext<TagGroupContextValue>({ size: "md", disabled: false, showCheck: true, overflow: "visible" });
 
 /** A data-first option for `TagGroup` `options` — the flat-props shape each
  *  selectable pill takes. `label` (base `Option.label`) becomes the pill content. */
-export interface TagOption extends Option {
+export interface TagOption<V extends string = string> extends Option<V> {
   /** Leading node (decorative) — a status `<Indicator/>`, a 16px `<Avatar size="xxs"/>`, or an icon. */
   leading?: React.ReactNode;
-  /** Trailing node — a count `<Badge>` (self-configures to the tag count chip), a glyph. */
+  /** Trailing node — a count `<Badge seamless size="sm">` (inherits the pill's color; `size="md"`
+   *  under an `lg` tag), a glyph. */
   trailing?: React.ReactNode;
-  /** Wrap this item's label onto multiple lines. Overrides the group's `wrap`. */
-  wrap?: boolean;
-  /** Truncate this item's label to one line. Overrides the group's `truncate`. */
-  truncate?: boolean;
+  /** How this item's label handles an over-long value. Overrides the group's `overflow`. */
+  overflow?: OverflowMode;
   /** **Layout/spacing only** for this pill (margin, order, basis), merged via `cn()`. Never restyles internals. */
   className?: string;
 }
 
-export interface TagGroupProps extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children"> {
-  /** Controlled selected keys. */
-  value?: string[];
-  /** Initial selected keys (uncontrolled). @default [] */
-  defaultValue?: string[];
+export interface TagGroupProps<V extends string = string> extends Omit<
+  React.ComponentPropsWithoutRef<"div">,
+  "defaultValue" | "onChange" | "dir" | "color" | "children"
+> {
+  /** Controlled selected keys. **Checked against `options`** — `V` is inferred from the values you
+   *  passed there, so a key that matches no pill is a compile error rather than a selection that
+   *  never shows. `NoInfer` keeps this prop out of inference so the union can't widen to admit it.
+   *  A widened `options` annotation leaves `V = string`. See `docs/type-safety-policy.md`. */
+  value?: NoInfer<V>[];
+  /** Initial selected keys (uncontrolled) — checked against `options` like {@link value}. @default [] */
+  defaultValue?: NoInfer<V>[];
   /** Fires with the full selected-key array whenever it changes. */
-  onValueChange?: (value: string[]) => void;
+  onValueChange?: (value: V[]) => void;
   /** Allow more than one selected tag at a time. `false` = single-select, which
    *  also disallows an empty selection (clicking the pressed tag keeps it, per UUI). @default true */
   multiple?: boolean;
@@ -180,21 +160,17 @@ export interface TagGroupProps extends Omit<React.ComponentPropsWithoutRef<"div"
   showCheck?: boolean;
   /** Loop arrow-key focus at the ends. @default true */
   loopFocus?: boolean;
-  /** Wrap every item's label onto multiple lines (group default; a `TagOption` can
-   *  override). Needs a bounded item width. Mutually exclusive with
-   *  `truncate` (wins). @default false */
-  wrap?: boolean;
-  /** Truncate every item's label to a single line with an ellipsis (group default;
-   *  a `TagOption` can override). Needs a bounded item width. @default false */
-  truncate?: boolean;
+  /** How every item's label handles an over-long value (group default; a `TagOption` can
+   *  override). Needs a bounded item width to act against. @default "visible" */
+  overflow?: OverflowMode;
   /** Data-first options — the canonical (and only) API: renders one selectable
    *  pill per entry. `TagGroup` is flat-only (no compound parts). */
-  options?: TagOption[];
+  options?: readonly TagOption<V>[];
   /** **Layout/spacing only**, merged via `cn()`. */
   className?: string;
 }
 
-function TagGroupRoot(props: TagGroupProps) {
+function TagGroupRoot<V extends string = string>(props: TagGroupProps<V>) {
   const {
     value,
     defaultValue,
@@ -204,23 +180,17 @@ function TagGroupRoot(props: TagGroupProps) {
     disabled = false,
     showCheck = true,
     loopFocus = true,
-    wrap = false,
-    truncate = false,
+    overflow = "visible",
     options,
     className,
     ...rest
   } = props;
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production") {
-    if (!("aria-label" in rest) && !("aria-labelledby" in rest)) {
-      console.warn("[jenosizeui] <TagGroup> needs an accessible name — pass `aria-label` or `aria-labelledby`.");
-    }
-    if (wrap && truncate) {
-      console.warn("[jenosizeui] <TagGroup> received both `wrap` and `truncate`; they are mutually exclusive — `wrap` wins and `truncate` is ignored.");
-    }
+  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
+    console.warn("[jenosizeui] <TagGroup> needs an accessible name — pass `aria-label` or `aria-labelledby`.");
   }
 
-  const ctx = React.useMemo<TagGroupContextValue>(() => ({ size, disabled, showCheck, wrap, truncate }), [size, disabled, showCheck, wrap, truncate]);
+  const ctx = React.useMemo<TagGroupContextValue>(() => ({ size, disabled, showCheck, overflow }), [size, disabled, showCheck, overflow]);
 
   // Always semi-controlled so single-select can disallow an empty selection
   // (UUI passes disallowEmptySelection when selectionMode === "single").
@@ -231,7 +201,10 @@ function TagGroupRoot(props: TagGroupProps) {
   const handleValueChange = (next: string[]) => {
     if (!multiple && next.length === 0) return; // keep at-least-one in single mode
     if (!isControlled) setInnerValue(next);
-    onValueChange?.(next);
+    // Base UI's ToggleGroup speaks `string[]`; every member came from a pill we rendered out of
+    // `options`, which is what `V` denotes. Asserted ONCE here so the public callback hands the
+    // caller the narrow union rather than `string`.
+    onValueChange?.(next as V[]);
   };
 
   return (
@@ -252,8 +225,7 @@ function TagGroupRoot(props: TagGroupProps) {
             leading={o.leading}
             trailing={o.trailing}
             disabled={o.disabled}
-            wrap={o.wrap}
-            truncate={o.truncate}
+            overflow={o.overflow}
             className={o.className}
           >
             {o.label}
@@ -274,26 +246,24 @@ interface TagGroupItemProps {
   children?: React.ReactNode;
   /** Leading node (decorative) — a status `<Indicator/>`, a 16px `<Avatar size="xxs"/>`, or an icon. */
   leading?: React.ReactNode;
-  /** Trailing node — a count `<Badge>` (self-configures to the tag count chip), a glyph. */
+  /** Trailing node — a count `<Badge seamless size="sm">` (inherits the pill's color; `size="md"`
+   *  under an `lg` tag), a glyph. */
   trailing?: React.ReactNode;
   /** Disables this single item. @default false */
   disabled?: boolean;
-  /** Wrap this item's label onto multiple lines. Overrides the group's `wrap`. */
-  wrap?: boolean;
-  /** Truncate this item's label to one line. Overrides the group's `truncate`. */
-  truncate?: boolean;
+  /** How this item's label handles an over-long value. Overrides the group's `overflow`. */
+  overflow?: OverflowMode;
   /** **Layout/spacing only**, merged via `cn()`. */
   className?: string;
 }
 
 function TagGroupItem(props: TagGroupItemProps) {
-  const { value, children, leading, trailing, disabled = false, wrap, truncate, className } = props;
+  const { value, children, leading, trailing, disabled = false, overflow, className } = props;
   const ctx = React.useContext(TagGroupContext);
   const isDisabled = ctx.disabled || disabled;
-  // Item props override the group default; `undefined` inherits (like `disabled`).
-  const isWrap = wrap ?? ctx.wrap;
-  const isTruncate = truncate ?? ctx.truncate;
-  const bounded = isWrap || isTruncate;
+  // The item prop overrides the group default; `undefined` inherits (like `disabled`).
+  const itemOverflow = overflow ?? ctx.overflow;
+  const bounded = overflowBounded(itemOverflow);
 
   return (
     <Toggle
@@ -311,8 +281,7 @@ function TagGroupItem(props: TagGroupItemProps) {
           withLeading: leading != null,
           withTrailing: trailing != null,
           disabled: isDisabled,
-          wrap: isWrap,
-          truncate: isTruncate,
+          overflow: itemOverflow,
         }),
         // House fallback: with the checkbox hidden, selection reads from the brand tint —
         // and, since the checkbox is also the sole carrier of the disabled dim, the pill
@@ -322,19 +291,13 @@ function TagGroupItem(props: TagGroupItemProps) {
         className
       )}
     >
-      {/* The tag is the host: a `<Badge>` in `trailing` self-configures to the tag count chip. */}
-      <HostBadgeProvider value={tagCountClass(ctx.size)}>
-        <span className={tagContentClass(ctx.size, bounded)}>
-          {ctx.showCheck ? <TagCheckbox size={ctx.size} /> : null}
-          {leading != null ? (
-            <span aria-hidden="true" className="inline-flex shrink-0">
-              {leading}
-            </span>
-          ) : null}
-          {bounded ? <span className={tagLabelClass(isWrap, isTruncate && !isWrap)}>{children}</span> : children}
-          {trailing != null ? <span className="inline-flex shrink-0">{trailing}</span> : null}
-        </span>
-      </HostBadgeProvider>
+      {/* Same as `Tag`: the pill tints its content, a `<Badge seamless>` in `trailing` inherits it. */}
+      <span className={tagContentClass(ctx.size, bounded)}>
+        {ctx.showCheck ? <TagCheckbox size={ctx.size} /> : null}
+        {leading != null ? <Slot className={tagSlotClass(ctx.size)}>{leading}</Slot> : null}
+        {bounded ? <span className={tagLabelClass(itemOverflow)}>{children}</span> : children}
+        {trailing != null ? <Slot className={tagSlotClass(ctx.size)}>{trailing}</Slot> : null}
+      </span>
     </Toggle>
   );
 }

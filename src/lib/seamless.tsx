@@ -3,22 +3,106 @@ import * as React from "react";
 import { cn } from "./cn";
 
 /**
- * The "seamless" affordance — the single source of truth for how an embeddable control
- * (Button, Select, NativeSelect) drops its OWN box so it sits FLUSH inside an `<Input>`
- * add-on slot (`leadingAddon` / `trailingAddon`).
+ * The "seamless" affordance — the single source of truth for **both** of its mechanisms.
+ * `seamless` always means the same thing ("take this from the host, not from me"), but WHAT a
+ * control gives up is that control's own business, and there are exactly two kinds of clash:
  *
- * The divider + bleed are side- AND size-aware and depend on the HOST'S padding, so the
- * host (`<Input>`) supplies them via context — a `seamless` control reads the slot and
- * needs ZERO extra caller props. Standalone (no host context) `seamless` means "boxless"
- * only. Full policy: `docs/seamless-policy.md`. Enforced by `pnpm seamless:check`.
+ * - **Mechanism A · color-inherit** — {@link SEAMLESS_COLOR} ＋ {@link SEAMLESS_CHIP} (Badge). The
+ *   host already tints its slot, so the chip stops emitting a color pair of its own and derives fill
+ *   + hairline from the inherited text color. It also stops emitting a vertical box: the chip sits in
+ *   the host's LINE, so its height is the host's to give. Needs **no context at all**.
+ * - **Mechanism B · box-strip** — {@link SEAMLESS_CONTROL} / {@link SEAMLESS_BOX} (Button, Select,
+ *   NativeSelect). The control drops its own box so it sits FLUSH inside an `<Input>` add-on slot
+ *   (`leadingAddon` / `trailingAddon`). The divider + bleed are side- AND size-aware and depend on
+ *   the HOST'S padding, so the host supplies them via context ({@link addonSlotClasses} +
+ *   {@link SeamlessProvider}) — a `seamless` control reads the slot and needs ZERO extra caller
+ *   props. Standalone (no host context) it means "boxless" only.
+ *
+ * Both recipes live here so a reader sees the whole affordance in one file instead of discovering
+ * a second one inlined in a component. Full policy: `docs/seamless-policy.md`. Enforced by
+ * `pnpm seamless:check` (which also requires every seamless-capable component to import from
+ * this module rather than hand-roll a third recipe).
  *
  * This module lives in `src/lib/` (not `src/components/`) so it is invisible to the
- * dependency-graph gate — foundation components (Button) may import it with zero graph
+ * dependency-graph gate — foundation components (Button, Badge) may import it with zero graph
  * edges, exactly like `cn` and `scroll-fade`.
  */
 
-export type SeamlessSide = "leading" | "trailing";
+/** The three-step control ladder, shared by both mechanisms (a chip's own size · a host field's). */
 export type SeamlessSize = "sm" | "md" | "lg";
+
+// ── Mechanism A · color-inherit (no context) ─────────────────────────────────
+
+/**
+ * A color-inherit `seamless` control's WHOLE recipe (today: `Badge`) — the host dictates the color.
+ * Mirrors `NativeSelect seamless`'s `text-inherit`: the tone lives in ONE place (the host slot), not
+ * in a per-host recipe. A tab strip already tints itself per variant AND state
+ * (`text-fg-muted` → `data-[active]:text-fg-brand` underline / `data-[active]:text-fg` pill) and a
+ * tag pill tints its content, so the chip tracks the host with **no provider and no context**. The
+ * soft fill and hairline derive from that inherited color instead of a token pair, which is the
+ * whole point — one recipe serves every host.
+ *
+ * It carries the color **and the vertical box** ({@link SEAMLESS_CHIP}), but not the horizontal
+ * scale: CSS inheritance cannot hand over a padding/text step, so the caller still picks the chip's
+ * `size`/`shape` at the call site. That is the one thing Mechanism B does better (it passes
+ * `{ side, size }` by context) — a deliberate trade, see `docs/seamless-policy.md`.
+ */
+export const SEAMLESS_COLOR = "bg-current/10 text-inherit ring-1 ring-inset ring-current/20";
+
+/**
+ * A color-inherit chip's VERTICAL BOX, keyed by the chip's own `size` — the second half of
+ * Mechanism A, and the reason it is a recipe and not just a color string.
+ *
+ * A chip sits inside the host's line (a tag's label row, a tab, a sidebar row), so **the host owns
+ * the height**: the chip emits no `py-*` at all and lands exactly on its own line box — 18px at
+ * `text-xs`, 20px at `text-sm`. Emit vertical padding instead and the chip becomes TALLER than the
+ * line it sits in, at which point it — not the label — sets the host's height: that is what pushed a
+ * `<Tag>` with a count to 26px against 24px for its plain siblings, and left ~2px of clearance
+ * around the chip (which reads as "the padding is too small" when the box is in fact too big).
+ *
+ * `min-h` rather than a hard `h-*`: it floors a glyph-only chip whose content is shorter than the
+ * line box, and it stays wrap-safe — a `<Badge seamless wrap>` is not a count chip and must grow.
+ * The matching `min-w` is the "at least square" floor, so a one-character count is a square and not
+ * a portrait sliver; it needs `justify-center` on the root to actually center the digit (Badge's
+ * `BASE`). Same idiom as the library's other count chip, `COUNT_PILL` in `Indicator.tsx`.
+ */
+export const SEAMLESS_CHIP: Record<SeamlessSize, string> = {
+  sm: "min-h-4.5 min-w-4.5", // 18px — the text-xs line box
+  md: "min-h-5 min-w-5", //     20px — the text-sm line box
+  lg: "min-h-5 min-w-5", //     20px — text-sm too; only the horizontal pad steps at lg
+};
+
+/**
+ * The squarish count chip's HORIZONTAL padding — Untitled UI's own values for this exact element
+ * (`components/base/tags/tags.tsx`, the `count` span: `px-1` · `px-1.25` · `px-1.5`), which are a
+ * step tighter than a standalone badge's `px-1.5/2/2.5`.
+ *
+ * UUI ships **two** count elements and we clone both with ONE `seamless` Badge, split by `shape`:
+ * a **tag's** count is that tight bespoke span (our `shape="badge"`, this map), while a **tab's** is
+ * a real `<Badge size="sm" type="pill-color">` at `px-2` (our `shape="pill"`, whose `GEO_BASE` row
+ * already matches it exactly — so a pill chip must NOT take this). Hence the tightening is keyed on
+ * shape in `Badge.tsx`, not applied to every seamless chip.
+ *
+ * It is also what makes {@link SEAMLESS_CHIP}'s floor bite: at the roomier standalone padding a
+ * single digit already measured wider than the line box (19.8 × 18), so the floor never engaged and
+ * the chip read as a slightly-landscape box. At these values a one-digit count is a true square.
+ */
+export const SEAMLESS_CHIP_PX: Record<SeamlessSize, string> = {
+  sm: "px-1", //    4px — UUI tag count, sm
+  md: "px-1.25", // 5px — UUI tag count, md
+  lg: "px-1.5", //  6px — UUI tag count, lg
+};
+
+/**
+ * Digits share one advance width, so a chip whose count ticks over (9→10→11) grows exactly once
+ * instead of twitching on every change. Applies to the count chip only — a standalone badge's label
+ * keeps the same proportional figures as the text around it.
+ */
+export const SEAMLESS_CHIP_NUM = "tabular-nums";
+
+// ── Mechanism B · host-owned chrome + child box-strip ────────────────────────
+
+export type SeamlessSide = "leading" | "trailing";
 
 export interface SeamlessSlot {
   /** Which edge of the host field this control sits on (drives divider side + bleed). */

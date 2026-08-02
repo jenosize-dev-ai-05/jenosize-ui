@@ -15,39 +15,141 @@ prop replaces all of that with one boolean.
 
 ## The decision rule — EVERY new component must answer "seamless or not?"
 
-> A component gets a boolean **`seamless`** prop **iff ALL THREE hold**: it is (1) **interactive**,
-> (2) has its **own box** (radius + ring/border + shadow + bg) that would otherwise clash when nested,
-> and (3) is **realistically embedded flush inside an `<Input>` add-on slot** (a Copy button, a
-> protocol/currency picker). If any one fails, it does **not** get `seamless`.
+> A component gets a boolean **`seamless`** prop **iff BOTH hold**: it is (1) **realistically placed
+> inside another control's slot** (an `<Input>` add-on, a tab's `trailing`, a tag's `trailing`), and
+> (2) **standing alone there would clash** — some styling of its own competes with the host's. If
+> either fails, it does **not** get `seamless`.
+
+**`seamless` does not mean one fixed recipe.** It means _"adapt to the host instead of standing
+alone"_, and **what** a control gives up is that control's own business:
+
+| Component                          | What its `seamless` drops                                                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Button / Select / NativeSelect** | its **box** — radius, shadow, ring/border, bg + the offset focus outline; fills the host height (`self-stretch`)                                                               |
+| **Badge**                          | its **color** (`color`/`variant` ignored; fill + hairline derive from the inherited text color) ＋ its **vertical box** (no `py-*`; floors to a square at the host's line box) |
+
+A tag chip stays a chip and a tab chip stays a chip — they keep a box of their own (they are small by
+nature and that box IS the chip); what clashes is the **color** and the **height**, so those are what they
+inherit, plus a step tighter side padding on the squarish shape. Do not read the Button recipe as the
+definition of the word.
 
 This is a **required consideration when authoring any component** — the answer (yes → step below; no →
 one line of _why_ in the spec's "Fixed by design") is part of the Definition of Done, so the convention
 never silently skips a control that needed it. Most components answer **no**, and that is correct.
 
-**Seamless-capable today** — **`Button`, `Select`, `NativeSelect`** (the `SEAMLESS_CAPABLE` allowlist in
-`scripts/check-seamless.mjs`; each must declare `seamless?:`, enforced by `pnpm seamless:check`).
+**Seamless-capable today** — **`Button`, `Select`, `NativeSelect`** (box-strip) ＋ **`Badge`** (color-inherit)
+(the `SEAMLESS_CAPABLE` allowlist in `scripts/check-seamless.mjs`; each must declare `seamless?:`, enforced by
+`pnpm seamless:check`).
 
 **Not seamless — and the reason it fails a criterion** (record the matching reason if asked):
 
-| Component kind               | Example                                                                             | Fails criterion                                                                                                                                                                |
-| ---------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Display-only / decorative    | **Indicator** (a small `rounded-full` `aria-hidden` status dot), Badge, Tag, Avatar | **(1) + (2)** — not interactive, and there is no box to strip (a dot has no ring/border/shadow to drop; making it "boxless" is meaningless / would shrink it).                 |
-| Inline-in-padding control    | search-clear ✕, password-reveal eye                                                 | **(3)** — it lives _inside_ the field padding with **no divider and no bleed**; it is a `trailing` node, not a bordered add-on segment. See [Not seamless](#not-seamless).     |
-| Field host (it IS the field) | Input, Textarea, DateInput, Combobox                                                | **(3)** — it is the shell others embed into, not a control embedded in one. Combobox is **deferred** for the rare nested case; its internal trigger/clear are already boxless. |
+| Component kind               | Example                                                                      | Fails criterion                                                                                                                                                                                                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display-only / decorative    | **Indicator** (a small `rounded-full` `aria-hidden` status dot), Tag, Avatar | **(2)** — nothing of theirs clashes with a host: a dot/avatar carries no color or box the host would want to override. (**Badge is the exception** — it is display-only but its `color` DOES clash inside a tab/tag slot, so it is seamless-capable via color-inherit.) |
+| Inline-in-padding control    | search-clear ✕, password-reveal eye                                          | **(2)** — nothing of its own clashes: it is authored boxless for that spot and lives _inside_ the field padding with no divider/bleed (a `trailing` node, not a bordered add-on segment). See [Not seamless](#not-seamless).                                            |
+| Field host (it IS the field) | Input, Textarea, DateInput, Combobox                                         | **(1)** — it is the shell others embed into, not a control embedded in one. Combobox is **deferred** for the rare nested case; its internal trigger/clear are already boxless.                                                                                          |
 
-The takeaway for a new component (e.g. the Indicator): if it is small, borderless, or non-interactive,
-the honest answer is **no** — do not add `seamless`, and note the one-line reason. Only a bordered,
-full-height, interactive control that fuses to an input edge earns it.
+The takeaway for a new component: ask _"is it ever placed in another control's slot, and would anything of
+its own fight the host there?"_ If nothing fights, the honest answer is **no** — do not add `seamless`, and
+note the one-line reason.
 
 ## What `seamless` means
 
-`seamless` drops the control's **own box** — radius, shadow, ring/border, background — and the **offset
-focus outline**, and fills the host's height (`self-stretch`). It keeps every interaction affordance
-(hover, active, disabled, the value/label). It is a **boolean**, not a `variant` value: the box-strip is
-orthogonal to a Button's colour `variant` (a seamless Copy button is still `secondary`), and Select /
-NativeSelect have no variant union to extend.
+`seamless` means **"take this from the host, not from me"** — the control drops whatever styling of its
+own would fight the slot it sits in, and keeps everything else (every interaction affordance: hover,
+active, disabled, the value/label; and, for a chip, its horizontal geometry). It is a **boolean**, not a `variant`
+value: what it drops is orthogonal to color/variant unions (a seamless Copy button is still
+`secondary`; Select / NativeSelect have no variant union to extend at all).
 
-## The mechanism — host-owned chrome + child box-strip (`src/lib/seamless.tsx`)
+Two mechanisms exist today, one per kind of clash — **both recipes live in the same module**
+(`src/lib/seamless.tsx`), so the whole affordance is readable in one file and a component can't
+quietly fork a third variant (`pnpm seamless:check` requires every capable component to import
+from there):
+
+- **color-inherit** (`Badge`) — the host tints its slot and owns the line, the chip inherits both. Needs
+  **nothing** from the host but a text color and a line box. See [Mechanism A](#mechanism-a--color-inherit-no-context-at-all).
+- **box-strip** (`Button`, `Select`, `NativeSelect`) — the control drops radius/shadow/ring/bg + the
+  offset focus outline and fills the host height; the host owns the divider + bleed and passes
+  `{ side, size }` by context. See [Mechanism B](#mechanism-b--host-owned-chrome--child-box-strip-srclibseamlesstsx).
+
+## Mechanism A — color-inherit (no context at all)
+
+A `seamless` **`Badge`** stops emitting a color pair of its own — and stops emitting a vertical box:
+
+```
+// src/lib/seamless.tsx — Mechanism A, next to the box-strip recipe
+export const SEAMLESS_COLOR = "bg-current/10 text-inherit ring-1 ring-inset ring-current/20";
+export const SEAMLESS_CHIP: Record<SeamlessSize, string> = {
+  sm: "min-h-4.5 min-w-4.5", // 18px — the text-xs line box
+  md: "min-h-5 min-w-5",     // 20px — the text-sm line box
+  lg: "min-h-5 min-w-5",     // 20px — text-sm too; only the horizontal pad steps at lg
+};
+export const SEAMLESS_CHIP_PX: Record<SeamlessSize, string> = {
+  sm: "px-1", md: "px-1.25", lg: "px-1.5",   // UUI's tag-count span — `shape="badge"` only
+};
+export const SEAMLESS_CHIP_NUM = "tabular-nums";
+```
+
+For the color, that is the whole mechanism. The host already tints its slot — a tab strip carries
+`text-fg-muted` → `data-[active]:text-fg-brand` (`underline`) / `data-[active]:text-fg` (`pill`), a tag
+pill tints its content — so the chip tracks the host's **variant AND state** by plain CSS inheritance,
+with **no provider, no context, and no per-host recipe**. This mirrors `NativeSelect seamless`'s
+`text-inherit` ("the tone lives in ONE place — the host"). `color`/`variant` are ignored and log a dev
+warning. Pass `shape`/`size` at the call site (`<Badge seamless shape="pill" size="sm">8</Badge>` is the
+tab chip, `<Badge seamless size="sm">` the tag count chip).
+
+**The chip sits in the host's LINE, so the height is the host's to give.** `seamless` therefore emits
+**no `py-*`** and floors to a square at its own line box instead (`SEAMLESS_CHIP`), with `tabular-nums` so
+a count that ticks over doesn't resize the box. The **corner is not** one of the things it takes from the
+host: a seamless chip renders its `shape`'s own radius (`rounded-sm` / `rounded-md` at `lg` /
+`rounded-full` on `pill`), exactly like a standalone badge — see the note below.
+This is not a nicety — a chip that pads itself vertically becomes **taller than the line it sits in**, at
+which point the CHIP, not the label, sets the host's height:
+
+| host              | plain | with a `py-*` chip |
+| ----------------- | ----- | ------------------ |
+| `<Tag size="md">` | 24px  | 26px               |
+| `<Tag size="sm">` | 24px  | 28px               |
+| Sidebar nav row   | 36px  | 40px               |
+| Breadcrumb crumb  | 20px  | 22px               |
+
+Every one of those shipped for a while, because a chip in isolation looks fine — the defect only appears
+next to a sibling that has no count. The floor is also a deliberate deviation: UUI floors nothing, so a
+lone digit there is narrower than it is tall.
+
+**The corner belongs to `shape`, not to `seamless`.** The chip used to override its radius to UUI's
+tighter `rounded-[3px]` (from their `tags.tsx`) whenever `shape="badge"`. That made the SAME `shape` render
+two different corners depending on where the badge sat, which is the drift a closed `shape` union exists to
+prevent — and it was invisible at the call site, since nothing in `<Badge seamless>` says "3px". `seamless`
+now takes only the color and the vertical box; `shape` (like `size`) stays the caller's, and both render
+identically standalone or in a host slot. If a host ever genuinely needs a tighter corner, that is a new
+`shape` member, not a hidden branch.
+
+**Horizontal padding is a step tighter — and keyed on `shape`, because UUI ships TWO count elements.**
+A **tag's** count is a bespoke span (`base/tags/tags.tsx`: `px-1` · `px-1.25` · `px-1.5`, no `py`), while a
+**tab's** is a real `<Badge size="sm" type="pill-color">` at `px-2`. We clone both with one `seamless`
+Badge by splitting on `shape`: `badge` takes `SEAMLESS_CHIP_PX`, `pill` keeps `GEO_BASE` (whose row already
+matches UUI's badge exactly). Only the slot-less base row moves — a chip carrying a dot/icon keeps the
+roomier slot geometry, and UUI's count span never has one. This is also what makes the floor bite: at the
+standalone padding a single digit already measured 19.8 wide against an 18px line box, so `min-w` never
+engaged; at UUI's values a one-digit count is a **true square** (18×18 at `sm`, 20×20 at `md`).
+
+> **Why this is allowed where the 3px radius was not.** `shape` and `size` are closed unions that _name_
+> what they set — a hidden radius made one `shape` value render two different corners, and the call site
+> said nothing about it. Padding is not named by any prop; it is derived from `size` × `shape` × slots ×
+> `seamless`, and `seamless` is itself a prop the caller set to say "this one is in a host". A derived
+> value may depend on it; a named one may not. If that ever stops feeling true, the fix is the same as
+> for the radius — promote it to a union member, not a deeper branch.
+
+**Color-inherit still carries no horizontal SCALE.** CSS inheritance cannot hand over a padding/text step,
+so a `seamless` chip does **not** track its host's `size` — the caller steps it (a `lg` Tag wants
+`size="md"`; tab chips stay `sm` at every tab size, matching UUI). This is the one thing Mechanism B does
+better: an `<Input>` add-on passes `{ side, size }` by context, so `InputAddon` / `Button seamless` /
+`NativeSelect seamless` DO track the field size (`effSize = slot?.size ?? size`). If a chip ever needs that,
+it has to move to a context too — that is a deliberate trade, not an oversight. (The **vertical** axis needs
+no context precisely because a line box is inherited for free.)
+
+## Mechanism B — host-owned chrome + child box-strip (`src/lib/seamless.tsx`)
 
 The input-group chrome (the **divider**, the **size-matched bleed**, the **muted affix tone**) is
 **owned by the host, not the control**. `<Input>` wraps each add-on in a **static host `<span>`**:
@@ -76,8 +178,9 @@ A `seamless` control therefore does very little — it calls `useSeamlessSlot()`
 - **Standalone** (no context): `SEAMLESS_BOX` box-strip only, plus a visible **inset** focus ring
   (`focus-visible:-outline-offset-2`) so it is never focus-invisible.
 
-`src/lib/seamless.tsx` is the single source of truth for the recipe (`addonSlotClasses`,
-`SEAMLESS_CONTROL`, `SEAMLESS_BOX`, `seamlessDivider`, `seamlessBleed`); it lives in `src/lib/` (not
+`src/lib/seamless.tsx` is the single source of truth for **both** mechanisms — `SEAMLESS_COLOR`
+(Mechanism A) and `addonSlotClasses` / `SEAMLESS_CONTROL` / `SEAMLESS_BOX` / `seamlessDivider` /
+`seamlessBleed` (Mechanism B); it lives in `src/lib/` (not
 `src/components/`) so foundation components import it with **zero graph edges** (like `cn`). `InputAddon`
 (static text/unit segments) is a plain child of the same host span, so `<InputAddon>USD</InputAddon>`
 inherits the divider + bleed + tone with no `side`/`size` prop.
@@ -125,12 +228,17 @@ Seamless is only for bordered, full-height **segments** flush to the edge.
 
 ## When adding a new seamless-capable component
 
-1. Confirm it passes all three [decision-rule](#the-decision-rule--every-new-component-must-answer-seamless-or-not)
-   criteria (interactive · has its own box · embeds flush in an Input add-on). If not, STOP — no prop; note the
-   one-line _why_ in the spec's "Fixed by design".
+1. Confirm it passes **both** [decision-rule](#the-decision-rule--every-new-component-must-answer-seamless-or-not)
+   criteria (realistically placed inside another control's slot · something of its own would clash there). If
+   not, STOP — no prop; note the one-line _why_ in the spec's "Fixed by design".
 2. Add a boolean `seamless?: boolean` prop (never `borderless`/`bare`/`flush`/`unstyled`/`naked`).
-3. Read `useSeamlessSlot()`; compose **`SEAMLESS_CONTROL`** in-slot / `SEAMLESS_BOX` standalone; resolve
-   `effSize = slot?.size ?? size` for your size map; use the structural focus rule above. Do **not** draw the
-   divider/bleed yourself (the host span owns them). Bypass any field chrome (`FieldFrame`).
+3. Name the clash, then take that mechanism's recipe from `src/lib/seamless.tsx` — never inline one
+   (the gate requires the import):
+   - **color clash** → compose **`SEAMLESS_COLOR`** instead of your color map; ignore `color`/`variant`
+     (dev-warn) and keep your own geometry.
+   - **box clash** → read `useSeamlessSlot()`; compose **`SEAMLESS_CONTROL`** in-slot / `SEAMLESS_BOX`
+     standalone; resolve `effSize = slot?.size ?? size` for your size map; use the structural focus rule
+     above. Do **not** draw the divider/bleed yourself (the host span owns them). Bypass any field chrome
+     (`FieldFrame`).
 4. Add its dir/file to `SEAMLESS_CAPABLE` in `scripts/check-seamless.mjs`.
 5. Document the prop in its `docs/components/<name>.md` table and regenerate `api-snapshot.md`.

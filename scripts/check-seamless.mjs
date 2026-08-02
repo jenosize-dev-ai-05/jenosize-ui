@@ -2,14 +2,15 @@
 // jenosizeui `seamless` convention gate.
 //
 //   pnpm seamless:check       — fail on a fake-seamless className hack, a non-canonical spelling,
-//                               or a seamless-capable component that dropped its `seamless` prop
+//                               a seamless-capable component that dropped its `seamless` prop, or
+//                               one that stopped importing the shared recipe
 //   node scripts/check-seamless.mjs   — survey mode: print offenders, exit 0
 //
-// WHY: an embeddable control that must sit FLUSH inside an `<Input>` add-on slot (a Copy button,
-// a protocol/currency picker) exposes a boolean `seamless` prop that drops its own box
-// (radius/shadow/ring/bg + offset focus outline). The mechanism + divider/bleed live once in
-// `src/lib/seamless.tsx`; callers never hand-roll it. This gate keeps that true. (House rule —
-// AGENTS.md §4; full policy in docs/seamless-policy.md.)
+// WHY: a control placed inside another control's slot exposes a boolean `seamless` prop meaning
+// "take that from the host, not from me" — it drops its own box (Button/Select/NativeSelect) or its
+// own color (Badge). Both recipes, plus the divider/bleed, live once in `src/lib/seamless.tsx`;
+// nobody hand-rolls a third one. This gate keeps that true. (House rule — AGENTS.md §4; full policy
+// in docs/seamless-policy.md.)
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
@@ -27,9 +28,18 @@ const hasHack = (line) => /\brounded-none\b/.test(line) && /\bshadow-none\b/.tes
 // Rule 2 — a non-canonical spelling of the affordance (only `seamless` is allowed).
 const FORBIDDEN_NAME = /^\s*(borderless|bare|flush|unstyled|naked)\??:/;
 
-// Rule 3 — every seamless-capable component must keep declaring its `seamless` prop.
-const SEAMLESS_CAPABLE = ["src/components/button/Button.tsx", "src/components/select/Select.tsx", "src/components/select/NativeSelect.tsx"];
+// Rules 3+4 — every seamless-capable component must keep declaring its `seamless` prop AND must
+// take its recipe from `src/lib/seamless.tsx` (both mechanisms live there) instead of inlining a
+// third variant of the affordance, which is how the convention silently forks.
+const SEAMLESS_CAPABLE = [
+  "src/components/button/Button.tsx",
+  "src/components/select/Select.tsx",
+  "src/components/select/NativeSelect.tsx",
+  // Badge is seamless via COLOR-inherit (not box-strip) — see docs/seamless-policy.md "Mechanism A".
+  "src/components/badge/Badge.tsx",
+];
 const DECLARES_SEAMLESS = /^\s*seamless\??:/m;
+const IMPORTS_RECIPE = /from\s+"(?:\.\.\/)+lib\/seamless"/;
 
 /** Every *.ts / *.tsx under `dir`, excluding tests. */
 function sourceFiles(dir) {
@@ -59,13 +69,21 @@ for (const file of [...sourceFiles(COMPONENTS), ...sourceFiles(PLAYGROUND)]) {
   });
 }
 
-const missingProp = SEAMLESS_CAPABLE.filter((f) => !DECLARES_SEAMLESS.test(readFileSync(join(ROOT, f), "utf8")));
+const missingProp = [];
+const missingRecipe = [];
+for (const f of SEAMLESS_CAPABLE) {
+  const src = readFileSync(join(ROOT, f), "utf8");
+  if (!DECLARES_SEAMLESS.test(src)) missingProp.push(f);
+  if (!IMPORTS_RECIPE.test(src)) missingRecipe.push(f);
+}
 
 const check = process.argv.includes("--check");
-const total = hackHits.length + nameHits.length + missingProp.length;
+const total = hackHits.length + nameHits.length + missingProp.length + missingRecipe.length;
 
 if (total === 0) {
-  console.log(`✓ seamless OK — no fake-seamless hacks, canonical naming, ${SEAMLESS_CAPABLE.length} capable component(s) declare \`seamless\``);
+  console.log(
+    `✓ seamless OK — no fake-seamless hacks, canonical naming, ${SEAMLESS_CAPABLE.length} capable component(s) declare \`seamless\` and import the shared recipe`
+  );
   process.exit(0);
 }
 
@@ -81,6 +99,12 @@ if (nameHits.length) {
 if (missingProp.length) {
   console.error("\n✖ seamless-capable component is missing its `seamless` prop:\n");
   for (const f of missingProp) console.error(`  ${f}  ✗ no \`seamless?:\` declaration (remove it from SEAMLESS_CAPABLE or restore the prop)`);
+}
+if (missingRecipe.length) {
+  console.error("\n✖ seamless-capable component does not import the shared recipe from `src/lib/seamless.tsx`:\n");
+  for (const f of missingRecipe)
+    console.error(`  ${f}  ✗ no \`from "../../lib/seamless"\`  →  compose SEAMLESS_COLOR (color-inherit) or SEAMLESS_CONTROL/SEAMLESS_BOX (box-strip)`);
+  console.error("\n  Both mechanisms live in that one module on purpose — an inlined recipe forks the affordance (docs/seamless-policy.md).");
 }
 
 if (check) process.exit(1);

@@ -65,7 +65,17 @@ describe("Tag", () => {
   });
 
   it("renders leading and trailing nodes (count Badge, avatar, status dot)", () => {
-    const { rerender, container } = render(<Tag trailing={<Badge>8</Badge>}>Label</Tag>);
+    const { rerender, container } = render(
+      <Tag
+        trailing={
+          <Badge seamless size="sm">
+            8
+          </Badge>
+        }
+      >
+        Label
+      </Tag>
+    );
     expect(screen.getByText("8")).toBeInTheDocument();
 
     rerender(<Tag leading={<Avatar size="xxs" src="/olivia.png" name="Olivia" />}>Olivia</Tag>);
@@ -78,30 +88,94 @@ describe("Tag", () => {
     expect(screen.getByText("Live status")).toBeInTheDocument();
   });
 
-  it("hosts a trailing <Badge> as the tag count chip (host-badge context), scaled by size", () => {
-    // Without the HostBadgeProvider the Badge would render its own SUBTLE.neutral
-    // pill (`rounded-sm`, badge padding) — these classes come ONLY from tagCountClass.
-    const { rerender } = render(<Tag trailing={<Badge>8</Badge>}>Label</Tag>);
-    const chip = screen.getByText("8");
-    expect(chip.className).toContain("rounded-[3px]");
-    expect(chip.className).toContain("bg-bg-muted");
-    expect(chip.className).toContain("px-1.25"); // md
-    expect(chip.className).toContain("text-xs");
-
-    rerender(
-      <Tag size="lg" trailing={<Badge>8</Badge>}>
+  it("takes a trailing <Badge seamless> as the count chip — it inherits the pill's color, not its own", () => {
+    render(
+      <Tag
+        trailing={
+          <Badge seamless size="sm">
+            8
+          </Badge>
+        }
+      >
         Label
       </Tag>
     );
-    expect(screen.getByText("8").className).toContain("px-1.5"); // lg
-    expect(screen.getByText("8").className).toContain("text-sm");
+    const chip = screen.getByText("8");
+    // `seamless` drops the Badge's own token pair; fill + hairline derive from the inherited color.
+    expect(chip.className).toContain("text-inherit");
+    expect(chip.className).toContain("bg-current/10");
+    expect(chip.className).not.toContain("bg-utility-gray-soft");
   });
 
-  it("places a leading node inside an aria-hidden decorative slot", () => {
+  it("the count chip cannot outgrow the pill's line box — no vertical padding of its own", () => {
+    // Regression guard, measured in the browser: a chip that emits `py-*` is 22px tall inside a
+    // 20px line box, so the CHIP sets the pill height — an `md` tag with a count rendered 26px
+    // against 24px for its plain siblings (and `sm` 28 vs 24). The chip's box is the host's to give.
+    render(
+      <>
+        <Tag
+          trailing={
+            <Badge seamless size="sm">
+              8
+            </Badge>
+          }
+        >
+          Label
+        </Tag>
+        <Tag
+          size="lg"
+          trailing={
+            <Badge seamless size="md">
+              8
+            </Badge>
+          }
+        >
+          Large
+        </Tag>
+      </>
+    );
+    for (const chip of screen.getAllByText("8")) {
+      expect(chip.className).not.toContain("py-");
+      expect(chip.className).toMatch(/min-h-(4\.5|5)\b/);
+    }
+  });
+
+  it("a plain (non-seamless) <Badge> in a slot keeps its OWN color — the pill never overrides it", () => {
+    render(<Tag leading={<Badge color="success">Live</Badge>}>Label</Tag>);
+    expect(screen.getByText("Live").className).toContain("bg-utility-success-soft");
+  });
+
+  it("places a leading node in a slot that does NOT hide it (the node owns its semantics)", () => {
     const { container } = render(<Tag leading={<span data-testid="lead-node" />}>Live</Tag>);
-    const slot = container.querySelector('span[aria-hidden="true"]');
-    expect(slot).toBeInTheDocument();
-    expect(slot!.querySelector('[data-testid="lead-node"]')).toBeInTheDocument();
+    const node = container.querySelector('[data-testid="lead-node"]')!;
+    const slot = node.parentElement!;
+    expect(slot.className).toContain("shrink-0");
+    // Hiding here would be a one-way door: a caller could not un-hide an <Avatar>'s name or a count
+    // chip from inside it. Decorative nodes (<Indicator>, a bare <svg>) stay silent on their own.
+    expect(slot).not.toHaveAttribute("aria-hidden");
+  });
+
+  // A bare `<svg>` in a slot must be capped to the pill's icon step — lucide defaults to 24px,
+  // which inflated a 24px `md` pill to 28px. The cap is DIRECT-child only, so a composed node
+  // (`<Avatar>`, `<Indicator>`, `<Badge>`) keeps owning its size and the svgs INSIDE it — e.g.
+  // Avatar's fallback user glyph — are never touched.
+  it.each([
+    ["sm", "[&>svg]:size-3"],
+    ["md", "[&>svg]:size-3.5"],
+    ["lg", "[&>svg]:size-4"],
+  ] as const)("size %s caps a bare <svg> dropped into the leading/trailing slots", (size, expected) => {
+    const { container } = render(
+      <Tag size={size} leading={<svg data-testid="lead" />} trailing={<svg data-testid="trail" />}>
+        Design
+      </Tag>
+    );
+    for (const id of ["lead", "trail"]) {
+      const slot = container.querySelector(`[data-testid="${CSS.escape(id)}"]`)!.parentElement!;
+      expect(slot.className).toContain(expected);
+      expect(slot.className).toContain("shrink-0");
+      // Descendant form would reach inside a composed node (Avatar's own glyph) — never use it.
+      expect(slot.className).not.toContain("[&_svg]");
+    }
   });
 
   it("is whitespace-nowrap by default with a bare label (no min-w-0, no wrapper span)", () => {
@@ -114,7 +188,7 @@ describe("Tag", () => {
   });
 
   it("wrap drops whitespace-nowrap, adds min-w-0, and lets long tokens break-words", () => {
-    const { container } = render(<Tag wrap>Design</Tag>);
+    const { container } = render(<Tag overflow="wrap">Design</Tag>);
     const root = container.firstChild as HTMLElement;
     expect(root.className).not.toContain("whitespace-nowrap");
     expect(root.className).toContain("min-w-0");
@@ -122,10 +196,12 @@ describe("Tag", () => {
     expect(label.className).toContain("min-w-0");
     expect(label.className).toContain("break-words");
     expect(label.className).not.toContain("truncate");
+    // one library-wide rule (lib/overflow.ts): a wrapped label is left-aligned everywhere
+    expect(label.className).toContain("text-left");
   });
 
   it("truncate keeps one line and clamps the label with an ellipsis", () => {
-    const { container } = render(<Tag truncate>Design</Tag>);
+    const { container } = render(<Tag overflow="truncate">Design</Tag>);
     const root = container.firstChild as HTMLElement;
     expect(root.className).toContain("whitespace-nowrap");
     expect(root.className).toContain("min-w-0");
@@ -134,25 +210,30 @@ describe("Tag", () => {
     expect(label.className).not.toContain("break-words");
   });
 
-  it("wrap wins over truncate (mutually exclusive) and warns", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    render(
-      <Tag wrap truncate>
-        Design
-      </Tag>
-    );
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("mutually exclusive"));
-    const label = screen.getByText("Design");
-    expect(label.className).toContain("break-words");
-    expect(label.className).not.toContain("truncate");
-    warn.mockRestore();
+  // `wrap`+`truncate` was previously representable (two booleans) and policed by a dev-warn.
+  // The union removes the state at the type level, so there is no warning left to assert —
+  // `overflow="visible"` is the explicit spelling of the old both-false default.
+  it('overflow="visible" is the default: nowrap, no min-w-0, bare label', () => {
+    const { container } = render(<Tag overflow="visible">Design</Tag>);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("whitespace-nowrap");
+    expect(root.className).not.toContain("min-w-0");
+    // bare text node — `visible` emits no label wrapper span
+    expect(screen.getByText("Design").className).not.toContain("break-words");
   });
 
   it("has no axe violations (display + removable)", async () => {
     const { container } = render(
       <div>
         <Tag>Design</Tag>
-        <Tag leading={<Indicator size="sm" color="success" />} trailing={<Badge>3</Badge>}>
+        <Tag
+          leading={<Indicator size="sm" color="success" />}
+          trailing={
+            <Badge seamless size="sm">
+              3
+            </Badge>
+          }
+        >
           Live
         </Tag>
         <Tag onRemove={() => {}}>react</Tag>
@@ -162,8 +243,12 @@ describe("Tag", () => {
   });
 });
 
-function Group({ multiple, initial = ["design"] }: { multiple?: boolean; initial?: string[] }) {
-  const [value, setValue] = React.useState<string[]>(initial);
+// The option union the group is built from — `TagGroup` infers it from `options`, so the state has to
+// speak it too (a plain `string[]` no longer type-checks, which is the point).
+type Filter = "design" | "research" | "product";
+
+function Group({ multiple, initial = ["design"] }: { multiple?: boolean; initial?: Filter[] }) {
+  const [value, setValue] = React.useState<Filter[]>(initial);
   return (
     <TagGroup
       aria-label="Filters"
@@ -327,7 +412,15 @@ describe("TagGroup", () => {
         onValueChange={onValueChange}
         options={[
           { value: "design", label: "Design" },
-          { value: "research", label: "Research", trailing: <Badge>3</Badge> },
+          {
+            value: "research",
+            label: "Research",
+            trailing: (
+              <Badge seamless size="sm">
+                3
+              </Badge>
+            ),
+          },
           { value: "product", label: "Product", disabled: true },
           { value: "live", label: "Live", leading: <Indicator size="sm" color="neutral" /> },
         ]}
@@ -342,15 +435,15 @@ describe("TagGroup", () => {
     expect(onValueChange).toHaveBeenCalledWith(["design"]);
   });
 
-  it("group-level wrap flows to every item; an item can override it", () => {
+  it('group-level overflow="wrap" flows to every item; an item can override it', () => {
     render(
       <TagGroup
         aria-label="Filters"
-        wrap
+        overflow="wrap"
         defaultValue={[]}
         options={[
           { value: "a", label: "Alpha" },
-          { value: "b", label: "Bravo", wrap: false },
+          { value: "b", label: "Bravo", overflow: "visible" },
         ]}
       />
     );
@@ -358,13 +451,14 @@ describe("TagGroup", () => {
     const alpha = screen.getByRole("button", { name: "Alpha" });
     expect(alpha.className).not.toContain("whitespace-nowrap");
     expect(screen.getByText("Alpha").className).toContain("break-words");
-    // Item override wrap={false} → Bravo falls back to nowrap.
+    expect(screen.getByText("Alpha").className).toContain("text-left");
+    // Item override overflow="visible" → Bravo falls back to nowrap.
     const bravo = screen.getByRole("button", { name: "Bravo" });
     expect(bravo.className).toContain("whitespace-nowrap");
   });
 
-  it("group-level truncate clamps every item's label", () => {
-    render(<TagGroup aria-label="Filters" truncate defaultValue={[]} options={[{ value: "a", label: "Alpha" }]} />);
+  it('group-level overflow="truncate" clamps every item\'s label', () => {
+    render(<TagGroup aria-label="Filters" overflow="truncate" defaultValue={[]} options={[{ value: "a", label: "Alpha" }]} />);
     expect(screen.getByText("Alpha").className).toContain("truncate");
   });
 });

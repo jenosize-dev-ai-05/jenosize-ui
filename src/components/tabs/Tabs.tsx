@@ -2,8 +2,8 @@ import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { HostBadgeProvider, TAB_BADGE_RECIPE } from "../../lib/host-badge";
 import { useScrollFade } from "../../lib/scroll-fade";
+import { Slot } from "../../lib/slot";
 
 export type TabsVariant = "underline" | "pill";
 export type TabsSize = "sm" | "md" | "lg";
@@ -21,18 +21,26 @@ export type TabsOrientation = "horizontal" | "vertical";
 /*  your own outlet from `value`/`onValueChange`).                             */
 /* -------------------------------------------------------------------------- */
 
-export interface TabItem {
-  /** **Required.** Unique id; wires the tab to its panel and is the `value`. */
-  value: string;
+export interface TabItem<V extends string = string> {
+  /** **Required.** Unique id; wires the tab to its panel and is the `value`. Generic so the strip's
+   *  `value`/`defaultValue` can be checked against the tabs you actually declared. */
+  value: V;
   /** Tab label (keep to a short string). Omit for an icon-only tab + `ariaLabel`. */
   label?: React.ReactNode;
-  /** Accessible name when `label` is omitted (icon-only tabs). */
+  /** Accessible name for the tab. **Required** for an icon-only tab (no `label`), and the escape
+   *  hatch when the composed name reads poorly: a `trailing` count is announced (it is real
+   *  information — see `docs/slot-policy.md`), so `label="Projects"` + a `8` chip says
+   *  "Projects 8"; set `ariaLabel="Projects, 8 open"` to name it properly. Wins over the composed
+   *  content whenever it is set. */
   ariaLabel?: string;
   /** Optional leading icon; auto-sized per `size` and recolored to match tab state. */
   leading?: React.ReactNode;
-  /** Optional trailing node (icon/dot/count `<Badge>`) — the free-form counterpart of `leading`.
-   *  A `<Badge>` here self-configures to the tab-badge look (neutral idle → brand-soft when
-   *  active) with no extra props — the tab is its host, like a `seamless` control in an add-on. */
+  /** Optional trailing node (icon/dot/count `<Badge seamless shape="pill" size="sm">`) — the
+   *  free-form counterpart of `leading`. `seamless` makes the badge inherit the TAB's color, so the
+   *  chip tracks both the variant (`underline` → brand when active, `pill` → `fg`) and the
+   *  idle/active state on its own — like a `seamless` control in an `<Input>` add-on slot. The
+   *  `shape`/`size` are still the caller's to pass (CSS inheritance can't carry a padding step):
+   *  `pill`+`sm` is the count chip, matching Sidebar and Breadcrumb. */
   trailing?: React.ReactNode;
   /** Disable this single tab (focusable per the ARIA pattern, but never activates). */
   disabled?: boolean;
@@ -45,15 +53,20 @@ export interface TabItem {
   content?: React.ReactNode | (() => React.ReactNode);
 }
 
-export interface TabsProps {
+export interface TabsProps<V extends string = string> {
   /** The tabs (and, optionally, their panel `content`), in strip order. */
-  items: TabItem[];
-  /** Controlled active tab value. */
-  value?: string;
-  /** Initial active tab (uncontrolled). @default the first item's value */
-  defaultValue?: string;
+  items: readonly TabItem<V>[];
+  /** Controlled active tab value. **Checked against `items`** — `V` is inferred from the values you
+   *  declared there, so pointing at a tab that does not exist is a compile error instead of a strip
+   *  with nothing active. `NoInfer` keeps this prop out of inference so the union can't widen to
+   *  admit it. A widened `items` annotation leaves `V = string` (unchanged behaviour).
+   *  See `docs/type-safety-policy.md`. */
+  value?: NoInfer<V>;
+  /** Initial active tab (uncontrolled) — checked against `items` like {@link value}.
+   *  @default the first item's value */
+  defaultValue?: NoInfer<V>;
   /** Fires when the active tab changes. */
-  onValueChange?: (value: string, event: Event) => void;
+  onValueChange?: (value: V, event: Event) => void;
   /** Visual style of the tab strip. @default "underline" */
   variant?: TabsVariant;
   /** Tab padding, text, icon, and badge scale. @default "md" */
@@ -67,12 +80,19 @@ export interface TabsProps {
   "aria-label"?: string;
   /** Names the tablist from a visible heading's id (instead of `aria-label`). */
   "aria-labelledby"?: string;
-  /** Layout/spacing overrides for the root container only (margin, width, gap), merged via `cn()`. */
+  /** Tabs share the strip's main axis evenly — every tab is the SAME width (the mobile-style
+   *  segmented layout), whether that means growing into free space or shrinking out of an
+   *  overflow. The bounded replacement for hand-stretching the strip through a class hook; pair
+   *  it with `className="w-full"` to fill the container. Equal width is unconditional, so a
+   *  label too long for its share **truncates** (the `leading`/`trailing` slots never shrink) and
+   *  a fitted strip therefore never scrolls — that is the trade for the guarantee. On
+   *  `orientation="vertical"` it shares the column's HEIGHT instead; labels are unaffected.
+   *  @default false */
+  fitted?: boolean;
+  /** Layout/spacing overrides for the root container (margin, width, gap), merged via `cn()` —
+   *  the ONE class hook, like every other flat control. Per-tab layout is the item's own
+   *  `className`; there is no `listClassName`/`panelClassName`. Never restyles internals. */
   className?: string;
-  /** Layout/spacing overrides for the strip wrapper only (e.g. `max-h-60`, `grid w-full`). */
-  listClassName?: string;
-  /** Layout/spacing overrides applied to every panel (e.g. `pt-4`), merged via `cn()`. */
-  panelClassName?: string;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -101,8 +121,8 @@ const LIST_OUTER: Record<TabsVariant, Record<TabsOrientation, string>> = {
     // edge (within the indicator's reach) and behind the List content, so the active indicator paints
     // over it (no sliver) while it still shows as the baseline under inactive tabs.
     horizontal: "shadow-[inset_0_-1px_0_0_var(--color-border)]",
-    // `flex` establishes a height context so a consumer `max-h-*` (listClassName) bounds the
-    // inner scroll viewport — without it the block wrapper clips but the list can't scroll.
+    // `flex` establishes a height context so a `max-h-*` on the root bounds the inner scroll
+    // viewport — without it the block wrapper clips but the list can't scroll.
     // (The pill outers are already `inline-flex`, so only underline-vertical needs this.)
     vertical: "flex shadow-[inset_1px_0_0_0_var(--color-border)]",
   },
@@ -164,13 +184,23 @@ const TAB_BASE =
 // padding, so the sizes never blur together — sm↔md steps the icon (16→20px), md↔lg steps the
 // text (sm→md, 14→16px). md is the default and unchanged.
 const TAB_SIZE: Record<TabsSize, string> = {
-  sm: "px-2.5 py-1.5 gap-1.5 text-sm [&_svg]:size-4",
-  md: "px-3.5 py-2.5 gap-2 text-sm [&_svg]:size-5",
-  lg: "px-4 py-3 gap-2 text-md [&_svg]:size-5",
+  sm: "px-2.5 py-1.5 gap-1.5 text-sm",
+  md: "px-3.5 py-2.5 gap-2 text-sm",
+  lg: "px-4 py-3 gap-2 text-md",
 };
 
 // Hover moves ONE ramp step (fg-muted gray-600 → fg-secondary gray-700, Button tertiary
 // parity) — never to `text-fg`, which would erase the pill active/inactive distinction.
+/** Bare-`<svg>` cap for the `leading`/`trailing` slots — **direct-child** form on the SLOT, not a
+ *  blanket `[&_svg]` on the tab (which is a descendant rule of equal specificity and therefore
+ *  resized svgs nested inside a composed node — an `<Indicator content="icon">`'s check, an
+ *  `<Avatar>`'s fallback glyph. Same doctrine as `SLOT_ICON` in `field/control-size.ts`). */
+const TAB_SLOT_ICON: Record<TabsSize, string> = {
+  sm: "[&>svg]:size-4",
+  md: "[&>svg]:size-5",
+  lg: "[&>svg]:size-5",
+};
+
 const TAB_VARIANT: Record<TabsVariant, string> = {
   underline: "rounded-sm text-fg-muted enabled:not-data-[active]:hover:text-fg-secondary data-[active]:text-fg-brand",
   pill: "rounded-md text-fg-muted enabled:not-data-[active]:hover:bg-bg-subtle enabled:not-data-[active]:hover:text-fg-secondary data-[active]:text-fg",
@@ -184,7 +214,7 @@ function LazyPanel({ render }: { render: () => React.ReactNode }) {
   return <>{render()}</>;
 }
 
-export function Tabs(props: TabsProps) {
+export function Tabs<V extends string = string>(props: TabsProps<V>) {
   const {
     items,
     value,
@@ -194,9 +224,8 @@ export function Tabs(props: TabsProps) {
     size = "md",
     orientation = "horizontal",
     keepMounted = false,
+    fitted = false,
     className,
-    listClassName,
-    panelClassName,
   } = props;
   const ariaLabel = props["aria-label"];
   const ariaLabelledby = props["aria-labelledby"];
@@ -217,10 +246,12 @@ export function Tabs(props: TabsProps) {
       value={value}
       defaultValue={defaultValue ?? items[0]?.value}
       orientation={orientation}
-      onValueChange={onValueChange ? (next, details) => onValueChange(next as string, details.event) : undefined}
+      // Base UI's tab value is untyped; at runtime it is always one of the `items` values, which is
+      // what `V` denotes. Asserted ONCE here so the public callback hands back the narrow union.
+      onValueChange={onValueChange ? (next, details) => onValueChange(next as V, details.event) : undefined}
       className={cn("flex gap-4 font-sans", "data-[orientation=horizontal]:flex-col data-[orientation=vertical]:flex-row", className)}
     >
-      <div className={cn(LIST_OUTER[variant][orientation], listClassName)}>
+      <div className={LIST_OUTER[variant][orientation]}>
         <BaseTabs.List
           activateOnFocus
           aria-label={ariaLabel}
@@ -229,6 +260,11 @@ export function Tabs(props: TabsProps) {
           style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
           className={cn(
             LIST_INNER[variant][orientation],
+            // `fitted` only has to stretch the INNER list: the outer wrapper is already a stretched
+            // flex item of the root, so it spans the container on its own — but the list is the
+            // outer's only (non-growing) flex item, so without this it stays at its content width
+            // and the `flex-1` tabs have no free space to share.
+            fitted && (horizontal ? "w-full" : "h-full"),
             // Clip (and thus scroll) ONLY when overflowing — otherwise overflow stays visible so the
             // pill shadow + a tab's outset focus outline aren't sheared by the scroll box. See above.
             scrollable && (horizontal ? "overflow-x-auto" : "overflow-y-auto"),
@@ -240,26 +276,40 @@ export function Tabs(props: TabsProps) {
               key={it.value}
               value={it.value}
               disabled={it.disabled}
-              aria-label={it.label == null ? it.ariaLabel : undefined}
-              className={cn(TAB_BASE, TAB_SIZE[size], TAB_VARIANT[variant], it.className)}
+              aria-label={it.ariaLabel}
+              // `flex-1` (basis 0) — every tab gets the SAME width, not merely a share of the
+              // leftover space, so a long label can't make its tab wider than its neighbours.
+              //
+              // `min-w-0` is what makes that a GUARANTEE rather than a hint. A flex item's
+              // automatic minimum size (`min-width: auto`) floors it at its own min-content width,
+              // and a tab's label is `whitespace-nowrap` — so on a strip whose content is already
+              // wider than the container, every tab sits at its floor, there is no free space for
+              // `flex-grow` to hand out, and `fitted` renders EXACTLY like an unfitted strip
+              // (silently inert, which is precisely how a narrow demo pane made it look broken).
+              // Releasing the floor lets the tabs shrink to their equal share; the label then
+              // truncates (below) and the strip stops scrolling. Vertical keeps the floor: there
+              // `fitted` shares the column's height, so shrinking the width would be unrelated.
+              className={cn(TAB_BASE, TAB_SIZE[size], TAB_VARIANT[variant], fitted && (horizontal ? "min-w-0 flex-1" : "flex-1"), it.className)}
             >
-              {/* The tab is the host: a `<Badge>` in either slot self-configures to the tab-badge
-                  look (neutral idle → brand-soft when active) via context — no `count` prop. */}
-              <HostBadgeProvider value={TAB_BADGE_RECIPE}>
-                {it.leading != null ? (
-                  <span aria-hidden="true" className="inline-flex shrink-0">
-                    {it.leading}
-                  </span>
-                ) : null}
+              {/* The tab dictates its slot color the way an <Input> add-on slot does — by tinting
+                  itself (TAB_VARIANT below: muted idle → brand when active on `underline`, `fg` on
+                  `pill`). A `<Badge seamless>` in either slot inherits that, so the count chip
+                  tracks variant AND state with no context and no `count` prop.
 
-                {it.label}
+                  The slots do NOT hide the caller's node (`docs/slot-policy.md`): a count chip is
+                  real information, so it joins the tab's accessible name ("Projects 8"); `ariaLabel`
+                  overrides that when the composed name reads poorly. Decorative nodes hide
+                  themselves (`<Indicator>` does; a bare `<svg>` has no name to announce). */}
+              {it.leading != null ? <Slot className={TAB_SLOT_ICON[size]}>{it.leading}</Slot> : null}
 
-                {it.trailing != null ? (
-                  <span aria-hidden="true" className="inline-flex shrink-0">
-                    {it.trailing}
-                  </span>
-                ) : null}
-              </HostBadgeProvider>
+              {/* Only the LABEL absorbs a fitted tab's shrink: `truncate` is `overflow-hidden`, which
+                  is also what zeroes this span's own automatic minimum size, so it is both the
+                  ellipsis and the thing that lets the tab reach its equal share. The slots stay
+                  `shrink-0` (that is `<Slot>`'s job), so an icon or a count chip is never squeezed —
+                  a chip that shrank would be unreadable, while a clipped word still reads. */}
+              {fitted && horizontal && it.label != null ? <span className="truncate">{it.label}</span> : it.label}
+
+              {it.trailing != null ? <Slot className={TAB_SLOT_ICON[size]}>{it.trailing}</Slot> : null}
             </BaseTabs.Tab>
           ))}
 
@@ -268,7 +318,7 @@ export function Tabs(props: TabsProps) {
       </div>
 
       {panels.map((it) => (
-        <BaseTabs.Panel key={it.value} value={it.value} keepMounted={it.keepMounted ?? keepMounted} className={cn(PANEL_CLASS, panelClassName)}>
+        <BaseTabs.Panel key={it.value} value={it.value} keepMounted={it.keepMounted ?? keepMounted} className={PANEL_CLASS}>
           {typeof it.content === "function" ? <LazyPanel render={it.content as () => React.ReactNode} /> : it.content}
         </BaseTabs.Panel>
       ))}

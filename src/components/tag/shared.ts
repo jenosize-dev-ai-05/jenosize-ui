@@ -12,6 +12,7 @@
  */
 
 import { cn } from "../../lib/cn";
+import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 
 export type TagSize = "sm" | "md" | "lg";
 
@@ -19,8 +20,8 @@ export type TagSize = "sm" | "md" | "lg";
 // The pill stays NEUTRAL at every state (no hover, no selected tint) — selection is
 // conveyed by the persistent mini checkbox (`tagCheckboxBoxClass`). `group/tag` lets
 // the checkbox react to the Toggle's `data-pressed` / `data-disabled`.
-// `whitespace-nowrap` is NOT here — it is applied conditionally in `tagRootClass`
-// (a wrapping pill drops it), mirroring Badge's wrap/truncate support.
+// `whitespace-nowrap` is NOT here — it comes from the `overflow` table
+// (`src/lib/overflow.ts`) via `tagRootClass`, since a wrapping pill drops it.
 export const TAG_BASE =
   "group/tag inline-flex items-center gap-0.75 rounded-sm bg-bg text-fg-secondary " +
   "ring-1 ring-inset ring-border-strong font-sans font-medium select-none " +
@@ -40,13 +41,22 @@ interface TagSizeStyle {
   /** Gap inside the content wrapper (checkbox·leading·label·trailing). */
   content: string;
   /** Count-badge padding + text (the recipe a hosted `<Badge>` in `trailing` adopts). */
-  count: string;
   /** Mini-checkbox box (persistent in selectable mode). */
   checkboxBox: string;
   /** Check glyph inside the mini checkbox. */
   checkIcon: string;
-  /** Close button padding + icon (size + stroke width). */
+  /** Leading/trailing slot cap for a **bare `<svg>`** the caller drops in, as a literal
+   *  `[&>svg]:` class. DIRECT-child on purpose: a composed node (`<Avatar>`, `<Indicator>`,
+   *  `<Badge>`) owns its own size and contains svgs of its own (Avatar's fallback glyph!),
+   *  which a descendant rule would wrongly resize. Same literal-string rule as
+   *  {@link TagSizeStyle.closeIcon}. */
+  slotIcon: string;
+  /** Close button padding. */
   closeRoot: string;
+  /** Close-button icon size + stroke, written as **literal `[&_svg]:` classes**. They must stay
+   *  spelled out here: Tailwind scans source TEXT, so a variant composed at runtime
+   *  (`` `[&_svg]:${size}` ``) generates NO css — `sm`'s glyph silently rendered at 0px until
+   *  another file happened to contain the same literal. Never rebuild these programmatically. */
   closeIcon: string;
 }
 
@@ -58,11 +68,11 @@ export const TAG_SIZE: Record<TagSize, TagSizeStyle> = {
     padTrailing: "pr-1",
     padClose: "pr-1",
     content: "gap-1",
-    count: "px-1 text-xs",
     checkboxBox: "size-3.5",
     checkIcon: "size-2.5",
+    slotIcon: "[&>svg]:size-3",
     closeRoot: "p-0.5",
-    closeIcon: "size-2.5 stroke-[3.6px]",
+    closeIcon: "[&_svg]:size-2.5 [&_svg]:stroke-[3.6px]",
   },
   md: {
     root: "px-2.25 py-0.5 text-sm",
@@ -71,11 +81,11 @@ export const TAG_SIZE: Record<TagSize, TagSizeStyle> = {
     padTrailing: "pr-0.75",
     padClose: "pr-1",
     content: "gap-1.25",
-    count: "px-1.25 text-xs",
     checkboxBox: "size-4",
     checkIcon: "size-3",
+    slotIcon: "[&>svg]:size-3.5",
     closeRoot: "p-0.5",
-    closeIcon: "size-3 stroke-[2.86px]",
+    closeIcon: "[&_svg]:size-3 [&_svg]:stroke-[2.86px]",
   },
   lg: {
     root: "px-2.5 py-1 text-sm",
@@ -84,11 +94,11 @@ export const TAG_SIZE: Record<TagSize, TagSizeStyle> = {
     padTrailing: "pr-1",
     padClose: "pr-1",
     content: "gap-1.5",
-    count: "px-1.5 text-sm",
     checkboxBox: "size-4.5",
     checkIcon: "size-3.5",
+    slotIcon: "[&>svg]:size-4",
     closeRoot: "p-0.75",
-    closeIcon: "size-3.5 stroke-3",
+    closeIcon: "[&_svg]:size-3.5 [&_svg]:stroke-3",
   },
 };
 
@@ -100,10 +110,8 @@ export interface TagRootFlags {
   withTrailing?: boolean;
   withClose?: boolean;
   disabled?: boolean;
-  /** Let the label wrap onto multiple lines — drops `whitespace-nowrap`. */
-  wrap?: boolean;
-  /** Single-line truncation (needs a bounded width). Wins nothing over `wrap`. */
-  truncate?: boolean;
+  /** How the label behaves when it exceeds the pill — drives `whitespace-nowrap` + `min-w-0`. @default "visible" */
+  overflow?: OverflowMode;
 }
 
 /** Compose the root pill class. Slot pad-overrides are appended in UUI's exact
@@ -113,10 +121,9 @@ export function tagRootClass(size: TagSize, flags: TagRootFlags): string {
   const s = TAG_SIZE[size];
   return cn(
     TAG_BASE,
-    // nowrap unless wrapping; a bounded label (wrap OR truncate) needs `min-w-0`
-    // so the root can shrink inside a `max-w-*` / constrained parent.
-    !flags.wrap && "whitespace-nowrap",
-    (flags.wrap || flags.truncate) && "min-w-0",
+    // nowrap + the `min-w-0` that lets the pill shrink inside a `max-w-*` / constrained
+    // parent both come from the ONE overflow table.
+    overflowClasses(flags.overflow ?? "visible").root,
     s.root,
     flags.withLeading && s.padLeading,
     flags.withClose && s.padClose,
@@ -133,18 +140,25 @@ export function tagRootClass(size: TagSize, flags: TagRootFlags): string {
 export const TAG_SELECTED = "data-[pressed]:bg-bg-brand-soft data-[pressed]:text-fg-brand data-[pressed]:ring-border-brand";
 
 /** Inner content wrapper (checkbox·leading·label·count) — the close button is a
- *  sibling OUTSIDE this wrapper (UUI structure). Pass `shrink` (wrap/truncate mode)
+ *  sibling OUTSIDE this wrapper (UUI structure). Pass `shrink` (any bounded `overflow` mode)
  *  so the wrapper can shrink below its content and let the label span truncate/wrap. */
 export function tagContentClass(size: TagSize, shrink = false): string {
   return cn("flex items-center", shrink && "min-w-0", TAG_SIZE[size].content);
 }
 
-/** Label span used only in wrap/truncate mode — `min-w-0` so it can shrink; `wrap` adds
- *  `break-words` so a long unbreakable token (URL / id) still breaks instead of overflowing
- *  onto the count/close slots; `truncate` clamps it to one line with an ellipsis. In plain
- *  (nowrap) mode the label stays a bare child, so this adds no wrapper. */
-export function tagLabelClass(wrap: boolean, truncate: boolean): string {
-  return cn("min-w-0", wrap && "break-words", truncate && "truncate");
+/** Leading/trailing slot wrapper. Places the caller's node (`shrink-0`, centered) and caps a
+ *  BARE `<svg>` at the tag's own icon step, so `leading={<Palette />}` (lucide defaults to 24px)
+ *  can't inflate a 24px pill to 28px. A composed node still owns its size — the cap is
+ *  direct-child only, so `<Avatar size="xxs">` / `<Indicator>` / `<Badge>` and the svgs INSIDE
+ *  them are untouched. Used by `Tag`, `TagGroup`'s pill, and Combobox's chip alike. */
+export function tagSlotClass(size: TagSize): string {
+  return cn("inline-flex shrink-0 items-center", TAG_SIZE[size].slotIcon);
+}
+
+/** Label span used only in a BOUNDED mode (`wrap` / `truncate`) — see `src/lib/overflow.ts` for
+ *  the table. In `visible` mode the label stays a bare child, so this adds no wrapper. */
+export function tagLabelClass(overflow: OverflowMode): string {
+  return overflowClasses(overflow).label;
 }
 
 /* ── Presentational class builders ──────────────────────────────────────────── */
@@ -174,29 +188,18 @@ export function tagCheckboxGlyphClass(size: TagSize): string {
   );
 }
 
-/** Tag count-badge recipe — the muted `rounded-[3px]` chip a hosted `<Badge>` adopts when placed
- *  in a Tag's `trailing` slot (Tag passes this to `HostBadgeProvider`, so `trailing={<Badge>5</Badge>}`
- *  renders the exact UUI tag count with no extra props). Size-dependent (padding + text scale). */
-export function tagCountClass(size: TagSize): string {
-  return cn("inline-flex shrink-0 items-center justify-center rounded-[3px] bg-bg-muted text-center", TAG_SIZE[size].count);
-}
-
 /** Trailing close/remove button. Self-contained: styles its own `<svg>` child via
  *  a `[&_svg]:` selector so any consumer (the `Tag` close, Combobox's `ChipRemove`)
  *  gets the right icon size/stroke without threading a className through.
  *  Disabled = `cursor-not-allowed` only — UUI's TagCloseX keeps full color. */
 export function tagCloseClass(size: TagSize): string {
   const s = TAG_SIZE[size];
-  const iconSel = s.closeIcon
-    .split(" ")
-    .map((c) => `[&_svg]:${c}`)
-    .join(" ");
   return cn(
     "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[3px] text-fg-quaternary outline-none",
     "transition duration-100 ease-linear hover:bg-bg-subtle hover:text-fg-subtle",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     "disabled:cursor-not-allowed",
     s.closeRoot,
-    iconSel
+    s.closeIcon
   );
 }

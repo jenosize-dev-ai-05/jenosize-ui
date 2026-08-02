@@ -7,11 +7,25 @@ import { Badge } from "../badge/Badge";
 
 import { Tabs, type TabItem } from "./Tabs";
 
-/** Fixed three-tab harness — Overview (default), Members (trailing count Badge), Billing (disabled). */
+/** Fixed three-tab harness — Overview (default), Members (trailing count Badge), Billing (disabled).
+ *  The Members tab carries `ariaLabel` because its count chip is ANNOUNCED (slots never hide the
+ *  caller's node — `docs/slot-policy.md`), so the composed name would be the run-together
+ *  "Members8"; this is the pattern the policy tells callers to use. The raw composed name is
+ *  locked by its own test below. */
 function Harness({ variant, onValueChange }: { variant?: "underline" | "pill"; onValueChange?: (value: string) => void }) {
   const items: TabItem[] = [
     { value: "overview", label: "Overview", content: "Overview content" },
-    { value: "members", label: "Members", trailing: <Badge>8</Badge>, content: "Members content" },
+    {
+      value: "members",
+      label: "Members",
+      ariaLabel: "Members, 8 people",
+      trailing: (
+        <Badge seamless shape="pill" size="sm">
+          8
+        </Badge>
+      ),
+      content: "Members content",
+    },
     { value: "billing", label: "Billing", disabled: true, content: "Billing content" },
   ];
   return <Tabs aria-label="Sections" defaultValue="overview" variant={variant} onValueChange={onValueChange} items={items} />;
@@ -31,10 +45,10 @@ describe("Tabs", () => {
     const onValueChange = vi.fn();
     render(<Harness onValueChange={onValueChange} />);
 
-    await user.click(screen.getByRole("tab", { name: "Members" }));
+    await user.click(screen.getByRole("tab", { name: "Members, 8 people" }));
 
     expect(onValueChange).toHaveBeenCalledWith("members", expect.anything());
-    expect(screen.getByRole("tab", { name: "Members" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Members, 8 people" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Members content");
     expect(screen.queryByText("Overview content")).not.toBeInTheDocument();
   });
@@ -47,7 +61,7 @@ describe("Tabs", () => {
     expect(screen.getByRole("tab", { name: "Overview" })).toHaveFocus();
 
     await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tab", { name: "Members" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Members, 8 people" })).toHaveAttribute("aria-selected", "true");
 
     await user.keyboard("{ArrowRight}"); // next enabled tab is Billing (disabled) → skipped
     expect(screen.queryByText("Billing content")).not.toBeInTheDocument();
@@ -92,54 +106,122 @@ describe("Tabs", () => {
   });
 
   it("steps the icon 16px → 20px → 20px and text sm → sm → md across the three sizes", () => {
-    const items: TabItem[] = [{ value: "a", label: "A", content: "A content" }];
+    const items: TabItem[] = [{ value: "a", label: "A", leading: <svg data-testid="i" />, content: "A content" }];
     const { rerender } = render(<Tabs aria-label="Sizes" defaultValue="a" size="sm" items={items} />);
-    let cls = screen.getByRole("tab", { name: "A" }).className;
-    expect(cls).toContain("[&_svg]:size-4"); // sm → 16px icon
-    expect(cls).toContain("text-sm");
+    // The bare-`<svg>` cap lives on the SLOT in DIRECT-CHILD form (`[&>svg]`), never as a blanket
+    // `[&_svg]` on the tab — a descendant rule there resizes svgs nested inside a composed node.
+    let slot = screen.getByTestId("i").parentElement!;
+    expect(slot.className).toContain("[&>svg]:size-4"); // sm → 16px icon
+    expect(screen.getByRole("tab", { name: "A" }).className).toContain("text-sm");
+    expect(screen.getByRole("tab", { name: "A" }).className).not.toContain("[&_svg]:size-");
 
     rerender(<Tabs aria-label="Sizes" defaultValue="a" size="md" items={items} />);
-    cls = screen.getByRole("tab", { name: "A" }).className;
-    expect(cls).toContain("[&_svg]:size-5"); // md → 20px icon
-    expect(cls).toContain("text-sm");
+    slot = screen.getByTestId("i").parentElement!;
+    expect(slot.className).toContain("[&>svg]:size-5"); // md → 20px icon
+    expect(screen.getByRole("tab", { name: "A" }).className).toContain("text-sm");
 
     rerender(<Tabs aria-label="Sizes" defaultValue="a" size="lg" items={items} />);
-    cls = screen.getByRole("tab", { name: "A" }).className;
-    expect(cls).toContain("[&_svg]:size-5"); // lg → 20px icon
-    expect(cls).toContain("text-md"); // lg → 16px text
+    slot = screen.getByTestId("i").parentElement!;
+    expect(slot.className).toContain("[&>svg]:size-5"); // lg → 20px icon
+    expect(screen.getByRole("tab", { name: "A" }).className).toContain("text-md"); // lg → 16px text
   });
 
-  it("a <Badge> in the trailing slot self-configures to the tab-badge recipe: decorative (aria-hidden via its slot), excluded from the tab name, and brand-soft when active", () => {
+  it("`fitted` releases the flex min-width floor and truncates the label, so equal width survives an overflow", () => {
+    const items: TabItem[] = [
+      { value: "a", label: "A very long tab label", leading: <svg data-testid="lead" />, content: "A content" },
+      { value: "b", label: "B", content: "B content" },
+    ];
+    const { rerender } = render(<Tabs aria-label="Fit" defaultValue="a" items={items} />);
+
+    // Unfitted: content width, no shrink, no ellipsis.
+    let tab = screen.getByRole("tab", { name: /A very long tab label/ });
+    expect(tab.className).not.toContain("flex-1");
+    expect(tab.className).not.toContain("min-w-0");
+    expect(screen.queryByText("A very long tab label")?.className ?? "").not.toContain("truncate");
+
+    rerender(<Tabs aria-label="Fit" defaultValue="a" items={items} fitted />);
+    tab = screen.getByRole("tab", { name: /A very long tab label/ });
+    // `flex-1` alone is NOT enough: a flex item's automatic minimum size floors it at its own
+    // min-content width, and the label is `whitespace-nowrap` — so on an already-overflowing strip
+    // there is no free space to distribute and `fitted` renders identically to an unfitted strip.
+    // `min-w-0` + a truncating label is what makes equal width a guarantee rather than a hint.
+    expect(tab.className).toContain("flex-1");
+    expect(tab.className).toContain("min-w-0");
+    expect(screen.getByText("A very long tab label").className).toContain("truncate");
+    // Only the label gives — the slot stays shrink-0, so an icon/count chip is never squeezed.
+    expect(screen.getByTestId("lead").parentElement!.className).toContain("shrink-0");
+
+    // Vertical shares the column's HEIGHT, so the width floor and the ellipsis stay off.
+    rerender(<Tabs aria-label="Fit" defaultValue="a" items={items} fitted orientation="vertical" />);
+    tab = screen.getByRole("tab", { name: /A very long tab label/ });
+    expect(tab.className).toContain("flex-1");
+    expect(tab.className).not.toContain("min-w-0");
+    expect(screen.getByText("A very long tab label").className).not.toContain("truncate");
+  });
+
+  it("a <Badge seamless> in the trailing slot inherits the TAB's color (no color of its own)", () => {
     render(<Harness />);
-    expect(screen.getByRole("tab", { name: "Members" })).toHaveAccessibleName("Members");
 
     const badge = screen.getByText("8");
-    // the badge is decorative — its enclosing trailing slot carries aria-hidden
-    expect(badge.parentElement).toHaveAttribute("aria-hidden", "true");
-    // neutral chip = the house Badge gray-soft recipe (visible on the pill's gray-100 track)
-    expect(badge.className).toContain("bg-bg-subtle");
-    expect(badge.className).toContain("text-fg-secondary");
-    expect(badge.className).toContain("ring-1");
-    expect(badge.className).toContain("ring-inset");
-    expect(badge.className).toContain("ring-border");
-    // active chip = the Badge brand-soft recipe
-    expect(badge.className).toContain("group-data-[active]:bg-bg-brand-soft");
-    expect(badge.className).toContain("group-data-[active]:text-fg-brand");
-    expect(badge.className).toContain("group-data-[active]:ring-utility-brand-border");
-    // the chip animates in lockstep with the tab label (same pinned motion recipe)
-    expect(badge.className).toContain("transition-colors");
-    expect(badge.className).toContain("duration-100");
-    expect(badge.className).toContain("ease-linear");
+    // The slot does NOT hide it: a count is real information, so the chip is reachable by AT and
+    // joins the composed name (see the accessible-name test below).
+    expect(badge.parentElement).not.toHaveAttribute("aria-hidden");
+    // `seamless` = the fill/hairline derive from the INHERITED text color, so the chip tracks
+    // whatever the tab tints itself (idle fg-muted → brand on `underline`, fg on `pill`).
+    expect(badge.className).toContain("text-inherit");
+    expect(badge.className).toContain("bg-current/10");
+    expect(badge.className).toContain("ring-current/20");
+    // …and it never carries a token color pair of its own (that is the host's job now)
+    expect(badge.className).not.toContain("bg-utility-gray-soft");
+    expect(badge.className).not.toContain("text-utility-gray-fg");
   });
 
-  it("renders the leading and trailing slots as decorative, without polluting the tab name", () => {
+  it("the tab itself carries the color the seamless chip inherits — brand on underline, fg on pill", () => {
+    const { rerender } = render(<Harness />);
+    const underline = screen.getByRole("tab", { name: "Members, 8 people" }).className;
+    expect(underline).toContain("text-fg-muted");
+    expect(underline).toContain("data-[active]:text-fg-brand");
+
+    rerender(<Harness variant="pill" />);
+    const pill = screen.getByRole("tab", { name: "Members, 8 people" }).className;
+    expect(pill).toContain("text-fg-muted");
+    expect(pill).toContain("data-[active]:text-fg");
+  });
+
+  it("the slots never hide the caller's node; a bare <svg> still contributes no name", () => {
     const items: TabItem[] = [
       { value: "home", label: "Home", leading: <svg data-testid="lead" />, trailing: <svg data-testid="trail" />, content: "Home content" },
     ];
     render(<Tabs aria-label="Nav" defaultValue="home" items={items} />);
+    // `aria-hidden` on the slot would be a ONE-WAY DOOR — a caller could not un-hide a count chip
+    // from inside it. Decorative nodes stay silent on their own: a bare `<svg>` has no accessible
+    // name, so the tab is still just "Home".
+    expect(screen.getByTestId("lead").parentElement).not.toHaveAttribute("aria-hidden");
+    expect(screen.getByTestId("trail").parentElement).not.toHaveAttribute("aria-hidden");
     expect(screen.getByRole("tab", { name: "Home" })).toHaveAccessibleName("Home");
-    expect(screen.getByTestId("lead").parentElement).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByTestId("trail").parentElement).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("a trailing count chip JOINS the composed accessible name, and `ariaLabel` overrides it", () => {
+    const items: TabItem[] = [
+      {
+        value: "members",
+        label: "Members",
+        trailing: (
+          <Badge seamless shape="pill" size="sm">
+            8
+          </Badge>
+        ),
+        content: "Members content",
+      },
+    ];
+    const { rerender } = render(<Tabs aria-label="Nav" defaultValue="members" items={items} />);
+    // No `ariaLabel`: the count is announced as part of the tab (adjacent inline text, so the
+    // composed name runs together — which is exactly why `ariaLabel` exists).
+    expect(screen.getByRole("tab", { name: "Members8" })).toBeInTheDocument();
+
+    // `ariaLabel` wins even though the tab HAS a label (not just for icon-only tabs).
+    rerender(<Tabs aria-label="Nav" defaultValue="members" items={[{ ...items[0]!, ariaLabel: "Members, 8 people" }]} />);
+    expect(screen.getByRole("tab", { name: "Members, 8 people" })).toBeInTheDocument();
   });
 
   it("an icon-only tab (no label) takes its accessible name from `ariaLabel`", () => {
