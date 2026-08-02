@@ -1,0 +1,1272 @@
+import {
+  BarChart3,
+  Bell,
+  Copy,
+  CreditCard,
+  ExternalLink,
+  FileCheck,
+  FileText,
+  Folder,
+  FolderOpen,
+  Home,
+  Inbox,
+  LifeBuoy,
+  Menu,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Search,
+  Settings,
+  Trash2,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import * as React from "react";
+
+import {
+  Avatar,
+  AvatarLabelGroup,
+  Badge,
+  ButtonUtility,
+  Drawer,
+  Indicator,
+  Input,
+  Sidebar,
+  SidebarProvider,
+  SidebarTrigger,
+  type SidebarAccent,
+  type SidebarActionReveal,
+  type SidebarGuide,
+  type SidebarItem,
+  type SidebarLink,
+} from "../../src";
+import { CodeBlock } from "../ui/CodeBlock";
+import { ControlPanel } from "../ui/controls/ControlPanel";
+import { ControlSelect } from "../ui/controls/ControlSelect";
+import { ControlTextInput } from "../ui/controls/ControlTextInput";
+import { ControlToggle } from "../ui/controls/ControlToggle";
+import { ExampleBlock } from "../ui/ExampleBlock";
+import { PageHeader } from "../ui/PageHeader";
+
+function StoryPlayground({
+  title,
+  description,
+  preview,
+  controls,
+  footer,
+}: {
+  title: string;
+  description: React.ReactNode;
+  preview: React.ReactNode;
+  controls: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-fg">{title}</h3>
+        <p className="text-sm text-fg-muted">{description}</p>
+      </div>
+      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-h-[420px] justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
+        <ControlPanel>{controls}</ControlPanel>
+      </div>
+      {footer}
+    </section>
+  );
+}
+
+/** A framed stand-in for the page beside the nav, so a story reads as a real app
+ *  shell rather than a floating column.
+ *
+ *  `height` is per-story on purpose: the default 420px deliberately forces the
+ *  overflow story to scroll, but a story showing a full menu needs room for every
+ *  row — a frame that clips mid-row reads as a bug rather than as a scroll region. */
+function AppFrame({ children, note, height = 420 }: { children: React.ReactNode; note: string; height?: number }) {
+  return (
+    <div className="flex w-full overflow-hidden rounded-lg border border-border" style={{ height }}>
+      {children}
+      {/* `min-w-0` + `wrap-anywhere`: several notes print the current route, and a path
+          like /employee/contracts/drafts is one unbreakable token. A flex item defaults
+          to `min-width: auto`, so that token would demand its own width from the row —
+          which is exactly the squeeze a real app shell puts on a sidebar. The nav now
+          refuses it (`shrink-0`), so the page stand-in has to absorb it by wrapping.
+          `wrap-anywhere`, not `break-words`: only the former shrinks the paragraph's
+          own min-content width, which is what a centred flex child is sized from. */}
+      <div className="flex min-w-0 flex-1 items-center justify-center border-l border-border bg-bg-subtle p-6">
+        <p className="max-w-[26ch] text-center text-sm wrap-anywhere text-fg-muted">{note}</p>
+      </div>
+    </div>
+  );
+}
+
+/** The demo's own router.
+ *
+ *  A row is a REAL `<a href>` — that is the point of the component, and it is what
+ *  makes middle-click, "copy link", and progressive enhancement work in an app. But
+ *  this page is one route in a hash-router playground: letting a click through would
+ *  leave the docs for `/inbox` and take the whole demo with it.
+ *
+ *  So each story keeps its own `activeHref` in state and treats `onNavigate` as the
+ *  route change — which is exactly what a real router does, minus the page load. The
+ *  snippets keep showing `activeHref={pathname}`, because that IS the real-app wiring. */
+function useDemoRoute(initial: string) {
+  const [route, setRoute] = React.useState(initial);
+
+  const onNavigate = React.useCallback((item: SidebarLink, event: React.MouseEvent<HTMLElement>) => {
+    event.preventDefault();
+    // A row with no `href` (a sign-out, a modal opener) is not a destination — it
+    // has nothing to become current, so the demo route stays where it was.
+    if (item.href) setRoute(item.href);
+  }, []);
+
+  return { route, setRoute, onNavigate };
+}
+
+/* ------------------------------------------------------------ kitchen sink */
+
+type SinkState = {
+  collapsed: boolean;
+  activeHref: string;
+  accent: SidebarAccent;
+  guide: SidebarGuide;
+  icons: boolean;
+  counts: boolean;
+  groups: boolean;
+  // One control, not a boolean + an enum: "does the row have an action" and "when
+  // is it visible" are the same question here, and `none` names the off state.
+  action: "none" | SidebarActionReveal;
+  loading: boolean;
+  header: boolean;
+  footer: boolean;
+};
+
+const ACCENTS = [
+  { value: "brand", label: "brand" },
+  { value: "neutral", label: "neutral" },
+] satisfies { value: SidebarAccent; label: string }[];
+
+const GUIDES = [
+  { value: "line", label: "line (default)" },
+  { value: "dot", label: "dot" },
+  { value: "none", label: "none" },
+] satisfies { value: SidebarGuide; label: string }[];
+
+const SINK_ACTIONS = [
+  { value: "none", label: "none" },
+  { value: "hover", label: "hover (default)" },
+  { value: "always", label: "always" },
+] satisfies { value: "none" | SidebarActionReveal; label: string }[];
+
+const ROUTES = [
+  { value: "/", label: "/" },
+  { value: "/employee", label: "/employee" },
+  { value: "/employee/create", label: "/employee/create" },
+  { value: "/employees-archive", label: "/employees-archive" },
+  { value: "/settings", label: "/settings" },
+];
+
+function sinkItems(s: SinkState): SidebarItem[] {
+  // Typed as links (not items) so they can also be nested under a group, whose
+  // `items` are rows only — a separator inside a titled cluster is meaningless.
+  const rows: SidebarLink[] = [
+    { label: "Dashboard", href: "/", match: "exact", leading: s.icons ? <Home /> : undefined },
+    {
+      label: "Employee",
+      href: "/employee",
+      leading: s.icons ? <Users /> : undefined,
+      trailing: s.counts ? (
+        <Badge seamless shape="pill" size="sm">
+          12
+        </Badge>
+      ) : undefined,
+      action: s.action === "none" ? undefined : { label: "Add employee", icon: <UserPlus />, onClick: () => {}, reveal: s.action },
+      items: [
+        { label: "All employees", href: "/employee", leading: s.icons ? <Users /> : undefined },
+        { label: "Create", href: "/employee/create", leading: s.icons ? <UserPlus /> : undefined },
+      ],
+    },
+    { label: "Employees archive", href: "/employees-archive", leading: s.icons ? <Folder /> : undefined },
+  ];
+
+  if (!s.groups) {
+    return [...rows, { separator: true }, { label: "Settings", href: "/settings", leading: s.icons ? <Settings /> : undefined }];
+  }
+  return [
+    { group: "Workspace", items: rows },
+    { group: "Account", items: [{ label: "Settings", href: "/settings", leading: s.icons ? <Settings /> : undefined }] },
+  ];
+}
+
+/* A 280px search field and a name+email card do not fit a 64px rail, so the CALLER
+ * swaps them for rail-sized equivalents — exactly what Untitled UI's slim sidebar
+ * does (minimal logo, bare avatar). Sidebar clips rather than bleeds if you don't,
+ * but clipped chrome is still broken chrome. */
+const sinkHeader = (collapsed: boolean) =>
+  collapsed ? (
+    <ButtonUtility icon={<Search />} tooltip="Search" />
+  ) : (
+    <Input
+      size="sm"
+      aria-label="Search"
+      placeholder="Search"
+      leading={<Search />}
+      trailing={
+        <Badge variant="outline" size="sm" className="pointer-events-none">
+          ⌘K
+        </Badge>
+      }
+    />
+  );
+
+const sinkFooter = (collapsed: boolean) =>
+  collapsed ? <Avatar size="sm" name="Olivia Rhye" /> : <AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />;
+
+function buildSinkCode(s: SinkState): string {
+  const icon = (name: string) => (s.icons ? ` leading={<${name} />}` : "");
+  const count = s.counts ? ` trailing={<Badge seamless shape="pill" size="sm">12</Badge>}` : "";
+
+  // `hover` is the default, so it only appears in the code when `always` is in play.
+  const reveal = s.action === "always" ? `, reveal: "always"` : "";
+  const action = s.action === "none" ? "" : `\n    action: { label: "Add employee", icon: <UserPlus />, onClick: () => {}${reveal} },`;
+
+  const rows = `  { label: "Dashboard", href: "/", match: "exact"${icon("Home")} },
+  {
+    label: "Employee",
+    href: "/employee",${icon("Users")}${count}${action}
+    items: [
+      { label: "All employees", href: "/employee"${icon("Users")} },
+      { label: "Create", href: "/employee/create"${icon("UserPlus")} },
+    ],
+  },
+  { label: "Employees archive", href: "/employees-archive"${icon("Folder")} },`;
+
+  const items = s.groups
+    ? `items={[
+  { group: "Workspace", items: [
+${rows
+  .split("\n")
+  .map((l) => `  ${l}`)
+  .join("\n")}
+  ] },
+  { group: "Account", items: [{ label: "Settings", href: "/settings"${icon("Settings")} }] },
+]}`
+    : `items={[
+${rows}
+  { separator: true },
+  { label: "Settings", href: "/settings"${icon("Settings")} },
+]}`;
+
+  const props = [
+    `  aria-label="Main"`,
+    `  activeHref="${s.activeHref}"`,
+    // `brand` is the default, so it only appears in the code when it is NOT in play.
+    s.accent === "neutral" ? `  accent="neutral"` : null,
+    s.guide === "line" ? null : `  guide="${s.guide}"`,
+    s.collapsed ? `  collapsed` : null,
+    s.loading ? `  loading` : null,
+    // Serialized from the SAME helpers the preview renders, so the two can't drift.
+    s.header
+      ? s.collapsed
+        ? `  header={<ButtonUtility icon={<Search />} tooltip="Search" />}`
+        : `  header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<Search />} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} />}`
+      : null,
+    s.footer
+      ? s.collapsed
+        ? `  footer={<Avatar size="sm" name="Olivia Rhye" />}`
+        : `  footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}`
+      : null,
+    items
+      .split("\n")
+      .map((l) => `  ${l}`)
+      .join("\n"),
+  ].filter(Boolean);
+
+  return `<Sidebar\n${props.join("\n")}\n/>`;
+}
+
+function KitchenSink() {
+  const [s, setS] = React.useState<SinkState>({
+    collapsed: false,
+    activeHref: "/employee/create",
+    accent: "brand",
+    guide: "line",
+    icons: true,
+    counts: true,
+    groups: false,
+    action: "hover",
+    loading: false,
+    header: true,
+    footer: true,
+  });
+  const set = <K extends keyof SinkState>(key: K, value: SinkState[K]) => setS((prev) => ({ ...prev, [key]: value }));
+
+  return (
+    <StoryPlayground
+      title="Playground"
+      description="Every prop on one column. Change activeHref to /employee/create — the Employee row stays current and auto-expands even though the route matches no row exactly. Hover the Employee row for its action, or set action=always to pin it down."
+      preview={
+        <AppFrame note="Page content sits here.">
+          <Sidebar
+            aria-label="Main"
+            items={sinkItems(s)}
+            activeHref={s.activeHref}
+            // Clicking a row moves the demo route — the same state the activeHref
+            // control writes, so the preview, the control, and the code stay in sync.
+            onNavigate={(item, event) => {
+              event.preventDefault();
+              if (item.href) set("activeHref", item.href);
+            }}
+            accent={s.accent}
+            guide={s.guide}
+            collapsed={s.collapsed}
+            loading={s.loading}
+            header={s.header ? sinkHeader(s.collapsed) : undefined}
+            footer={s.footer ? sinkFooter(s.collapsed) : undefined}
+          />
+        </AppFrame>
+      }
+      controls={
+        <>
+          <ControlSelect label="activeHref" value={s.activeHref} options={ROUTES} onChange={(v) => set("activeHref", v)} />
+          <ControlSelect label="accent" value={s.accent} options={ACCENTS} onChange={(v) => set("accent", v)} />
+          <ControlSelect label="guide" value={s.guide} options={GUIDES} onChange={(v) => set("guide", v)} />
+          <ControlToggle label="collapsed" checked={s.collapsed} onChange={(v) => set("collapsed", v)} />
+          <ControlToggle label="loading" checked={s.loading} onChange={(v) => set("loading", v)} />
+          <ControlToggle label="groups" checked={s.groups} onChange={(v) => set("groups", v)} />
+          <ControlToggle label="icons" checked={s.icons} onChange={(v) => set("icons", v)} />
+          <ControlToggle label="counts" checked={s.counts} onChange={(v) => set("counts", v)} />
+          <ControlSelect label="action" value={s.action} options={SINK_ACTIONS} onChange={(v) => set("action", v)} />
+          <ControlToggle label="header" checked={s.header} onChange={(v) => set("header", v)} />
+          <ControlToggle label="footer" checked={s.footer} onChange={(v) => set("footer", v)} />
+        </>
+      }
+      footer={<CodeBlock code={buildSinkCode(s)} />}
+    />
+  );
+}
+
+/* ------------------------------------------------- story: nesting + trail */
+
+const DEEP_ROUTES = [
+  { value: "/employee", label: "/employee" },
+  { value: "/employee/contracts", label: "/employee/contracts" },
+  { value: "/employee/contracts/signed", label: "/employee/contracts/signed" },
+  { value: "/employee/contracts/signed/2026-Q1", label: "…/signed/2026-Q1" },
+  { value: "/reports", label: "/reports" },
+];
+
+const buildDeepCode = (guide: SidebarGuide) => `{/* items nests as deep as the app does — a child is just another row
+    that may own rows. Every ANCESTOR of the current row auto-expands;
+    only the current row itself gets aria-current. */}
+<Sidebar
+  aria-label="Main"
+  activeHref={pathname}${guide === "line" ? "" : `\n  guide="${guide}"`}
+  items={[
+    { label: "Dashboard", href: "/", match: "exact", leading: <Home /> },
+    {
+      label: "Employee",
+      href: "/employee",
+      leading: <Users />,
+      items: [
+        { label: "All employees", href: "/employee", leading: <Users /> },
+        {
+          label: "Contracts",
+          href: "/employee/contracts",
+          leading: <FolderOpen />,
+          items: [
+            { label: "Drafts", href: "/employee/contracts/drafts", leading: <FileText /> },
+            { label: "Signed", href: "/employee/contracts/signed", leading: <FileCheck /> },
+          ],
+        },
+      ],
+    },
+    { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+  ]}
+/>`;
+
+const DEEP_ITEMS: SidebarItem[] = [
+  { label: "Dashboard", href: "/", match: "exact", leading: <Home /> },
+  {
+    label: "Employee",
+    href: "/employee",
+    leading: <Users />,
+    items: [
+      { label: "All employees", href: "/employee", leading: <Users /> },
+      {
+        label: "Contracts",
+        href: "/employee/contracts",
+        leading: <FolderOpen />,
+        items: [
+          { label: "Drafts", href: "/employee/contracts/drafts", leading: <FileText /> },
+          { label: "Signed", href: "/employee/contracts/signed", leading: <FileCheck /> },
+        ],
+      },
+    ],
+  },
+  { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+];
+
+function NestedStory() {
+  const { route, setRoute, onNavigate } = useDemoRoute("/employee/contracts/signed");
+  const [guide, setGuide] = React.useState<SidebarGuide>("line");
+
+  return (
+    <StoryPlayground
+      title="Nesting goes as deep as the app does"
+      description="Rows nest recursively — a child is just a row that may own rows. Each level indents one icon column and marks the gutter beside it, so depth is readable without counting pixels. Switch guide to see the three marks: a continuous line, a dot per nested row, or nothing but the indent — all on the same axis, so no row moves. Then walk the routes: every ancestor of the current row expands and takes the accent colour — but never the fill, which stays exclusive to the one row you are actually on. Collapse a section and its header takes the fill back, since it is then the only thing that can say you are in there."
+      preview={
+        <AppFrame note={`Route: ${route}`} height={520}>
+          <Sidebar aria-label="Main" activeHref={route} onNavigate={onNavigate} guide={guide} items={DEEP_ITEMS} />
+        </AppFrame>
+      }
+      controls={
+        <>
+          <ControlSelect label="Current route" value={route} options={DEEP_ROUTES} onChange={setRoute} />
+          <ControlSelect label="guide" value={guide} options={GUIDES} onChange={setGuide} />
+        </>
+      }
+      footer={<CodeBlock code={buildDeepCode(guide)} />}
+    />
+  );
+}
+
+/* --------------------------------------------- story: provider + triggers */
+
+const PROVIDER_CODE = `{/* Collapse state lives in the provider, so ANY control can drive it —
+    a header button, the built-in edge handle, or ⌘B. Add a storageKey
+    and the choice survives a reload; collapseBelow="md" collapses the
+    rail on a phone without the sidebar owning a breakpoint. */}
+<SidebarProvider storageKey="app-sidebar" collapseBelow="md">
+  <div className="flex h-full">
+    {/* toggle — the built-in handle on the sidebar's trailing edge */}
+    <Sidebar
+      toggle
+      aria-label="Main"
+      activeHref="/inbox"
+      items={[
+        { label: "Home", href: "/", match: "exact", leading: <Home /> },
+        { label: "Inbox", href: "/inbox", leading: <Inbox />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
+        { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+      ]}
+    />
+
+    <main>
+      {/* SidebarTrigger — the external one, anywhere inside the provider */}
+      <SidebarTrigger />
+      {children}
+    </main>
+  </div>
+</SidebarProvider>`;
+
+const PROVIDER_ITEMS: SidebarItem[] = [
+  { label: "Home", href: "/", match: "exact", leading: <Home /> },
+  {
+    label: "Inbox",
+    href: "/inbox",
+    leading: <Inbox />,
+    trailing: (
+      <Badge seamless shape="pill" size="sm">
+        8
+      </Badge>
+    ),
+  },
+  {
+    label: "Employee",
+    href: "/employee",
+    leading: <Users />,
+    items: [
+      { label: "All employees", href: "/employee", leading: <Users /> },
+      { label: "Create", href: "/employee/create", leading: <UserPlus /> },
+    ],
+  },
+  { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+];
+
+function ProviderStory() {
+  const { route, onNavigate } = useDemoRoute("/inbox");
+
+  return (
+    <ExampleBlock
+      title="Collapse from anywhere"
+      description="Three ways to drive one state: the built-in handle on the sidebar's trailing edge, the external <SidebarTrigger /> in the page header, and ⌘B. Watch the width animate, and note the rail marks a row that owns a submenu with a caret so a parent isn't indistinguishable from a leaf."
+      code={PROVIDER_CODE}
+    >
+      <SidebarProvider>
+        <div className="flex h-[420px] w-full overflow-hidden rounded-lg border border-border">
+          <Sidebar toggle aria-label="Main" activeHref={route} onNavigate={onNavigate} items={PROVIDER_ITEMS} />
+          <div className="flex flex-1 flex-col border-l border-border bg-bg-subtle">
+            <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+              <SidebarTrigger />
+              <span className="text-sm font-semibold text-fg">{route}</span>
+            </div>
+            <div className="flex flex-1 items-center justify-center p-6">
+              <p className="max-w-[30ch] text-center text-sm text-fg-muted">
+                Toggle with the header button, the edge handle, or{" "}
+                <Badge variant="outline" size="sm" className="pointer-events-none">
+                  ⌘B
+                </Badge>
+                .
+              </p>
+            </div>
+          </div>
+        </div>
+      </SidebarProvider>
+    </ExampleBlock>
+  );
+}
+
+/* -------------------------------------------------------- story: actions */
+
+const buildActionsCode = (reveal: SidebarActionReveal) => {
+  // `hover` is the default, so it only appears in the code when `always` is in play.
+  const r = reveal === "always" ? `, reveal: "always"` : "";
+  return `{/* action — the control at a row's trailing edge.
+    It is a SIBLING of the row, not a child: a <button> inside an <a>
+    is invalid HTML and one of the two activations gets dropped.
+
+    With onClick it is a plain button; with items it becomes a
+    DropdownMenu trigger. Either way it stays visible while focused,
+    so it is reachable by keyboard and not just by mouse.
+
+    reveal decides whether it waits for a hover ("hover", the default)
+    or is always down ("always" — for a nav whose actions are the
+    point, or a touch surface where there is no hover). It is per
+    action, so one menu can pin the "+" and keep the "⋯" quiet.
+
+    The menu rows are full DropdownMenu items — leading icon, trailing
+    node, shortcut hint, destructive tone, and onClick OR href. (The
+    action itself takes onClick only; a row that navigates is the row,
+    not a control pinned to its edge.) */}
+<Sidebar
+  aria-label="Main"
+  activeHref="/projects/apollo"
+  items={[
+    {
+      label: "Projects",
+      href: "/projects",
+      leading: <Folder />,
+      action: { label: "New project", icon: <Plus />, onClick: () => {}${r} },
+      items: [
+        {
+          label: "Apollo",
+          href: "/projects/apollo",
+          leading: <FileText />,
+          action: {
+            label: "Project options",
+            icon: <MoreHorizontal />,
+            items: [
+              { label: "Rename", leading: <Pencil />, shortcut: "⌘R", onClick: () => {} },
+              { label: "Duplicate", leading: <Copy />, shortcut: "⌘D", onClick: () => {} },
+              { label: "Open in new tab", leading: <ExternalLink />, href: "/projects/apollo" },
+              { separator: true },
+              {
+                label: "Members",
+                leading: <Users />,
+                trailing: <Badge seamless shape="pill" size="sm">4</Badge>,
+                onClick: () => {},
+              },
+              { separator: true },
+              { label: "Delete", leading: <Trash2 />, variant: "destructive", onClick: () => {} },
+            ],
+          },
+        },
+        { label: "Borealis", href: "/projects/borealis", leading: <FileText /> },
+      ],
+    },
+  ]}
+/>`;
+};
+
+// `reveal` rides on the "+" only, so both modes are visible in ONE preview: the
+// section's create button can be pinned while the row-level "⋯" stays quiet.
+const actionItems = (reveal: SidebarActionReveal): SidebarItem[] => [
+  {
+    label: "Projects",
+    href: "/projects",
+    leading: <Folder />,
+    action: { label: "New project", icon: <Plus />, onClick: () => {}, reveal },
+    items: [
+      {
+        label: "Apollo",
+        href: "/projects/apollo",
+        leading: <FileText />,
+        action: {
+          label: "Project options",
+          icon: <MoreHorizontal />,
+          items: [
+            { label: "Rename", leading: <Pencil />, shortcut: "⌘R", onClick: () => {} },
+            { label: "Duplicate", leading: <Copy />, shortcut: "⌘D", onClick: () => {} },
+            { label: "Open in new tab", leading: <ExternalLink />, href: "/projects/apollo" },
+            { separator: true },
+            {
+              label: "Members",
+              leading: <Users />,
+              trailing: (
+                <Badge seamless shape="pill" size="sm">
+                  4
+                </Badge>
+              ),
+              onClick: () => {},
+            },
+            { separator: true },
+            { label: "Delete", leading: <Trash2 />, variant: "destructive", onClick: () => {} },
+          ],
+        },
+      },
+      { label: "Borealis", href: "/projects/borealis", leading: <FileText /> },
+    ],
+  },
+  { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+];
+
+const REVEALS = [
+  { value: "hover", label: "hover (default)" },
+  { value: "always", label: "always" },
+] satisfies { value: SidebarActionReveal; label: string }[];
+
+function ActionsStory() {
+  const { route, onNavigate } = useDemoRoute("/projects/apollo");
+  const [reveal, setReveal] = React.useState<SidebarActionReveal>("hover");
+
+  return (
+    <StoryPlayground
+      title="Row actions"
+      description="Hover Projects for its “+”, and Apollo for its “⋯” menu. This is the interaction that separates a nav list from an app sidebar: you create and manage things where they live, instead of leaving to find a toolbar. Switch reveal to always and the “+” stays down — the row already reserves the slot, so nothing shifts; Apollo's “⋯” keeps waiting for a hover, because reveal is per action. The menu rows are full DropdownMenu items — leading icon, trailing chip, shortcut hint, destructive tone, and onClick or href."
+      preview={
+        <AppFrame note={reveal === "always" ? "The “+” is pinned; hover Apollo for its “⋯”." : "Hover a row to reveal its action."}>
+          <Sidebar aria-label="Main" activeHref={route} onNavigate={onNavigate} items={actionItems(reveal)} />
+        </AppFrame>
+      }
+      controls={<ControlSelect label="reveal" value={reveal} options={REVEALS} onChange={setReveal} />}
+      footer={<CodeBlock code={buildActionsCode(reveal)} />}
+    />
+  );
+}
+
+/* --------------------------------------------- story: footer rows/loading */
+
+const PINNED_CODE = `{/* footerItems — real rows, same recipe, pinned at the bottom. They
+    compete for activeHref like any other row, so Support lights up at
+    /support/tickets. A raw \`footer\` node could never do that.
+
+    loading — placeholder bars while the menu is being fetched, so an
+    async nav does not pop in from an empty column. */}
+<Sidebar
+  aria-label="Main"
+  loading={isLoading}
+  activeHref="/support/tickets"
+  items={[
+    { label: "Home", href: "/", match: "exact", leading: <Home /> },
+    { label: "Inbox", href: "/inbox", leading: <Inbox />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
+    { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+  ]}
+  footerItems={[
+    { label: "Support", href: "/support", leading: <LifeBuoy /> },
+    { label: "Settings", href: "/settings", leading: <Settings /> },
+  ]}
+  footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
+/>`;
+
+function PinnedStory() {
+  const [loading, setLoading] = React.useState(false);
+  const { route, onNavigate } = useDemoRoute("/support/tickets");
+
+  return (
+    <StoryPlayground
+      title="Pinned rows, and the wait before them"
+      description="Support and Settings belong at the bottom but are still destinations — footerItems renders them with the row recipe and enters them into route matching, which a raw footer node cannot do. Flip loading to see what the column shows while the menu is still in flight."
+      preview={
+        <AppFrame note={`Route: ${route}`} height={480}>
+          <Sidebar
+            aria-label="Main"
+            loading={loading}
+            activeHref={route}
+            onNavigate={onNavigate}
+            items={[
+              { label: "Home", href: "/", match: "exact", leading: <Home /> },
+              {
+                label: "Inbox",
+                href: "/inbox",
+                leading: <Inbox />,
+                trailing: (
+                  <Badge seamless shape="pill" size="sm">
+                    8
+                  </Badge>
+                ),
+              },
+              { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+            ]}
+            footerItems={[
+              { label: "Support", href: "/support", leading: <LifeBuoy /> },
+              { label: "Settings", href: "/settings", leading: <Settings /> },
+            ]}
+            footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
+          />
+        </AppFrame>
+      }
+      controls={<ControlToggle label="loading" checked={loading} onChange={setLoading} />}
+      footer={<CodeBlock code={PINNED_CODE} />}
+    />
+  );
+}
+
+/* ------------------------------------------------------- story: collapsed */
+
+const COLLAPSED_CODE = `{/* collapsed — a 64px rail. A leaf keeps its label as a Tooltip;
+    a row WITH children opens a DropdownMenu flyout to the right
+    instead of expanding inline (there is no room to expand into). */}
+<Sidebar
+  collapsed
+  aria-label="Main"
+  activeHref="/employee/create"
+  items={[
+    { label: "Dashboard", href: "/", match: "exact", leading: <Home /> },
+    {
+      label: "Employee",
+      href: "/employee",
+      leading: <Users />,
+      items: [
+        { label: "All employees", href: "/employee", leading: <Users /> },
+        { label: "Create", href: "/employee/create", leading: <UserPlus /> },
+      ],
+    },
+    { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+    { separator: true },
+    { label: "Settings", href: "/settings", leading: <Settings /> },
+  ]}
+/>`;
+
+function CollapsedStory() {
+  const { route, onNavigate } = useDemoRoute("/employee/create");
+
+  return (
+    <ExampleBlock
+      title="Collapsed — the icon rail"
+      description="Hover a row for its label; click Employee to see the flyout — a child's own leading icon rides along into it, so a branch reads the same collapsed as expanded. The small caret marks a row that owns children — without it a parent and a leaf are the same 36px square and you'd have to click to find out. Nested branches come back as nested submenus, so the rail reaches the same depth the column does."
+      code={COLLAPSED_CODE}
+    >
+      <AppFrame note="Page content gets the width back.">
+        <Sidebar
+          collapsed
+          aria-label="Main"
+          activeHref={route}
+          onNavigate={onNavigate}
+          items={[
+            { label: "Dashboard", href: "/", match: "exact", leading: <Home /> },
+            {
+              label: "Employee",
+              href: "/employee",
+              leading: <Users />,
+              items: [
+                { label: "All employees", href: "/employee", leading: <Users /> },
+                { label: "Create", href: "/employee/create", leading: <UserPlus /> },
+              ],
+            },
+            { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+            { separator: true },
+            { label: "Settings", href: "/settings", leading: <Settings /> },
+          ]}
+        />
+      </AppFrame>
+    </ExampleBlock>
+  );
+}
+
+/* ------------------------------------------------ story: full app shell */
+
+const SHELL_CODE = `{/* The real thing: header, groups, counts, status, account footer.
+    Every one of those is an existing component in a node slot —
+    Sidebar grows no showAccountCard/avatarRounded props of its own. */}
+<Sidebar
+  aria-label="Main"
+  activeHref="/inbox"
+  header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<Search />} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} />}
+  footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
+  items={[
+    {
+      group: "Workspace",
+      items: [
+        { label: "Home", href: "/", match: "exact", leading: <Home /> },
+        { label: "Inbox", href: "/inbox", leading: <Inbox />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
+        { label: "Documents", href: "/docs", leading: <FileText /> },
+        { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+      ],
+    },
+    {
+      group: "Account",
+      items: [
+        { label: "Billing", href: "/billing", leading: <CreditCard /> },
+        { label: "Notifications", href: "/alerts", leading: <Bell />, trailing: <Indicator color="error" /> },
+        { label: "Support", href: "/support", leading: <LifeBuoy /> },
+        { label: "Settings", href: "/settings", leading: <Settings />, disabled: true },
+      ],
+    },
+  ]}
+/>`;
+
+function ShellStory() {
+  const { route, onNavigate } = useDemoRoute("/inbox");
+
+  return (
+    <ExampleBlock
+      title="A real app shell"
+      description="Groups with subheadings, an announced count chip, a status dot, a disabled row, plus search and account slots. The count is a seamless pill Badge — it inherits the row's color, and because a slot never aria-hides the caller's node it reads as “Inbox 8”."
+      code={SHELL_CODE}
+      hero
+    >
+      {/* Taller than the default frame: this story shows a FULL menu (2 groups, 8
+          rows, header + footer), and it's the gallery hero — clipping the last row
+          would make the library's headline image look broken. */}
+      <AppFrame note="Page content sits here." height={560}>
+        <Sidebar
+          aria-label="Main"
+          activeHref={route}
+          onNavigate={onNavigate}
+          header={
+            <Input
+              size="sm"
+              aria-label="Search"
+              placeholder="Search"
+              leading={<Search />}
+              trailing={
+                <Badge variant="outline" size="sm" className="pointer-events-none">
+                  ⌘K
+                </Badge>
+              }
+            />
+          }
+          footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
+          items={[
+            {
+              group: "Workspace",
+              items: [
+                { label: "Home", href: "/", match: "exact", leading: <Home /> },
+                {
+                  label: "Inbox",
+                  href: "/inbox",
+                  leading: <Inbox />,
+                  trailing: (
+                    <Badge seamless shape="pill" size="sm">
+                      8
+                    </Badge>
+                  ),
+                },
+                { label: "Documents", href: "/docs", leading: <FileText /> },
+                { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+              ],
+            },
+            {
+              group: "Account",
+              items: [
+                { label: "Billing", href: "/billing", leading: <CreditCard /> },
+                { label: "Notifications", href: "/alerts", leading: <Bell />, trailing: <Indicator color="error" /> },
+                { label: "Support", href: "/support", leading: <LifeBuoy /> },
+                { label: "Settings", href: "/settings", leading: <Settings />, disabled: true },
+              ],
+            },
+          ]}
+        />
+      </AppFrame>
+    </ExampleBlock>
+  );
+}
+
+/* ---------------------------------------------------------- story: mobile */
+
+const MOBILE_CODE = `{/* Mobile is NOT the sidebar's job. Drawer owns the overlay,
+    Sidebar owns the nav — so neither hides itself at a breakpoint
+    and both stay reusable. p-0 hands the panel padding to the nav,
+    and size="fit" hands it the WIDTH: the panel shrinks to the
+    sidebar's own w-70 (280px) instead of imposing a number on it. */}
+<Drawer
+  side="left"
+  size="fit"
+  showClose={false}
+  aria-label="Navigation"
+  trigger={<ButtonUtility icon={<Menu />} tooltip="Open navigation" />}
+  className="p-0 md:p-0"
+>
+  <Sidebar
+    aria-label="Main"
+    activeHref="/inbox"
+    footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
+    items={[
+      { label: "Home", href: "/", match: "exact", leading: <Home /> },
+      { label: "Inbox", href: "/inbox", leading: <Inbox />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
+      { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+      { separator: true },
+      { label: "Settings", href: "/settings", leading: <Settings /> },
+    ]}
+  />
+</Drawer>`;
+
+function MobileStory() {
+  const { route, onNavigate } = useDemoRoute("/inbox");
+
+  return (
+    <ExampleBlock
+      title="Mobile — composed with Drawer"
+      description={`Tap the hamburger. The drawer brings the scrim, focus trap, Esc, and swipe-to-dismiss; the sidebar brings the nav. Neither component knows about a breakpoint, which is what keeps both reusable. size="fit" settles the last question — who owns the width — in the sidebar's favour: the panel shrinks to its w-70 (280px) rather than the drawer imposing a step of its own.`}
+      code={MOBILE_CODE}
+    >
+      <Drawer
+        side="left"
+        size="fit"
+        showClose={false}
+        aria-label="Navigation"
+        trigger={<ButtonUtility icon={<Menu />} tooltip="Open navigation" />}
+        className="p-0 md:p-0"
+      >
+        <Sidebar
+          aria-label="Main"
+          activeHref={route}
+          onNavigate={onNavigate}
+          footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
+          items={[
+            { label: "Home", href: "/", match: "exact", leading: <Home /> },
+            {
+              label: "Inbox",
+              href: "/inbox",
+              leading: <Inbox />,
+              trailing: (
+                <Badge seamless shape="pill" size="sm">
+                  8
+                </Badge>
+              ),
+            },
+            { label: "Reports", href: "/reports", leading: <BarChart3 /> },
+            { separator: true },
+            { label: "Settings", href: "/settings", leading: <Settings /> },
+          ]}
+        />
+      </Drawer>
+    </ExampleBlock>
+  );
+}
+
+/* ------------------------------------------------------ story: long lists */
+
+/** Serialized from the SAME two counts the preview renders from, so the shown code
+ *  cannot drift from what is on screen. `footerItems` is omitted entirely at 0,
+ *  because that is what the preview renders — not an empty array. */
+function buildOverflowCode(route: string, n: number, m: number): string {
+  const footerItems =
+    m > 0
+      ? `
+  footerItems={Array.from({ length: ${m} }, (_, i) => ({
+    label: \`Pinned \${i + 1}\`,
+    href: \`/pinned-\${i + 1}\`,
+    leading: <LifeBuoy />,
+  }))}`
+      : "";
+
+  return `{/* The row list scrolls. The pinned cluster caps at 40% of the column and
+    scrolls inside that, so it can never starve the menu above it. */}
+<Sidebar
+  aria-label="Main"
+  activeHref="${route}"
+  header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<Search />} />}${footerItems}
+  footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
+  items={Array.from({ length: ${n} }, (_, i) => ({
+    label: \`Page \${i + 1}\`,
+    href: \`/page-\${i + 1}\`,
+    leading: <FileText />,
+  }))}
+/>`;
+}
+
+function OverflowStory() {
+  const [count, setCount] = React.useState("24");
+  const [footerCount, setFooterCount] = React.useState("2");
+  const n = Math.max(1, Math.min(60, Number(count) || 1));
+  const m = Math.max(0, Math.min(60, Number(footerCount) || 0));
+  const { route, onNavigate } = useDemoRoute("/page-3");
+
+  return (
+    <StoryPlayground
+      title="More rows than fit"
+      description="The row list scrolls; header and the account footer stay pinned. footerItems is pinned too, but it is a CLUSTER, not a second menu — push it past 40% of the column and it stops growing and scrolls inside its own share, so the menu above always keeps the rest. There is no truncation strategy beyond that: a nav with sixty destinations is an information-architecture problem, and the component doesn't pretend otherwise."
+      preview={
+        <AppFrame note={`${n} rows, ${m} pinned.`}>
+          <Sidebar
+            aria-label="Main"
+            activeHref={route}
+            onNavigate={onNavigate}
+            header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<Search />} />}
+            footerItems={
+              m > 0
+                ? Array.from({ length: m }, (_, i) => ({
+                    label: `Pinned ${i + 1}`,
+                    href: `/pinned-${i + 1}`,
+                    leading: <LifeBuoy />,
+                  }))
+                : undefined
+            }
+            footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
+            items={Array.from({ length: n }, (_, i) => ({
+              label: `Page ${i + 1}`,
+              href: `/page-${i + 1}`,
+              leading: <FileText />,
+            }))}
+          />
+        </AppFrame>
+      }
+      controls={
+        <>
+          <ControlTextInput label="Row count" value={count} onChange={setCount} />
+          <ControlTextInput label="Pinned row count" value={footerCount} onChange={setFooterCount} />
+        </>
+      }
+      footer={<CodeBlock code={buildOverflowCode(route, n, m)} />}
+    />
+  );
+}
+
+/* ------------------------------------------------- story: long row labels */
+
+/** Serialized from the SAME three values the preview renders from, so the shown
+ *  code cannot drift from what is on screen. `JSON.stringify` for the label — it
+ *  is free text from a control and may contain a quote. */
+function buildTruncationCode(label: string, count: boolean, collapsed: boolean): string {
+  const chip = count ? `, trailing: <Badge seamless shape="pill" size="sm">12</Badge>` : "";
+  const text = JSON.stringify(label);
+
+  return `{/* A label wider than the column truncates with an ellipsis. It is the only
+    thing that gives way — the icon and the trailing chip are shrink-0 — and it
+    is CSS-only, so the full label stays in the accessible name. */}
+<Sidebar
+  aria-label="Main"${collapsed ? "\n  collapsed" : ""}
+  activeHref="/employee/onboarding"
+  items={[
+    { label: "Dashboard", href: "/", match: "exact", leading: <Home /> },
+    { label: ${text}, href: "/employee/onboarding", leading: <Users />${chip} },
+
+    {/* the same label one level down — the indent leaves it 27px less room.
+        defaultOpen because the current row is NOT in this branch, so nothing
+        would auto-expand it and the comparison would be hidden. */}
+    {
+      label: "Employee",
+      href: "/employee",
+      leading: <Users />,
+      defaultOpen: true,
+      items: [{ label: ${text}, href: "/employee/onboarding/tasks", leading: <FileText /> }],
+    },
+  ]}
+/>`;
+}
+
+function TruncationStory() {
+  const [label, setLabel] = React.useState("Employee onboarding & compliance");
+  const [count, setCount] = React.useState(true);
+  const [collapsed, setCollapsed] = React.useState(false);
+  const { route, onNavigate } = useDemoRoute("/employee/onboarding");
+
+  const items: SidebarItem[] = [
+    { label: "Dashboard", href: "/", match: "exact", leading: <Home /> },
+    {
+      label,
+      href: "/employee/onboarding",
+      leading: <Users />,
+      trailing: count ? (
+        <Badge seamless shape="pill" size="sm">
+          12
+        </Badge>
+      ) : undefined,
+    },
+    {
+      label: "Employee",
+      href: "/employee",
+      leading: <Users />,
+      // The current row lives in the OTHER branch, so nothing would auto-expand
+      // this one and the depth comparison would sit hidden behind a chevron.
+      defaultOpen: true,
+      items: [{ label, href: "/employee/onboarding/tasks", leading: <FileText /> }],
+    },
+  ];
+
+  return (
+    <StoryPlayground
+      title="Labels longer than the column"
+      description="The column is a fixed 280px, so a long label has to give somewhere — and the label is the only thing that does. The icon and the trailing count keep their space (a number you cannot read is worse than a word you can guess), and the clip is pure CSS, so a screen reader still hears the whole label. How much room a row has left is what changes: every level of nesting spends 27px on indent, and a count chip spends its own width plus the gap. Turn the count off and the two long rows differ only in depth — the nested one is the one that clips first. Collapse, and the rail hands the full label back as the row's tooltip; while the column is open there is no tooltip at all, because a nav label that needs one is a label to shorten."
+      preview={
+        <AppFrame note="Type a longer label and watch where it clips.">
+          <Sidebar aria-label="Main" activeHref={route} onNavigate={onNavigate} collapsed={collapsed} items={items} />
+        </AppFrame>
+      }
+      controls={
+        <>
+          <ControlTextInput label="Row label" value={label} onChange={setLabel} />
+          <ControlToggle label="trailing count" checked={count} onChange={setCount} />
+          <ControlToggle label="collapsed" checked={collapsed} onChange={setCollapsed} />
+        </>
+      }
+      footer={<CodeBlock code={buildTruncationCode(label, count, collapsed)} />}
+    />
+  );
+}
+
+/* -------------------------------------------------------------- reference */
+
+const ROW_KINDS_CODE = `{/* a link — the ordinary row */}
+<Sidebar aria-label="Links" activeHref="/inbox" items={[
+  { label: "Inbox", href: "/inbox", leading: <Inbox /> },
+]} />
+
+{/* no href — renders a <button>, for a sign-out or a modal opener */}
+<Sidebar aria-label="Actions" items={[
+  { label: "Sign out", leading: <LifeBuoy />, onClick: () => {} },
+]} />
+
+{/* disabled — inert <span>, not a link and not focusable */}
+<Sidebar aria-label="Disabled" items={[
+  { label: "Billing", href: "/billing", leading: <CreditCard />, disabled: true },
+]} />
+
+{/* trailing slots — a count Badge and a status Indicator */}
+<Sidebar aria-label="Slots" activeHref="/inbox" items={[
+  { label: "Inbox", href: "/inbox", leading: <Inbox />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
+  { label: "Notifications", href: "/alerts", leading: <Bell />, trailing: <Indicator color="error" /> },
+]} />`;
+
+const STRUCTURE_CODE = `{/* separator — an unlabelled break between clusters */}
+<Sidebar aria-label="Separated" activeHref="/" items={[
+  { label: "Home", href: "/", match: "exact", leading: <Home /> },
+  { separator: true },
+  { label: "Settings", href: "/settings", leading: <Settings /> },
+]} />
+
+{/* variant="dot" — the same rule, drawn softer, for a secondary break */}
+<Sidebar aria-label="Dotted" activeHref="/" items={[
+  { label: "Home", href: "/", match: "exact", leading: <Home /> },
+  { separator: true, variant: "dot" },
+  { label: "Settings", href: "/settings", leading: <Settings /> },
+]} />
+
+{/* group — a titled cluster under an uppercase subheading */}
+<Sidebar aria-label="Grouped" activeHref="/" items={[
+  { group: "Workspace", items: [{ label: "Home", href: "/", match: "exact", leading: <Home /> }] },
+  { group: "Account", items: [{ label: "Settings", href: "/settings", leading: <Settings /> }] },
+]} />`;
+
+export function SidebarPage() {
+  // The appendix columns are one- and two-row demos, but their rows are still real
+  // links — they get the same demo router so a click stays on this page.
+  const kinds = useDemoRoute("/inbox");
+  const structure = useDemoRoute("/");
+
+  return (
+    <div className="flex flex-col gap-14">
+      <PageHeader
+        title="Sidebar"
+        description="The app's primary navigation column. One items array renders rows, separators, titled groups, and nesting as deep as you need; activeHref resolves the current row by longest prefix, so deep routes light up their section. Collapse state can live in a SidebarProvider, where a header button, the edge handle, and ⌘B all reach it."
+        importLine={'import { Sidebar } from "jenosizeui"'}
+      />
+
+      <KitchenSink />
+
+      <section className="flex flex-col gap-8">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-semibold text-fg">Stories</h2>
+          <p className="text-sm text-fg-muted">
+            What the sidebar is for, and how it behaves under real conditions. Rows are real links, so every demo on this page intercepts{" "}
+            <code className="text-fg">onNavigate</code> and moves its own <code className="text-fg">activeHref</code> instead of the browser&rsquo;s URL — the
+            snippets show the router wiring a real app would use.
+          </p>
+        </div>
+        <ShellStory />
+        <ProviderStory />
+        <NestedStory />
+        <ActionsStory />
+        <PinnedStory />
+        <CollapsedStory />
+        <MobileStory />
+        <OverflowStory />
+        <TruncationStory />
+      </section>
+
+      <section className="flex flex-col gap-8">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-semibold text-fg">Reference</h2>
+          <p className="text-sm text-fg-muted">
+            Every row kind and structural element. Flip each block to <code className="text-fg">Code</code>, and use the per-block theme toggle to check dark.
+          </p>
+        </div>
+
+        <ExampleBlock title="Row kinds" description="Link, button, disabled, and the two trailing slots." code={ROW_KINDS_CODE}>
+          <div className="flex flex-wrap gap-6">
+            <Sidebar
+              aria-label="Links"
+              activeHref={kinds.route}
+              onNavigate={kinds.onNavigate}
+              items={[{ label: "Inbox", href: "/inbox", leading: <Inbox /> }]}
+              className="h-auto"
+            />
+            <Sidebar aria-label="Actions" items={[{ label: "Sign out", leading: <LifeBuoy />, onClick: () => {} }]} className="h-auto" />
+            <Sidebar aria-label="Disabled" items={[{ label: "Billing", href: "/billing", leading: <CreditCard />, disabled: true }]} className="h-auto" />
+            <Sidebar
+              aria-label="Slots"
+              activeHref={kinds.route}
+              onNavigate={kinds.onNavigate}
+              items={[
+                {
+                  label: "Inbox",
+                  href: "/inbox",
+                  leading: <Inbox />,
+                  trailing: (
+                    <Badge seamless shape="pill" size="sm">
+                      8
+                    </Badge>
+                  ),
+                },
+                { label: "Notifications", href: "/alerts", leading: <Bell />, trailing: <Indicator color="error" /> },
+              ]}
+              className="h-auto"
+            />
+          </div>
+        </ExampleBlock>
+
+        <ExampleBlock
+          title="Structure"
+          description={'A separator breaks clusters silently — solid by default, or variant="dot" for a lighter break; a group titles them.'}
+          code={STRUCTURE_CODE}
+        >
+          <div className="flex flex-wrap gap-6">
+            <Sidebar
+              aria-label="Separated"
+              activeHref={structure.route}
+              onNavigate={structure.onNavigate}
+              items={[
+                { label: "Home", href: "/", match: "exact", leading: <Home /> },
+                { separator: true },
+                { label: "Settings", href: "/settings", leading: <Settings /> },
+              ]}
+              className="h-auto"
+            />
+            <Sidebar
+              aria-label="Dotted"
+              activeHref={structure.route}
+              onNavigate={structure.onNavigate}
+              items={[
+                { label: "Home", href: "/", match: "exact", leading: <Home /> },
+                { separator: true, variant: "dot" },
+                { label: "Settings", href: "/settings", leading: <Settings /> },
+              ]}
+              className="h-auto"
+            />
+            <Sidebar
+              aria-label="Grouped"
+              activeHref={structure.route}
+              onNavigate={structure.onNavigate}
+              items={[
+                { group: "Workspace", items: [{ label: "Home", href: "/", match: "exact", leading: <Home /> }] },
+                { group: "Account", items: [{ label: "Settings", href: "/settings", leading: <Settings /> }] },
+              ]}
+              className="h-auto"
+            />
+          </div>
+        </ExampleBlock>
+      </section>
+    </div>
+  );
+}
