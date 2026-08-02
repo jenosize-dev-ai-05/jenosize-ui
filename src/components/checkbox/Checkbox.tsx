@@ -10,11 +10,13 @@ import { CheckboxGroupStyleContext } from "./group-context";
 
 export * from "./CheckboxGroup";
 
-export type CheckboxSize = "sm" | "md";
+/** `md` = 16px box (the default; UUI's `sm`) · `lg` = 20px box (UUI's `md`).
+ *  There is no `sm` — see the NAMING note in `field/option-row.tsx`. */
+export type CheckboxSize = "md" | "lg";
 
 export interface CheckboxProps extends React.AriaAttributes {
-  /** Control + text size. `sm` = 16px box, `md` = 20px box. Inherited from an
-   *  enclosing `CheckboxGroup` when omitted. @default "md" */
+  /** Control + text size. `md` = 16px box (default), `lg` = 20px box. Inherited
+   *  from an enclosing `CheckboxGroup` when omitted. @default "md" */
   size?: CheckboxSize;
   /** Visible label text. Renders the text column; clicking it toggles the box. */
   label?: React.ReactNode;
@@ -59,20 +61,20 @@ export interface CheckboxProps extends React.AriaAttributes {
 
 /** 16/20px square + corner radius per size. */
 const BOX_SIZE: Record<CheckboxSize, string> = {
-  sm: "size-4 rounded-xs",
-  md: "size-5 rounded-sm",
+  md: "size-4 rounded-xs",
+  lg: "size-5 rounded-sm",
 };
 
 /** Check glyph size per size: 12px / 14px (Untitled UI `size-3` / `size-3.5`). */
 const CHECK_SIZE: Record<CheckboxSize, string> = {
-  sm: "size-3",
-  md: "size-3.5",
+  md: "size-3",
+  lg: "size-3.5",
 };
 
-/** Dash (indeterminate) glyph per size — UUI's minus is narrower at sm (`h-3 w-2.5`). */
+/** Dash (indeterminate) glyph per size — UUI's minus is narrower on the 16px box (`h-3 w-2.5`). */
 const DASH_SIZE: Record<CheckboxSize, string> = {
-  sm: "h-3 w-2.5",
-  md: "size-3.5",
+  md: "h-3 w-2.5",
+  lg: "size-3.5",
 };
 
 // Box↔text gap, label/hint text size, and label↔hint spacing are shared with

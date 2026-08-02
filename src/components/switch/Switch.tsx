@@ -6,10 +6,12 @@ import { OptionRow } from "../field/option-row";
 
 import type { SwitchRoot } from "@base-ui/react/switch";
 
-export type SwitchSize = "sm" | "md";
+/** `md` = 36×20 track (the default; UUI's `sm`) · `lg` = 44×24 (UUI's `md`).
+ *  There is no `sm` — see the NAMING note in `field/option-row.tsx`. */
+export type SwitchSize = "md" | "lg";
 
 export interface SwitchProps extends Omit<SwitchRoot.Props, "render" | "readOnly" | "uncheckedValue" | "inputRef" | "className" | "onCheckedChange"> {
-  /** Track + thumb dimensions. @default "md" */
+  /** Track + thumb dimensions (`md` = 36×20, `lg` = 44×24). @default "md" */
   size?: SwitchSize;
   /** Optional text shown to the right of the track; associated to the switch and clickable to toggle. Omit and pass `aria-label` for a standalone switch. */
   label?: string;
@@ -27,11 +29,11 @@ export interface SwitchProps extends Omit<SwitchRoot.Props, "render" | "readOnly
 // text column (size + label↔hint spacing) come from the shared `field/option-row`
 // maps (OPTION_ROW_GAP + ControlText), matching Untitled UI's toggle size map.
 const SIZE: Record<SwitchSize, { track: string; thumb: string }> = {
-  sm: {
+  md: {
     track: "h-5 w-9",
     thumb: "size-4 data-[checked]:translate-x-4",
   },
-  md: {
+  lg: {
     track: "h-6 w-11",
     thumb: "size-5 data-[checked]:translate-x-5",
   },

@@ -26,20 +26,20 @@ describe("Checkbox", () => {
     expect(screen.getByRole("checkbox", { name: "All" })).toHaveAttribute("aria-checked", "mixed");
   });
 
-  it("box carries the UUI 1:1 geometry per size (sm size-4/rounded-xs, md size-5/rounded-sm)", () => {
+  it("box carries the UUI 1:1 geometry per size (md size-4/rounded-xs, lg size-5/rounded-sm)", () => {
     render(
       <div>
-        <Checkbox size="sm" aria-label="Small" />
         <Checkbox aria-label="Medium" />
+        <Checkbox size="lg" aria-label="Large" />
       </div>
     );
-    const sm = screen.getByRole("checkbox", { name: "Small" });
     const md = screen.getByRole("checkbox", { name: "Medium" });
+    const lg = screen.getByRole("checkbox", { name: "Large" });
     for (const cls of ["size-4", "rounded-xs", "ring-1", "ring-inset", "ring-border-strong"]) {
-      expect(sm.className).toContain(cls);
+      expect(md.className).toContain(cls);
     }
     for (const cls of ["size-5", "rounded-sm", "data-[checked]:bg-bg-brand", "data-[checked]:ring-border-brand-solid"]) {
-      expect(md.className).toContain(cls);
+      expect(lg.className).toContain(cls);
     }
   });
 
@@ -176,17 +176,17 @@ describe("CheckboxGroup", () => {
   it("cascades size / disabled / invalid to every child (a child's own prop wins)", () => {
     render(
       <div>
-        <CheckboxGroup aria-label="Prefs" size="sm" disabled options={[{ value: "a", label: "Alpha" }]}>
+        <CheckboxGroup aria-label="Prefs" size="lg" disabled options={[{ value: "a", label: "Alpha" }]}>
           <Checkbox value="b" label="Beta" size="md" />
         </CheckboxGroup>
         <CheckboxGroup aria-label="Legal" invalid options={[{ value: "c", label: "Gamma" }]} />
       </div>
     );
     const alpha = screen.getByRole("checkbox", { name: "Alpha" });
-    expect(alpha.className).toContain("size-4"); // inherited sm
+    expect(alpha.className).toContain("size-5"); // inherited lg
     expect(alpha.className).toContain("opacity-50"); // inherited disabled
     expect(alpha).toHaveAttribute("data-disabled");
-    expect(screen.getByRole("checkbox", { name: "Beta" }).className).toContain("size-5"); // own size wins
+    expect(screen.getByRole("checkbox", { name: "Beta" }).className).toContain("size-4"); // own size (md) wins
     expect(screen.getByRole("checkbox", { name: "Gamma" }).className).toContain("ring-border-error"); // inherited invalid
   });
 

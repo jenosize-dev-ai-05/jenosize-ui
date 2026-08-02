@@ -48,7 +48,7 @@ describe("Toast", () => {
 
   it("ToastProvider renders the viewport; an enqueued toast renders title + description typography", () => {
     render(<ToastProvider />);
-    expect(screen.getByRole("region", { name: /notifications/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Notifications" })).toBeInTheDocument();
 
     fire(() => toast.success("Changes saved", { description: "Your profile was updated." }));
 
@@ -148,6 +148,138 @@ describe("Toast", () => {
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("an action with href renders a real anchor (and defaults rel for a new tab)", async () => {
+    const user = userEvent.setup();
+    render(<ToastProvider />);
+
+    fire(() => toast.success("Invoice paid", { action: { label: "View invoice", href: "/invoices/8412" } }));
+    const link = screen.getByRole("link", { name: "View invoice" });
+    expect(link).toHaveAttribute("href", "/invoices/8412");
+    expect(link.tagName).toBe("A");
+    // Same link recipe as the button form — the visual must not fork.
+    expect(link.className).toContain("text-fg-brand");
+    expect(link.className).toContain("cursor-pointer");
+    fire(() => toast.dismiss());
+
+    const onClick = vi.fn();
+    fire(() =>
+      toast.info("Changelog", {
+        action: { label: "Read it", href: "https://base-ui.com", target: "_blank", onClick },
+      })
+    );
+    const external = screen.getByRole("link", { name: "Read it" });
+    expect(external).toHaveAttribute("target", "_blank");
+    // A new tab without rel leaks the referrer — the facade fills it in.
+    expect(external).toHaveAttribute("rel", "noreferrer");
+    // href + onClick is the analytics case: both run, then the toast dismisses.
+    await user.click(external);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  // `rel` is a NAMED token array, not a raw string, so a misspelling can't type-check. The tokens
+  // are joined at the one boundary that writes the DOM attribute.
+  it("joins explicit `rel` tokens into the attribute (overriding the new-tab default)", () => {
+    render(<ToastProvider />);
+    fire(() =>
+      toast.info("Changelog", {
+        action: { label: "Read it", href: "https://base-ui.com", target: "_blank", rel: ["noopener", "noreferrer"] },
+      })
+    );
+    expect(screen.getByRole("link", { name: "Read it" })).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("a title-only card centers its row; adding a description or action top-aligns it", () => {
+    render(<ToastProvider limit={2} />);
+    fire(() => toast.info("Copied to clipboard"));
+    // The Content element is the card's only child.
+    const compact = cardFor("info").firstElementChild as HTMLElement;
+    expect(compact.className).toContain("items-center");
+    expect(compact.className).not.toContain("items-start");
+    fire(() => toast.dismiss());
+
+    fire(() => toast.success("Changes saved", { description: "Your profile was updated." }));
+    const tall = cardFor("success").firstElementChild as HTMLElement;
+    expect(tall.className).toContain("items-start");
+  });
+
+  it("position drives the viewport anchor, the stack direction and the swipe axis", () => {
+    const { unmount } = render(<ToastProvider />);
+    fire(() => toast.info("Default"));
+    const viewport = screen.getByRole("region", { name: "Notifications" });
+    // Default: top-right, stack grows down (+1), swipe off the right edge.
+    expect(viewport.className).toContain("top-4");
+    expect(viewport.className).toContain("right-4");
+    expect(cardFor("info").className).toContain("[--dir:1]");
+    // Base UI only stamps data-swipe-direction mid-gesture, so assert the axis
+    // through the exit rule the card carries for it.
+    expect(cardFor("info").className).toContain("data-[swipe-direction=right]");
+    fire(() => toast.dismiss());
+    unmount();
+
+    render(<ToastProvider position="bottom-center" />);
+    fire(() => toast.info("Bottom"));
+    const bottomViewport = screen.getByRole("region", { name: "Notifications" });
+    expect(bottomViewport.className).toContain("bottom-4");
+    expect(bottomViewport.className).toContain("left-1/2");
+    const card = cardFor("info");
+    // Bottom family: the whole stack progression is negated, anchored bottom.
+    expect(card.className).toContain("[--dir:-1]");
+    expect(card.className).toContain("bottom-0");
+    expect(card.className).toContain("origin-bottom");
+    // A centered stack has no near side edge — it leaves through the bottom.
+    expect(card.className).toContain("data-[swipe-direction=down]");
+  });
+
+  it("a per-toast position gets its own region, uniquely labelled, without moving the default", () => {
+    render(<ToastProvider />);
+
+    fire(() => toast.info("Stays put"));
+    fire(() => toast.error("Over there", { position: "bottom-left" }));
+
+    // The provider's own region keeps the plain landmark name; the override's says
+    // where it is (two same-named landmarks would fail axe's landmark-unique).
+    const primary = screen.getByRole("region", { name: "Notifications" });
+    const override = screen.getByRole("region", { name: "Notifications (bottom left)" });
+    expect(primary.className).toContain("top-4");
+    expect(primary.className).toContain("right-4");
+    expect(override.className).toContain("bottom-4");
+    expect(override.className).toContain("left-4");
+
+    // Each card lives in its own region — with its own stack geometry.
+    expect(within(primary).getByText("Stays put")).toBeInTheDocument();
+    expect(within(override).getByText("Over there")).toBeInTheDocument();
+    expect(cardFor("error").className).toContain("[--dir:-1]");
+    expect(cardFor("info").className).toContain("[--dir:1]");
+
+    // update/dismiss find a toast wherever it landed.
+    const id = fire(() => toast.warning("Elsewhere", { position: "bottom-left" }));
+    fire(() => toast.update(id, { title: "Renamed elsewhere" }));
+    expect(within(override).getByText("Renamed elsewhere")).toBeInTheDocument();
+    fire(() => toast.dismiss(id));
+    expect(screen.queryByText("Renamed elsewhere")).not.toBeInTheDocument();
+    expect(within(primary).getByText("Stays put")).toBeInTheDocument();
+  });
+
+  it("stacked={false} lays the cards out as a plain flow list", () => {
+    render(<ToastProvider stacked={false} limit={3} />);
+    fire(() => {
+      toast.info("First");
+      toast.success("Second");
+    });
+
+    const viewport = screen.getByRole("region", { name: "Notifications" });
+    expect(viewport.className).toContain("flex-col");
+
+    const card = cardFor("success");
+    // In-flow, natural height, and never scaled/tucked behind the front card.
+    expect(card.className).toContain("relative");
+    expect(card.className).not.toContain("absolute");
+    expect(card.className).not.toContain("scale(var(--scale))");
+    // Every card stays fully readable — no behind-the-stack fade on the content.
+    expect((card.firstElementChild as HTMLElement).className).not.toContain("data-[behind]:opacity-0");
   });
 
   it("error/warning enqueue assertively (alertdialog), info/success politely (dialog)", () => {

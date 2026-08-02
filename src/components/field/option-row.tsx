@@ -11,31 +11,38 @@
  *
  * Values are Untitled UI 1:1 (verified against `.refs/untitledui-react`): the
  * whole option — control↔text gap, label↔hint gap, and text size — scales with
- * the control size (sm → `text-sm`, md → `text-md`). */
+ * the control size (`md` → `text-sm`, `lg` → `text-md`).
+ *
+ * NAMING (why there is no `sm`): UUI's toggle family is `sm`(16px, **their
+ * default**) / `md`(20px). Our house rule is that the default size is always
+ * named `md` (AGENTS §4), so we keep UUI's two values and shift the NAMES one
+ * step: our `md` = UUI `sm` = 16px (default), our `lg` = UUI `md` = 20px. No
+ * pixel values were invented; `sm` stays unclaimed for a future denser step. */
 
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
 
-/** The option-scale controls only offer `sm | md` (no `lg`). */
-export type OptionSize = "sm" | "md";
+/** The option-scale controls offer `md | lg` only — `md` is the default 16px
+ *  step (UUI `sm`) and `lg` the roomy 20px one (UUI `md`). There is no `sm`. */
+export type OptionSize = "md" | "lg";
 
-/** Gap between the control and the text column. UUI: `gap-2` (sm) / `gap-3` (md). */
+/** Gap between the control and the text column. UUI: `gap-2` (16px) / `gap-3` (20px). */
 export const OPTION_ROW_GAP: Record<OptionSize, string> = {
-  sm: "gap-2",
-  md: "gap-3",
+  md: "gap-2",
+  lg: "gap-3",
 };
 
-/** Gap inside the text column (label↔hint). UUI: none at sm, `gap-0.5` at md. */
+/** Gap inside the text column (label↔hint). UUI: none at 16px, `gap-0.5` at 20px. */
 export const OPTION_TEXT_GAP: Record<OptionSize, string> = {
-  sm: "",
-  md: "gap-0.5",
+  md: "",
+  lg: "gap-0.5",
 };
 
-/** Label + hint text size. UUI: `text-sm` (sm) / `text-md`, 16px (md). */
+/** Label + hint text size. UUI: `text-sm` (16px) / `text-md`, 16px text (20px). */
 export const OPTION_TEXT_SIZE: Record<OptionSize, string> = {
-  sm: "text-sm",
-  md: "text-md",
+  md: "text-sm",
+  lg: "text-md",
 };
 
 /** Label class — the primary text of an option. */
@@ -58,7 +65,7 @@ export function optionHintClass(size: OptionSize): string {
 export function optionCardClasses(size: OptionSize, opts: { disabled?: boolean } = {}): string {
   return cn(
     "w-full rounded-xl border border-border bg-bg transition-colors",
-    size === "sm" ? "p-3" : "p-4",
+    size === "md" ? "p-3" : "p-4",
     "has-[[data-checked]]:border-border-brand has-[[data-checked]]:ring-1 has-[[data-checked]]:ring-border-brand",
     opts.disabled && "cursor-not-allowed"
   );

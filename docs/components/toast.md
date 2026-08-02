@@ -1,6 +1,6 @@
 # Toast
 
-> Imperative, auto-dismissing notifications with fixed Untitled-UI styling, four feedback types, and a single top-right viewport.
+> Imperative, auto-dismissing notifications with fixed Untitled-UI styling, four feedback types, and a single viewport you anchor once (six positions, stacked or a plain list).
 
 - **Status:** ready
 - **Primitive:** Base UI Toast (`Toast.Provider`, `Toast.Portal`, `Toast.Viewport`, `Toast.Root`, `Toast.Title`, `Toast.Description`, `Toast.Action`, `Toast.Close`) + `Toast.createToastManager()` — _the Provider owns the queue, auto-dismiss timeout, limit, pause-on-hover/focus, swipe-to-dismiss, focus management, and a single persistent `aria-live` region; we only supply styling and a Sonner-like `toast()` facade._
@@ -9,12 +9,12 @@
 
 ## Anatomy
 
-`ToastProvider` mounts once near the app root. It wraps Base UI's `Toast.Provider` with a module-level manager (from `createToastManager()`), portals a single fixed `Toast.Viewport` into `top-right`, and maps the manager's live `toasts` array into styled `Toast.Root` cards. There is **no public compound API** — you never render a `Toast.Root` yourself; you call the imperative `toast()` facade and a card appears.
+`ToastProvider` mounts once near the app root. It wraps Base UI's `Toast.Provider` with a module-level manager (from `createToastManager()`), portals a single fixed `Toast.Viewport` into the configured `position` (default `top-right`), and maps the manager's live `toasts` array into styled `Toast.Root` cards. There is **no public compound API** — you never render a `Toast.Root` yourself; you call the imperative `toast()` facade and a card appears.
 
 ```
 ToastProvider                         (Base UI Toast.Provider — owns queue, duration, limit)
  └─ Toast.Portal
-     └─ Toast.Viewport                (fixed top-right region; aria-live host)
+     └─ Toast.Viewport                (fixed region at `position`; aria-live host)
          └─ <ToastList>               (internal: maps useToastManager().toasts)
              └─ Toast.Root            (one styled card; data-type drives color)
                  ├─ <icon>            (type icon in a soft-tinted circle — decorative)
@@ -73,12 +73,14 @@ toast.dismiss(id); // or toast.dismiss() to clear all
 
 Mount exactly once. Configures the Base UI `Toast.Provider` and renders the styled viewport.
 
-| Prop        | Type        | Default | Description                                                                                                               |
-| ----------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `duration`  | `number`    | `5000`  | Default auto-dismiss time in ms for every toast (Base UI `timeout`). Per-toast `duration` overrides this.                 |
-| `limit`     | `number`    | `3`     | Max toasts visible at once; older toasts collapse behind the stack and expand on hover/focus.                             |
-| `className` | `string`    | —       | **Layout/offset only** (e.g. nudge the viewport inset), merged onto `Toast.Viewport` via `cn()`. Not for restyling cards. |
-| `children`  | `ReactNode` | —       | Optional; rendered before the viewport. Usually omitted — mount `<ToastProvider />` as a sibling of your app.             |
+| Prop        | Type            | Default       | Description                                                                                                                                                            |
+| ----------- | --------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `duration`  | `number`        | `5000`        | Default auto-dismiss time in ms for every toast (Base UI `timeout`). Per-toast `duration` overrides this.                                                              |
+| `limit`     | `number`        | `3`           | Max toasts rendered at once. Stacked, the surplus collapses behind the stack; unstacked it is simply not shown until a slot frees up. `limit={1}` is one-at-a-time.    |
+| `position`  | `ToastPosition` | `"top-right"` | Which edge the single viewport occupies — app-wide, never per toast. Drives the anchor, the stack's growth direction, the enter/exit slide, and the swipe axis.        |
+| `stacked`   | `boolean`       | `true`        | Collapse the visible toasts into an overlapping stack (newest in front, fans out on hover/focus). `false` renders a plain vertical list — every card readable at once. |
+| `className` | `string`        | —             | **Layout/offset only** (e.g. nudge the viewport inset past a fixed header), merged onto `Toast.Viewport` via `cn()`. Not for restyling cards; prefer `position`.       |
+| `children`  | `ReactNode`     | —             | Optional; rendered before the viewport. Usually omitted — mount `<ToastProvider />` as a sibling of your app.                                                          |
 
 ### `toast(...)` — imperative facade
 
@@ -98,18 +100,37 @@ A module-level object built on `createToastManager()`. Every call enqueues a toa
 
 The options argument for every enqueue method. `title` is the first positional argument, not part of this object.
 
-| Prop          | Type                                     | Default                           | Description                                                                                                      |
-| ------------- | ---------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `description` | `string`                                 | —                                 | Optional secondary line under the title (`Toast.Description`).                                                   |
-| `duration`    | `number`                                 | `ToastProvider.duration` (`5000`) | Per-toast auto-dismiss ms. Use `Infinity` for a persistent toast (dismiss via the X, swipe, or `toast.dismiss`). |
-| `action`      | `{ label: string; onClick: () => void }` | —                                 | Single action button (`Toast.Action`); clicking runs `onClick` then dismisses the toast.                         |
-| `id`          | `string`                                 | auto                              | Supply your own id for `update`/`dismiss` or to dedupe.                                                          |
-| `onClose`     | `() => void`                             | —                                 | Fires when the toast is dismissed (timeout, swipe, action, or close).                                            |
+| Prop          | Type                | Default                           | Description                                                                                                                                                                                      |
+| ------------- | ------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `description` | `string`            | —                                 | Optional secondary line under the title (`Toast.Description`).                                                                                                                                   |
+| `duration`    | `number`            | `ToastProvider.duration` (`5000`) | Per-toast auto-dismiss ms. Use `Infinity` for a persistent toast (dismiss via the X, swipe, or `toast.dismiss`).                                                                                 |
+| `action`      | `ToastActionConfig` | —                                 | Single action (`Toast.Action`) — a button, a link, or both. The toast dismisses after it is pressed.                                                                                             |
+| `id`          | `string`            | auto                              | Supply your own id for `update`/`dismiss` or to dedupe.                                                                                                                                          |
+| `onClose`     | `() => void`        | —                                 | Fires when the toast is dismissed (timeout, swipe, action, or close).                                                                                                                            |
+| `position`    | `ToastPosition`     | `ToastProvider.position`          | Place THIS toast elsewhere, the way `duration` overrides the provider default. The override gets its own viewport region, mounted on first use. Enqueue-only — absent from `ToastUpdateOptions`. |
+
+### `ToastActionConfig`
+
+One optional action per toast. `onClick` makes it a `<button>`; `href` makes it a real `<a>` (so ⌘-click, middle-click and the status bar work); passing both navigates _and_ runs the callback, which is the analytics case. A config with neither does nothing.
+
+| Prop      | Type                        | Default                                 | Description                                                                                                                                    |
+| --------- | --------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`   | `string`                    | —                                       | Visible label and accessible name.                                                                                                             |
+| `onClick` | `() => void`                | —                                       | Runs when pressed; the toast dismisses afterwards.                                                                                             |
+| `href`    | `string`                    | —                                       | Renders the action as an anchor pointing here.                                                                                                 |
+| `target`  | `HTMLAttributeAnchorTarget` | —                                       | Anchor target — only meaningful with `href`.                                                                                                   |
+| `rel`     | `readonly LinkRel[]`        | `["noreferrer"]` when `target="_blank"` | Anchor `rel` as named tokens (`"noopener" \| "noreferrer" \| "nofollow" \| "external"`), space-joined internally. Only meaningful with `href`. |
 
 ### `ToastType`
 
 ```ts
 type ToastType = "info" | "success" | "warning" | "error";
+```
+
+### `ToastPosition`
+
+```ts
+type ToastPosition = "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right";
 ```
 
 ## Variants
@@ -122,16 +143,35 @@ The toast has **one** public variant axis. Toasts are a single fixed size — no
   - `warning`: icon `--color-fg-warning` on `--color-bg-warning-soft`.
   - `error`: icon `--color-fg-error` on `--color-bg-error-soft`.
 
-> Placement is a fixed design decision: a single **top-right** viewport. There is no `position` variant (see _Fixed by design_).
+> Placement is **app-wide, not per toast**: one `position` on the provider (six values), so a user always knows where to look. See _Placement_ below.
+
+## Placement
+
+`position` is the single positional knob and it lives on `ToastProvider`. Everything positional derives from it:
+
+| Family     | Anchor                        | Stack grows | Enters / leaves       | Swipe to dismiss         |
+| ---------- | ----------------------------- | ----------- | --------------------- | ------------------------ |
+| `top-*`    | top edge, inset 4 (6 at `sm`) | downward    | —                     | —                        |
+| `bottom-*` | bottom edge                   | upward      | —                     | —                        |
+| `*-left`   | left edge                     | —           | from/to the left      | left                     |
+| `*-right`  | right edge                    | —           | from/to the right     | right                    |
+| `*-center` | horizontally centered         | —           | through the near edge | up (top) / down (bottom) |
+
+A single toast may override it with `ToastOptions.position`. Each position in play gets its own **region** — its own Base UI provider, queue, stack geometry, hover/expand state, viewport and live region — because Base UI accumulates `--toast-index` / `--toast-offset-y` and holds `hovering`/`focused` per store, so cards in different corners must not share one. Regions are created on first use, so an app that never overrides has exactly one. The provider's own region is the landmark named `Notifications`; an override's is `Notifications (bottom left)` etc., so the landmarks stay distinguishable (axe `landmark-unique`).
+
+Position is fixed at enqueue: `toast.update` cannot move a live card (it would have to unmount and re-enter it, losing its timer and its place in the stack). Dismiss and re-fire instead.
+
+`stacked` is orthogonal: `true` (default) overlaps the cards with the newest in front and fans them out on hover/focus; `false` lays them out as a plain list (`flex-col` for `top-*`, `flex-col-reverse` for `bottom-*`, so the newest is always nearest the anchored edge).
 
 ## States
 
 - **resting (card):** surface `--color-bg`, 1px inset ring `--color-border-alt` (the locked floating-surface edge — a ring, not a border, so the `p-4` content box keeps its exact interior sizing), `--shadow-lg`, radius `--radius-xl`; title `--color-fg` (text-sm / `--font-weight-semibold`), description `--color-fg-muted` (text-sm / `--font-weight-normal`). Unbroken long tokens (URLs/filenames) wrap via `overflow-wrap: break-word`.
-- **entering (`data-starting-style`):** slide in from the right + fade in.
-- **stacked / collapsed (`data-expanded` absent):** beyond `limit`, toasts scale down and tuck behind the front card.
+- **compact vs tall card:** a **title-only** card (no description, no action) is shorter than the 36px icon circle, so the whole row (icon · title · close X) is **vertically centered**. Any taller card top-aligns instead, keeping the icon and the X on the first line.
+- **entering (`data-starting-style`):** slide in off the anchored edge (per `position`) + fade in.
+- **stacked / collapsed (`data-expanded` absent):** toasts scale down and tuck behind the front card, peeking out below it (`top-*`) or above it (`bottom-*`); anything past `limit` is hidden entirely. Not applicable when `stacked={false}`.
 - **expanded (`data-expanded`, hover or focus on the viewport):** the stack fans out to full cards; auto-dismiss timers **pause** while hovered or keyboard-focused (Base UI).
-- **swiping (`data-swipe-direction="right"`):** drag right to dismiss; follows the pointer and fades with distance.
-- **leaving (`data-ending-style`):** slide out to the right + fade, then collapse the row height.
+- **swiping (`data-swipe-direction`):** drag off the anchored edge to dismiss (right/left/up/down per `position`); follows the pointer and fades with distance.
+- **leaving (`data-ending-style`):** slide out off the anchored edge + fade, then collapse the row height.
 - **focus-visible (card, F6 / arrow nav):** the house outset focus — a 2px CSS **outline** `--color-ring` with 2px offset (an outline, never a box-shadow ring: it isn't clipped by the content's `overflow-hidden` and paints no offset band over page content).
 - **action — resting/hover:** the Button link-variant recipe — `--color-fg-brand` at `--font-weight-semibold`, hover one step darker to `--color-fg-brand-hover`; color transitions pinned to 100ms linear. **focus-visible:** the same 2px outline `--color-ring`.
 - **close — hover:** X icon goes `--color-fg-subtle` → `--color-fg` over a `--color-bg-muted` fill (the shared close-X recipe with Dialog); **focus-visible:** 2px outline `--color-ring`; color transitions pinned to 100ms linear.
@@ -154,7 +194,8 @@ The toast has **one** public variant axis. Toasts are a single fixed size — no
 ## Fixed by design (what we deliberately do NOT expose)
 
 - **No public compound API** — no exported `Toast.Root`/`Toast.Title` etc. You only get `ToastProvider` + the `toast()` facade.
-- **No `position` / placement prop** — a single fixed **top-right** viewport. No bottom/left/center, no stacking-direction knob.
+- **No per-toast `stacked` / `limit`** — those describe a whole region, not one card (two cards can't disagree about whether they overlap, and a queue cap isn't a per-toast idea). `position` IS overridable per toast; there is still no separate stacking-direction knob — the direction follows `position`.
+- **No `action` array** — at most **one** action per toast (button and/or link). A card with two competing actions belongs in a dialog.
 - **No `size` or per-toast color/style props** — appearance is fully determined by `type`. No custom background, no custom icon, `className` cannot restyle a card.
 - **Type enum is fixed to 4** (`info` | `success` | `warning` | `error`) — no `loading`/neutral type and **no `toast.promise`** helper. For pending→resolved flows, enqueue with `duration: Infinity` and call `toast.update`.
 - **No custom rich content** — `title`/`description` are plain strings; no JSX children, no custom layout slots.

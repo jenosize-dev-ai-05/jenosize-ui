@@ -69,11 +69,11 @@ Grouped options — pass nested `{ label, options }` entries to render titled cl
 
 | Prop                    | Type                                    | Default      | Description                                                                                                                                               |
 | ----------------------- | --------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `options`               | `OptionOrGroup<RadioOption>[]`          | —            | **Data-first** — the canonical (and only) API. Renders one radio per entry. Accepts a flat list or nested `{ label, options }` titled groups. See below.  |
-| `value`                 | `string`                                | —            | Controlled selected value.                                                                                                                                |
-| `defaultValue`          | `string`                                | —            | Initial selected value (uncontrolled).                                                                                                                    |
+| `options`               | `OptionList<RadioOption<V>>`            | —            | **Data-first** — the canonical (and only) API. Renders one radio per entry. Accepts a flat list or nested `{ label, options }` titled groups. See below.  |
+| `value`                 | `NoInfer<V>`                            | —            | Controlled selected value. Checked against `options` — see [type-safety policy](../type-safety-policy.md).                                                |
+| `defaultValue`          | `NoInfer<V>`                            | —            | Initial selected value (uncontrolled). Checked against `options` — see [type-safety policy](../type-safety-policy.md).                                    |
 | `onValueChange`         | `(value: string, event: Event) => void` | —            | Fires when selection changes, with the new value and the native event.                                                                                    |
-| `size`                  | `"sm" \| "md"`                          | `"md"`       | Control + text scale; inherited by every row.                                                                                                             |
+| `size`                  | `"md" \| "lg"`                          | `"md"`       | Control + text scale; inherited by every row.                                                                                                             |
 | `orientation`           | `"vertical" \| "horizontal"`            | `"vertical"` | Stack rows in a column or a wrapping row.                                                                                                                 |
 | `name`                  | `string`                                | —            | Form field name for the emitted hidden input.                                                                                                             |
 | `disabled`              | `boolean`                               | `false`      | Disables every row in the group.                                                                                                                          |
@@ -84,6 +84,7 @@ Grouped options — pass nested `{ label, options }` entries to render titled cl
 | `tooltipDescription`    | `string`                                | —            | Optional secondary line under `tooltip`.                                                                                                                  |
 | `hint`                  | `React.ReactNode`                       | —            | Helper text under the group; hidden while an `error` shows.                                                                                               |
 | `bordered`              | `boolean`                               | `false`      | Render each row as a full-width card whose border turns brand (`--color-border-brand`) + ring when selected.                                              |
+| `fullWidth`             | `boolean`                               | `false`      | Stretch the group column to `w-full` of its container.                                                                                                    |
 | `invalid`               | `boolean`                               | `false`      | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                                       |
 | `error`                 | `string`                                | `undefined`  | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.                      |
 | `className`             | `string`                                | —            | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals.                                                    |
@@ -104,12 +105,12 @@ For titled clusters, pass nested `{ label: string, options: RadioOption[] }` ent
 
 ## Variants
 
-- **`size`** — `sm` | **`md`** — controls the circle, dot, text, and gap.
-  - `sm`: control 16px (`h-4 w-4`), dot 6px, label + hint `--text-sm`, row `gap-2`.
-  - `md` (default): control 20px (`h-5 w-5`), dot 8px, label + hint `--text-md`, row `gap-3`, label↔hint `gap-0.5`.
+- **`size`** — **`md`** (default) | `lg` — controls the circle, dot, text, and gap.
+  - `md`: control 16px (`h-4 w-4`), dot 6px, label + hint `--text-sm`, row `gap-2`. (Untitled UI's `sm` — their default, and ours.)
+  - `lg`: control 20px (`h-5 w-5`), dot 8px, label + hint `--text-md`, row `gap-3`, label↔hint `gap-0.5`. (Untitled UI's `md`.)
   - Both: control radius `--radius-full`; unselected resting: 1px inset ring `--color-border-strong`, fill `--color-bg`; selected fill `--color-bg-brand` with a seamless `--color-border-brand-solid` rim, inner dot `--color-fg-on-brand`; label `--color-fg-secondary` + `--font-weight-medium`, hint `--color-fg-muted` + `--font-weight-normal`.
 - **`orientation`** — **`vertical`** | `horizontal` — `vertical` stacks rows in a column (`gap-4`); `horizontal` lays them in a wrapping row (`gap-x-6 gap-y-3`). No token impact; layout only.
-- **`bordered`** — `false` (default) | `true` — wraps each row in a full-width card (`rounded-xl border border-border`, `p-4` at md / `p-3` at sm). The selected row's card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill (UUI radio-button card default). The card container is shared with Switch via `field/option-row`.
+- **`bordered`** — `false` (default) | `true` — wraps each row in a full-width card (`rounded-xl border border-border`, `p-3` at md / `p-4` at lg). The selected row's card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill (UUI radio-button card default). The card container is shared with Switch via `field/option-row`.
 
 ## States
 
@@ -151,7 +152,7 @@ For titled clusters, pass nested `{ label: string, options: RadioOption[] }` ent
 ## Fixed by design (what we deliberately do NOT expose)
 
 - **Flat-only — no public compound parts.** There is no `RadioGroup.Item` (or any other dotted part); options are authored exclusively through the `options` prop.
-- No `lg`/`xl` size — only `sm` | `md`.
+- No `sm`/`xl` size — only `md` (16px, default) | `lg` (20px).
 - No custom colors — selection is always brand; no per-option color prop, no success styling on the control.
 - No polymorphic `as`/`render` prop on the public surface.
 - `label`/`hint` are plain strings — no arbitrary children, icons, or rich JSX slots inside an option.

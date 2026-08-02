@@ -39,23 +39,24 @@ describe("Switch", () => {
   });
 
   it("applies per-size track geometry and label typography", () => {
-    const { rerender } = render(<Switch size="sm" label="Small" />);
+    const { rerender } = render(<Switch size="md" label="Small" />);
     expect(screen.getByRole("switch").className).toContain("h-5");
     expect(screen.getByRole("switch").className).toContain("w-9");
     expect(screen.getByText("Small").className).toContain("text-sm");
 
-    rerender(<Switch size="md" label="Medium" />);
+    rerender(<Switch size="lg" label="Medium" />);
     expect(screen.getByRole("switch").className).toContain("h-6");
     expect(screen.getByRole("switch").className).toContain("w-11");
     expect(screen.getByText("Medium").className).toContain("text-md");
   });
 
   it("carries the checked travel class on the thumb", () => {
-    render(<Switch size="md" label="On" defaultChecked />);
+    render(<Switch label="On" defaultChecked />);
     const sw = screen.getByRole("switch");
     expect(sw).toHaveAttribute("aria-checked", "true");
     // Base UI renders the thumb plus a hidden input, so target the thumb by its travel class.
-    expect(sw.querySelector('[class*="translate-x-5"]')).not.toBeNull();
+    // The default md track travels 16px; lg travels 20px (`translate-x-5`).
+    expect(sw.querySelector('[class*="translate-x-4"]')).not.toBeNull();
   });
 
   it("disabled fades only the pill (opacity-50 + not-allowed) and keeps the label full-color", () => {

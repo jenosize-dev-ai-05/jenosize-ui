@@ -42,7 +42,7 @@ export function Example() {
       <Checkbox checked={checked} onCheckedChange={setChecked} label="Email notifications" hint="Get notified when someone mentions you." />
 
       {/* Small, uncontrolled */}
-      <Checkbox size="sm" defaultChecked label="Remember me" />
+      <Checkbox defaultChecked label="Remember me" />
 
       {/* Tri-state header checkbox */}
       <Checkbox indeterminate label="Select all" />
@@ -69,9 +69,9 @@ export function Example() {
 
       {/* Escape hatch: compose your own markup (e.g. a table) with `parent` + `allValues` */}
       <CheckboxGroup aria-label="Members" value={selected} onValueChange={setSelected} allValues={ids}>
-        <Checkbox parent size="sm" aria-label="Select all members" />
+        <Checkbox parent aria-label="Select all members" />
         {rows.map((r) => (
-          <Checkbox key={r.id} size="sm" value={r.id} aria-label={`Select ${r.name}`} />
+          <Checkbox key={r.id} value={r.id} aria-label={`Select ${r.name}`} />
         ))}
       </CheckboxGroup>
     </div>
@@ -85,7 +85,7 @@ export function Example() {
 
 | Prop              | Type                                       | Default     | Description                                                                                                                                                                                                                                                         |
 | ----------------- | ------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `size`            | `"sm" \| "md"`                             | `"md"`      | Control + text size. `sm` = 16px box, `md` = 20px box.                                                                                                                                                                                                              |
+| `size`            | `"md" \| "lg"`                             | `"md"`      | Control + text size. `md` = 16px box, `lg` = 20px box.                                                                                                                                                                                                              |
 | `label`           | `ReactNode`                                | `undefined` | Visible label text. Renders the text column; clicking it toggles the box.                                                                                                                                                                                           |
 | `hint`            | `ReactNode`                                | `undefined` | Optional supporting text under the label. Linked via `aria-describedby`.                                                                                                                                                                                            |
 | `checked`         | `boolean`                                  | `undefined` | Controlled checked state. Pair with `onCheckedChange`.                                                                                                                                                                                                              |
@@ -114,13 +114,13 @@ Shared state for a set of checkboxes (Base UI `CheckboxGroup`): one `value` stri
 
 | Prop                    | Type                                      | Default      | Description                                                                                                                                                           |
 | ----------------------- | ----------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`                 | `string[]`                                | `undefined`  | Controlled ticked values (each child's `value`). Pair with `onValueChange`.                                                                                           |
-| `defaultValue`          | `string[]`                                | `undefined`  | Initially ticked values (uncontrolled).                                                                                                                               |
+| `value`                 | `NoInfer<V>[]`                            | `undefined`  | Controlled ticked values (each child's `value`). Pair with `onValueChange`. Checked against `options` — see [type-safety policy](../type-safety-policy.md).           |
+| `defaultValue`          | `NoInfer<V>[]`                            | `undefined`  | Initially ticked values (uncontrolled). Checked against `options` — see [type-safety policy](../type-safety-policy.md).                                               |
 | `onValueChange`         | `(value: string[], event: Event) => void` | `undefined`  | Fires when any checkbox in the group toggles, with the next value array.                                                                                              |
-| `options`               | `CheckboxGroupOption[]`                   | `undefined`  | Data-first options — renders one `Checkbox` per entry (`value` + required string `label` + optional `hint` + `disabled`).                                             |
+| `options`               | `readonly CheckboxGroupOption<V>[]`       | `undefined`  | Data-first options — renders one `Checkbox` per entry (`value` + required string `label` + optional `hint` + `disabled`).                                             |
 | `selectAllLabel`        | `ReactNode`                               | `undefined`  | Renders a tri-state “select all” parent checkbox above the (indented) items: dash while partial, check when all values are ticked.                                    |
-| `allValues`             | `string[]`                                | from options | Every value the parent controls. Defaults to `options` values; pass explicitly with `children` + `<Checkbox parent />`, or to exclude a disabled row from select-all. |
-| `size`                  | `"sm" \| "md"`                            | `"md"`       | Control + text scale; inherited by every child (a child's own `size` wins).                                                                                           |
+| `allValues`             | `readonly NoInfer<V>[]`                   | from options | Every value the parent controls. Defaults to `options` values; pass explicitly with `children` + `<Checkbox parent />`, or to exclude a disabled row from select-all. |
+| `size`                  | `"md" \| "lg"`                            | `"md"`       | Control + text scale; inherited by every child (a child's own `size` wins).                                                                                           |
 | `orientation`           | `"vertical" \| "horizontal"`              | `"vertical"` | Stack items in a column (`gap-4`, mirroring RadioGroup) or a wrapping row.                                                                                            |
 | `disabled`              | `boolean`                                 | `false`      | Disables every checkbox in the group.                                                                                                                                 |
 | `label`                 | `React.ReactNode`                         | `undefined`  | Visible label naming the whole group, associated via `aria-labelledby`. Omit and pass `aria-label`/`aria-labelledby` for a group with no visible heading.             |
@@ -132,6 +132,7 @@ Shared state for a set of checkboxes (Base UI `CheckboxGroup`): one `value` stri
 | `invalid`               | `boolean`                                 | `false`      | Error state for the whole group — red rings + error focus rings and `aria-invalid` on every child.                                                                    |
 | `error`                 | `string`                                  | `undefined`  | Optional error message rendered below the group. A truthy `error` also implies `invalid`.                                                                             |
 | `bordered`              | `boolean`                                 | `false`      | Render every item as a bordered card whose border turns brand when checked.                                                                                           |
+| `fullWidth`             | `boolean`                                 | `false`      | Stretch the group column to `w-full` of its container.                                                                                                                |
 | `className`             | `string`                                  | `undefined`  | **Layout/spacing only**, merged via `cn()`.                                                                                                                           |
 | `children`              | `ReactNode`                               | `undefined`  | Escape hatch: raw `<Checkbox value="…" />` children and/or your own composition markup. Prefer `options`.                                                             |
 
@@ -139,13 +140,13 @@ Shared state for a set of checkboxes (Base UI `CheckboxGroup`): one `value` stri
 
 ## Variants
 
-- **`size`** — **`md`** (default) | `sm`
-  - `md`: 20px box (`size-5`), `--radius-sm` corners, 14px check icon, gap-3 to text, label `--color-fg-secondary` / `--text-md` / `--font-weight-medium`, hint `--text-md` / `--font-weight-normal` / `--color-fg-muted`, label↔hint gap `gap-0.5`.
-  - `sm`: 16px box (`size-4`), `--radius-xs` corners, 12px check icon, gap-2 to text, label `--color-fg-secondary` / `--text-sm` / `--font-weight-medium`, hint `--text-sm` / `--font-weight-normal` / `--color-fg-muted`, no label↔hint gap.
+- **`size`** — **`md`** (default) | `lg`
+  - `md`: 16px box (`size-4`), `--radius-xs` corners, 12px check icon, gap-2 to text, label `--color-fg-secondary` / `--text-sm` / `--font-weight-medium`, hint `--text-sm` / `--font-weight-normal` / `--color-fg-muted`, no label↔hint gap. (Untitled UI's `sm` — their default, and ours.)
+  - `lg`: 20px box (`size-5`), `--radius-sm` corners, 14px check icon, gap-3 to text, label `--color-fg-secondary` / `--text-md` / `--font-weight-medium`, hint `--text-md` / `--font-weight-normal` / `--color-fg-muted`, label↔hint gap `gap-0.5`. (Untitled UI's `md`.)
 
 Size is the only variant axis. Checked / indeterminate / invalid are **states**, not variants, and the fill is always brand — there is no color or shape variant.
 
-- **`bordered`** — `false` (default) | `true` — wraps the box + text in a full-width card (`rounded-xl border border-border`, `p-4` at md / `p-3` at sm). When checked, the card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill. The whole card is clickable. The card wrapper (`OptionRow`) is shared with RadioGroup and Switch via `field/option-row`.
+- **`bordered`** — `false` (default) | `true` — wraps the box + text in a full-width card (`rounded-xl border border-border`, `p-3` at md / `p-4` at lg). When checked, the card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill. The whole card is clickable. The card wrapper (`OptionRow`) is shared with RadioGroup and Switch via `field/option-row`.
 
 ## States
 
@@ -210,7 +211,7 @@ Indeterminate uses the same brand fill as checked but renders a dash glyph inste
 ## Fixed by design (what we deliberately do NOT expose)
 
 - **No compound API** — `Checkbox.Root` / `Checkbox.Indicator` stay internal; you cannot recompose the parts.
-- **No sizes beyond `sm | md`** — no `lg`, no `xl`.
+- **No sizes beyond `md | lg`** — `md` (16px) is the default and `lg` (20px) the roomy step; there is deliberately no `sm` (the name is reserved) and no `xl`.
 - **No custom shapes** — always a rounded square; no circle/radio look, no custom radius prop.
 - **No color variants** — fill is always brand. No success/warning/neutral checkbox colors; `invalid` is the only state-driven color shift.
 - **No custom check icon** — the check and dash glyphs are fixed.

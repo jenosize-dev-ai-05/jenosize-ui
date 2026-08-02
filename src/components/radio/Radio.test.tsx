@@ -43,13 +43,13 @@ describe("RadioGroup", () => {
   });
 
   it("scales the control and text with the group size", () => {
-    const { rerender } = render(<Plans size="sm" />);
+    const { rerender } = render(<Plans size="md" />);
     let control = screen.getByRole("radio", { name: "Starter" });
     expect(control.className).toContain("h-4");
     expect(control.className).toContain("w-4");
     expect(screen.getByText("Starter").className).toContain("text-sm");
 
-    rerender(<Plans size="md" />);
+    rerender(<Plans size="lg" />);
     control = screen.getByRole("radio", { name: "Starter" });
     expect(control.className).toContain("h-5");
     expect(control.className).toContain("w-5");

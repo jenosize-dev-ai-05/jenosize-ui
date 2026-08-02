@@ -36,7 +36,7 @@ function NotificationToggle() {
 }
 
 // Uncontrolled, no label:
-<Switch defaultChecked size="sm" aria-label="Dark mode" />;
+<Switch defaultChecked size="lg" aria-label="Dark mode" />;
 
 // With supporting text:
 <Switch label="Email notifications" hint="Get a nudge when someone replies." defaultChecked />;
@@ -59,7 +59,7 @@ function NotificationToggle() {
 
 | Prop              | Type                                       | Default        | Description                                                                                                                                                                           |
 | ----------------- | ------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `size`            | `"sm" \| "md"`                             | `"md"`         | Track + thumb dimensions. See Variants.                                                                                                                                               |
+| `size`            | `"md" \| "lg"`                             | `"md"`         | Track + thumb dimensions. See Variants.                                                                                                                                               |
 | `label`           | `string`                                   | `undefined`    | Optional text shown to the right of the track; associated to the switch and clickable to toggle. Omit and pass `aria-label` for an icon-only/standalone switch.                       |
 | `hint`            | `ReactNode`                                | `undefined`    | Optional supporting text rendered under the `label`. Clickable as part of the whole-row label (clicking it toggles); not an accessible name — pair it with `label` (or `aria-label`). |
 | `checked`         | `boolean`                                  | `undefined`    | Controlled on/off state. Pair with `onCheckedChange`.                                                                                                                                 |
@@ -79,12 +79,12 @@ One axis only: **size**. The on/off appearance is a State, not a variant, and th
 
 | `size`             | Track                                            | Thumb           | Travel          | Row gap | Label/hint text |
 | ------------------ | ------------------------------------------------ | --------------- | --------------- | ------- | --------------- |
-| `sm`               | `h-5 w-9` (20×36px), `--radius-full`, 2px inset  | `size-4` (16px) | `translate-x-4` | `gap-2` | `text-sm`       |
-| **`md`** (default) | `h-6 w-11` (24×44px), `--radius-full`, 2px inset | `size-5` (20px) | `translate-x-5` | `gap-3` | `text-md`       |
+| **`md`** (default) | `h-5 w-9` (20×36px), `--radius-full`, 2px inset  | `size-4` (16px) | `translate-x-4` | `gap-2` | `text-sm`       |
+| `lg`               | `h-6 w-11` (24×44px), `--radius-full`, 2px inset | `size-5` (20px) | `translate-x-5` | `gap-3` | `text-md`       |
 
 - Track fill (on): `--color-bg-brand`; track fill (off): `--color-bg-muted`; resting hairline `ring-[0.5px] ring-inset` in `--color-border` (vanishes under the brand fill when on).
 - Thumb: always `--color-fg-on-brand` (white in both themes) with `--shadow-sm`, `--radius-full`.
-- Label text: color `--color-fg-secondary`, weight `--font-weight-medium`, size-scaled (`text-sm` at `sm`, `text-md` at `md`). Hint text: `--color-fg-muted`, same size; at `md` a `gap-0.5` sits between label and hint. The row is `items-start` (pill height == label line-height, so it reads centered).
+- Label text: color `--color-fg-secondary`, weight `--font-weight-medium`, size-scaled (`text-sm` at `md`, `text-md` at `lg`). Hint text: `--color-fg-muted`, same size; at `lg` a `gap-0.5` sits between label and hint. The row is `items-start` (pill height == label line-height, so it reads centered).
 
 ## States
 
@@ -93,7 +93,7 @@ One axis only: **size**. The on/off appearance is a State, not a variant, and th
 - **hover** (enabled): only the **on**-track darkens to `--color-bg-brand-hover`. The off-track has no hover change (matching Untitled UI).
 - **focus-visible**: 2px CSS `outline` in `--color-ring` at a 2px transparent offset (`outline-offset-2`, never clipped). No ring on mouse press.
 - **disabled** (`data-disabled`): only the pill fades to `opacity-50` with `cursor-not-allowed`; the label keeps its full `--color-fg-secondary` color (matching Untitled UI). Off-track stays `--color-bg-muted`, on-track stays `--color-bg-brand`.
-- **bordered / card** (`bordered`): the switch + text sit in a full-width card (`rounded-xl border border-border`, `p-4` at md / `p-3` at sm). When checked, the card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill.
+- **bordered / card** (`bordered`): the switch + text sit in a full-width card (`rounded-xl border border-border`, `p-3` at md / `p-4` at lg). When checked, the card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill.
 
 (No press/active fill change, and no loading, error, open, or indeterminate states — a switch is on/off only.)
 
@@ -129,7 +129,7 @@ One axis only: **size**. The on/off appearance is a State, not a variant, and th
 
 ## Fixed by design (what we deliberately do NOT expose)
 
-- **Two sizes only** (`sm`, `md`) — no `lg`, no arbitrary dimensions.
+- **Two sizes only** (`md` = the default 20×36 track, `lg` = 24×44) — no `sm` (reserved), no arbitrary dimensions.
 - **No `slim` variant** — Untitled UI ships a thinner `slim` toggle (bordered thumb); we deliberately expose only the default track (house rule §1: opinionated, few fixed variants).
 - **On/off only** — no indeterminate state, no icons or on/off text inside the track/thumb.
 - **No invalid/error state** — a toggle is always valid (every on/off value is acceptable); no `invalid`/`error` prop and no error border/ring styling.

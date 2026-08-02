@@ -7,15 +7,17 @@ import { FieldGroupFrame, useFieldValidity } from "../field/field";
 import { OptionRow } from "../field/option-row";
 import { mapOptions } from "../field/options";
 
-import type { Option, OptionOrGroup } from "../field/options";
+import type { Option, OptionList } from "../field/options";
 
-export type RadioGroupSize = "sm" | "md";
+/** `md` = 16px control (the default; UUI's `sm`) · `lg` = 20px control (UUI's
+ *  `md`). There is no `sm` — see the NAMING note in `field/option-row.tsx`. */
+export type RadioGroupSize = "md" | "lg";
 export type RadioGroupOrientation = "vertical" | "horizontal";
 
 /** A data-first option for `RadioGroup` `options` — the flat-props shape each
  *  `RadioGroup.Item` already takes. `label` is a **required string** (the item's
  *  accessible name), not the base's optional `ReactNode`. */
-export interface RadioOption extends Option {
+export interface RadioOption<V extends string = string> extends Option<V> {
   /** Primary text; also the item's accessible name. */
   label: string;
   /** Optional secondary text rendered under the label. */
@@ -25,14 +27,21 @@ export interface RadioOption extends Option {
   className?: string;
 }
 
-export interface RadioGroupProps extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children"> {
-  /** Controlled selected value. */
-  value?: string;
-  /** Initial selected value (uncontrolled). */
-  defaultValue?: string;
+export interface RadioGroupProps<V extends string = string> extends Omit<
+  React.ComponentPropsWithoutRef<"div">,
+  "defaultValue" | "onChange" | "dir" | "color" | "children"
+> {
+  /** Controlled selected value. **Checked against `options`** — `V` is inferred from the values you
+   *  passed there, so a typo is a compile error instead of a group that silently renders nothing
+   *  selected. `NoInfer` keeps this prop out of inference so the union can't widen to admit the typo.
+   *  A widened `options` annotation leaves `V = string` (unchanged behaviour).
+   *  See `docs/type-safety-policy.md`. */
+  value?: NoInfer<V>;
+  /** Initial selected value (uncontrolled) — checked against `options` exactly like {@link value}. */
+  defaultValue?: NoInfer<V>;
   /** Fires when the selection changes, with the new value and the native event. */
-  onValueChange?: (value: string, event: Event) => void;
-  /** Control + text scale; inherited by every item. @default "md" */
+  onValueChange?: (value: V, event: Event) => void;
+  /** Control + text scale (`md` = 16px, `lg` = 20px); inherited by every item. @default "md" */
   size?: RadioGroupSize;
   /** Stack items in a column or a wrapping row. @default "vertical" */
   orientation?: RadioGroupOrientation;
@@ -59,10 +68,12 @@ export interface RadioGroupProps extends Omit<React.ComponentPropsWithoutRef<"di
   error?: string;
   /** Render each item as a bordered card whose border turns brand when selected. @default false */
   bordered?: boolean;
+  /** Stretch the group column to `w-full` of its container. @default false */
+  fullWidth?: boolean;
   /** Data-first options — the canonical (and only) API: renders one radio per
    *  entry. Accepts a flat list or nested `{ label, options }` groups (a titled
    *  cluster). `RadioGroup` is flat-only (no compound parts). */
-  options?: OptionOrGroup<RadioOption>[];
+  options?: OptionList<RadioOption<V>>;
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
   className?: string;
 }
@@ -102,17 +113,17 @@ const ORIENTATION: Record<RadioGroupOrientation, string> = {
 };
 
 const CONTROL_SIZE: Record<RadioGroupSize, string> = {
-  sm: "h-4 w-4",
-  md: "h-5 w-5",
+  md: "h-4 w-4",
+  lg: "h-5 w-5",
 };
 
 const INDICATOR_SIZE: Record<RadioGroupSize, string> = {
-  sm: "h-1.5 w-1.5",
-  md: "h-2 w-2",
+  md: "h-1.5 w-1.5",
+  lg: "h-2 w-2",
 };
 
 // The whole item — control-to-text gap, text-column gap, and both label + hint
-// text sizes — scales with the group size (sm→text-sm, md→text-md). Shared with
+// text sizes — scales with the group size (md→text-sm, lg→text-md). Shared with
 // Switch / Checkbox via `field/option-row` (OPTION_ROW_GAP + ControlText).
 
 // Untitled UI OUTSET focus: a true CSS outline (2px brand at a 2px transparent
@@ -193,7 +204,7 @@ function RadioGroupSectionLabel({ children }: { children: React.ReactNode }) {
   return <span className="font-sans text-sm font-medium text-fg">{children}</span>;
 }
 
-function RadioGroupRoot(props: RadioGroupProps) {
+function RadioGroupRoot<V extends string = string>(props: RadioGroupProps<V>) {
   const {
     value,
     defaultValue,
@@ -211,6 +222,7 @@ function RadioGroupRoot(props: RadioGroupProps) {
     invalid = false,
     error,
     bordered = false,
+    fullWidth = false,
     options,
     className,
     "aria-labelledby": ariaLabelledby,
@@ -244,13 +256,17 @@ function RadioGroupRoot(props: RadioGroupProps) {
       size={size}
       disabled={disabled}
       name={name}
+      fullWidth={fullWidth}
       className={className}
     >
       <BaseRadioGroup
         value={value}
         defaultValue={defaultValue}
         required={required}
-        onValueChange={onValueChange ? (next: string, details: BaseRadioGroup.ChangeEventDetails) => onValueChange(next, details.event) : undefined}
+        // Base UI hands back a plain `string`; at runtime it is always one of the values we rendered
+        // from `options`, which is precisely what `V` denotes. Asserted ONCE here so the public
+        // callback can hand the caller the narrow union instead of `string`.
+        onValueChange={onValueChange ? (next: string, details: BaseRadioGroup.ChangeEventDetails) => onValueChange(next as V, details.event) : undefined}
         className={ORIENTATION[orientation]}
         aria-labelledby={hasLabel ? labelId : ariaLabelledby}
         {...rest}

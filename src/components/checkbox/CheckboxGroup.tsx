@@ -17,23 +17,27 @@ export type CheckboxGroupOrientation = "vertical" | "horizontal";
  *  accessible name), not the base's optional `ReactNode` (AGENTS §11: each
  *  data-first control extends the shared `Option` base with its own fields,
  *  mirroring `RadioOption`). */
-export interface CheckboxGroupOption extends Option {
+export interface CheckboxGroupOption<V extends string = string> extends Option<V> {
   /** Primary text; also the item's accessible name. */
   label: string;
   /** Optional secondary text rendered under the label. */
   hint?: string;
 }
 
-export interface CheckboxGroupProps extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "color"> {
-  /** Controlled ticked values (each child `Checkbox`'s `value`). Pair with `onValueChange`. */
-  value?: string[];
-  /** Initially ticked values (uncontrolled). */
-  defaultValue?: string[];
+export interface CheckboxGroupProps<V extends string = string> extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "color"> {
+  /** Controlled ticked values (each child `Checkbox`'s `value`). Pair with `onValueChange`.
+   *  **Checked against `options`** — `V` is inferred from the values you passed there, so one bad
+   *  member is a compile error instead of a box that never appears ticked. `NoInfer` keeps this prop
+   *  out of inference so the union can't widen to admit it. A widened `options` annotation leaves
+   *  `V = string` (unchanged behaviour). See `docs/type-safety-policy.md`. */
+  value?: NoInfer<V>[];
+  /** Initially ticked values (uncontrolled) — checked against `options` like {@link value}. */
+  defaultValue?: NoInfer<V>[];
   /** Fires when any checkbox in the group toggles, with the next value array and the native event. */
-  onValueChange?: (value: string[], event: Event) => void;
+  onValueChange?: (value: V[], event: Event) => void;
   /** Data-first options — renders one `Checkbox` per entry. The canonical API;
    *  `children` (raw `Checkbox value="…"`s) still work and render after them. */
-  options?: CheckboxGroupOption[];
+  options?: readonly CheckboxGroupOption<V>[];
   /** Renders a tri-state “select all” parent checkbox above the items: dash while
    *  the selection is partial, check when every value is ticked, empty when none.
    *  Toggling it ticks/unticks the whole group (Base UI parent-checkbox logic —
@@ -41,7 +45,7 @@ export interface CheckboxGroupProps extends Omit<React.ComponentPropsWithoutRef<
   selectAllLabel?: React.ReactNode;
   /** Every value the parent checkbox controls. Defaults to `options` values; pass
    *  explicitly when composing `children` with your own `<Checkbox parent />`. */
-  allValues?: string[];
+  allValues?: readonly NoInfer<V>[];
   /** Control + text scale; inherited by every child (a child's own `size` wins). @default "md" */
   size?: CheckboxSize;
   /** Stack items in a column or a wrapping row. @default "vertical" */
@@ -67,6 +71,8 @@ export interface CheckboxGroupProps extends Omit<React.ComponentPropsWithoutRef<
   error?: string;
   /** Render every item as a bordered card whose border turns brand when checked. @default false */
   bordered?: boolean;
+  /** Stretch the group column to `w-full` of its container. @default false */
+  fullWidth?: boolean;
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
   className?: string;
   /** Escape hatch: raw `<Checkbox value="…" />` children (and/or your own markup —
@@ -81,10 +87,10 @@ const ORIENTATION: Record<CheckboxGroupOrientation, string> = {
 };
 
 /** Indent of the items under a `selectAllLabel` parent: box width + row gap
- *  (sm 16+8 → pl-6, md 20+12 → pl-8), so items align with the parent's label. */
+ *  (md 16+8 → pl-6, lg 20+12 → pl-8), so items align with the parent's label. */
 const SELECT_ALL_INDENT: Record<CheckboxSize, string> = {
-  sm: "pl-6",
-  md: "pl-8",
+  md: "pl-6",
+  lg: "pl-8",
 };
 
 /**
@@ -93,7 +99,7 @@ const SELECT_ALL_INDENT: Record<CheckboxSize, string> = {
  * “select all” parent (`selectAllLabel`). Data-first `options` is the canonical
  * API (AGENTS §11); `children` stay as the composition escape hatch.
  */
-export function CheckboxGroup(props: CheckboxGroupProps) {
+export function CheckboxGroup<V extends string = string>(props: CheckboxGroupProps<V>) {
   const {
     value,
     defaultValue,
@@ -113,6 +119,7 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
     invalid = false,
     error,
     bordered = false,
+    fullWidth = false,
     className,
     children,
     "aria-labelledby": ariaLabelledby,
@@ -162,14 +169,18 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
       showError={showError}
       size={size}
       disabled={disabled}
+      fullWidth={fullWidth}
       className={className}
     >
       <BaseCheckboxGroup
         value={value}
         defaultValue={defaultValue}
-        allValues={computedAllValues}
+        // Base UI takes/returns plain `string[]`; at runtime every member is one of the values we
+        // rendered from `options`, which is what `V` denotes. Both directions are asserted ONCE here
+        // so the public props can carry the narrow union instead of `string`.
+        allValues={computedAllValues as string[] | undefined}
         disabled={disabled}
-        onValueChange={onValueChange ? (next: string[], details: BaseCheckboxGroup.ChangeEventDetails) => onValueChange(next, details.event) : undefined}
+        onValueChange={onValueChange ? (next: string[], details: BaseCheckboxGroup.ChangeEventDetails) => onValueChange(next as V[], details.event) : undefined}
         className={ORIENTATION[orientation]}
         aria-labelledby={hasLabel ? labelId : ariaLabelledby}
         {...rest}
