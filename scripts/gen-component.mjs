@@ -145,7 +145,7 @@ function main() {
     [
       "",
       "Next:",
-      `  1. Port visuals 1:1 from Untitled UI (see .claude/skills/new-component/SKILL.md).`,
+      `  1. Style it from the closest shipped sibling (see .claude/skills/new-component/SKILL.md).`,
       `  2. pnpm format && pnpm lint && pnpm typecheck`,
       `  3. pnpm check:component ${SLUG}`,
       `  4. pnpm dev  ->  #/components/${SLUG}`,

@@ -165,10 +165,11 @@ const TEXT = 4.5;
 const UI = 3.0;
 const UTIL = ["gray", "brand", "success", "warning", "error", "info", "blue", "indigo", "purple", "pink", "orange", "teal"];
 
-// Escape hatch for pairs we deliberately allow below AA (e.g. a color we keep exactly
-// at Untitled UI's value despite the 1:1 contract outranking AA). Such a pair is FROZEN
-// at its current ratio — the gate still fails if it REGRESSES below the floor, and always
-// reports it as a sub-AA warning. Currently EMPTY, and by design: rather than waive a
+// Escape hatch for pairs we deliberately allow below AA (e.g. a color held at a value some
+// reference gave us). Such a pair is FROZEN at its current ratio — the gate still fails if
+// it REGRESSES below the floor, and always reports it as a sub-AA warning. There is no
+// longer any 1:1 contract that could outrank AA, so the bar for adding one is even higher
+// than before. Currently EMPTY, and by design: rather than waive a
 // sub-AA pair we either (a) bump the token one ramp step (fg-success/fg-warning/dark
 // fg-subtle) or (b) point the on-tint context at the -700 `utility-*-fg` token instead
 // of the neutral-surface `fg-*` (error text on a soft wash — see the tripwire below).
@@ -324,7 +325,7 @@ if (failures.length) {
   console.error("✖ WCAG AA contrast failures:\n");
   for (const f of failures)
     console.error(
-      `  [${f.theme}] ${f.label}: ${f.r.toFixed(2)} < ${f.min}${f.regressed ? " (REGRESSED below frozen UUI floor)" : ""}  (${f.fgName} on ${f.bgName})`
+      `  [${f.theme}] ${f.label}: ${f.r.toFixed(2)} < ${f.min}${f.regressed ? " (REGRESSED below its frozen waiver floor)" : ""}  (${f.fgName} on ${f.bgName})`
     );
 }
 const unresolved = rows.filter((r) => r.r == null);
@@ -341,12 +342,12 @@ if (parityMissing.length) {
 }
 
 if (warnings.length) {
-  console.error(`${ok ? "" : "\n"}⚠ below WCAG AA but frozen to match Untitled UI 1:1 (regression-gated, not a failure):`);
+  console.error(`${ok ? "" : "\n"}⚠ below WCAG AA but waived + frozen (regression-gated, not a failure):`);
   for (const w of warnings) console.error(`  [${w.theme}] ${w.label}: ${w.r.toFixed(2)} < 4.5 — ${w.note}  (${w.fgName} on ${w.bgName})`);
 }
 
 if (ok) {
-  const suffix = warnings.length ? `, ${warnings.length} UUI-frozen sub-AA warning${warnings.length === 1 ? "" : "s"}` : "";
+  const suffix = warnings.length ? `, ${warnings.length} frozen sub-AA warning${warnings.length === 1 ? "" : "s"}` : "";
   console.log(`\n✓ contrast + parity OK — ${PAIRS.length} pairs × ${themes.length} themes${suffix}`);
   process.exit(0);
 }

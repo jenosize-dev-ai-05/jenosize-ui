@@ -13,13 +13,12 @@ build/
 
 # verification artifacts (local-only screenshots / playwright output)
 *.png
-# ...but DO commit the visual-fidelity goldens + Playwright baselines
+# ...but DO commit the Playwright regression baselines
 !tests/visual/**/*.png
 !tests/visual/__screenshots__/**
 .playwright-mcp/
 test-results/
 playwright-report/
-tests/visual/candidates/
 
 # editor / tooling local state
 # Track the shared harness (settings.json, hooks, skills); ignore personal/runtime state.
@@ -32,10 +31,12 @@ tests/visual/candidates/
 .vscode/
 .idea/
 
-# untitled-ui reference (read-only 1:1 visual source — NEVER commit; free-tier / MIT only)
+# vendored read-only reference checkouts (`pnpm ref:uui` — consult on demand, NEVER commit)
 .refs/
 
 # env
 .env
 .env.*
 !.env.example
+
+.local/

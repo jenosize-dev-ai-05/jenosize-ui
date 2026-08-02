@@ -58,9 +58,9 @@
       "types": "./dist/switch.d.ts",
       "import": "./dist/switch.js"
     },
-    "./file-input": {
-      "types": "./dist/file-input.d.ts",
-      "import": "./dist/file-input.js"
+    "./file-trigger": {
+      "types": "./dist/file-trigger.d.ts",
+      "import": "./dist/file-trigger.js"
     },
     "./payment-input": {
       "types": "./dist/payment-input.d.ts",
@@ -74,9 +74,21 @@
       "types": "./dist/tag-input.d.ts",
       "import": "./dist/tag-input.js"
     },
+    "./breadcrumb": {
+      "types": "./dist/breadcrumb.d.ts",
+      "import": "./dist/breadcrumb.js"
+    },
     "./dialog": {
       "types": "./dist/dialog.d.ts",
       "import": "./dist/dialog.js"
+    },
+    "./drawer": {
+      "types": "./dist/drawer.d.ts",
+      "import": "./dist/drawer.js"
+    },
+    "./sidebar": {
+      "types": "./dist/sidebar.d.ts",
+      "import": "./dist/sidebar.js"
     },
     "./dropdown-menu": {
       "types": "./dist/dropdown-menu.d.ts",
@@ -110,6 +122,18 @@
       "types": "./dist/toast.d.ts",
       "import": "./dist/toast.js"
     },
+    "./table": {
+      "types": "./dist/table.d.ts",
+      "import": "./dist/table.js"
+    },
+    "./pagination": {
+      "types": "./dist/pagination.d.ts",
+      "import": "./dist/pagination.js"
+    },
+    "./callout": {
+      "types": "./dist/callout.d.ts",
+      "import": "./dist/callout.js"
+    },
     "./theme.css": "./dist/theme.css",
     "./styles.css": "./dist/styles.css"
   },
@@ -123,7 +147,6 @@
     "test:run": "vitest run",
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots",
-    "eval:visual": "tsx scripts/capture-candidates.ts && tsx scripts/visual-judge.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -152,6 +175,10 @@
     "slots:check": "node scripts/check-slots.mjs --check",
     "seamless:audit": "node scripts/check-seamless.mjs",
     "seamless:check": "node scripts/check-seamless.mjs --check",
+    "props:audit": "node scripts/check-prop-types.mjs",
+    "props:check": "node scripts/check-prop-types.mjs --check",
+    "field:audit": "node scripts/check-field-parity.mjs",
+    "field:check": "node scripts/check-field-parity.mjs --check",
     "release": "node scripts/release.mjs",
     "prepare": "node scripts/setup-hooks.mjs",
     "hooks:install": "node scripts/setup-hooks.mjs",
@@ -159,33 +186,28 @@
     "mcp": "node scripts/mcp-server.mjs"
   },
   "dependencies": {
+    "@tanstack/react-table": "^8.21.3",
     "clsx": "^2.1.1",
     "tailwind-merge": "^3.0.0"
   },
   "peerDependencies": {
     "@base-ui/react": ">=1",
-    "@hookform/resolvers": ">=5",
+    "@tanstack/react-table": ">=8 <9",
     "react": ">=18",
     "react-dom": ">=18",
-    "react-hook-form": ">=7.71",
-    "tailwindcss": ">=4",
-    "zod": ">=3.24"
+    "react-hook-form": ">=7.71 <8",
+    "tailwindcss": ">=4"
   },
   "peerDependenciesMeta": {
-    "@hookform/resolvers": {
-      "optional": true
-    },
     "react-hook-form": {
       "optional": true
     },
-    "zod": {
+    "@tanstack/react-table": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^0.107.0",
     "@base-ui/react": "^1.6.0",
-    "@hookform/resolvers": "^5.4.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@playwright/test": "^1.61.1",
     "@tailwindcss/cli": "^4.0.0",
@@ -218,7 +240,6 @@
     "react-is": "^19.2.7",
     "tailwindcss": "^4.0.0",
     "tsup": "^8.3.0",
-    "tsx": "^4.22.4",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.62.0",
     "vite": "^6.0.0",

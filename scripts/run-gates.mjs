@@ -26,6 +26,8 @@ export const FAST = [
   "compound:check",
   "slots:check",
   "seamless:check",
+  "field:check",
+  "props:check",
   "contrast",
   "graph:check",
 ];

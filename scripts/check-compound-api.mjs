@@ -49,6 +49,10 @@ const TIER_A = new Map([
   ["TagGroup", "flat-only: options (label/leading/trailing/wrap/truncate/className) — no public parts"],
   ["DropdownMenu", "flat-only: trigger + recursive items[] union (action/separator/group/submenu/checkbox/radio) — no public parts"],
   ["Tabs", "flat-only: items[] (label/leading/trailing/content) — no public parts"],
+  ["Breadcrumb", "flat-only: items[] (label/leading/trailing/href/render) + maxItems collapse — no public parts"],
+  ["Table", "flat-only: rows + columns[] (header/cell/sortable/align/pin/filter) + bounded toolbar/rowActions/expansion — no public parts"],
+  ["Pagination", "flat-only: page/pageCount/pageSize + variant enum — not a compound, no public parts"],
+  ["Callout", "flat-only: title/description/icon/tone/actions[] — bounded action rows, no public parts"],
 ]);
 
 const cfgPath = ts.findConfigFile(ROOT, ts.sys.fileExists, "tsconfig.json");

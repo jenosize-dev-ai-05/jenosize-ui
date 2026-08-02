@@ -28,7 +28,8 @@ export default defineConfig({
       "cmdk",
       "lucide-react",
       "react-hook-form",
-      "@hookform/resolvers/zod",
+      // zod is the PLAYGROUND's own dep (FormPage uses it as a `check` predicate),
+      // not part of the library contract — src/ never imports it.
       "zod",
       "clsx",
       "tailwind-merge",
