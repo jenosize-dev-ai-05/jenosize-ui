@@ -276,4 +276,17 @@ describe("AvatarAddButton", () => {
     const { container } = render(<AvatarAddButton />);
     expect(await axe(container)).toHaveNoViolations();
   });
+  // FOUR props compete for ONE bottom-right slot, resolved by a documented priority chain. A type
+  // can't say "at most one of these", so the contradiction is reported at runtime instead.
+  it("warns when two indicator props compete for the single slot, naming the winner", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Avatar name="Olivia Rhye" verified status="online" />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("`verified` + `status`"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("`verified` wins"));
+
+    warn.mockClear();
+    render(<Avatar name="Olivia Rhye" status="online" />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });

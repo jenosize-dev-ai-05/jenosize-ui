@@ -32,9 +32,12 @@ export interface AvatarProfilePhotoProps {
   placeholder?: React.ReactNode;
   /** Custom node (e.g. a company logo) in the bottom-right slot. Highest priority. */
   badge?: React.ReactNode;
-  /** Extra attributes spread onto the underlying `<img>` (e.g. `loading`, `decoding`,
-   *  `referrerPolicy`). Our `src`/`alt`/fallback wiring wins; `className` is merged. */
-  imageProps?: React.ComponentPropsWithoutRef<"img">;
+  /** Extra attributes spread onto the underlying `<img>` — e.g. `loading="lazy"`, `decoding`,
+   *  `sizes`, `referrerPolicy`, `crossOrigin`, `fetchPriority`. `src`/`alt` are **excluded**: they
+   *  have dedicated props that drive the fallback wiring too, so accepting them here would be a
+   *  second channel for the same thing that quietly loses. `className` is merged.
+   *  See `docs/type-safety-policy.md`. */
+  imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">;
   /** **Layout/spacing only**, merged via `cn()`. */
   className?: string;
 }

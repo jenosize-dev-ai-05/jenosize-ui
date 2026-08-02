@@ -16,10 +16,10 @@ DropdownMenu                         (flat, prop-driven)
  ├─ trigger      <Button/> / <ButtonUtility/> / any element (render-composed)
  ├─ header?      pinned node above the list (e.g. a profile card)
  ├─ items[]      the whole menu, as data:
- │   ├─ { label, leading?, trailing?, shortcut?, variant?, disabled?, onClick?, href? }   action
+ │   ├─ { label, leading?, trailing?, shortcut?, variant?, active?, disabled?, … }        action
  │   ├─ { separator: true }                                                               rule
  │   ├─ { group, items[] }                                                                titled cluster
- │   ├─ { label, leading?, items[] }                                                      submenu (recursive)
+ │   ├─ { label, leading?, active?, items[] }                                             submenu (recursive)
  │   ├─ { type: "checkbox", label, checked?, onCheckedChange?, selectionIndicator? }      toggle
  │   └─ { type: "radio", options[], value?, onValueChange? }                              single-select cluster
  └─ footer?      pinned node below the list (e.g. an action button)
@@ -89,7 +89,7 @@ For an icon-only ⋮ overflow menu, compose a `ButtonUtility` as the trigger —
 
 | Prop           | Type                                     | Default    | Description                                                                                         |
 | -------------- | ---------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------- |
-| `items`        | `DropdownMenuItem[]`                     | —          | The whole menu, as data (action / separator / group / submenu / checkbox / radio; recursive).       |
+| `items`        | `readonly DropdownMenuItem<V>[]`         | —          | The whole menu, as data (action / separator / group / submenu / checkbox / radio; recursive).       |
 | `trigger`      | `ReactElement`                           | —          | Element that opens the menu (e.g. a `<Button>` / `<ButtonUtility>`), composed via Base UI's render. |
 | `size`         | `"sm" \| "md" \| "lg"`                   | `"md"`     | Density of every row (item padding, text and icon size).                                            |
 | `side`         | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"` | Preferred placement against the trigger (8px offset; collision-aware).                              |
@@ -108,23 +108,24 @@ Each entry is one of six kinds. All `leading` / `trailing` nodes auto-size to th
 
 `Action` — the default kind (no discriminant):
 
-| Field          | Type                         | Description                                                  |
-| -------------- | ---------------------------- | ------------------------------------------------------------ |
-| `label`        | `ReactNode`                  | Row label.                                                   |
-| `leading`      | `ReactNode`                  | Leading icon (fg-quaternary).                                |
-| `trailing`     | `ReactNode`                  | Trailing node (icon/badge/kbd), after `shortcut`.            |
-| `shortcut`     | `string`                     | Trailing keyboard-shortcut hint (muted).                     |
-| `variant`      | `"default" \| "destructive"` | Tone; `destructive` = error fg + error-soft highlight.       |
-| `disabled`     | `boolean`                    | Fades to opacity-50; reachable by keyboard, not activatable. |
-| `onClick`      | `(event) => void`            | Click handler (menu closes unless `closeOnClick: false`).    |
-| `href`         | `string`                     | Render the row as a link.                                    |
-| `closeOnClick` | `boolean`                    | Keep the menu open after a click (default: closes).          |
+| Field          | Type                         | Description                                                   |
+| -------------- | ---------------------------- | ------------------------------------------------------------- |
+| `label`        | `ReactNode`                  | Row label.                                                    |
+| `leading`      | `ReactNode`                  | Leading icon (fg-quaternary).                                 |
+| `trailing`     | `ReactNode`                  | Trailing node (icon/badge/kbd), after `shortcut`.             |
+| `shortcut`     | `string`                     | Trailing keyboard-shortcut hint (muted).                      |
+| `variant`      | `"default" \| "destructive"` | Tone; `destructive` = error fg + error-soft highlight.        |
+| `active`       | `boolean`                    | The current destination — brand mark + `aria-current="page"`. |
+| `disabled`     | `boolean`                    | Fades to opacity-50; reachable by keyboard, not activatable.  |
+| `onClick`      | `(event) => void`            | Click handler (menu closes unless `closeOnClick: false`).     |
+| `href`         | `string`                     | Render the row as a link.                                     |
+| `closeOnClick` | `boolean`                    | Keep the menu open after a click (default: closes).           |
 
 `Separator` — `{ separator: true }`.
 
 `Group` — `{ group: ReactNode; items: DropdownMenuItem[] }` — a titled cluster (aria-labelledby-wired heading).
 
-`Submenu` — `{ label, leading?, items: DropdownMenuItem[], disabled? }` — an entry with nested `items`; recursive to any depth. Opens on the right, top-aligned, overlapping the parent by 6px.
+`Submenu` — `{ label, leading?, items: DropdownMenuItem[], active?, disabled? }` — an entry with nested `items`; recursive to any depth. Opens on the right, top-aligned, overlapping the parent by 6px. `active` marks the **branch that holds the current destination** — same brand mark, but no `aria-current` (it is a path, not a destination, and only one element on a page may claim it).
 
 `Checkbox` — `{ type: "checkbox", label, checked?, defaultChecked?, onCheckedChange?, leading?, selectionIndicator?, disabled? }`. The marker sits leading when the row has no icon, trailing when it does; `selectionIndicator: "checkbox"` swaps the brand checkmark for a real checkbox box.
 
@@ -149,6 +150,7 @@ The popup surface itself has no visual variants: one fixed look (`--color-bg` su
 - **open (Content):** mount transition — fade + 2px directional slide, 150ms ease-out in / 100ms ease-in out (shared `POPUP_MOTION`); transform-origin follows `data-side`.
 - **highlighted (row):** pointer hover or keyboard focus (`data-highlighted`) → bg `--color-bg-subtle` (or `--color-bg-error-soft` for destructive), label darkens to `--color-fg-secondary-hover`. Rows transition at 100ms linear. No separate pressed restyle (press rides the hover look, matching Untitled UI).
 - **focus-visible (rows):** keyboard nav additionally draws a 2px **inset** `--color-ring` outline on top of the highlight bg.
+- **active (the current destination):** `active: true` → fill `--color-bg-brand-soft`, label + leading icon (+ submenu chevron) `--color-fg-brand`, and `aria-current="page"` on an action row. Highlighting it steps the fill to `--color-utility-brand-soft-hover` rather than dropping back to the neutral one, and an active submenu keeps the mark the whole time it is open. **Always brand — there is no accent axis**, because the menu's own highlight already owns the neutral fill, so a neutral current row would be indistinguishable from the row the pointer is over (weight is unavailable too: every row is already `font-semibold`). This is _where you are_, not _what you picked_ — for the latter use a checkbox/radio row.
 - **selected (checkbox/radio):** check in `--color-fg-brand` (`data-checked`), pinned at 16px @ 2.25px stroke — leading when the row has no icon, trailing when it does; unchecked reserves the space. `selectionIndicator: "checkbox"` swaps the glyph for a checkbox box (brand fill + `--color-border-brand-solid` ring when checked).
 - **open (submenu):** submenu open → `data-popup-open` keeps the highlight bg; chevron rests at `--color-fg-quaternary`.
 - **disabled (any row):** `opacity-50` + `cursor-not-allowed`, color retained (LOCKED house rule); still reachable by keyboard (`aria-disabled`) but not activatable.
@@ -162,7 +164,8 @@ The popup surface itself has no visual variants: one fixed look (`--color-bg` su
 - `--color-fg-secondary` / `--color-fg-secondary-hover` — item label resting / highlighted
 - `--color-fg-quaternary` — leading icon, submenu chevron, trailing nodes
 - `--color-fg-subtle` — group label text + shortcut addon
-- `--color-fg-brand` — checkmark selection indicator
+- `--color-bg-brand-soft` / `--color-utility-brand-soft-hover` — the active (current-destination) row, resting / highlighted
+- `--color-fg-brand` — checkmark selection indicator, and the active row's label + leading icon + chevron
 - `--color-fg-on-brand` — check glyph inside the checked checkbox box
 - `--color-fg-error` — destructive item label + icon
 - `--color-border` — separator + header/footer hairline
@@ -184,7 +187,7 @@ The popup surface itself has no visual variants: one fixed look (`--color-bg` su
 
 Provided by Base UI Menu (free): `role="menu"` / `menuitem` / `menuitemcheckbox` / `menuitemradio`, `aria-haspopup` + `aria-expanded` on the trigger, roving focus, full keyboard model (Up/Down move, Home/End jump, type-ahead first-letter search, Enter/Space activate, Esc closes and returns focus to trigger), submenu open on ArrowRight / close on ArrowLeft with hover-intent timing, RTL mirroring, modal focus trap + background scroll-lock, and `aria-checked` on checkbox/radio items.
 
-We add: the visible focus-ring + highlight styling, the leading-icon / shortcut / trailing / check / chevron slots, the `size` scaling, and `aria-hidden` on decorative icons. Disabled rows stay focusable (`aria-disabled`) so screen-reader users can perceive them — activation is blocked, matching ARIA menu guidance. An icon-only trigger (e.g. a `ButtonUtility`) must carry its own accessible name.
+We add: the visible focus-ring + highlight styling, the leading-icon / shortcut / trailing / check / chevron slots, the `size` scaling, and `aria-hidden` on the menu's OWN glyphs (check / chevron / checkbox box) — a `leading`/`trailing` node you pass keeps its own a11y semantics (`docs/slot-policy.md`). Disabled rows stay focusable (`aria-disabled`) so screen-reader users can perceive them — activation is blocked, matching ARIA menu guidance. An icon-only trigger (e.g. a `ButtonUtility`) must carry its own accessible name.
 
 ## Fixed by design (what we deliberately do NOT expose)
 

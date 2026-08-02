@@ -2,6 +2,7 @@ import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { warnExclusive } from "../../lib/dev-warn";
 
 import { UserIcon, AvatarIndicator, ContrastBorder } from "./indicators";
 import { AVATAR_SIZE, AVATAR_SHAPE, BORDER_PAD, INDICATOR_BOX, getInitials } from "./shared";
@@ -38,9 +39,11 @@ export interface AvatarProps {
   /** Draws the focus-visible outline on the avatar itself when a wrapping link/button (marked `group`) is focused. */
   focusable?: boolean;
   /** Extra attributes spread onto the underlying `<img>` — e.g. `loading="lazy"`, `decoding`,
-   *  `sizes`, `referrerPolicy`, `crossOrigin`, `fetchPriority`. For lazy-loading and image-CDN
-   *  needs. Our `src`/`alt`/fallback wiring always wins; `className` is merged. */
-  imageProps?: React.ComponentPropsWithoutRef<"img">;
+   *  `sizes`, `referrerPolicy`, `crossOrigin`, `fetchPriority`. `src`/`alt` are **excluded**: they
+   *  have dedicated props that drive the fallback wiring too, so accepting them here would be a
+   *  second channel for the same thing that quietly loses. `className` is merged.
+   *  See `docs/type-safety-policy.md`. */
+  imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">;
   /** **Layout/spacing only** (margins, positioning), merged via `cn()`. Never restyles internals. */
   className?: string;
 }
@@ -67,6 +70,17 @@ export function Avatar(props: AvatarProps) {
     imageProps,
     className,
   } = props;
+
+  // FOUR props target ONE bottom-right slot, resolved by a documented priority chain
+  // (badge › verified › status › count). A discriminated union would be more honest but materially
+  // worse to write — `verified` as a boolean is the whole appeal — so the chain stays and the
+  // contradiction is reported instead. See `docs/type-safety-policy.md` (Tier 5).
+  warnExclusive("Avatar", "indicator slot", [
+    ["badge", badge != null],
+    ["verified", verified],
+    ["status", status != null],
+    ["count", count != null],
+  ]);
 
   // Mirrors Untitled UI's `canShowImage`: the white gloss must never render over
   // the fallback, so it is gated on the image having actually LOADED (a broken

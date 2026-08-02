@@ -28,8 +28,12 @@ export interface AvatarLabelGroupProps {
   verified?: boolean;
   /** Override the avatar's icon fallback. */
   placeholderIcon?: React.ReactNode;
-  /** Extra attributes spread onto the avatar's underlying `<img>` (e.g. `loading`, `decoding`). */
-  imageProps?: React.ComponentPropsWithoutRef<"img">;
+  /** Extra attributes spread onto the underlying `<img>` — e.g. `loading="lazy"`, `decoding`,
+   *  `sizes`, `referrerPolicy`, `crossOrigin`, `fetchPriority`. `src`/`alt` are **excluded**: they
+   *  have dedicated props that drive the fallback wiring too, so accepting them here would be a
+   *  second channel for the same thing that quietly loses. `className` is merged.
+   *  See `docs/type-safety-policy.md`. */
+  imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">;
   /** **Layout/spacing only** (margin, width for truncation), merged via `cn()`. */
   className?: string;
 }

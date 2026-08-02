@@ -167,6 +167,10 @@ The popup renders `role="alertdialog"`. Use it for destructive or irreversible c
 
 The popup is always centered and width-capped; on small viewports it shrinks with side gutters (never edge-to-edge).
 
+### Vertical rhythm — the chrome owns its hairline
+
+The gutters are **deliberately asymmetric**: 24px above/below the **body** (the popup's `gap-6`), but only 16px from the header's last line down to its hairline and from the footer's hairline up to its buttons (`pb-4` / `pt-4`). Proximity is the only cue for what a rule belongs to — at equal gutters on both sides each hairline reads as a fence between three co-equal rows, so the surface scans as body/body/body instead of header/body/footer. The 1.5:1 ratio makes each rule read as the header's bottom edge and the footer's top edge. Don't normalize these to a single value. (Untitled UI's own divided surface, the slideout, has the same shape: container `gap-6`, footer self-padded `p-4`.) With `dividers={false}` there are no rules to own, so every gutter lands on a uniform 24 matching the outer `p-6`.
+
 ## States
 
 - **open** — On enter: the backdrop fades in (`BACKDROP_MOTION`, 200ms ease-out) and the popup fades + rises 8px + zooms from 95% (`DIALOG_POPUP_MOTION` from `src/components/overlay/motion.ts` — the overlay-motion source of truth), driven by Base UI `data-[starting-style]` / `data-[ending-style]`. Exit reverses. Surface = `--color-bg`, scrim = `--color-bg-overlay`, edge = 1px inset ring in `--color-border-alt` (the locked floating-surface recipe shared with the Select/Combobox popups).
@@ -216,7 +220,7 @@ What we add:
 ## Fixed by design (what we deliberately do NOT expose)
 
 - **No compound parts** — the API is flat (`title` / `description` / `footer` / `children` props); there is no `Dialog.Root` / `Dialog.Title` / `Dialog.Close` namespace. Closing is `onOpenChange(false)`, the close icon, Esc/backdrop, or the `close()` handed to a `footer` render-fn.
-- **No drawer / side-sheet / bottom-sheet variant** — modal centered dialog only.
+- **No drawer / side-sheet / bottom-sheet variant** — modal centered dialog only. Edge-anchored panels are [`Drawer`](./drawer.md), a separate component on Base UI's `Drawer` primitive (it adds swipe-to-dismiss and touch scroll locking, which a stretched Dialog cannot give you).
 - **No full-screen variant.**
 - **`size` limited to `sm | md | lg`** — no arbitrary `maxWidth`/width prop.
 - **Always modal** — `modal` is forced `true`; no non-modal/popover-style dialog.
@@ -236,5 +240,5 @@ What we add:
 - ✅ Reach for `trigger` for simple sync dialogs; control `open` for async / open-from-anywhere.
 - ❌ Don't use Dialog for transient, non-blocking messages — use Toast.
 - ❌ Don't restyle the surface or scrim via `className` (layout/spacing only).
-- ❌ Don't fake a drawer by stretching `size` or overriding width.
+- ❌ Don't fake a drawer by stretching `size` or overriding width — use [`Drawer`](./drawer.md).
 - ❌ Don't nest competing focus traps or autofocus elements that fight the primitive.

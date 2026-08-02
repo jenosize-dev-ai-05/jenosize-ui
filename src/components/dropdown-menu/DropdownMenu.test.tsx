@@ -179,6 +179,51 @@ describe("DropdownMenu", () => {
     expect(separator.className).toContain("bg-border");
   });
 
+  it("active: the current-destination row takes the brand mark and aria-current, holding it while highlighted", async () => {
+    render(
+      <DropdownMenu
+        trigger={<button type="button">Options</button>}
+        items={[
+          { label: "All employees", href: "/employee", leading: <svg data-testid="idle-lead" /> },
+          { label: "Create", href: "/employee/create", active: true, leading: <svg data-testid="active-lead" /> },
+        ]}
+      />
+    );
+    await openMenu("Options");
+
+    const current = await screen.findByRole("menuitem", { name: "Create" });
+    expect(current).toHaveAttribute("aria-current", "page");
+    expect(current.className).toContain("bg-bg-brand-soft");
+    expect(current.className).toContain("text-fg-brand");
+    // The neutral highlight must NOT win it back the moment the pointer lands on it.
+    expect(current.className).toContain("data-[highlighted]:bg-utility-brand-soft-hover");
+    expect(current.className).not.toContain("data-[highlighted]:bg-bg-subtle");
+    // The leading glyph follows the row rather than keeping its resting gray.
+    expect(screen.getByTestId("active-lead").parentElement?.className).toContain("text-fg-brand");
+
+    const idle = screen.getByRole("menuitem", { name: "All employees" });
+    expect(idle).not.toHaveAttribute("aria-current");
+    expect(idle.className).toContain("data-[highlighted]:bg-bg-subtle");
+    expect(screen.getByTestId("idle-lead").parentElement?.className).toContain("text-fg-quaternary");
+  });
+
+  it("active: a submenu row is marked as the trail but never claims aria-current", async () => {
+    render(
+      <DropdownMenu
+        trigger={<button type="button">Options</button>}
+        items={[{ label: "Contracts", active: true, items: [{ label: "Signed", href: "/contracts/signed", active: true }] }]}
+      />
+    );
+    await openMenu("Options");
+
+    const branch = await screen.findByRole("menuitem", { name: "Contracts" });
+    expect(branch.className).toContain("bg-bg-brand-soft");
+    // An open submenu must not drop back to the neutral highlight — the trail is the
+    // only thing saying where the current row lives once it is a level down.
+    expect(branch.className).not.toContain("data-[popup-open]:bg-bg-subtle");
+    expect(branch).not.toHaveAttribute("aria-current");
+  });
+
   it("size sm changes item geometry", async () => {
     render(<BasicMenu size="sm" />);
     await openMenu("Options");

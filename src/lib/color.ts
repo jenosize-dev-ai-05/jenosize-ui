@@ -70,15 +70,28 @@ export const SOFT_HOVER_BG: Record<SemanticColor, string> = {
   info: "bg-utility-info-soft",
 };
 
-/* ── OUTLINE — a 1px border + matching text, no fill ────────────────────────────
- * Badge `outline`. neutral is the strong neutral border + primary text. */
+/* ── OUTLINE — a card chip: `bg` surface + a 1px INSET RING + tone text, no fill ─
+ * Badge `outline` — the library's ONE unfilled chip since the separate `modern`
+ * variant was retired (2026-08-01). It absorbed `modern`'s chrome, so `neutral` IS
+ * that chip (surface + gray-300 hairline), and the five tones are the same card with
+ * the tone's pale `-200` hairline and `-700` label — i.e. exactly `SUBTLE` minus the
+ * fill. Every tone therefore colors the BOX, which the old `modern` could not (it was
+ * neutral for all six, so `color` silently did nothing unless a dot/icon was present).
+ *
+ * The `shadow-xs` that used to live in each cell here is now Badge's own badge-wide
+ * `ELEVATION` (every variant carries it, `seamless` excepted) — don't re-add it per tone.
+ *
+ * A RING, not a `border`: a border grows the border-box by 1px per side, so an
+ * outline badge rendered 2px taller and wider than its `subtle`/`solid` siblings in
+ * the same row. `ring-inset` paints inside the padding box — every variant is now
+ * pixel-identical in size. Do not reintroduce `border` here. */
 export const OUTLINE: Record<SemanticColor, string> = {
-  neutral: "border border-border-strong text-fg",
-  brand: "border border-border-brand text-fg-brand",
-  success: "border border-fg-success text-fg-success",
-  warning: "border border-fg-warning text-fg-warning",
-  error: "border border-fg-error text-fg-error",
-  info: "border border-utility-info-fg text-utility-info-fg",
+  neutral: "bg-bg text-fg-secondary ring-1 ring-inset ring-border-strong",
+  brand: "bg-bg text-utility-brand-fg ring-1 ring-inset ring-utility-brand-border",
+  success: "bg-bg text-utility-success-fg ring-1 ring-inset ring-utility-success-border",
+  warning: "bg-bg text-utility-warning-fg ring-1 ring-inset ring-utility-warning-border",
+  error: "bg-bg text-utility-error-fg ring-1 ring-inset ring-utility-error-border",
+  info: "bg-bg text-utility-info-fg ring-1 ring-inset ring-utility-info-border",
 };
 
 /* ── FG / FG_HOVER — the on-neutral-surface text color for a tone ────────────────

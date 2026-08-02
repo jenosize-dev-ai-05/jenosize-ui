@@ -523,6 +523,17 @@
 
 /* ─────────────────────────── Utilities ──────────────────────────────────────── */
 
+/* No scrollbar at all — the edge fade (`useScrollFade`) is the entire affordance. For a
+ * scroll region too SHORT to host a bar without eating its own content: the single-line
+ * pill/chip rows inside a field (TagInput · Select tags trigger · Combobox chips), where a
+ * platform bar (always visible off macOS) would cut into a 36–44px control. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Thin, always-visible scrollbar (overrides macOS overlay auto-hide) tinted with the
  * semantic border-strong role — used by scrollable regions like TagInput's maxRows cap. */
 @utility scrollbar-thin {

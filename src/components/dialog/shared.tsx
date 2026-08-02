@@ -143,7 +143,14 @@ export function DialogSurface(props: SurfaceRenderProps) {
         <BaseDialog.Popup
           aria-label={ariaLabel}
           className={cn(
-            "pointer-events-auto relative flex w-full flex-col gap-5 outline-none",
+            // gap-6 is the BODY's gutter, and it is deliberately WIDER than the chrome's own
+            // gutters to its hairline (header `pb-4` / footer `pt-4`, below). Proximity is the only
+            // cue for what a rule belongs to: at equal gutters on both sides (this was 20/20) each
+            // hairline reads as a fence between three co-equal rows, not as the header's bottom
+            // edge and the footer's top edge — a dialog that scans as body/body/body. 24:16 = 1.5:1
+            // makes the chrome own its rule. Don't "tidy" these to one value. (UUI's own divided
+            // surface — the slideout — is the same shape: container gap-6, footer self-padded p-4.)
+            "pointer-events-auto relative flex w-full flex-col gap-6 outline-none",
             "max-h-[calc(100dvh-2rem)]",
             // Floating-surface edge: inset alpha ring (border-alt), not a layout
             // border — the locked recipe shared with the Select/Combobox popups.
@@ -169,7 +176,7 @@ export function DialogSurface(props: SurfaceRenderProps) {
             <div
               className={cn(
                 "flex shrink-0 flex-col gap-1.5",
-                dividers && "-mx-6 border-b border-border px-6 pb-5",
+                dividers && "-mx-6 border-b border-border px-6 pb-4",
                 showClose && (dividers ? "pr-16" : "pr-10")
               )}
             >
@@ -189,7 +196,7 @@ export function DialogSurface(props: SurfaceRenderProps) {
           ) : null}
 
           {footer != null ? (
-            <div className={cn("flex shrink-0 flex-wrap items-center justify-end gap-3", dividers && "-mx-6 border-t border-border px-6 pt-5")}>
+            <div className={cn("flex shrink-0 flex-wrap items-center justify-end gap-3", dividers && "-mx-6 border-t border-border px-6 pt-4")}>
               {typeof footer === "function" ? footer(close) : footer}
             </div>
           ) : null}

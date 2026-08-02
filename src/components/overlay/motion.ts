@@ -69,3 +69,38 @@ export const DIALOG_POPUP_MOTION = cn(
   "data-[starting-style]:translate-y-2 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
   "data-[ending-style]:translate-y-2 data-[ending-style]:scale-95 data-[ending-style]:opacity-0"
 );
+
+/**
+ * Drawer panel — a full-bleed slide off the anchored edge. No fade and no zoom:
+ * the panel is opaque and travels its own width/height, so cross-fading it would
+ * read as a second, competing effect (UUI's slideout is a pure `slide-in-from-*`).
+ *
+ * Timing is a **deliberate half-deviation from UUI**, recorded here so an audit
+ * doesn't "correct" it: UUI's `slideout-menu.tsx` is 300ms in / **500ms out**. We
+ * keep the 300ms enter but land the exit at 200ms, because a half-second dismissal
+ * fights the house rule stated at the top of this file (the close is snappier than
+ * the open) and would be worst exactly where this component lives — a mobile nav
+ * drawer you close constantly. 200ms also matches `DIALOG_POPUP_MOTION`.
+ *
+ * `translate` MUST be in the transition list (see the TW4 gotcha above). Note that
+ * Base UI applies swipe-drag as an inline `transform`, a DIFFERENT CSS property
+ * from the `translate` longhand these classes compile to — so the drag and this
+ * enter/exit slide compose instead of clobbering one another.
+ */
+export const DRAWER_POPUP_MOTION = cn(
+  "translate-x-0 translate-y-0 transition-[translate] duration-300 ease-out",
+  "data-[ending-style]:duration-200 data-[ending-style]:ease-in"
+);
+
+/**
+ * Per-side closed offset for `DRAWER_POPUP_MOTION`. The key union is spelled out
+ * rather than imported from `drawer/` on purpose: `overlay` is in the graph's
+ * FOUNDATION layer (`scripts/build-graph.mjs`), which may not import a control —
+ * and even `import type` would register as an edge and fail `pnpm graph:check`.
+ */
+export const DRAWER_SLIDE: Record<"left" | "right" | "top" | "bottom", string> = {
+  left: "data-[starting-style]:-translate-x-full data-[ending-style]:-translate-x-full",
+  right: "data-[starting-style]:translate-x-full data-[ending-style]:translate-x-full",
+  top: "data-[starting-style]:-translate-y-full data-[ending-style]:-translate-y-full",
+  bottom: "data-[starting-style]:translate-y-full data-[ending-style]:translate-y-full",
+};

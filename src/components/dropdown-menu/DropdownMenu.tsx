@@ -2,7 +2,8 @@ import { Menu } from "@base-ui/react/menu";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { CheckIcon } from "../icons";
+import { Slot } from "../../lib/slot";
+import { CheckIcon, ChevronRightIcon } from "../icons";
 import { POPUP_MOTION } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
 
@@ -28,21 +29,27 @@ export interface DropdownMenuSeparatorItem {
 }
 
 /** A titled cluster (aria-labelledby-wired). Its `items` nest further. */
-export interface DropdownMenuGroupItem {
+export interface DropdownMenuGroupItem<V extends string = string> {
   /** Group heading. */
   group: React.ReactNode;
   /** Rows in the cluster (any item kind, recursively). */
-  items: DropdownMenuItem[];
+  items: readonly DropdownMenuItem<V>[];
 }
 
 /** A submenu row — presence of `items` (with a `label`) makes it a submenu. Recursive. */
-export interface DropdownMenuSubmenuItem {
+export interface DropdownMenuSubmenuItem<V extends string = string> {
   /** Row label. */
   label: React.ReactNode;
   /** Nested menu (same item union → multi-level). */
-  items: DropdownMenuItem[];
+  items: readonly DropdownMenuItem<V>[];
   /** Leading icon, auto-sized to the menu `size`. */
   leading?: React.ReactNode;
+  /**
+   * The branch that holds the current destination — takes the same brand mark as an
+   * active action row, but no `aria-current`: it is a path, not a destination, and
+   * only one element on a page may claim `aria-current`.
+   */
+  active?: boolean;
   /** Disable the row (dimmed, not openable). */
   disabled?: boolean;
   /** Layout/spacing only, merged via `cn()`. */
@@ -70,13 +77,20 @@ export interface DropdownMenuCheckboxItem {
   className?: string;
 }
 
-/** A radio cluster — single-select among `options`. */
-export interface DropdownMenuRadioItem {
+/** A radio cluster — single-select among `options`.
+ *
+ *  `V` is the union of radio values in the WHOLE menu, not just this cluster: `items` is one
+ *  heterogeneous recursive array, so TypeScript infers a single `V` across every cluster in it and
+ *  cannot give each cluster its own union without changing the authoring shape to a factory call
+ *  (which AGENTS §11 rules out — `items` is plain data). The check that matters still lands: a
+ *  `value` matching NO radio option anywhere in the menu is a compile error instead of a cluster
+ *  that renders nothing selected. See `docs/type-safety-policy.md`. */
+export interface DropdownMenuRadioItem<V extends string = string> {
   type: "radio";
   /** Value → single-select cluster of `options`. */
-  options: Array<{
+  options: ReadonlyArray<{
     /** Value this row selects. */
-    value: string;
+    value: V;
     /** Row label. */
     label: React.ReactNode;
     /** Optional leading icon (moves the checkmark trailing). */
@@ -86,12 +100,12 @@ export interface DropdownMenuRadioItem {
     /** Layout/spacing only, merged via `cn()`. */
     className?: string;
   }>;
-  /** Controlled selected value. */
-  value?: string;
-  /** Uncontrolled initial value. */
-  defaultValue?: string;
+  /** Controlled selected value — checked against the menu's radio options. */
+  value?: NoInfer<V>;
+  /** Uncontrolled initial value — checked the same way. */
+  defaultValue?: NoInfer<V>;
   /** Fires on selection change. */
-  onValueChange?: (value: string) => void;
+  onValueChange?: (value: V) => void;
   /** Optional heading above the cluster. */
   label?: React.ReactNode;
 }
@@ -108,6 +122,13 @@ export interface DropdownMenuActionItem {
   shortcut?: string;
   /** Tone; `destructive` renders error fg + error-soft highlight. @default "default" */
   variant?: DropdownMenuItemVariant;
+  /**
+   * This row is where you already are — renders the brand current-destination mark and
+   * `aria-current="page"`. It is NOT selection (`type: "checkbox"` / `"radio"`), which
+   * answers "what did you pick": this answers "which one are you on", the state a menu
+   * used as navigation needs — a collapsed `<Sidebar>` branch flies out as one of these.
+   */
+  active?: boolean;
   /** Disable the row. */
   disabled?: boolean;
   /** Click handler (the menu closes on click unless `closeOnClick={false}`). */
@@ -120,20 +141,17 @@ export interface DropdownMenuActionItem {
   className?: string;
 }
 
-export type DropdownMenuItem =
-  DropdownMenuSeparatorItem | DropdownMenuGroupItem | DropdownMenuCheckboxItem | DropdownMenuRadioItem | DropdownMenuSubmenuItem | DropdownMenuActionItem;
+export type DropdownMenuItem<V extends string = string> =
+  | DropdownMenuSeparatorItem
+  | DropdownMenuGroupItem<V>
+  | DropdownMenuCheckboxItem
+  | DropdownMenuRadioItem<V>
+  | DropdownMenuSubmenuItem<V>
+  | DropdownMenuActionItem;
 
 /* -------------------------------------------------------------------------- */
 /*  Icons (fixed by design — no custom check/chevron slots).                  */
 /* -------------------------------------------------------------------------- */
-
-function ChevronRightIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
-  );
-}
 
 /** Brand check glyph for the row checkbox marker (matches Checkbox.tsx / Select.tsx). */
 function CheckGlyph({ className }: { className?: string }) {
@@ -190,6 +208,32 @@ const ITEM_VARIANT: Record<DropdownMenuItemVariant, string> = {
   destructive: "text-fg-error data-[highlighted]:bg-bg-error-soft data-[highlighted]:text-utility-error-fg",
 };
 
+// The current-destination mark, for a menu doing navigation (a collapsed `<Sidebar>`
+// branch flies out as one of these). Applied AFTER `ITEM_VARIANT` so it wins the fill.
+//
+// Always BRAND, with no accent axis of its own — deliberately, even though Sidebar's
+// column has one: the menu's own hover/keyboard highlight already owns the neutral
+// `bg-bg-subtle` fill, so a neutral current row would be indistinguishable from the row
+// the pointer happens to be over. Weight can't carry it either — every menu row is
+// already `font-semibold` (`LABEL_SLOT`), which is exactly the signal the column spends
+// on its current row.
+//
+// The highlighted state must restate BOTH properties: leaving either out drops the
+// current row back to the neutral highlight the moment you point at it.
+const ITEM_ACTIVE = "bg-bg-brand-soft text-fg-brand data-[highlighted]:bg-utility-brand-soft-hover data-[highlighted]:text-fg-brand";
+
+// Tone of a row's glyphs — the leading slot, and the submenu chevron. A named union
+// rather than a `destructive`/`active` boolean pair, because they answer one question.
+const ICON_TONE = {
+  default: "text-fg-quaternary",
+  destructive: "text-fg-error",
+  // The caret and the leading icon follow the ROW, never keeping a resting gray on a
+  // row whose label has gone brand — that reads as a disabled control on the current row.
+  active: "text-fg-brand",
+} as const;
+
+type IconTone = keyof typeof ICON_TONE;
+
 const LABEL_SLOT = "min-w-0 flex-1 truncate text-left font-semibold";
 
 // UUI addon: ml-1 + 4px extra right inset, text-xs @ 500, text-quaternary
@@ -198,13 +242,12 @@ const SHORTCUT_SLOT = "ml-1 shrink-0 pr-1 text-xs font-medium text-fg-subtle tab
 
 const GROUP_LABEL = "font-sans text-xs font-semibold text-fg-subtle select-none";
 
-/** Leading-icon wrapper; resting-icon tone (`fg-quaternary`), error tone when destructive. */
-function LeadingIcon({ children, size, destructive = false }: { children: React.ReactNode; size: DropdownMenuSize; destructive?: boolean }) {
-  return (
-    <span aria-hidden="true" className={cn("inline-flex shrink-0", ICON_SIZE[size], destructive ? "text-fg-error" : "text-fg-quaternary")}>
-      {children}
-    </span>
-  );
+/** Leading-slot wrapper for the item's caller-supplied node; resting-icon tone (`fg-quaternary`),
+ *  error tone when destructive, brand on the current row. Adds no `aria-hidden` — the node owns
+ *  its own semantics (`docs/slot-policy.md`); the row's own glyphs (checkmark, checkbox box)
+ *  stay decorative. */
+function LeadingIcon({ children, size, tone = "default" }: { children: React.ReactNode; size: DropdownMenuSize; tone?: IconTone }) {
+  return <Slot className={cn(ICON_SIZE[size], ICON_TONE[tone])}>{children}</Slot>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -248,24 +291,27 @@ function CheckboxBoxIndicator({ trailing = false }: { trailing?: boolean }) {
 /* -------------------------------------------------------------------------- */
 
 function ActionRow({ item, size }: { item: DropdownMenuActionItem; size: DropdownMenuSize }) {
-  const { label, leading, trailing, shortcut, variant = "default", disabled, onClick, href, closeOnClick, className } = item;
-  const destructive = variant === "destructive";
+  const { label, leading, trailing, shortcut, variant = "default", active, disabled, onClick, href, closeOnClick, className } = item;
+  const tone: IconTone = variant === "destructive" ? "destructive" : active ? "active" : "default";
   return (
     <Menu.Item
-      className={cn(ITEM_BASE, ITEM_VARIANT[variant], ITEM_SIZE[size], className)}
+      className={cn(ITEM_BASE, ITEM_VARIANT[variant], active && ITEM_ACTIVE, ITEM_SIZE[size], className)}
+      // The row is a destination, so it says so the same way a `<Sidebar>` row does —
+      // rather than leaving the mark as colour only, which a screen reader never sees.
+      aria-current={active ? "page" : undefined}
       disabled={disabled}
       closeOnClick={closeOnClick}
       onClick={onClick}
       render={href ? <a href={href} /> : undefined}
     >
       {leading ? (
-        <LeadingIcon size={size} destructive={destructive}>
+        <LeadingIcon size={size} tone={tone}>
           {leading}
         </LeadingIcon>
       ) : null}
       <span className={LABEL_SLOT}>{label}</span>
       {shortcut ? <span className={SHORTCUT_SLOT}>{shortcut}</span> : null}
-      {trailing ? <span className={cn("inline-flex shrink-0 items-center text-fg-quaternary", ICON_SIZE[size])}>{trailing}</span> : null}
+      {trailing ? <Slot className={cn("items-center text-fg-quaternary", ICON_SIZE[size])}>{trailing}</Slot> : null}
     </Menu.Item>
   );
 }
@@ -323,14 +369,31 @@ function GroupCluster({ item, size }: { item: DropdownMenuGroupItem; size: Dropd
 }
 
 function SubmenuRow({ item, size }: { item: DropdownMenuSubmenuItem; size: DropdownMenuSize }) {
-  const { label, leading, items, disabled, className } = item;
+  const { label, leading, items, active, disabled, className } = item;
+  const tone: IconTone = active ? "active" : "default";
   return (
     <Menu.SubmenuRoot>
-      <Menu.SubmenuTrigger disabled={disabled} className={cn(ITEM_BASE, ITEM_VARIANT.default, "data-[popup-open]:bg-bg-subtle", ITEM_SIZE[size], className)}>
-        {leading ? <LeadingIcon size={size}>{leading}</LeadingIcon> : null}
+      <Menu.SubmenuTrigger
+        disabled={disabled}
+        className={cn(
+          ITEM_BASE,
+          ITEM_VARIANT.default,
+          // An open submenu takes the neutral highlight — unless it is the branch you
+          // are IN, which keeps its brand mark the whole time it is open: the trail is
+          // the only thing saying where the current row lives once it is a level down.
+          active ? ITEM_ACTIVE : "data-[popup-open]:bg-bg-subtle",
+          ITEM_SIZE[size],
+          className
+        )}
+      >
+        {leading ? (
+          <LeadingIcon size={size} tone={tone}>
+            {leading}
+          </LeadingIcon>
+        ) : null}
         <span className={LABEL_SLOT}>{label}</span>
-        <span aria-hidden="true" className={cn("inline-flex shrink-0 text-fg-quaternary", ICON_SIZE[size])}>
-          <ChevronRightIcon />
+        <span aria-hidden="true" className={cn("inline-flex shrink-0", ICON_TONE[tone], ICON_SIZE[size])}>
+          <ChevronRightIcon strokeWidth={2.25} />
         </span>
       </Menu.SubmenuTrigger>
       {/* Submenus OVERLAP the parent popup by 6px, right/top-aligned (UUI). */}
@@ -343,7 +406,7 @@ function SubmenuRow({ item, size }: { item: DropdownMenuSubmenuItem; size: Dropd
 /*  Recursive item list + popup shell                                          */
 /* -------------------------------------------------------------------------- */
 
-function ItemList({ items, size }: { items: DropdownMenuItem[]; size: DropdownMenuSize }) {
+function ItemList({ items, size }: { items: readonly DropdownMenuItem[]; size: DropdownMenuSize }) {
   return (
     <>
       {items.map((item, i) => {
@@ -368,7 +431,7 @@ function MenuPopup({
   header,
   footer,
 }: {
-  items: DropdownMenuItem[];
+  items: readonly DropdownMenuItem[];
   size: DropdownMenuSize;
   side?: DropdownMenuSide;
   align?: DropdownMenuAlign;
@@ -422,9 +485,9 @@ function MenuPopup({
 /*  `trigger={<ButtonUtility icon={<EllipsisVertical/>} title="…" />}`.        */
 /* -------------------------------------------------------------------------- */
 
-export interface DropdownMenuProps {
+export interface DropdownMenuProps<V extends string = string> {
   /** The whole menu, as data (action / separator / group / submenu / checkbox / radio; recursive). */
-  items: DropdownMenuItem[];
+  items: readonly DropdownMenuItem<V>[];
   /** Element that opens the menu (e.g. a `<Button>` / `<ButtonUtility>`), wired via Base UI's render. */
   trigger?: React.ReactElement;
   /** Density of every row. @default "md" */
@@ -449,13 +512,15 @@ export interface DropdownMenuProps {
   className?: string;
 }
 
-export function DropdownMenu(props: DropdownMenuProps) {
+export function DropdownMenu<V extends string = string>(props: DropdownMenuProps<V>) {
   const { items, trigger, size = "md", side, align, open, defaultOpen, onOpenChange, modal = true, header, footer, className } = props;
 
   return (
     <Menu.Root open={open} defaultOpen={defaultOpen} modal={modal} onOpenChange={onOpenChange ? (next) => onOpenChange(next) : undefined}>
       {trigger ? <Menu.Trigger render={trigger} /> : null}
-      <MenuPopup items={items} size={size} side={side} align={align} className={className} header={header} footer={footer} />
+      {/* The renderer is value-agnostic — it only reads each row's shape — so the narrow `V` the
+          caller's `items` carry is widened ONCE here at the internal boundary. */}
+      <MenuPopup items={items as readonly DropdownMenuItem[]} size={size} side={side} align={align} className={className} header={header} footer={footer} />
     </Menu.Root>
   );
 }
