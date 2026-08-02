@@ -1,0 +1,48 @@
+/* Dev-mode tripwires — the substitute guarantee for the values a TYPE cannot reject.
+ *
+ * The house rule (docs/type-safety-policy.md) is that a prop whose value set is closed gets a named
+ * union. Some sets are genuinely open at the type level and still wrong at runtime: TypeScript has no
+ * "positive integer" and no "matches this grammar", so `maxRows={0}` or `accept="pdf"` type-check and
+ * then quietly misbehave. Those props stay `number`/`string` AND owe a warning here.
+ *
+ * Centralised because there were already a dozen hand-rolled `NODE_ENV` guards drifting apart in
+ * wording; one helper keeps the `[jenosizeui]` prefix and the production strip identical everywhere.
+ */
+
+/** True only in a dev build. Guarded for non-Node bundlers where `process` may be absent. */
+const isDev = () => typeof process !== "undefined" && process.env.NODE_ENV !== "production";
+
+/** Emit a `[jenosizeui]`-prefixed dev warning. No-op in production. */
+export function devWarn(message: string): void {
+  if (isDev()) console.warn(`[jenosizeui] ${message}`);
+}
+
+/**
+ * Warn when a count-like prop is present but not a positive integer.
+ *
+ * These props all feed geometry or limits (`maxRows`, `rows`, `maxDigits`, `limit`), where `0`, a
+ * negative, or `1.5` produces a silently broken control rather than an error — the old
+ * `Math.max(0, …)` clamps hid the mistake instead of reporting it.
+ */
+export function warnPositiveInt(component: string, prop: string, value: number | undefined): void {
+  if (value === undefined || !isDev()) return;
+  if (!Number.isSafeInteger(value) || value < 1) {
+    devWarn(`<${component}> \`${prop}\` must be a positive integer — got ${value}.`);
+  }
+}
+
+/**
+ * Warn when more than one prop competing for a single slot is set.
+ *
+ * For a documented priority chain (`Avatar`'s `badge` › `verified` › `status` › `count`, all four
+ * targeting one indicator slot) a discriminated union would be more honest but materially worse to
+ * write, so the chain stays and this reports the contradiction instead. Pass the names in priority
+ * order; the first is named as the winner.
+ */
+export function warnExclusive(component: string, slot: string, set: readonly (readonly [name: string, present: boolean])[]): void {
+  if (!isDev()) return;
+  const on = set.filter(([, present]) => present).map(([name]) => name);
+  if (on.length > 1) {
+    devWarn(`<${component}> got ${on.map((n) => `\`${n}\``).join(" + ")} but has one ${slot} — \`${on[0]}\` wins and the rest are ignored.`);
+  }
+}
