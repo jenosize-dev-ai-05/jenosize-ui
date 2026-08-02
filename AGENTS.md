@@ -33,21 +33,23 @@ Distributed as a **git dependency pinned by tag** — never published to npm.
 
 ## 3. Commands
 
-| Command                                     | What                                                              |
-| ------------------------------------------- | ----------------------------------------------------------------- |
-| `pnpm dev`                                  | Vite playground (http://localhost:5173)                           |
-| `pnpm typecheck`                            | `tsc --noEmit`                                                    |
-| `pnpm build`                                | `tsup` + `build:css` → `dist/`                                    |
-| `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                                           |
-| `pnpm test:run`                             | Vitest (unit + a11y)                                              |
-| `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill)              |
-| `pnpm check:component <name>`               | the deterministic component gate                                  |
-| `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)            |
-| `pnpm play:check`                           | playground "always show the code" gate                            |
-| `pnpm snippet:check`                        | playground "code is self-contained" gate (no opaque refs shown)   |
-| `pnpm compound:check`                       | opinionated-compound-API gate (flat default + dotted displayName) |
-| `pnpm slots:check`                          | slot-naming gate (`leading`/`trailing`, never `*Icon`)            |
-| `pnpm seamless:check`                       | seamless-affordance gate (boxless `seamless` prop; bans the hack) |
+| Command                                     | What                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| `pnpm dev`                                  | Vite playground (http://localhost:5173)                                         |
+| `pnpm typecheck`                            | `tsc --noEmit`                                                                  |
+| `pnpm build`                                | `tsup` + `build:css` → `dist/`                                                  |
+| `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                                                         |
+| `pnpm test:run`                             | Vitest (unit + a11y)                                                            |
+| `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill)                            |
+| `pnpm check:component <name>`               | the deterministic component gate                                                |
+| `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)                          |
+| `pnpm play:check`                           | playground "always show the code" gate                                          |
+| `pnpm snippet:check`                        | playground "code is self-contained" gate (no opaque refs shown)                 |
+| `pnpm compound:check`                       | opinionated-compound-API gate (flat default + dotted displayName)               |
+| `pnpm slots:check`                          | slot-naming gate (`leading`/`trailing`, never `*Icon`)                          |
+| `pnpm seamless:check`                       | seamless-affordance gate (boxless `seamless` prop; bans the hack)               |
+| `pnpm field:check`                          | Field-family parity gate (every Field control ships the whole frame chrome)     |
+| `pnpm props:check`                          | prop type-safety gate (no open `string`/`number` prop without a written reason) |
 
 ## 4. LOCKED conventions (verbatim from `docs/IMPLEMENTATION-PLAN.md`)
 
@@ -59,27 +61,90 @@ Every component follows these — do not deviate:
 - **`className`:** layout/spacing only, merged via `cn()`; **never restyles internals.**
 - **Validity:** `invalid?: boolean` (+ `error?: string`) wired through Base UI `Field`.
 - **Polymorphism:** Base UI `render` prop via `useRender` — **no `as` string prop.**
-- **Sizing:** `sm` (h-9) · **`md` (h-10, default)** · `lg` (h-11).
+- **Sizing:** bar controls (Input/Select/Button/…) are `sm` (h-9) · **`md` (h-10, default)** · `lg` (h-11).
+  The **toggle family** (Checkbox, RadioGroup, Switch) has its own two-step ladder — **`md`** (16px
+  box / 20×36 track, **default**) · **`lg`** (20px box / 24×44 track) — and **no `sm`**. Both values
+  came from Untitled UI's ladder (their `sm`/`md`, whose default is the 16px step); only the NAMES shift
+  one step so that **the default size is always called `md`** across the whole library. `sm` stays
+  unclaimed on toggles — don't mint a smaller step without a reason. Source: `src/components/field/option-row.tsx`.
 - **Slots:** a leading/trailing content slot is **always** named **`leading` / `trailing`** (never
   `leadingIcon`/`trailingIcon`/`startIcon`/`endIcon`) and is **node-typed** (`React.ReactNode`) — the
-  caller composes the node (`<Avatar>`/`<Badge>`/icon/dot) and owns its size; the component just
-  places it (`aria-hidden`, `shrink-0`; a bare `<svg>` auto-sizes via `[&>svg]:size-*`). This is
-  **one name across the whole library** so callers + code-gen never guess. A **text affix** is not
-  a separate slot — pass a **string** to `leading`/`trailing` (it renders as muted affix text, e.g.
-  Input `leading="https://"`); there is no `prefix`/`suffix`. Enforced by `pnpm slots:check` (bans
-  `leadingIcon`/`trailingIcon`/`startIcon`/`endIcon`/`iconLeading`/`iconTrailing`/`prefix`/`suffix`).
+  caller composes the node (`<Avatar>`/`<Badge>`/icon/dot) and owns **its size AND its a11y
+  semantics**; the component just places it through the ONE shared wrapper **`src/lib/slot.tsx`**
+  (`<Slot>` — `shrink-0`, plus the host's own cap so a bare `<svg>` auto-sizes via **direct-child**
+  `[&>svg]:size-*`, never a blanket `[&_svg]` on the shell). This is **one name across the whole
+  library** so callers + code-gen never guess. **A slot NEVER `aria-hidden`s the caller's node**
+  (that is a one-way door — the caller can't un-hide, and it silently dropped count chips from the
+  accessible name): a count `<Badge>` must be announced, while decorative nodes hide themselves
+  (`<Indicator>`) or have no name (a bare `<svg>`). Where the composed name reads poorly, the host
+  offers an override (`TabItem.ariaLabel`, which wins whenever set). A component's **own** fixed
+  glyph (chevron, spinner, ✕, password eye) is NOT a slot — it keeps `aria-hidden` and must not go
+  through `<Slot>`. A **text affix** is not a separate slot — pass a **string** to
+  `leading`/`trailing` (renders as muted affix text, e.g. Input `leading="https://"`, and it IS
+  `aria-hidden` — `tone="text"`); there is no `prefix`/`suffix`. Full doc:
+  **`docs/slot-policy.md`**. Enforced by `pnpm slots:check` (bans the `*Icon`/start/end/prefix/suffix
+  names; requires the `lib/slot` import; fails an `aria-hidden` wrapper around a caller slot).
   Genuinely out of scope (different concepts, keep their names): a single-icon control's `icon` (e.g.
   `ButtonUtility`) and interactive bordered `leadingAddon`/`trailingAddon`. `supporting` is a
   listbox-only field (Select/Combobox), not a universal slot.
-- **Seamless:** an interactive control that must sit **flush inside an `<Input>` add-on slot** (a Copy
-  button, a protocol/currency picker) exposes a boolean **`seamless`** prop that drops its own box
-  (radius/shadow/ring/border/bg + the offset focus outline) — never a hand-rolled `rounded-none border-0
-shadow-none ring-0` className pile, and never spelled `borderless`/`bare`/`flush`/`unstyled`/`naked`.
-  Inside a slot it auto-derives its divider + size-matched bleed + `self-stretch` from the host context
-  (`src/lib/seamless.tsx`) and defers focus to the host; standalone it keeps an inset ring. Field-wrapped
-  controls (Select/NativeSelect) bypass `FieldFrame` when seamless (no `label`/`hint` — use `aria-label`).
-  Capable today: **Button, Select, NativeSelect**. Full doc: **`docs/seamless-policy.md`**. Enforced by
-  `pnpm seamless:check`.
+- **Seamless:** a component that gets placed **inside another control's slot**, where something of its own
+  would fight the host, exposes a boolean **`seamless`** prop meaning **"take that from the host, not from
+  me"** — never a hand-rolled `rounded-none border-0 shadow-none ring-0` className pile, and never spelled
+  `borderless`/`bare`/`flush`/`unstyled`/`naked`. **What it drops is per component:**
+  **Button/Select/NativeSelect** drop their **box** (radius/shadow/ring/border/bg + the offset focus
+  outline) to sit flush in an `<Input>` add-on — inside a slot they auto-derive divider + size-matched
+  bleed + `self-stretch` from the host context (`src/lib/seamless.tsx`) and defer focus to the host
+  (standalone keeps an inset ring); field-wrapped ones bypass `FieldFrame` (no `label`/`hint` — use
+  `aria-label`). **Badge** drops its **color** _and its vertical box_: `color`/`variant` are ignored and the
+  fill/hairline derive from the inherited text color, so a count chip in a tab/tag slot tracks the host's
+  variant + active state by **plain CSS inheritance — no context** (`<Badge seamless shape="pill"
+size="sm">8</Badge>` is the tab chip, `<Badge seamless size="sm">` the tag one). **A chip sits in the host's
+  LINE, so the height is the host's to give** — it emits NO `py-*`, floors to a square at its own line box
+  (`SEAMLESS_CHIP`: 18px at `sm`, 20px at `md`/`lg`) and takes `tabular-nums`. **The corner is NOT the
+  host's** — a seamless chip renders its own `shape`'s radius (`rounded-sm` · `rounded-md` at `lg` ·
+  `rounded-full` on `pill`), same as standalone; a hidden tighter radius made one `shape` render two
+  different corners. Emit `py-*` there and the CHIP sets the host's height: that is what pushed a
+  `<Tag>` with a count to 26px against 24px for its plain siblings (and a Sidebar row to 40 vs 36). The
+  HORIZONTAL **scale** stays the caller's (`size`/`shape` at the call site — CSS inheritance can't hand over a
+  padding step), but the slot-less **padding** goes one step tighter for `shape="badge"` (`SEAMLESS_CHIP_PX`:
+  `px-1`/`px-1.25`/`px-1.5`), because UUI ships **two** count elements and we clone both from one chip: a tag's
+  is that tight bespoke span, a tab's is a real `pill-color` Badge at `px-2` — so `shape="pill"` keeps the
+  standalone row, which already matches it. (That is also what makes the floor bite: a digit at the roomier
+  padding was already wider than the line box, so `min-w` never engaged.) Padding may key on `seamless`
+  because it is **derived**; `shape`/`size` may not, because they **name** what they set. Capable today:
+  **Button, Select, NativeSelect** (box-strip) ＋
+  **Badge** (color-inherit). **Both recipes live in `src/lib/seamless.tsx`** (`SEAMLESS_COLOR`/`SEAMLESS_CHIP` ·
+  `SEAMLESS_CONTROL`/`SEAMLESS_BOX`/`addonSlotClasses`) — never inline a third one; the gate requires the
+  import. Full doc: **`docs/seamless-policy.md`**. Enforced by `pnpm seamless:check`.
+- **Typing:** **a prop must not be looser than the thing it describes** — `string` is for text a human
+  wrote, never for a vocabulary we own. Four cases: a **closed** set is a **named union** (and the
+  member owns EVERY behaviour derived from it, in ONE table — never re-derive a second behaviour from
+  the string's shape, which is how `separators?: string[]` hid a dead paste path for months); a set
+  **defined by a sibling prop** is a **generic** threaded from it (every list control's `value` is
+  checked against its `options`/`items` — `NoInfer` on the value props and `readonly` option lists are
+  both load-bearing, and a widened annotation degrades to `string`); a **genuinely open** set
+  (free text, a grammar, a range) stays `string`/`number` but **must** be listed in `OPEN_BY_DESIGN`
+  with a written reason **and** owes a dev-mode warning via `src/lib/dev-warn.ts` wherever a bad value
+  is otherwise absorbed silently (a clamp hides the mistake — `Math.max(0, maxDigits)` did; a warning
+  reports it); anything the house rules **forbid** stays out of the type (`imageProps` excludes
+  `src`/`alt`). `style` is the one deliberate escape hatch, accepted everywhere — but a component that
+  applies its own `style` must **merge** (`{...rest} style={{ ...rest.style, ...ours }}`), never let
+  either side silently replace the other. Full doc: **`docs/type-safety-policy.md`**. Enforced by
+  `pnpm props:check` ＋ the `*.test-d.tsx` files (`pnpm typecheck`).
+- **Mutually exclusive ⇒ ONE union, never N booleans.** The closed-set rule above applies to
+  **behaviours that override each other**, not just to strings. When two-or-more boolean props answer
+  the **same question** and only one can win, they are a union spelled wrong: the boolean form can
+  express the contradiction (`<Badge wrap truncate>`), so the component ends up shipping a **dev-warn
+  to police a state the type invented** — and a warning is not a guarantee. Collapse them into one
+  prop whose members are the answers (`overflow?: "truncate" | "wrap" | "visible"`), put every derived
+  class in ONE table (`src/lib/overflow.ts`, beside `color.ts`/`seamless.tsx`), and **delete the
+  warning** — there is nothing left to warn about. Two more things the union buys, both of which the
+  boolean pair cannot: the **"neither" state gets a name** (`visible`) instead of being an unspellable
+  default, and **the default can be a real member** (`Button` defaults to `truncate`; a
+  `truncate?: boolean = true` would need `wrap` to silently cancel it). The tell that you have this
+  case: a `@default false` on every member, a "mutually exclusive — X wins" sentence in the TSDoc, or
+  an `a && b` dev-warn. Booleans stay correct for **independent** switches (`disabled`, `fullWidth`,
+  `loading`) — the test is whether setting both is meaningful, not whether both are booleans.
 
 ## 5. Component file pattern
 
@@ -103,7 +168,7 @@ Canonical exemplars — read these instead of guessing:
 ## 6. Field / validity contract
 
 `Field`-based controls (Input, Textarea, Select, Combobox, Checkbox, Radio, NumberInput,
-DateInput, FileInput, PaymentInput, TagInput — plus the **RadioGroup / CheckboxGroup** groups) wire
+DateInput, PaymentInput, TagInput — plus the **RadioGroup / CheckboxGroup** groups) wire
 validity through Base UI `Field`: `invalid?: boolean`; a **non-empty** `error?: string` **implies**
 `invalid`; the error message renders via `Field.Error` and the hint (`Field.Description`) is hidden
 while an error shows. (**Switch** is the one form control with **no** validity — it is a setting
@@ -120,6 +185,15 @@ with one of the two internal scaffolds from `src/components/field/` (like `avata
   the label is a plain element named via `aria-labelledby={labelId}` (**never** a `<label>` — a group
   has many controls and a `<label>` would activate one). The caller generates `labelId` and sets the
   same id as `aria-labelledby` on the Base UI group root.
+
+**The frame chrome is ONE contract — no per-component subsets (enforced by `pnpm field:check`).**
+A control that renders a frame exposes **every** shared frame prop: `label`, `tooltip`,
+`tooltipDescription`, `hint`, `required`, `hideRequiredIndicator`, `invalid`, `error`, `disabled`,
+`fullWidth`. Callers move between fields in one form and must not discover that a prop exists on
+`<Input>` but not `<Textarea>`. So **adding a prop to `FieldFrame` is a fan-out across the whole
+family**, not a one-component feature — the gate lists every control that still owes it. (`invalid` is
+declaration-only: the frame consumes the derived `isInvalid`/`showError` from `useFieldValidity`
+instead. A genuine, reasoned exception goes in `EXCEPTIONS` in `scripts/check-field-parity.mjs`.)
 
 Toggle-style rows (Checkbox / Radio item / Switch) lay out via **`OptionRow`** (control beside a
 label+hint column, whole-row clickable, optional `bordered` card) — NOT a frame. Their `required` is
@@ -152,28 +226,39 @@ author that contradictory combination in code or demos.
 literals, and a `tailwind.config.js`. If a needed color has no semantic role, **add the role to
 `theme.css`** (with a `.dark` pairing if it isn't a constant scrim) — never reach past the token layer.
 
-## 8. The Untitled UI 1:1 visual contract
+## 8. Visual contract — our own look, references on request
 
-Every component and every playground page must **visually clone [Untitled UI React](https://www.untitledui.com/react/components) 1:1.**
+**There is no standing 1:1 contract with any other library.** The house look is defined by what
+already ships here: `src/components/**` + `src/styles/theme.css`. _(This REVERSES the former "every
+component must visually clone Untitled UI 1:1" rule. Untitled UI is now one reference among others,
+consulted only when a task explicitly points at it — the older parts of `docs/` and the audit notes
+still read as if the 1:1 contract were live; it is not.)_
 
-- **Fidelity is visual only.** Match the look exactly — height, padding, radius, shadow,
-  typography, color, and every interaction state (hover / focus-visible / active / disabled /
-  open / selected) in **both light and `.dark`**. We keep Base UI for behavior/a11y.
-- **Reference, don't copy.** Untitled UI React is MIT for its free tier
-  (`github.com/untitleduico/react`, built on Tailwind v4 + React Aria — _not_ Base UI). Read their
-  source as the **reference for exact visual values**, then re-express those values as **our
-  semantic `@theme` tokens** on **our Base UI structure**. Do not paste their React Aria code, and
-  do not paste their literal `gray-600`/`brand-500` classes (map them to our roles — see §7).
-- **Read the source locally.** A gitignored read-only checkout lives at
-  `.refs/untitledui-react/` (sync/refresh with `pnpm ref:uui`): source under
-  `components/base/<folder>/`, classic pre-v8 ramps in `.storybook/colors.css`, tokens in
-  `styles/theme.css`. Prefer this over WebFetch — faster, offline, one pinned commit. Never read
-  `components/application/` (PRO).
-- **Free tier only.** Foundational components (button, input, avatar, badge, tooltip, checkbox,
-  radio, select, toggle, textarea, …) are MIT and fair to reference. **PRO page examples
-  (dashboards/settings) are NOT MIT — do not reference or commit them.**
-- The full porting workflow + a raw-class→semantic-token cheat-sheet live in the
-  **`new-component` skill** (`.claude/skills/new-component/`), loaded on demand.
+- **The house style is the shipped library.** Before inventing geometry for a new component, read
+  the closest shipped sibling and match ITS bar height / padding / radius / shadow / type scale /
+  state treatment (`src/components/field/control-size.ts` is the bar-control source of truth).
+  Consistency **inside** the library outranks resemblance to anything outside it.
+- **Both themes and every state are still owed** — hover / focus-visible / active / disabled /
+  open / selected, in light AND `.dark`. That was never a fidelity rule; it is a completeness rule
+  and it stands.
+- **Tokens, always.** Whatever the source of a value, it lands as a semantic `@theme` role (§7) —
+  never a raw ramp stop, never a hex. This is the one part of the old contract that was doing the
+  real work.
+- **A reference applies only when it is named.** When a task DOES point at one (a screenshot, a
+  Figma frame, a URL, "match Untitled UI's tabs"), the porting discipline applies **for that task
+  only**: read it for **values**, re-express them as our tokens on our Base UI structure, and never
+  paste another library's component code or class strings. Then it is back to house style. Do not
+  open a reference unprompted, and do not "fix" a shipped component toward one.
+- **The Untitled UI checkout stays available for that.** `pnpm ref:uui` syncs a gitignored read-only
+  clone into `.refs/untitledui-react/`: simple components under `components/base/<folder>/`, composed
+  ones under `components/application/<folder>/`, classic pre-v8 ramps in `.storybook/colors.css`,
+  tokens in `styles/theme.css`. The whole checkout is MIT (its README scopes the licence to the
+  entire open-source repo, `application/` included), so anything inside `.refs/` is fair to read.
+  PRO is a separate paid tier that was never synced — don't pull PRO components or page examples in
+  from the web, and for a PRO-only component its public demo page is a **look** reference only,
+  never its code.
+- The porting workflow + a raw-class→semantic-token cheat-sheet live in the **`new-component`
+  skill** (`.claude/skills/new-component/`), loaded on demand.
 
 ## 9. Playground conventions
 
@@ -230,11 +315,11 @@ only blank-line-separates top-level siblings.
 **Dev server + screenshots (avoid the theme/port traps):** the dev server is pinned to
 **`:5173`** (`strictPort` — a second `pnpm dev` errors instead of hopping to 5174/5176; reuse the
 running one). The route is **`/#/components/<slug>`** (not `/#/<slug>`). Theme is a **global**
-`.dark` class + `localStorage["jz-theme"]`, so for ANY fidelity screenshot (MCP/manual) **pin the
+`.dark` class + `localStorage["jz-theme"]`, so for ANY visual screenshot (MCP/manual) **pin the
 theme via the `?theme=light|dark` URL override** and full-reload — e.g.
 `http://localhost:5173/?theme=dark#/components/switch` — and **capture both**; never trust the
-tab's current toggle state. The `eval:visual` / `test:visual` harnesses already pin theme in
-isolated headless contexts, so a human toggling elsewhere can't corrupt them.
+tab's current toggle state. The `test:visual` harness already pins theme in an isolated headless
+context, so a human toggling elsewhere can't corrupt its baselines.
 
 ## 10. Guardrails
 
@@ -247,6 +332,16 @@ The "no raw ramp" and "no `as` prop" rules are enforced at three layers sharing 
 
 Escape hatch for a genuinely irreducible raw ramp: annotate the line `/* raw-ramp-ok: <reason> */`.
 Prefer adding a semantic token instead (that's what `bg-bg-overlay` / `bg-bg-*-solid` are).
+
+**Prop typing** (§4 `Typing`) is guarded the same way, and the escape hatch is the same shape — an
+annotated decision rather than a silent one:
+
+- **Type-level** (blocking): the `*.test-d.tsx` files beside each list control run under
+  `pnpm typecheck`; every `@ts-expect-error` in them MUST error, so a guarantee that regresses fails.
+- **Gate** (blocking): `pnpm props:check` — a public prop typed bare `string`/`string[]`/`number` must
+  appear in `OPEN_BY_DESIGN` (`scripts/check-prop-types.mjs`) with a reason, and a control exposing
+  `options`/`items` must not leave its `value` bare.
+- **Runtime** (dev only): `src/lib/dev-warn.ts` for the values a type cannot reject.
 
 ## 11. List API policy — data-first, flat-only
 
@@ -270,6 +365,18 @@ parts-namespace, no `options`).
   (`value` + `label` + `leading`/`trailing` + `content`, a node or a lazily-evaluated thunk) and renders
   strip ＋ panels itself. NOT value-`options`: their rows are actions / panels, not a value selection, so
   they are the two flat controls whose prop is `items`.
+- **Table · data-first, flat-only, on a THIRD channel — `columns` ＋ `rows`.** A table's rows are the
+  caller's own domain objects (they are not `Option`s and have no `value`/`label`), so the enumerable
+  thing is the **column set**: `{ key, header, cell?, sortable?, align?, pin?, overflow?, filter? }`.
+  A column's **`cell: (row) => ReactNode` is a function of DATA → NODE**, exactly the category
+  `TabItem.content`'s lazy thunk already occupies — it is **not** structural freedom: the caller
+  chooses what a cell _says_, never how the table is _built_ (no row, cell, header or body part is
+  public, and there is no `children`). The same rule licenses the other two per-row functions,
+  `expansion: (row) => {children} | {detail} | null` and `rowActions.items: (row) => RowAction[]`;
+  every other capability is a bounded prop (`toolbar`, `bulkActions`, `pagination`, `loading`,
+  `empty`, `treatment`, `selection`, `responsive`). **`Pagination` and `Callout` are flat too** —
+  plain prop-driven components with no parts. Banded headers nest ONE level
+  (`{ header, columns }`) and group-by is deliberately not offered.
 - **Tier B · compound-first** (no `options`): **currently NONE.** Tabs was the last member and is now flat,
   so the `TIER_B` allowlist is empty. (Dialog / AlertDialog are FLAT too — `trigger`/`title`/`description`/
   `footer` props + a `close()` render-fn.)
@@ -284,8 +391,8 @@ each component extends the shared base in `src/components/field/options.ts` (`Op
 rather than one universal type — `SelectOption`/`ComboboxOption = ListboxOption` (`supporting` +
 `leading`/`trailing` nodes), `RadioOption`/`CheckboxGroupOption`
 re-declare `label: string` (+ `hint?` / `className?`), `TagOption` adds `leading?`/`trailing?` node slots
-(a count is `trailing={<Badge>N</Badge>}`, a status dot is `leading={<Indicator/>}`, an avatar is
-`leading={<Avatar size="xxs"/>}` — like Tabs; a `<Badge>` in `trailing` self-configures to the tag count chip) `+ className?`.
+(a count is `trailing={<Badge seamless>N</Badge>}`, a status dot is `leading={<Indicator/>}`, an avatar is
+`leading={<Avatar size="xxs"/>}` — like Tabs; a `<Badge seamless>` in `trailing` inherits the pill's color as the count chip) `+ className?`.
 Playground pages + docs **lead with `options`**; there are no compound examples to demo.
 
 **Compound APIs — the generalized rule (enforced by `pnpm compound:check`):** expose the SIMPLEST
@@ -293,7 +400,8 @@ form that is still fully expressive. A component may ship a raw parts-namespace 
 **only** when the compound genuinely unlocks capability a flat call cannot — the **`TIER_B`** allowlist,
 which is **empty today** (nothing in the library has earned it; Tabs, its last member, is now flat).
 Everything else is **flat with no public parts**: the Tier-A list controls (**`TIER_A`** allowlist —
-Select/Combobox/RadioGroup/CheckboxGroup/TagGroup/**DropdownMenu**/**Tabs**), **`Tooltip`**
+Select/Combobox/RadioGroup/CheckboxGroup/TagGroup/**DropdownMenu**/**Tabs**/**Breadcrumb**/**Table**/
+**Pagination**/**Callout**), **`Tooltip`**
 (`<Tooltip content=… side=…>{trigger}</Tooltip>`, only `Tooltip.Provider` is a sub-export), and
 **`Dialog`/`AlertDialog`** (flat `trigger`/`title`/`description`/`footer` props + a `close()` render-fn).
 `DropdownMenu` and `Tabs` are flat too (a `trigger`/strip + an `items` array — recursive action union for
@@ -306,8 +414,8 @@ in `TIER_B` **fails**.
 ## Static vs dynamic context
 
 - **Static (this file):** always loaded. The rules above — they shape every edit.
-- **Dynamic (skills):** loaded only when a task matches. `new-component` (scaffold + port a
-  component, with the Untitled UI 1:1 workflow + token cheat-sheet) lives in
+- **Dynamic (skills):** loaded only when a task matches. `new-component` (scaffold a component, plus
+  the opt-in port-a-reference workflow + token cheat-sheet) lives in
   `.claude/skills/new-component/` and its `references/`. Keep heavy procedures there, not here, so
   this file stays dense and cheap.
 
@@ -320,7 +428,7 @@ src/entries/<name>.ts              per-component subpath entry barrels (import {
 src/styles/theme.css               @theme tokens — source of truth for color/radius/shadow/type
 src/lib/cn.ts                      cn() = clsx + tailwind-merge
 src/theme/                         ThemeProvider / useTheme (shipped theming)
-src/form/                          RHF + Zod adapter (subpath: jenosizeui/form)
+src/form/                          form layer (subpath: jenosizeui/form) — `const [form, Form] = useForm<Values>()`; see docs/form-api-v2.md
 playground/                        Vite dev app (registry-driven)
 docs/components/_TEMPLATE.md       spec contract shape
 .claude/skills/new-component/      authoring skill (dynamic context)

@@ -41,11 +41,88 @@ render prop or `children`.
 > Both use **`items`**, not `options`, because their rows are _actions_ / _panels_, not selectable
 > values — the only sanctioned exceptions to the "prop is always `options`" rule.
 
+> **The `columns` carve-out (Table).** A table breaks the decision rule's premise: its rows are the
+> caller's own domain objects — an `Invoice`, a `User`, a `Department` — which have no `value`/`label`
+> and cannot be reduced to `Option`s without the caller authoring their data twice (the exact defect
+> that killed `Select`'s old `items` + `Select.Item` pairing). So the enumerable thing is not the row
+> set, it is the **column set**, and the data channel is **`columns` ＋ `rows`**:
+>
+> ```tsx
+> <Table
+>   rows={invoices}
+>   getRowId={(r) => r.id}
+>   columns={[
+>     { key: "invoice", header: "Invoice", sortable: true },
+>     { key: "status",  header: "Status", cell: (r) => <Badge color={tone(r.status)}>{r.status}</Badge> },
+>     { key: "amount",  header: "Amount", align: "end" },
+>   ]}
+> />
+> ```
+>
+> **Why a `cell` function is not a re-opened compound.** The thing this policy forbids is *structural
+> freedom* — a consumer authoring the component's own tree, so the same control can be built two
+> inconsistent ways. `cell` grants none of that. It is a function of **DATA → NODE**: it decides what a
+> cell _says_, never how the table is _built_. No row, cell, header or body part is exported, there is
+> no `children`, and the table's structure is fixed no matter what any `cell` returns. That is exactly
+> the category `TabItem.content` already occupies (a node, or a thunk evaluated on activation) — the
+> precedent is not being stretched, it is being applied.
+>
+> The same reasoning licenses the other two per-row functions and **no others**:
+>
+> | Function | Signature | Why it must be a function |
+> | --- | --- | --- |
+> | `column.cell` | `(row) => ReactNode` | the cell's content depends on the row; a `format` enum caps a table at whatever formats we can enumerate, and a real table always needs one more |
+> | `expansion` | `(row) => { children } \| { detail } \| null` | the return **type** is the union, so a row cannot be both a tree branch and a detail host — unrepresentable, not merely warned about |
+> | `rowActions.items` | `(row) => RowAction[]` | which actions a row offers is per-row (an archived row can't be archived); each `RowAction` is itself bounded data |
+> | `column.value` | `(row) => string \| number \| …` | the sort/filter key when `cell` renders a non-primitive |
+> | `getRowId` | `(row) => string` | identity — the caller owns their key |
+>
+> Everything else is a bounded prop: `toolbar`, `bulkActions`, `pagination`, `loading`, `empty`,
+> `error`, `treatment`, `selection`, `size`, `responsive`, `stickyHeader`. **Deliberately refused:**
+> a `renderRow` / `renderHeader` / `renderCell`-with-context escape hatch, a `children` append slot,
+> per-internal `className` hooks, and group-by (banded headers nest exactly one level and are data,
+> not a render path).
+>
+> `Pagination` and `Callout` ship alongside it, both plain flat prop-driven components with no parts.
+
+### Closed vs open vocabulary — which component owns a multi-value field
+
+The tier rules above pick the API _shape_ once a component exists. This rule picks **which
+component** a multi-value field belongs to, and it is the reason `TagInput` is **not** a weaker
+`Combobox`:
+
+> **Can the user coin a value nobody has seen before?**
+>
+> - **No — closed vocabulary.** The value must come from a known set (assignees, existing labels,
+>   countries, products). That is **`Combobox multiple`** (or `Select multiple` when there is nothing
+>   to filter): `options` is the source of truth, and typing something unknown must NOT produce a value.
+> - **Yes, and there are suggestions — open vocabulary with a list.** Suggest first, coin second (a
+>   Gmail recipient, a new label). That is **`Combobox creatable`** — see
+>   [combobox.md](components/combobox.md#creatable-suggest-then-coin).
+> - **Yes, and there is nothing to suggest — open vocabulary, no list.** The user's typing IS the
+>   data (keywords, hand-typed recipients, hashtags). That is **[`TagInput`](components/tag-input.md)**.
+
+Why the last case cannot just be a configured `Combobox`:
+
+1. **a11y.** `Combobox` is a `role="combobox"` with `aria-expanded` and a popup. A field that has no
+   suggestions would announce a popup that never opens, and on mobile a listbox would open empty.
+   `TagInput` is a plain textbox — the honest role.
+2. **The interactions live in different places.** `TagInput` owns `separators`, **paste-a-list
+   splitting**, `validate`, `max`, `allowDuplicates` and `maxRows`; `Combobox` owns filtering,
+   ghost-text, async `loading`, `emptyMessage` and the popup. Merging them would mean one component
+   with two personalities behind a flag — exactly the config-driven shape §1 of `AGENTS.md` forbids.
+3. **Untitled UI draws the same line** (`input/input-tags*` with no listbox, vs
+   `select/multi-select` + `select/tag-select` with one), so collapsing them would break the 1:1
+   contract.
+
+Shared internals are still shared: both render the same `Tag` pill (capped at `md`). The overlap is
+in the _visuals_, which are factored, not in the API.
+
 ## Tier classification
 
 | Tier                   | Components                                                                                                            | Item shape                                                                                                                                    | API                                                                     |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **A · data-first**     | `Select`, `Combobox`, `RadioGroup`, `CheckboxGroup`, `TagGroup` (via `options`); `DropdownMenu`, `Tabs` (via `items`) | homogeneous `value` + `label` + fixed metadata (the `options` five); OR an **enumerable** union of actions (`DropdownMenu`) / panels (`Tabs`) | flat-only — **no public compound parts** (enforced by `compound:check`) |
+| **A · data-first**     | `Select`, `Combobox`, `RadioGroup`, `CheckboxGroup`, `TagGroup` (via `options`); `DropdownMenu`, `Tabs`, `Breadcrumb` (via `items`); `Table` (via `columns` ＋ `rows`) | homogeneous `value` + `label` + fixed metadata (the `options` five); OR an **enumerable** union of actions (`DropdownMenu`) / panels (`Tabs`); OR an enumerable **column** set over caller-owned rows (`Table`) | flat-only — **no public compound parts** (enforced by `compound:check`) |
 | **B · compound-first** | _(none today)_                                                                                                        | would need genuinely heterogeneous parts a flat call cannot enumerate                                                                         | compound only — **no** `options` prop                                   |
 | **C · single control** | `Checkbox`, `Switch`                                                                                                  | not a list                                                                                                                                    | n/a                                                                     |
 
@@ -119,15 +196,16 @@ the rest are internal (like `control-size.ts`). Each component re-exports its ow
 
 ### Per-component option types
 
-| Component       | Public type           | Definition                                                                                                                     | `label` → …        |
-| --------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| `Select`        | `SelectOption`        | `= ListboxOption`                                                                                                              | trigger + row text |
-| `Combobox`      | `ComboboxOption`      | `= ListboxOption` (identical shape; sourced from the neutral home, ending the old `Select` back-dependency)                    | row text + chips   |
-| `RadioGroup`    | `RadioOption`         | `extends Option` — **re-declares `label: string`** (required) + `hint?` + `className?`; `options` accepts nested groups        | item label         |
-| `CheckboxGroup` | `CheckboxGroupOption` | `extends Option` — **re-declares `label: string`** (required) + `hint?`; flat rows, plus `selectAllLabel` / `allValues`        | item label         |
-| `TagGroup`      | `TagOption`           | `extends Option` + `leading?` / `trailing?` (nodes — a count `<Badge>` self-configures) / `wrap?` / `truncate?` / `className?` | pill content       |
-| `DropdownMenu`  | `DropdownMenuItem`    | recursive **`items`** union (action / separator / group / submenu / checkbox / radio)                                          | row label          |
-| `Tabs`          | `TabItem`             | **`items`** — `value` + `label?` + `leading?` / `trailing?` + `content?` (node or lazy thunk)                                  | tab label          |
+| Component       | Public type           | Definition                                                                                                                                              | `label` → …        |
+| --------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `Select`        | `SelectOption`        | `= ListboxOption`                                                                                                                                       | trigger + row text |
+| `Combobox`      | `ComboboxOption`      | `= ListboxOption` (identical shape; sourced from the neutral home, ending the old `Select` back-dependency)                                             | row text + chips   |
+| `RadioGroup`    | `RadioOption`         | `extends Option` — **re-declares `label: string`** (required) + `hint?` + `className?`; `options` accepts nested groups                                 | item label         |
+| `CheckboxGroup` | `CheckboxGroupOption` | `extends Option` — **re-declares `label: string`** (required) + `hint?`; flat rows, plus `selectAllLabel` / `allValues`                                 | item label         |
+| `TagGroup`      | `TagOption`           | `extends Option` + `leading?` / `trailing?` (nodes — a count is `<Badge seamless>`, inheriting the pill's color) / `wrap?` / `truncate?` / `className?` | pill content       |
+| `DropdownMenu`  | `DropdownMenuItem`    | recursive **`items`** union (action / separator / group / submenu / checkbox / radio)                                                                   | row label          |
+| `Tabs`          | `TabItem`             | **`items`** — `value` + `label?` + `leading?` / `trailing?` + `content?` (node or lazy thunk)                                                           | tab label          |
+| `Table`         | `TableColumn`         | **`columns`** ＋ `rows` — `key` + `header?` + `cell?` (data→node) + `sortable?` / `align?` / `pin?` / `overflow?` / `width?` / `filter?`                | header label       |
 
 ## Precedence (data-first components)
 

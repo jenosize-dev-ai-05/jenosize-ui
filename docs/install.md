@@ -167,18 +167,19 @@ pnpm add -D tailwindcss @tailwindcss/postcss       # or @tailwindcss/vite
 pnpm add @base-ui/react@>=1    # headless behavior/a11y
 ```
 
-| Peer                 | Required?  | Why                                                   |
-| -------------------- | ---------- | ----------------------------------------------------- |
-| `react`, `react-dom` | yes (>=18) | runtime                                               |
-| `tailwindcss` (v4)   | yes        | generates the utilities from our classes + tokens     |
-| `@base-ui/react`     | yes (>=1)  | headless primitive behind every interactive component |
+| Peer                 | Required?                | Why                                                                                      |
+| -------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
+| `react`, `react-dom` | yes (>=18)               | runtime                                                                                  |
+| `tailwindcss` (v4)   | yes                      | generates the utilities from our classes + tokens                                        |
+| `@base-ui/react`     | yes (>=1)                | headless primitive behind every interactive component                                    |
+| `react-hook-form`    | **optional** (>=7.71 <8) | only for `jenosizeui/form` — see [§g](#g-forms-optional-subpath-and-the-template-bridge) |
 
 > **Per-component subpaths.** Import from `jenosizeui` (the barrel) **or** from a per-component
 > subpath — `import { Input } from "jenosizeui/input"`, `"jenosizeui/select"`, …, plus
-> `"jenosizeui/form"` (RHF+Zod) and `"jenosizeui/theme"` (ThemeProvider). One package, one
+> `"jenosizeui/form"` (RHF) and `"jenosizeui/theme"` (ThemeProvider). One package, one
 > `@import "jenosizeui/theme.css"` + one `@source` cover every subpath — you do **not** re-import
 > per subpath. Optional peers stay isolated: only `jenosizeui/form` needs
-> `react-hook-form`/`@hookform/resolvers`/`zod`.
+> `react-hook-form` — and nothing else (no resolver package, no schema library).
 
 ---
 
@@ -243,10 +244,17 @@ That's it: install by tag, import `theme.css`, add `@source`, render a `<Button/
 
 ## g) Forms (optional subpath) and the template bridge
 
-- **`jenosizeui/form`** — a React Hook Form + Zod adapter for the Field-based
-  controls. `react-hook-form`, `@hookform/resolvers`, and `zod` are **optional peers**
-  (install them only if you import from `jenosizeui/form`); the main `jenosizeui`
-  entry never pulls them in.
+- **`jenosizeui/form`** — a React Hook Form adapter for the Field-based controls.
+  `react-hook-form` is its ONE **optional peer** (install it only if you import from
+  `jenosizeui/form`); the main `jenosizeui` entry never pulls it in. There is no
+  schema library in the contract: every rule is a `validate={{…}}` bag on the control,
+  evaluated by our own resolver — we do **not** depend on `zod` or `@hookform/resolvers`,
+  and neither does anything you install because of us. (Using zod as a predicate _inside_
+  a `check` is fine — that is your dependency, not part of this contract.)
+- **The RHF range is capped at `>=7.71 <8`, deliberately.** The adapter reads one private
+  field (`control._formState`, for the live `dirtyFields` that `dirtyValues()` needs) through
+  a cast, so TypeScript cannot see a major-version break — an uncapped range would let RHF 8
+  install cleanly and then throw on submit. The cap converts that into an install-time error.
 - Consuming `jenosizeui` from a **`jenosize-template`** app (Tailwind/token
   coexistence, ThemeProvider at the providers-anchor, swapping the shadcn Button):
   see [`integration-template.md`](./integration-template.md).

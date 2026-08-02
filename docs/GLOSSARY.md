@@ -25,9 +25,10 @@
 
 > "อย่าเพิ่ง prop สีมาให้ปรับเอง — ไลบรารีนี้ **opinionated**, few fixed variants"
 
-**1:1 / fidelity / visual contract** — กติกา clone หน้าตา Untitled UI แบบเป๊ะทุก state ทั้ง light+dark
+**1:1 / fidelity / visual contract** — _(ยกเลิกแล้ว)_ กติกาเดิม: clone หน้าตา Untitled UI เป๊ะทุก state
+ทั้ง light+dark. ตอนนี้ baseline คือ **ไลบรารีของเราเอง** — อ้างอิงข้างนอกเมื่อสั่งเป็นครั้งๆ ไปเท่านั้น (AGENTS §8)
 
-> "หน้า SelectPage ยัง **fidelity** ไม่ผ่าน — dark hover state ยังไม่ **1:1** กับ reference"
+> "อย่าไปแก้ Select ให้ตรง UUI เอง — **visual contract** ตอนนี้คือให้ match sibling ที่ ship อยู่"
 
 **cva** — map เล็กๆ key ด้วย union ของ variant → string ของ class (BASE/VARIANT/SIZE)
 
@@ -188,23 +189,14 @@ _action_ / _panel_ จึงใช้ `items`)
 
 > "`TooltipTrigger2` โผล่ใน generated code — ลืมตั้ง **displayName** เป็น `Tooltip.Trigger`"
 
-## 8) Visual-eval harness (ครึ่งที่ไม่ deterministic)
+## 8) Visual verification
 
-**visual-eval / eval:visual** — pipeline ตัดสินความเหมือนด้วย LM (capture → judge)
+_(`eval:visual` / `visual-judge` / `capture-candidates` — LM-judge pipeline ที่เทียบกับ reference crop
+ของ Untitled UI — **ถูกลบทิ้งแล้ว** พร้อมกับกติกา 1:1)_
 
-> "รัน **eval:visual** ก่อน merge เพื่อเช็ก fidelity เทียบ Untitled UI"
+**rubric / 6-axis** — เกณฑ์ให้คะแนน 6 แกน (eval-rubric.md) ใช้ตอน audit — baseline คือ sibling ที่ ship อยู่
 
-**candidate** — screenshot ของคอมโพเนนต์ที่ **เรา render เอง** (`tests/visual/candidates/…`)
-
-> "capture-candidates สร้าง **candidate** crop ให้ตรงกรอบ reference ก่อนเอาไป judge"
-
-**visual-judge / LM-judge** — ให้ Claude ให้คะแนน candidate เทียบ reference บน 6-axis, gate overall ≥ 0.9
-
-> "**LM-judge** ให้ 0.88 — axis สีตก, ยังไม่ผ่าน gate ที่ 0.9"
-
-**rubric / 6-axis** — เกณฑ์ให้คะแนน 6 แกน (eval-rubric.md) ใช้ทั้ง judge และ audit sweep
-
-> "audit agent ให้คะแนนทุกคอมโพเนนต์ตาม **6-axis rubric** เทียบ UUI checkout"
+> "audit agent ให้คะแนนตาม **6-axis rubric** เทียบกับ control ตัวอื่นในไลบรารี"
 
 **gallery** — 1 ภาพต่อ (component × theme) ของงานเรา เสิร์ฟให้ agent ผ่าน MCP (`gallery/<slug>.<theme>.png`)
 
@@ -254,9 +246,9 @@ _action_ / _panel_ จึงใช้ `items`)
 
 > "agent ดึงรูปคอมโพเนนต์จาก gallery ผ่าน **MCP server** ได้เลย ไม่ต้องเปิด browser"
 
-**ref / `.refs` checkout** — checkout read-only ของ Untitled UI (`pnpm ref:uui`) อ่านค่า visual จริง offline
+**ref / `.refs` checkout** — checkout read-only ของ Untitled UI (`pnpm ref:uui`) — เปิดอ่าน **เฉพาะตอนที่สั่งให้ ref** เท่านั้น
 
-> "อย่า WebFetch — อ่านค่า radius/shadow จริงจาก **`.refs`** checkout เร็วกว่าและ offline"
+> "งานนี้ให้ match tabs ของ UUI — อ่านค่า radius/shadow จริงจาก **`.refs`** checkout ดีกว่า WebFetch"
 
 **cheat-sheet** — ตาราง raw-class → semantic-token ใน `new-component` skill
 

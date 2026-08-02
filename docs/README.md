@@ -1,8 +1,10 @@
 # jenosizeui — design-system specs
 
-`jenosizeui` is a **personal, me-only React component library**. It is **original code** that
-mimics the visual _feel_ of Untitled UI — it is **not** a copy-paste registry, and it is
-**not** shadcn or Untitled UI used as a base.
+`jenosizeui` is a **personal, me-only React component library**. It is **original code** with its
+own look — it is **not** a copy-paste registry, and it is **not** shadcn or Untitled UI used as a
+base. (Much of the visual vocabulary was originally derived from Untitled UI, and the older specs
+in `components/` still cite it as the source of a value — that is **provenance, not a contract**:
+there is no standing 1:1 rule, see AGENTS §8.)
 
 The whole library follows one shape: **styled-on-headless**. Every interactive component
 ships **fixed styling that is ours**, built **on a best-in-slot headless primitive**
@@ -52,23 +54,24 @@ Base UI (`@base-ui/react`) is the **primary** primitive. A few exceptions: `badg
 is a pure styled element (no primitive), and `toast` can use Base UI Toast or, pragmatically,
 Sonner.
 
-| Component         | Primitive                                  | Notes                                                                                        |
-| ----------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| **button**        | Base UI `useRender` over native `<button>` | Polymorphic render via `useRender`; styling + variants are ours.                             |
-| **input**         | native `<input>` + Base UI `Field`         | `Field` wires label / description / error association.                                       |
-| **textarea**      | native `<textarea>` + Base UI `Field`      | Same `Field` wiring as input; auto-/fixed-size styling ours.                                 |
-| **select**        | Base UI `Select`                           | Listbox behavior, keyboard nav, positioning from the primitive.                              |
-| **combobox**      | Base UI `Combobox` (Autocomplete)          | Type-ahead filtering, listbox a11y, positioning from the primitive; the "searchable select". |
-| **checkbox**      | Base UI `Checkbox`                         | Indeterminate + checked states handled by primitive.                                         |
-| **radio**         | Base UI `RadioGroup`                       | Roving focus and group semantics from the primitive.                                         |
-| **switch**        | Base UI `Switch`                           | Toggle semantics + thumb state from the primitive.                                           |
-| **badge**         | **none** — pure styled `<span>`            | No behavior; purely presentational.                                                          |
-| **avatar**        | Base UI `Avatar`                           | Image load + fallback handling from the primitive.                                           |
-| **tooltip**       | Base UI `Tooltip` (+ `Provider`)           | Hover/focus delay, positioning, a11y from the primitive.                                     |
-| **dialog**        | Base UI `Dialog`                           | Focus trap, scroll lock, backdrop from the primitive.                                        |
-| **dropdown-menu** | Base UI `Menu`                             | Menu roles, keyboard nav, positioning from the primitive.                                    |
-| **tabs**          | Base UI `Tabs`                             | Tab roles, roving focus, panel association from the primitive.                               |
-| **toast**         | Base UI `Toast` (`Provider` + `Viewport`)  | **Sonner** as a pragmatic alternative.                                                       |
+| Component         | Primitive                                  | Notes                                                                                                 |
+| ----------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| **button**        | Base UI `useRender` over native `<button>` | Polymorphic render via `useRender`; styling + variants are ours.                                      |
+| **input**         | native `<input>` + Base UI `Field`         | `Field` wires label / description / error association.                                                |
+| **textarea**      | native `<textarea>` + Base UI `Field`      | Same `Field` wiring as input; auto-/fixed-size styling ours.                                          |
+| **select**        | Base UI `Select`                           | Listbox behavior, keyboard nav, positioning from the primitive.                                       |
+| **combobox**      | Base UI `Combobox` (Autocomplete)          | Type-ahead filtering, listbox a11y, positioning from the primitive; the "searchable select".          |
+| **checkbox**      | Base UI `Checkbox`                         | Indeterminate + checked states handled by primitive.                                                  |
+| **radio**         | Base UI `RadioGroup`                       | Roving focus and group semantics from the primitive.                                                  |
+| **switch**        | Base UI `Switch`                           | Toggle semantics + thumb state from the primitive.                                                    |
+| **badge**         | **none** — pure styled `<span>`            | No behavior; purely presentational.                                                                   |
+| **avatar**        | Base UI `Avatar`                           | Image load + fallback handling from the primitive.                                                    |
+| **tooltip**       | Base UI `Tooltip` (+ `Provider`)           | Hover/focus delay, positioning, a11y from the primitive.                                              |
+| **dialog**        | Base UI `Dialog`                           | Focus trap, scroll lock, backdrop from the primitive.                                                 |
+| **dropdown-menu** | Base UI `Menu`                             | Menu roles, keyboard nav, positioning from the primitive.                                             |
+| **breadcrumb**    | **none** for the trail (`<nav><ol>`)       | Plain landmark semantics; crumbs are polymorphic via `useRender`, the `…` menu reuses `DropdownMenu`. |
+| **tabs**          | Base UI `Tabs`                             | Tab roles, roving focus, panel association from the primitive.                                        |
+| **toast**         | Base UI `Toast` (`Provider` + `Viewport`)  | **Sonner** as a pragmatic alternative.                                                                |
 
 ---
 
@@ -82,7 +85,7 @@ filtering to.
 - [number-input](./components/number-input.md)
 - [textarea](./components/textarea.md)
 - [date-input](./components/date-input.md)
-- [file-input](./components/file-input.md)
+- [file-trigger](./components/file-trigger.md)
 - [payment-input](./components/payment-input.md)
 - [tag-input](./components/tag-input.md)
 - [select](./components/select.md)
@@ -95,6 +98,7 @@ filtering to.
 - [avatar](./components/avatar.md)
 - [indicator](./components/indicator.md)
 - [tooltip](./components/tooltip.md)
+- [breadcrumb](./components/breadcrumb.md)
 - [dialog](./components/dialog.md)
 - [dropdown-menu](./components/dropdown-menu.md)
 - [tabs](./components/tabs.md)
@@ -116,6 +120,14 @@ filtering to.
   tier classification; source of truth for AGENTS §11.
 - **[`./seamless-policy.md`](./seamless-policy.md)** — the `seamless` boolean: which controls
   can drop their box to sit flush inside an `<Input>` add-on slot, and how.
+- **[`./type-safety-policy.md`](./type-safety-policy.md)** — a prop must not be looser than the
+  thing it describes: closed set → named union, defined-by-`options` → threaded generic,
+  genuinely open → an allowlisted reason plus a dev-mode tripwire. Source of truth for AGENTS §4
+  `Typing`.
+- **[`./form-api-v2.md`](./form-api-v2.md)** — the `jenosizeui/form` v2 API:
+  `const [form, Form] = useForm<Values>()` — the hook owns the state, the `<Form>` it returns
+  renders AND type-checks every `name` / option value / array key, and `validate={{…}}` replaces
+  hand-written Zod schemas.
 
 ---
 

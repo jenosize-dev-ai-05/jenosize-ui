@@ -14,7 +14,7 @@ matrix (auth, packaging), see [`install.md`](./install.md).
 pnpm add jenosizeui@"git+ssh://git@github.com/<owner>/jenosizeui.git#v0.1.0"
 pnpm add @base-ui/react@>=1
 # optional peers, only if you use them:
-pnpm add react-hook-form @hookform/resolvers zod   # jenosizeui/form
+pnpm add react-hook-form                            # jenosizeui/form
 pnpm add cmdk        # Command
 pnpm add sonner      # Sonner-backed Toast
 ```
@@ -135,17 +135,34 @@ no imports remain, or keep both side by side during migration.
 ## 5. Forms (optional)
 
 The template enforces React Hook Form + Zod. jenosizeui's `jenosizeui/form` subpath
-binds them to the Field-based controls:
+binds RHF to the Field-based controls — and replaces the schema with a `validate`
+bag on each control:
 
 ```tsx
-import { Form } from "jenosizeui/form";
-import { Select } from "jenosizeui";
+import { useForm } from "jenosizeui/form";
 
-<Form schema={schema} defaultValues={defaults} onSubmit={onSubmit}>
-  <Form.Input name="email" label="Email" type="email" fullWidth />
+interface Values {
+  email: string;
+  role: "admin" | "member" | null;
+}
+
+const [, Form] = useForm<Values>({
+  defaultValues: { email: "", role: null },
+  onSubmit: async (values) => save(values),
+});
+
+<Form>
+  <Form.Input name="email" label="Email" type="email" validate={{ required: true, email: true }} fullWidth />
   <Form.Submit>Save</Form.Submit>
 </Form>;
 ```
 
-Keep `react-hook-form`, `@hookform/resolvers`, and `zod` installed (they are optional
-peers; the main `jenosizeui` entry never imports them).
+`useForm` returns `[form, Form]` (useState order): the state/API object, then the `<Form>`
+bound to it. Reaching a control through that `Form` is what checks `name` — and an option's
+`value` — against `Values`. Rules have exactly one home: `validate={{…}}` beside the control,
+whose `check` receives `(value, values)` — so a cross-field rule reads a sibling, and an
+existing Zod schema is called _inside_ a `check` rather than handed to the form.
+
+Keep `react-hook-form` installed (it is an optional peer; the main `jenosizeui` entry
+never imports it). No resolver package and no schema library are needed — a rule is a
+`validate={{…}}` bag on the control, and `check` is the one escape.

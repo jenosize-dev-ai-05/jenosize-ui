@@ -3,20 +3,21 @@ name: new-component
 description: >-
   Use when adding, scaffolding, creating, or porting a jenosizeui component
   (button, input, badge, switch, tabs, …) — or building/finishing its playground
-  page. Runs the spec → implement → Untitled UI 1:1 → playground page → register →
-  export → verify recipe, including the read-MIT-source → map-to-semantic-token →
-  apply-on-Base-UI visual workflow.
+  page. Runs the spec → implement → match the house style → playground page →
+  register → export → verify recipe, plus the opt-in port-an-external-reference
+  workflow (read source → map to semantic token → apply on Base UI).
 ---
 
 # Authoring a jenosizeui component
 
 Always-on house rules live in `/AGENTS.md` (read it first if unsure). This skill is
 the **procedure**. Deep references load on demand:
-**`references/untitled-ui-signatures.md` — Untitled UI's design DNA + the full token
-crosswalk + LOCKED decisions. Read this BEFORE porting any visuals.**
-`references/reference-workflow.md` (the read-source → map-to-token porting workflow + cheat-sheet),
 `references/primitive-map.md` (archetype → Base UI primitive → exemplar),
-`references/eval-rubric.md` (the fidelity rubric + playground completeness checklist).
+`references/eval-rubric.md` (the visual-review rubric + playground completeness checklist),
+and — **only when the task names an external reference** —
+`references/reference-workflow.md` (read-source → map-to-token porting workflow + cheat-sheet)
+plus `references/untitled-ui-signatures.md` (Untitled UI's design DNA + token crosswalk, kept as
+the historical record of where our values came from).
 
 ## Definition of Done (write the contract first)
 
@@ -25,7 +26,7 @@ A component is done only when ALL pass:
 1. `pnpm typecheck` clean.
 2. `pnpm check:component <name>` green (files exist, exported, spec sections, registry `ready`, no raw ramps).
 3. `pnpm lint && pnpm format:check` clean.
-4. The **Untitled UI 1:1 fidelity rubric** (`references/eval-rubric.md`) passes by eye in **light AND dark** — height, padding, radius, shadow, typography, color, and every interaction state match the reference.
+4. The **visual-review rubric** (`references/eval-rubric.md`) passes by eye in **light AND dark** — height, padding, radius, shadow, typography, color, and every interaction state are consistent with the closest shipped sibling (or with the named reference, if the task gave one).
 5. The **playground page is COMPLETE** (see step 4): every variant, size, applicable state, slot, and public prop is shown, grouped into clearly-titled categories, in light AND dark. A token sample is NOT enough.
 6. The **`seamless` decision is recorded** (the seamless sub-step under Spec, step 1). Either the component declares `seamless?:` and is in the `SEAMLESS_CAPABLE` allowlist, or its spec's "Fixed by design" states the one-line reason it is not seamless. Most components are **not** seamless — that is the common, correct answer, but it must be a decision, not an omission.
 
@@ -48,13 +49,17 @@ A component is done only when ALL pass:
 2. **Implement.** `src/components/<name>/<Name>.tsx` on the right Base UI primitive, using the
    `BASE` / `VARIANT` / `SIZE` const-map + `cn()` pattern. Exemplars: `Button.tsx` (render),
    `Input.tsx` (Field validity), `Badge.tsx` (pure), `Avatar.tsx` + `shared.ts` (compound).
-3. **Untitled UI 1:1.** FIRST read `references/untitled-ui-signatures.md` — it already maps UUI's
-   colors/shadows/focus/radius/typography + per-component signatures to our tokens and records the
-   LOCKED decisions, so you port from understanding, not guesswork (key rule: map by ramp STOP NUMBER,
-   not a sampled v8 hex — we track the classic pre-v8 ramps). Then follow `references/reference-workflow.md`:
-   read the MIT source for this component, map its raw classes to our semantic `@theme` roles (never
-   paste raw ramp stops; add a token to `theme.css` only if one is genuinely missing), and apply them
-   onto our Base UI structure. Cover hover / focus-visible / active / disabled / open / selected.
+3. **Visuals — house style first.** There is **no standing 1:1 contract with any other library**
+   (AGENTS §8). Derive the look from the closest shipped sibling: bar geometry from
+   `src/components/field/control-size.ts`, color from the semantic roles in `theme.css`, focus/radius/
+   shadow from a component of the same archetype. Cover hover / focus-visible / active / disabled /
+   open / selected, in light AND dark.
+   - **Only if the task names an external reference** (a screenshot, a Figma frame, "match Untitled
+     UI's tabs"): follow `references/reference-workflow.md` — read the source for **values**, map every
+     raw class to our semantic `@theme` roles (never paste raw ramp stops or another library's class
+     strings; add a token to `theme.css` only if one is genuinely missing), then apply onto our Base UI
+     structure. For an Untitled UI reference, `references/untitled-ui-signatures.md` already holds the
+     crosswalk (map by ramp STOP NUMBER, not a sampled v8 hex). Do NOT open a reference unprompted.
 4. **Playground page — must be COMPLETE, not a token sample.** Build `playground/pages/<Name>Page.tsx`
    (a live `Playground` with controls + code-gen, then `ExampleBlock`s, under a `PageHeader`). The page
    IS the visual spec, so it must exhaustively cover the component, grouped into clearly-titled
@@ -68,14 +73,14 @@ A component is done only when ALL pass:
    - Renders correctly in **light AND dark**.
 
    The bar is `playground/pages/AvatarPage.tsx` (categories: Photo / Initials / Placeholder icon /
-   Company badge / Verified / Online / Offline / Contrast ring / Group / Label group / Profile). Mark
-   the canonical example with `data-fidelity="<state>"` for the eval to crop. A `ready` page that omits
-   a variant, size, state, or public prop is NOT done.
+   Company badge / Verified / Online / Offline / Contrast ring / Group / Label group / Profile). A
+   `ready` page that omits a variant, size, state, or public prop is NOT done.
 
 5. **Register + export.** The generator flips the registry `todo → ready` and adds the page import;
    `src/index.ts` already re-exports the 16 existing components (a new one gets appended).
-6. **Verify.** Run the Definition of Done. Capture an Untitled UI reference crop into
-   `tests/visual/reference/<name>/<state>.png` (free-tier only) if you want the LM-judge to gate it.
+6. **Verify.** Run the Definition of Done, then eyeball the page in **both themes** via the
+   `?theme=light|dark` URL override (AGENTS §9). `pnpm test:visual` locks the page in as a pixel
+   baseline once you're happy with it.
 
 ## Guardrails (don't fight them)
 
@@ -84,7 +89,7 @@ A component is done only when ALL pass:
   edit-time hook all enforce this; a genuine exception is annotated `/* raw-ramp-ok: reason */`.
 - **No `as` prop.** Use Base UI's `render` prop via `useRender`.
 - **`className` is layout/spacing only**, merged via `cn()` — never restyle internals.
-- **UUI 1:1 is the default — never ask "match UUI vs keep ours".** Always apply the UUI-faithful fix,
-  even if it means adding a new `@theme` token or overriding a past house deviation. Don't silently
-  "hold" with a rationale. The ONLY things to ask about are non-fidelity calls (genuine scope — do we
-  want a feature/color-set UUI has? — or something UUI leaves undefined).
+- **Consistency with the shipped library is the default.** When a value is up for grabs, copy the
+  closest sibling rather than inventing one — and never "fix" a shipped component toward an external
+  library nobody asked about. If a genuine scope call comes up (do we even want this variant?), ask;
+  don't silently "hold" a decision with a rationale.

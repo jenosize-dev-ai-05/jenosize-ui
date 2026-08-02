@@ -47,7 +47,7 @@ Each prompt below is short because it leans on the repo's own docs. Any agent ru
 
 ## Tier 0 — foundation (redo first; improvements propagate)
 
-### 1 · Button `→ depended on by Dialog, FileInput`
+### 1 · Button `→ depended on by Dialog, FileTrigger`
 
 > Redo `playground/pages/ButtonPage.tsx` to story-first per the shared contract above.
 > Real-context stories: a form's action row (submit/cancel/destructive), a toolbar of
@@ -151,12 +151,13 @@ Each prompt below is short because it leans on the repo's own docs. Any agent ru
 > Behavioral: **invalid date / error in form**, **empty**, segment keyboard nav, **disabled**.
 > Reference: sizes, segments, invalid.
 
-### 14 · FileInput `(uses Button)`
+### 14 · FileTrigger `(uses Button + Input)`
 
-> Redo `playground/pages/FileInputPage.tsx` to story-first. Real-context: an avatar/document
-> upload. Behavioral rubric is rich here: **empty (no file)**, **loading/uploading progress**,
-> **error (rejected type/size)**, **overflow (many files / long filename)**, drag-over state.
-> Reference: sizes, single/multi, dropzone vs button.
+> Redo `playground/pages/FileTriggerPage.tsx` to story-first. Real-context: an avatar/document
+> upload — including the picker-field composition (`Input` + a seamless add-on `Button`) that
+> replaced the old `FileInput` component. Behavioral rubric is rich here: **empty (no file)**,
+> **uploading progress**, **error (rejected type/size)**, **overflow (many files / long
+> filename)**, drag-over state. Reference: trigger shapes, field sizes/states, dropzone.
 
 ### 15 · PaymentInput `(Field family)`
 

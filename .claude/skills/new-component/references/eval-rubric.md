@@ -1,33 +1,32 @@
-# Untitled UI 1:1 fidelity rubric
+# Visual-review rubric
 
-The non-deterministic gate. Apply it by eye against the Untitled UI reference (and,
-when wired, via `scripts/visual-judge.ts`). Score each axis 0–1; the component
-passes at **overall ≥ 0.9** with **every axis ≥ 0.85**, in **light AND dark**.
+Apply it by eye, in **light AND dark**. The **baseline is the shipped library** — the closest sibling
+component — not any external library; a named external reference (§8) replaces that baseline **only
+for the task that named it**.
 
-| Axis           | Pass when …                                                                                                                                          |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **spacing**    | height, horizontal/vertical padding, and internal gaps match the reference (use the `sm`/`md`/`lg` h-9/h-10/h-11 convention)                         |
-| **color**      | fill, text, border, and ring map to the correct semantic roles; light + dark both correct (no raw ramp stops)                                        |
-| **radius**     | corner radius matches (`--radius-md` = 8px default control radius)                                                                                   |
-| **shadow**     | elevation matches the `--shadow-*` ramp (cool-gray, low opacity)                                                                                     |
-| **typography** | font size, weight, and letter-spacing match (`@theme` type scale)                                                                                    |
-| **states**     | hover, focus-visible (2px `ring-ring`), active, disabled, and any open/selected/checked states all match — driven by Base UI `data-[...]` attributes |
+| Axis           | Pass when …                                                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **spacing**    | height, horizontal/vertical padding, and internal gaps match the sibling components (bar controls follow the `sm`/`md`/`lg` h-9/h-10/h-11 convention) |
+| **color**      | fill, text, border, and ring map to the correct semantic roles; light + dark both correct (no raw ramp stops)                                         |
+| **radius**     | corner radius matches (`--radius-md` = 8px default control radius)                                                                                    |
+| **shadow**     | elevation matches the `--shadow-*` ramp (cool-gray, low opacity)                                                                                      |
+| **typography** | font size, weight, and letter-spacing match (`@theme` type scale)                                                                                     |
+| **states**     | hover, focus-visible (2px `ring-ring`), active, disabled, and any open/selected/checked states all match — driven by Base UI `data-[...]` attributes  |
 
 Common misses to check:
 
 - focus-visible ring missing or wrong color (should be `ring-2 ring-ring`, error → `ring-ring-error`).
-- disabled uses the faded `disabled:opacity-50` treatment (variant color retained, `cursor-not-allowed`) — NOT a gray `bg-bg-muted`/`text-fg-disabled` swap. This matches Untitled UI.
+- disabled uses the faded `disabled:opacity-50` treatment (variant color retained, `cursor-not-allowed`) — NOT a gray `bg-bg-muted`/`text-fg-disabled` swap. This is the house treatment, applied everywhere.
 - dark mode wrong because a raw ramp stop bypassed the semantic layer.
 - icon size not tied to control size (`[&_svg]:size-4/5`).
 - radius/height off by a step between sizes.
 
-To gate automatically: capture an MIT free-tier reference crop into
-`tests/visual/reference/<name>/<state>.png`, mark the candidate in the playground
-page with `data-fidelity="<state>"`, then run `pnpm eval:visual`.
+To lock a reviewed page in as a pixel baseline (so later edits can't drift it silently):
+`pnpm test:visual` — the committed baselines live in `tests/visual/__screenshots__/`.
 
 ## Story-first page (also gated)
 
-1:1 is not enough — the `ready` page must be **story-first** (exemplar: `AvatarPage.tsx`): it sells the
+Looking right is not enough — the `ready` page must be **story-first** (exemplar: `AvatarPage.tsx`): it sells the
 component in real contexts and under real conditions, then keeps the exhaustive matrix as an appendix.
 The locked section order:
 
@@ -67,5 +66,5 @@ playground** (every prop of the sibling exposed as a control — not a reduced s
 
 - [ ] The whole page looks correct in **light AND dark**.
 
-A page that is only a variant grid — however 1:1 — is INCOMPLETE: it documents the API but never shows
+A page that is only a variant grid — however polished — is INCOMPLETE: it documents the API but never shows
 what the component is FOR or how it behaves when reality gets messy.

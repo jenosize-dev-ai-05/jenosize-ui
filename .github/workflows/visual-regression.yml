@@ -1,7 +1,8 @@
 name: visual-regression
 
 # Deterministic pixel regression of the "ready" playground pages against OUR committed
-# baselines (the Untitled UI 1:1 fidelity check is the separate LM-judge visual-eval.yml).
+# baselines. This is the only visual check that exists — the LM-judge "is it 1:1 with
+# Untitled UI" eval was deleted along with the 1:1 contract itself.
 #
 # Runs inside the PINNED Playwright container so Linux font rendering is byte-stable
 # regardless of the runner — the baselines live at tests/visual/__screenshots__/*-linux.png

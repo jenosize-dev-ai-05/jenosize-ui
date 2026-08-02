@@ -1,16 +1,28 @@
-# Untitled UI 1:1 — the porting workflow
+# Porting from an external reference — the workflow
 
-**Goal:** the component looks _identical_ to Untitled UI React, but is our original
-code on a Base UI primitive. Visual fidelity only; behavior/a11y stay Base UI.
+**Opt-in only.** There is no standing 1:1 contract with any library (AGENTS §8): run this workflow
+**only when a task explicitly names a reference** ("match Untitled UI's tabs", a Figma frame, a
+screenshot). Otherwise the look comes from the closest shipped sibling.
+
+**Goal when it does apply:** the component matches the named reference's _visual values_ while
+remaining our original code on a Base UI primitive — values only; behavior/a11y stay Base UI, and
+the values land as semantic tokens, never as the other library's classes.
+
+The steps below are written for the Untitled UI checkout (the reference we have vendored); the same
+read-values → map-to-token → apply-on-Base-UI shape works for a screenshot or a Figma frame.
 
 ## Workflow
 
-1. **Find the reference.** Read the component's MIT source from the **local checkout** at
+1. **Find the reference.** Read the component's source from the **local checkout**: simple components at
    `.refs/untitledui-react/components/base/<folder>/` (UUI folder names, often plural — `buttons`,
-   `badges`, `radio-buttons`); classic ramp values in `.refs/untitledui-react/.storybook/colors.css`,
+   `badges`, `radio-buttons`), composed ones at `.refs/untitledui-react/components/application/<folder>/`
+   (app-navigation, slideout-menus, tabs, pagination, modals, empty-state, table, date-picker, …);
+   classic ramp values in `.refs/untitledui-react/.storybook/colors.css`,
    tokens in `.refs/untitledui-react/styles/theme.css`. If `.refs/` is missing, run `pnpm ref:uui`.
    The live docs (https://www.untitledui.com/react/components) are a visual cross-check only.
-   **Do not** use PRO page examples / `components/application/` (dashboards/settings/marketing) — not MIT.
+   **The whole checkout is MIT** (its `LICENSE` is plain MIT; the README scopes it to the entire
+   open-source repo, `application/` included) — read any of it. PRO is a separate paid tier that was
+   never synced here, so don't pull PRO components or page examples in from the web.
 2. **Read their classes.** Note the exact height, padding, gap, radius, shadow,
    font size/weight/tracking, and the color for every state (default / hover /
    focus-visible / active / disabled / selected / open). They use raw Tailwind +
