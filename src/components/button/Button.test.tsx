@@ -270,6 +270,82 @@ describe("ButtonUtility", () => {
   });
 });
 
+/** The label span is the button's only child span in the non-iconOnly, non-loading case. */
+const labelOf = (name: string) => screen.getByRole("button", { name }).querySelector("span") as HTMLElement;
+
+describe("Button — overflow", () => {
+  it('defaults to "truncate": the label span clips, but the ROOT never gains min-w-0', () => {
+    render(<Button>Save changes</Button>);
+    const btn = screen.getByRole("button", { name: "Save changes" });
+    expect(labelOf("Save changes").className).toContain("truncate");
+    expect(btn.className).toContain("whitespace-nowrap");
+    // The load-bearing half of the default: `min-w-0` would let every button shrink below its
+    // content in a flex row and ellipsize labels in any merely-tight row. Bounded callers opt in.
+    expect(btn.className).not.toContain("min-w-0");
+  });
+
+  it('"wrap" drops nowrap, releases the fixed height to min-h + padding, and left-aligns', () => {
+    render(<Button overflow="wrap">Save changes</Button>);
+    const btn = screen.getByRole("button", { name: "Save changes" });
+    expect(btn.className).not.toContain("whitespace-nowrap");
+    // h-10 must be GONE, not merely accompanied by min-h-10 — a second line would overflow it.
+    // classList, not a substring: "h-10 " is also a substring of "min-h-10 ".
+    expect(btn.classList.contains("h-10")).toBe(false);
+    expect(btn.classList.contains("h-auto")).toBe(true);
+    expect(btn.className).toContain("min-h-10");
+    expect(btn.className).toContain("py-2.5");
+    const label = labelOf("Save changes");
+    expect(label.className).toContain("break-words");
+    expect(label.className).toContain("text-left");
+    expect(label.className).not.toContain("truncate");
+  });
+
+  it('"wrap" picks the padding that reproduces each size’s fixed height', () => {
+    // (height − line-height) / 2; text-sm is 20px through md, text-md is 24px at lg/xl.
+    for (const [size, minH, py] of [
+      ["xs", "min-h-8", "py-1.5"],
+      ["sm", "min-h-9", "py-2"],
+      ["lg", "min-h-11", "py-2.5"],
+      ["xl", "min-h-12", "py-3"],
+    ] as const) {
+      const { unmount } = render(
+        <Button size={size} overflow="wrap">
+          Go
+        </Button>
+      );
+      const cls = screen.getByRole("button", { name: "Go" }).className;
+      expect(cls, size).toContain(minH);
+      expect(cls, size).toContain(py);
+      unmount();
+    }
+  });
+
+  it('"visible" keeps nowrap and adds no clipping — the pre-union behaviour, now opt-in', () => {
+    render(<Button overflow="visible">Save changes</Button>);
+    const btn = screen.getByRole("button", { name: "Save changes" });
+    expect(btn.className).toContain("whitespace-nowrap");
+    expect(labelOf("Save changes").className).not.toContain("truncate");
+  });
+
+  it("iconOnly pins to visible — a sr-only label must not get truncate/min-w-0 on a square box", () => {
+    render(<Button iconOnly aria-label="Add" leading={<svg />} overflow="truncate" />);
+    const btn = screen.getByRole("button", { name: "Add" });
+    expect(btn.className).not.toContain("min-w-0");
+    expect(btn.querySelector("span.sr-only")?.className).not.toContain("truncate");
+  });
+
+  it("link variant wraps without a height release (it has no fixed height to release)", () => {
+    render(
+      <Button variant="link" overflow="wrap">
+        Read more
+      </Button>
+    );
+    const btn = screen.getByRole("button", { name: "Read more" });
+    expect(btn.className).not.toContain("whitespace-nowrap");
+    expect(btn.className).not.toContain("min-h-");
+  });
+});
+
 describe("Button — seamless", () => {
   it("drops its own box (radius/shadow/ring/bg) so it can sit flush in an addon", () => {
     render(

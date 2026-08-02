@@ -4,7 +4,9 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { SOLID, SOLID_HOVER, type SemanticColor } from "../../lib/color";
+import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SEAMLESS_CONTROL, useSeamlessSlot } from "../../lib/seamless";
+import { Slot } from "../../lib/slot";
 
 /** Emphasis / shape — orthogonal to `color` (the tone). `primary` = solid fill ·
  *  `secondary` = outlined white box · `tertiary` = ghost · `link` = inline text. */
@@ -58,6 +60,21 @@ export interface ButtonProps extends useRender.ComponentProps<"button"> {
   /** Stretches to `w-full` of the container. @default false */
   fullWidth?: boolean;
   /**
+   * What the label does when it is wider than the button — see {@link OverflowMode}.
+   *
+   * Defaults to **`truncate`**, which only bites when the button is actually BOUNDED
+   * (`fullWidth` inside a narrow parent, a `max-w-*`, or `className="min-w-0"` in a flex row).
+   * Unbounded, a button still sizes to its label exactly as before — the default costs nothing
+   * and removes the failure where a too-long label painted OUTSIDE the button's own background
+   * (white-on-white, indistinguishable from a clipped box).
+   *
+   * `wrap` releases the fixed height to `min-h-*` + matching padding so the second line has
+   * somewhere to go, and left-aligns the label (a centred ragged block reads worse than a
+   * centred single line). Ignored when `iconOnly` — there is no visible label to lay out.
+   * @default "truncate"
+   */
+  overflow?: OverflowMode;
+  /**
    * Drop this button's own box (radius/shadow/ring/bg + the offset focus outline) so it sits
    * FLUSH inside an `<Input>` add-on slot. Inside a slot it auto-adds the size-matched divider +
    * bleed + `self-stretch` and defers focus to the host's ring; standalone it keeps an inset
@@ -74,8 +91,10 @@ export interface ButtonProps extends useRender.ComponentProps<"button"> {
 // transparent offset — never clipped, no painted gap), matching UUI's
 // `outline-2 outline-offset-2`. Icons animate their tint like the root
 // (UUI `transition-inherit-all` on `data-icon` children).
+// `whitespace-nowrap` is NOT here — it comes from the `overflow` table (`lib/overflow.ts`), since
+// a wrapping button has to drop it. Same split as Badge/Tag.
 const BASE_CORE =
-  "relative inline-flex items-center justify-center font-sans font-semibold whitespace-nowrap cursor-pointer " +
+  "relative inline-flex items-center justify-center font-sans font-semibold cursor-pointer " +
   "transition duration-100 ease-linear " +
   "[&_svg]:shrink-0 [&_svg]:transition-colors [&_svg]:duration-100 [&_svg]:ease-linear";
 
@@ -217,6 +236,20 @@ const ICON_ONLY_SIZE: Record<ButtonSize, string> = {
   xl: "h-12 w-12 p-0 gap-0 rounded-md [&_svg]:size-5",
 };
 
+// `overflow="wrap"` height release. Every box size pins a FIXED height (h-10, …), so a second
+// line would simply overflow it — unlike `Tag`/`Badge`, which are padding-sized and wrap for free.
+// Swapping `h-N` for `h-auto min-h-N` + the padding that reproduces N keeps a ONE-line wrapping
+// button pixel-identical to a non-wrapping one, and lets a two-line one grow. The padding is
+// `(N − line-height) / 2`: text-sm is 20px (xs–md), text-md is 24px (lg/xl).
+// `tailwind-merge` collapses the `h-N` from SIZE against the `h-auto` here.
+const WRAP_SIZE: Record<ButtonSize, string> = {
+  xs: "h-auto min-h-8 py-1.5",
+  sm: "h-auto min-h-9 py-2",
+  md: "h-auto min-h-10 py-2.5",
+  lg: "h-auto min-h-11 py-2.5",
+  xl: "h-auto min-h-12 py-3",
+};
+
 // Link buttons take no box — size only scales the label text, the gap, and the
 // inherited underline offset (Untitled UI's root text-size + linkRoot).
 const LINK_SIZE: Record<ButtonSize, string> = {
@@ -248,7 +281,10 @@ function Spinner({ className }: { className?: string }) {
   );
 }
 
-function Slot({ className, children }: { className?: string; children: React.ReactNode }) {
+/** The button's OWN spinner wrapper — a fixed glyph the component authored, so it is decorative by
+ *  construction and keeps `aria-hidden`. The caller's `leading`/`trailing` nodes go through the
+ *  shared `Slot` instead, which adds no semantics of its own (`docs/slot-policy.md`). */
+function Glyph({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
     <span aria-hidden="true" className={cn("inline-flex shrink-0", className)}>
       {children}
@@ -269,6 +305,7 @@ export function Button(props: ButtonProps) {
     showTextWhileLoading = false,
     noTextPadding = false,
     fullWidth = false,
+    overflow = "truncate",
     seamless = false,
     disabled = false,
     type = "button",
@@ -302,6 +339,16 @@ export function Button(props: ButtonProps) {
   const effSize = seamlessSlot ? seamlessSlot.size : size;
   const sizeClasses = isLinkType ? LINK_SIZE[effSize] : iconOnly ? ICON_ONLY_SIZE[effSize] : SIZE[effSize];
 
+  // `iconOnly` has no visible label (it renders `sr-only`), so no overflow mode can apply — pin it
+  // to `visible` so the default `truncate` can't put a stray `min-w-0`/`truncate` on a square box.
+  // `shrinkRoot: false`: unlike the opt-in pills, Button's clipping mode is the DEFAULT, and making
+  // every button shrink below its content in a flex row would ellipsize labels in any merely-tight
+  // row. A bounded caller opts in with `className="min-w-0"` (layout only — a legal className).
+  const effOverflow: OverflowMode = iconOnly ? "visible" : overflow;
+  const ovf = overflowClasses(effOverflow, { shrinkRoot: false });
+  // Only a BOX variant pins a height, so only it needs the release; `link` has none to release.
+  const wrapSize = effOverflow === "wrap" && !isLinkType ? WRAP_SIZE[effSize] : undefined;
+
   // Focus is STRUCTURAL, not an override: seamless never emits the outset outline (the source
   // of the lingering-3px-outline bug). In a host slot it defers to the host's focus-within;
   // standalone it keeps a visible inset ring.
@@ -314,9 +361,11 @@ export function Button(props: ButtonProps) {
 
   const className_ = cn(
     BASE_CORE,
+    ovf.root,
     focusCls,
     variantClasses(variant, effColor),
     sizeClasses,
+    wrapSize,
     seamlessCls,
     // UUI loading: FULL opacity + pointer lock (the `disabled` attribute stays for
     // behavior/a11y, but its opacity-50 fade must not apply). Resolved here in JS
@@ -328,20 +377,23 @@ export function Button(props: ButtonProps) {
 
   // Every box-variant label gets UUI's `px-0.5` text span (+2px each side) unless
   // `noTextPadding`; link variants force it off (UUI forces noTextPadding on link colors).
+  // The overflow mode rides the SAME span (it always exists), so `truncate`/`wrap` need no extra
+  // wrapper. `wrap`'s left-alignment comes from the shared table, not from here — it is one rule
+  // for Button/Badge/Tag alike (see `lib/overflow.ts`).
   const label = iconOnly ? (
     <span className="sr-only">{children}</span>
   ) : isLinkType ? (
-    <span className={cn(LINK_LABEL[effColor], hideContent && "invisible")}>{children}</span>
+    <span className={cn(LINK_LABEL[effColor], ovf.label, hideContent && "invisible")}>{children}</span>
   ) : (
-    <span className={cn(!noTextPadding && "px-0.5", hideContent && "invisible")}>{children}</span>
+    <span className={cn(!noTextPadding && "px-0.5", ovf.label, hideContent && "invisible")}>{children}</span>
   );
 
   const content = (
     <>
       {inlineSpinner ? (
-        <Slot>
+        <Glyph>
           <Spinner />
-        </Slot>
+        </Glyph>
       ) : leading ? (
         <Slot className={hideContent ? "invisible" : undefined}>{leading}</Slot>
       ) : null}
