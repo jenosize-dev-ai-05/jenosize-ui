@@ -2,8 +2,9 @@ import { NumberField, type NumberFieldRootProps } from "@base-ui/react/number-fi
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { CONTROL_RADIUS, CONTROL_TEXT } from "../field/control-size";
+import { warnPositiveInt } from "../../lib/dev-warn";
 import { FieldFrame, useFieldValidity } from "../field/field";
+import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
 import { ChevronDownIcon, PlusIcon } from "../icons";
 
@@ -68,6 +69,16 @@ export interface NumberInputProps {
   onValueChange?: NumberInputOnValueChange;
   /** Accessible name when no visible `label` is provided. */
   "aria-label"?: string;
+  /** Start slot: a **node** renders as an icon, a **string** as a muted text affix (`"$"`). Sits
+   *  INSIDE the stepper segment, which stays flush at the edge (the ordering rule). */
+  leading?: React.ReactNode;
+  /** End slot: a **node** renders as an icon; a **string** as a muted text affix (`"kg"`, `"%"`). */
+  trailing?: React.ReactNode;
+  /** Bordered/interactive segment flush to the START edge. Nests inside the stepper, so its outer
+   *  corner stays square. @see InputAddon */
+  leadingAddon?: React.ReactNode;
+  /** Bordered/interactive segment flush to the END edge. @see InputAddon */
+  trailingAddon?: React.ReactNode;
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
   className?: string;
 }
@@ -75,11 +86,11 @@ export interface NumberInputProps {
 // Group shell mirrors Input's wrapper recipe, but `items-stretch` + `overflow-hidden`
 // so the stepper segments butt flush and clip to the rounded corners. Icon sizing lives
 // on the buttons (not the group) so the chevron column can shrink without a specificity war.
-const SIZE: Record<NumberInputSize, string> = {
-  sm: `h-9 ${CONTROL_TEXT.sm} ${CONTROL_RADIUS}`,
-  md: `h-10 ${CONTROL_TEXT.md} ${CONTROL_RADIUS}`,
-  lg: `h-11 ${CONTROL_TEXT.lg} ${CONTROL_RADIUS}`,
-};
+// The steppers are `segment*` slots of the shared shell now, so they bleed through its horizontal
+// padding to sit flush at the edge, and the digits stand off them by the shell's GAP. UUI's stand-off
+// is 12/12/14px (it lived on the input as `px-3`/`px-3.5`), which is wider than the shared bar gap —
+// so the gap is overridden per size rather than the padding being re-hand-rolled.
+const STEP_GAP: Record<NumberInputSize, string> = { sm: "gap-3", md: "gap-3", lg: "gap-3.5" };
 
 // Horizontal Minus/Plus buttons: UUI's icon-only `tertiary` Button look (no border/fill
 // at rest — NO divider between button and input; hover reveals a subtle fill). Icons pin
@@ -87,16 +98,24 @@ const SIZE: Record<NumberInputSize, string> = {
 // Base UI steppers are tabIndex={-1} (useNumberFieldButton), so they can never be
 // keyboard-focused — the Group's focus-within outline is the only focus affordance,
 // matching pointer reality; a per-button focus-visible outline would be dead code.
+// A disabled stepper fades its GLYPH, never its box: `opacity` on the button makes it a
+// composited layer that paints ABOVE the Group's inset outline, so `disabled:opacity-50`
+// washed the field's border (and the divider) over the stepper's width at min/max — the
+// pale-purple-corner bug. Hover is `enabled:`-guarded too: `:hover` still matches a
+// disabled button, so the resting fill used to appear on a dead stepper.
 const STEP_BTN =
   "inline-flex shrink-0 cursor-pointer items-center justify-center self-stretch text-fg-muted outline-none " +
-  "transition-colors duration-100 ease-linear hover:bg-bg-subtle hover:text-fg-secondary disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-5";
+  "transition-colors duration-100 ease-linear enabled:hover:bg-bg-subtle enabled:hover:text-fg-secondary " +
+  "disabled:cursor-not-allowed disabled:[&_svg]:opacity-50 [&_svg]:size-5";
 const STEP_PX: Record<NumberInputSize, string> = { sm: "px-2", md: "px-2.5", lg: "px-3" };
 
 // Vertical chevron column buttons (UUI: quaternary text, thick chevrons — the stroke
-// thins as the glyph grows at lg). Same tabIndex={-1} note as STEP_BTN above.
+// thins as the glyph grows at lg). Same tabIndex={-1} note as STEP_BTN above, and the same
+// glyph-only disabled fade — here the box ALSO owns the `border-t` divider, which an opacity
+// layer would lift over the Group's outline as a gray notch in the focus ring.
 const CHEVRON_BTN =
   "flex flex-1 cursor-pointer items-center justify-center text-fg-quaternary outline-none transition-colors duration-100 ease-linear " +
-  "hover:bg-bg-subtle hover:text-fg-quaternary-hover disabled:cursor-not-allowed disabled:opacity-50";
+  "enabled:hover:bg-bg-subtle enabled:hover:text-fg-quaternary-hover disabled:cursor-not-allowed disabled:[&_svg]:opacity-50";
 const CHEVRON_ICON: Record<NumberInputSize, string> = {
   sm: "[&_svg]:size-3 [&_svg]:[stroke-width:3px]",
   md: "[&_svg]:size-3 [&_svg]:[stroke-width:3px]",
@@ -122,6 +141,10 @@ function ChevronUpIcon() {
 export function NumberInput(props: NumberInputProps) {
   const {
     size = "md",
+    leading,
+    trailing,
+    leadingAddon,
+    trailingAddon,
     variant = "vertical",
     label,
     tooltip,
@@ -151,26 +174,17 @@ export function NumberInput(props: NumberInputProps) {
     "aria-label": ariaLabel,
   } = props;
 
+  // Step SIZES, not counts — but the same class of silent failure: a `0` step makes the ↑/↓ and
+  // PageUp/PageDown keys do nothing at all, with no error to explain why.
+  warnPositiveInt("NumberInput", "smallStep", smallStep);
+  warnPositiveInt("NumberInput", "largeStep", largeStep);
+
   const { isInvalid, showError } = useFieldValidity(invalid, error);
   // Border is an outline on the Group (below), so masking the input is border-safe.
   const { ref: fadeRef, style: fadeStyle } = useControlScrollFade<HTMLInputElement>(scrollFade);
 
-  // Untitled UI draws the number-field edge with an INSET OUTLINE (not a ring). An
-  // outline paints on top of children, so the full-height stepper buttons can't cover
-  // it (a ring is an inset box-shadow that child backgrounds paint over — the "eaten
-  // border" bug). Focus widens it to 2px brand, matching every other field visually.
-  const group = cn(
-    "flex w-full items-stretch overflow-hidden bg-bg font-sans text-fg shadow-xs outline-1 -outline-offset-1 transition-all duration-100 ease-linear",
-    "focus-within:outline-2 focus-within:-outline-offset-2",
-    SIZE[size],
-    isInvalid ? "outline-border-error focus-within:outline-ring-error" : "outline-border-strong focus-within:outline-ring",
-    disabled && "cursor-not-allowed opacity-50"
-  );
-
-  const input = cn(
-    "min-w-0 flex-1 bg-transparent outline-none placeholder:text-fg-subtle autofill:rounded-md autofill:text-fg disabled:cursor-not-allowed",
-    size === "lg" ? "px-3.5" : "px-3"
-  );
+  // No padding of its own — the shell supplies the outer padding and the stepper stand-off (gap).
+  const input = "min-w-0 flex-1 bg-transparent outline-none placeholder:text-fg-subtle autofill:rounded-md autofill:text-fg disabled:cursor-not-allowed";
 
   return (
     <FieldFrame
@@ -204,35 +218,35 @@ export function NumberInput(props: NumberInputProps) {
         readOnly={readOnly}
         onValueChange={onValueChange}
       >
-        <NumberField.Group className={group}>
-          {variant === "horizontal" ? (
-            <>
+        <FieldShell
+          // The shell IS Base UI's `Group` (it owns the stepper press/hold behavior), so it comes in
+          // through `render` — no `as` prop, AGENTS §4.
+          render={<NumberField.Group />}
+          size={size}
+          invalid={isInvalid}
+          disabled={disabled}
+          leading={leading}
+          trailing={trailing}
+          leadingAddon={leadingAddon}
+          trailingAddon={trailingAddon}
+          // UUI's HORIZONTAL −/＋ are borderless; only the VERTICAL chevron column carries the
+          // hairline. The segment slot owns that divider either way, so it is a flag here rather
+          // than a `border-l` hand-rolled onto the column (which is what it used to be).
+          segmentDivider={variant !== "horizontal"}
+          segmentLeading={
+            variant === "horizontal" ? (
               <NumberField.Decrement aria-label="Decrease" className={cn(STEP_BTN, STEP_PX[size])}>
                 <MinusIcon />
               </NumberField.Decrement>
-              <NumberField.Input
-                ref={fadeRef}
-                style={fadeStyle}
-                placeholder={placeholder}
-                aria-label={ariaLabel}
-                aria-invalid={isInvalid || undefined}
-                className={input}
-              />
+            ) : null
+          }
+          segmentTrailing={
+            variant === "horizontal" ? (
               <NumberField.Increment aria-label="Increase" className={cn(STEP_BTN, STEP_PX[size])}>
                 <PlusIcon />
               </NumberField.Increment>
-            </>
-          ) : (
-            <>
-              <NumberField.Input
-                ref={fadeRef}
-                style={fadeStyle}
-                placeholder={placeholder}
-                aria-label={ariaLabel}
-                aria-invalid={isInvalid || undefined}
-                className={input}
-              />
-              <div className={cn("flex shrink-0 flex-col self-stretch border-l border-border-strong", size === "lg" ? "w-7.5" : "w-7")}>
+            ) : (
+              <div className={cn("flex flex-col self-stretch", size === "lg" ? "w-7.5" : "w-7")}>
                 <NumberField.Increment aria-label="Increase" className={cn(CHEVRON_BTN, CHEVRON_ICON[size])}>
                   <ChevronUpIcon />
                 </NumberField.Increment>
@@ -240,9 +254,19 @@ export function NumberInput(props: NumberInputProps) {
                   <ChevronDownIcon />
                 </NumberField.Decrement>
               </div>
-            </>
-          )}
-        </NumberField.Group>
+            )
+          }
+          className={STEP_GAP[size]}
+        >
+          <NumberField.Input
+            ref={fadeRef}
+            style={fadeStyle}
+            placeholder={placeholder}
+            aria-label={ariaLabel}
+            aria-invalid={isInvalid || undefined}
+            className={input}
+          />
+        </FieldShell>
       </NumberField.Root>
     </FieldFrame>
   );

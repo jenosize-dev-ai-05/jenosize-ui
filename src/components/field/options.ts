@@ -18,10 +18,18 @@
 import type * as React from "react";
 
 /** The irreducible identity every list option shares. Individual controls
- *  extend this with their own display metadata. */
-export interface Option {
+ *  extend this with their own display metadata.
+ *
+ *  **Generic in the value** so a control can tie its `value` prop to the options it was
+ *  actually given: with a literal-typed `options` (an inline array, `as const`, or a
+ *  `satisfies`), `V` infers to the union of those values and a typo in `value` is a compile
+ *  error. A widened annotation (`const OPTS: SelectOption[]`) leaves `V = string`, i.e. the
+ *  historical behaviour — the check appears where the data is precise and never blocks where
+ *  it isn't. `Option<"a">` is assignable to `Option<string>`, so every `<O extends Option>`
+ *  helper below keeps working unchanged. Full rationale: `docs/type-safety-policy.md`. */
+export interface Option<V extends string = string> {
   /** Unique value submitted / selected. */
-  value: string;
+  value: V;
   /** Visible label. Falls back to `value` when omitted. */
   label?: React.ReactNode;
   /** Marks the option unselectable + dimmed. @default false */
@@ -33,12 +41,19 @@ export interface Option {
 export interface OptionGroup<O extends Option = Option> {
   /** Group heading. */
   label: string;
-  /** The options in this group. */
-  options: O[];
+  /** The options in this group. `readonly` so an `as const` options table — the way you get the
+   *  literal value union that {@link Option}'s `V` infers from — is assignable here. */
+  options: readonly O[];
 }
 
 /** An `options` entry: either a bare option or a titled group of them. */
 export type OptionOrGroup<O extends Option = Option> = O | OptionGroup<O>;
+
+/** The shape every control's `options` prop takes. `readonly` for the same reason as
+ *  {@link OptionGroup.options}: `as const` produces a `readonly` tuple, and that is precisely the
+ *  input that makes the value check bite. A mutable array is assignable to it, so this is strictly
+ *  more permissive than the old `OptionOrGroup<O>[]`. */
+export type OptionList<O extends Option = Option> = readonly OptionOrGroup<O>[];
 
 /** A pinned footer action row for the listbox controls (Select / Combobox) — the bounded
  *  replacement for a free-form footer: create / see-all / manage / bulk / load-more. The
@@ -66,7 +81,7 @@ export function isOptionGroup<O extends Option>(entry: OptionOrGroup<O>): entry 
  *  a bare `<svg>` icon auto-sizes to the control, composed components render as
  *  built. The node is rendered as-is in the row AND mirrored into the trigger /
  *  multi-select chip, so keep it small (e.g. `<Avatar size="xs">`). */
-export interface ListboxOption extends Option {
+export interface ListboxOption<V extends string = string> extends Option<V> {
   /** Secondary muted text (or node) after the label. */
   supporting?: React.ReactNode;
   /** Leading node at the row's start — `<Avatar>`, `<Badge>`, icon, or a status dot. */
@@ -77,7 +92,7 @@ export interface ListboxOption extends Option {
 
 /** Flattens `options` (groups included) into a `value → option` map — the
  *  channel that feeds the trigger mirror / chips / per-row enrichment. */
-export function buildOptionMap<O extends Option>(options?: OptionOrGroup<O>[]): Map<string, O> {
+export function buildOptionMap<O extends Option>(options?: OptionList<O>): Map<string, O> {
   const map = new Map<string, O>();
   if (options) {
     for (const entry of options) {
@@ -95,7 +110,7 @@ export function buildOptionMap<O extends Option>(options?: OptionOrGroup<O>[]): 
  *  only supplies its own leaf renderers. The `item` renderer must key its node
  *  by `option.value`; the `group` renderer must key by its label (both unique). */
 export function mapOptions<O extends Option>(
-  options: OptionOrGroup<O>[],
+  options: OptionList<O>,
   render: {
     item: (option: O) => React.ReactNode;
     group: (label: string, children: React.ReactNode) => React.ReactNode;

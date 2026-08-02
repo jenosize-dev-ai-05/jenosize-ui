@@ -2,9 +2,9 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { addonSlotClasses, SeamlessProvider, useSeamlessSlot } from "../../lib/seamless";
-import { BAR_SIZE } from "../field/control-size";
+import { useSeamlessSlot } from "../../lib/seamless";
 import { FieldFrame, useFieldValidity } from "../field/field";
+import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
 
 export type InputSize = "sm" | "md" | "lg";
@@ -45,22 +45,12 @@ export interface InputProps extends Omit<React.ComponentPropsWithoutRef<"input">
   /** Fade the trailing (and leading, once scrolled) edge of overflowing text as a scroll hint,
    *  instead of the text hard-clipping at the border. @default false */
   scrollFade?: boolean;
-  /** Trailing keyboard-shortcut chip (Untitled UI Input `⌘K`). Pass `true` for the
-   *  default `⌘K` glyph, or a custom node. Decorative; hidden below `md`. @default false */
-  shortcut?: boolean | React.ReactNode;
   /** Suppress the visual required `*` while keeping `required` semantics — for forms
    *  where every field is required and the asterisks become noise. @default false */
   hideRequiredIndicator?: boolean;
   value?: string | number;
   defaultValue?: string | number;
 }
-
-// The ⌘K keyboard-shortcut chip (Untitled UI Input) — mirrors Combobox's inline chip
-// 1:1: our chip sits inline at the trailing edge (before any trailing affix/addon)
-// rather than absolutely positioned with a gradient fade. Hidden below md, matching UUI.
-const SHORTCUT_CHIP =
-  "pointer-events-none hidden shrink-0 items-center rounded-sm px-1 py-px font-sans text-xs font-medium text-fg-subtle " +
-  "ring-1 ring-inset ring-border select-none md:inline-flex";
 
 export interface InputAddonProps {
   /** Must match the sibling `<Input size>` so the bleed cancels its padding exactly.
@@ -106,22 +96,6 @@ function EyeIcon({ off }: { off?: boolean }) {
   );
 }
 
-/** Leading/trailing affix. A `tone="text"` string affix (`"$"`, `"USD"`) is decorative → muted +
- *  `aria-hidden`. A `tone="icon"` NODE is NOT aria-hidden: a bare `<svg>` has no accessible name so
- *  it's ignored by AT anyway, while an INTERACTIVE node (a search-clear `<button aria-label>`) must
- *  stay reachable — this is how the `trailing` slot carries an inline interactive control without a
- *  bordered add-on. */
-function Affix({ tone = "icon", children }: { tone?: "icon" | "text"; children: React.ReactNode }) {
-  return (
-    <span
-      aria-hidden={tone === "text" ? true : undefined}
-      className={cn("inline-flex shrink-0 items-center", tone === "text" ? "text-fg-muted" : "text-fg-quaternary")}
-    >
-      {children}
-    </span>
-  );
-}
-
 export function Input(props: InputProps) {
   const {
     size = "md",
@@ -138,7 +112,6 @@ export function Input(props: InputProps) {
     leadingAddon,
     trailingAddon,
     scrollFade = false,
-    shortcut = false,
     hideRequiredIndicator = false,
     disabled = false,
     required = false,
@@ -152,27 +125,10 @@ export function Input(props: InputProps) {
   const isPassword = type === "password";
   const controlType = isPassword ? (revealed ? "text" : "password") : type;
   const { isInvalid, showError } = useFieldValidity(invalid, error);
-  const hasAddon = leadingAddon != null || trailingAddon != null;
-  // `|| null` drops falsy leaf nodes too (shortcut={0} / shortcut="" must not render a chip).
-  const shortcutNode = shortcut === true ? "⌘K" : shortcut || null;
 
   // The <input> scrolls its text horizontally; the border is on the wrapper, so masking the
   // input directly fades overflowing text without touching the border.
   const { ref: inputRef, style: fadeStyle } = useControlScrollFade<HTMLInputElement>(scrollFade);
-
-  const wrapper = cn(
-    "flex w-full items-center bg-bg font-sans text-fg shadow-xs transition-all duration-100 ease-linear",
-    // Untitled UI: the resting edge is an INSET OUTLINE (not a ring). An outline paints on TOP of
-    // children, so a full-height add-on divider can't cover it (a ring is an inset box-shadow that
-    // child borders paint over — the "eaten border"/focus-chip bug). Mirrors NumberInput. Focus
-    // widens it to 2px brand — one clean line.
-    "outline-1 -outline-offset-1 focus-within:outline-2 focus-within:-outline-offset-2",
-    // Clip full-height add-on fills/dividers to the rounded corners (outlines are not clipped).
-    hasAddon && "overflow-hidden",
-    BAR_SIZE[size],
-    isInvalid ? "outline-border-error focus-within:outline-ring-error" : "outline-border-strong focus-within:outline-ring",
-    disabled && "cursor-not-allowed opacity-50"
-  );
 
   return (
     <FieldFrame
@@ -191,26 +147,47 @@ export function Input(props: InputProps) {
       fullWidth={fullWidth}
       className={className}
     >
-      <div className={wrapper}>
-        {/* The add-on slot is a STATIC wrapper that owns the input-group chrome (divider + bleed +
-            muted tone). Being static, its divider is capped by the field's inset outline instead of
-            crossing it — an interactive child (Button/NativeSelect) is `position: relative`, so a
-            divider on IT would paint over the outline. The child just drops its own box (`seamless`)
-            or is a bare <InputAddon>; the SeamlessProvider signals "in a slot" for focus + text size. */}
-        {leadingAddon != null ? (
-          <span className={addonSlotClasses("leading", size)}>
-            <SeamlessProvider value={{ side: "leading", size }}>{leadingAddon}</SeamlessProvider>
-          </span>
-        ) : null}
-        {/* A string renders as a muted text affix ("$", "https://"); a node as an icon. */}
-        {leading != null ? <Affix tone={typeof leading === "string" ? "text" : "icon"}>{leading}</Affix> : null}
-
+      <FieldShell
+        size={size}
+        invalid={isInvalid}
+        disabled={disabled}
+        leading={leading}
+        // The password reveal OWNS the trailing edge (documented: `trailing` is ignored for
+        // `type="password"`), so the two can never both render.
+        trailing={isPassword ? undefined : trailing}
+        leadingAddon={leadingAddon}
+        trailingAddon={trailingAddon}
+        // Input's own fixed chrome — the ⌘K chip and the password eye. Glyph-class, so the
+        // ordering rule keeps them INSIDE a caller's affix/add-on. Neither goes through `Slot`.
+        glyphTrailing={
+          <>
+            {isPassword ? (
+              <button
+                type="button"
+                onClick={() => setRevealed((v) => !v)}
+                aria-label={revealed ? "Hide password" : "Show password"}
+                // UUI keeps the toggle focusable (AriaButton) with no outline — the focus
+                // affordance is the quaternary→quaternary-hover text recolor. The eye is
+                // pinned to 16px / 2.25 stroke at EVERY size (system trailing icons don't
+                // scale). No `!` needed: the shell ships no blanket `[&_svg]` rule for this
+                // to fight (see SLOT_ICON).
+                className={cn(
+                  "inline-flex shrink-0 cursor-pointer text-fg-quaternary transition duration-100 ease-linear outline-none",
+                  "hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover",
+                  "[&_svg]:size-4 [&_svg]:[stroke-width:2.25px]"
+                )}
+              >
+                <EyeIcon off={revealed} />
+              </button>
+            ) : null}
+          </>
+        }
+      >
         <Field.Control
           id={id}
           type={controlType}
           required={required}
           render={<input ref={inputRef} />}
-          style={fadeStyle}
           // UUI: `autofill:rounded-lg autofill:text-primary` — Chrome's autofill overlay
           // must keep the 8px radius and the fg text color instead of the UA defaults.
           className={cn(
@@ -218,37 +195,13 @@ export function Input(props: InputProps) {
             "placeholder:text-fg-subtle autofill:rounded-md autofill:text-fg disabled:cursor-not-allowed"
           )}
           {...rest}
+          // MERGED, and deliberately AFTER `{...rest}`. The scroll-fade mask is ours; a caller
+          // `style` used to arrive inside `rest` and silently wipe the whole declaration out, so an
+          // overflowing value lost its edge fade with nothing reported anywhere. Spreading the
+          // caller's keys first keeps their unrelated properties while ours win per key.
+          style={{ ...rest.style, ...fadeStyle }}
         />
-
-        {shortcutNode != null ? <span className={SHORTCUT_CHIP}>{shortcutNode}</span> : null}
-
-        {isPassword ? (
-          <button
-            type="button"
-            onClick={() => setRevealed((v) => !v)}
-            aria-label={revealed ? "Hide password" : "Show password"}
-            // UUI keeps the toggle focusable (AriaButton) with no outline — the focus
-            // affordance is the quaternary→quaternary-hover text recolor. The eye is
-            // pinned to 16px / 2.25 stroke at EVERY size (system trailing icons don't
-            // scale); `!` beats the wrapper's `[&_svg]:size-5` at md/lg.
-            className={cn(
-              "inline-flex shrink-0 cursor-pointer text-fg-quaternary transition duration-100 ease-linear outline-none",
-              "hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover",
-              "[&_svg]:size-4! [&_svg]:[stroke-width:2.25px]"
-            )}
-          >
-            <EyeIcon off={revealed} />
-          </button>
-        ) : trailing != null ? (
-          <Affix tone={typeof trailing === "string" ? "text" : "icon"}>{trailing}</Affix>
-        ) : null}
-
-        {trailingAddon != null ? (
-          <span className={addonSlotClasses("trailing", size)}>
-            <SeamlessProvider value={{ side: "trailing", size }}>{trailingAddon}</SeamlessProvider>
-          </span>
-        ) : null}
-      </div>
+      </FieldShell>
     </FieldFrame>
   );
 }

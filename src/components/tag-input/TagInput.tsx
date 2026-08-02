@@ -1,24 +1,15 @@
 import { Field } from "@base-ui/react/field";
+import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { FieldFrame, useFieldValidity } from "../field/field";
+import { FieldShell } from "../field/shell";
+import { useTagRow } from "../field/tag-row";
 import { Tag } from "../tag/Tag";
 
-import {
-  TAG_GAP_CLASS,
-  TAG_PILL_FOCUS_RING,
-  TAG_ROW_GAP,
-  TAG_ROW_PAD_Y,
-  TAG_SHELL_PL_WITH_TAGS,
-  TAG_SHELL_SIZE,
-  tagShellPy,
-  type TagInputBaseProps,
-  type TagInputSize,
-  useTagInput,
-  useTagRowCap,
-} from "./tag-input-shared";
+import { TAG_PILL_FOCUS_RING, TAG_SHELL_PL_WITH_TAGS, type TagInputBaseProps, type TagInputSize, useTagInput } from "./tag-input-shared";
 
-export type { TagInputSize } from "./tag-input-shared";
+export type { TagInputSeparator, TagInputSize } from "./tag-input-shared";
 export type TagInputProps = TagInputBaseProps;
 
 // Pills follow the field size but cap at md (UUI downshifts lg→md inside the field).
@@ -39,8 +30,13 @@ export function TagInput(props: TagInputProps) {
     invalid = false,
     error,
     required = false,
+    hideRequiredIndicator = false,
     disabled = false,
     fullWidth = false,
+    leading,
+    trailing,
+    leadingAddon,
+    trailingAddon,
     maxRows,
     name,
     id,
@@ -51,22 +47,13 @@ export function TagInput(props: TagInputProps) {
 
   const { isInvalid, showError } = useFieldValidity(invalid, error);
   const hasTags = tags.length > 0;
-  // Content-row vertical padding totals sm 12 / md 16 / lg 20 px (TAG_ROW_PAD_Y) with pills present.
-  const { ref: shellRef, style: capStyle, scrollable } = useTagRowCap(maxRows, tags.length, TAG_ROW_GAP[size], TAG_ROW_PAD_Y[size]);
+  // The wrap-vs-scroll decision — one shared contract with Select/Combobox (`field/tag-row.tsx`):
+  // unset = pills wrap and the field auto-resizes · `={1}` = one sideways-scrolling line ·
+  // `={n>1}` = wrap into n rows, then scroll vertically. `scrollbar: "thin"` because this row is a
+  // plain container with the height for a real bar (an in-trigger row gets the fade alone).
+  const row = useTagRow({ size, maxRows, count: tags.length, hasPills: hasTags, scrollbar: "thin" });
 
   const focusInput = () => inputRef.current?.focus();
-
-  // Box chrome (ring / height / h-padding / radius) — never masked, so the border stays crisp.
-  // UUI left-tightens to pl-2 (lg pl-2.5) once pills are present.
-  const boxChrome = cn(
-    "bg-bg font-sans text-fg shadow-xs ring-1 transition-shadow duration-100 ease-linear ring-inset focus-within:ring-2",
-    TAG_SHELL_SIZE[size],
-    hasTags && TAG_SHELL_PL_WITH_TAGS[size],
-    isInvalid ? "ring-border-error focus-within:ring-ring-error" : "ring-border-strong focus-within:ring-ring",
-    disabled && "cursor-not-allowed opacity-50"
-  );
-  // The flex-wrap row that holds the pills + caret (and, when maxRows nests it, the scroll region).
-  const contentRow = cn("flex w-full flex-wrap items-center", tagShellPy(size, hasTags), TAG_GAP_CLASS[size]);
 
   const content = (
     <>
@@ -77,7 +64,10 @@ export function TagInput(props: TagInputProps) {
           disabled={disabled}
           removeExcludeFromTabOrder
           onRemove={() => removeTag(i)}
-          className={TAG_PILL_FOCUS_RING}
+          // Pills keep Tag's default one-line pill (no wrap, no truncate) — the ROW owns the
+          // overflow: `shrink-0` holds each pill at its natural width so an over-long tag is
+          // reached by scrolling the row, never by squeezing the pill or escaping the border.
+          className={cn(TAG_PILL_FOCUS_RING, "shrink-0")}
           {...getPillProps(i)}
         >
           {tag}
@@ -106,6 +96,7 @@ export function TagInput(props: TagInputProps) {
       tooltip={tooltip}
       tooltipDescription={tooltipDescription}
       required={required}
+      hideRequiredIndicator={hideRequiredIndicator}
       hint={hint}
       error={error}
       isInvalid={isInvalid}
@@ -115,36 +106,33 @@ export function TagInput(props: TagInputProps) {
       fullWidth={fullWidth}
       className={className}
     >
-      {maxRows == null ? (
-        // Flat: chrome + content on one element (no scroll, so masking the border is a non-issue).
-        <div
-          ref={pillGroupRef}
-          className={cn(boxChrome, contentRow)}
-          onMouseDown={(e) => {
-            if (e.target !== e.currentTarget) return;
-            e.preventDefault();
-            focusInput();
-          }}
-        >
+      {/* Chrome on a static outer box (its ring is never masked); the inner row is the scroll
+          region — wrapping and auto-resizing while uncapped, one sideways line at `maxRows={1}`,
+          vertically capped above that. Clicking the box or the row's padding focuses the caret. */}
+      <FieldShell
+        ref={pillGroupRef}
+        size={size}
+        // `min-h`: the pill row wraps and grows unless `maxRows` caps it.
+        fluid
+        invalid={isInvalid}
+        disabled={disabled}
+        leading={leading}
+        trailing={trailing}
+        leadingAddon={leadingAddon}
+        trailingAddon={trailingAddon}
+        // UUI left-tightens the shell once pills are present so the first pill sits 8/8/10px from
+        // the edge. Composed AFTER the shell's own px via cn(), so the pl wins.
+        className={cn(hasTags && TAG_SHELL_PL_WITH_TAGS[size])}
+        onMouseDown={(e) => {
+          if (e.target !== e.currentTarget && e.target !== row.rowRef.current) return;
+          e.preventDefault();
+          focusInput();
+        }}
+      >
+        <div ref={row.ref} className={cn(row.className, "w-full")} style={row.style}>
           {content}
         </div>
-      ) : (
-        // Nested: chrome on a static outer box (border never masked); the inner content row is the
-        // scroll region carrying the maxHeight cap + fade mask. items-start only while overflowing.
-        <div
-          ref={pillGroupRef}
-          className={cn(boxChrome, "flex w-full items-center")}
-          onMouseDown={(e) => {
-            if (e.target !== e.currentTarget && e.target !== shellRef.current) return;
-            e.preventDefault();
-            focusInput();
-          }}
-        >
-          <div ref={shellRef} className={cn(contentRow, "scrollbar-thin overflow-y-auto overscroll-contain", scrollable && "items-start")} style={capStyle}>
-            {content}
-          </div>
-        </div>
-      )}
+      </FieldShell>
     </FieldFrame>
   );
 }

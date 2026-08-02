@@ -72,6 +72,10 @@ export function QuantityFields() {
 | `name` / `id`           | `string`                                   | —            | Form name (hidden input) / element id.                                                                                                                                                      |
 | `aria-label`            | `string`                                   | —            | Accessible name when no visible `label` is provided.                                                                                                                                        |
 | `className`             | `string`                                   | —            | **Layout/spacing only**, merged via `cn()`; never restyles internals.                                                                                                                       |
+| `leading`               | `ReactNode`                                | —            | Start slot: a **node** renders as an icon, a **string** as a muted text affix.                                                                                                              |
+| `trailing`              | `ReactNode`                                | —            | End slot; sits **outside** the component's own glyph, which shifts inward (the ordering rule — `src/components/field/shell.tsx`).                                                           |
+| `leadingAddon`          | `ReactNode`                                | —            | Bordered/interactive segment flush to the **start** edge — a unit, a `<NativeSelect seamless>`, or an icon `<Button seamless>`. Wrap static content in `<InputAddon>`.                      |
+| `trailingAddon`         | `ReactNode`                                | —            | Bordered/interactive segment flush to the **end** edge.                                                                                                                                     |
 
 ## Variants
 

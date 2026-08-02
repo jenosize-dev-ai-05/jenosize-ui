@@ -77,6 +77,24 @@ describe("NumberInput", () => {
     expect(up.className).toContain("disabled:cursor-not-allowed");
   });
 
+  // Regression: `disabled:opacity-50` on a stepper BOX makes it a composited layer that paints
+  // above the Group's inset outline, washing the field's border (and the chevron divider) over
+  // the stepper's width at min/max. The fade belongs on the glyph; the hover fill must be
+  // `enabled:`-guarded because `:hover` still matches a disabled button.
+  it("a clamped stepper fades its glyph, not its box (the border must survive at min/max)", () => {
+    for (const variant of ["vertical", "horizontal"] as const) {
+      const { unmount } = render(<NumberInput label="Qty" variant={variant} defaultValue={0} min={0} />);
+      const down = screen.getByRole("button", { name: "Decrease" });
+      const classes = down.className.split(" ");
+      expect(down).toBeDisabled();
+      expect(classes).toContain("disabled:[&_svg]:opacity-50");
+      expect(classes).not.toContain("disabled:opacity-50");
+      expect(classes).toContain("enabled:hover:bg-bg-subtle");
+      expect(classes).not.toContain("hover:bg-bg-subtle");
+      unmount();
+    }
+  });
+
   it("chevron icon scales: size-3/stroke-3 at sm+md, size-3.5/thinner stroke at lg", () => {
     const { rerender } = render(<NumberInput label="Seats" size="md" defaultValue={1} />);
     let up = screen.getByRole("button", { name: "Increase" });

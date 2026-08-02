@@ -1,10 +1,10 @@
 # Date input
 
-> A segmented date field (MM/DD/YYYY or DD/MM/YYYY via `segmentOrder`): type digits with auto-advance, arrow-key stepping with clamp + rollover. Optional **time** segments (`showTime`, 12/24-hour, minute/second) and a **Buddhist/Christian year era** (`era` — ค.ศ. / พ.ศ.). The emitted value is always Gregorian ISO. Own-built on Base UI Field (Base UI has no date primitive).
+> A segmented date/time field whose whole shape is ONE prop — `format` (`"dd/MM/yyyy HH:mm"`, date-fns tokens): which segments exist, their order, their separators, and the hour cycle. Drop the date tokens and it is a **time-only** field. Type digits with auto-advance, step with ↑/↓ (clamp + rollover), plus a **Buddhist/Christian year era** (`era` — ค.ศ. / พ.ศ.). The emitted value is always canonical. Own-built on Base UI Field (Base UI has no date primitive).
 
 - **Status:** ready
 - **Primitive:** Base UI `Field` wrapping our own focusable `role="spinbutton"` segments + a hidden `<input>` carrying the composed ISO value. Base UI 1.6 ships no date/segment primitive, so the segment behavior (digit entry, arrow stepping, focus nav, a11y) is ours — keeping the single-headless-system rule (no second a11y library).
-- **Value contract:** the internal model is canonical — Gregorian **CE** year, **0–23** hour — so the emitted `value`/`onValueChange` is always a plain ISO string (`YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm[:ss]` with time), regardless of the display era or hour cycle. `era="be"` only shifts the **year segment** display by +543 (พ.ศ. = ค.ศ. + 543).
+- **Value contract:** the internal model is canonical — Gregorian **CE** year, **0–23** hour — so the emitted `value`/`onValueChange` follows the format's SHAPE but never its display: `YYYY-MM-DD` (date), `YYYY-MM-DDTHH:mm[:ss]` (date+time), or `HH:mm[:ss]` (time-only). `era="be"` and `hh a` change what is shown, never what is emitted.
 - **Import:** `import { DateInput } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`
 
@@ -16,10 +16,10 @@ Public surface is a **single** `<DateInput>` component:
 <DateInput>                     ← renders Field.Root
  ├─ Field.Label                 ← from `label` prop (required `*`: brand → red when invalid)
  ├─ field shell
- │   ├─ leading             ← optional (e.g. calendar), decorative
+ │   ├─ leading             ← optional node (e.g. calendar); not hidden — the node owns its semantics
  │   ├─ role="group"
- │   │   └─ N × role="spinbutton"  ← Month / Day / Year (+ Hour / Minute / Second / AM-PM when showTime)
- │   └─ Field.Control           ← hidden <input> holding "YYYY-MM-DD" (or "YYYY-MM-DDTHH:mm[:ss]")
+ │   │   └─ N × role="spinbutton"  ← one per token in `format` (Month/Day/Year/Hour/Minute/Second/AM-PM)
+ │   └─ Field.Control           ← hidden <input> holding the canonical value for that format
  ├─ Field.Description
  └─ Field.Error
 ```
@@ -40,9 +40,7 @@ export function Appointment() {
     <DateInput
       label="นัดหมาย"
       era="be"
-      segmentOrder="dmy"
-      showTime
-      hourCycle={12}
+      format="dd/MM/yyyy hh:mm a"
       onValueChange={(iso) => console.log(iso)} // e.g. "2024-03-15T13:30"
     />
   );
@@ -51,39 +49,37 @@ export function Appointment() {
 
 ## Props
 
-| Prop                    | Type                              | Default     | Description                                                                                                                |
-| ----------------------- | --------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `size`                  | `"sm" \| "md" \| "lg"`            | `"md"`      | Control height/padding/text size.                                                                                          |
-| `value`                 | `string \| null`                  | —           | Controlled ISO value (`YYYY-MM-DD` or `…THH:mm[:ss]`) or `null` when incomplete.                                           |
-| `defaultValue`          | `string`                          | —           | Uncontrolled initial ISO value.                                                                                            |
-| `onValueChange`         | `(value: string \| null) => void` | —           | Fires with the ISO string (or `null` while incomplete). Always Gregorian.                                                  |
-| `min` / `max`           | `string` (ISO, CE)                | —           | Earliest/latest date — clamps the year segment.                                                                            |
-| `showTime`              | `boolean`                         | `false`     | Append time segments after the date (value becomes a datetime).                                                            |
-| `hourCycle`             | `12 \| 24`                        | `24`        | 12-hour (`01:30 PM`, adds AM/PM) or 24-hour (`13:30`).                                                                     |
-| `timePrecision`         | `"minute" \| "second"`            | `"minute"`  | `HH:mm` or `HH:mm:ss`.                                                                                                     |
-| `era`                   | `"ce" \| "be"`                    | `"ce"`      | Year segment shown/typed as ค.ศ. or พ.ศ. (พ.ศ. = ค.ศ. + 543). Value stays CE.                                              |
-| `segmentOrder`          | `"mdy" \| "dmy"`                  | `"mdy"`     | Date-segment order: `MM/DD/YYYY` (US) or `DD/MM/YYYY` (Thai/intl). Display-only.                                           |
-| `leading`               | `ReactNode`                       | —           | Optional decorative leading icon (e.g. a calendar).                                                                        |
-| `trailing`              | `ReactNode`                       | —           | Optional decorative trailing icon (e.g. a calendar); pairs with `leading`.                                                 |
-| `label`                 | `string`                          | —           | Visible label; also names the segment group.                                                                               |
-| `hint`                  | `ReactNode`                       | —           | Helper text. Hidden while an `error` shows.                                                                                |
-| `tooltip`               | `string`                          | —           | Help-circle tooltip trigger after the label (the tooltip's title line). Stays reachable even when the field is `disabled`. |
-| `tooltipDescription`    | `string`                          | —           | Optional secondary line under `tooltip` in the tooltip surface.                                                            |
-| `invalid`               | `boolean`                         | `false`     | Error state + `aria-invalid`.                                                                                              |
-| `error`                 | `string`                          | `undefined` | Error message; truthy `error` implies `invalid`.                                                                           |
-| `required`              | `boolean`                         | `false`     | Required; label shows `*` (red when invalid).                                                                              |
-| `hideRequiredIndicator` | `boolean`                         | `false`     | Suppress the visual `*` while keeping `required` semantics.                                                                |
-| `disabled`              | `boolean`                         | `false`     | Disables the field.                                                                                                        |
-| `fullWidth`             | `boolean`                         | `false`     | Stretch to `w-full`.                                                                                                       |
-| `name` / `id`           | `string`                          | —           | Form name (hidden ISO input) / field id.                                                                                   |
-| `className`             | `string`                          | —           | **Layout/spacing only**, merged via `cn()`.                                                                                |
+| Prop                    | Type                              | Default        | Description                                                                                                                                                                                                                                                                                 |
+| ----------------------- | --------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`                  | `"sm" \| "md" \| "lg"`            | `"md"`         | Control height/padding/text size.                                                                                                                                                                                                                                                           |
+| `value`                 | `string \| null`                  | —              | Controlled ISO value (`YYYY-MM-DD` or `…THH:mm[:ss]`) or `null` when incomplete.                                                                                                                                                                                                            |
+| `defaultValue`          | `string`                          | —              | Uncontrolled initial ISO value.                                                                                                                                                                                                                                                             |
+| `onValueChange`         | `(value: string \| null) => void` | —              | Fires with the ISO string (or `null` while incomplete). Always Gregorian.                                                                                                                                                                                                                   |
+| `min` / `max`           | `string` (ISO, CE)                | —              | Earliest/latest date — clamps the year segment.                                                                                                                                                                                                                                             |
+| `format`                | `string`                          | `"MM/dd/yyyy"` | The field's shape as tokens: `yyyy MM dd` · `HH` (24h) or `hh`＋`a` (12h) · `mm ss`. Punctuation between tokens is a literal; a LETTER must be quoted, date-fns style (`yyyy-MM-dd'T'HH:mm`). Invalid ⇒ dev warning + fallback. Changing it at runtime re-emits the value in the new shape. |
+| `era`                   | `"ce" \| "be"`                    | `"ce"`         | Year segment shown/typed as ค.ศ. or พ.ศ. (พ.ศ. = ค.ศ. + 543). Value stays CE.                                                                                                                                                                                                               |
+| `leading`               | `ReactNode`                       | —              | Start slot: a **node** renders as an icon (e.g. a calendar), a **string** as a muted text affix. Not `aria-hidden` — the node owns its own a11y semantics (`docs/slot-policy.md`).                                                                                                          |
+| `trailing`              | `ReactNode`                       | —              | End slot; pairs with `leading`. Same slot semantics.                                                                                                                                                                                                                                        |
+| `leadingAddon`          | `ReactNode`                       | —              | Bordered/interactive segment flush to the **start** edge — a unit, a `<NativeSelect seamless>`, or an icon `<Button seamless>`. Wrap static content in `<InputAddon>`. Sits outside `leading`.                                                                                              |
+| `trailingAddon`         | `ReactNode`                       | —              | Bordered/interactive segment flush to the **end** edge (a "Today" button, a timezone select, …). Sits outside `trailing`.                                                                                                                                                                   |
+| `label`                 | `string`                          | —              | Visible label; also names the segment group.                                                                                                                                                                                                                                                |
+| `hint`                  | `ReactNode`                       | —              | Helper text. Hidden while an `error` shows.                                                                                                                                                                                                                                                 |
+| `tooltip`               | `string`                          | —              | Help-circle tooltip trigger after the label (the tooltip's title line). Stays reachable even when the field is `disabled`.                                                                                                                                                                  |
+| `tooltipDescription`    | `string`                          | —              | Optional secondary line under `tooltip` in the tooltip surface.                                                                                                                                                                                                                             |
+| `invalid`               | `boolean`                         | `false`        | Error state + `aria-invalid`.                                                                                                                                                                                                                                                               |
+| `error`                 | `string`                          | `undefined`    | Error message; truthy `error` implies `invalid`.                                                                                                                                                                                                                                            |
+| `required`              | `boolean`                         | `false`        | Required; label shows `*` (red when invalid).                                                                                                                                                                                                                                               |
+| `hideRequiredIndicator` | `boolean`                         | `false`        | Suppress the visual `*` while keeping `required` semantics.                                                                                                                                                                                                                                 |
+| `disabled`              | `boolean`                         | `false`        | Disables the field.                                                                                                                                                                                                                                                                         |
+| `fullWidth`             | `boolean`                         | `false`        | Stretch to `w-full`.                                                                                                                                                                                                                                                                        |
+| `name` / `id`           | `string`                          | —              | Form name (hidden ISO input) / field id.                                                                                                                                                                                                                                                    |
+| `className`             | `string`                          | —              | **Layout/spacing only**, merged via `cn()`.                                                                                                                                                                                                                                                 |
 
 ## Variants
 
 - **size** — `"sm"` (`h-9`) · **`"md"`** (`h-10`) · `"lg"` (`h-11`). All corners `--radius-md`.
 - **era** — **`"ce"`** (ค.ศ., 4-digit Gregorian) · `"be"` (พ.ศ., year + 543); value stays Gregorian either way.
-- **segmentOrder** — **`"mdy"`** (`MM/DD/YYYY`) · `"dmy"` (`DD/MM/YYYY`, the conventional Thai order — pairs with `era="be"`). Display-only; the value stays ISO.
-- **time** — off by default; `showTime` adds Hour/Minute (+ Second at `timePrecision="second"`, + AM/PM at `hourCycle={12}`).
+- **format** — **`"MM/dd/yyyy"`** (default) · `"dd/MM/yyyy"` (pairs with `era="be"`) · `"yyyy-MM-dd"` · `"dd/MM/yyyy HH:mm"` · `"MM/dd/yyyy, hh:mm:ss a"` · **`"HH:mm"` / `"hh:mm a"`** (time-only). Rules: a date needs all of `yyyy`/`MM`/`dd` or none; a time needs `HH|hh`＋`mm`; `ss` needs `mm`; `hh` needs `a`. An unparseable format warns in dev and falls back to the default rather than half-rendering.
 - **state** — **`"default"`** · `"error"`.
 
 ## States
@@ -95,6 +91,26 @@ export function Appointment() {
 - **overflow (long formats)** — a long format (date + time + seconds + AM/PM) can exceed a bounded field; the segment row always scrolls horizontally (`min-w-0 overflow-x-auto`, native scrollbar hidden) with a top/edge fade (`useScrollFade`) instead of spilling past the border. The shell keeps its ring/border crisp (the fade masks only the inner segment row).
 - **disabled** — fades via `opacity-50` + `cursor-not-allowed`; segments are not focusable.
 - **error** — red border/ring; `Field.Error` uses `--color-fg-error`; required `*` turns red.
+
+## Clipboard
+
+Segments are `spinbutton`s, not text inputs, so paste/copy are handled explicitly on the segment row (the events fire on the focused segment and bubble).
+
+**Paste (⌘V / Ctrl+V)** writes every segment the clipboard **resolved** and leaves the rest of the field alone — a bare date dropped into a datetime field keeps the time already set. Nothing resolvable ⇒ the event is not consumed and the field simply does not change (a paste never half-fills the field with a guess). The field's own config settles every ambiguity:
+
+| clipboard                               | read as                                                               | why                                                                                                                     |
+| --------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `2024-03-15`, `2024-03-15T13:30`        | **Gregorian CE**, y-m-d                                               | the strict ISO form is the value the field itself emits, so it round-trips regardless of `era`                          |
+| `15/03/2567`, `15-3-2567`, `15.03.2567` | date parts in the **format's order**, year in the **displayed `era`** | same reading as typing those digits into the segments                                                                   |
+| `2567/03/15` (4-digit first)            | year-first, then month, day; year in the displayed `era`              | a 4-digit component can only be the year                                                                                |
+| `13:30`, `13:30:45`, `01:30 PM`         | time, absorbed **only when the format has time segments**             | seconds only when the format asked for `ss`; a time without seconds sets `:00`; a time-only field drops any pasted date |
+| `2567` (a lone integer)                 | the **focused segment only**, in display space                        | one number is not a date — it behaves exactly like typing it there                                                      |
+| `03/15/24` (2-digit year)               | **rejected**                                                          | the year segment is 4-digit; guessing a century is worse than doing nothing                                             |
+| `March 15`, `next tuesday`              | **rejected**                                                          | no month-name/natural-language parsing (see _Fixed by design_)                                                          |
+
+Ambiguity rules worth knowing: a day/month pair is read in the FORMAT's order and only swapped when that reading is **impossible** and the swap is the single valid one (`15/03/2024` in an `mdy` field is Mar 15 — month 15 cannot exist); a valid ordered reading is never second-guessed. A bare `01:30` is 1 AM even in a 12-hour field — the period is never guessed. A pasted value **clamps to `min`/`max` exactly as typing clamps**, so paste can never reach a state the keyboard could not.
+
+**Copy (⌘C / Ctrl+C)** writes the canonical ISO value, not the localised segment text — a date copied out of a `พ.ศ.` + `DD/MM` field pastes back as the same day into a `ค.ศ.` + `MM/DD` one. An incomplete field has no canonical value, so it copies nothing.
 
 ## Tokens used
 
@@ -120,13 +136,14 @@ export function Appointment() {
 ## Accessibility
 
 - Each segment is `role="spinbutton"` with `aria-label` (Month/Day/Year/Hour/Minute/Second/AM-PM), `aria-valuemin/max/now`, and `aria-valuetext`; Arrow Up/Down step + clamp/rollover, Arrow Left/Right move between segments, Backspace clears/steps back, and digit keys type with auto-advance. The AM/PM segment also toggles on Up/Down and accepts the `a`/`p` keys.
+- Keydowns carrying `metaKey`/`ctrlKey`/`altKey` are ignored, so OS/browser chords keep working (⌘1 switches tab instead of typing a `1`) and ⌘C/⌘V reach the clipboard handlers.
 - The segment group carries `aria-label` from `label`; a hidden `<input>` holds the ISO value for form submission and validity, wired through Base UI `Field`.
 - `aria-invalid`, `Field.Description`, and `Field.Error` come from Field.
 
 ## Fixed by design
 
 - **No calendar popover** — this is the typed segmented field only (no month-grid picker).
-- **Two fixed segment orders** — `segmentOrder` offers exactly `"mdy"` and `"dmy"`; there is no free-form locale/format string, and time always follows the date as `… , HH:mm[:ss] [AM/PM]`.
+- **A fixed token vocabulary, not a formatter** — `format` accepts only fixed-width numeric segments (`yyyy MM dd HH hh mm ss`) plus `a`. `MMM` (a month NAME) would be a listbox, not a segment, and `yy` cannot round-trip a century — both are dev-time errors, not silent guesses. There is no locale prop: the caller writes the shape it wants.
 - **No first-class range field** — a start/end pair is a documented two-field composition (bind the end field's `min` to the start value); no `DateRangeInput` component.
 - **Value is always Gregorian ISO** — `era="be"` is a display concern only; `min`/`max` are given in CE.
 - **No `color`/style props**; error coloring comes only from `invalid`/`error`/validity.

@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { Badge } from "../badge/Badge";
+
 import { Combobox, type ComboboxOption } from "./Combobox";
 
 const PEOPLE: Record<string, string> = { ada: "Ada Lovelace", alan: "Alan Turing" };
@@ -12,9 +14,15 @@ const PEOPLE_ITEMS: ComboboxOption[] = [
   { value: "alan", label: "Alan Turing", supporting: "alan@example.com" },
 ];
 
-// The search glyph is the only svg carrying a <circle> (the chevron trigger is path-only),
-// so its presence is a robust proxy that survives the always-present trailing chevron.
-const hasSearchIcon = (c: HTMLElement) => [...c.querySelectorAll("svg")].some((svg) => svg.querySelector("circle") !== null);
+// A caller's leading node is the only svg that could carry a <circle> (Combobox's own chevron is
+// path-only), so this is a robust proxy that survives the always-present trailing chevron.
+const hasCircleIcon = (c: HTMLElement) => [...c.querySelectorAll("svg")].some((svg) => svg.querySelector("circle") !== null);
+
+const MagnifierIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+    <circle cx="11" cy="11" r="8" />
+  </svg>
+);
 
 describe("Combobox", () => {
   it("labels the input via the field label (aria-labelledby wiring)", () => {
@@ -33,12 +41,19 @@ describe("Combobox", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("shows a leading search icon by default and hides it when searchIcon={false}", () => {
+  it("ships NO leading glyph by default — a magnifier is the caller's to opt into", () => {
+    // A combobox is not inherently a search field (country picker, assignee picker, …), so the
+    // magnifier that `searchIcon` used to force is gone entirely rather than moved behind a default.
+    // Pinning the empty case is what stops it creeping back in as "1:1 fidelity".
     const { container, rerender } = render(<Combobox label="Fruit" options={[]} />);
-    expect(hasSearchIcon(container)).toBe(true);
+    expect(hasCircleIcon(container)).toBe(false);
 
-    rerender(<Combobox label="Fruit" searchIcon={false} options={[]} />);
-    expect(hasSearchIcon(container)).toBe(false);
+    rerender(<Combobox label="Fruit" leading={<MagnifierIcon />} options={[]} />);
+    expect(hasCircleIcon(container)).toBe(true);
+
+    rerender(<Combobox label="Fruit" leading={<span>GLOBE</span>} options={[]} />);
+    expect(hasCircleIcon(container)).toBe(false);
+    expect(screen.getByText("GLOBE")).toBeInTheDocument();
   });
 
   it("renderChip maps a value to a labelled + avatar pill with a remove button", () => {
@@ -77,6 +92,49 @@ describe("Combobox", () => {
     expect(value).not.toContain("ada");
   });
 
+  it("multi-select DEFAULTS to tags (the shared display contract with Select)", () => {
+    render(<Combobox label="People" multiple options={PEOPLE_ITEMS} defaultValue={["ada", "alan"]} />);
+    // Removable chips, not the count summary — `display="count"` is the opt-in.
+    expect(screen.getByRole("button", { name: "Remove Ada Lovelace" })).toBeInTheDocument();
+    expect(screen.queryByText("2 selected")).not.toBeInTheDocument();
+  });
+
+  it('display="count" renders the summary instead of chips (removal moves to the popup rows)', () => {
+    render(<Combobox label="People" multiple display="count" options={PEOPLE_ITEMS} defaultValue={["ada", "alan"]} />);
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
+    // No chips at all, so no per-value ✕ — the documented trade for a fixed bar height.
+    expect(screen.queryByRole("button", { name: "Remove Ada Lovelace" })).not.toBeInTheDocument();
+  });
+
+  it("count display renders supportingText and stays typeable", async () => {
+    const user = userEvent.setup();
+    render(<Combobox label="People" multiple display="count" supportingText="of 2" options={PEOPLE_ITEMS} defaultValue={["ada"]} />);
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+    expect(screen.getByText("of 2")).toBeInTheDocument();
+
+    // The count replaces the chips, not the search field.
+    const input = screen.getByRole("combobox", { name: "People" }) as HTMLInputElement;
+    await user.type(input, "al");
+    expect(input.value).toBe("al");
+  });
+
+  it("maxRows drives the chip row's wrap-vs-scroll mode", () => {
+    // Assert on CLASSES, never computed height: the cap measures via getBoundingClientRect, which
+    // is 0 in jsdom, so `useRowCap` deliberately bails without setting a maxHeight.
+    const { container, rerender } = render(<Combobox label="People" multiple options={PEOPLE_ITEMS} defaultValue={["ada", "alan"]} />);
+    const row = () => container.querySelector("[class*='overflow-x-auto']");
+    // Unset = fit: chips wrap and the field grows (the UUI TagSelect default).
+    expect(row()?.className).toContain("flex-wrap");
+
+    rerender(<Combobox label="People" multiple maxRows={1} options={PEOPLE_ITEMS} defaultValue={["ada", "alan"]} />);
+    expect(row()?.className).toContain("flex-nowrap");
+
+    rerender(<Combobox label="People" multiple maxRows={2} options={PEOPLE_ITEMS} defaultValue={["ada", "alan"]} />);
+    expect(row()?.className).toContain("flex-wrap");
+    expect(row()?.className).toContain("overflow-y-auto");
+    expect(row()?.className).toContain("scrollbar-none");
+  });
+
   it("enriches a row's supporting text + avatar from `options`", async () => {
     const user = userEvent.setup();
     render(<Combobox label="People" options={PEOPLE_ITEMS} />);
@@ -103,8 +161,18 @@ describe("Combobox", () => {
     expect(screen.getByText("ple")).toBeInTheDocument();
   });
 
-  it("renders a ⌘K shortcut chip when `shortcut` is set", () => {
-    render(<Combobox label="Fruit" shortcut options={[]} />);
+  it("a ⌘K chip is just a <Badge> in the trailing slot (the `shortcut` prop is gone)", () => {
+    render(
+      <Combobox
+        label="Fruit"
+        trailing={
+          <Badge variant="outline" size="sm" className="pointer-events-none">
+            ⌘K
+          </Badge>
+        }
+        options={[]}
+      />
+    );
     expect(screen.getByText("⌘K")).toBeInTheDocument();
   });
 
@@ -130,35 +198,83 @@ describe("Combobox", () => {
 
   // ── Visual contract (UUI 1:1 class recipe) ────────────────────────────────
 
-  it("field shell carries the UUI ring recipe (inset ring, focus-within 2px, error swap, no hover step)", () => {
+  it("field shell carries the UUI edge recipe (inset OUTLINE, focus-within 2px, error swap, no hover step)", () => {
     const { container } = render(<Combobox label="Fruit" options={[]} />);
-    const shell = container.querySelector('[class*="ring-border-strong"]')!;
+    const shell = container.querySelector('[class*="outline-border-strong"]')!;
     const cls = shell.className;
-    expect(cls).toContain("ring-1");
-    expect(cls).toContain("ring-inset");
-    expect(cls).toContain("ring-border-strong");
+    // An outline, not a ring: it paints on TOP of children so a full-height add-on divider can't
+    // cover it (a ring is an inset box-shadow child borders paint over). Same recipe as Input.
+    expect(cls).toContain("outline-1");
+    expect(cls).toContain("-outline-offset-1");
+    expect(cls).toContain("outline-border-strong");
     expect(cls).toContain("shadow-xs");
-    expect(cls).toContain("focus-within:ring-2");
-    expect(cls).toContain("focus-within:ring-ring");
-    expect(cls).toContain("data-[invalid]:ring-border-error");
-    expect(cls).toContain("data-[invalid]:focus-within:ring-ring-error");
-    expect(cls).toContain("transition-shadow");
+    expect(cls).toContain("focus-within:outline-2");
+    expect(cls).toContain("focus-within:outline-ring");
+    expect(cls).toContain("data-[invalid]:outline-border-error");
+    expect(cls).toContain("data-[invalid]:focus-within:outline-ring-error");
+    expect(cls).toContain("transition-all");
     expect(cls).toContain("duration-100");
     expect(cls).toContain("ease-linear");
     expect(cls).toContain("rounded-md");
+    // The outline IS the border now — no `outline-none` reset may survive on the shell.
+    expect(cls).not.toContain("outline-none");
+    expect(cls).not.toContain("ring-1");
     // LOCKED disabled = uniform opacity fade; text-entry controls have no hover step.
     expect(cls).toContain("data-[disabled]:opacity-50");
     expect(cls).not.toContain("hover:");
   });
 
   it.each([
-    ["sm", ["min-h-9", "pl-3", "pr-2.5", "gap-1.5", "text-sm", "[stroke-width:2.25px]"]],
+    ["sm", ["min-h-9", "pl-3", "pr-2.5", "gap-1.5", "text-sm"]],
     ["md", ["min-h-10", "px-3", "gap-2", "text-md"]],
     ["lg", ["min-h-11", "px-3.5", "gap-2", "text-md"]],
-  ] as const)("size %s shell geometry (sm = asymmetric listbox padding + 2.25 stroke)", (size, expected) => {
+  ] as const)("size %s shell geometry (sm = asymmetric listbox padding)", (size, expected) => {
     const { container } = render(<Combobox label="Fruit" size={size} options={PEOPLE_ITEMS} />);
-    const cls = container.querySelector('[class*="ring-border-strong"]')!.className;
+    const cls = container.querySelector('[class*="outline-border-strong"]')!.className;
     for (const c of expected) expect(cls).toContain(c);
+  });
+
+  // REGRESSION GUARD. `CONTROL_ICON` is a DESCENDANT rule (`[&_svg]:size-*`), so on the outer
+  // shell it resizes every svg at any depth — including a chip's own 12px ✕, whose
+  // equal-specificity `[&_svg]:size-3` then loses on nothing but Tailwind's class-emission
+  // order (a 24px chip silently rendered at 28px). Icon size belongs on the element that OWNS
+  // the icon; the shell must stay free of any `[&_svg]` rule. See SHELL_SIZE's note.
+  it.each(["sm", "md", "lg"] as const)("size %s: icon sizing lives on each adornment, never on the shell", (size) => {
+    // `leading` is supplied explicitly — Combobox ships no glyph on that edge, and the caller-slot
+    // half of this guard needs a caller node to measure.
+    const { container } = render(<Combobox label="Fruit" size={size} clearable defaultValue="ada" leading={<MagnifierIcon />} options={PEOPLE_ITEMS} />);
+    const shell = container.querySelector('[class*="outline-border-strong"]')!;
+    expect(shell.className).not.toContain("[&_svg]");
+
+    // Component-OWNED glyphs (the chevron, the clear ✕) size via CONTROL_ICON on their own button.
+    const iconSize = size === "sm" ? "[&_svg]:size-4" : "[&_svg]:size-5";
+    for (const el of [document.querySelector('[aria-label="Show options"]'), document.querySelector('[aria-label="Clear"]')]) {
+      expect(el).not.toBeNull();
+      expect(el!.className).toContain(iconSize);
+      if (size === "sm") expect(el!.className).toContain("[&_svg]:[stroke-width:2.25px]");
+    }
+
+    // A CALLER's node sizes through the shared `Affix`/`Slot` cap instead — DIRECT-child form
+    // (`[&>svg]`), which is what a caller-composed node needs: it caps a bare <svg> without
+    // reaching inside an <Avatar>/<Badge>.
+    const slotIcon = size === "sm" ? "[&>svg]:size-4" : "[&>svg]:size-5";
+    const callerSlot = [...container.querySelectorAll("span")].find((el) => el.querySelector(":scope > svg circle") !== null);
+    expect(callerSlot).not.toBeNull();
+    expect(callerSlot!.className).toContain(slotIcon);
+  });
+
+  // The chip's remove glyph is sized by `tagCloseClass`, whose `[&_svg]:` classes must be
+  // written as LITERALS in tag/shared.ts — Tailwind scans source text, so a variant composed
+  // at runtime emits no css at all (sm's ✕ rendered at 0px).
+  it.each([
+    ["sm", "[&_svg]:size-2.5"],
+    ["md", "[&_svg]:size-3"],
+    ["lg", "[&_svg]:size-3"],
+  ] as const)("size %s: the chip remove button carries its own literal icon-size class", (size, expected) => {
+    render(<Combobox multiple label="People" size={size} defaultValue={["ada"]} options={PEOPLE_ITEMS} />);
+    const remove = document.querySelector('[aria-label="Remove Ada Lovelace"]');
+    expect(remove).not.toBeNull();
+    expect(remove!.className).toContain(expected);
   });
 
   it("trailing trigger/clear icons rest at fg-quaternary with a quaternary-hover step (no fg-disabled swap)", () => {
@@ -178,12 +294,22 @@ describe("Combobox", () => {
     }
   });
 
-  it("shortcut chip uses the 4px corner + subtle text + border ring", () => {
-    render(<Combobox label="Fruit" shortcut options={[]} />);
-    const cls = screen.getByText("⌘K").className;
-    expect(cls).toContain("rounded-xs");
-    expect(cls).toContain("text-fg-subtle");
-    expect(cls).toContain("ring-border");
+  it("a ⌘K chip stays pointer-inert so it cannot eat clicks meant for the field", () => {
+    // The chip is a `<Badge>` now, so its LOOK is Badge's contract and is tested there. What this
+    // control cares about is the one thing the old bespoke chip gave for free and Badge does not:
+    // sitting in a field's trailing slot, it must not swallow presses aimed at the input.
+    render(
+      <Combobox
+        label="Fruit"
+        trailing={
+          <Badge variant="outline" size="sm" className="pointer-events-none">
+            ⌘K
+          </Badge>
+        }
+        options={[]}
+      />
+    );
+    expect(screen.getByText("⌘K").className).toContain("pointer-events-none");
   });
 
   it("popup list caps its height per size via --available-height", async () => {
@@ -265,8 +391,180 @@ describe("Combobox", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  /* ── multi-select stays open while picking ───────────────────────────────── */
+
+  // Base UI closes the popup on an item press whenever the input was filtering, which turned
+  // a tag picker into one re-open per pick as soon as the user typed — while the untyped case
+  // stayed open. Both paths must keep the popup, and the query must reset to the full list.
+  it("multi-select keeps the popup open after picking a FILTERED row, and clears the query", async () => {
+    const user = userEvent.setup();
+    render(<Combobox label="People" multiple options={PEOPLE_ITEMS} />);
+
+    const input = screen.getByRole("combobox", { name: "People" });
+    await user.type(input, "alan");
+    await user.click(await screen.findByRole("option", { name: /Alan Turing/ }));
+
+    // Still open, query cleared, so the FULL list is back for the next pick.
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(input).toHaveValue("");
+    expect(await screen.findByRole("option", { name: /Ada Lovelace/ })).toBeInTheDocument();
+
+    // …and the second pick lands without re-opening.
+    await user.click(screen.getByRole("option", { name: /Ada Lovelace/ }));
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Alan Turing" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Ada Lovelace" })).toBeInTheDocument();
+  });
+
+  it("multi-select still closes on Escape and on an outside press (only the item-press close is swallowed)", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Combobox label="People" multiple options={PEOPLE_ITEMS} />
+        <button type="button">outside</button>
+      </>
+    );
+
+    const input = screen.getByRole("combobox", { name: "People" });
+    await user.type(input, "alan");
+    await user.click(await screen.findByRole("option", { name: /Alan Turing/ }));
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+    // Grab the outside target BEFORE re-opening: an open popup marks the rest of the tree
+    // inert, so a role query would no longer see it.
+    const outside = screen.getByRole("button", { name: "outside" });
+    await user.type(input, "ada");
+    expect(await screen.findByRole("listbox")).toBeInTheDocument();
+    await user.click(outside);
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("single-select still closes on pick (the stay-open rule is multi-only)", async () => {
+    const user = userEvent.setup();
+    render(<Combobox label="People" options={PEOPLE_ITEMS} />);
+
+    const input = screen.getByRole("combobox", { name: "People" });
+    await user.type(input, "alan");
+    await user.click(await screen.findByRole("option", { name: /Alan Turing/ }));
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(input).toHaveValue("Alan Turing");
+  });
+
   it("callable <Combobox options> has no axe violations", async () => {
     const { container } = render(<Combobox label="People" options={PEOPLE_ITEMS} />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  /* ── creatable: coin a value that isn't in `options` ─────────────────────── */
+
+  it("creatable offers a Create row for an unknown query, as the LAST option (matches win)", async () => {
+    const user = userEvent.setup();
+    render(<Combobox label="Tags" options={PEOPLE_ITEMS} creatable />);
+
+    const input = screen.getByRole("combobox", { name: "Tags" });
+    await user.type(input, "al");
+
+    // Row text includes each option's supporting line, so match on the label prefix.
+    const rows = [...screen.getByRole("listbox").querySelectorAll('[role="option"]')];
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toMatch(/^Alan Turing/);
+    expect(rows[1]?.textContent).toBe("Create “al”");
+  });
+
+  it("creatable hides the Create row for an empty query, an existing option, and an already-selected value", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Combobox label="Tags" options={PEOPLE_ITEMS} creatable />);
+
+    const input = screen.getByRole("combobox", { name: "Tags" });
+    // Empty query — nothing to create.
+    await user.click(input);
+    expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.queryByText(/^Create /)).not.toBeInTheDocument();
+
+    // Exact match on an existing option label — it is already a choice, not a new value.
+    await user.type(input, "Alan Turing");
+    expect(screen.queryByText(/^Create /)).not.toBeInTheDocument();
+
+    // Already selected (multiple) — re-choosing would toggle it back off.
+    await user.clear(input);
+    rerender(<Combobox label="Tags" options={PEOPLE_ITEMS} creatable multiple value={["urgent"]} />);
+    await user.type(screen.getByRole("combobox", { name: "Tags" }), "urgent");
+    expect(screen.queryByText(/^Create /)).not.toBeInTheDocument();
+  });
+
+  it("choosing the Create row selects the raw query and fires onCreate before onValueChange", async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    const onCreate = vi.fn((v: string) => {
+      calls.push(`create:${v}`);
+    });
+    const onValueChange = vi.fn((v: unknown) => {
+      calls.push(`value:${JSON.stringify(v)}`);
+    });
+
+    render(<Combobox label="Tags" options={PEOPLE_ITEMS} creatable multiple onCreate={onCreate} onValueChange={onValueChange} />);
+
+    await user.type(screen.getByRole("combobox", { name: "Tags" }), "urgent");
+    await user.click(await screen.findByText("Create “urgent”"));
+
+    expect(onCreate).toHaveBeenCalledExactlyOnceWith("urgent");
+    expect(calls).toEqual(["create:urgent", 'value:["urgent"]']);
+    // The coined value renders as a chip from the raw value (no `options` entry needed).
+    expect(screen.getByRole("button", { name: "Remove urgent" })).toBeInTheDocument();
+  });
+
+  it("creatable makes Enter coin a query that matches nothing, and pick the match when there is one", async () => {
+    const user = userEvent.setup();
+    const onCreate = vi.fn();
+    const onValueChange = vi.fn();
+    render(<Combobox label="Tags" options={PEOPLE_ITEMS} creatable onCreate={onCreate} onValueChange={onValueChange} />);
+
+    const input = screen.getByRole("combobox", { name: "Tags" });
+    // Nothing matches → the create row is the only (auto-highlighted) row.
+    await user.type(input, "zzz{Enter}");
+    expect(onCreate).toHaveBeenCalledExactlyOnceWith("zzz");
+
+    // A real match is auto-highlighted first, so Enter selects it and coins nothing.
+    await user.clear(input);
+    await user.type(input, "alan{Enter}");
+    expect(onCreate).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith("alan", expect.anything());
+  });
+
+  it("validateCreate gates the Create row (and therefore Enter-to-create)", async () => {
+    const user = userEvent.setup();
+    const onCreate = vi.fn();
+    render(
+      <Combobox
+        label="Recipients"
+        options={PEOPLE_ITEMS}
+        creatable
+        onCreate={onCreate}
+        validateCreate={(q) => /^\S+@\S+\.\S+$/.test(q)}
+        createLabel={(q) => `Invite ${q}`}
+      />
+    );
+
+    const input = screen.getByRole("combobox", { name: "Recipients" });
+    await user.type(input, "not-an-email");
+    expect(screen.queryByText(/^Invite /)).not.toBeInTheDocument();
+    await user.type(input, "{Enter}");
+    expect(onCreate).not.toHaveBeenCalled();
+
+    await user.clear(input);
+    await user.type(input, "new@acme.com");
+    expect(await screen.findByText("Invite new@acme.com")).toBeInTheDocument();
+  });
+
+  it("creatable has no axe violations with the Create row open", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Combobox label="Tags" options={PEOPLE_ITEMS} creatable />);
+    await user.type(screen.getByRole("combobox", { name: "Tags" }), "brand");
+    expect(await screen.findByText("Create “brand”")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 });

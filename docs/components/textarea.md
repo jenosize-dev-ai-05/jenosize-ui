@@ -47,6 +47,10 @@ export function FeedbackForm() {
 
 // Opt-in auto-resize (grows with content, no manual drag handle)
 <Textarea label="Notes" autoResize />
+
+// Fixed height, no drag handle — `rows` sets the height and the overflow scrolls inside.
+// `rows` and `resize` are independent: auto-resize is NOT the only way to drop the grip.
+<Textarea label="Release notes" rows={8} resize="none" />
 ```
 
 ## Props
@@ -55,27 +59,28 @@ export function FeedbackForm() {
 
 Extends `React.ComponentPropsWithoutRef<"textarea">` except `size` and the restyle use of `style`. Unlisted native attributes (`value`, `defaultValue`, `onChange`, `onBlur`, `id`, etc.) pass straight through to the underlying `<textarea>`.
 
-| Prop                 | Type                   | Default      | Description                                                                                                                                                                                          |
-| -------------------- | ---------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `size`               | `"sm" \| "md" \| "lg"` | `"md"`       | Controls padding, text scale, radius, and the fixed visible row count.                                                                                                                               |
-| `rows`               | `number`               | size default | Overrides the visible row count from the size map (`sm`=3 · `md`=4 · `lg`=5) — an escape hatch for a taller/shorter fixed-height box.                                                                |
-| `fullWidth`          | `boolean`              | `false`      | Stretches the control to `w-full` of its container.                                                                                                                                                  |
-| `label`              | `string`               | —            | Renders a `Field.Label`, auto-associated with the textarea. Omit for an unlabeled field (provide `aria-label`).                                                                                      |
-| `tooltip`            | `string`               | —            | Help-circle tooltip trigger after the label (the tooltip's title line). Stays interactive even when the field is `disabled`.                                                                         |
-| `tooltipDescription` | `string`               | —            | Optional secondary line under `tooltip` in the tooltip surface.                                                                                                                                      |
-| `hint`               | `string`               | —            | Helper text under the field (`Field.Description`). Hidden while an `error` is shown.                                                                                                                 |
-| `invalid`            | `boolean`              | `false`      | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                                                                                  |
-| `error`              | `string`               | `undefined`  | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.                                                                 |
-| `autoResize`         | `boolean`              | `false`      | When `true`, the field grows to fit content and the manual resize handle is removed (forces `resize="none"`).                                                                                        |
-| `resize`             | `"none" \| "vertical"` | `"vertical"` | Manual resize affordance. Ignored when `autoResize` is `true`.                                                                                                                                       |
-| `scrollFade`         | `boolean`              | `false`      | Fades the top/bottom edge of overflowing text as a scroll hint (moves the ring onto a wrapper so the border stays crisp). No effect with `autoResize`. Uses `useScrollFade` (`src/lib/scroll-fade`). |
-| `disabled`           | `boolean`              | `false`      | Disables the control; Field propagates the disabled state to label/styling.                                                                                                                          |
-| `required`           | `boolean`              | `false`      | Marks the field required for native + Field validation.                                                                                                                                              |
-| `placeholder`        | `string`               | —            | Placeholder text, colored with `--color-fg-subtle`.                                                                                                                                                  |
-| `name`               | `string`               | —            | Form field name.                                                                                                                                                                                     |
-| `maxLength`          | `number`               | —            | Native max length (no built-in counter — compose one in `hint`, see Fixed by design).                                                                                                                |
-| `readOnly`           | `boolean`              | `false`      | Read-only control; the attribute locks editing but the field keeps the default resting ring (Untitled UI does not style read-only distinctly).                                                       |
-| `className`          | `string`               | —            | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals.                                                                                           |
+| Prop                    | Type                   | Default      | Description                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------- | ---------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`                  | `"sm" \| "md" \| "lg"` | `"md"`       | Controls padding, text scale, radius, and the fixed visible row count.                                                                                                                                                                                                                                                                                |
+| `rows`                  | `number`               | size default | Overrides the visible row count from the size map (`sm`=3 · `md`=4 · `lg`=5) — an escape hatch for a taller/shorter fixed-height box. Independent of `resize`: pair it with `resize="none"` for a genuinely locked height, or leave the default `"vertical"` to let the user drag from that starting height. Under `autoResize` it is only the FLOOR. |
+| `fullWidth`             | `boolean`              | `false`      | Stretches the control to `w-full` of its container.                                                                                                                                                                                                                                                                                                   |
+| `label`                 | `string`               | —            | Renders a `Field.Label`, auto-associated with the textarea. Omit for an unlabeled field (provide `aria-label`).                                                                                                                                                                                                                                       |
+| `tooltip`               | `string`               | —            | Help-circle tooltip trigger after the label (the tooltip's title line). Stays interactive even when the field is `disabled`.                                                                                                                                                                                                                          |
+| `tooltipDescription`    | `string`               | —            | Optional secondary line under `tooltip` in the tooltip surface.                                                                                                                                                                                                                                                                                       |
+| `hint`                  | `string`               | —            | Helper text under the field (`Field.Description`). Hidden while an `error` is shown.                                                                                                                                                                                                                                                                  |
+| `invalid`               | `boolean`              | `false`      | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                                                                                                                                                                                                                                   |
+| `error`                 | `string`               | `undefined`  | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.                                                                                                                                                                                                                  |
+| `autoResize`            | `boolean`              | `false`      | When `true`, the field grows to fit content and the manual resize handle is removed (forces `resize="none"`).                                                                                                                                                                                                                                         |
+| `resize`                | `"none" \| "vertical"` | `"vertical"` | Manual resize affordance. Ignored when `autoResize` is `true`.                                                                                                                                                                                                                                                                                        |
+| `scrollFade`            | `boolean`              | `false`      | Fades the top/bottom edge of overflowing text as a scroll hint (moves the ring onto a wrapper so the border stays crisp). No effect with `autoResize`. Uses `useScrollFade` (`src/lib/scroll-fade`).                                                                                                                                                  |
+| `disabled`              | `boolean`              | `false`      | Disables the control; Field propagates the disabled state to label/styling.                                                                                                                                                                                                                                                                           |
+| `required`              | `boolean`              | `false`      | Marks the field required for native + Field validation.                                                                                                                                                                                                                                                                                               |
+| `hideRequiredIndicator` | `boolean`              | `false`      | Suppress the visual `*` while keeping `required` semantics — for forms where every field is required and the asterisks become noise (UUI parity).                                                                                                                                                                                                     |
+| `placeholder`           | `string`               | —            | Placeholder text, colored with `--color-fg-subtle`.                                                                                                                                                                                                                                                                                                   |
+| `name`                  | `string`               | —            | Form field name.                                                                                                                                                                                                                                                                                                                                      |
+| `maxLength`             | `number`               | —            | Native max length (no built-in counter — compose one in `hint`, see Fixed by design).                                                                                                                                                                                                                                                                 |
+| `readOnly`              | `boolean`              | `false`      | Read-only control; the attribute locks editing but the field keeps the default resting ring (Untitled UI does not style read-only distinctly).                                                                                                                                                                                                        |
+| `className`             | `string`               | —            | **Layout/spacing only** (margin, width, flex/grid placement), merged via `cn()`; never restyles internals.                                                                                                                                                                                                                                            |
 
 ## Variants
 
@@ -84,6 +89,7 @@ Extends `React.ComponentPropsWithoutRef<"textarea">` except `size` and the resty
   - **`md`** (default): `text-md`, `px-3.5 py-3`, `radius-md`, fixed `rows={4}`.
   - `lg`: `text-md`, `px-4 py-3`, `radius-md`, fixed `rows={5}` (house step — UUI ships only sm/md).
   - Min-height derives from the row count + line-height (override the count with the `rows` prop); width fills the container only when `fullWidth` is set.
+  - The three height shapes are all reachable from `rows` + `resize`, and only the third needs `autoResize`: **fixed** (`rows={8} resize="none"` — locked, overflow scrolls), **draggable** (`rows={8}` with the default `resize="vertical"` — that height is the starting point), **grow-to-fit** (`autoResize`, where `rows` becomes the floor).
 - **state** — **`default`** · `error`
   - `default`: border `--color-border`, focus ring `--color-ring`.
   - `error`: border `--color-border-error`, focus ring `--color-ring-error`, message text `--color-fg-error`. Driven by the `invalid` prop (or a truthy `error`), reflected by Field as `aria-invalid`.
@@ -98,6 +104,25 @@ Extends `React.ComponentPropsWithoutRef<"textarea">` except `size` and the resty
 - **error:** inset ring `--color-border-error` → on focus `--color-ring-error`; `Field.Error` message in `--color-fg-error` (`text-sm` at md/lg, `text-xs` at sm).
 - **placeholder:** `--color-fg-subtle`.
 - **resize grip:** a custom SVG glyph (two diagonal strokes in the `border-strong` color) drawn into the native `::-webkit-resizer` corner, replacing the OS default handle — shown only when `resize="vertical"` (webkit browsers).
+
+## Height ownership
+
+Both `autoResize` and a manual drag express the height as an **inline `style.height`**, which outranks the
+`rows` attribute. So the component drops that inline height whenever the **declared** geometry changes and
+it is not the one driving the height — i.e. on any change of `autoResize` (→ `false`), `rows`, `size`, or
+`resize`, `rows` takes over again. Without this, turning `autoResize` off would leave the box frozen at its
+last measured height and `rows`/`size` would silently do nothing.
+
+The reset is deliberately **not** keyed on the value: typing must never undo a height the user dragged.
+
+**`autoResize` depends on `rows` and `size`.** The measurement runs against `height: auto`, which a
+textarea resolves from its `rows` attribute (and the size map's padding + line-height) — so `rows`
+is the auto-resize **floor**, and both props are inputs to the measured height, not bystanders.
+`rows={4}` + `autoResize` therefore starts four rows tall and grows from there; with no `rows` the
+floor is **one** row. Both are in the re-measure effect's dependency list: without them, changing
+`rows`/`size` while `autoResize` was already on updated the attribute but left the previously
+measured inline height in place — and an inline height outranks `rows`, so the box stayed frozen at
+its old height until the next keystroke.
 
 ## Tokens used
 

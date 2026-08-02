@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect } from "vitest";
 import { axe } from "vitest-axe";
 
+import { Badge } from "../badge/Badge";
 import { Button } from "../button/Button";
 
 import { Input, InputAddon } from "./Input";
@@ -131,20 +132,43 @@ describe("Input", () => {
   it("the reveal eye is pinned to 16px / 2.25 stroke at every size", () => {
     render(<Input label="Password" type="password" size="lg" />);
     const toggle = screen.getByRole("button", { name: "Show password" });
-    expect(toggle.className).toContain("[&_svg]:size-4!");
+    // No `!`: BAR_SIZE no longer ships a blanket `[&_svg]` rule for this to fight.
+    expect(toggle.className).toContain("[&_svg]:size-4");
+    expect(toggle.className).not.toContain("size-4!");
     expect(toggle.className).toContain("[&_svg]:[stroke-width:2.25px]");
     expect(toggle.className).toContain("text-fg-quaternary");
     expect(toggle.className).toContain("hover:text-fg-quaternary-hover");
   });
 
-  it("shortcut renders the default ⌘K chip, a custom node, and nothing when falsy", () => {
-    const { rerender } = render(<Input label="Search" shortcut />);
+  it("a ⌘K chip is just a <Badge> in the trailing slot (the `shortcut` prop is gone)", () => {
+    // The bespoke prop existed only because there was nowhere to put the chip. Now that every bar
+    // control has `trailing`, a second channel onto the same edge would be two ways to write one
+    // thing (AGENTS §11) — so the chip is an ordinary node the caller composes.
+    const { rerender } = render(
+      <Input
+        label="Search"
+        trailing={
+          <Badge variant="outline" size="sm" className="pointer-events-none">
+            ⌘K
+          </Badge>
+        }
+      />
+    );
     expect(screen.getByText("⌘K")).toBeInTheDocument();
-    rerender(<Input label="Search" shortcut="Ctrl K" />);
+    rerender(
+      <Input
+        label="Search"
+        trailing={
+          <Badge variant="outline" size="sm" className="pointer-events-none">
+            Ctrl K
+          </Badge>
+        }
+      />
+    );
     expect(screen.queryByText("⌘K")).not.toBeInTheDocument();
     expect(screen.getByText("Ctrl K")).toBeInTheDocument();
-    rerender(<Input label="Search" shortcut="" />);
-    expect(screen.queryByText("⌘K")).not.toBeInTheDocument();
+    rerender(<Input label="Search" />);
+    expect(screen.queryByText("Ctrl K")).not.toBeInTheDocument();
   });
 
   it("wrapper geometry follows size (h-9 / h-10 / h-11) with the resting outline + shadow", () => {
@@ -175,5 +199,28 @@ describe("Input", () => {
       </div>
     );
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  // REGRESSION GUARD (library-wide, see SLOT_ICON): a field shell must not carry a blanket
+  // `[&_svg]` rule. It is a DESCENDANT selector, so on the outer box it reaches the caller's
+  // composed nodes (an <Avatar>'s fallback glyph) and any nested pill, and — being
+  // equal-specificity — beats a nested owner's own smaller rule purely on Tailwind's class
+  // order. Icon size belongs on the adornment that owns the icon.
+  it.each(["sm", "md", "lg"] as const)("size %s: the shell carries no blanket [&_svg] rule; the affix owns its icon size", (size) => {
+    const { container } = render(<Input label="Search" size={size} leading={<svg data-testid="glyph" />} />);
+    const shell = container.querySelector('[class*="shadow-xs"]')!;
+    expect(shell.className).not.toContain("[&_svg]");
+
+    const slot = container.querySelector('[data-testid="glyph"]')!.parentElement!;
+    expect(slot.className).toContain(size === "sm" ? "[&>svg]:size-4" : "[&>svg]:size-5");
+    expect(slot.className).not.toContain("[&_svg]");
+  });
+  // REGRESSION GUARD: `style` used to arrive inside `{...rest}` and be spread AFTER our own
+  // `style={fadeStyle}`, so a caller declaration silently replaced the scroll-fade mask wholesale.
+  // The two are merged now (ours winning per key), which means a caller's unrelated properties have
+  // to survive — if a future reorder drops them, this fails instead of the fade quietly vanishing.
+  it("keeps a caller's `style` when merging it under the internal scroll-fade declaration", () => {
+    render(<Input label="Name" style={{ letterSpacing: "2px" }} />);
+    expect(screen.getByLabelText("Name")).toHaveStyle({ letterSpacing: "2px" });
   });
 });

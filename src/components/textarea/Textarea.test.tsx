@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
 import { Textarea } from "./Textarea";
@@ -9,6 +9,24 @@ function getTextarea(container: HTMLElement): HTMLTextAreaElement {
   if (!el) throw new Error("no <textarea> rendered");
   return el;
 }
+
+/** jsdom has no layout, so `scrollHeight` is always 0 and the auto-resize math is unobservable.
+ *  Stand in a `scrollHeight` that a real browser would produce: `resizeToFit` measures against
+ *  `height: auto`, which resolves from the `rows` attribute, so rows × a fake 24px line is the
+ *  honest model of "what the browser would report". Lets a test prove WHICH rows value was
+ *  measured — not just that some measurement happened. */
+const FAKE_LINE_PX = 24;
+function mockScrollHeightFromRows() {
+  // Reads the rendered textarea rather than the getter's `this` (one control per test).
+  return vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(() => {
+    const el = document.querySelector("textarea");
+    return Number(el?.getAttribute("rows") ?? 0) * FAKE_LINE_PX;
+  });
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("Textarea", () => {
   it("associates the label with the control", () => {
@@ -108,6 +126,70 @@ describe("Textarea", () => {
     expect(getTextarea(container).className).toContain("resize-none");
   });
 
+  it('rows and resize are independent — `rows` + `resize="none"` is a locked box of that height', () => {
+    // The documented "fixed height, no grip" recipe: autoResize is NOT the only way to drop the
+    // handle, so neither prop may quietly disable the other.
+    const { container } = render(<Textarea label="Bio" rows={8} resize="none" />);
+    const textarea = getTextarea(container);
+    expect(textarea).toHaveAttribute("rows", "8");
+    expect(textarea.className).toContain("resize-none");
+    expect(textarea.className).not.toContain("resize-y");
+    // No inline height: the row count alone governs (nothing measured it, nothing dragged it).
+    expect(textarea.style.height).toBe("");
+  });
+
+  it("re-measures when rows changes WHILE autoResize stays on", () => {
+    // Regression: the measure effect used to be keyed only on [autoResize, value], so changing the
+    // declared geometry under autoResize updated the `rows` attribute but left the previously
+    // measured inline height in place — and an inline height outranks `rows`, so the box froze at
+    // its first height until the next keystroke.
+    mockScrollHeightFromRows();
+    const { container, rerender } = render(<Textarea label="Bio" autoResize rows={4} />);
+    expect(getTextarea(container).style.height).toBe(`${4 * FAKE_LINE_PX}px`);
+
+    rerender(<Textarea label="Bio" autoResize rows={10} />);
+    const textarea = getTextarea(container);
+    expect(textarea).toHaveAttribute("rows", "10");
+    expect(textarea.style.height).toBe(`${10 * FAKE_LINE_PX}px`);
+
+    // Dropping `rows` is a geometry change too: under autoResize the floor returns to ONE row
+    // (`minRows`), so the box must shrink back — not stay at the last measured 10.
+    rerender(<Textarea label="Bio" autoResize />);
+    expect(getTextarea(container).style.height).toBe(`${1 * FAKE_LINE_PX}px`);
+    // `size` is in the same dep list for the same reason (it feeds the measurement through the
+    // padding + line-height), but this mock derives scrollHeight from `rows` alone, so a size-only
+    // change is not observable here — it is verified in the browser instead.
+  });
+
+  it("drops the auto-resized inline height when autoResize turns off (rows governs again)", () => {
+    const { container, rerender } = render(<Textarea label="Bio" autoResize defaultValue={"a\nb\nc\nd\ne\nf\ng\nh\ni\nj"} />);
+    const textarea = getTextarea(container);
+    // jsdom has no layout, so scrollHeight is 0 — assert the mechanism, not the pixels: the
+    // auto-resize path always writes an inline height, and switching back must clear it.
+    expect(textarea.style.height).not.toBe("");
+
+    rerender(<Textarea label="Bio" rows={4} defaultValue={"a\nb\nc\nd\ne\nf\ng\nh\ni\nj"} />);
+    expect(getTextarea(container).style.height).toBe("");
+    expect(getTextarea(container)).toHaveAttribute("rows", "4");
+  });
+
+  it("drops a manually dragged inline height when the declared geometry changes", () => {
+    const { container, rerender } = render(<Textarea label="Bio" rows={4} />);
+    // Simulate the user dragging the resize grip — the browser writes an inline height.
+    getTextarea(container).style.height = "320px";
+
+    rerender(<Textarea label="Bio" rows={8} />);
+    expect(getTextarea(container).style.height).toBe("");
+  });
+
+  it("keeps a manually dragged height while the value changes", () => {
+    const { container, rerender } = render(<Textarea label="Bio" rows={4} value="one" onChange={() => {}} />);
+    getTextarea(container).style.height = "320px";
+
+    rerender(<Textarea label="Bio" rows={4} value="one two" onChange={() => {}} />);
+    expect(getTextarea(container).style.height).toBe("320px");
+  });
+
   it("scrollFade moves the ring chrome onto a wrapper and leaves the control bare", () => {
     const { container } = render(<Textarea label="Bio" scrollFade />);
     const wrapper = container.querySelector('[class*="ring-border-strong"]');
@@ -127,5 +209,19 @@ describe("Textarea", () => {
       </div>
     );
     expect(await axe(container)).toHaveNoViolations();
+  });
+  // `style` is accepted here like on every other control, but `autoResize` writes `el.style.height`
+  // imperatively on each input, so a caller height loses on the next keystroke. A type can't say
+  // "these two conflict", so a dev-mode warning is the tripwire.
+  it("warns when a caller `style.height` fights `autoResize` (and still applies the rest)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Textarea label="Notes" autoResize style={{ height: 200, letterSpacing: "2px" }} />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("owns the height"));
+
+    warn.mockClear();
+    render(<Textarea label="Bio" autoResize style={{ letterSpacing: "2px" }} />);
+    expect(warn).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Bio")).toHaveStyle({ letterSpacing: "2px" });
+    warn.mockRestore();
   });
 });

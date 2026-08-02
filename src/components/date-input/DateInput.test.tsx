@@ -1,8 +1,9 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { fromISO, parseFormat, toISO } from "./date-utils";
 import { DateInput } from "./DateInput";
 
 /** A minimal controlled host: mirrors `onValueChange` back into `value`, exactly
@@ -18,6 +19,21 @@ function seg(name: SegLabel) {
 }
 function typeInto(name: SegLabel, keys: string[]) {
   for (const k of keys) fireEvent.keyDown(seg(name), { key: k });
+}
+
+/** A controlled host whose `format` can change at runtime — the shape-change case. */
+function SwitchableFormat() {
+  const [format, setFormat] = React.useState("MM/dd/yyyy HH:mm");
+  const [value, setValue] = React.useState<string | null>("2024-03-15T13:30");
+  return (
+    <>
+      <DateInput label="When" format={format} value={value} onValueChange={setValue} />
+      <button type="button" onClick={() => setFormat("HH:mm")}>
+        time only
+      </button>
+      <span data-testid="v">{String(value)}</span>
+    </>
+  );
 }
 
 describe("DateInput", () => {
@@ -104,12 +120,14 @@ describe("DateInput", () => {
     expect(container.querySelector('[class*="rounded-md"]')).not.toBeNull();
   });
 
-  it("shell swaps to the error ring tokens when invalid", () => {
+  it("shell swaps to the error edge tokens when invalid", () => {
+    // The edge is an inset OUTLINE, not a ring (shared `FieldShell` recipe) — it paints on top of
+    // children so a full-height add-on divider can't cover it.
     const { container, rerender } = render(<DateInput label="Date" />);
-    expect(container.querySelector('[class*="ring-border-strong"]')).not.toBeNull();
+    expect(container.querySelector('[class*="outline-border-strong"]')).not.toBeNull();
     rerender(<DateInput label="Date" error="Required" />);
-    expect(container.querySelector('[class*="ring-border-error"]')).not.toBeNull();
-    expect(container.querySelector('[class*="focus-within:ring-ring-error"]')).not.toBeNull();
+    expect(container.querySelector('[class*="outline-border-error"]')).not.toBeNull();
+    expect(container.querySelector('[class*="focus-within:outline-ring-error"]')).not.toBeNull();
   });
 
   it("segments carry the brand focus treatment + placeholder tint classes", () => {
@@ -129,9 +147,9 @@ describe("DateInput", () => {
 
   // ── Segment order ──────────────────────────────────────────────────────────
 
-  it('segmentOrder="dmy" renders Day / Month / Year and still emits ISO', () => {
+  it('format="dd/MM/yyyy" renders Day / Month / Year and still emits ISO', () => {
     const onValueChange = vi.fn();
-    render(<DateInput label="Date" segmentOrder="dmy" onValueChange={onValueChange} />);
+    render(<DateInput label="Date" format="dd/MM/yyyy" onValueChange={onValueChange} />);
     const spins = screen.getAllByRole("spinbutton");
     expect(spins.map((s) => s.getAttribute("aria-label"))).toEqual(["Day", "Month", "Year"]);
     typeInto("Day", ["1", "5"]);
@@ -140,10 +158,94 @@ describe("DateInput", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("2024-03-15");
   });
 
-  it('segmentOrder="dmy" + era="be": Thai display order over a Gregorian ISO model', () => {
-    render(<DateInput label="Date" segmentOrder="dmy" era="be" defaultValue="2024-03-15" />);
+  it('format="dd/MM/yyyy" + era="be": Thai display order over a Gregorian ISO model', () => {
+    render(<DateInput label="Date" format="dd/MM/yyyy" era="be" defaultValue="2024-03-15" />);
     const spins = screen.getAllByRole("spinbutton");
     expect(spins.map((s) => s.textContent)).toEqual(["15", "03", "2567"]);
+  });
+
+  // ── format string ──────────────────────────────────────────────────────────
+
+  it("the format's literals are rendered verbatim between the segments", () => {
+    const { container } = render(<DateInput label="When" format="yyyy-MM-dd HH:mm" defaultValue="2024-03-15T13:30" />);
+    const spins = screen.getAllByRole("spinbutton");
+    expect(spins.map((s) => s.getAttribute("aria-label"))).toEqual(["Year", "Month", "Day", "Hour", "Minute"]);
+    // the row text is the format itself, filled in
+    expect(container.querySelector('[class*="tabular-nums"]')?.parentElement?.textContent).toBe("2024-03-15 13:30");
+  });
+
+  it('format="HH:mm" is a TIME-ONLY field whose value is a bare clock time', () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Start" format="HH:mm" onValueChange={onValueChange} />);
+    const spins = screen.getAllByRole("spinbutton");
+    expect(spins.map((s) => s.getAttribute("aria-label"))).toEqual(["Hour", "Minute"]);
+    typeInto("Hour", ["9"]);
+    typeInto("Minute", ["3", "0"]);
+    expect(onValueChange).toHaveBeenLastCalledWith("09:30");
+  });
+
+  it("a time-only field round-trips its own value", () => {
+    render(<DateInput label="Start" format="hh:mm a" defaultValue="13:30" />);
+    expect(seg("Hour")).toHaveTextContent("01");
+    expect(seg("Minute")).toHaveTextContent("30");
+    expect(seg("AM/PM")).toHaveTextContent("PM");
+  });
+
+  it("an unparseable format warns in dev and falls back to the default instead of half-rendering", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    // `MMM` is a name, not an editable numeric segment; `dd` alone is not a date.
+    render(<DateInput label="Date" format="MMM dd, yyyy" />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("is not a valid segment format"));
+    expect(screen.getAllByRole("spinbutton").map((s) => s.getAttribute("aria-label"))).toEqual(["Month", "Day", "Year"]);
+    warn.mockRestore();
+  });
+
+  it("a LETTER between segments must be quoted, date-fns style", () => {
+    // `yyyy-MM-ddTHH:mm` is the shape our own value takes, so someone will type it —
+    // unquoted it is an error (as in date-fns), quoted it is a literal.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { unmount } = render(<DateInput label="A" format="yyyy-MM-ddTHH:mm" />);
+    expect(warn, "an unquoted letter is a typo, not a separator").toHaveBeenCalled();
+    unmount();
+    warn.mockClear();
+
+    render(<DateInput label="B" format="yyyy-MM-dd'T'HH:mm" defaultValue="2024-03-15T13:30" />);
+    expect(warn).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("spinbutton", { name: "Hour" })).toHaveLength(1);
+    warn.mockRestore();
+  });
+
+  it("changing `format` at runtime re-emits the value in the new shape", async () => {
+    render(<SwitchableFormat />);
+    fireEvent.click(screen.getByRole("button", { name: "time only" }));
+    // the date half is dropped rather than kept in a payload the field cannot edit
+    await waitFor(() => expect(screen.getByTestId("v")).toHaveTextContent("13:30"));
+  });
+
+  it("every documented format round-trips its own value", () => {
+    const cases: Array<[string, string]> = [
+      ["MM/dd/yyyy", "2024-03-15"],
+      ["dd/MM/yyyy", "2024-03-15"],
+      ["yyyy-MM-dd", "2024-03-15"],
+      ["dd/MM/yyyy HH:mm", "2024-03-15T13:30"],
+      ["MM/dd/yyyy, hh:mm a", "2024-03-15T13:30"],
+      ["yyyy-MM-dd HH:mm:ss", "2024-03-15T13:30:45"],
+      ["HH:mm", "13:30"],
+      ["hh:mm a", "13:30"],
+      ["HH:mm:ss", "13:30:45"],
+    ];
+    expect(cases.filter(([format, iso]) => toISO(fromISO(iso), parseFormat(format)) !== iso)).toEqual([]);
+  });
+
+  it("rejects a partial date and an hour with no minute", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { unmount } = render(<DateInput label="A" format="MM/yyyy" />);
+    expect(warn).toHaveBeenCalled();
+    unmount();
+    warn.mockClear();
+    render(<DateInput label="B" format="HH" />);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   // ── Form integration ───────────────────────────────────────────────────────
@@ -175,9 +277,9 @@ describe("DateInput", () => {
 
   // ── Time (24h / 12h / seconds) ──────────────────────────────────────────────
 
-  it("showTime (24h) renders time segments and composes a datetime ISO", () => {
+  it("a format with HH:mm renders time segments and composes a datetime ISO", () => {
     const onValueChange = vi.fn();
-    render(<DateInput label="When" showTime defaultValue="2024-03-15" onValueChange={onValueChange} />);
+    render(<DateInput label="When" format="MM/dd/yyyy, HH:mm" defaultValue="2024-03-15" onValueChange={onValueChange} />);
     expect(seg("Hour")).toHaveTextContent("--");
     expect(seg("Minute")).toHaveTextContent("--");
     expect(screen.queryByRole("spinbutton", { name: "AM/PM" })).toBeNull();
@@ -188,9 +290,9 @@ describe("DateInput", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("2024-03-15T13:30");
   });
 
-  it("hourCycle=12 shows a 12-hour clock + AM/PM; toggling to AM rewrites the hour", () => {
+  it("`hh:mm a` shows a 12-hour clock + AM/PM; toggling to AM rewrites the hour", () => {
     const onValueChange = vi.fn();
-    render(<DateInput label="When" showTime hourCycle={12} defaultValue="2024-03-15T13:30" onValueChange={onValueChange} />);
+    render(<DateInput label="When" format="MM/dd/yyyy, hh:mm a" defaultValue="2024-03-15T13:30" onValueChange={onValueChange} />);
     expect(seg("Hour")).toHaveTextContent("01"); // 13:00 → 1 PM
     expect(seg("AM/PM")).toHaveTextContent("PM");
     fireEvent.keyDown(seg("AM/PM"), { key: "a" });
@@ -198,8 +300,8 @@ describe("DateInput", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("2024-03-15T01:30");
   });
 
-  it("timePrecision=second exposes a Second segment and serializes HH:mm:ss", () => {
-    render(<DateInput label="When" showTime timePrecision="second" defaultValue="2024-03-15T13:30:45" />);
+  it("`ss` exposes a Second segment and serializes HH:mm:ss", () => {
+    render(<DateInput label="When" format="MM/dd/yyyy, HH:mm:ss" defaultValue="2024-03-15T13:30:45" />);
     expect(seg("Second")).toHaveTextContent("45");
   });
 
@@ -208,7 +310,7 @@ describe("DateInput", () => {
       <div>
         <DateInput label="Start" defaultValue="2024-03-15" />
         <DateInput label="End" error="Required" />
-        <DateInput label="Meeting" showTime hourCycle={12} era="be" defaultValue="2024-03-15T13:30" />
+        <DateInput label="Meeting" format="MM/dd/yyyy, hh:mm a" era="be" defaultValue="2024-03-15T13:30" />
       </div>
     );
     expect(await axe(container)).toHaveNoViolations();
@@ -218,5 +320,149 @@ describe("DateInput", () => {
     render(<DateInput label="Date" leading={<span>LEAD</span>} trailing={<span>TRAIL</span>} />);
     expect(screen.getByText("LEAD")).toBeInTheDocument();
     expect(screen.getByText("TRAIL")).toBeInTheDocument();
+  });
+
+  // A modifier chord belongs to the browser: ⌘1 previously matched the digit branch,
+  // typing a "1" AND swallowing the real shortcut.
+  it("ignores modifier chords instead of typing them as digits (regression)", () => {
+    render(<DateInput label="Date" defaultValue="2024-03-15" />);
+    fireEvent.keyDown(seg("Month"), { key: "1", metaKey: true });
+    fireEvent.keyDown(seg("Month"), { key: "1", ctrlKey: true });
+    expect(seg("Month")).toHaveTextContent("03");
+  });
+});
+
+/* Clipboard support. Paste/copy events fire on the FOCUSED segment and bubble to the
+ * row handler, so firing them on any segment exercises the real path. */
+function pasteInto(name: SegLabel, text: string) {
+  fireEvent.paste(seg(name), { clipboardData: { getData: () => text } });
+}
+function copyFrom(name: SegLabel) {
+  const setData = vi.fn();
+  fireEvent.copy(seg(name), { clipboardData: { setData } });
+  return setData;
+}
+
+describe("DateInput — clipboard", () => {
+  it("reads the strict ISO form as Gregorian CE even in a พ.ศ. field (round-trip)", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Date" era="be" onValueChange={onValueChange} />);
+    pasteInto("Month", "2024-03-15");
+    expect(seg("Year")).toHaveTextContent("2567"); // displayed in พ.ศ.
+    expect(onValueChange).toHaveBeenLastCalledWith("2024-03-15"); // emitted in ค.ศ.
+  });
+
+  it("reads a display-format date in the field's own era + segment order", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Date" format="dd/MM/yyyy" era="be" onValueChange={onValueChange} />);
+    pasteInto("Day", "15/03/2567");
+    expect(seg("Day")).toHaveTextContent("15");
+    expect(seg("Month")).toHaveTextContent("03");
+    expect(seg("Year")).toHaveTextContent("2567");
+    expect(onValueChange).toHaveBeenLastCalledWith("2024-03-15");
+  });
+
+  it("the format order settles an ambiguous triple", () => {
+    const mdy = vi.fn();
+    const { unmount } = render(<DateInput label="Date" onValueChange={mdy} />);
+    pasteInto("Month", "03/04/2024");
+    expect(mdy).toHaveBeenLastCalledWith("2024-03-04");
+    unmount();
+
+    const dmy = vi.fn();
+    render(<DateInput label="Date" format="dd/MM/yyyy" onValueChange={dmy} />);
+    pasteInto("Day", "03/04/2024");
+    expect(dmy).toHaveBeenLastCalledWith("2024-04-03");
+  });
+
+  // A component above 12 can only be a day, so the swap is the single valid reading —
+  // but a reading that IS valid in the field's order is never second-guessed.
+  it("swaps day/month only when the ordered reading is impossible", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Date" onValueChange={onValueChange} />);
+    pasteInto("Month", "15/03/2024");
+    expect(onValueChange).toHaveBeenLastCalledWith("2024-03-15");
+  });
+
+  it("rejects a 2-digit year rather than guessing a century", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Date" onValueChange={onValueChange} />);
+    pasteInto("Month", "03/15/24");
+    expect(seg("Month")).toHaveTextContent("MM");
+    expect(seg("Year")).toHaveTextContent("YYYY");
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("absorbs a time when the format has time segments, and drops it when it does not", () => {
+    const withTime = vi.fn();
+    const { unmount } = render(<DateInput label="Date" format="MM/dd/yyyy, HH:mm" onValueChange={withTime} />);
+    pasteInto("Month", "2024-03-15T13:30");
+    expect(withTime).toHaveBeenLastCalledWith("2024-03-15T13:30");
+    unmount();
+
+    const dateOnly = vi.fn();
+    render(<DateInput label="Date" onValueChange={dateOnly} />);
+    pasteInto("Month", "2024-03-15T13:30");
+    expect(dateOnly).toHaveBeenLastCalledWith("2024-03-15");
+  });
+
+  it("maps an AM/PM suffix onto the canonical 0–23 hour", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Date" format="MM/dd/yyyy, hh:mm a" onValueChange={onValueChange} />);
+    pasteInto("Month", "2024-03-15 01:30 PM");
+    expect(seg("Hour")).toHaveTextContent("01");
+    expect(seg("AM/PM")).toHaveTextContent("PM");
+    expect(onValueChange).toHaveBeenLastCalledWith("2024-03-15T13:30");
+  });
+
+  it("leaves segments the clipboard did not resolve untouched", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Date" format="MM/dd/yyyy, HH:mm" defaultValue="2024-03-15T13:30" onValueChange={onValueChange} />);
+    pasteInto("Month", "2025-06-01"); // a bare date — the time it never mentioned survives
+    expect(onValueChange).toHaveBeenLastCalledWith("2025-06-01T13:30");
+  });
+
+  it("writes a lone integer into the focused segment only", () => {
+    render(<DateInput label="Date" era="be" defaultValue="2024-03-15" />);
+    pasteInto("Year", "2570");
+    expect(seg("Year")).toHaveTextContent("2570"); // display space, like typing it
+    expect(seg("Month")).toHaveTextContent("03");
+    expect(seg("Day")).toHaveTextContent("15");
+  });
+
+  it("leaves the field alone when the clipboard is not a date", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Date" defaultValue="2024-03-15" onValueChange={onValueChange} />);
+    pasteInto("Month", "next tuesday");
+    expect(seg("Month")).toHaveTextContent("03");
+    expect(seg("Day")).toHaveTextContent("15");
+    expect(seg("Year")).toHaveTextContent("2024");
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("clamps an out-of-range paste exactly as typing clamps", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Date" min="2024-01-01" onValueChange={onValueChange} />);
+    pasteInto("Month", "2019-05-01");
+    expect(onValueChange).toHaveBeenLastCalledWith("2024-05-01");
+  });
+
+  it("⌘C copies the canonical ISO value, not the localised display text", () => {
+    render(<DateInput label="Date" format="dd/MM/yyyy" era="be" defaultValue="2024-03-15" />);
+    expect(seg("Year")).toHaveTextContent("2567");
+    expect(copyFrom("Day")).toHaveBeenCalledWith("text/plain", "2024-03-15");
+  });
+
+  it("copies nothing while the field is incomplete", () => {
+    render(<DateInput label="Date" />);
+    expect(copyFrom("Month")).not.toHaveBeenCalled();
+  });
+
+  it("does not paste into a disabled field", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Date" disabled onValueChange={onValueChange} />);
+    pasteInto("Month", "2024-03-15");
+    expect(seg("Month")).toHaveTextContent("MM");
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 });

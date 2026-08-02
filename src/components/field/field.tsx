@@ -64,8 +64,9 @@ export function useFieldValidity(invalid = false, error?: string): FieldValidity
  * difference between them is the label ELEMENT (a real `<label>` for a single
  * control vs a plain element for a group; see `FieldGroupFrame`). */
 
-/** Label row styling — shared by both frames. */
-const FIELD_LABEL_CLASS = "flex items-center gap-0.5 font-sans text-sm font-medium text-fg-secondary";
+/** Label row styling — shared by both frames (and by `Form.Array`, whose row
+ *  group is a field group like any other). */
+export const FIELD_LABEL_CLASS = "flex items-center gap-0.5 font-sans text-sm font-medium text-fg-secondary";
 
 interface LabelInnerProps {
   label: React.ReactNode;

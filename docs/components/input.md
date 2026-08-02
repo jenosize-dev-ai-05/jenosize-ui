@@ -19,7 +19,6 @@ Public surface is a **single** `<Input>` component. Label, hint, and error are p
  │   ├─ leadingAddon          ← optional bordered/interactive segment (InputAddon, <select>, <Button>)
  │   ├─ leading               ← optional start slot (node = icon fg-quaternary; string = text affix fg-muted)
  │   ├─ Field.Control         ← native <input>, receives all native props
- │   ├─ shortcut chip         ← optional ⌘K keyboard-shortcut chip (decorative, hidden < md breakpoint)
  │   ├─ trailing              ← optional end slot (node = icon; string = text affix; password type owns this slot)
  │   └─ trailingAddon         ← optional bordered/interactive segment
  ├─ Field.Description         ← from `hint` prop (accepts rich ReactNode)
@@ -76,7 +75,6 @@ export function SignUpFields() {
 | `disabled`                                                    | `boolean`                         | `false`     | Disables the control via Field (propagates to label + control).                                                                                                                          |
 | `required`                                                    | `boolean`                         | `false`     | Marks the field required; Field wires `aria-required` and the label shows a decorative `*` (`--color-fg-brand-tertiary`, turning `--color-fg-error` red when invalid).                   |
 | `hideRequiredIndicator`                                       | `boolean`                         | `false`     | Suppresses the visual `*` while keeping `required` semantics — for forms where every field is required and the asterisks become noise.                                                   |
-| `shortcut`                                                    | `boolean \| ReactNode`            | `false`     | Trailing keyboard-shortcut chip. `true` renders the default `⌘K` glyph; pass a node for a custom shortcut. Decorative, pointer-transparent, hidden below the `md` breakpoint.            |
 | `scrollFade`                                                  | `boolean`                         | `false`     | Fades the overflowing edge of the text horizontally as a scroll hint instead of a hard clip (border is on the wrapper, so it stays crisp). Uses `useScrollFade` (`src/lib/scroll-fade`). |
 | `value` / `defaultValue`                                      | `string \| number`                | —           | Controlled / uncontrolled value, passed to `Field.Control`.                                                                                                                              |
 | `onChange` / `onBlur` / `onFocus`                             | `(e) => void`                     | —           | Native input handlers, passed through.                                                                                                                                                   |
@@ -166,7 +164,7 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
 - Visible focus ring via `:focus-visible` (token-driven), distinct from the always-on border.
 - `leading` / `trailing` are wrapped by tone, not blanket-hidden. A **string** affix (`"https://"`, `"USD"`) is decorative: the wrapper gets `aria-hidden` and `--color-fg-muted`, so it is never announced — meaningful context must live in `label` or `hint`. A **node** slot is neither `aria-hidden` nor pointer-inert: a bare `<svg>` has no accessible name so AT ignores it anyway, while an **interactive** node (a search-clear `<button aria-label="Clear search">`) stays reachable — that is the supported way to carry an inline control without a bordered add-on.
 - The `type="password"` reveal toggle is a real `<button type="button">` with `aria-label` "Show password" / "Hide password", reachable in tab order after the input (matching UUI's focusable AriaButton); its focus affordance is the quaternary→quaternary-hover text recolor, not an outline.
-- The `shortcut` chip is decorative (`pointer-events-none`, `select-none`) and never announced as interactive; the real key binding is the app's responsibility.
+- A `<Badge variant="outline" size="sm" className="pointer-events-none">` chip in `trailing` is decorative (`pointer-events-none`, `select-none`) and never announced as interactive; the real key binding is the app's responsibility.
 - The label `tooltip` help-circle is a focusable button that stays enabled even when the field is `disabled`, so the hint remains reachable. (House decision: the tooltip lives at the **label** level — UUI's alternative in-field trailing HelpCircle was declined family-wide.)
 
 ## Fixed by design (what we deliberately do NOT expose)

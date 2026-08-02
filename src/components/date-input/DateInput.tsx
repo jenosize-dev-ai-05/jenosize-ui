@@ -2,62 +2,79 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { BAR_SIZE } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
+import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
 
 import {
-  buildSegs,
+  applyPastedDate,
   clamp,
   type DateConfig,
   type DateParts,
+  DEFAULT_FORMAT,
   dispBounds,
   displaySeg,
   type Era,
   fromISO,
   getDisp,
-  type HourCycle,
   pad,
+  parseFormat,
+  parsePastedDate,
   SEG_LABEL,
-  type SegmentOrder,
   type SegName,
   segValueText,
   setDisp,
-  type TimePrecision,
   toISO,
   wrap,
 } from "./date-utils";
 
 export type DateInputSize = "sm" | "md" | "lg";
-export type { Era, HourCycle, SegmentOrder, TimePrecision } from "./date-utils";
+export type { DateOrder, Era, HourCycle, ParsedFormat } from "./date-utils";
 
 export interface DateInputProps {
   /** Control height/padding/text size. @default "md" */
   size?: DateInputSize;
-  /** Controlled ISO value (`YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm[:ss]` with time) or `null` when incomplete. */
+  /** Controlled value in the canonical shape the {@link DateInputProps.format} implies —
+   *  `YYYY-MM-DD`, `YYYY-MM-DDTHH:mm[:ss]`, or `HH:mm[:ss]` for a time-only field —
+   *  or `null` while any segment is still empty. */
   value?: string | null;
-  /** Uncontrolled initial ISO value. */
+  /** Uncontrolled initial value (same shape as {@link DateInputProps.value}). */
   defaultValue?: string;
-  /** Fires with the ISO string (or `null` while incomplete). Always Gregorian; era only affects display. */
+  /** Fires with the canonical string (or `null` while incomplete). Always Gregorian; era only affects display. */
   onValueChange?: (value: string | null) => void;
   /** Earliest allowed ISO date — clamps the year segment (always given in CE). */
   min?: string;
   /** Latest allowed ISO date — clamps the year segment (always given in CE). */
   max?: string;
-  /** Show time segments after the date. @default false */
-  showTime?: boolean;
-  /** 24-hour (`13:30`) or 12-hour (`01:30 PM`) clock. @default 24 */
-  hourCycle?: HourCycle;
-  /** Time resolution: `"minute"` (`HH:mm`) or `"second"` (`HH:mm:ss`). @default "minute" */
-  timePrecision?: TimePrecision;
-  /** Year era shown/typed in the year segment: `"ce"` (ค.ศ.) or `"be"` (พ.ศ. = ค.ศ. + 543). The emitted `value` is always CE. @default "ce" */
+  /**
+   * What this field IS, as a token string: which segments exist, in what order, with
+   * what separators — one prop instead of a boolean-per-feature.
+   *
+   * Tokens (date-fns spelling): `yyyy` `MM` `dd` · `HH` (24h) or `hh`＋`a` (12h) ·
+   * `mm` `ss`. Everything else is a literal separator, so the punctuation is written,
+   * not chosen from an enum. A date needs all three of `yyyy`/`MM`/`dd` (or none), a
+   * time needs `HH|hh` ＋ `mm`, `ss` needs `mm`, and `hh` needs `a`.
+   *
+   * `"MM/dd/yyyy"` · `"dd/MM/yyyy"` · `"dd/MM/yyyy HH:mm"` · `"HH:mm"` (time-only) ·
+   * `"hh:mm a"` · `"yyyy-MM-dd HH:mm:ss"`. An unparseable format warns in dev and
+   * falls back to the default. @default "MM/dd/yyyy"
+   */
+  format?: string;
+  /** Year era shown/typed in the year segment: `"ce"` (ค.ศ.) or `"be"` (พ.ศ. = ค.ศ. + 543).
+   *  Not a `format` token — the era is a calendar, not a layout. The emitted value is always CE. @default "ce" */
   era?: Era;
-  /** Date-segment order: `"mdy"` (MM/DD/YYYY, US) or `"dmy"` (DD/MM/YYYY — the conventional Thai order, pairs with `era="be"`). Display-only; the emitted value stays ISO. @default "mdy" */
-  segmentOrder?: SegmentOrder;
-  /** Optional leading icon (e.g. a calendar), sized + tinted like Input's affix. */
+  /** Start slot: a **node** renders as an icon (e.g. a calendar, `fg-quaternary`); a **string** as a
+   *  muted text affix. */
   leading?: React.ReactNode;
-  /** Optional trailing icon (e.g. a calendar), sized + tinted like Input's affix (pairs with `leading`). */
+  /** End slot: a **node** renders as an icon; a **string** as a muted text affix. */
   trailing?: React.ReactNode;
+  /**
+   * Bordered/interactive segment flush to the START edge — a unit, a `<NativeSelect seamless>`,
+   * or an icon `<Button seamless>`. Wrap static content in `<InputAddon>`. @see InputAddon
+   */
+  leadingAddon?: React.ReactNode;
+  /** Bordered/interactive segment flush to the END edge (a "Today" button, a timezone select, …). @see InputAddon */
+  trailingAddon?: React.ReactNode;
   /** Visible label (`Field.Label`), auto-associated with the control. */
   label?: string;
   /** Help-circle tooltip after the label (title line). @see tooltipDescription */
@@ -99,13 +116,12 @@ export function DateInput(props: DateInputProps) {
     onValueChange,
     min,
     max,
-    showTime = false,
-    hourCycle = 24,
-    timePrecision = "minute",
+    format = DEFAULT_FORMAT,
     era = "ce",
-    segmentOrder = "mdy",
     leading,
     trailing,
+    leadingAddon,
+    trailingAddon,
     label,
     tooltip,
     tooltipDescription,
@@ -126,16 +142,15 @@ export function DateInput(props: DateInputProps) {
   // lets the flex-1 row shrink below its content so it can actually scroll instead of spilling.
   const { ref: fadeRef, style: fadeStyle } = useControlScrollFade<HTMLDivElement>(true);
 
+  // The format is the field's shape — parse it once per string, not per render.
+  const parsed = React.useMemo(() => parseFormat(format), [format]);
   const cfg: DateConfig = {
-    showTime,
-    hourCycle,
-    timePrecision,
+    ...parsed,
     era,
-    segmentOrder,
     yearMin: fromISO(min).year ?? 1,
     yearMax: fromISO(max).year ?? 9999,
   };
-  const specs = buildSegs(cfg);
+  const specs = parsed.segs;
 
   const isControlled = value !== undefined;
   const [parts, setParts] = React.useState<DateParts>(() => fromISO(value ?? defaultValue));
@@ -145,6 +160,18 @@ export function DateInput(props: DateInputProps) {
     if (isControlled && value !== toISO(parts, cfg)) setParts(fromISO(value));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
+
+  // The value must always be the SHAPE the format implies, so a format that changes
+  // at runtime (a field that becomes time-only) re-emits: otherwise the payload
+  // keeps a datetime the field no longer edits and the form quietly submits a lie.
+  const lastFormat = React.useRef(format);
+  React.useEffect(() => {
+    if (lastFormat.current === format) return;
+    lastFormat.current = format;
+    const next = toISO(parts, cfg);
+    if (next !== (value ?? null)) onValueChange?.(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [format]);
 
   const { isInvalid, showError } = useFieldValidity(invalid, error);
 
@@ -235,6 +262,12 @@ export function DateInput(props: DateInputProps) {
     return (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (disabled) return;
 
+      // A modifier chord belongs to the browser/OS, not to the segment: without this,
+      // ⌘1 / Ctrl+1 matched the digit branch below — typing a "1" AND preventing the
+      // real shortcut. Bailing early also lets ⌘C / ⌘V through to the copy/paste
+      // handlers on the row, which is where clipboard support lives.
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
       if (seg === "dayPeriod" && ["a", "A", "p", "P"].includes(e.key)) {
         e.preventDefault();
         setSeg("dayPeriod", e.key.toLowerCase() === "a" ? 0 : 1);
@@ -286,13 +319,50 @@ export function DateInput(props: DateInputProps) {
     };
   }
 
-  const shell = cn(
-    "flex w-full items-center bg-bg font-sans text-fg shadow-xs ring-1 transition-shadow duration-100 ease-linear ring-inset",
-    "focus-within:ring-2",
-    BAR_SIZE[size],
-    isInvalid ? "ring-border-error focus-within:ring-ring-error" : "ring-border-strong focus-within:ring-ring",
-    disabled && "cursor-not-allowed opacity-50"
-  );
+  /** Paste writes every segment the clipboard RESOLVED and leaves the rest alone, so a
+   *  bare date dropped into a datetime field keeps the time you already set. A lone
+   *  integer is not a date, so it lands in the focused segment only — exactly as if it
+   *  had been typed there. Anything unparseable is left to the browser (no
+   *  `preventDefault`), which means the field simply does not change. */
+  function onPaste(e: React.ClipboardEvent<HTMLDivElement>) {
+    if (disabled) return;
+    const text = e.clipboardData.getData("text");
+
+    const parsed = parsePastedDate(text, cfg);
+    if (parsed) {
+      e.preventDefault();
+      buf.current = { seg: null, str: "" };
+      update(applyPastedDate(parts, parsed, cfg));
+      // Land on the last segment the paste actually filled (AM/PM counts as filled
+      // when an hour was resolved — it is derived from it), so typing continues where
+      // the pasted value ended rather than back at the segment that received the paste.
+      const filled = new Set<SegName>(Object.keys(parsed) as SegName[]);
+      if (filled.has("hour")) filled.add("dayPeriod");
+      let last = -1;
+      for (const [index, spec] of specs.entries()) if (filled.has(spec.seg)) last = index;
+      if (last !== -1) globalThis.requestAnimationFrame(() => focusSeg(last));
+      return;
+    }
+
+    const trimmed = text.trim();
+    const target = (e.target as HTMLElement).closest?.("[data-segment]");
+    const seg = (target as HTMLElement | null)?.dataset.segment as SegName | undefined;
+    if (!/^\d{1,4}$/.test(trimmed) || seg == null || seg === "dayPeriod") return;
+    e.preventDefault();
+    buf.current = { seg: null, str: "" };
+    const { lo, hi } = dispBounds(seg, parts, cfg);
+    setSeg(seg, clamp(Number(trimmed), lo, hi));
+  }
+
+  /** ⌘C hands over the CANONICAL ISO value, not the localised segment text — so a date
+   *  copied out of a พ.ศ. / DD-MM field pastes back as the same day into a ค.ศ. / MM-DD
+   *  one. An incomplete field has no canonical value, so it copies nothing. */
+  function onCopy(e: React.ClipboardEvent<HTMLDivElement>) {
+    const iso = toISO(parts, cfg);
+    if (iso == null) return;
+    e.preventDefault();
+    e.clipboardData.setData("text/plain", iso);
+  }
 
   // Year is displayed from the live buffer while it is being typed, so a partial
   // entry shows the raw digits (correct even under a Buddhist-era offset).
@@ -322,18 +392,26 @@ export function DateInput(props: DateInputProps) {
       fullWidth={fullWidth}
       className={className}
     >
-      <div className={shell}>
-        {leading ? (
-          <span aria-hidden="true" className="inline-flex shrink-0 text-fg-quaternary">
-            {leading}
-          </span>
-        ) : null}
-
+      {/* The shared box (edge / focus / invalid / bar geometry) + the four caller slots. The
+          caller's node decides its own semantics — no blanket `aria-hidden` (docs/slot-policy.md). */}
+      <FieldShell
+        size={size}
+        invalid={isInvalid}
+        disabled={disabled}
+        leading={leading}
+        trailing={trailing}
+        leadingAddon={leadingAddon}
+        trailingAddon={trailingAddon}
+      >
         <div
           ref={fadeRef}
           style={fadeStyle}
           role="group"
           aria-label={label}
+          // Clipboard events fire on the FOCUSED segment and bubble, so one handler on
+          // the row serves every segment (and knows which one via `data-segment`).
+          onPaste={onPaste}
+          onCopy={onCopy}
           className="flex min-w-0 flex-1 [scrollbar-width:none] items-center overflow-x-auto [&::-webkit-scrollbar]:hidden"
         >
           {specs.map(({ seg, sep }, index) => {
@@ -348,6 +426,7 @@ export function DateInput(props: DateInputProps) {
                 <div
                   ref={refs[seg]}
                   role="spinbutton"
+                  data-segment={seg}
                   tabIndex={disabled ? -1 : 0}
                   aria-label={SEG_LABEL[seg]}
                   aria-valuenow={getDisp(seg, parts, cfg) ?? undefined}
@@ -364,14 +443,8 @@ export function DateInput(props: DateInputProps) {
           })}
         </div>
 
-        {trailing ? (
-          <span aria-hidden="true" className="inline-flex shrink-0 text-fg-quaternary">
-            {trailing}
-          </span>
-        ) : null}
-
         <Field.Control type="hidden" name={name} required={required} value={toISO(parts, cfg) ?? ""} readOnly />
-      </div>
+      </FieldShell>
     </FieldFrame>
   );
 }

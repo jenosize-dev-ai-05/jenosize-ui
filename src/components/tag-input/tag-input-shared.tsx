@@ -1,9 +1,28 @@
 import * as React from "react";
 
-import { useScrollFade } from "../../lib/scroll-fade";
 import { CONTROL_RADIUS, CONTROL_TEXT } from "../field/control-size";
 
 export type TagInputSize = "sm" | "md" | "lg";
+
+/** Which keystroke commits the draft into a tag. A NAMED set, not raw `string[]`: the old shape
+ *  mixed two vocabularies in one array (`"Enter"` is a `KeyboardEvent.key`, `","` is a literal
+ *  character), so `"Comma"`/`"Spacebar"`/`"COMMA"` all type-checked and all silently did nothing —
+ *  and whether a separator ALSO split a pasted list was derived from `s.length === 1`, i.e. from
+ *  spelling rather than intent. Each name now owns exactly one key AND one paste character. */
+export type TagInputSeparator = "enter" | "comma" | "semicolon" | "space" | "tab";
+
+/** `key` = the `KeyboardEvent.key` that commits · `paste` = the character a pasted list splits on.
+ *  `enter` owns `"\n"` — it IS the newline key, so `separators={["enter"]}` splits a pasted
+ *  multi-line list (the old code bailed out of the paste path entirely in that case). */
+const SEPARATOR: Record<TagInputSeparator, { key: string; paste: string }> = {
+  enter: { key: "Enter", paste: "\n" },
+  comma: { key: ",", paste: "," },
+  semicolon: { key: ";", paste: ";" },
+  space: { key: " ", paste: " " },
+  tab: { key: "Tab", paste: "\t" },
+};
+
+const DEFAULT_SEPARATORS: TagInputSeparator[] = ["enter", "comma"];
 
 /** Props shared by `TagInput` (pills inside the field) and `TagInputOuter` (pills below). */
 export interface TagInputBaseProps {
@@ -19,14 +38,17 @@ export interface TagInputBaseProps {
   onTagAdded?: (tag: string) => void;
   /** Fires with the single tag just removed (pill ✕, or Delete/Backspace on a focused pill). */
   onTagRemoved?: (tag: string) => void;
-  /** Keys that commit the draft into a tag. @default ["Enter", ","] */
-  separators?: string[];
+  /** Which keystrokes commit the draft into a tag — each also splits a pasted list on its own
+   *  character (`enter` → newline, `tab` → tab). @default ["enter", "comma"] */
+  separators?: TagInputSeparator[];
   /** Maximum number of tags. */
   max?: number;
   /** Allow the same tag more than once. @default false */
   allowDuplicates?: boolean;
-  /** Reject a candidate tag when this returns false. */
-  validate?: (tag: string) => boolean;
+  /** Reject a candidate tag when this returns false — the input-side filter.
+   *  (Named like the native `accept` attribute: what the control will take in. The form
+   *  layer's `validate` bag is a different axis — what PASSES on submit.) */
+  accept?: (tag: string) => boolean;
   /** Placeholder shown when empty. @default "Add tag…" */
   placeholder?: string;
   /** Visible label (`Field.Label`), auto-associated with the draft input. */
@@ -43,12 +65,27 @@ export interface TagInputBaseProps {
   error?: string;
   /** Marks the field required; shows a `*` (brand → red when invalid). @default false */
   required?: boolean;
+  /** Suppress the visual `*` while keeping `required` semantics — for forms where every
+   *  field is required and the asterisks become noise (UUI parity). @default false */
+  hideRequiredIndicator?: boolean;
   /** Disables the field and removal. @default false */
   disabled?: boolean;
   /** Stretch to `w-full` of the container. @default false */
   fullWidth?: boolean;
-  /** Cap the visible height to N rows of tags; taller content scrolls (overflow-y-auto).
-   *  Inner: scrolls the field shell. Outer: scrolls the pill block below. */
+  /** Start slot: a **node** renders as an icon (`fg-quaternary`); a **string** as a muted text
+   *  affix. Sits before the pill row. */
+  leading?: React.ReactNode;
+  /** End slot: a **node** renders as an icon; a **string** as a muted text affix. */
+  trailing?: React.ReactNode;
+  /** Bordered/interactive segment flush to the START edge — a unit, a `<NativeSelect seamless>`, or
+   *  an icon `<Button seamless>`. Wrap static content in `<InputAddon>`. @see InputAddon */
+  leadingAddon?: React.ReactNode;
+  /** Bordered/interactive segment flush to the END edge (a "Clear all" button, a scope select, …). @see InputAddon */
+  trailingAddon?: React.ReactNode;
+  /** Cap the visible height to N rows of tags — the same contract as `Select`/`Combobox`
+   *  (`field/tag-row.tsx`): unset = pills wrap and the control grows · `1` = one row, scrolling
+   *  sideways · `n>1` = n rows, then scrolling vertically. Inner: scrolls the field shell.
+   *  Outer: scrolls the pill block below. */
   maxRows?: number;
   /** Form name — one hidden `<input>` per tag is emitted under it. */
   name?: string;
@@ -59,9 +96,10 @@ export interface TagInputBaseProps {
 }
 
 // Box geometry (ring/height/h-padding/radius) — NO gap and NO v-padding: those live on the
-// flex-wrap content element (TAG_GAP_CLASS / tagShellPy), which is a separate inner layer when
-// maxRows nests it inside the chrome. Built from CONTROL_TEXT/CONTROL_RADIUS so text/radius can
-// never drift from the field family again; px = UUI input-tags sizes (sm/md px-3, lg px-3.5 = BAR_PX).
+// flex-wrap content element (`field/tag-row.tsx`: TAG_GAP_CLASS / tagShellPy), which is a separate
+// inner layer when maxRows nests it inside the chrome. Built from CONTROL_TEXT/CONTROL_RADIUS so
+// text/radius can never drift from the field family again; px = UUI input-tags sizes (sm/md px-3,
+// lg px-3.5 = BAR_PX).
 export const TAG_SHELL_SIZE: Record<TagInputSize, string> = {
   sm: `min-h-9 px-3 ${CONTROL_TEXT.sm} ${CONTROL_RADIUS}`,
   md: `min-h-10 px-3 ${CONTROL_TEXT.md} ${CONTROL_RADIUS}`,
@@ -72,71 +110,12 @@ export const TAG_SHELL_SIZE: Record<TagInputSize, string> = {
 // first pill sits 8/8/10px from the edge. Compose AFTER TAG_SHELL_SIZE via cn() so pl wins the px.
 export const TAG_SHELL_PL_WITH_TAGS: Record<TagInputSize, string> = { sm: "pl-2", md: "pl-2", lg: "pl-2.5" };
 
-/** Vertical rhythm of the content row — UUI: sm `py-2` (dropping to `py-1.5` once pills wrap in),
- *  md `py-2`, lg `py-2.5`. Lives on the content row (the scroll region when maxRows nests). */
-export function tagShellPy(size: TagInputSize, hasTags: boolean): string {
-  if (size === "sm") return hasTags ? "py-1.5" : "py-2";
-  return size === "lg" ? "py-2.5" : "py-2";
-}
-
-/** Total vertical padding px of the with-pills content row (for the `useTagRowCap` math):
- *  sm py-1.5 ×2 = 12 · md py-2 ×2 = 16 · lg py-2.5 ×2 = 20. */
-export const TAG_ROW_PAD_Y: Record<TagInputSize, number> = { sm: 12, md: 16, lg: 20 };
-
-// Gap between pills (both axes) — as a class (for the flex container) and px (for row measurement).
-// Keep the two in sync. UUI's TagList is `gap-1.5` (6px) at EVERY size, inner and outer.
-export const TAG_GAP_CLASS: Record<TagInputSize, string> = { sm: "gap-1.5", md: "gap-1.5", lg: "gap-1.5" };
-export const TAG_ROW_GAP: Record<TagInputSize, number> = { sm: 6, md: 6, lg: 6 };
-
 /** Focused-pill ring (UUI passes the same recipe into Tag from input-tags): merged with the pill's
  *  base `ring-1 ring-inset ring-border-strong`, focus-visible turns it into a 2px inset brand ring —
  *  the same look as UUI's `ring-2 ring-focus-ring ring-offset-[-2px]`. */
 export const TAG_PILL_FOCUS_RING = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
-
-export interface TagRowCap {
-  ref: React.RefObject<HTMLDivElement | null>;
-  style: React.CSSProperties | undefined;
-  /** True once content overflows the `maxRows` cap (drives inner top-packing). */
-  scrollable: boolean;
-}
-
-/** Caps a scrollable tag region to exactly `maxRows` rows by MEASURING the rendered row height
- *  (robust to size/font — incl. taller Thai line boxes — instead of hardcoded px), and delegates
- *  the scroll affordance to {@link useScrollFade} (a subtle top/bottom fade). `rowGap`/`padY` are
- *  the region's static layout px (not font-dependent). Returns a ref for the scroll container, the
- *  inline style to apply, and whether it currently overflows. No-op when `maxRows` is null. */
-export function useTagRowCap(maxRows: number | undefined, tagsLen: number, rowGap: number, padY: number): TagRowCap {
-  const ref = React.useRef<HTMLDivElement | null>(null);
-  const [maxHeight, setMaxHeight] = React.useState<number | undefined>(undefined);
-
-  useIsomorphicLayoutEffect(() => {
-    const el = ref.current;
-    if (el == null || maxRows == null) {
-      setMaxHeight(undefined);
-      return;
-    }
-    const measure = () => {
-      const row = el.firstElementChild as HTMLElement | null; // a pill (uniform height); the caret is shorter
-      const rowH = row ? row.getBoundingClientRect().height : 0;
-      if (rowH === 0) return; // not laid out yet (e.g. jsdom) — leave untouched
-      const next = Math.round(padY + maxRows * rowH + Math.max(0, maxRows - 1) * rowGap);
-      setMaxHeight((p) => (p === next ? p : next));
-    };
-    measure();
-    const ro = new ResizeObserver(measure); // width rewrap + reflow
-    ro.observe(el);
-    void document.fonts?.ready.then(measure); // row height shifts once Inter/Noto Sans Thai load
-    return () => ro.disconnect();
-  }, [maxRows, tagsLen, rowGap, padY]);
-
-  const { maskImage, scrollable } = useScrollFade(ref, { axis: "vertical", enabled: maxRows != null });
-
-  const style: React.CSSProperties | undefined = maxRows == null ? undefined : { maxHeight, ...(maskImage && { maskImage, WebkitMaskImage: maskImage }) };
-
-  return { ref, style, scrollable };
-}
 
 function escapeRegExp(s: string): string {
   return s.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
@@ -154,7 +133,9 @@ export interface UseTagInputResult {
   tags: string[];
   draft: string;
   setDraft: (v: string) => void;
-  addTag: (raw: string) => void;
+  /** Returns whether the tag was actually committed (it can be rejected by `max`/duplicate/`accept`) —
+   *  the `tab` separator needs that answer to decide whether to swallow the focus move. */
+  addTag: (raw: string) => boolean;
   removeTag: (index: number) => void;
   handleKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   handlePaste: (e: React.ClipboardEvent<HTMLInputElement>) => void;
@@ -168,8 +149,10 @@ export interface UseTagInputResult {
 }
 
 export function useTagInput(opts: TagInputBaseProps): UseTagInputResult {
-  const { value, defaultValue, onValueChange, onTagAdded, onTagRemoved, max, disabled, validate } = opts;
-  const separators = React.useMemo(() => opts.separators ?? ["Enter", ","], [opts.separators]);
+  const { value, defaultValue, onValueChange, onTagAdded, onTagRemoved, max, disabled, accept } = opts;
+  const separators = opts.separators ?? DEFAULT_SEPARATORS;
+  /** `KeyboardEvent.key` → the separator that owns it, so the keydown path is a lookup, not a scan. */
+  const byKey = React.useMemo(() => new Map(separators.map((s) => [SEPARATOR[s].key, s])), [separators]);
   const allowDuplicates = opts.allowDuplicates ?? false;
 
   const isControlled = value !== undefined;
@@ -190,18 +173,19 @@ export function useTagInput(opts: TagInputBaseProps): UseTagInputResult {
       if (!tag) return false;
       if (max != null && list.length >= max) return false;
       if (!allowDuplicates && list.includes(tag)) return false;
-      return !(validate && !validate(tag));
+      return !(accept && !accept(tag));
     },
-    [max, allowDuplicates, validate]
+    [max, allowDuplicates, accept]
   );
 
   const addTag = React.useCallback(
     (raw: string) => {
       const t = raw.trim();
-      if (!accepts(tags, t)) return;
+      if (!accepts(tags, t)) return false;
       commit([...tags, t]);
       onTagAdded?.(t);
       setDraft("");
+      return true;
     },
     [tags, accepts, commit, onTagAdded]
   );
@@ -243,7 +227,14 @@ export function useTagInput(opts: TagInputBaseProps): UseTagInputResult {
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (disabled) return;
-      if (separators.includes(e.key)) {
+      const sep = byKey.get(e.key);
+      if (sep === "tab") {
+        // Tab must never trap focus: it only swallows the focus move when a tag was actually
+        // committed. An empty draft — or one rejected by max/duplicate/accept — tabs out normally.
+        if (addTag(draft)) e.preventDefault();
+        return;
+      }
+      if (sep) {
         e.preventDefault();
         addTag(draft);
         return;
@@ -256,7 +247,7 @@ export function useTagInput(opts: TagInputBaseProps): UseTagInputResult {
         focusLastPill();
       }
     },
-    [disabled, separators, draft, tags.length, addTag, focusLastPill]
+    [disabled, byKey, draft, tags.length, addTag, focusLastPill]
   );
 
   const getPillProps = React.useCallback(
@@ -293,9 +284,8 @@ export function useTagInput(opts: TagInputBaseProps): UseTagInputResult {
 
   const handlePaste = React.useCallback(
     (e: React.ClipboardEvent<HTMLInputElement>) => {
-      const charSeps = separators.filter((s) => s.length === 1);
-      if (charSeps.length === 0) return;
-      const re = new RegExp(String.raw`[${charSeps.map(escapeRegExp).join("")}\n]`);
+      if (separators.length === 0) return;
+      const re = new RegExp(`[${separators.map((s) => escapeRegExp(SEPARATOR[s].paste)).join("")}]`);
       const text = e.clipboardData.getData("text");
       if (!re.test(text)) return;
       e.preventDefault();

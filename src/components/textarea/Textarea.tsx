@@ -2,6 +2,7 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 import { CONTROL_RADIUS, CONTROL_TEXT } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
@@ -9,7 +10,7 @@ import { useControlScrollFade } from "../field/use-control-scroll-fade";
 export type TextareaSize = "sm" | "md" | "lg";
 export type TextareaResize = "none" | "vertical";
 
-export interface TextareaProps extends Omit<React.ComponentPropsWithoutRef<"textarea">, "rows" | "size" | "style"> {
+export interface TextareaProps extends Omit<React.ComponentPropsWithoutRef<"textarea">, "rows" | "size"> {
   /** Padding/text/radius and the fixed visible row count. @default "md" */
   size?: TextareaSize;
   /** Override the visible row count from the size map (sm=3 · md=4 · lg=5) —
@@ -25,6 +26,9 @@ export interface TextareaProps extends Omit<React.ComponentPropsWithoutRef<"text
   tooltipDescription?: string;
   /** Helper text under the field (`Field.Description`). Hidden while an `error` shows. */
   hint?: React.ReactNode;
+  /** Suppress the visual `*` while keeping `required` semantics — for forms where every
+   *  field is required and the asterisks become noise (UUI parity). @default false */
+  hideRequiredIndicator?: boolean;
   /** Error state: red border + error ring and `aria-invalid`. @default false */
   invalid?: boolean;
   /** Optional error message (`Field.Error`). A truthy `error` also implies `invalid`. */
@@ -90,11 +94,16 @@ export function Textarea(props: TextareaProps) {
     scrollFade = false,
     disabled = false,
     required = false,
+    hideRequiredIndicator = false,
     readOnly = false,
     name,
     id,
     className,
     onInput,
+    // Pulled OUT of `rest` on purpose: it is applied to the control explicitly (merged under the
+    // scroll-fade mask) so a caller declaration and an internal one can never silently replace
+    // each other on the same node. See `docs/type-safety-policy.md`.
+    style,
     ...rest
   } = props;
 
@@ -107,6 +116,16 @@ export function Textarea(props: TextareaProps) {
     console.warn("[jenosizeui] <Textarea> without a `label` requires an `aria-label` (or `aria-labelledby`).");
   }
 
+  // `rows` is a row COUNT — `0`/`-1`/`2.5` type-check and then render a broken box.
+  warnPositiveInt("Textarea", "rows", rows);
+
+  // `autoResize` owns the height: it writes `el.style.height` imperatively on every input, so a
+  // caller `style.height` is overwritten on the next keystroke rather than respected. A type can't
+  // express "these two props conflict", so this is the tripwire instead (docs/type-safety-policy.md).
+  if (autoResize && style?.height != null) {
+    devWarn("<Textarea autoResize> owns the height — a `style.height` is overwritten on the next input. Drop one of the two.");
+  }
+
   const resizeToFit = React.useCallback(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -114,11 +133,28 @@ export function Textarea(props: TextareaProps) {
     el.style.height = `${el.scrollHeight}px`;
   }, []);
 
-  // Recompute on mount and whenever a controlled value changes.
+  // Recompute on mount, whenever a controlled value changes, AND whenever the declared geometry
+  // changes. `rows`/`size` are real inputs to the measurement: `resizeToFit` measures against
+  // `height: auto`, which a textarea resolves from the `rows` attribute (and the size map's
+  // padding/line-height), so a new `rows` or `size` is a new floor. Without them in the deps the
+  // stale inline height — which outranks `rows` — froze the box at its first measured height
+  // (the twin effect below can't help: it bails out while `autoResize` is on).
   const controlledValue = (rest as { value?: unknown }).value;
   useIsomorphicLayoutEffect(() => {
     if (autoResize) resizeToFit();
-  }, [autoResize, resizeToFit, controlledValue]);
+  }, [autoResize, resizeToFit, controlledValue, rows, size]);
+
+  // Both auto-resize and a manual drag express the height as an INLINE `style.height`, which
+  // outranks the `rows` attribute — so without this, turning `autoResize` off (or changing the
+  // declared geometry after a drag) would leave the box frozen at its last measured/dragged
+  // height and `rows`/`size` would silently do nothing. Whenever the declared height changes and
+  // the component is not the one driving it, drop the inline height so `rows` governs again.
+  // Deliberately NOT keyed on the value: typing must never undo the user's drag.
+  useIsomorphicLayoutEffect(() => {
+    if (autoResize) return;
+    const el = textareaRef.current;
+    if (el) el.style.height = "";
+  }, [autoResize, rows, size, resize]);
 
   const handleInput = React.useCallback(
     (event: TextareaInputEvent) => {
@@ -173,6 +209,7 @@ export function Textarea(props: TextareaProps) {
       tooltip={tooltip}
       tooltipDescription={tooltipDescription}
       required={required}
+      hideRequiredIndicator={hideRequiredIndicator}
       hint={hint}
       error={error}
       isInvalid={isInvalid}
@@ -190,7 +227,9 @@ export function Textarea(props: TextareaProps) {
             required={required}
             readOnly={readOnly}
             className={controlBare}
-            style={fadeStyle}
+            // MERGED, ours winning per key. `style` is stripped from the render element below so the
+            // caller's declaration and the fade mask can't fight over the same DOM node.
+            style={{ ...style, ...fadeStyle }}
             render={<textarea ref={textareaRef} rows={minRows(rows, size, autoResize)} onInput={handleInput} {...rest} />}
           />
         </div>
@@ -200,6 +239,7 @@ export function Textarea(props: TextareaProps) {
           required={required}
           readOnly={readOnly}
           className={control}
+          style={style}
           render={<textarea ref={textareaRef} rows={minRows(rows, size, autoResize)} onInput={handleInput} {...rest} />}
         />
       )}
