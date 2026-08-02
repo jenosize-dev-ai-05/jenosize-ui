@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
-import { detectCardType, formatCardNumber } from "./detect-card-type";
+import { applyCardNumberEdit, detectCardType, formatCardNumber, hasChecksumError, luhnValid } from "./detect-card-type";
 import { PaymentInput } from "./PaymentInput";
 
 describe("detectCardType", () => {
@@ -11,16 +11,33 @@ describe("detectCardType", () => {
     expect(detectCardType("4242424242424242")).toBe("visa");
     expect(detectCardType("5555555555554444")).toBe("mastercard");
     expect(detectCardType("378282246310005")).toBe("amex");
-    expect(detectCardType("6011111111111117")).toBe("discover");
     expect(detectCardType("6212345678901232")).toBe("unionpay");
     expect(detectCardType("9111222233334444")).toBe("unknown");
+  });
+
+  it("does not detect Discover — the brand is deliberately not in the set", () => {
+    // Dropped for market reasons (US-only, ~2% of global volume). The knock-on effect is that
+    // these numbers are `unknown`, which also exempts them from the Luhn verdict below.
+    expect(detectCardType("6011111111111117")).toBe("unknown");
+    expect(detectCardType("6511111111111119")).toBe("unknown");
+    expect(hasChecksumError("6011111111111118")).toBe(false);
+  });
+
+  it("detects JCB across its 3528–3589 range without stealing Amex's 34/37", () => {
+    expect(detectCardType("3528000000000000")).toBe("jcb");
+    expect(detectCardType("3566002020360505")).toBe("jcb");
+    expect(detectCardType("3589000000000000")).toBe("jcb");
+    expect(detectCardType("3527000000000000")).toBe("unknown"); // just below the range
+    expect(detectCardType("3782822463100050")).toBe("amex");
+    expect(detectCardType("3400000000000000")).toBe("amex");
   });
 });
 
 describe("formatCardNumber", () => {
-  it("groups every brand as 4-4-4-4 (Amex's 15 digits leave a short last block)", () => {
+  it("groups by the brand's PRINTED spacing — Amex 4-6-5, everything else 4-4-4-4", () => {
     expect(formatCardNumber("4242424242424242")).toBe("4242 4242 4242 4242");
-    expect(formatCardNumber("378282246310005")).toBe("3782 8224 6310 005");
+    expect(formatCardNumber("378282246310005")).toBe("3782 822463 10005");
+    expect(formatCardNumber("3566002020360505")).toBe("3566 0020 2036 0505");
   });
   it("strips non-digits and caps to 19 digits by default (UUI maxLength parity — 19-digit UnionPay fits)", () => {
     expect(formatCardNumber("4242-4242-4242-4242")).toBe("4242 4242 4242 4242");
@@ -30,6 +47,58 @@ describe("formatCardNumber", () => {
   it("caps to a caller-supplied maxDigits", () => {
     expect(formatCardNumber("4242424242424242424", 16)).toBe("4242 4242 4242 4242");
     expect(formatCardNumber("4242424242424242", 8)).toBe("4242 4242");
+  });
+});
+
+describe("luhnValid / hasChecksumError", () => {
+  it("accepts the real test PANs and rejects a single mistyped digit", () => {
+    expect(luhnValid("4242424242424242")).toBe(true);
+    expect(luhnValid("378282246310005")).toBe(true);
+    expect(luhnValid("3566002020360505")).toBe(true);
+    expect(luhnValid("4242424242424243")).toBe(false);
+  });
+
+  it("only flags a COMPLETE number, so it never fires mid-typing", () => {
+    expect(hasChecksumError("4242424242424243")).toBe(true); // 16 digits, bad checksum
+    expect(hasChecksumError("424242424242424")).toBe(false); // 15 digits — not a Visa length
+    expect(hasChecksumError("4242")).toBe(false);
+    expect(hasChecksumError("4242424242424242")).toBe(false);
+  });
+
+  it("never flags UnionPay (its PANs are not guaranteed to satisfy Luhn) nor an unknown brand", () => {
+    expect(luhnValid("6212345678901234567")).toBe(false);
+    expect(hasChecksumError("6212345678901234567")).toBe(false);
+    expect(hasChecksumError("9111222233334444")).toBe(false);
+  });
+});
+
+describe("applyCardNumberEdit", () => {
+  const FULL = "4242 4242 4242 4242";
+
+  it("keeps the caret with the digit it was next to instead of jumping to the end", () => {
+    // Browser deleted the char at index 1, leaving the caret at 1.
+    const edit = applyCardNumberEdit(FULL.slice(0, 1) + FULL.slice(2), 1, FULL, 19, "deleteContentBackward");
+    expect(edit.value).toBe("4424 2424 2424 242");
+    expect(edit.caret).toBe(1);
+  });
+
+  it("a Backspace that lands on a separator deletes the preceding DIGIT (not just the space)", () => {
+    // Browser removed the space at index 4, leaving the caret at 4 and the digits untouched.
+    const edit = applyCardNumberEdit(FULL.slice(0, 4) + FULL.slice(5), 4, FULL, 19, "deleteContentBackward");
+    expect(edit.value).toBe("4244 2424 2424 242"); // the 4th digit is gone
+    expect(edit.caret).toBe(3);
+  });
+
+  it("a forward Delete on a separator eats the following digit", () => {
+    const edit = applyCardNumberEdit(FULL.slice(0, 4) + FULL.slice(5), 4, FULL, 19, "deleteContentForward");
+    expect(edit.value).toBe("4242 2424 2424 242"); // the 5th digit ("4") is gone, the tail shifts left
+    expect(edit.caret).toBe(4);
+  });
+
+  it("puts the caret after the inserted digit when typing mid-number", () => {
+    const edit = applyCardNumberEdit("9" + FULL, 1, FULL, 19, "insertText");
+    expect(edit.caret).toBe(1);
+    expect(edit.value.startsWith("9424")).toBe(true);
   });
 });
 
@@ -68,30 +137,38 @@ describe("PaymentInput", () => {
     expect(capped.value).toBe("6212 3456 7890 1234"); // capped at 16 digits
   });
 
-  it("positions the brand logo per size (UUI sm left-1.5 / md left-2 / lg left-2.5)", () => {
+  // The brand plate is now a FLOW child of the shared `FieldShell` (so a caller's `leading` can sit
+  // to its LEFT and push it right — the ordering rule), so its offset is the shell's own left
+  // padding instead of an `absolute left-*`. Geometry is UUI-identical either way: 6/8/10px + a
+  // 34px plate + an 8px gap ⇒ text at 48/50/52px, exactly the old pl-12 / pl-12.5 / pl-13.
+  it("offsets the brand plate per size via the shell's left padding (UUI 6/8/10px)", () => {
     for (const [size, cls] of [
-      ["sm", "left-1.5"],
-      ["md", "left-2"],
-      ["lg", "left-2.5"],
+      ["sm", "pl-1.5"],
+      ["md", "pl-2"],
+      ["lg", "pl-2.5"],
     ] as const) {
       const { container, unmount } = render(<PaymentInput label="Card number" size={size} />);
+      const shell = container.querySelector('[class*="outline-border-strong"]');
+      expect(shell?.className).toContain(cls);
       const logo = container.querySelector('span[aria-hidden="true"]');
-      expect(logo?.className).toContain(cls);
       expect(logo?.className).toContain("h-6");
       expect(logo?.className).toContain("w-8.5");
+      expect(logo?.className).not.toContain("absolute");
       unmount();
     }
   });
 
-  it("sizes the shell h-9/h-10/h-11 and pads the input pl-12/pl-12.5/pl-13", () => {
-    for (const [size, h, pl] of [
-      ["sm", "h-9", "pl-12"],
-      ["md", "h-10", "pl-12.5"],
-      ["lg", "h-11", "pl-13"],
+  it("sizes the shell h-9/h-10/h-11; the 8px plate↔text gap comes from the shell", () => {
+    for (const [size, h, gap] of [
+      // sm overrides the shared 6px bar gap so all three sizes land on UUI's 8px.
+      ["sm", "h-9", "gap-2"],
+      ["md", "h-10", "gap-2"],
+      ["lg", "h-11", "gap-2"],
     ] as const) {
       const { container, unmount } = render(<PaymentInput label="Card number" size={size} />);
-      expect(container.querySelector(".relative")?.className).toContain(h);
-      expect((screen.getByLabelText("Card number") as HTMLInputElement).className).toContain(pl);
+      const shell = container.querySelector('[class*="outline-border-strong"]');
+      expect(shell?.className).toContain(h);
+      expect(shell?.className).toContain(gap);
       unmount();
     }
   });
@@ -104,11 +181,11 @@ describe("PaymentInput", () => {
     expect(input.className).not.toContain("tabular-nums");
   });
 
-  it("invalid (no message) reddens the shell ring without rendering an error", () => {
+  it("invalid (no message) reddens the shell edge without rendering an error", () => {
     const { container } = render(<PaymentInput label="Card number" invalid />);
-    const shell = container.querySelector(".relative");
-    expect(shell?.className).toContain("ring-border-error");
-    expect(shell?.className).toContain("focus-within:ring-ring-error");
+    const shell = container.querySelector('[class*="outline-border-error"]');
+    expect(shell?.className).toContain("outline-border-error");
+    expect(shell?.className).toContain("focus-within:outline-ring-error");
     expect(screen.getByLabelText("Card number")).toHaveAttribute("aria-invalid", "true");
   });
 
@@ -130,6 +207,14 @@ describe("PaymentInput", () => {
     expect(container.querySelector(':scope svg path[fill="#172B85"]')).not.toBeNull();
   });
 
+  it("shows a brandless mark — never a real brand's logo — while nothing is detected", () => {
+    // Regression: `unknown` used to alias the Mastercard mark (UUI parity), so an EMPTY field
+    // displayed the Mastercard trademark. The generic mark is token-filled, not brand-hex.
+    const { container } = render(<PaymentInput label="Card number" />);
+    expect(container.querySelector(':scope svg [fill="#ED0006"]')).toBeNull();
+    expect(container.querySelector(":scope svg g.fill-fg-quaternary rect")).not.toBeNull();
+  });
+
   it("renders the UUI card frame hairline via the theme-aware stroke-border token", () => {
     const { container } = render(<PaymentInput label="Card number" defaultBrand="visa" />);
     expect(container.querySelector(":scope svg path.stroke-border")).not.toBeNull();
@@ -148,7 +233,7 @@ describe("PaymentInput", () => {
     const user = userEvent.setup();
     render(<PaymentInput label="Card number" acceptedBrands={["visa", "mastercard", "amex"]} />);
     const input = screen.getByLabelText("Card number") as HTMLInputElement;
-    await user.type(input, "6011111111111117"); // Discover — outside the set
+    await user.type(input, "3566002020360505"); // JCB — a concrete brand outside the set
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText("This card type isn't accepted.")).toBeInTheDocument();
   });
@@ -160,6 +245,63 @@ describe("PaymentInput", () => {
     await user.type(input, "4242424242424242");
     expect(input.getAttribute("aria-invalid")).not.toBe("true");
     expect(screen.queryByText("Visa only")).not.toBeInTheDocument();
+  });
+
+  it("flags a complete number whose checksum is wrong, and clears once it's right", async () => {
+    const user = userEvent.setup();
+    render(<PaymentInput label="Card number" />);
+    const input = screen.getByLabelText("Card number") as HTMLInputElement;
+    await user.type(input, "4242424242424243"); // one digit off
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Check the card number — a digit looks wrong.")).toBeInTheDocument();
+
+    await user.type(input, "{Backspace}2");
+    expect(input.getAttribute("aria-invalid")).not.toBe("true");
+  });
+
+  it("never checksums UnionPay, and stays silent mid-typing", async () => {
+    const user = userEvent.setup();
+    render(<PaymentInput label="Card number" />);
+    const input = screen.getByLabelText("Card number") as HTMLInputElement;
+    await user.type(input, "42424242"); // half a Visa — incomplete, so no verdict yet
+    expect(input.getAttribute("aria-invalid")).not.toBe("true");
+
+    await user.clear(input);
+    await user.type(input, "6212345678901234567"); // Luhn-invalid UnionPay — exempt
+    expect(input.getAttribute("aria-invalid")).not.toBe("true");
+  });
+
+  it("luhnError overrides the default checksum message; a brand rejection outranks it", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<PaymentInput label="Card number" luhnError="Double-check those digits." />);
+    await user.type(screen.getByLabelText("Card number"), "4242424242424243");
+    expect(screen.getByText("Double-check those digits.")).toBeInTheDocument();
+    unmount();
+
+    // A Mastercard number with a bad checksum, outside the accepted set: the brand message wins.
+    render(<PaymentInput label="Card number" acceptedBrands={["visa"]} />);
+    await user.type(screen.getByLabelText("Card number"), "5555555555554443");
+    expect(screen.getByText("This card type isn't accepted.")).toBeInTheDocument();
+    expect(screen.queryByText("Check the card number — a digit looks wrong.")).not.toBeInTheDocument();
+  });
+
+  it("keeps the caret in place when editing mid-number (masking must not eject it)", async () => {
+    const user = userEvent.setup();
+    render(<PaymentInput label="Card number" defaultValue="4242424242424242" />);
+    const input = screen.getByLabelText("Card number") as HTMLInputElement;
+    input.focus();
+    input.setSelectionRange(2, 2);
+    await user.keyboard("{Backspace}");
+    expect(input.value).toBe("4424 2424 2424 242");
+    expect(input.selectionStart).toBe(1);
+  });
+
+  it("shows the JCB mark for a JCB number", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<PaymentInput label="Card number" />);
+    await user.type(screen.getByLabelText("Card number"), "3566002020360505");
+    // The JCB mark's three bars use the brand blue/green/red.
+    expect(container.querySelector(':scope svg path[fill="#0F6EB6"]')).not.toBeNull();
   });
 
   it("parent error wins over the brand error", async () => {

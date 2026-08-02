@@ -1,12 +1,11 @@
 /* Card-brand marks — ported 1:1 from Untitled UI's MIT payment icons
- * (`components/foundations/payment-icons/{visa,mastercard,amex,discover,union-pay}-icon.tsx`,
+ * (`components/foundations/payment-icons/{visa,mastercard,amex,union-pay,jcb}-icon.tsx`,
  * 34×24 viewBox). Brand logos are multi-color trademarks with no semantic-token
  * equivalent, so they use literal brand hex — the sanctioned exception to the
  * token rule. /* raw-ramp-ok: card brand mark *\/ (these are attribute colors, not
  * Tailwind ramp classes, so the eslint ramp rule does not apply). The white card
  * face + `stroke-border` hairline (UUI `stroke-border-secondary`, strokeWidth 0.75)
- * is theme-aware. Untitled UI uses the Mastercard mark as the `unknown` fallback,
- * so we mirror that (see CARD_ICON). */
+ * is theme-aware. The `unknown` mark is OURS, not UUI's — see UnknownCard. */
 import type { CardType } from "./detect-card-type";
 
 const CARD = "block h-full w-full";
@@ -78,27 +77,6 @@ function Amex() {
   );
 }
 
-function Discover() {
-  return (
-    <svg viewBox="0 0 34 24" fill="none" className={CARD} aria-hidden="true">
-      <Chrome />
-      <path d="M14 23L33 17.25V20C33 21.6569 31.6569 23 30 23H14Z" fill="#FD6020" />
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M29.3937 9.11084C30.439 9.11084 31.0139 9.59438 31.0139 10.5077C31.0662 11.2062 30.5958 11.7972 29.9686 11.9046L31.3797 13.8925H30.2822L29.0801 11.9584H28.9756V13.8925H28.0871V9.11084H29.3937ZM28.9756 11.3137H29.2369C29.8118 11.3137 30.0731 11.045 30.0731 10.5615C30.0731 10.1317 29.8118 9.86304 29.2369 9.86304H28.9756V11.3137ZM25.0034 13.8925H27.5122V13.0866H25.8919V11.7972H27.4599V10.9913H25.8919V9.91674H27.5122V9.11084H25.0034V13.8925ZM22.3902 12.3345L21.1881 9.11084H20.2474L22.1812 14H22.6515L24.5853 9.11084H23.6446L22.3902 12.3345ZM11.7805 11.5286C11.7805 12.8717 12.8258 14 14.1324 14C14.5505 14 14.9164 13.8925 15.2822 13.7314V12.6568C15.0209 12.9792 14.655 13.1941 14.2369 13.1941C13.4007 13.1941 12.7212 12.5494 12.7212 11.6897V11.5823C12.669 10.7227 13.3484 9.97048 14.1847 9.91675C14.6028 9.91675 15.0209 10.1317 15.2822 10.454V9.37948C14.9686 9.16458 14.5505 9.11085 14.1847 9.11085C12.8258 9.0034 11.7805 10.1317 11.7805 11.5286ZM10.1603 10.9376C9.63762 10.7227 9.48082 10.6152 9.48082 10.3466C9.53309 10.0242 9.79441 9.75557 10.108 9.8093C10.3693 9.8093 10.6306 9.97048 10.8397 10.1854L11.3101 9.54066C10.9442 9.2183 10.4739 9.00339 10.0035 9.00339C9.27176 8.94967 8.64459 9.54066 8.59232 10.2928V10.3466C8.59232 10.9913 8.85365 11.3674 9.68988 11.636C9.89894 11.6897 10.108 11.7972 10.3171 11.9046C10.4739 12.0121 10.5784 12.1733 10.5784 12.3882C10.5784 12.7643 10.2648 13.0866 9.95121 13.0866H9.89894C9.48082 13.0866 9.11497 12.818 8.95818 12.4419L8.38326 13.0329C8.69685 13.6239 9.32403 13.9463 9.95121 13.9463C10.7874 14 11.4669 13.3553 11.5191 12.4956V12.3345C11.4669 11.6897 11.2056 11.3674 10.1603 10.9376ZM7.12892 13.8925H8.01742V9.11084H7.12892V13.8925ZM3 9.11086H4.30662H4.56794C5.8223 9.16458 6.81532 10.2391 6.76306 11.5286C6.76306 12.227 6.44947 12.8717 5.92682 13.3553C5.45644 13.7314 4.88153 13.9463 4.30662 13.8926H3V9.11086ZM4.14983 13.0866C4.56794 13.1404 5.03833 12.9792 5.35191 12.7105C5.6655 12.3882 5.8223 11.9584 5.8223 11.4748C5.8223 11.045 5.6655 10.6152 5.35191 10.2928C5.03833 10.0242 4.56794 9.86302 4.14983 9.91674H3.8885V13.0866H4.14983Z"
-        fill="black"
-      />
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M17.9481 9C16.6415 9 15.5439 10.0745 15.5439 11.4714C15.5439 12.8146 16.5892 13.9429 17.9481 13.9966C19.307 14.0503 20.3523 12.9221 20.4046 11.5252C20.3523 10.1283 19.307 9 17.9481 9V9Z"
-        fill="#FD6020"
-      />
-    </svg>
-  );
-}
-
 function UnionPay() {
   return (
     <svg viewBox="0 0 34 24" fill="none" className={CARD} aria-hidden="true">
@@ -123,12 +101,66 @@ function UnionPay() {
   );
 }
 
+/* JCB's three bars are `linearGradient`s in the UUI source, but each gradient runs between two
+ * near-identical stops (#58B03A→#55B330, #0F6EB6→#006DBA, #DE0D3D→#E30138) across ~6px — the
+ * ramp is invisible at the mark's rendered size. We flatten each to its start colour, which
+ * also drops three `<defs>` ids: a page rendering many card fields would otherwise repeat the
+ * same SVG ids across the document (invalid, and fragile if one instance unmounts). */
+function Jcb() {
+  return (
+    <svg viewBox="0 0 34 24" fill="none" className={CARD} aria-hidden="true">
+      <Chrome />
+      <path
+        d="M21.9818 11.9542C22.5131 11.9658 23.0473 11.9308 23.5765 11.9724C24.1123 12.0724 24.2415 12.8836 23.7654 13.1493C23.4406 13.3243 23.0547 13.2145 22.7025 13.2454H21.9818V11.9542ZM23.8837 10.4928C24.0017 10.9095 23.6001 11.2835 23.1988 11.2262H21.9818C21.9903 10.8333 21.9651 10.4068 21.9942 10.0346C22.4817 10.0484 22.9737 10.0066 23.4585 10.0564C23.6667 10.1088 23.841 10.28 23.8837 10.4928ZM26.8126 4.31448C26.8352 5.11012 26.8158 5.94781 26.8223 6.75959C26.8208 10.06 26.8255 13.3603 26.8198 16.6609C26.7984 17.8978 25.7022 18.9726 24.4739 18.9972C23.2443 19.0022 22.0146 18.998 20.7849 18.9994V14.0099C22.1247 14.003 23.4652 14.0239 24.8045 13.9994C25.4258 13.9604 26.1063 13.5505 26.1352 12.8668C26.2084 12.1801 25.561 11.7051 24.9463 11.6301C24.7101 11.624 24.717 11.5613 24.9463 11.5339C25.5326 11.4072 25.9929 10.8004 25.8204 10.1928C25.6735 9.55368 24.9671 9.30631 24.3795 9.30754C23.1815 9.2994 21.9832 9.30641 20.7852 9.30404C20.7929 8.37256 20.769 7.44008 20.798 6.50928C20.893 5.2947 22.0167 4.29307 23.2278 4.3148C24.4229 4.31462 25.6178 4.31462 26.8126 4.31457V4.31448Z"
+        fill="#58B03A"
+      />
+      <path
+        d="M7.24671 6.63518C7.27731 5.40023 8.37818 4.33427 9.60494 4.31622C10.8299 4.31245 12.0551 4.31568 13.2801 4.31459C13.2767 8.44645 13.2867 12.5788 13.275 16.7104C13.2279 17.9303 12.139 18.976 10.9256 18.9976C9.69828 19.002 8.47083 18.9982 7.24348 18.9994V13.8417C8.43565 14.1234 9.68582 14.2432 10.902 14.0564C11.629 13.9395 12.4244 13.5824 12.6706 12.8282C12.8517 12.1831 12.7497 11.5041 12.7767 10.8419V9.30415H10.6719C10.6624 10.3212 10.6913 11.34 10.6567 12.3558C10.5999 12.9802 9.9816 13.3769 9.39272 13.3557C8.66241 13.3635 7.2152 12.8264 7.2152 12.8264C7.21157 10.9209 7.23639 8.53456 7.24671 6.63536V6.63518Z"
+        fill="#0F6EB6"
+      />
+      <path
+        d="M14.0654 9.92439C13.9546 9.9479 14.0431 9.54701 14.0148 9.39494C14.0223 8.43341 13.999 7.47083 14.0276 6.50998C14.1223 5.29026 15.2547 4.28613 16.4707 4.31468H20.0517C20.0483 8.44654 20.0582 12.5789 20.0466 16.7105C19.9994 17.9304 18.9104 18.976 17.697 18.9977C16.4696 19.0023 15.2422 18.9984 14.0147 18.9996V13.3486C14.853 14.0364 15.9923 14.1435 17.0367 14.1453C17.824 14.145 18.6067 14.0237 19.3713 13.8421V12.8068C18.5097 13.2362 17.4968 13.509 16.5416 13.2623C15.8753 13.0965 15.3916 12.4525 15.4024 11.7649C15.3252 11.0498 15.7444 10.2949 16.4471 10.0823C17.3196 9.80915 18.2704 10.018 19.0883 10.3732C19.2635 10.4649 19.4413 10.5787 19.3713 10.2858V9.47209C18.0035 9.14667 16.5479 9.02692 15.1737 9.38094C14.776 9.49314 14.3885 9.6633 14.0654 9.92449V9.92439Z"
+        fill="#DE0D3D"
+      />
+    </svg>
+  );
+}
+
+/**
+ * The `unknown` mark — a brandless card face (chip ＋ two masked digit groups) on the same
+ * Chrome as the real marks, so the leading logo never changes size or alignment when a brand
+ * is identified mid-typing.
+ *
+ * **This is ours, and it is a deliberate deviation from Untitled UI**, which reuses the
+ * Mastercard mark as its fallback. Because the resting brand is `unknown`, that parity choice
+ * meant an EMPTY payment field displayed the Mastercard logo — asserting a brand with no
+ * evidence, using someone's registered trademark as a placeholder, and telling a customer
+ * typing an unrecognized number that their card is a Mastercard. The 1:1 contract covers the
+ * fidelity of our own chrome; it does not oblige us to mis-state a brand.
+ *
+ * It is also the one mark that CAN be theme-aware: nothing here is trademarked artwork, so it
+ * uses semantic tokens (`fill-fg-quaternary`) instead of the brand-hex exception.
+ */
+function UnknownCard() {
+  return (
+    <svg viewBox="0 0 34 24" fill="none" className={CARD} aria-hidden="true">
+      <Chrome />
+      {/* Centred on the 34×24 face (content spans x 7.5–26.5, y 7.75–16.25) so the mark sits
+          on the same optical centre as the five real logos. */}
+      <g className="fill-fg-quaternary">
+        <rect x="7.5" y="7.75" width="5.5" height="4" rx="1" />
+        <rect x="7.5" y="14.5" width="9.5" height="1.75" rx="0.875" />
+        <rect x="20" y="14.5" width="6.5" height="1.75" rx="0.875" />
+      </g>
+    </svg>
+  );
+}
+
 export const CARD_ICON: Record<CardType, React.ReactNode> = {
   visa: <Visa />,
   mastercard: <Mastercard />,
   amex: <Amex />,
-  discover: <Discover />,
   unionpay: <UnionPay />,
-  // UUI parity: unrecognized numbers fall back to the Mastercard mark.
-  unknown: <Mastercard />,
+  jcb: <Jcb />,
+  unknown: <UnknownCard />,
 };

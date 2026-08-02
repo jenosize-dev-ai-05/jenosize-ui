@@ -2,12 +2,13 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { CONTROL_RADIUS, CONTROL_TEXT } from "../field/control-size";
+import { warnPositiveInt } from "../../lib/dev-warn";
 import { FieldFrame, useFieldValidity } from "../field/field";
+import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
 
 import { CARD_ICON } from "./card-icons";
-import { type CardType, DEFAULT_MAX_DIGITS, detectCardType, formatCardNumber } from "./detect-card-type";
+import { applyCardNumberEdit, type CardType, DEFAULT_MAX_DIGITS, detectCardType, formatCardNumber, hasChecksumError, onlyDigits } from "./detect-card-type";
 
 // Public: the brand marks are useful for "detected brand" readouts next to the field.
 export { CARD_ICON } from "./card-icons";
@@ -16,6 +17,9 @@ export type PaymentInputSize = "sm" | "md" | "lg";
 
 /** Fallback message when the typed brand is not in `acceptedBrands`. */
 const DEFAULT_BRAND_ERROR = "This card type isn't accepted.";
+
+/** Fallback message when a COMPLETE number fails its Luhn checksum — i.e. a mistyped digit. */
+const DEFAULT_LUHN_ERROR = "Check the card number — a digit looks wrong.";
 
 export interface PaymentInputChangeMeta {
   cardType: CardType;
@@ -59,6 +63,11 @@ export interface PaymentInputProps<A extends readonly CardType[] = readonly Card
   /** Message shown when the detected brand is not in `acceptedBrands`.
    *  @default "This card type isn't accepted." */
   brandError?: string;
+  /** Message shown when a **complete** number fails its Luhn checksum — a mistyped digit.
+   *  Never shown mid-typing, and never for UnionPay (whose PANs are not guaranteed to satisfy
+   *  Luhn). A parent `error` and an `acceptedBrands` rejection both take precedence.
+   *  @default "Check the card number — a digit looks wrong." */
+  luhnError?: string;
   /** Maximum number of digits accepted/formatted. @default 19 — UUI's overridable
    *  `maxLength` parity; the default covers 17–19-digit UnionPay PANs. */
   maxDigits?: number;
@@ -78,24 +87,35 @@ export interface PaymentInputProps<A extends readonly CardType[] = readonly Card
   name?: string;
   /** Id of the underlying input. */
   id?: string;
+  /** Start slot: a **node** renders as an icon, a **string** as a muted text affix. Sits to the LEFT
+   *  of the brand mark, which shifts right (the ordering rule — `src/components/field/shell.tsx`). */
+  leading?: React.ReactNode;
+  /** End slot: a **node** renders as an icon; a **string** as a muted text affix. */
+  trailing?: React.ReactNode;
+  /** Bordered/interactive segment flush to the START edge. @see InputAddon */
+  leadingAddon?: React.ReactNode;
+  /** Bordered/interactive segment flush to the END edge. @see InputAddon */
+  trailingAddon?: React.ReactNode;
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
   className?: string;
 }
 
-// No horizontal padding on the shell — the brand logo is absolutely positioned and
-// the input owns its own padding (bumped on the left to clear the ~34px logo).
-const SIZE: Record<PaymentInputSize, string> = {
-  sm: `h-9 ${CONTROL_TEXT.sm} ${CONTROL_RADIUS}`,
-  md: `h-10 ${CONTROL_TEXT.md} ${CONTROL_RADIUS}`,
-  lg: `h-11 ${CONTROL_TEXT.lg} ${CONTROL_RADIUS}`,
-};
-// UUI input-payment.tsx overrides the icon offset per size: sm left-1.5 / md left-2 / lg left-2.5.
-const LOGO_POS: Record<PaymentInputSize, string> = { sm: "left-1.5", md: "left-2", lg: "left-2.5" };
-const INPUT_PAD: Record<PaymentInputSize, string> = { sm: "pl-12 pr-3", md: "pl-12.5 pr-3", lg: "pl-13 pr-3.5" };
+// The brand plate is a FLOW child of the shared shell (so a caller's `leading` can sit to its LEFT
+// and push it right — the ordering rule). Its offset is therefore the shell's own left padding
+// rather than an `absolute left-*`, and the 8px logo↔text gap is the shell's `gap`.
+//
+// UUI input-payment.tsx: logo at 6/8/10px + a 34px (`w-8.5`) plate + 8px ⇒ text at 48/50/52px, which
+// is exactly its `pl-12`/`pl-12.5`/`pl-13`. Flow reproduces all three to the pixel — `sm` only needs
+// `gap-2`, because the shared bar geometry runs a 6px gap at sm (see BAR_SIZE's note).
+const LOGO_PL: Record<PaymentInputSize, string> = { sm: "pl-1.5 gap-2", md: "pl-2", lg: "pl-2.5" };
 
 export function PaymentInput<const A extends readonly CardType[] = readonly CardType[]>(props: PaymentInputProps<A>) {
   const {
     size = "md",
+    leading,
+    trailing,
+    leadingAddon,
+    trailingAddon,
     value,
     defaultValue,
     onValueChange,
@@ -108,6 +128,7 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
     defaultBrand,
     acceptedBrands,
     brandError,
+    luhnError,
     maxDigits = DEFAULT_MAX_DIGITS,
     required = false,
     hideRequiredIndicator = false,
@@ -120,10 +141,16 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
     className,
   } = props;
 
-  // Border/ring is on the shell (below), so masking the input is border-safe.
-  const { ref: fadeRef, style: fadeStyle } = useControlScrollFade<HTMLInputElement>(scrollFade);
+  // Border/ring is on the shell (below), so masking the input is border-safe. We own the ref
+  // (the caret restore below needs it) and lend it to the fade hook.
+  const inputRef = React.useRef<HTMLInputElement | null>(null);
+  const { ref: fadeRef, style: fadeStyle } = useControlScrollFade<HTMLInputElement>(scrollFade, "horizontal", inputRef);
 
   const isControlled = value !== undefined;
+  // `formatCardNumber` clamps with `Math.max(0, maxDigits)`, which used to swallow a bad value
+  // whole — a `maxDigits={0}` field simply accepted nothing, with no complaint anywhere.
+  warnPositiveInt("PaymentInput", "maxDigits", maxDigits);
+
   const [internal, setInternal] = React.useState(() => formatCardNumber(defaultValue ?? "", maxDigits));
   const current = isControlled ? formatCardNumber(value, maxDigits) : internal;
   const cardType = detectCardType(current);
@@ -134,25 +161,49 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
   // A concrete detected brand outside the accepted set is rejected. A still-unknown
   // number (empty / mid-typing) is never flagged here — completeness is the caller's job.
   const brandRejected = acceptedBrands != null && cardType !== "unknown" && !acceptedBrands.includes(cardType);
+  // A wrong checksum on a COMPLETE number means a mistyped digit. Precedence: the caller's own
+  // error first (it knows about declines), then "we don't take this card" (more actionable than
+  // a checksum), then "check your digits".
+  const checksumFailed = hasChecksumError(current, maxDigits);
   const parentHasError = error != null && error !== "";
-  const effectiveError = parentHasError ? error : brandRejected ? (brandError ?? DEFAULT_BRAND_ERROR) : undefined;
+  const effectiveError = parentHasError
+    ? error
+    : brandRejected
+      ? (brandError ?? DEFAULT_BRAND_ERROR)
+      : checksumFailed
+        ? (luhnError ?? DEFAULT_LUHN_ERROR)
+        : undefined;
   const { isInvalid, showError } = useFieldValidity(invalid, effectiveError);
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const formatted = formatCardNumber(e.target.value, maxDigits);
-    if (!isControlled) setInternal(formatted);
-    const ct = detectCardType(formatted);
-    const accepted = acceptedBrands == null || ct === "unknown" || acceptedBrands.includes(ct);
-    onValueChange?.(formatted, { cardType: ct, digits: formatted.replaceAll(/\D/g, ""), accepted });
-  }
+  // Where the caret must land after the value is re-masked. Set on every edit, consumed by the
+  // layout effect below (and applied eagerly in the handler, for the no-re-render case).
+  const caretRef = React.useRef<number | null>(null);
+  React.useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el || caretRef.current == null) return;
+    const pos = caretRef.current;
+    caretRef.current = null;
+    if (el.selectionStart !== pos || el.selectionEnd !== pos) el.setSelectionRange(pos, pos);
+  });
 
-  const shell = cn(
-    "relative w-full bg-bg font-sans text-fg shadow-xs ring-1 transition-shadow duration-100 ease-linear ring-inset",
-    "focus-within:ring-2",
-    SIZE[size],
-    isInvalid ? "ring-border-error focus-within:ring-ring-error" : "ring-border-strong focus-within:ring-ring",
-    disabled && "cursor-not-allowed opacity-50"
-  );
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const el = e.target;
+    // `inputType` distinguishes a Backspace that only ate a separator (see applyCardNumberEdit).
+    const native = e.nativeEvent as Partial<InputEvent>;
+    const inputType = typeof native.inputType === "string" ? native.inputType : undefined;
+    const edit = applyCardNumberEdit(el.value, el.selectionStart ?? el.value.length, current, maxDigits, inputType);
+
+    // Apply eagerly: when the masked result equals the value we already render, React has no
+    // state change to reconcile, so nothing else would move the caret off the end.
+    caretRef.current = edit.caret;
+    if (el.value !== edit.value) el.value = edit.value;
+    el.setSelectionRange(edit.caret, edit.caret);
+
+    if (!isControlled) setInternal(edit.value);
+    const ct = detectCardType(edit.value);
+    const accepted = acceptedBrands == null || ct === "unknown" || acceptedBrands.includes(ct);
+    onValueChange?.(edit.value, { cardType: ct, digits: onlyDigits(edit.value), accepted });
+  }
 
   return (
     <FieldFrame
@@ -171,10 +222,23 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
       fullWidth={fullWidth}
       className={className}
     >
-      <div className={shell}>
-        <span aria-hidden="true" className={cn("pointer-events-none absolute top-1/2 h-6 w-8.5 -translate-y-1/2 text-fg-quaternary", LOGO_POS[size])}>
-          {CARD_ICON[iconBrand]}
-        </span>
+      <FieldShell
+        size={size}
+        invalid={isInvalid}
+        disabled={disabled}
+        leading={leading}
+        trailing={trailing}
+        leadingAddon={leadingAddon}
+        trailingAddon={trailingAddon}
+        // The detected-brand plate is PaymentInput's OWN glyph, so the ordering rule places it
+        // inside a caller's `leading` — pass a leading node and the brand slides right of it.
+        glyphLeading={
+          <span aria-hidden="true" className="pointer-events-none h-6 w-8.5 shrink-0 text-fg-quaternary">
+            {CARD_ICON[iconBrand]}
+          </span>
+        }
+        className={LOGO_PL[size]}
+      >
         <Field.Control
           id={id}
           type="text"
@@ -191,11 +255,10 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
           // UUI: `autofill:rounded-lg autofill:text-primary` — keep browser autofill
           // (common for cc-number) on our radius/foreground instead of UA defaults.
           className={cn(
-            "h-full w-full bg-transparent outline-none placeholder:text-fg-subtle autofill:rounded-md autofill:text-fg disabled:cursor-not-allowed",
-            INPUT_PAD[size]
+            "h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-fg-subtle autofill:rounded-md autofill:text-fg disabled:cursor-not-allowed"
           )}
         />
-      </div>
+      </FieldShell>
     </FieldFrame>
   );
 }
