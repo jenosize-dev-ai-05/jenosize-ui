@@ -15,6 +15,15 @@ const ROLES: SelectOption[] = [
 
 const getRoleTrigger = () => screen.getByRole("combobox", { name: "Role" });
 const getRoleByLabel = () => screen.getByLabelText("Role");
+const getRolesTrigger = () => screen.getByRole("combobox", { name: "Roles" });
+/** The pill row inside the tags trigger (the only `overflow-x-auto` element in it). */
+const rolesPillRow = () => getRolesTrigger().querySelector("[class*='overflow-x-auto']");
+
+// The box (edge / height / padding / disabled fade) moved from the trigger onto the shared
+// `FieldShell` that wraps it, so every visual-contract assertion reads the trigger's PARENT.
+// The trigger itself is now a bare, boxless click target that fills the shell.
+const shellOf = (trigger: HTMLElement) => trigger.parentElement as HTMLElement;
+const roleBox = () => shellOf(getRoleTrigger());
 
 describe("Select", () => {
   it("labels the trigger via the field label (aria-labelledby wiring)", () => {
@@ -46,6 +55,49 @@ describe("Select", () => {
     const trigger = screen.getByRole("combobox");
     expect(trigger).toHaveTextContent("Admin");
     expect(trigger).toHaveTextContent("Editor");
+  });
+
+  it("multi-select DEFAULTS to tags (the shared display contract with Combobox)", () => {
+    render(<Select multiple options={ROLES} defaultValue={["admin", "editor"]} label="Roles" />);
+    const trigger = screen.getByRole("combobox");
+    // Pills, not the count summary — `display="count"` is the opt-in.
+    expect(trigger).toHaveTextContent("Admin");
+    expect(trigger).toHaveTextContent("Editor");
+    expect(screen.queryByText("2 selected")).not.toBeInTheDocument();
+  });
+
+  it("count display renders supportingText beside the count", () => {
+    render(<Select multiple options={ROLES} defaultValue={["admin"]} display="count" supportingText="of 3" label="Roles" />);
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+    expect(screen.getByText("of 3")).toBeInTheDocument();
+  });
+
+  it("tags trigger takes min-h (its pill row wraps and grows) while count keeps the fixed bar", () => {
+    const { rerender } = render(<Select multiple options={ROLES} defaultValue={["admin"]} label="Roles" />);
+    expect(shellOf(getRolesTrigger()).className).toContain("min-h-10");
+
+    rerender(<Select multiple options={ROLES} defaultValue={["admin"]} display="count" label="Roles" />);
+    expect(shellOf(getRolesTrigger()).className).toContain("h-10");
+    expect(shellOf(getRolesTrigger()).className).not.toContain("min-h-10");
+  });
+
+  it("maxRows drives the pill row's wrap-vs-scroll mode", () => {
+    // Assert on CLASSES, never computed height: the row cap measures via getBoundingClientRect,
+    // which is 0 in jsdom, so `useRowCap` deliberately bails without setting a maxHeight.
+    const { rerender } = render(<Select multiple options={ROLES} defaultValue={["admin", "editor"]} label="Roles" />);
+    // Unset = fit: the row wraps and the trigger grows.
+    expect(rolesPillRow()?.className).toContain("flex-wrap");
+
+    // 1 = one row, scrolling sideways.
+    rerender(<Select multiple options={ROLES} defaultValue={["admin", "editor"]} maxRows={1} label="Roles" />);
+    expect(rolesPillRow()?.className).toContain("flex-nowrap");
+
+    // n>1 = wrap into n rows, then scroll vertically. No visible scrollbar inside a <button>.
+    rerender(<Select multiple options={ROLES} defaultValue={["admin", "editor"]} maxRows={2} label="Roles" />);
+    expect(rolesPillRow()?.className).toContain("flex-wrap");
+    expect(rolesPillRow()?.className).toContain("overflow-y-auto");
+    expect(rolesPillRow()?.className).toContain("scrollbar-none");
+    expect(rolesPillRow()?.className).not.toContain("scrollbar-thin");
   });
 
   it("single trigger mirrors the selected option's label and supporting text", () => {
@@ -124,19 +176,24 @@ describe("Select", () => {
 
   // ── Visual contract (UUI 1:1) — key classes per size/state ───────────────
 
-  it("trigger rests on an inset border-strong ring with shadow-xs and fires the 2px ring on any focus AND while open", () => {
+  it("shell rests on an inset border-strong OUTLINE with shadow-xs and fires the 2px edge on any focus AND while open", () => {
     render(<Select label="Role" options={ROLES} />);
-    const cls = screen.getByRole("combobox", { name: "Role" }).className;
-    expect(cls).toContain("ring-1");
-    expect(cls).toContain("ring-inset");
-    expect(cls).toContain("ring-border-strong");
+    const cls = shellOf(screen.getByRole("combobox", { name: "Role" })).className;
+    // An outline, not a ring: it paints on TOP of children so a full-height add-on divider can't
+    // cover it (a ring is an inset box-shadow child borders paint over). Same recipe as Input.
+    expect(cls).toContain("outline-1");
+    expect(cls).toContain("-outline-offset-1");
+    expect(cls).toContain("outline-border-strong");
     expect(cls).toContain("shadow-xs");
+    // The outline IS the border now — no `outline-none` reset may survive.
+    expect(cls).not.toContain("outline-none");
+    expect(cls).not.toContain("ring-1");
     // UUI `(isFocused || isOpen) && "ring-2 ring-brand"` — any focus, not just focus-visible.
-    expect(cls).toContain("focus:ring-2");
-    expect(cls).toContain("data-[popup-open]:ring-2");
-    expect(cls).toContain("focus:ring-ring");
-    expect(cls).toContain("data-[popup-open]:ring-ring");
-    expect(cls).toContain("transition-shadow");
+    expect(cls).toContain("focus-within:outline-2");
+    expect(cls).toContain("has-[[data-popup-open]]:outline-2");
+    expect(cls).toContain("focus-within:outline-ring");
+    expect(cls).toContain("has-[[data-popup-open]]:outline-ring");
+    expect(cls).toContain("transition-all");
     expect(cls).toContain("duration-100");
     expect(cls).toContain("ease-linear");
     // Dropped by the 2026-07-03 audit: no hover lift, no disabled shadow drop.
@@ -146,27 +203,27 @@ describe("Select", () => {
 
   it("trigger sizes: md h-10 px-3 · sm h-9 with the asymmetric pl-3/pr-2.5 · lg h-11", () => {
     const { rerender } = render(<Select label="Role" options={ROLES} />);
-    const trigger = getRoleTrigger;
-    expect(trigger().className).toContain("h-10");
-    expect(trigger().className).toContain("rounded-md");
+    expect(roleBox().className).toContain("h-10");
+    expect(roleBox().className).toContain("rounded-md");
 
     rerender(<Select label="Role" size="sm" options={ROLES} />);
-    expect(trigger().className).toContain("h-9");
+    expect(roleBox().className).toContain("h-9");
     // UUI select-shared sm: `pl-3 pr-2.5` (chevron edge 2px tighter — select family only).
-    expect(trigger().className).toContain("pl-3");
-    expect(trigger().className).toContain("pr-2.5");
+    expect(roleBox().className).toContain("pl-3");
+    expect(roleBox().className).toContain("pr-2.5");
 
     rerender(<Select label="Role" size="lg" options={ROLES} />);
-    expect(trigger().className).toContain("h-11");
+    expect(roleBox().className).toContain("h-11");
   });
 
-  it("invalid recolors the resting ring and the focus/open ring to error", () => {
+  it("invalid recolors the resting outline and the focus/open outline to error", () => {
     render(<Select label="Role" invalid options={ROLES} />);
     const trigger = screen.getByRole("combobox", { name: "Role" });
     expect(trigger).toHaveAttribute("aria-invalid", "true");
-    expect(trigger.className).toContain("ring-border-error");
-    expect(trigger.className).toContain("focus:ring-ring-error");
-    expect(trigger.className).toContain("data-[popup-open]:ring-ring-error");
+    const cls = shellOf(trigger).className;
+    expect(cls).toContain("outline-border-error");
+    expect(cls).toContain("focus-within:outline-ring-error");
+    expect(cls).toContain("has-[[data-popup-open]]:outline-ring-error");
   });
 
   it("chevron is static fg-quaternary, 16px at md (no rotation, no disabled color swap)", () => {
@@ -175,7 +232,9 @@ describe("Select", () => {
     const icon = trigger.querySelector('[class*="text-fg-quaternary"]');
     expect(icon).not.toBeNull();
     // UUI select.tsx line 87: chevron is size-4 + 2.25 stroke at sm AND md; only lg is size-5.
-    expect(icon!.className).toContain("[&_svg]:size-4!");
+    // No `!`: the chevron owns its size and BAR_SIZE ships no blanket rule to beat.
+    expect(icon!.className).toContain("[&_svg]:size-4");
+    expect(icon!.className).not.toContain("size-4!");
     expect(icon!.className).toContain("[stroke-width:2.25px]");
     expect(icon!.className).not.toContain("rotate-180");
     expect(icon!.className).not.toContain("text-fg-disabled");
@@ -183,9 +242,11 @@ describe("Select", () => {
 
   it("disabled trigger keeps its shadow (opacity-50 + cursor only, like Button)", () => {
     render(<Select label="Role" disabled options={ROLES} />);
-    const cls = screen.getByRole("combobox", { name: "Role" }).className;
-    expect(cls).toContain("data-[disabled]:opacity-50");
-    expect(cls).toContain("data-[disabled]:cursor-not-allowed");
+    // The fade is on the SHELL, read off the trigger with `has-*`: a child's own `opacity` would
+    // composite ABOVE the shell's inset outline and wash the edge (the NumberInput stepper bug).
+    const cls = shellOf(screen.getByRole("combobox", { name: "Role" })).className;
+    expect(cls).toContain("has-[[data-disabled]]:opacity-50");
+    expect(cls).toContain("has-[[data-disabled]]:cursor-not-allowed");
     expect(cls).not.toContain("shadow-none");
   });
 
@@ -301,6 +362,8 @@ describe("Select", () => {
     expect(trigger.className).toContain("ring-0");
     expect(trigger.className).toContain("shadow-none");
     expect(trigger.className).not.toContain("ring-border-strong");
+    // The standalone box is now an outline — seamless must drop that too, not just the old ring.
+    expect(trigger.className).not.toContain("outline-border-strong");
     // no FieldFrame label chrome in seamless mode
     expect(container.querySelector("label")).toBeNull();
   });
@@ -328,34 +391,44 @@ describe("NativeSelect", () => {
     expect(screen.getByRole("option", { name: "Locked" })).toBeDisabled();
   });
 
-  it("matches the styled trigger's bar contract: inset border-strong ring, shadow-xs, brand focus ring", () => {
+  it("matches the styled trigger's bar contract — the box is the shared FieldShell, not the <select>", () => {
     render(<NativeSelect label="Role" options={OPTS} />);
-    const cls = screen.getByLabelText("Role").className;
-    expect(cls).toContain("appearance-none");
-    expect(cls).toContain("ring-1");
-    expect(cls).toContain("ring-inset");
-    expect(cls).toContain("ring-border-strong");
-    expect(cls).toContain("shadow-xs");
-    expect(cls).toContain("focus-visible:ring-2");
-    expect(cls).toContain("focus-visible:ring-ring");
-    expect(cls).toContain("rounded-md");
-    expect(cls).toContain("font-medium");
-    expect(cls).toContain("disabled:opacity-50");
+    const select = screen.getByLabelText("Role");
+    // The <select> keeps only what is intrinsically its own; the shell owns the box.
+    expect(select.className).toContain("appearance-none");
+    expect(select.className).toContain("font-medium");
+    expect(select.className).toContain("bg-transparent");
+    expect(select.className).not.toContain("ring-1");
+
+    // `.grid` wrapper (select + overlaid chevron) sits inside the shell.
+    const shell = select.closest('[class*="outline-border-strong"]') as HTMLElement;
+    expect(shell).not.toBeNull();
+    expect(shell.className).toContain("outline-1");
+    expect(shell.className).toContain("-outline-offset-1");
+    expect(shell.className).toContain("shadow-xs");
+    expect(shell.className).toContain("focus-within:outline-2");
+    expect(shell.className).toContain("focus-within:outline-ring");
+    expect(shell.className).toContain("rounded-md");
+    // The fade is on the shell: a child's opacity composites ABOVE the inset outline.
+    expect(shell.className).toContain("has-[:disabled]:opacity-50");
   });
 
-  it("sizes step the padding/text (UUI select-native styles map)", () => {
+  it("sizes step the height/padding/text — now via the shared bar geometry on the shell", () => {
+    const shellFor = () => getRoleByLabel().closest('[class*="outline-border-strong"]') as HTMLElement;
     const { rerender } = render(<NativeSelect label="Role" size="sm" options={OPTS} />);
-    const select = getRoleByLabel;
-    expect(select().className).toContain("py-2");
-    expect(select().className).toContain("pl-3");
-    expect(select().className).toContain("text-sm");
+    expect(shellFor().className).toContain("h-9");
+    expect(shellFor().className).toContain("px-3");
+    expect(shellFor().className).toContain("text-sm");
+    // The <select> only reserves room for the chevron overlaid on it.
+    expect(getRoleByLabel().className).toContain("pr-6");
 
     rerender(<NativeSelect label="Role" options={OPTS} />);
-    expect(select().className).toContain("text-md");
+    expect(shellFor().className).toContain("h-10");
+    expect(shellFor().className).toContain("text-md");
 
     rerender(<NativeSelect label="Role" size="lg" options={OPTS} />);
-    expect(select().className).toContain("py-2.5");
-    expect(select().className).toContain("pl-3.5");
+    expect(shellFor().className).toContain("h-11");
+    expect(shellFor().className).toContain("px-3.5");
   });
 
   it("wires the Field validity contract: error swaps the hint and recolors the ring", () => {
@@ -364,8 +437,9 @@ describe("NativeSelect", () => {
     expect(screen.queryByText("Pick one")).not.toBeInTheDocument();
     const select = screen.getByLabelText("Role");
     expect(select).toHaveAttribute("aria-invalid", "true");
-    expect(select.className).toContain("ring-border-error");
-    expect(select.className).toContain("focus-visible:ring-ring-error");
+    const shell = select.closest('[class*="outline-border-error"]') as HTMLElement;
+    expect(shell).not.toBeNull();
+    expect(shell.className).toContain("focus-within:outline-ring-error");
   });
 
   it("seamless drops its own box and inherits the host slot's tone (divider/bleed are host-owned)", () => {
@@ -387,5 +461,12 @@ describe("NativeSelect", () => {
   it("has no axe violations", async () => {
     const { container } = render(<NativeSelect label="Role" options={OPTS} />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  // REGRESSION GUARD — see Input.test.tsx / SLOT_ICON: no blanket `[&_svg]` on the trigger shell.
+  it.each(["sm", "md", "lg"] as const)("size %s: the trigger carries no blanket [&_svg] rule", (size) => {
+    render(<Select label="Role" size={size} options={ROLES} />);
+    const trigger = screen.getByRole("combobox", { name: "Role" });
+    expect(trigger.className).not.toContain("[&_svg]");
   });
 });

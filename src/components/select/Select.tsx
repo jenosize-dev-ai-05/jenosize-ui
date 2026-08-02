@@ -3,10 +3,14 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { SEAMLESS_CONTROL, useSeamlessSlot, warnSeamlessFieldChrome } from "../../lib/seamless";
-import { BAR_SIZE, CONTROL_ICON, LISTBOX_PX_SM, SHELL_SIZE } from "../field/control-size";
+import { Slot as NodeSlot } from "../../lib/slot";
+import { BAR_SIZE, CONTROL_ICON, LISTBOX_PX_SM, SHELL_SIZE, SLOT_ICON } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { ListboxFooter } from "../field/listbox-footer";
-import { buildOptionMap, mapOptions, type ListboxAction, type ListboxOption, type OptionOrGroup } from "../field/options";
+import { MultiValueCount, type MultiDisplay } from "../field/multi-value";
+import { buildOptionMap, mapOptions, type ListboxAction, type ListboxOption, type OptionList } from "../field/options";
+import { FieldShell } from "../field/shell";
+import { useTagRow } from "../field/tag-row";
 import { CheckIcon, ChevronDownIcon } from "../icons";
 import { POPUP_MOTION } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
@@ -14,8 +18,9 @@ import { Tag, type TagSize } from "../tag/Tag";
 
 export type SelectSize = "sm" | "md" | "lg";
 
-/** How the trigger renders the selected value(s) when `multiple`. */
-export type SelectDisplay = "count" | "tags";
+/** How the trigger renders the selected value(s) when `multiple` — the shared list-family
+ *  contract (`field/multi-value.tsx`), identical on `Combobox`. */
+export type SelectDisplay = MultiDisplay;
 
 /** Trailing/leading selection marker on each row. Defaults to `checkbox` for
  *  multi-select (Untitled UI `/multi-select`) and `checkmark` for single. */
@@ -33,7 +38,7 @@ export type SelectIndicatorAlign = "left" | "right";
 /*  `supporting` (drop in an `<Avatar>` / `<Badge>` / icon / dot yourself).       */
 /* -------------------------------------------------------------------------- */
 
-export type SelectOption = ListboxOption;
+export type SelectOption<V extends string = string> = ListboxOption<V>;
 
 /* -------------------------------------------------------------------------- */
 /*  Shared context (size + validity + multi/indicator + option map).          */
@@ -53,6 +58,8 @@ interface SelectContextValue {
   optionMap: Map<string, SelectOption>;
   /** The trigger drops its own box + bypasses field chrome (flush inside an Input add-on). */
   seamless: boolean;
+  /** Why the popup last closed — read by the popup's `finalFocus` (see {@link NO_RETURN_FOCUS}). */
+  closeReasonRef: React.MutableRefObject<SelectCloseReason | undefined>;
 }
 
 const SelectContext = React.createContext<SelectContextValue>({
@@ -63,20 +70,36 @@ const SelectContext = React.createContext<SelectContextValue>({
   indicatorAlign: "left",
   optionMap: new Map(),
   seamless: false,
+  closeReasonRef: { current: undefined },
 });
 
 const useSelectContext = () => React.useContext(SelectContext);
+
+type SelectCloseReason = BaseSelect.Root.ChangeEventReason;
+
+/** Close reasons after which focus must NOT snap back to the trigger.
+ *
+ *  Base UI's default `returnFocus` re-focuses the trigger on EVERY close, so dismissing the
+ *  popup by clicking away read as a flicker: the trigger blurred on `mousedown` (ring off),
+ *  then the close handed focus straight back (ring on) — a focus the user never asked for,
+ *  on a control they just walked away from. `Combobox` already behaves the way we want (its
+ *  input simply blurs and focus lands on `<body>`), so this aligns the two. Clicking the
+ *  trigger itself is a `trigger-press`, not an outside press, so it still keeps focus.
+ *
+ *  Every other reason — Escape, item selection, keyboard navigation — still returns focus:
+ *  that path is load-bearing for keyboard users, who must not be dropped on `<body>`. */
+const NO_RETURN_FOCUS: ReadonlySet<SelectCloseReason> = new Set<SelectCloseReason>(["outside-press", "focus-out"]);
 
 /* -------------------------------------------------------------------------- */
 /*  Icons (fixed by design — no custom check/chevron).                        */
 /* -------------------------------------------------------------------------- */
 
 // UUI select.tsx line 87: the chevron is deliberately SMALLER than the leading
-// icon — 16px + 2.25 stroke at sm AND md; only lg gets 20px. The `!` beats
-// BAR_SIZE/SHELL_SIZE's equal-specificity `[&_svg]:size-5` at md.
+// icon — 16px + 2.25 stroke at sm AND md; only lg gets 20px. No `!` needed: the
+// chevron owns its size and BAR_SIZE no longer ships a blanket rule to fight.
 const CHEVRON: Record<SelectSize, string> = {
   sm: "[&_svg]:size-4 [&_svg]:[stroke-width:2.25px]",
-  md: "[&_svg]:size-4! [&_svg]:[stroke-width:2.25px]",
+  md: "[&_svg]:size-4 [&_svg]:[stroke-width:2.25px]",
   lg: "[&_svg]:size-5",
 };
 
@@ -93,25 +116,13 @@ function CheckGlyph({ className }: { className?: string }) {
 /*  Presentational leading pieces (dot + multi checkbox marker).              */
 /* -------------------------------------------------------------------------- */
 
-// Leading/trailing SLOT icon sizing. `[&>svg]` (DIRECT child only) sizes a bare
-// icon node to the control, but leaves a composed `<Avatar>` / `<Badge>` (whose
-// inner svgs aren't direct children) exactly as the caller built it.
-const SLOT_ICON: Record<SelectSize, string> = {
-  sm: "[&>svg]:size-4 [&>svg]:[stroke-width:2.25px]",
-  md: "[&>svg]:size-5",
-  lg: "[&>svg]:size-5",
-};
-
-/** Places a caller-supplied leading/trailing node: decorative (`aria-hidden` —
- *  the row's accessible name is its label), `shrink-0`, muted currentColor for
- *  bare icons. The caller owns the node's size (a `<svg>` auto-sizes to the
- *  control; components render as built). */
+/** Places a caller-supplied leading/trailing node: `shrink-0`, muted currentColor for bare icons.
+ *  The caller owns both the node's SIZE (a bare `<svg>` auto-sizes to the control; a composed
+ *  component renders as built) and its SEMANTICS — the wrapper adds no `aria-hidden`, so an
+ *  `<Avatar>`'s name or a count `<Badge>` joins the row's accessible name while a decorative node
+ *  (`<Indicator>`, a bare `<svg>`) stays silent on its own. See `docs/slot-policy.md`. */
 function Slot({ node, size, className }: { node: React.ReactNode; size: SelectSize; className?: string }) {
-  return (
-    <span aria-hidden="true" className={cn("inline-flex shrink-0 items-center text-fg-muted", SLOT_ICON[size], className)}>
-      {node}
-    </span>
-  );
+  return <NodeSlot className={cn("items-center text-fg-muted", SLOT_ICON[size], className)}>{node}</NodeSlot>;
 }
 
 const CB_BOX: Record<SelectSize, string> = { sm: "size-4 rounded-xs", md: "size-4 rounded-xs", lg: "size-5 rounded-sm" };
@@ -143,15 +154,34 @@ function SelectItemCheckbox({ size, className }: { size: SelectSize; className?:
 /*  the component itself is module-private (flat-only, AGENTS §11).             */
 /* -------------------------------------------------------------------------- */
 
-export interface SelectRootProps<Value = string, Multiple extends boolean | undefined = false> extends Omit<
+export interface SelectRootProps<Value extends string = string, Multiple extends boolean | undefined = false> extends Omit<
   BaseSelect.Root.Props<Value, Multiple>,
-  "onValueChange" | "items"
+  "onValueChange" | "items" | "value" | "defaultValue"
 > {
+  /** The current selection. **Checked against `options`:** `Value` is inferred from the values you
+   *  passed there, so a value that isn't one of them is a compile error rather than a silent
+   *  no-selection at runtime. `NoInfer` is what makes that work — without it TypeScript would infer
+   *  `Value` from this prop TOO and widen the union to include the typo. Widened `options` (e.g.
+   *  `const OPTS: SelectOption[]`) leave `Value = string`, i.e. unchanged behaviour.
+   *  See `docs/type-safety-policy.md`. */
+  value?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null;
+  /** Uncontrolled initial selection — checked against `options` exactly like {@link value}. */
+  defaultValue?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null;
   /** Fires when the selection changes (`value` is an array when `multiple`). */
   onValueChange?: (value: (Multiple extends true ? Value[] : Value) | (Multiple extends true ? never : null), event: Event) => void;
+  /** Layout/spacing only on the field column (margin, width, flex/grid placement), merged via
+   *  `cn()` — the same contract as every other Field control, and the ONLY class hook (there is
+   *  no `triggerClassName`). The trigger is capped by the column's inner width, so a width
+   *  utility here bounds it; pair with `fullWidth` to make the trigger fill that width instead of
+   *  hugging its content. Never restyles internals. */
+  className?: string;
+  /** Stretch the field column (label + trigger + hint) to `w-full` of its container — the same
+   *  contract as every other Field control, so a Select stretches inside a flex row / grid cell
+   *  exactly like an Input does. Also widens the trigger. @default false */
+  fullWidth?: boolean;
   /** The rows to render — a flat list or nested `{ label, options }` groups; also the
    *  mirror source for the trigger and the multi-select chips. */
-  options?: OptionOrGroup<SelectOption>[];
+  options?: OptionList<SelectOption<Value>>;
   /** Density of trigger + items; shared with descendants via context. @default "md" */
   size?: SelectSize;
   /** Per-row selection marker. @default `multiple ? "checkbox" : "checkmark"` */
@@ -179,7 +209,7 @@ export interface SelectRootProps<Value = string, Multiple extends boolean | unde
   seamless?: boolean;
 }
 
-function SelectRoot<Value = string, Multiple extends boolean | undefined = false>(props: SelectRootProps<Value, Multiple>) {
+function SelectRoot<Value extends string = string, Multiple extends boolean | undefined = false>(props: SelectRootProps<Value, Multiple>) {
   const {
     size = "md",
     label,
@@ -195,8 +225,14 @@ function SelectRoot<Value = string, Multiple extends boolean | undefined = false
     selectionIndicator,
     selectionIndicatorAlign = "left",
     seamless = false,
+    fullWidth = false,
     onValueChange,
+    onOpenChange,
     children,
+    // Pulled OUT of `rest`: Base UI's `Select.Root` renders no DOM node, so a `className` left in
+    // `rest` would be silently dropped. It belongs on the Field column like every other Field
+    // control (AGENTS §4/§6) — one class hook, no second `triggerClassName`.
+    className,
     ...rest
   } = props;
 
@@ -212,8 +248,23 @@ function SelectRoot<Value = string, Multiple extends boolean | undefined = false
 
   const optionMap = React.useMemo(() => buildOptionMap(options), [options]);
 
+  // The popup's `finalFocus` needs the reason the popup closed, which only `onOpenChange`
+  // carries. Refs (not state) — they are read during the close, never rendered.
+  const closeReasonRef = React.useRef<SelectCloseReason | undefined>(undefined);
+  const openRef = React.useRef<boolean>(rest.open ?? rest.defaultOpen ?? false);
+
   const ctx = React.useMemo<SelectContextValue>(
-    () => ({ size, invalid: isInvalid, labelId, multiple: isMulti, indicator, indicatorAlign: selectionIndicatorAlign, optionMap, seamless }),
+    () => ({
+      size,
+      invalid: isInvalid,
+      labelId,
+      multiple: isMulti,
+      indicator,
+      indicatorAlign: selectionIndicatorAlign,
+      optionMap,
+      seamless,
+      closeReasonRef,
+    }),
     [size, isInvalid, labelId, isMulti, indicator, selectionIndicatorAlign, optionMap, seamless]
   );
 
@@ -222,6 +273,17 @@ function SelectRoot<Value = string, Multiple extends boolean | undefined = false
       multiple={multiple}
       disabled={disabled}
       onValueChange={onValueChange ? (next, details) => onValueChange(next, details.event) : undefined}
+      onOpenChange={(nextOpen, details) => {
+        // Latch on the open→closed EDGE. Base UI fires a SECOND close event right after the real
+        // one (`cancel-open`, tearing down the click-to-open gesture), and a plain assignment let
+        // that trailing event overwrite `outside-press` — which silently restored the very focus
+        // bounce this is here to prevent.
+        if (openRef.current !== nextOpen) {
+          if (!nextOpen) closeReasonRef.current = details.reason;
+          openRef.current = nextOpen;
+        }
+        onOpenChange?.(nextOpen, details);
+      }}
       {...rest}
     >
       {children}
@@ -247,7 +309,8 @@ function SelectRoot<Value = string, Multiple extends boolean | undefined = false
           showError={showError}
           size={size}
           disabled={disabled}
-          className="items-start font-sans"
+          fullWidth={fullWidth}
+          className={cn("items-start font-sans", className)}
         >
           {tree}
         </FieldFrame>
@@ -284,6 +347,36 @@ interface RenderValueCtx {
   size: SelectSize;
   placeholder: string;
   supportingText?: React.ReactNode;
+  maxRows?: number;
+}
+
+/** `display="tags"` pill row, laid out by the shared `useTagRow` (`field/tag-row.tsx`) — so
+ *  `maxRows` means exactly what it means on TagInput and Combobox: unset = pills wrap and the
+ *  trigger grows · `1` = one sideways-scrolling line at a fixed bar height · `n>1` = n rows, then
+ *  vertical scroll. The fade rides the inner row, never the ring-bearing trigger.
+ *
+ *  `scrollbar: "none"` is deliberate: this row lives inside a `<button>`, so a visible scrollbar
+ *  thumb would open the popup when clicked. Wheel/trackpad scrolling still works, and the edge
+ *  fade is the affordance. For a compact summary of a large selection, `display="count"`. */
+function TriggerChips({ values, ctx }: { values: unknown[]; ctx: RenderValueCtx }) {
+  const row = useTagRow({ size: ctx.size, maxRows: ctx.maxRows, count: values.length, hasPills: values.length > 0 });
+
+  return (
+    <span ref={row.ref} className={cn(row.className, "min-w-0")} style={row.style}>
+      {values.map((val) => {
+        const opt = ctx.optionMap.get(String(val));
+        return (
+          // Tag's default one-line pill at its natural width — the ROW absorbs the overflow.
+          // The option's `leading` node goes through Tag's OWN slot (not a hand-rolled wrapper),
+          // so the pill's leading pad, gap and bare-`<svg>` cap come from one place — identical
+          // to a standalone <Tag> and to Combobox's chip.
+          <Tag key={String(val)} size={TRIGGER_TAG_SIZE[ctx.size]} leading={opt?.leading} className="shrink-0">
+            {opt?.label ?? String(val)}
+          </Tag>
+        );
+      })}
+    </span>
+  );
 }
 
 function renderTriggerValue(v: unknown, c: RenderValueCtx): React.ReactNode {
@@ -296,33 +389,10 @@ function renderTriggerValue(v: unknown, c: RenderValueCtx): React.ReactNode {
   if (values.length === 0) return <span className="text-fg-subtle">{c.placeholder}</span>;
 
   if (c.display === "tags") {
-    return (
-      <span className="flex min-w-0 flex-wrap items-center gap-1">
-        {values.map((val) => {
-          const opt = c.optionMap.get(String(val));
-          return (
-            <Tag key={String(val)} size={TRIGGER_TAG_SIZE[c.size]}>
-              {/* Chips render the option's `leading` node as-is (aria-hidden) — keep it small
-                  (e.g. <Avatar size="xxs" />) since it isn't re-sized for the chip. */}
-              {opt?.leading ? (
-                <span aria-hidden="true" className="mr-1 -ml-0.5 inline-flex shrink-0 items-center [&>svg]:size-3.5">
-                  {opt.leading}
-                </span>
-              ) : null}
-              {opt?.label ?? String(val)}
-            </Tag>
-          );
-        })}
-      </span>
-    );
+    return <TriggerChips values={values} ctx={c} />;
   }
 
-  return (
-    <span className="flex min-w-0 items-center gap-1.5">
-      <span className="truncate font-medium text-fg">{values.length} selected</span>
-      {c.supportingText ? <span className="shrink-0 truncate text-fg-muted">{c.supportingText}</span> : null}
-    </span>
-  );
+  return <MultiValueCount count={values.length} supportingText={c.supportingText} />;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -332,64 +402,74 @@ function renderTriggerValue(v: unknown, c: RenderValueCtx): React.ReactNode {
 interface SelectTriggerProps extends Omit<BaseSelect.Trigger.Props, "render" | "className" | "children"> {
   /** Text shown (in `--color-fg-subtle`) when no value is selected. @default "Select…" */
   placeholder?: string;
-  /** Multi-select trigger layout: a count string or wrapping pills. @default "count" */
+  /** Multi-select trigger layout: one pill per value, or a compact `"N selected"` count.
+   *  @default "tags" */
   display?: SelectDisplay;
   /** Trailing muted text next to the count (count display only). */
   supportingText?: React.ReactNode;
+  /** Row cap for `display="tags"` — unset = pills wrap and the trigger grows · `1` = one
+   *  sideways-scrolling line at a fixed bar height · `n>1` = n rows, then vertical scroll. */
+  maxRows?: number;
   /** Stretches the control to `w-full` of its container. @default false */
   fullWidth?: boolean;
-  /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
-  className?: string;
+  /** Start slot: a **node** renders as an icon, a **string** as a muted text affix. */
+  leading?: React.ReactNode;
+  /** End slot; sits OUTSIDE the trigger, so the chevron shifts inward. */
+  trailing?: React.ReactNode;
+  /** Bordered/interactive segment flush to the START edge. @see InputAddon */
+  leadingAddon?: React.ReactNode;
+  /** Bordered/interactive segment flush to the END edge. @see InputAddon */
+  trailingAddon?: React.ReactNode;
 }
 
 function SelectTrigger(props: SelectTriggerProps) {
-  const { placeholder = "Select…", display = "count", supportingText, fullWidth = false, className, ...rest } = props;
+  const {
+    placeholder = "Select…",
+    display = "tags",
+    supportingText,
+    maxRows,
+    fullWidth = false,
+    leading,
+    trailing,
+    leadingAddon,
+    trailingAddon,
+    ...rest
+  } = props;
   const { size, invalid, labelId, multiple, optionMap, seamless } = useSelectContext();
   const slot = useSeamlessSlot();
 
   const useRenderFn = multiple || optionMap.size > 0;
-  const isTags = multiple && display === "tags";
 
-  return (
-    <BaseSelect.Trigger
-      aria-invalid={invalid || undefined}
-      aria-labelledby={labelId}
-      className={cn(
-        "group inline-flex cursor-pointer items-center justify-between font-sans text-fg select-none",
-        "data-[placeholder]:text-fg-subtle",
-        // UUI disabled = cursor + opacity-50 only; the shadow-xs stays (dimmed under the opacity).
-        "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
-        // Tags wrap and grow the trigger (min-height); count/single stay a fixed bar.
-        isTags ? cn(SHELL_SIZE[size], "flex-wrap py-1") : BAR_SIZE[size],
-        // UUI's sm select trims the chevron side to 10px (`pl-3 pr-2.5`) — select-family only.
-        size === "sm" && LISTBOX_PX_SM,
-        seamless
-          ? // Flush inside an Input add-on: drop the box structurally (a focus ring can't be
-            // cancelled by an override). The divider + bleed are the host slot's job; defer focus
-            // to the host in-slot / inset ring standalone.
-            cn(
-              "transition-all duration-100 ease-linear",
-              SEAMLESS_CONTROL,
-              slot ? "outline-hidden" : "outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2"
-            )
-          : cn(
-              // Untitled UI: the resting edge IS an inset ring; focus widens it to 2px and recolors
-              // it to brand — one clean line. `focus:ring-2 data-[popup-open]:ring-2` fires on ANY
-              // focus and stays while the popup is open.
-              "bg-bg shadow-xs ring-1 transition-shadow duration-100 ease-linear outline-none ring-inset",
-              "focus:ring-2 data-[popup-open]:ring-2",
-              invalid
-                ? "ring-border-error focus:ring-ring-error data-[popup-open]:ring-ring-error"
-                : "ring-border-strong focus:ring-ring data-[popup-open]:ring-ring",
-              fullWidth ? "w-full" : "w-auto"
-            ),
-        className
-      )}
-      {...rest}
-    >
+  const triggerClass = cn(
+    "group inline-flex cursor-pointer items-center justify-between font-sans text-fg select-none",
+    "data-[placeholder]:text-fg-subtle",
+    seamless
+      ? // Flush inside an Input add-on: drop the box structurally (a focus ring can't be cancelled
+        // by an override) and keep the bar geometry, since there is no FieldShell around it here.
+        cn(
+          multiple && display === "tags" ? SHELL_SIZE[size] : BAR_SIZE[size],
+          size === "sm" && LISTBOX_PX_SM,
+          "transition-all duration-100 ease-linear",
+          "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
+          SEAMLESS_CONTROL,
+          slot ? "outline-hidden" : "outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2"
+        )
+      : // Inside a FieldShell: the SHELL owns the box, the padding, the height and the disabled
+        // fade, so the trigger is a bare, boxless click target that fills it. It must NOT carry
+        // `opacity-50` itself — a child's opacity composites ABOVE the parent's inset outline and
+        // would wash the focus edge (see the NumberInput stepper regression).
+        //
+        // `gap-2` is NOT decoration: the old boxed trigger inherited it from BAR_SIZE, so dropping
+        // the box also dropped 8px between the value and the chevron and silently widened the pill
+        // row (232 → 240px, re-flowing every multi-select tag layout).
+        cn("min-w-0 flex-1 self-stretch bg-transparent outline-none", size === "sm" ? "gap-1.5" : "gap-2")
+  );
+
+  const trigger = (
+    <BaseSelect.Trigger aria-invalid={invalid || undefined} aria-labelledby={labelId} className={triggerClass} {...rest}>
       {useRenderFn ? (
         <BaseSelect.Value className="min-w-0 flex-1 text-left" placeholder={placeholder}>
-          {(v: unknown) => renderTriggerValue(v, { multiple, display, optionMap, size, placeholder, supportingText })}
+          {(v: unknown) => renderTriggerValue(v, { multiple, display, optionMap, size, placeholder, supportingText, maxRows })}
         </BaseSelect.Value>
       ) : (
         // UUI select.tsx: the selected label is `font-medium text-primary`; the placeholder
@@ -403,6 +483,48 @@ function SelectTrigger(props: SelectTriggerProps) {
         <ChevronDownIcon />
       </BaseSelect.Icon>
     </BaseSelect.Trigger>
+  );
+
+  // `seamless` bypasses the shell exactly as it already bypasses `FieldFrame` — the whole point of
+  // the affordance is that the HOST add-on slot supplies the box.
+  if (seamless) return trigger;
+
+  return (
+    <FieldShell
+      size={size}
+      // `display="tags"` wraps its pill row and grows unless `maxRows` caps it.
+      fluid={multiple && display === "tags"}
+      invalid={invalid}
+      leading={leading}
+      trailing={trailing}
+      leadingAddon={leadingAddon}
+      trailingAddon={trailingAddon}
+      className={cn(
+        // UUI's sm select trims the chevron side to 10px — select-family only.
+        size === "sm" && LISTBOX_PX_SM,
+        // The open state and the disabled state both live on the TRIGGER (Base UI puts them there),
+        // so the shell reads them with `has-*` instead of owning variants it can never match.
+        // `focus-within` already covers plain focus; this keeps the ring lit while the popup is open.
+        "has-[[data-popup-open]]:outline-2 has-[[data-popup-open]]:-outline-offset-2",
+        invalid ? "has-[[data-popup-open]]:outline-ring-error" : "has-[[data-popup-open]]:outline-ring",
+        "has-[[data-disabled]]:cursor-not-allowed has-[[data-disabled]]:opacity-50",
+        // Hug the value (the field column sets `items-start`, so it never stretches); the caller's
+        // own width utilities land on that column and cap this box. `inline-flex` is load-bearing:
+        // the shell's base `flex` is BLOCK-level and fills its containing block even at `w-auto`,
+        // whereas the trigger this replaced was `inline-flex` and shrink-wrapped. Without it every
+        // non-fullWidth Select silently stretches and its pill row re-flows.
+        fullWidth ? "w-full" : "inline-flex w-auto"
+      )}
+      onMouseDown={(event) => {
+        // The trigger fills the shell's CONTENT box, so the h-padding strip is not inside the
+        // button. Forward a click there to the trigger, or the bar would have dead edges.
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        event.currentTarget.querySelector<HTMLElement>("[data-popup-open], button")?.click();
+      }}
+    >
+      {trigger}
+    </FieldShell>
   );
 }
 
@@ -431,12 +553,15 @@ const POPUP_MAX_H: Record<SelectSize, string> = { sm: "14rem", md: "16rem", lg: 
 
 function SelectContent(props: SelectContentProps) {
   const { children, empty, footer, className } = props;
-  const { size } = useSelectContext();
+  const { size, closeReasonRef } = useSelectContext();
 
   return (
     <BaseSelect.Portal>
       <BaseSelect.Positioner side="bottom" align="start" sideOffset={4} alignItemWithTrigger={false} className="z-50 outline-none">
         <BaseSelect.Popup
+          // Dismissing by clicking away leaves the control blurred instead of bouncing focus
+          // back onto the trigger (and re-lighting its ring). See `NO_RETURN_FOCUS`.
+          finalFocus={() => !NO_RETURN_FOCUS.has(closeReasonRef.current ?? "none")}
           className={cn(
             "w-[var(--anchor-width)]",
             // UUI popover: 8px corner + a translucent inset hairline (border-secondary_alt),
@@ -587,17 +712,25 @@ function SelectGroupLabel(props: SelectGroupLabelProps) {
  *  Combobox via {@link ListboxAction}. The component owns the look + keyboard focus. */
 export type SelectAction = ListboxAction;
 
-export interface SelectProps<Value = string, Multiple extends boolean | undefined = false> extends Omit<SelectRootProps<Value, Multiple>, "children"> {
+export interface SelectProps<Value extends string = string, Multiple extends boolean | undefined = false> extends Omit<
+  SelectRootProps<Value, Multiple>,
+  "children"
+> {
   /** The rows to render — a flat list or nested `{ label, options }` groups. */
-  options: OptionOrGroup<SelectOption>[];
+  options: OptionList<SelectOption<Value>>;
   /** Text shown (in `--color-fg-subtle`) when nothing is selected. @default "Select…" */
   placeholder?: string;
-  /** Multi-select trigger layout: a count string or wrapping pills. @default "count" */
+  /** Multi-select trigger layout — the same contract as `Combobox`: `"tags"` renders one
+   *  (view-only) pill per selected value, `"count"` a compact `"N selected"` summary.
+   *  @default "tags" */
   display?: SelectDisplay;
   /** Trailing muted text next to the count (count display only). */
   supportingText?: React.ReactNode;
-  /** Stretch the control to `w-full` of its container. @default false */
-  fullWidth?: boolean;
+  /** Row cap for `display="tags"` — the same contract as `TagInput` and `Combobox`: unset = pills
+   *  wrap and the trigger grows · `1` = one row, scrolling sideways at a fixed bar height ·
+   *  `n>1` = wrap into n rows, the excess scrolling vertically. Both scroll modes use an edge fade
+   *  (no visible scrollbar — the row sits inside a `<button>`). */
+  maxRows?: number;
   /** Bounded action row(s) pinned under the options — the opinionated replacement for a
    *  free-form footer. Each is a brand-styled, keyboard-reachable button (create, "see all",
    *  manage, bulk, …). Rendered in order after the options. */
@@ -605,16 +738,39 @@ export interface SelectProps<Value = string, Multiple extends boolean | undefine
   /** A muted, non-interactive status line pinned in the footer above the actions
    *  (e.g. `"Showing 10 of 240"` — pairs with a "Load more" action). */
   meta?: React.ReactNode;
+  /** Start slot: a **node** renders as an icon, a **string** as a muted text affix. */
+  leading?: React.ReactNode;
+  /** End slot; sits OUTSIDE the chevron, which shifts inward (the ordering rule —
+   *  `src/components/field/shell.tsx`). */
+  trailing?: React.ReactNode;
+  /** Bordered/interactive segment flush to the START edge — a unit, a `<NativeSelect seamless>`, or
+   *  an icon `<Button seamless>`. Wrap static content in `<InputAddon>`. @see InputAddon */
+  leadingAddon?: React.ReactNode;
+  /** Bordered/interactive segment flush to the END edge. @see InputAddon */
+  trailingAddon?: React.ReactNode;
   /** Copy shown in the popup when `options` yields no rows (an empty array, or groups
    *  whose `options` are all empty). Accepts a node, so an empty-state CTA (e.g. an
    *  "Invite by email" button) is valid — it renders beside, not inside, the listbox. */
   emptyMessage?: React.ReactNode;
-  /** Layout/spacing only for the trigger (margin, width, placement), merged via `cn()`. */
-  triggerClassName?: string;
 }
 
-function SelectFlat<Value = string, Multiple extends boolean | undefined = false>(props: SelectProps<Value, Multiple>) {
-  const { options, placeholder, display, supportingText, fullWidth, actions, meta, emptyMessage, triggerClassName, ...rootProps } = props;
+function SelectFlat<Value extends string = string, Multiple extends boolean | undefined = false>(props: SelectProps<Value, Multiple>) {
+  const {
+    options,
+    placeholder,
+    display,
+    supportingText,
+    maxRows,
+    fullWidth,
+    actions,
+    meta,
+    emptyMessage,
+    leading,
+    trailing,
+    leadingAddon,
+    trailingAddon,
+    ...rootProps
+  } = props;
   const size = props.size ?? "md";
 
   // "Empty" means no ROWS — flatten first, so an array of groups whose `options` are all
@@ -622,8 +778,20 @@ function SelectFlat<Value = string, Multiple extends boolean | undefined = false
   const isEmpty = React.useMemo(() => buildOptionMap(options).size === 0, [options]);
 
   return (
-    <SelectRoot<Value, Multiple> options={options} {...rootProps}>
-      <SelectTrigger placeholder={placeholder} display={display} supportingText={supportingText} fullWidth={fullWidth} className={triggerClassName} />
+    // `fullWidth` drives BOTH halves of the control: the field column (via SelectRoot →
+    // FieldFrame, like every other Field control) and the trigger box itself.
+    <SelectRoot<Value, Multiple> options={options} fullWidth={fullWidth} {...rootProps}>
+      <SelectTrigger
+        placeholder={placeholder}
+        display={display}
+        supportingText={supportingText}
+        maxRows={maxRows}
+        fullWidth={fullWidth}
+        leading={leading}
+        trailing={trailing}
+        leadingAddon={leadingAddon}
+        trailingAddon={trailingAddon}
+      />
       <SelectContent
         empty={isEmpty && emptyMessage ? <div className="px-2.5 py-6 text-center text-sm text-fg-muted">{emptyMessage}</div> : null}
         footer={<ListboxFooter meta={meta} actions={actions} size={size} />}
