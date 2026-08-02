@@ -7,6 +7,7 @@ import { Shell } from "./layout/Shell";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { useHashRoute } from "./router";
+import { ToastConfigProvider } from "./toast-config";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 
 function resolveRoute(route: string): { title: string; slug: string; element: React.ReactNode } {
@@ -42,9 +43,15 @@ export function App() {
   const { title, element } = resolveRoute(route);
 
   return (
-    <>
-      <Shell title={title}>{element}</Shell>
-      <ToastProvider />
-    </>
+    // The single provider, but with its props held in state so the Toast page's
+    // provider playground can drive them live (see ./toast-config).
+    <ToastConfigProvider>
+      {(toastConfig) => (
+        <>
+          <Shell title={title}>{element}</Shell>
+          <ToastProvider {...toastConfig} />
+        </>
+      )}
+    </ToastConfigProvider>
   );
 }

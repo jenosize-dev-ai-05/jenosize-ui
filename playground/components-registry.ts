@@ -14,13 +14,16 @@ function page<K extends string>(loader: () => Promise<Record<K, ComponentType>>,
 
 const AvatarPage = page(() => import("./pages/AvatarPage"), "AvatarPage");
 const BadgePage = page(() => import("./pages/BadgePage"), "BadgePage");
+const BreadcrumbPage = page(() => import("./pages/BreadcrumbPage"), "BreadcrumbPage");
 const ButtonPage = page(() => import("./pages/ButtonPage"), "ButtonPage");
 const CheckboxPage = page(() => import("./pages/CheckboxPage"), "CheckboxPage");
 const ComboboxPage = page(() => import("./pages/ComboboxPage"), "ComboboxPage");
 const DateInputPage = page(() => import("./pages/DateInputPage"), "DateInputPage");
 const DialogPage = page(() => import("./pages/DialogPage"), "DialogPage");
+const DrawerPage = page(() => import("./pages/DrawerPage"), "DrawerPage");
+const SidebarPage = page(() => import("./pages/SidebarPage"), "SidebarPage");
 const DropdownMenuPage = page(() => import("./pages/DropdownMenuPage"), "DropdownMenuPage");
-const FileInputPage = page(() => import("./pages/FileInputPage"), "FileInputPage");
+const FileTriggerPage = page(() => import("./pages/FileTriggerPage"), "FileTriggerPage");
 const FormPage = page(() => import("./pages/FormPage"), "FormPage");
 const IndicatorPage = page(() => import("./pages/IndicatorPage"), "IndicatorPage");
 const InputPage = page(() => import("./pages/InputPage"), "InputPage");
@@ -64,7 +67,7 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "input", title: "Input", page: InputPage, status: "ready" },
       { slug: "number-input", title: "Number input", page: NumberInputPage, status: "ready" },
       { slug: "payment-input", title: "Payment input", page: PaymentInputPage, status: "ready" },
-      { slug: "file-input", title: "File input", page: FileInputPage, status: "ready" },
+      { slug: "file-trigger", title: "File trigger", page: FileTriggerPage, status: "ready" },
       { slug: "date-input", title: "Date input", page: DateInputPage, status: "ready" },
       { slug: "tag-input", title: "Tag input", page: TagInputPage, status: "ready" },
       { slug: "textarea", title: "Textarea", page: TextareaPage, status: "ready" },
@@ -78,10 +81,13 @@ export const REGISTRY: RegistryGroup[] = [
   {
     label: "Overlays & navigation",
     items: [
+      { slug: "breadcrumb", title: "Breadcrumb", page: BreadcrumbPage, status: "ready" },
       { slug: "dialog", title: "Dialog", page: DialogPage, status: "ready" },
+      { slug: "drawer", title: "Drawer", page: DrawerPage, status: "ready" },
       { slug: "dropdown-menu", title: "Dropdown menu", page: DropdownMenuPage, status: "ready" },
       { slug: "tooltip", title: "Tooltip", page: TooltipPage, status: "ready" },
       { slug: "tabs", title: "Tabs", page: TabsPage, status: "ready" },
+      { slug: "sidebar", title: "Sidebar", page: SidebarPage, status: "ready" },
     ],
   },
   {

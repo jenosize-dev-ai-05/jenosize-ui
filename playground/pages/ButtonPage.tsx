@@ -13,6 +13,7 @@ import {
   type ButtonVariant,
   type CloseButtonSize,
   type CloseButtonTheme,
+  type OverflowMode,
   type SemanticColor,
   type TooltipSide,
 } from "../../src";
@@ -528,28 +529,62 @@ const WIDTH_PX: Record<WidthKey, number> = { narrow: 180, medium: 280, wide: 420
 const SHORT_LABEL = "Continue";
 const LONG_LABEL = "Save changes and continue to the next step";
 
-function buildOverflowCode(width: WidthKey, fullWidth: boolean, longLabel: boolean): string {
-  const label = longLabel ? LONG_LABEL : SHORT_LABEL;
-  const fw = fullWidth ? " fullWidth" : "";
+const OVERFLOW_OPTIONS = [
+  { value: "truncate", label: "truncate" },
+  { value: "wrap", label: "wrap" },
+  { value: "visible", label: "visible" },
+] as const;
+
+function buildOverflowCode(width: WidthKey, fullWidth: boolean, longLabel: boolean, overflow: OverflowMode): string {
+  const p: string[] = [];
+  if (fullWidth) p.push("fullWidth");
+  // `truncate` is the default, so a faithful snippet omits it — the reader should not
+  // learn a prop spelling the library doesn't require.
+  if (overflow !== "truncate") p.push(`overflow="${overflow}"`);
+  p.push("trailing={<ArrowRight />}");
   return `<div style={{ width: ${WIDTH_PX[width]} }}>
-  <Button${fw} trailing={<ArrowRight />} className="min-w-0">
-    ${label}
+  <Button ${p.join(" ")}>
+    ${longLabel ? LONG_LABEL : SHORT_LABEL}
   </Button>
 </div>`;
 }
 
+/** What the CURRENT cell of the matrix demonstrates. The two modes do NOT need the same thing:
+ *  `wrap` works on an unbounded button (a shrink-to-fit inline-flex box wraps against the space
+ *  available to it), while `truncate` needs a real width bound or the button simply grows to its
+ *  intrinsic size and never clips. Saying "both need a bound" would be wrong. */
+function overflowNote(fullWidth: boolean, longLabel: boolean, overflow: OverflowMode): string {
+  if (!longLabel) return "A short label fits, so no mode has anything to do. Turn on “Long label”.";
+  if (overflow === "wrap") {
+    return fullWidth
+      ? "The label flows onto multiple lines, left-aligned. The fixed height becomes min-h-* + matching padding, so the button GROWS instead of overflowing."
+      : "wrap needs no explicit bound: a shrink-to-fit button wraps against the width available to it, so it fits the container and grows taller. Compare truncate, which does need one.";
+  }
+  if (overflow === "visible") {
+    return fullWidth
+      ? 'fullWidth pins the BOX to the container, but overflow="visible" refuses to clip — so the label paints outside the button\'s own background. This is exactly why truncate is the default.'
+      : 'overflow="visible" + intrinsic width: the button sizes to its nowrap label and pokes past the dashed container. Nothing clips it — that is the mode\'s whole point.';
+  }
+  return fullWidth
+    ? "Bounded by fullWidth → the default truncate clips the label to one line with an ellipsis. The trailing icon keeps its place."
+    : "The button is UNBOUNDED (no fullWidth, no max-w, no min-w-0), so it takes its intrinsic width and truncate never fires — nothing is too small to fit. Turn on Full width.";
+}
+
 function OverflowPlayground() {
   const [width, setWidth] = React.useState<WidthKey>("narrow");
-  const [fullWidth, setFullWidth] = React.useState(false);
+  const [fullWidth, setFullWidth] = React.useState(true);
   const [longLabel, setLongLabel] = React.useState(true);
+  const [overflow, setOverflow] = React.useState<OverflowMode>("truncate");
 
   return (
     <StoryPlayground
       title="Overflow & full width"
-      description="Labels never wrap (whitespace-nowrap) — a long label keeps its intrinsic width rather than truncating, and fullWidth stretches the button to the container. Shrink the container to see how each behaves."
+      description="Two independent axes. fullWidth decides the button's WIDTH (w-full vs intrinsic); overflow decides what the LABEL does once that width is too small — truncate (default) clips to an ellipsis, wrap flows onto multiple lines, visible refuses to do either. The dashed box is the container, so you can see what overflows it."
       preview={
-        <div className="flex justify-center" style={{ width: WIDTH_PX[width] }}>
-          <Button fullWidth={fullWidth} trailing={<ArrowRight />} className="min-w-0">
+        /* The dashed box IS the container — without a visible boundary "it overflows" is
+           invisible, which is exactly how the old version of this story read as a bug. */
+        <div className="rounded-lg border border-dashed border-border-strong p-2" style={{ width: WIDTH_PX[width] }}>
+          <Button fullWidth={fullWidth} overflow={overflow} trailing={<ArrowRight />}>
             {longLabel ? LONG_LABEL : SHORT_LABEL}
           </Button>
         </div>
@@ -557,20 +592,17 @@ function OverflowPlayground() {
       controls={
         <>
           <ControlSelect label="Container width" value={width} options={WIDTH_OPTIONS} onChange={(v) => setWidth(v)} />
+          <Field label="overflow">
+            <SegmentedControl aria-label="Overflow mode" value={overflow} options={OVERFLOW_OPTIONS} onChange={(v) => setOverflow(v)} />
+          </Field>
           <ControlToggle label="Full width" checked={fullWidth} onChange={setFullWidth} />
           <ControlToggle label="Long label" checked={longLabel} onChange={setLongLabel} />
         </>
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
-            {fullWidth
-              ? "fullWidth = w-full — the button matches the container width exactly."
-              : longLabel
-                ? "Intrinsic width: the nowrap label sets the button’s width; in a narrower container it overflows rather than wrapping — pick a shorter label or a wider container."
-                : "A short label sits at its natural width."}
-          </p>
-          <CodeBlock code={buildOverflowCode(width, fullWidth, longLabel)} />
+          <p className="text-sm text-fg-muted">{overflowNote(fullWidth, longLabel, overflow)}</p>
+          <CodeBlock code={buildOverflowCode(width, fullWidth, longLabel, overflow)} />
         </div>
       }
     />
@@ -923,7 +955,7 @@ export function ButtonPage() {
               <span className="text-xs font-medium text-fg-muted">{titleCase(v)}</span>
               <div className="flex flex-wrap items-center gap-4">
                 {SEMANTIC_COLORS.map((c) => (
-                  <Button key={c} variant={v} color={c} data-fidelity={v === "primary" && c === "brand" ? "primary-md" : undefined}>
+                  <Button key={c} variant={v} color={c}>
                     {titleCase(c)}
                   </Button>
                 ))}

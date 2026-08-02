@@ -18,9 +18,9 @@ export function renderChildrenToCode(children: React.ReactNode): string {
           showFunctions: false,
           sortProps: false,
           useBooleanShorthandSyntax: true,
-          // Keep the sample clean: drop React `key`, internal visual-test hooks,
-          // and props left `undefined` (they render as noisy `foo={undefined}`).
-          filterProps: (value, key) => key !== "key" && key !== "data-fidelity" && value !== undefined,
+          // Keep the sample clean: drop React `key` and props left `undefined`
+          // (they render as noisy `foo={undefined}`).
+          filterProps: (value, key) => key !== "key" && value !== undefined,
         })
       )
       // Blank line between top-level siblings so a multi-element showcase reads as distinct

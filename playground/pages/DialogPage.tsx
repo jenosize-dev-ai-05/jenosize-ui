@@ -190,7 +190,13 @@ function buildDialogCode(c: Cfg): string {
     ? ["  {/* Long content scrolls in the body; the header + footer stay pinned. */}", "  {paragraphs.map((p) => (", "    <p key={p}>{p}</p>", "  ))}"].join(
         "\n"
       )
-    : "  <p>Update your profile details and we'll keep everything in sync across your team.</p>";
+    : [
+        "  {/* p-1 keeps the controls' focus rings clear of the scroll clip. */}",
+        '  <div className="flex flex-col gap-4 p-1">',
+        '    <Input label="Name" defaultValue="Olivia Rhye" fullWidth />',
+        '    <Input label="Email address" type="email" defaultValue="olivia@untitledui.com" leading={<Mail />} fullWidth />',
+        "  </div>",
+      ].join("\n");
   return ["<Dialog", ...attrs, ">", body, "</Dialog>"].join("\n");
 }
 
@@ -233,7 +239,19 @@ function DialogPlayground() {
             description="Make changes to your profile here. Click save when you're done."
             footer={cfg.footer ? confirmFooter("Save changes") : undefined}
           >
-            {cfg.longBody ? <LongBody /> : <p>Update your profile details and we'll keep everything in sync across your team.</p>}
+            {/* An "Edit profile" body holds the form it edits — NOT a second prose paragraph. Prose
+                here would reuse the description's own type token (text-sm text-fg-muted), so the
+                header and the body would scan as two peer paragraphs. Kept in lockstep with
+                `buildDialogCode`'s short-body branch. */}
+            {cfg.longBody ? (
+              <LongBody />
+            ) : (
+              /* p-1 keeps the controls' focus rings clear of the scroll clip. */
+              <div className="flex flex-col gap-4 p-1">
+                <Input label="Name" defaultValue="Olivia Rhye" fullWidth />
+                <Input label="Email address" type="email" defaultValue="olivia@untitledui.com" leading={<Mail />} fullWidth />
+              </div>
+            )}
           </Dialog>
         </div>
 

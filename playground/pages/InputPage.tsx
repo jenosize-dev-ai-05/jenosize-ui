@@ -1,7 +1,7 @@
 import { AtSign, Check, Copy, Lock, LoaderCircle, Mail, Search, X } from "lucide-react";
 import * as React from "react";
 
-import { Button, cn, Input, InputAddon, type InputSize, NativeSelect } from "../../src";
+import { Badge, Button, cn, Input, InputAddon, type InputSize, NativeSelect } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -53,7 +53,8 @@ const PROTOCOLS = [
 // field padding with no divider (docs/seamless-policy.md draws this distinction).
 const INLINE_ICON_BUTTON_CLASS =
   "inline-flex shrink-0 cursor-pointer rounded-md p-0.5 text-fg-quaternary transition duration-100 ease-linear outline-none " +
-  "hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover [&_svg]:size-4! [&_svg]:[stroke-width:2.25px]";
+  // No `!` needed: Input's shell no longer ships a blanket `[&_svg]` rule (see SLOT_ICON).
+  "hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover [&_svg]:size-4 [&_svg]:[stroke-width:2.25px]";
 
 const PLACEHOLDER: Record<InputType, string> = {
   text: "Olivia Rhye",
@@ -136,7 +137,7 @@ type Cfg = {
   hint: boolean;
   tooltip: boolean;
   tooltipDescription: boolean;
-  shortcut: boolean;
+  kbd: boolean;
   scrollFade: boolean;
   required: boolean;
   hideRequiredIndicator: boolean;
@@ -169,7 +170,7 @@ function buildCode(c: Cfg): string {
   if (c.hint) p.push('hint="We\'ll never share it."');
   if (c.tooltip) p.push('tooltip="We only use this to send receipts."');
   if (c.tooltip && c.tooltipDescription) p.push('tooltipDescription="Receipts are sent monthly."');
-  if (c.shortcut) p.push("shortcut");
+  if (c.kbd) p.push(`trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>}`);
   if (c.scrollFade) p.push("scrollFade");
   if (c.required) p.push("required");
   if (c.required && c.hideRequiredIndicator) p.push("hideRequiredIndicator");
@@ -189,7 +190,7 @@ function InputPlayground() {
     hint: false,
     tooltip: false,
     tooltipDescription: false,
-    shortcut: false,
+    kbd: false,
     scrollFade: false,
     required: false,
     hideRequiredIndicator: false,
@@ -230,7 +231,6 @@ function InputPlayground() {
             hint={cfg.hint ? "We'll never share it." : undefined}
             tooltip={cfg.tooltip ? "We only use this to send receipts." : undefined}
             tooltipDescription={cfg.tooltip && cfg.tooltipDescription ? "Receipts are sent monthly." : undefined}
-            shortcut={cfg.shortcut}
             scrollFade={cfg.scrollFade}
             required={cfg.required}
             hideRequiredIndicator={cfg.required && cfg.hideRequiredIndicator}
@@ -251,7 +251,7 @@ function InputPlayground() {
           <ControlToggle label="Hint" checked={cfg.hint} onChange={(v) => set("hint", v)} />
           <ControlToggle label="Label tooltip" checked={cfg.tooltip} onChange={(v) => set("tooltip", v)} />
           {cfg.tooltip ? <ControlToggle label="Tooltip description" checked={cfg.tooltipDescription} onChange={(v) => set("tooltipDescription", v)} /> : null}
-          <ControlToggle label="Shortcut (⌘K)" checked={cfg.shortcut} onChange={(v) => set("shortcut", v)} />
+          <ControlToggle label="⌘K chip" checked={cfg.kbd} onChange={(v) => set("kbd", v)} />
           <ControlToggle label="Scroll fade" checked={cfg.scrollFade} onChange={(v) => set("scrollFade", v)} />
           <ControlToggle label="Required" checked={cfg.required} onChange={(v) => set("required", v)} />
           {cfg.required ? (
@@ -377,13 +377,14 @@ function SignInForm() {
 
 /* ---- Search field with leading icon + clear (mini-playground) ---- */
 
-type SearchCfg = { size: InputSize; shortcut: boolean };
+type SearchCfg = { size: InputSize; kbd: boolean };
 
 function buildSearchCode(c: SearchCfg): string {
   const p = ['aria-label="Search"', "leading={<Search />}", 'placeholder="Search projects…"'];
   if (c.size !== "md") p.push(`size="${c.size}"`);
   p.push("value={query}", "onChange={(e) => setQuery(e.target.value)}");
-  if (c.shortcut) p.push("shortcut={!query} // the ⌘K hint yields to the value");
+  if (c.kbd)
+    p.push(`trailing={!query ? <Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge> : undefined} // the hint yields to the value`);
   // An inline clear is a `trailing` control, NOT a `trailingAddon`: it lives inside the padding
   // with no divider (the add-on slot would draw one). The trailing slot keeps interactive nodes
   // reachable, so a real <button> works here.
@@ -401,7 +402,7 @@ function buildSearchCode(c: SearchCfg): string {
 }
 
 function SearchPlayground() {
-  const [cfg, setCfg] = React.useState<SearchCfg>({ size: "md", shortcut: true });
+  const [cfg, setCfg] = React.useState<SearchCfg>({ size: "md", kbd: true });
   const [query, setQuery] = React.useState("Website redesign");
 
   return (
@@ -416,12 +417,15 @@ function SearchPlayground() {
           placeholder="Search projects…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          shortcut={cfg.shortcut && !query}
           trailing={
             query ? (
               <button type="button" aria-label="Clear search" onClick={() => setQuery("")} className={INLINE_ICON_BUTTON_CLASS}>
                 <X />
               </button>
+            ) : cfg.kbd ? (
+              <Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">
+                ⌘K
+              </Badge>
             ) : undefined
           }
           fullWidth
@@ -432,7 +436,7 @@ function SearchPlayground() {
           <Field label="Size">
             <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => setCfg((c) => ({ ...c, size: v }))} />
           </Field>
-          <ControlToggle label="⌘K hint (while empty)" checked={cfg.shortcut} onChange={(v) => setCfg((c) => ({ ...c, shortcut: v }))} />
+          <ControlToggle label="⌘K hint (while empty)" checked={cfg.kbd} onChange={(v) => setCfg((c) => ({ ...c, kbd: v }))} />
         </>
       }
       footer={
@@ -698,7 +702,7 @@ function OverflowPlayground() {
       title="Overflow"
       description="Long content never breaks the layout: text clips (with an optional scroll fade), labels wrap, errors wrap. Pick a case and see how it holds."
       preview={
-        <div className="w-full max-w-sm" key={c} data-fidelity={c === "value" && scrollFade ? "scroll-fade" : undefined}>
+        <div className="w-full max-w-sm" key={c}>
           <Input
             label={c === "label" ? LONG_LABEL : c === "error" ? "Email" : "Slug"}
             defaultValue={c === "value" ? LONG_VALUE : c === "error" ? "not-an-email" : undefined}
@@ -1064,10 +1068,10 @@ const REF_ADDONS_CODE = `{/* leading add-on — a real <NativeSelect seamless> p
 </div>`;
 
 const REF_SHORTCUT_CODE = `{/* the default ⌘K glyph */}
-<Input aria-label="Search" leading={<Search />} placeholder="Search…" shortcut fullWidth />
+<Input aria-label="Search" leading={<Search />} placeholder="Search…" trailing={<Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">⌘K</Badge>} fullWidth />
 
 {/* any string/node works */}
-<Input aria-label="Search" leading={<Search />} placeholder="Search…" shortcut="Ctrl K" fullWidth />`;
+<Input aria-label="Search" leading={<Search />} placeholder="Search…" trailing={<Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">Ctrl K</Badge>} fullWidth />`;
 
 const REF_STATES_CODE = `{/* resting — a 1px inset outline */}
 <Input label="Default" placeholder="Click to focus" fullWidth />
@@ -1101,7 +1105,7 @@ export function InputPage() {
     <div className="flex flex-col gap-12">
       <PageHeader
         title="Input"
-        description="A Field-based text input: three sizes, label + hint + error wiring, a required indicator that turns red on error, password reveal, icon/text affixes, bordered/interactive add-ons, a ⌘K shortcut chip, and disabled/read-only states."
+        description="A Field-based text input: three sizes, label + hint + error wiring, a required indicator that turns red on error, password reveal, icon/text affixes, bordered/interactive add-ons, a ⌘K chip, and disabled/read-only states."
         importLine={'import { Input, InputAddon } from "jenosizeui"'}
       />
 
@@ -1161,7 +1165,7 @@ export function InputPage() {
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
-            <Input key={s} size={s} label={`Size ${s}`} placeholder="Placeholder" fullWidth data-fidelity={s === "md" ? "default" : undefined} />
+            <Input key={s} size={s} label={`Size ${s}`} placeholder="Placeholder" fullWidth />
           ))}
         </div>
       </ExampleBlock>
@@ -1187,7 +1191,7 @@ export function InputPage() {
           <Input label="Email" hint="We'll never share it." placeholder="jane@acme.com" fullWidth />
           <Input aria-label="Search" leading={<Search />} placeholder="Label-less (aria-label)" fullWidth />
           <Input label="Workspace name" required placeholder="acme" fullWidth />
-          <Input label="Workspace name" required error="Only letters, numbers, and dashes are allowed." defaultValue="acme!" fullWidth data-fidelity="error" />
+          <Input label="Workspace name" required error="Only letters, numbers, and dashes are allowed." defaultValue="acme!" fullWidth />
           <Input label="Company" required hideRequiredIndicator placeholder="Acme Inc." hint="Still required — the asterisk is just hidden." fullWidth />
         </div>
       </ExampleBlock>
@@ -1265,12 +1269,32 @@ export function InputPage() {
 
       <ExampleBlock
         title="Keyboard shortcut"
-        description="shortcut renders a trailing ⌘K chip (pass true for the default glyph, or any node). It is decorative and pointer-transparent, and hides below the md breakpoint — matching Untitled UI. Mirrors the Combobox chip 1:1."
+        description="A <Badge> in the trailing slot renders the ⌘K chip. It is decorative and pointer-transparent, and hides below the md breakpoint — matching Untitled UI. Mirrors the Combobox chip 1:1."
         code={REF_SHORTCUT_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Input aria-label="Search" leading={<Search />} placeholder="Search…" shortcut fullWidth />
-          <Input aria-label="Search" leading={<Search />} placeholder="Search…" shortcut="Ctrl K" fullWidth />
+          <Input
+            aria-label="Search"
+            leading={<Search />}
+            placeholder="Search…"
+            trailing={
+              <Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">
+                ⌘K
+              </Badge>
+            }
+            fullWidth
+          />
+          <Input
+            aria-label="Search"
+            leading={<Search />}
+            placeholder="Search…"
+            trailing={
+              <Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">
+                Ctrl K
+              </Badge>
+            }
+            fullWidth
+          />
         </div>
       </ExampleBlock>
 
@@ -1281,10 +1305,10 @@ export function InputPage() {
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input label="Default" placeholder="Click to focus" fullWidth />
-          <div data-fidelity="focus">
+          <div>
             <Input label="Focus — click me (2px brand outline)" placeholder="jane@acme.com" fullWidth />
           </div>
-          <div data-fidelity="focus-error">
+          <div>
             <Input label="Focus + invalid — click me (2px error outline)" invalid defaultValue="bad value" fullWidth />
           </div>
           <Input label="Disabled" placeholder="jane@acme.com" disabled fullWidth />
@@ -1301,7 +1325,7 @@ export function InputPage() {
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input aria-label="Without scroll fade" defaultValue="A pre-filled value long enough to overflow the field and clip hard at the edge." />
-          <div data-fidelity="scroll-fade">
+          <div>
             <Input aria-label="With scroll fade" scrollFade defaultValue="A pre-filled value long enough to overflow the field and fade softly at the edge." />
           </div>
         </div>

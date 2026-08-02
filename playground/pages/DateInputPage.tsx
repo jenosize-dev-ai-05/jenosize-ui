@@ -1,15 +1,18 @@
-import { Calendar } from "lucide-react";
+import { Calendar, Check, Clock, Copy } from "lucide-react";
 import * as React from "react";
 
-import { Button, DateInput, type DateInputSize, type Era, type HourCycle, type SegmentOrder, type TimePrecision } from "../../src";
+import { Button, DateInput, NativeSelect, type DateInputSize, type Era } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
+import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlTextInput } from "../ui/controls/ControlTextInput";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+
+/* ================================================================= shared data */
 
 const SIZE_OPTIONS = [
   { value: "sm", label: "sm" },
@@ -22,20 +25,88 @@ const ERA_OPTIONS = [
   { value: "be", label: "พ.ศ." },
 ] as const;
 
-const ORDER_OPTIONS = [
-  { value: "mdy", label: "MM/DD/YYYY" },
-  { value: "dmy", label: "DD/MM/YYYY" },
-] as const;
+const FORMAT_PRESETS = ["MM/dd/yyyy", "dd/MM/yyyy", "yyyy-MM-dd", "MM/dd/yyyy, HH:mm", "dd/MM/yyyy hh:mm a", "yyyy-MM-dd HH:mm:ss", "HH:mm", "hh:mm a"];
 
-const HOURCYCLE_OPTIONS = [
-  { value: "24", label: "24h" },
-  { value: "12", label: "12h" },
-] as const;
+/** The default `format` — mirrored here so the code-gen can omit it. */
+const DEFAULT_FORMAT = "MM/dd/yyyy";
 
-const PRECISION_OPTIONS = [
-  { value: "minute", label: "HH:mm" },
-  { value: "second", label: "HH:mm:ss" },
-] as const;
+/** Does this format carry time segments? — what the demos used to read off `showTime`. */
+const hasTime = (format: string) => /[Hh]{2}/.test(format);
+
+/* ================================================================= date helpers */
+
+/** The booking story's "today". A LITERAL, not `new Date()`: the hero renders its seeded dates,
+ *  so deriving them from the real clock would re-render differently every day and drift this
+ *  page's visual baseline. It is also exactly what the shown snippet declares, so the preview
+ *  and the code can't diverge. */
+const BOOKING_TODAY = "2024-03-15";
+
+/** Whole days from `a` to `b` (date parts only, so a time component can't skew it). */
+function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
+}
+
+/* ================================================================= page scaffolds */
+
+/** Section heading that opens each locked section (Stories · behavioral · reference). */
+function Category({ title, description }: { title: string; description?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 border-t border-border pt-10">
+      <h2 className="text-xl font-semibold text-fg">{title}</h2>
+      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
+    </div>
+  );
+}
+
+/** Shared shell so every story/behavioral playground reads as ONE thing: a live preview + the
+ *  controls that drive it (+ a note/code footer). Takes `controls` as a prop, so `pnpm play:check`
+ *  treats it as a scaffold — the concrete playground that USES it supplies its own code footer.
+ *  Same shape as the Input/Field-family pages. */
+function StoryPlayground({
+  title,
+  description,
+  preview,
+  controls,
+  footer,
+}: {
+  title: string;
+  description: React.ReactNode;
+  preview: React.ReactNode;
+  controls: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-fg">{title}</h3>
+        <p className="text-sm text-fg-muted">{description}</p>
+      </div>
+      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
+        <ControlPanel>{controls}</ControlPanel>
+      </div>
+      {footer}
+    </section>
+  );
+}
+
+/** Monospace readout of what the field currently EMITS — the point every story makes:
+ *  the display is localised, the value never is. Labels render `whitespace-pre` so a
+ *  hand-padded label column actually lines up instead of collapsing. */
+function ValueReadout({ rows }: { rows: ReadonlyArray<{ label: string; value: string | null; empty?: string; tone?: "default" | "success" }> }) {
+  return (
+    <div className="flex w-full flex-col gap-0.5 rounded-lg border border-border bg-bg-subtle px-3 py-2 font-mono text-xs text-fg-muted">
+      {rows.map((r) => (
+        <div key={r.label}>
+          <span className="whitespace-pre">{r.label} = </span>
+          <span className={r.tone === "success" ? "text-fg-success" : "text-fg"}>{r.value ?? r.empty ?? "null (incomplete)"}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ============================================================ 1 · KITCHEN-SINK */
 
 type Cfg = {
   size: DateInputSize;
@@ -48,13 +119,11 @@ type Cfg = {
   required: boolean;
   hideRequiredIndicator: boolean;
   invalid: boolean;
+  error: boolean;
   disabled: boolean;
   fullWidth: boolean;
-  showTime: boolean;
-  hourCycle: HourCycle;
-  timePrecision: TimePrecision;
+  format: string;
   era: Era;
-  segmentOrder: SegmentOrder;
 };
 
 function buildCode(c: Cfg): string {
@@ -64,18 +133,16 @@ function buildCode(c: Cfg): string {
   if (c.trailing) p.push("trailing={<Calendar />}");
   if (c.min.trim() !== "") p.push(`min="${c.min}"`);
   if (c.max.trim() !== "") p.push(`max="${c.max}"`);
-  if (c.showTime) p.push("showTime");
-  if (c.showTime && c.hourCycle !== 24) p.push(`hourCycle={${c.hourCycle}}`);
-  if (c.showTime && c.timePrecision !== "minute") p.push(`timePrecision="${c.timePrecision}"`);
+  if (c.format !== DEFAULT_FORMAT) p.push(`format="${c.format}"`);
   if (c.era !== "ce") p.push(`era="${c.era}"`);
-  if (c.segmentOrder !== "mdy") p.push(`segmentOrder="${c.segmentOrder}"`);
   if (c.tooltip) {
     p.push('tooltip="Why we ask"', 'tooltipDescription="Used to schedule your appointment."');
   }
   if (c.hint) p.push('hint="We\'ll never share your date."');
   if (c.required) p.push("required");
   if (c.required && c.hideRequiredIndicator) p.push("hideRequiredIndicator");
-  if (c.invalid) p.push('error="Enter a valid date"');
+  if (c.invalid && !c.error) p.push("invalid");
+  if (c.error) p.push('error="Enter a valid date"');
   if (c.disabled) p.push("disabled");
   if (c.fullWidth) p.push("fullWidth");
   return `<DateInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
@@ -93,13 +160,11 @@ function DateInputPlayground() {
     required: false,
     hideRequiredIndicator: false,
     invalid: false,
+    error: false,
     disabled: false,
     fullWidth: true,
-    showTime: false,
-    hourCycle: 24,
-    timePrecision: "minute",
+    format: DEFAULT_FORMAT,
     era: "ce",
-    segmentOrder: "mdy",
   });
   function set<K extends keyof Cfg>(key: K, value: Cfg[K]) {
     setCfg((c) => ({ ...c, [key]: value }));
@@ -109,7 +174,9 @@ function DateInputPlayground() {
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h3 className="text-lg font-semibold text-fg">Date input playground</h3>
-        <p className="text-sm text-fg-muted">Type digits (auto-advance) or use ↑/↓ to step each segment.</p>
+        <p className="text-sm text-fg-muted">
+          Configure one field and copy the code — every prop is a control. Type digits (auto-advance) or step a segment with ↑/↓.
+        </p>
       </div>
 
       <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -121,17 +188,15 @@ function DateInputPlayground() {
             trailing={cfg.trailing ? <Calendar /> : undefined}
             min={cfg.min.trim() || undefined}
             max={cfg.max.trim() || undefined}
-            showTime={cfg.showTime}
-            hourCycle={cfg.hourCycle}
-            timePrecision={cfg.timePrecision}
+            format={cfg.format}
             era={cfg.era}
-            segmentOrder={cfg.segmentOrder}
             tooltip={cfg.tooltip ? "Why we ask" : undefined}
             tooltipDescription={cfg.tooltip ? "Used to schedule your appointment." : undefined}
             hint={cfg.hint ? "We'll never share your date." : undefined}
             required={cfg.required}
             hideRequiredIndicator={cfg.hideRequiredIndicator}
-            error={cfg.invalid ? "Enter a valid date" : undefined}
+            invalid={cfg.invalid}
+            error={cfg.error ? "Enter a valid date" : undefined}
             disabled={cfg.disabled}
             fullWidth={cfg.fullWidth}
           />
@@ -144,30 +209,19 @@ function DateInputPlayground() {
           <Field label="Year era">
             <SegmentedControl aria-label="Year era" value={cfg.era} options={ERA_OPTIONS} onChange={(v) => set("era", v)} />
           </Field>
-          <Field label="Segment order">
-            <SegmentedControl aria-label="Segment order" value={cfg.segmentOrder} options={ORDER_OPTIONS} onChange={(v) => set("segmentOrder", v)} />
-          </Field>
+          <ControlSelect label="format" value={cfg.format} options={FORMAT_PRESETS} onChange={(v) => set("format", v)} />
           <ControlToggle label="Leading icon" checked={cfg.leading} onChange={(v) => set("leading", v)} />
           <ControlToggle label="Trailing icon" checked={cfg.trailing} onChange={(v) => set("trailing", v)} />
           <ControlTextInput label="Min (ISO)" value={cfg.min} onChange={(v) => set("min", v)} placeholder="2020-01-01" />
           <ControlTextInput label="Max (ISO)" value={cfg.max} onChange={(v) => set("max", v)} placeholder="2030-12-31" />
-          <ControlToggle label="Show time" checked={cfg.showTime} onChange={(v) => set("showTime", v)} />
-          <Field label="Hour cycle">
-            <SegmentedControl
-              aria-label="Hour cycle"
-              value={String(cfg.hourCycle)}
-              options={HOURCYCLE_OPTIONS}
-              onChange={(v) => set("hourCycle", Number(v) as HourCycle)}
-            />
-          </Field>
-          <Field label="Time precision">
-            <SegmentedControl aria-label="Time precision" value={cfg.timePrecision} options={PRECISION_OPTIONS} onChange={(v) => set("timePrecision", v)} />
-          </Field>
           <ControlToggle label="Tooltip" checked={cfg.tooltip} onChange={(v) => set("tooltip", v)} />
           <ControlToggle label="Hint" checked={cfg.hint} onChange={(v) => set("hint", v)} />
           <ControlToggle label="Required" checked={cfg.required} onChange={(v) => set("required", v)} />
-          <ControlToggle label="Hide required *" checked={cfg.hideRequiredIndicator} onChange={(v) => set("hideRequiredIndicator", v)} />
-          <ControlToggle label="Error" checked={cfg.invalid} onChange={(v) => set("invalid", v)} />
+          {cfg.required ? (
+            <ControlToggle label="Hide required *" checked={cfg.hideRequiredIndicator} onChange={(v) => set("hideRequiredIndicator", v)} />
+          ) : null}
+          <ControlToggle label="Invalid (ring only)" checked={cfg.invalid} onChange={(v) => set("invalid", v)} />
+          <ControlToggle label="Error message" checked={cfg.error} onChange={(v) => set("error", v)} />
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
           <ControlToggle label="Full width" checked={cfg.fullWidth} onChange={(v) => set("fullWidth", v)} />
         </ControlPanel>
@@ -178,84 +232,986 @@ function DateInputPlayground() {
   );
 }
 
-/** Local YYYY-MM-DD (not UTC-shifted). */
-function todayISO(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+/* ============================================================ 2 · STORIES — real context */
 
-/** Killer demo — a realistic Thai booking pair: DD/MM/YYYY order, Buddhist-era
- *  year, 12-hour time, min clamping, controlled cross-field composition, and a
- *  real <form> submit reading FormData. The readout proves the emitted values
- *  stay canonical Gregorian ISO no matter what the display shows. */
-function ThaiBookingDemo() {
-  const today = React.useMemo(() => todayISO(), []);
-  const [checkIn, setCheckIn] = React.useState<string | null>(null);
-  const [checkOut, setCheckOut] = React.useState<string | null>(null);
-  const [submitted, setSubmitted] = React.useState<string | null>(null);
+/* ---- Booking form (the hero) — the clearest picture of what DateInput is for ---- */
+
+const BOOKING_CODE = `function BookingForm() {
+  // In a real app: today's local YYYY-MM-DD (not UTC-shifted). Fixed here so the demo is stable.
+  const today = "2024-03-15";
+  const [checkIn, setCheckIn] = React.useState<string | null>(today + "T15:00");
+  const [checkOut, setCheckOut] = React.useState<string | null>("2024-03-18T12:00");
+  const [submitted, setSubmitted] = React.useState(false);
+
+  // DateInput emits null until EVERY segment is filled, so "incomplete" is just a null check.
+  const errors = !submitted
+    ? {}
+    : {
+        checkIn: checkIn ? undefined : "เลือกวันเช็คอินให้ครบทุกช่อง",
+        checkOut: !checkOut
+          ? "เลือกวันเช็คเอาต์ให้ครบทุกช่อง"
+          : checkIn && checkOut.slice(0, 10) <= checkIn.slice(0, 10)
+            ? "วันเช็คเอาต์ต้องอยู่หลังวันเช็คอินอย่างน้อย 1 คืน"
+            : undefined,
+      };
 
   return (
     <form
-      className="flex w-full max-w-md flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        setSubmitted(`checkIn=${String(data.get("checkIn") || "—")} · checkOut=${String(data.get("checkOut") || "—")}`);
+        setSubmitted(true);
+        // The hidden Field.Control carries \`name\`, so FormData reads canonical Gregorian ISO
+        // no matter which era / order the segments display.
+        new FormData(e.currentTarget).get("checkIn");
       }}
+      noValidate
+      className="…card…"
     >
+      <div>
+        <h4>Riverside Suite · Bangkok</h4>
+        <p>฿4,200 / คืน · ยกเลิกฟรีภายใน 24 ชม.</p>
+      </div>
+
+      {/* Thai convention: DD/MM/YYYY + พ.ศ. + 12-hour. min = today, so the past is unreachable. */}
       <DateInput
-        label="วันเริ่ม (Check-in)"
+        label="เช็คอิน (Check-in)"
         name="checkIn"
         leading={<Calendar />}
         era="be"
-        segmentOrder="dmy"
-        showTime
-        hourCycle={12}
+        format="dd/MM/yyyy hh:mm a"
         min={today}
         value={checkIn}
         onValueChange={setCheckIn}
-        hint="ปีขั้นต่ำ = ปีนี้ (min clamps the year segment)."
+        hint="เข้าพักได้ตั้งแต่ 14:00 น."
+        error={errors.checkIn}
         required
         fullWidth
       />
+
+      {/* min follows the chosen check-in — controlled cross-field composition */}
       <DateInput
-        label="วันสิ้นสุด (Check-out)"
+        label="เช็คเอาต์ (Check-out)"
         name="checkOut"
         leading={<Calendar />}
         era="be"
-        segmentOrder="dmy"
-        showTime
-        hourCycle={12}
+        format="dd/MM/yyyy hh:mm a"
         min={(checkIn ?? today).slice(0, 10)}
         value={checkOut}
         onValueChange={setCheckOut}
-        hint="min follows the chosen check-in (controlled composition)."
+        hint="ต้องคืนห้องก่อน 12:00 น."
+        error={errors.checkOut}
         required
         fullWidth
       />
 
-      <div className="rounded-lg border border-border bg-bg-subtle px-3 py-2 font-mono text-xs text-fg-muted">
-        <div>
-          checkIn&nbsp;= <span className="text-fg">{checkIn ?? "null (incomplete)"}</span>
-        </div>
-        <div>
-          checkOut = <span className="text-fg">{checkOut ?? "null (incomplete)"}</span>
-        </div>
-        {submitted ? (
-          <div>
-            FormData → <span className="text-fg-success">{submitted}</span>
-          </div>
-        ) : null}
+      {/* …nights summary + the emitted ISO readout… */}
+      <Button type="submit" fullWidth>จองเลย</Button>
+    </form>
+  );
+}`;
+
+function BookingForm() {
+  const today = BOOKING_TODAY;
+  const [checkIn, setCheckIn] = React.useState<string | null>(`${today}T15:00`);
+  const [checkOut, setCheckOut] = React.useState<string | null>("2024-03-18T12:00");
+  const [submitted, setSubmitted] = React.useState(false);
+  const [booked, setBooked] = React.useState<string | null>(null);
+
+  const checkInError = submitted && !checkIn ? "เลือกวันเช็คอินให้ครบทุกช่อง" : undefined;
+  const checkOutError = !submitted
+    ? undefined
+    : !checkOut
+      ? "เลือกวันเช็คเอาต์ให้ครบทุกช่อง"
+      : checkIn && daysBetween(checkIn, checkOut) < 1
+        ? "วันเช็คเอาต์ต้องอยู่หลังวันเช็คอินอย่างน้อย 1 คืน"
+        : undefined;
+
+  const nights = checkIn && checkOut ? daysBetween(checkIn, checkOut) : 0;
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSubmitted(true);
+        const data = new FormData(e.currentTarget);
+        const ok = checkIn && checkOut && daysBetween(checkIn, checkOut) >= 1;
+        setBooked(ok ? `${String(data.get("checkIn"))} → ${String(data.get("checkOut"))}` : null);
+      }}
+      className="flex w-full max-w-md flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs"
+    >
+      <div className="flex flex-col gap-1">
+        <h4 className="text-lg font-semibold text-fg">Riverside Suite · Bangkok</h4>
+        <p className="text-sm text-fg-muted">฿4,200 / คืน · ยกเลิกฟรีภายใน 24 ชม.</p>
       </div>
 
-      <div>
-        <Button type="submit" size="sm">
-          จองเลย (Book)
-        </Button>
+      <DateInput
+        label="เช็คอิน (Check-in)"
+        name="checkIn"
+        leading={<Calendar />}
+        era="be"
+        format="dd/MM/yyyy hh:mm a"
+        min={today}
+        value={checkIn}
+        onValueChange={setCheckIn}
+        hint="เข้าพักได้ตั้งแต่ 14:00 น."
+        error={checkInError}
+        required
+        fullWidth
+      />
+
+      <DateInput
+        label="เช็คเอาต์ (Check-out)"
+        name="checkOut"
+        leading={<Calendar />}
+        era="be"
+        format="dd/MM/yyyy hh:mm a"
+        min={(checkIn ?? today).slice(0, 10)}
+        value={checkOut}
+        onValueChange={setCheckOut}
+        hint="ต้องคืนห้องก่อน 12:00 น."
+        error={checkOutError}
+        required
+        fullWidth
+      />
+
+      <div className="flex items-baseline justify-between text-sm">
+        <span className="text-fg-muted">รวม</span>
+        <span className="font-semibold text-fg">{nights >= 1 ? `${nights} คืน · ฿${(nights * 4200).toLocaleString("en-US")}` : "—"}</span>
       </div>
+
+      <ValueReadout
+        rows={[
+          { label: "checkIn ", value: checkIn },
+          { label: "checkOut", value: checkOut },
+          ...(booked ? [{ label: "FormData", value: booked, tone: "success" as const }] : []),
+        ]}
+      />
+
+      <Button type="submit" fullWidth>
+        จองเลย
+      </Button>
     </form>
   );
 }
+
+/* ---- Report range toolbar (mini-playground) — the compact, inline shape ---- */
+
+type RangeCfg = { size: DateInputSize; era: Era; format: string };
+
+const WINDOW_MIN = "2024-01-01";
+const WINDOW_MAX = "2024-12-31";
+
+function buildRangeCode(c: RangeCfg, from: string | null, to: string | null): string {
+  const shared = [
+    ...(c.size === "md" ? [] : [`size="${c.size}"`]),
+    "leading={<Calendar />}",
+    `min="${WINDOW_MIN}"`,
+    `max="${WINDOW_MAX}"`,
+    ...(c.era === "ce" ? [] : [`era="${c.era}"`]),
+    ...(c.format === DEFAULT_FORMAT ? [] : [`format="${c.format}"`]),
+  ];
+  const field = (label: string, state: string, setter: string, value: string | null) =>
+    `  <DateInput\n    label="${label}"\n${shared.map((s) => `    ${s}`).join("\n")}\n    value={${state}} // ${value ?? "null"}\n    onValueChange={${setter}}\n  />`;
+  return [
+    "// No fullWidth — each field hugs its own segments, so the row stays a toolbar.",
+    '<div className="flex flex-wrap items-end gap-3">',
+    field("From", "from", "setFrom", from),
+    field("To", "to", "setTo", to),
+    `  <Button${c.size === "md" ? "" : ` size="${c.size}"`}>Apply</Button>`,
+    "</div>",
+  ].join("\n");
+}
+
+function ReportRangePlayground() {
+  const [cfg, setCfg] = React.useState<RangeCfg>({ size: "sm", era: "ce", format: DEFAULT_FORMAT });
+  const [from, setFrom] = React.useState<string | null>("2024-04-01");
+  const [to, setTo] = React.useState<string | null>("2024-06-30");
+  function set<K extends keyof RangeCfg>(key: K, value: RangeCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: value }));
+  }
+
+  const span = from && to ? daysBetween(from, to) + 1 : null;
+
+  return (
+    <StoryPlayground
+      title="Report range toolbar"
+      description="The other shape DateInput ships in: no fullWidth, so each field hugs its segments and a From/To pair sits inline beside its action. min/max pin the row to the window the data actually covers, which is what stops a report query from asking for months that do not exist."
+      preview={
+        <div className="flex w-full flex-col gap-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <DateInput
+              label="From"
+              size={cfg.size}
+              leading={<Calendar />}
+              min={WINDOW_MIN}
+              max={WINDOW_MAX}
+              era={cfg.era}
+              format={cfg.format}
+              value={from}
+              onValueChange={setFrom}
+            />
+            <DateInput
+              label="To"
+              size={cfg.size}
+              leading={<Calendar />}
+              min={WINDOW_MIN}
+              max={WINDOW_MAX}
+              era={cfg.era}
+              format={cfg.format}
+              value={to}
+              onValueChange={setTo}
+            />
+            <Button size={cfg.size}>Apply</Button>
+          </div>
+          <ValueReadout
+            rows={[
+              { label: "from", value: from },
+              { label: "to  ", value: to },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <Field label="Size">
+            <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
+          </Field>
+          <Field label="Year era">
+            <SegmentedControl aria-label="Year era" value={cfg.era} options={ERA_OPTIONS} onChange={(v) => set("era", v)} />
+          </Field>
+          <ControlSelect label="format" value={cfg.format} options={FORMAT_PRESETS} onChange={(v) => set("format", v)} />
+        </>
+      }
+      footer={
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">
+            {span == null
+              ? "One end of the range is incomplete, so there is nothing to query yet — an unfinished date emits null rather than a half-formed string."
+              : `Reporting on ${span} day${span === 1 ? "" : "s"}. The display follows the era/order controls; the two emitted values below never change shape — always Gregorian ISO.`}
+          </p>
+          <CodeBlock code={buildRangeCode(cfg, from, to)} />
+        </div>
+      }
+    />
+  );
+}
+
+/* ============================================================ 3 · BEHAVIORAL (the rubric) */
+
+/* ---- Invalid date / error in a real form — the Field validity contract ---- */
+
+const BOOK_MIN = "2024-01-01";
+const BOOK_MAX = "2030-12-31";
+
+const VALIDATION_PRESETS = [
+  { value: "empty", label: "Empty (nothing typed)" },
+  { value: "early", label: "Before the window (2019)" },
+  { value: "late", label: "After the window (2031)" },
+  { value: "valid", label: "Inside the window (2026)" },
+] as const;
+
+type ValidationPreset = (typeof VALIDATION_PRESETS)[number]["value"];
+
+const PRESET_VALUE: Record<ValidationPreset, string | null> = {
+  empty: null,
+  early: "2019-05-01",
+  late: "2031-02-10",
+  valid: "2026-09-01",
+};
+
+function validateBooking(date: string | null): string | undefined {
+  if (!date) return "Enter a complete date — every segment is required.";
+  if (date < BOOK_MIN) return `Pick a date on or after ${BOOK_MIN}.`;
+  if (date > BOOK_MAX) return `Pick a date on or before ${BOOK_MAX}.`;
+  return undefined;
+}
+
+function buildValidationCode(required: boolean, showHint: boolean): string {
+  const p = ['label="Appointment date"', 'name="appointment"'];
+  if (required) p.push("required");
+  p.push("leading={<Calendar />}", `min="${BOOK_MIN}"`, `max="${BOOK_MAX}"`, "value={date}", "onValueChange={setDate}");
+  if (showHint) p.push(`hint="Bookings open ${BOOK_MIN} – ${BOOK_MAX}."`);
+  p.push("error={error} // non-empty ⇒ invalid; the hint is replaced by the message", "fullWidth");
+  return `function AppointmentForm() {
+  const [date, setDate] = React.useState<string | null>("2019-05-01");
+  const [error, setError] = React.useState<string>();
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    // An incomplete date is null — that IS the "empty" check. Complete dates are
+    // canonical ISO, so a lexicographic compare against the window is enough.
+    setError(
+      !date
+        ? "Enter a complete date — every segment is required."
+        : date < "${BOOK_MIN}"
+          ? "Pick a date on or after ${BOOK_MIN}."
+          : date > "${BOOK_MAX}"
+            ? "Pick a date on or before ${BOOK_MAX}."
+            : undefined
+    );
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <DateInput
+${p.map((s) => `        ${s}`).join("\n")}
+      />
+      <Button type="submit" fullWidth>Book appointment</Button>
+    </form>
+  );
+}`;
+}
+
+function ValidationPlayground() {
+  const [preset, setPreset] = React.useState<ValidationPreset>("early");
+  const [date, setDate] = React.useState<string | null>(PRESET_VALUE.early);
+  const [submitted, setSubmitted] = React.useState(true);
+  const [required, setRequired] = React.useState(true);
+  const [showHint, setShowHint] = React.useState(true);
+
+  const error = submitted ? validateBooking(date) : undefined;
+
+  return (
+    <StoryPlayground
+      title="Invalid date & the Field contract"
+      description="min/max clamp what you can STEP to, but they never stop a pasted or typed-out-of-range value — validation still belongs to your form. When it fails, the one rule the whole Field family shares kicks in: a non-empty error implies invalid (red ring + aria-invalid + a red required asterisk) and the message replaces the hint."
+      preview={
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSubmitted(true);
+          }}
+          className="flex w-full max-w-sm flex-col gap-4"
+        >
+          <DateInput
+            label="Appointment date"
+            name="appointment"
+            required={required}
+            leading={<Calendar />}
+            min={BOOK_MIN}
+            max={BOOK_MAX}
+            value={date}
+            onValueChange={(v) => {
+              setDate(v);
+              setSubmitted(false);
+            }}
+            hint={showHint ? `Bookings open ${BOOK_MIN} – ${BOOK_MAX}.` : undefined}
+            error={error}
+            fullWidth
+          />
+          <Button type="submit" fullWidth>
+            Book appointment
+          </Button>
+        </form>
+      }
+      controls={
+        <>
+          <ControlSelect
+            label="Preset"
+            value={preset}
+            options={VALIDATION_PRESETS}
+            onChange={(v) => {
+              setPreset(v);
+              setDate(PRESET_VALUE[v]);
+              setSubmitted(true);
+            }}
+          />
+          <ControlToggle label="Required (show *)" checked={required} onChange={setRequired} />
+          <ControlToggle label="Hint" checked={showHint} onChange={setShowHint} />
+        </>
+      }
+      footer={
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">
+            {error
+              ? "error is non-empty → the field is invalid: red ring, red asterisk, and the hint gives way to the message."
+              : submitted
+                ? "Valid — no error, so the hint returns and the ring/asterisk go back to their resting colour."
+                : "Edited since the last submit, so the error was released. Submit again to re-run validation."}
+          </p>
+          <CodeBlock code={buildValidationCode(required, showHint)} />
+        </div>
+      }
+    />
+  );
+}
+
+/* ---- Empty & partial — what an unfinished date renders and emits ---- */
+
+type EmptyCfg = { era: Era; format: string };
+
+function buildEmptyCode(c: EmptyCfg, value: string | null): string {
+  const p = ['label="Departure"', "leading={<Calendar />}"];
+  if (c.era !== "ce") p.push(`era="${c.era}"`);
+  if (c.format !== DEFAULT_FORMAT) p.push(`format="${c.format}"`);
+  p.push("value={value}", "onValueChange={setValue}", "fullWidth");
+  return `// value is null until EVERY segment is filled — never a half-formed string.
+const [value, setValue] = React.useState<string | null>(null); // now: ${value ?? "null"}
+
+<DateInput
+${p.map((s) => `  ${s}`).join("\n")}
+/>
+
+{/* clearing back to empty is just setValue(null) */}
+<Button size="sm" variant="secondary" onClick={() => setValue(null)}>Clear</Button>`;
+}
+
+function EmptyPlayground() {
+  const [cfg, setCfg] = React.useState<EmptyCfg>({ era: "ce", format: DEFAULT_FORMAT });
+  const [value, setValue] = React.useState<string | null>(null);
+  function set<K extends keyof EmptyCfg>(key: K, v: EmptyCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: v }));
+  }
+
+  return (
+    <StoryPlayground
+      title="Empty & partial entry"
+      description="There is no placeholder prop: an empty field renders its own uppercase format hint (MM/DD/YYYY) in fg-subtle, one placeholder per segment, and it follows the era/order/time controls. Type ONE segment and watch the readout — a partially-filled date still emits null, so a half-typed value can never reach your form."
+      preview={
+        <div className="flex w-full max-w-xs flex-col gap-3">
+          <DateInput label="Departure" leading={<Calendar />} era={cfg.era} format={cfg.format} value={value} onValueChange={setValue} fullWidth />
+          <ValueReadout rows={[{ label: "value", value }]} />
+          <div className="flex gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setValue(null)}>
+              Clear
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => setValue(hasTime(cfg.format) ? "2024-03-15T13:30" : "2024-03-15")}>
+              Fill
+            </Button>
+          </div>
+        </div>
+      }
+      controls={
+        <>
+          <Field label="Year era">
+            <SegmentedControl aria-label="Year era" value={cfg.era} options={ERA_OPTIONS} onChange={(v) => set("era", v)} />
+          </Field>
+          <ControlSelect label="format" value={cfg.format} options={FORMAT_PRESETS} onChange={(v) => set("format", v)} />
+        </>
+      }
+      footer={
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">
+            {value == null
+              ? "Empty (or partial) → the placeholders show and value is null. Backspace on a filled segment empties it again and flips the value straight back to null."
+              : "Every segment is filled, so the field emits a canonical Gregorian ISO string — whatever the segments happen to display."}
+          </p>
+          <CodeBlock code={buildEmptyCode(cfg, value)} />
+        </div>
+      }
+    />
+  );
+}
+
+/* ---- Segment keyboard navigation — the whole reason this is not a text input ---- */
+
+type KeyCfg = { era: Era; format: string; clamp: boolean };
+
+/** The keyboard demo gets its OWN clamp window — wide enough that stepping the year with ↑/↓
+ *  actually travels before it hits an end (the report toolbar's single-year window would not). */
+const KEY_MIN = "2020-01-01";
+const KEY_MAX = "2030-12-31";
+
+/** Arrow keys only — the mono stack has no ⌫/⇥ glyph, so every other key reports its own name. */
+const KEY_GLYPH: Record<string, string> = {
+  ArrowUp: "↑ ArrowUp",
+  ArrowDown: "↓ ArrowDown",
+  ArrowLeft: "← ArrowLeft",
+  ArrowRight: "→ ArrowRight",
+  " ": "Space",
+};
+
+const KEY_MAP: ReadonlyArray<{ keys: string; what: string }> = [
+  { keys: "0–9", what: "type digits; the segment auto-advances as soon as it can't take another digit" },
+  { keys: "← →", what: "move between segments (separators are skipped)" },
+  { keys: "↑ ↓", what: "step the focused segment — month/day/hour wrap around, the year clamps to min/max" },
+  { keys: "Backspace", what: "clear the segment (Delete too); press again on an empty segment to step back to the previous one" },
+  { keys: "A / P", what: "set AM/PM directly when the day-period segment has focus" },
+  { keys: "Tab", what: "moves segment by segment, so the field is fully reachable without a pointer" },
+  { keys: "⌘V / ⌘C", what: "paste and copy — the clipboard gets its own story below" },
+];
+
+function buildKeyboardCode(c: KeyCfg): string {
+  const p = ['label="Departure"', "leading={<Calendar />}"];
+  if (c.format !== DEFAULT_FORMAT) p.push(`format="${c.format}"`);
+  if (c.era !== "ce") p.push(`era="${c.era}"`);
+  if (c.clamp) p.push(`min="${KEY_MIN}"`, `max="${KEY_MAX}"`);
+  p.push("value={value}", "onValueChange={setValue}", "fullWidth");
+  return `{/* Each segment is a role="spinbutton" with its own aria-label + aria-valuenow, so a
+    screen reader announces "Month, 3" — and the capture-phase listeners below are pure doc
+    instrumentation reading that same aria-label. They are NOT part of DateInput. */}
+<div
+  onFocusCapture={(e) => setFocused(e.target.getAttribute("aria-label"))}
+  onKeyDownCapture={(e) => setLastKey(e.key)}
+>
+  <DateInput
+${p.map((s) => `    ${s}`).join("\n")}
+  />
+</div>`;
+}
+
+function KeyboardPlayground() {
+  const [cfg, setCfg] = React.useState<KeyCfg>({ era: "ce", format: "MM/dd/yyyy, hh:mm a", clamp: true });
+  const [value, setValue] = React.useState<string | null>("2024-03-15T13:30");
+  const [focused, setFocused] = React.useState<string | null>(null);
+  const [lastKey, setLastKey] = React.useState<string | null>(null);
+  function set<K extends keyof KeyCfg>(key: K, v: KeyCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: v }));
+  }
+
+  return (
+    <StoryPlayground
+      title="Segment keyboard navigation"
+      description="Click into the field below and drive it entirely from the keyboard — the panel reports which segment holds focus and the last key it saw. Each segment is a role='spinbutton' with its own aria-label and aria-valuenow, which is what makes typed entry, stepping and screen-reader announcement work without a calendar popover."
+      preview={
+        <div className="flex w-full max-w-xs flex-col gap-3">
+          <div
+            onFocusCapture={(e) => setFocused(e.target.getAttribute("aria-label"))}
+            onKeyDownCapture={(e) => setLastKey(e.key)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setFocused(null);
+            }}
+          >
+            <DateInput
+              label="Departure"
+              leading={<Calendar />}
+              era={cfg.era}
+              format={cfg.format}
+              min={cfg.clamp ? KEY_MIN : undefined}
+              max={cfg.clamp ? KEY_MAX : undefined}
+              value={value}
+              onValueChange={setValue}
+              fullWidth
+            />
+          </div>
+          <ValueReadout
+            rows={[
+              { label: "focused ", value: focused, empty: "— (click a segment)" },
+              { label: "last key", value: lastKey == null ? null : (KEY_GLYPH[lastKey] ?? lastKey), empty: "— (no key yet)" },
+              { label: "value   ", value },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <ControlSelect label="format" value={cfg.format} options={FORMAT_PRESETS} onChange={(v) => set("format", v)} />
+          <Field label="Year era">
+            <SegmentedControl aria-label="Year era" value={cfg.era} options={ERA_OPTIONS} onChange={(v) => set("era", v)} />
+          </Field>
+          <ControlToggle label={`Clamp year to ${KEY_MIN.slice(0, 4)}–${KEY_MAX.slice(0, 4)}`} checked={cfg.clamp} onChange={(v) => set("clamp", v)} />
+        </>
+      }
+      footer={
+        <div className="flex flex-col gap-3">
+          <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
+            {KEY_MAP.map((k) => (
+              <React.Fragment key={k.keys}>
+                <dt className="font-mono whitespace-nowrap text-fg">{k.keys}</dt>
+                <dd className="text-fg-muted">{k.what}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
+          <CodeBlock code={buildKeyboardCode(cfg)} />
+        </div>
+      }
+    />
+  );
+}
+
+/* ---- Paste — a segmented field you can still paste a date into ---- */
+
+type PasteCfg = { era: Era; format: string; clamp: boolean };
+
+/** Real clipboard strings, each teaching ONE resolution rule. Copy a chip, click a segment,
+ *  press ⌘V — then flip the era/order controls and paste the SAME string again: the field
+ *  resolves it against its own config, which is what makes an ambiguous string predictable. */
+const PASTE_SAMPLES: ReadonlyArray<{ clip: string; note: string }> = [
+  { clip: "2024-03-15", note: "strict ISO ⇒ always Gregorian ค.ศ. — it is the value the field itself emits, so it round-trips whatever the era shows" },
+  {
+    clip: "15/03/2567",
+    note: "display format ⇒ the pair reads in segmentOrder and the year reads in the era SHOWN — under พ.ศ. that is 15 Mar 2024, under ค.ศ. it is the year 2567 itself",
+  },
+  { clip: "03/15/2024", note: "the same digits the other way round: under mdy it is 15 Mar; under dmy month 15 is impossible, so the pair swaps" },
+  { clip: "15.03.2567", note: "dots and dashes work like slashes — one separator kind per string" },
+  { clip: "2024-03-15T13:30", note: "the time is absorbed only when showTime; a date-only field takes the date and drops the rest rather than rejecting it" },
+  { clip: "01:30 PM", note: "a time alone fills just the time segments; AM/PM maps onto the canonical 0–23 hour" },
+  {
+    clip: "2027",
+    note: "one number is not a date ⇒ it lands in the FOCUSED segment only, in display space, exactly as if you had typed it there (so under พ.ศ. you would paste 2570, not 2027)",
+  },
+  { clip: "1999-01-01", note: "outside min/max ⇒ the year clamps exactly as typing clamps, so a paste can't reach a state the keyboard can't" },
+  { clip: "03/15/24", note: "rejected — a 2-digit year is never guessed into a century" },
+  { clip: "next tuesday", note: "rejected — no natural-language parsing; the field is left untouched rather than half-filled" },
+];
+
+/** One copyable sample. The button writes the string to the real clipboard so the reader can
+ *  ⌘V it straight into the field beside it — the story only works if the text is actually copyable. */
+function ClipboardSample({ clip, note }: { clip: string; note: string }) {
+  const [copied, setCopied] = React.useState(false);
+  return (
+    <li className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
+      <button
+        type="button"
+        aria-label={`Copy ${clip}`}
+        onClick={() => {
+          void navigator.clipboard?.writeText(clip).then(() => {
+            setCopied(true);
+            globalThis.setTimeout(() => setCopied(false), 1600);
+          });
+        }}
+        className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-border bg-bg px-2.5 py-1.5 font-mono text-xs text-fg transition-colors outline-none hover:bg-bg-muted focus-visible:ring-2 focus-visible:ring-ring sm:w-[190px]"
+      >
+        {copied ? <Check className="size-3.5 shrink-0 text-fg-success" /> : <Copy className="size-3.5 shrink-0 text-fg-quaternary" />}
+        <span className="truncate">{clip}</span>
+      </button>
+      <span className="text-sm text-fg-muted">{note}</span>
+    </li>
+  );
+}
+
+function buildPasteCode(c: PasteCfg): string {
+  const p = ['label="Departure"', "leading={<Calendar />}"];
+  if (c.format !== DEFAULT_FORMAT) p.push(`format="${c.format}"`);
+  if (c.era !== "ce") p.push(`era="${c.era}"`);
+  if (c.clamp) p.push(`min="${KEY_MIN}"`, `max="${KEY_MAX}"`);
+  p.push("value={value}", "onValueChange={setValue}", "fullWidth");
+  return `{/* Paste and copy are built in — there is no prop to enable them. These props are
+    what the field resolves a pasted string AGAINST: the order it reads a numeric
+    triple in, the era it reads the year in, and whether a time can land at all. */}
+<DateInput
+${p.map((s) => `  ${s}`).join("\n")}
+/>
+
+{/* ⌘C hands back the canonical ISO — never the localised segment text — so the value
+    survives a round-trip through the clipboard into a field configured differently. */}`;
+}
+
+function PastePlayground() {
+  // Opens on the component's OWN defaults (ค.ศ. + MM/DD) so each sample reads at face
+  // value first; flipping era/order is then the lesson, not a confusing starting point.
+  const [cfg, setCfg] = React.useState<PasteCfg>({ era: "ce", format: "MM/dd/yyyy, hh:mm a", clamp: true });
+  const [value, setValue] = React.useState<string | null>("2024-03-15T13:30");
+  // Count every emit so the note below can tell "the paste was applied" from "it was
+  // ignored" WITHOUT re-implementing the parser: a resolved paste always emits, a
+  // rejected one never does — even when the pasted date matches what was already there.
+  const [emits, setEmits] = React.useState(0);
+  const [lastPaste, setLastPaste] = React.useState<{ clip: string; emitsBefore: number } | null>(null);
+  function set<K extends keyof PasteCfg>(key: K, v: PasteCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: v }));
+  }
+
+  const applied = lastPaste != null && emits > lastPaste.emitsBefore;
+
+  return (
+    <StoryPlayground
+      title="Paste"
+      description="Segments are spinbuttons, not a text input, so pasting is handled explicitly — and it is the behaviour people reach for first when they have a date sitting in an email or a spreadsheet. Copy any sample below, click a segment, and press ⌘V. Then flip the era/order controls and paste the same string again: the field resolves the clipboard against its OWN config, which is the only way an ambiguous string like 03/04/2024 can be read predictably."
+      preview={
+        <div className="flex w-full max-w-xs flex-col gap-3">
+          <div onPasteCapture={(e) => setLastPaste({ clip: e.clipboardData.getData("text"), emitsBefore: emits })}>
+            <DateInput
+              label="Departure"
+              leading={<Calendar />}
+              era={cfg.era}
+              format={cfg.format}
+              min={cfg.clamp ? KEY_MIN : undefined}
+              max={cfg.clamp ? KEY_MAX : undefined}
+              value={value}
+              onValueChange={(v) => {
+                setValue(v);
+                setEmits((n) => n + 1);
+              }}
+              fullWidth
+            />
+          </div>
+          <ValueReadout
+            rows={[
+              { label: "pasted", value: lastPaste?.clip ?? null, empty: "— (nothing yet)" },
+              { label: "value ", value },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <ControlSelect label="format" value={cfg.format} options={FORMAT_PRESETS} onChange={(v) => set("format", v)} />
+          <Field label="Year era">
+            <SegmentedControl aria-label="Year era" value={cfg.era} options={ERA_OPTIONS} onChange={(v) => set("era", v)} />
+          </Field>
+          <ControlToggle label={`Clamp year to ${KEY_MIN.slice(0, 4)}–${KEY_MAX.slice(0, 4)}`} checked={cfg.clamp} onChange={(v) => set("clamp", v)} />
+        </>
+      }
+      footer={
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-fg-muted">
+            {lastPaste == null
+              ? "Nothing pasted yet — copy a sample below, click a segment in the field, and press ⌘V."
+              : applied
+                ? `“${lastPaste.clip}” resolved, so the field took every segment it named and left the rest alone. Paste a bare date into a field showing a time to watch the time survive.`
+                : `“${lastPaste.clip}” resolved to nothing this field could use, so the paste was ignored outright — no preventDefault, no half-filled segments, no guess.`}
+          </p>
+
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium text-fg">Copy one, then ⌘V into the field</p>
+            <ul className="flex flex-col gap-2">
+              {PASTE_SAMPLES.map((s) => (
+                <ClipboardSample key={s.clip} clip={s.clip} note={s.note} />
+              ))}
+            </ul>
+          </div>
+
+          <CodeBlock code={buildPasteCode(cfg)} />
+        </div>
+      }
+    />
+  );
+}
+
+/* ---- Disabled ---- */
+
+type DisabledCfg = { disabled: boolean; hasValue: boolean; size: DateInputSize; tooltip: boolean };
+
+function buildDisabledCode(c: DisabledCfg): string {
+  const p = ['label="Contract start"'];
+  if (c.size !== "md") p.push(`size="${c.size}"`);
+  p.push("leading={<Calendar />}");
+  if (c.hasValue) p.push('defaultValue="2024-03-15"');
+  if (c.tooltip) p.push('tooltip="Set by your plan"', 'tooltipDescription="Contact support to move the start date."');
+  p.push('hint="Locked while the contract is active."');
+  if (c.disabled) p.push("disabled");
+  p.push("fullWidth");
+  return `<DateInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
+}
+
+function DisabledPlayground() {
+  const [cfg, setCfg] = React.useState<DisabledCfg>({ disabled: true, hasValue: true, size: "md", tooltip: true });
+  function set<K extends keyof DisabledCfg>(key: K, v: DisabledCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: v }));
+  }
+
+  return (
+    <StoryPlayground
+      title="Disabled"
+      description="A locked field fades to opacity-50 with a not-allowed cursor, and every segment drops to tabIndex -1 — so Tab skips the whole control and the key handler short-circuits, empty or filled. The label tooltip is the one deliberate exception: it stays focusable so the reason for the lock is still readable (matching Untitled UI)."
+      preview={
+        <div className="w-full max-w-sm" key={String(cfg.hasValue)}>
+          <DateInput
+            label="Contract start"
+            size={cfg.size}
+            leading={<Calendar />}
+            defaultValue={cfg.hasValue ? "2024-03-15" : undefined}
+            tooltip={cfg.tooltip ? "Set by your plan" : undefined}
+            tooltipDescription={cfg.tooltip ? "Contact support to move the start date." : undefined}
+            hint="Locked while the contract is active."
+            disabled={cfg.disabled}
+            fullWidth
+          />
+        </div>
+      }
+      controls={
+        <>
+          <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
+          <ControlToggle label="Has value" checked={cfg.hasValue} onChange={(v) => set("hasValue", v)} />
+          <ControlToggle label="Label tooltip" checked={cfg.tooltip} onChange={(v) => set("tooltip", v)} />
+          <Field label="Size">
+            <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
+          </Field>
+        </>
+      }
+      footer={
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">
+            {cfg.disabled
+              ? cfg.hasValue
+                ? "Disabled with a value: the date stays readable but the whole control is faded and unreachable — try tabbing into it."
+                : "Disabled and empty: the format placeholders fade with everything else, so the field reads as “not yours to fill” rather than “nothing here”."
+              : "Enabled — click or Tab into a segment and it takes the brand focus box."}
+            {cfg.tooltip ? " The help-circle after the label is still focusable either way." : ""}
+          </p>
+          <CodeBlock code={buildDisabledCode(cfg)} />
+        </div>
+      }
+    />
+  );
+}
+
+/* ============================================================ 4 · REFERENCE (appendix) */
+
+/* Hand-authored source for the Reference blocks. Each block wraps its examples in ONE layout
+ * `<div>`, and the fallback serializer only blank-line-separates TOP-LEVEL siblings — so an
+ * auto-serialized Code tab would be a single wall that also leaks the page's own wrapper
+ * (AGENTS §9). These strings show the examples themselves, blank-line separated, each named by
+ * a short JSX comment (a uniform one-prop grid gets the blank line only, no per-item comment). */
+
+const REF_SIZES_CODE = `<DateInput size="sm" label="Size sm" leading={<Calendar />} fullWidth />
+
+<DateInput label="Size md" leading={<Calendar />} fullWidth />
+
+<DateInput size="lg" label="Size lg" leading={<Calendar />} fullWidth />`;
+
+const REF_SEGMENTS_CODE = `{/* date only — "MM/dd/yyyy", the default */}
+<DateInput label="Date (mdy)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" fullWidth />
+
+{/* swap the pair — the separator is written, not chosen */}
+<DateInput label="Date (dmy)" leading={<Calendar />} format="dd/MM/yyyy" defaultValue="2024-03-15" hint="แสดง 15/03/2024 · value = 2024-03-15" fullWidth />
+
+{/* add HH:mm — two more segments, 24-hour */}
+<DateInput label="+ time (24h)" leading={<Calendar />} format="MM/dd/yyyy, HH:mm" defaultValue="2024-03-15T13:30" hint="value = 2024-03-15T13:30" fullWidth />
+
+{/* hh + a — a 12-hour clock with the AM/PM segment */}
+<DateInput
+  label="+ time (12h + AM/PM)"
+  leading={<Calendar />}
+  format="MM/dd/yyyy, hh:mm a"
+  defaultValue="2024-03-15T13:30"
+  hint="แสดง 01:30 PM"
+  fullWidth
+/>
+
+{/* ss — a seconds segment */}
+<DateInput
+  label="+ seconds"
+  leading={<Calendar />}
+  format="MM/dd/yyyy, HH:mm:ss"
+  defaultValue="2024-03-15T13:30:45"
+  hint="value = 2024-03-15T13:30:45"
+  fullWidth
+/>
+
+{/* no date tokens at all — a TIME-ONLY field, value = "09:30" */}
+<DateInput label="Start time" leading={<Clock />} format="HH:mm" defaultValue="09:30" hint="value = 09:30" fullWidth />`;
+
+const REF_ERA_CODE = `{/* Christian era (ค.ศ.) — the default */}
+<DateInput label="Christian era (ค.ศ.)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" fullWidth />
+
+{/* Buddhist era (พ.ศ.) — displays 2567, the value stays Gregorian */}
+<DateInput label="Buddhist era (พ.ศ.)" leading={<Calendar />} era="be" defaultValue="2024-03-15" hint="แสดง 2567 · value = 2024-03-15" fullWidth />
+
+{/* the conventional Thai pairing — DD/MM/YYYY + พ.ศ. */}
+<DateInput
+  label="Thai format — DD/MM/YYYY พ.ศ."
+  leading={<Calendar />}
+  era="be"
+  format="dd/MM/yyyy"
+  defaultValue="2024-03-15"
+  hint="แสดง 15/03/2567 · value = 2024-03-15"
+  fullWidth
+/>`;
+
+const REF_SLOTS_CODE = `{/* leading calendar icon */}
+<DateInput label="Leading icon" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
+
+{/* trailing calendar icon */}
+<DateInput label="Trailing icon" trailing={<Calendar />} defaultValue="2024-03-15" fullWidth />
+
+{/* both ends */}
+<DateInput label="Both" leading={<Calendar />} trailing={<Calendar />} defaultValue="2024-03-15" fullWidth />
+
+{/* no slot at all — still a typed segmented field */}
+<DateInput label="No icon" defaultValue="2024-03-15" fullWidth />`;
+
+const REF_LABEL_CODE = `{/* label + hint */}
+<DateInput label="Start date" leading={<Calendar />} hint="You can reschedule anytime." fullWidth />
+
+{/* required — a brand-tertiary asterisk after the label */}
+<DateInput label="Appointment" leading={<Calendar />} required fullWidth />
+
+{/* required + error — the asterisk turns red with the ring */}
+<DateInput label="Appointment" leading={<Calendar />} required error="Enter a valid date." fullWidth />
+
+{/* hideRequiredIndicator — required semantics, no visible * */}
+<DateInput label="Required, asterisk hidden" leading={<Calendar />} required hideRequiredIndicator hint="Still required — no * noise." fullWidth />
+
+{/* tooltip + tooltipDescription — a help-circle after the label */}
+<DateInput
+  label="Appointment"
+  leading={<Calendar />}
+  tooltip="Why we ask"
+  tooltipDescription="Used to schedule your appointment."
+  fullWidth
+/>`;
+
+const REF_MINMAX_CODE = `{/* max — the year segment clamps to ≤ 2020 */}
+<DateInput label="Birthday (max 2020)" leading={<Calendar />} max="2020-12-31" hint="Year clamps to ≤ 2020." fullWidth />
+
+{/* min — the year segment clamps to ≥ 2020 */}
+<DateInput label="Since launch (min 2020)" leading={<Calendar />} min="2020-01-01" hint="Year clamps to ≥ 2020." fullWidth />
+
+{/* both — clamped to the range */}
+<DateInput label="Within range (2020–2030)" leading={<Calendar />} min="2020-01-01" max="2030-12-31" hint="Year clamps to 2020–2030." fullWidth />`;
+
+const REF_STATES_CODE = `{/* default — empty, showing the per-segment format placeholders */}
+<DateInput label="Default" leading={<Calendar />} fullWidth />
+
+{/* focus — click or Tab into a segment: brand box + font-medium, shell ring widens to 2px */}
+<DateInput label="Focus — click a segment" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
+
+{/* prefilled */}
+<DateInput label="Prefilled" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
+
+{/* disabled — opacity-50, not-allowed, segments unreachable */}
+<DateInput label="Disabled" leading={<Calendar />} defaultValue="2024-03-15" disabled fullWidth />
+
+{/* invalid — red ring + aria-invalid, no message */}
+<DateInput label="Invalid (no message)" leading={<Calendar />} defaultValue="2024-03-15" invalid fullWidth />
+
+{/* error — a non-empty error implies invalid AND renders the message */}
+<DateInput label="Error (with message)" leading={<Calendar />} required error="Enter a valid date." fullWidth />`;
+
+const REF_FORM_CODE = `{/* Controlled — value + onValueChange; null while any segment is empty */}
+function Controlled() {
+  const [value, setValue] = React.useState<string | null>(null);
+  return (
+    <>
+      <DateInput label="Controlled" leading={<Calendar />} value={value} onValueChange={setValue} fullWidth />
+      {/* value is null (incomplete) or a Gregorian ISO string */}
+      <Button size="sm" variant="secondary" onClick={() => setValue("2024-03-15")}>
+        Reset to 15 Mar 2024
+      </Button>
+    </>
+  );
+}
+
+{/* In a form — the hidden ISO Field.Control carries \`name\`, so FormData reads the canonical value */}
+function DateForm() {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        new FormData(e.currentTarget).get("startDate"); // "2024-03-15"
+      }}
+    >
+      <DateInput id="start-date" name="startDate" label="Start date" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
+      <Button type="submit" size="sm" variant="secondary">Submit</Button>
+    </form>
+  );
+}`;
+
+const REF_EDGE_CODE = `{/* long label wraps; the control and hint stay aligned */}
+<DateInput
+  label="A deliberately long field label that wraps onto a second line to prove the control and hint stay aligned"
+  leading={<Calendar />}
+  hint="The label above wraps; the field below stays put."
+  fullWidth
+/>
+
+{/* no fullWidth — the field hugs its content box */}
+<DateInput label="Auto width (no fullWidth)" leading={<Calendar />} defaultValue="2024-03-15" />
+
+{/* className is layout only — here it just places the field in a grid cell */}
+<DateInput label="className = layout only" leading={<Calendar />} defaultValue="2024-03-15" className="max-w-[200px]" />
+
+{/* day clamp — stepping the month re-clamps an out-of-range day */}
+<DateInput
+  label="Day clamp (Jan 31 → Feb)"
+  leading={<Calendar />}
+  defaultValue="2024-01-31"
+  hint="Focus the month and press ↑ — Jan 31 becomes Feb 29 (the day clamps to the new month's length)."
+  fullWidth
+/>`;
 
 /** Controlled field: emits `null` while incomplete, always Gregorian ISO once
  *  complete — clear a segment (Backspace) to watch the value flip back to null. */
@@ -268,8 +1224,8 @@ function ControlledDateInput() {
         value: <code className="text-fg">{value ?? "null (incomplete)"}</code>
       </p>
       <div>
-        <Button size="sm" variant="secondary" onClick={() => setValue(todayISO())}>
-          Reset to today
+        <Button size="sm" variant="secondary" onClick={() => setValue("2024-03-15")}>
+          Reset to 15 Mar 2024
         </Button>
       </div>
     </div>
@@ -299,215 +1255,49 @@ function DateFormDemo() {
   );
 }
 
-/* ---------------------------------------------------------------- authored snippets
- * The showcase ExampleBlocks below present several distinct DateInputs at once;
- * hand-authored `code` keeps each example separated + labelled (auto-serializing
- * the children would fuse them into one wall), and inlines the two opaque demo
- * components above so the shown source is faithful and copy-pasteable. */
+/* ---------------------------------------------------------------- slots reference */
 
-const THAI_BOOKING_CODE = `function ThaiBooking() {
-  const today = "2024-03-15"; // local YYYY-MM-DD (not UTC-shifted)
-  const [checkIn, setCheckIn] = React.useState<string | null>(null);
-  const [checkOut, setCheckOut] = React.useState<string | null>(null);
+const DI_SLOTS_CODE = `{/* leading — the usual calendar glyph */}
+<DateInput label="Starts" leading={<Calendar />} fullWidth />
 
+{/* trailing text affix — the timezone the value is read in */}
+<DateInput label="Published" trailing="UTC" fullWidth />
+
+{/* trailingAddon — a bordered timezone picker flush to the edge */}
+<DateInput
+  label="Meeting"
+  trailingAddon={<NativeSelect seamless aria-label="Timezone" options={[{ value: "ict", label: "ICT" }, { value: "utc", label: "UTC" }]} />}
+  fullWidth
+/>`;
+
+function DateInputSlotsStory() {
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        // data.get("checkIn") / .get("checkOut") are canonical Gregorian ISO
-      }}
+    <ExampleBlock
+      title="Slots"
+      description="DateInput always had leading/trailing; it now has the bordered add-on pair too, so a timezone picker can butt against the segments instead of floating beside the field."
+      code={DI_SLOTS_CODE}
     >
-      {/* Buddhist-era, DD/MM/YYYY, 12-hour; min clamps the year to this year */}
-      <DateInput
-        label="วันเริ่ม (Check-in)"
-        name="checkIn"
-        leading={<Calendar />}
-        era="be"
-        segmentOrder="dmy"
-        showTime
-        hourCycle={12}
-        min={today}
-        value={checkIn}
-        onValueChange={setCheckIn}
-        hint="ปีขั้นต่ำ = ปีนี้ (min clamps the year segment)."
-        required
-        fullWidth
-      />
-
-      {/* check-out's min follows the chosen check-in (controlled composition) */}
-      <DateInput
-        label="วันสิ้นสุด (Check-out)"
-        name="checkOut"
-        leading={<Calendar />}
-        era="be"
-        segmentOrder="dmy"
-        showTime
-        hourCycle={12}
-        min={(checkIn ?? today).slice(0, 10)}
-        value={checkOut}
-        onValueChange={setCheckOut}
-        hint="min follows the chosen check-in (controlled composition)."
-        required
-        fullWidth
-      />
-
-      {/* …live ISO readout… */}
-      <Button type="submit" size="sm">จองเลย (Book)</Button>
-    </form>
-  );
-}`;
-
-const SIZES_CODE = `<DateInput size="sm" label="Size sm" leading={<Calendar />} fullWidth />
-
-<DateInput size="md" label="Size md" leading={<Calendar />} fullWidth />
-
-<DateInput size="lg" label="Size lg" leading={<Calendar />} fullWidth />`;
-
-const ICONS_CODE = `{/* leading calendar icon */}
-<DateInput label="Leading icon" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
-
-{/* trailing calendar icon */}
-<DateInput label="Trailing icon" trailing={<Calendar />} defaultValue="2024-03-15" fullWidth />
-
-{/* both ends */}
-<DateInput label="Both" leading={<Calendar />} trailing={<Calendar />} defaultValue="2024-03-15" fullWidth />
-
-{/* no icon — still a typed segmented input */}
-<DateInput label="No icon" defaultValue="2024-03-15" fullWidth />`;
-
-const LABEL_HINT_CODE = `{/* label + help tooltip + hint + required asterisk */}
-<DateInput
-  label="Appointment"
-  leading={<Calendar />}
-  tooltip="Why we ask"
-  tooltipDescription="Used to schedule your appointment."
-  hint="You can reschedule anytime."
-  required
-  fullWidth
-/>
-
-{/* required semantics kept, asterisk suppressed */}
-<DateInput label="Required, asterisk hidden" leading={<Calendar />} required hideRequiredIndicator hint="Still required — no * noise." fullWidth />`;
-
-const ERA_CODE = `{/* Christian era (ค.ศ.) — the default */}
-<DateInput label="Christian era (ค.ศ.)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" fullWidth />
-
-{/* Buddhist era (พ.ศ.) — displays 2567, value stays Gregorian */}
-<DateInput label="Buddhist era (พ.ศ.)" leading={<Calendar />} defaultValue="2024-03-15" era="be" hint="แสดง 2567 · value = 2024-03-15" fullWidth />
-
-{/* Thai convention — DD/MM/YYYY + พ.ศ. */}
-<DateInput
-  label="Thai format — DD/MM/YYYY พ.ศ."
-  leading={<Calendar />}
-  defaultValue="2024-03-15"
-  era="be"
-  segmentOrder="dmy"
-  hint="แสดง 15/03/2567 · value = 2024-03-15"
-  fullWidth
-/>`;
-
-const TIME_CODE = `{/* 24-hour (default) */}
-<DateInput label="24-hour (default)" leading={<Calendar />} showTime defaultValue="2024-03-15T13:30" hint="value = 2024-03-15T13:30" fullWidth />
-
-{/* 12-hour AM/PM */}
-<DateInput
-  label="12-hour (AM/PM)"
-  leading={<Calendar />}
-  showTime
-  hourCycle={12}
-  defaultValue="2024-03-15T13:30"
-  hint="แสดง 01:30 PM · value = 2024-03-15T13:30"
-  fullWidth
-/>
-
-{/* second precision */}
-<DateInput
-  label="With seconds"
-  leading={<Calendar />}
-  showTime
-  timePrecision="second"
-  defaultValue="2024-03-15T13:30:45"
-  hint="value = 2024-03-15T13:30:45"
-  fullWidth
-/>`;
-
-const MINMAX_CODE = `{/* max — year clamps to ≤ 2020 */}
-<DateInput label="Birthday (max 2020)" leading={<Calendar />} max="2020-12-31" hint="Year clamps to ≤ 2020." fullWidth />
-
-{/* min — year clamps to ≥ 2020 */}
-<DateInput label="Since launch (min 2020)" leading={<Calendar />} min="2020-01-01" hint="Year clamps to ≥ 2020." fullWidth />
-
-{/* both — clamps to the range */}
-<DateInput label="Within range (2020–2030)" leading={<Calendar />} min="2020-01-01" max="2030-12-31" hint="Year clamps to 2020–2030." fullWidth />`;
-
-const STATES_CODE = `{/* default — empty MM/DD/YYYY */}
-<DateInput label="Default" leading={<Calendar />} fullWidth />
-
-{/* focus — click or Tab into a segment */}
-<DateInput label="Focus (click or Tab into a segment)" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
-
-{/* prefilled */}
-<DateInput label="Prefilled" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
-
-{/* disabled */}
-<DateInput label="Disabled" leading={<Calendar />} defaultValue="2024-03-15" disabled fullWidth />
-
-{/* invalid — ring only, no message */}
-<DateInput label="Invalid (no message)" leading={<Calendar />} defaultValue="2024-03-15" invalid fullWidth />
-
-{/* error — red border/ring + red asterisk + message */}
-<DateInput label="Required" leading={<Calendar />} required error="Enter a valid date." fullWidth />`;
-
-const CONTROLLED_FORM_CODE = `{/* Controlled — value + onValueChange; null while any segment is empty */}
-function Controlled() {
-  const [value, setValue] = React.useState<string | null>(null);
-  return (
-    <>
-      <DateInput label="Controlled" leading={<Calendar />} value={value} onValueChange={setValue} fullWidth />
-      {/* value is null (incomplete) or a Gregorian ISO string */}
-      <Button size="sm" variant="secondary" onClick={() => setValue(new Date().toLocaleDateString("en-CA"))}>
-        Reset to today
-      </Button>
-    </>
+      <div className="flex w-full max-w-md flex-col gap-4">
+        <DateInput label="Starts" leading={<Calendar />} fullWidth />
+        <DateInput label="Published" trailing="UTC" fullWidth />
+        <DateInput
+          label="Meeting"
+          trailingAddon={
+            <NativeSelect
+              seamless
+              aria-label="Timezone"
+              options={[
+                { value: "ict", label: "ICT" },
+                { value: "utc", label: "UTC" },
+              ]}
+            />
+          }
+          fullWidth
+        />
+      </div>
+    </ExampleBlock>
   );
 }
-
-{/* In a form — the hidden ISO Field.Control carries \`name\` */}
-function DateForm() {
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        new FormData(e.currentTarget).get("startDate"); // canonical ISO
-      }}
-    >
-      <DateInput id="start-date" name="startDate" label="Start date" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
-      <Button type="submit" size="sm" variant="secondary">Submit</Button>
-    </form>
-  );
-}`;
-
-const EDGE_CODE = `{/* long label wraps, control + hint stay aligned */}
-<DateInput
-  label="A deliberately long field label that wraps onto a second line to prove the control and hint stay aligned"
-  leading={<Calendar />}
-  hint="The label above wraps; the field below stays put."
-  fullWidth
-/>
-
-{/* no fullWidth — field hugs its content box */}
-<DateInput label="Auto width (no fullWidth)" leading={<Calendar />} defaultValue="2024-03-15" />
-
-{/* day clamp — stepping the month re-clamps an out-of-range day */}
-<DateInput
-  label="Day clamp (Jan 31 → Feb)"
-  leading={<Calendar />}
-  defaultValue="2024-01-31"
-  hint="Focus the month and press ↑ — Jan 31 becomes Feb 29 (day clamps to the new month's length)."
-  fullWidth
-/>`;
-
 export function DateInputPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -517,29 +1307,120 @@ export function DateInputPage() {
         importLine={'import { DateInput } from "jenosizeui"'}
       />
 
+      {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}
       <DateInputPlayground />
 
+      {/* ================================= STORIES ====================================== */}
+      <Category
+        title="Stories"
+        description="DateInput doing real work — the forms it actually ships in, and how it behaves when the entry is unfinished, out of range, or keyboard-only."
+      />
+
       <ExampleBlock
-        title="Book a Thai appointment — นัดหมาย (พ.ศ., 12-hour, range, live ISO)"
-        description="A realistic booking pair: DD/MM/YYYY order, Buddhist-era year, 12-hour time, min clamped to this year, and a controlled check-out whose min follows the check-in. The monospace readout shows the emitted values — e.g. displayed 15/03/2567, 01:30 PM → value 2024-03-15T13:30 — proving segmented keyboard-first entry over a canonical Gregorian ISO model. The submit reads FormData from the hidden ISO inputs."
-        code={THAI_BOOKING_CODE}
+        hero
+        title="Book a stay — จองที่พัก"
+        description="The clearest picture of what DateInput is for: a booking form. Thai convention throughout (DD/MM/YYYY, พ.ศ., 12-hour), min pinned to the day of booking so the past is unreachable, and a check-out whose min follows the chosen check-in. Clear a segment or set check-out before check-in, then submit, to watch the validity contract engage — the monospace readout proves the emitted values stay canonical Gregorian ISO no matter what the segments display."
+        code={BOOKING_CODE}
+        align="center"
       >
-        <ThaiBookingDemo />
+        <BookingForm />
       </ExampleBlock>
 
-      <ExampleBlock title="Sizes" description="sm (h-9) · md (h-10, default) · lg (h-11). All corners rounded-md." code={SIZES_CODE}>
+      <ReportRangePlayground />
+
+      {/* ============================ BEHAVIORAL (the rubric) =========================== */}
+      <Category
+        title="Under real-world conditions"
+        description="The behaviours a variant grid never shows: an out-of-range date in a live form, an unfinished entry, keyboard-only operation, pasting a date in from somewhere else, and a locked field — each its own playground."
+      />
+
+      <ValidationPlayground />
+      <EmptyPlayground />
+      <KeyboardPlayground />
+      <PastePlayground />
+      <DisabledPlayground />
+
+      {/* =============================== REFERENCE ====================================== */}
+      <Category
+        title="Reference"
+        description="The exhaustive matrix — every size, segment configuration, slot, and state, in light AND dark. Coverage lives here so the stories above can stay focused."
+      />
+
+      <ExampleBlock title="Sizes" description="sm (h-9) · md (h-10, default) · lg (h-11). All corners rounded-md." code={REF_SIZES_CODE}>
         <div className="flex w-full max-w-md flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
-            <DateInput key={s} size={s} label={`Size ${s}`} leading={<Calendar />} fullWidth data-fidelity={s === "md" ? "default" : undefined} />
+            <DateInput key={s} size={s} label={`Size ${s}`} leading={<Calendar />} fullWidth />
           ))}
         </div>
       </ExampleBlock>
 
       <ExampleBlock
-        hero
-        title="Icons — leading & trailing"
-        description="Optional decorative calendar icons on either end (or both); the field is a typed segmented input either way."
-        code={ICONS_CODE}
+        title="Segments — the `format` string IS the field"
+        description="One prop decides which segments exist, their order, and their separators: yyyy MM dd · HH (24h) or hh + a (12h) · mm ss, with every other character rendered as a literal. Drop the date tokens and it becomes a time-only field; the emitted value follows the shape (a date, an ISO datetime, or a bare clock time) and is always canonical."
+        code={REF_SEGMENTS_CODE}
+      >
+        <div className="flex w-full max-w-md flex-col gap-4">
+          <DateInput label="Date (mdy)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" fullWidth />
+          <DateInput
+            label="Date (dmy)"
+            leading={<Calendar />}
+            format="dd/MM/yyyy"
+            defaultValue="2024-03-15"
+            hint="แสดง 15/03/2024 · value = 2024-03-15"
+            fullWidth
+          />
+          <DateInput
+            label="+ time (24h)"
+            leading={<Calendar />}
+            format="MM/dd/yyyy, HH:mm"
+            defaultValue="2024-03-15T13:30"
+            hint="value = 2024-03-15T13:30"
+            fullWidth
+          />
+          <DateInput
+            label="+ time (12h + AM/PM)"
+            leading={<Calendar />}
+            format="MM/dd/yyyy, hh:mm a"
+            defaultValue="2024-03-15T13:30"
+            hint="แสดง 01:30 PM"
+            fullWidth
+          />
+          <DateInput
+            label="+ seconds"
+            leading={<Calendar />}
+            format="MM/dd/yyyy, HH:mm:ss"
+            defaultValue="2024-03-15T13:30:45"
+            hint="value = 2024-03-15T13:30:45"
+            fullWidth
+          />
+          <DateInput label="Start time" leading={<Clock />} format="HH:mm" defaultValue="09:30" hint="time-only · value = 09:30" fullWidth />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Year era — ค.ศ. / พ.ศ."
+        description='The year segment displays and accepts the chosen era; the emitted value stays Gregorian (พ.ศ. = ค.ศ. + 543). The era is deliberately NOT a format token — it is a calendar, not a layout — so format="dd/MM/yyyy" pairs with era="be" for the conventional Thai field.'
+        code={REF_ERA_CODE}
+      >
+        <div className="flex w-full max-w-md flex-col gap-4">
+          <DateInput label="Christian era (ค.ศ.)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" fullWidth />
+          <DateInput label="Buddhist era (พ.ศ.)" leading={<Calendar />} era="be" defaultValue="2024-03-15" hint="แสดง 2567 · value = 2024-03-15" fullWidth />
+          <DateInput
+            label="Thai format — DD/MM/YYYY พ.ศ."
+            leading={<Calendar />}
+            era="be"
+            format="dd/MM/yyyy"
+            defaultValue="2024-03-15"
+            hint="แสดง 15/03/2567 · value = 2024-03-15"
+            fullWidth
+          />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Slots — leading & trailing"
+        description="The house slot pair, node-typed: a decorative calendar icon on either end (or both). The caller composes the node and the field just places it (aria-hidden, shrink-0, auto-sized)."
+        code={REF_SLOTS_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <DateInput label="Leading icon" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
@@ -551,75 +1432,22 @@ export function DateInputPage() {
 
       <ExampleBlock
         title="Label, hint, tooltip & required"
-        description="Label, helper hint, an optional help-circle tooltip after the label (title + description lines), and the required asterisk — all via the shared Field scaffold. hideRequiredIndicator keeps required semantics but drops the * for all-required forms."
-        code={LABEL_HINT_CODE}
+        description="Label, helper hint, an optional help-circle tooltip after the label (title + description lines), and the required asterisk — all via the shared Field scaffold, identical to Input. hideRequiredIndicator keeps required semantics but drops the * for all-required forms."
+        code={REF_LABEL_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <DateInput
-            label="Appointment"
-            leading={<Calendar />}
-            tooltip="Why we ask"
-            tooltipDescription="Used to schedule your appointment."
-            hint="You can reschedule anytime."
-            required
-            fullWidth
-          />
+          <DateInput label="Start date" leading={<Calendar />} hint="You can reschedule anytime." fullWidth />
+          <DateInput label="Appointment" leading={<Calendar />} required fullWidth />
+          <DateInput label="Appointment" leading={<Calendar />} required error="Enter a valid date." fullWidth />
           <DateInput label="Required, asterisk hidden" leading={<Calendar />} required hideRequiredIndicator hint="Still required — no * noise." fullWidth />
-        </div>
-      </ExampleBlock>
-
-      <ExampleBlock
-        title="Year era — ค.ศ. / พ.ศ."
-        description="The year segment displays and accepts the chosen era; the emitted value stays Gregorian (พ.ศ. = ค.ศ. + 543). segmentOrder='dmy' pairs with era='be' for the conventional Thai DD/MM/YYYY format."
-        code={ERA_CODE}
-      >
-        <div className="flex w-full max-w-md flex-col gap-4">
-          <DateInput label="Christian era (ค.ศ.)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" fullWidth />
-          <DateInput label="Buddhist era (พ.ศ.)" leading={<Calendar />} defaultValue="2024-03-15" era="be" hint="แสดง 2567 · value = 2024-03-15" fullWidth />
-          <DateInput
-            label="Thai format — DD/MM/YYYY พ.ศ."
-            leading={<Calendar />}
-            defaultValue="2024-03-15"
-            era="be"
-            segmentOrder="dmy"
-            hint="แสดง 15/03/2567 · value = 2024-03-15"
-            fullWidth
-          />
-        </div>
-      </ExampleBlock>
-
-      <ExampleBlock
-        title="With time"
-        description="Opt in with showTime; hourCycle 24 (13:30) or 12 (01:30 PM), timePrecision minute or second. Value becomes an ISO datetime."
-        code={TIME_CODE}
-      >
-        <div className="flex w-full max-w-md flex-col gap-4">
-          <DateInput label="24-hour (default)" leading={<Calendar />} showTime defaultValue="2024-03-15T13:30" hint="value = 2024-03-15T13:30" fullWidth />
-          <DateInput
-            label="12-hour (AM/PM)"
-            leading={<Calendar />}
-            showTime
-            hourCycle={12}
-            defaultValue="2024-03-15T13:30"
-            hint="แสดง 01:30 PM · value = 2024-03-15T13:30"
-            fullWidth
-          />
-          <DateInput
-            label="With seconds"
-            leading={<Calendar />}
-            showTime
-            timePrecision="second"
-            defaultValue="2024-03-15T13:30:45"
-            hint="value = 2024-03-15T13:30:45"
-            fullWidth
-          />
+          <DateInput label="Appointment" leading={<Calendar />} tooltip="Why we ask" tooltipDescription="Used to schedule your appointment." fullWidth />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Min / max"
-        description="The year segment clamps to the min/max years; day rolls within the month length, month wraps 1↔12."
-        code={MINMAX_CODE}
+        description="The year segment clamps to the min/max years while you step or type; the day rolls within the month length and the month wraps 1↔12. Clamping is an entry aid, not validation — an out-of-range value passed in still renders (see the validation playground above)."
+        code={REF_MINMAX_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <DateInput label="Birthday (max 2020)" leading={<Calendar />} max="2020-12-31" hint="Year clamps to ≤ 2020." fullWidth />
@@ -630,25 +1458,25 @@ export function DateInputPage() {
 
       <ExampleBlock
         title="States"
-        description="Default (empty MM/DD/YYYY), focus (click or Tab into a segment — the segment gets a brand box + font-medium and the shell ring widens to 2px), prefilled, disabled, invalid (ring only, no message), and error (red border/ring + red required asterisk + message)."
-        code={STATES_CODE}
+        description="Default (empty format placeholders), focus (click or Tab into a segment — it takes a brand box + font-medium and the shell ring widens to 2px), prefilled, disabled, invalid (ring + aria-invalid, no message), and error (red ring + red required asterisk + message). Focus is a live state: nothing here auto-focuses."
+        code={REF_STATES_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <DateInput label="Default" leading={<Calendar />} fullWidth />
-          <div data-fidelity="focus">
-            <DateInput label="Focus (click or Tab into a segment)" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
+          <div>
+            <DateInput label="Focus — click a segment" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
           </div>
           <DateInput label="Prefilled" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
           <DateInput label="Disabled" leading={<Calendar />} defaultValue="2024-03-15" disabled fullWidth />
           <DateInput label="Invalid (no message)" leading={<Calendar />} defaultValue="2024-03-15" invalid fullWidth />
-          <DateInput label="Required" leading={<Calendar />} required error="Enter a valid date." fullWidth />
+          <DateInput label="Error (with message)" leading={<Calendar />} required error="Enter a valid date." fullWidth />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Controlled & form integration"
         description="Left: controlled — value + onValueChange, emitting null while any segment is empty (Backspace a segment to see it) and a plain Gregorian ISO once complete. Right: a real <form> — the hidden Field.Control carries name, so submit reads the ISO from FormData."
-        code={CONTROLLED_FORM_CODE}
+        code={REF_FORM_CODE}
       >
         <div className="flex w-full max-w-3xl flex-wrap items-start gap-8">
           <ControlledDateInput />
@@ -660,23 +1488,15 @@ export function DateInputPage() {
         title="Overflow (scroll + fade)"
         description="A long format (date + time + seconds + AM/PM) can exceed the field width. The segment row always scrolls horizontally with an edge fade instead of spilling past the border — focus a segment and arrow left/right to scroll; the fade follows. Shown in a deliberately narrow field."
       >
-        <div className="flex w-full max-w-[220px] flex-col gap-4" data-fidelity="scroll-fade">
-          <DateInput
-            label="Date + time + seconds"
-            leading={<Calendar />}
-            showTime
-            hourCycle={12}
-            timePrecision="second"
-            defaultValue="2024-03-15T13:30:45"
-            fullWidth
-          />
+        <div className="flex w-full max-w-[220px] flex-col gap-4">
+          <DateInput label="Date + time + seconds" leading={<Calendar />} format="MM/dd/yyyy, hh:mm:ss a" defaultValue="2024-03-15T13:30:45" fullWidth />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Edge cases"
-        description="A long label wraps and keeps the field aligned; without fullWidth the field hugs its content box; stepping the month re-clamps an out-of-range day."
-        code={EDGE_CODE}
+        description="A long label wraps and keeps the field aligned; without fullWidth the field hugs its content box; className carries layout only; and stepping the month re-clamps an out-of-range day."
+        code={REF_EDGE_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <DateInput
@@ -686,15 +1506,17 @@ export function DateInputPage() {
             fullWidth
           />
           <DateInput label="Auto width (no fullWidth)" leading={<Calendar />} defaultValue="2024-03-15" />
+          <DateInput label="className = layout only" leading={<Calendar />} defaultValue="2024-03-15" className="max-w-[200px]" />
           <DateInput
             label="Day clamp (Jan 31 → Feb)"
             leading={<Calendar />}
             defaultValue="2024-01-31"
-            hint="Focus the month and press ↑ — Jan 31 becomes Feb 29 (day clamps to the new month's length)."
+            hint="Focus the month and press ↑ — Jan 31 becomes Feb 29 (the day clamps to the new month's length)."
             fullWidth
           />
         </div>
       </ExampleBlock>
+      <DateInputSlotsStory />
     </div>
   );
 }

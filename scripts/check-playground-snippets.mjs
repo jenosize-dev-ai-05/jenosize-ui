@@ -255,6 +255,14 @@ function evalText(node, consts, fns, depth = 0) {
 function inlineDefinedNames(text) {
   const names = new Set();
   for (const m of text.matchAll(/\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g)) names.add(m[1]);
+  // Destructuring binds names too — `const [form, Form] = useForm(…)` (the form
+  // layer's shape) and `const { a, b } = …` are self-contained declarations.
+  for (const m of text.matchAll(/\b(?:const|let|var)\s+[[{]([^\]}]*)[\]}]\s*=/g)) {
+    for (const raw of m[1].split(",")) {
+      const name = raw.replace(/^[^:]*:/, "").trim(); // `{ key: local }` binds `local`
+      if (/^[A-Za-z_$][\w$]*$/.test(name)) names.add(name);
+    }
+  }
   for (const m of text.matchAll(/\bimport\b[^;\n]*\{([^}]*)\}/g)) {
     for (const raw of m[1].split(",")) {
       const name = raw

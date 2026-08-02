@@ -2,11 +2,14 @@ import { ShieldCheck, User, Pencil, Eye, CreditCard, Globe, Plus, Archive, UserP
 import * as React from "react";
 
 import {
+  Badge,
   Select,
   NativeSelect,
   Avatar,
+  Button,
   Indicator,
   Input,
+  InputAddon,
   cn,
   type SelectSize,
   type SelectOption,
@@ -19,10 +22,12 @@ import {
 } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
+import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlTextInput } from "../ui/controls/ControlTextInput";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
+import { SLOT_OPTIONS, slotCode, slotProps, type SlotChoice } from "../ui/controls/slotControls";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
 
@@ -35,8 +40,16 @@ const SIZE_OPTIONS = [
 ] as const;
 
 const DISPLAY_OPTIONS = [
-  { value: "count", label: "count" },
   { value: "tags", label: "tags" },
+  { value: "count", label: "count" },
+] as const;
+
+/** The `maxRows` cap — one contract shared with TagInput and Combobox. `0` spells "no cap". */
+const MAX_ROWS_OPTIONS = [
+  { value: "0", label: "No cap (wraps freely)" },
+  { value: "1", label: "maxRows = 1" },
+  { value: "2", label: "maxRows = 2" },
+  { value: "3", label: "maxRows = 3" },
 ] as const;
 
 const INDICATOR_OPTIONS = [
@@ -80,7 +93,7 @@ const PEOPLE: SelectOption[] = PEOPLE_RAW.map((p) => ({
   value: p.value,
   label: p.name,
   supporting: p.handle,
-  leading: <Avatar size="xs" src={photo(p.img)} name={p.name} />,
+  leading: <Avatar size="xs" src={photo(p.img)} name={p.name} alt="" />,
 }));
 
 /** Availability statuses — a status-toned `Indicator` dot in `leading`. */
@@ -147,7 +160,8 @@ function styleItemsArrayLines(style: OptionStyle): string[] {
     }
     case "avatars": {
       return PEOPLE_RAW.map(
-        (p) => `  { value: "${p.value}", label: "${p.name}", supporting: "${p.handle}", leading: <Avatar size="xs" src="${photo(p.img)}" name="${p.name}" /> },`
+        (p) =>
+          `  { value: "${p.value}", label: "${p.name}", supporting: "${p.handle}", leading: <Avatar size="xs" src="${photo(p.img)}" name="${p.name}" alt="" /> },`
       );
     }
     case "dots": {
@@ -244,19 +258,19 @@ const REVIEWER_GROUPS = [
   {
     label: "Design",
     options: [
-      { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={photo(5)} name="Olivia Rhye" /> },
-      { value: "demi", label: "Demi Wilkinson", supporting: "@demi", leading: <Avatar size="xs" src={photo(32)} name="Demi Wilkinson" /> },
+      { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={photo(5)} name="Olivia Rhye" alt="" /> },
+      { value: "demi", label: "Demi Wilkinson", supporting: "@demi", leading: <Avatar size="xs" src={photo(32)} name="Demi Wilkinson" alt="" /> },
     ],
   },
   {
     label: "Engineering",
     options: [
-      { value: "phoenix", label: "Phoenix Baker", supporting: "@phoenix", leading: <Avatar size="xs" src={photo(13)} name="Phoenix Baker" /> },
+      { value: "phoenix", label: "Phoenix Baker", supporting: "@phoenix", leading: <Avatar size="xs" src={photo(13)} name="Phoenix Baker" alt="" /> },
       {
         value: "lana",
         label: "Lana Steiner",
         supporting: "Out of office",
-        leading: <Avatar size="xs" src={photo(45)} name="Lana Steiner" />,
+        leading: <Avatar size="xs" src={photo(45)} name="Lana Steiner" alt="" />,
         disabled: true,
       },
     ],
@@ -333,6 +347,8 @@ type Cfg = {
   optionStyle: OptionStyle;
   multiple: boolean;
   display: SelectDisplay;
+  /** `0` = no cap (the `maxRows` prop left off). */
+  maxRows: number;
   indicator: SelectIndicator;
   trailing: boolean;
   invalid: boolean;
@@ -341,7 +357,11 @@ type Cfg = {
   required: boolean;
   hideAsterisk: boolean;
   fullWidth: boolean;
+  affix: SlotChoice;
 };
+
+/** Watch the trailing choices: the chevron shifts inward instead of being replaced. */
+const SEL_SLOT_DEMO = { icon: <Globe />, iconCode: "<Globe />", leadingText: "$", trailingText: "USD", addonText: "$", buttonLabel: "Go" };
 
 function buildSelectCode(c: Cfg): string {
   // Data-first, flat-only form: one `<Select options=… />` renders the whole
@@ -366,8 +386,12 @@ function buildSelectCode(c: Cfg): string {
   if (c.required) attrs.push("required");
   if (c.required && c.hideAsterisk) attrs.push("hideRequiredIndicator");
   attrs.push(`placeholder="${c.placeholder}"`);
-  if (c.multiple && c.display !== "count") attrs.push(`display="${c.display}"`);
+  // `display` defaults to "tags" now (the shared contract with Combobox), so only "count" is emitted.
+  if (c.multiple && c.display !== "tags") attrs.push(`display="${c.display}"`);
   if (c.multiple && c.display === "count" && c.supportingText) attrs.push(`supportingText="${c.supportingText}"`);
+  if (c.multiple && c.display === "tags" && c.maxRows > 0) attrs.push(`maxRows={${c.maxRows}}`);
+  const slot = slotCode(c.affix, SEL_SLOT_DEMO);
+  if (slot) attrs.push(slot);
   if (c.fullWidth) attrs.push("fullWidth");
 
   return [optionsBlock, "", "<Select", ...attrs.map((a) => `  ${a}`), "/>"].join("\n");
@@ -383,7 +407,8 @@ function SelectPlayground() {
     supportingText: "",
     optionStyle: "plain",
     multiple: false,
-    display: "count",
+    display: "tags",
+    maxRows: 0,
     indicator: "checkmark",
     trailing: false,
     invalid: false,
@@ -392,6 +417,7 @@ function SelectPlayground() {
     required: false,
     hideAsterisk: false,
     fullWidth: true,
+    affix: "none",
   });
 
   function set<K extends keyof Cfg>(key: K, value: Cfg[K]) {
@@ -419,12 +445,20 @@ function SelectPlayground() {
     hideRequiredIndicator: cfg.hideAsterisk,
     placeholder: cfg.placeholder,
     fullWidth: cfg.fullWidth,
+    ...slotProps(cfg.affix, SEL_SLOT_DEMO),
   };
 
   // Single vs multiple are rendered as distinct trees (and keyed) so the value
   // type flips cleanly and Base UI remounts rather than reconciling string↔array.
   const preview = cfg.multiple ? (
-    <Select key="multi" multiple display={cfg.display} supportingText={cfg.supportingText || undefined} {...shared} />
+    <Select
+      key="multi"
+      multiple
+      display={cfg.display}
+      supportingText={cfg.supportingText || undefined}
+      maxRows={cfg.display === "tags" && cfg.maxRows > 0 ? cfg.maxRows : undefined}
+      {...shared}
+    />
   ) : (
     <Select key="single" {...shared} />
   );
@@ -464,6 +498,9 @@ function SelectPlayground() {
           {cfg.multiple && cfg.display === "count" ? (
             <ControlTextInput label="Supporting text" value={cfg.supportingText} onChange={(v) => set("supportingText", v)} />
           ) : null}
+          {cfg.multiple && cfg.display === "tags" ? (
+            <ControlSelect label="Row cap" value={String(cfg.maxRows)} options={MAX_ROWS_OPTIONS} onChange={(v) => set("maxRows", Number(v))} />
+          ) : null}
           <Field label="Indicator">
             <SegmentedControl aria-label="Indicator" value={cfg.indicator} options={INDICATOR_OPTIONS} onChange={(v) => set("indicator", v)} />
           </Field>
@@ -473,6 +510,7 @@ function SelectPlayground() {
           <ControlToggle label="Required" checked={cfg.required} onChange={(v) => set("required", v)} />
           {cfg.required ? <ControlToggle label="Hide required *" checked={cfg.hideAsterisk} onChange={(v) => set("hideAsterisk", v)} /> : null}
           <ControlToggle label="Trailing (⌘K)" checked={cfg.trailing} onChange={(v) => set("trailing", v)} />
+          <ControlSelect label="Affix / add-on" value={cfg.affix} options={SLOT_OPTIONS} onChange={(v) => set("affix", v)} />
           <ControlToggle label="Full width" checked={cfg.fullWidth} onChange={(v) => set("fullWidth", v)} />
         </ControlPanel>
       </div>
@@ -532,7 +570,7 @@ function AssigneeStory() {
           code={`const [assignee, setAssignee] = useState<string | null>("olivia");
 
 const people = [
-  { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" /> },
+  { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   // …
 ];
 
@@ -552,18 +590,18 @@ const people = [
 
 const GLANCE_CODE = `{/* rich single-select — avatar + @handle rows; the pick mirrors onto the trigger */}
 const people = [
-  { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" /> },
+  { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   // …
 ];
 <Select options={people} defaultValue="olivia" placeholder="Assign to…" fullWidth />
 
-{/* multi-select — display="tags" mirrors each pick as a view-only pill */}
+{/* multi-select — each pick mirrored as a view-only pill (display="tags" is the default) */}
 const roles = [
   { value: "admin", label: "Admin" },
   { value: "editor", label: "Editor" },
   // …
 ];
-<Select multiple display="tags" options={roles} defaultValue={["admin", "editor"]} placeholder="Select roles" fullWidth />
+<Select multiple options={roles} defaultValue={["admin", "editor"]} placeholder="Select roles" fullWidth />
 
 {/* grouped listbox — nested { label, options }[] draws a section divider */}
 const countries = [
@@ -576,7 +614,7 @@ const countries = [
 <Select selectionIndicator="checkbox" options={roles} defaultValue="editor" placeholder="Select a role" fullWidth />`;
 
 const REVIEWERS_CODE = `const groups = [
-  { label: "Design", options: [{ value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={…} name="Olivia Rhye" /> }, /* … */] },
+  { label: "Design", options: [{ value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={…} name="Olivia Rhye" alt="" /> }, /* … */] },
   { label: "Engineering", options: [/* … */, { value: "lana", label: "Lana Steiner", supporting: "Out of office", disabled: true }] },
 ];
 
@@ -663,7 +701,7 @@ function EmptyPlayground() {
       title="Empty options"
       description="An empty options array is legal — the popup just opens blank. When a list can be empty, pass an emptyMessage — a string, or a full ReactNode with a CTA — instead of showing nothing."
       preview={
-        <div className="w-full max-w-xs" data-fidelity="open">
+        <div className="w-full max-w-xs">
           <Select
             key={scenario}
             label={scenario === "cta" ? "Assignee" : "Role"}
@@ -768,7 +806,7 @@ function AsyncPlayground() {
       title="Loading / async options"
       description="Real listboxes fetch their rows. Open the trigger to kick off a mocked 900 ms fetch — the popup shows a skeleton, then the rows fill in (or a “no results” footer). “Re-arm” resets so you can watch it again."
       preview={
-        <div className="w-full max-w-xs" data-fidelity="open">
+        <div className="w-full max-w-xs">
           <Select
             key={`${result}-${attempt}`}
             label="Assignee"
@@ -983,7 +1021,7 @@ function FooterPlayground() {
       description="A footer only appears inside the open popup, so here is the whole range in one place. Pick a configuration — the list stays open so you SEE each footer/extra render. Covers create, count, see-all, multiple, load-more, empty-CTA, and the grouped divider."
       preview={
         /* pb reserves vertical room so the pinned-open popup floats over the panel, not the code below. */
-        <div className="w-full max-w-xs pb-72" data-fidelity="open">
+        <div className="w-full max-w-xs pb-72">
           <Select
             label={config === "emptyCta" || config === "multiple" ? "Assignee" : config === "loadMore" ? "Country" : "Role"}
             options={options}
@@ -1030,6 +1068,148 @@ function FooterPlayground() {
   );
 }
 
+/* ---- Overflow: many SELECTED values in the trigger — display + the maxRows cap ---- */
+
+/** Deterministic overflow fodder — short labels so one trigger row holds several pills. */
+const SKILLS: SelectOption[] = [
+  "Design",
+  "Research",
+  "Figma",
+  "Copy",
+  "Motion",
+  "Brand",
+  "Icons",
+  "Type",
+  "Color",
+  "Layout",
+  "Prototyping",
+  "Testing",
+  "A11y",
+  "Docs",
+  "Tokens",
+  "Theming",
+  "Audit",
+  "Handoff",
+  "Specs",
+  "QA",
+].map((s) => ({ value: s.toLowerCase(), label: s }));
+
+const VALUE_COUNT_OPTIONS = [
+  { value: "3", label: "3 values" },
+  { value: "8", label: "8 values" },
+  { value: "20", label: "20 values" },
+] as const;
+
+/** `["a", "b", …]` on one line, or packed onto wrapped lines once it would run past the code column. */
+function serializeValues(values: string[], indent: string): string {
+  const items = values.map((v) => `"${v}"`);
+  const flat = `[${items.join(", ")}]`;
+  if (flat.length <= 90) return flat;
+  const lines: string[] = [];
+  let line = "";
+  for (const item of items) {
+    const next = line === "" ? item : `${line}, ${item}`;
+    if (next.length > 60) {
+      lines.push(`${line},`);
+      line = item;
+    } else {
+      line = next;
+    }
+  }
+  if (line !== "") lines.push(`${line},`);
+  return `[\n${lines.map((l) => `${indent}  ${l}`).join("\n")}\n${indent}]`;
+}
+
+function buildValueOverflowCode(count: number, display: SelectDisplay, maxRows: number, size: SelectSize): string {
+  const picked = SKILLS.slice(0, count);
+  // Inline the real data: a snippet must reference only symbols the reader can see.
+  const optionsBlock = ["const options = [", ...picked.map((o) => `  { value: "${o.value}", label: "${String(o.label)}" },`), "];"].join("\n");
+
+  const attrs = ["options={options}", "multiple", 'label="Skills"'];
+  if (size !== "md") attrs.push(`size="${size}"`);
+  if (display !== "tags") attrs.push(`display="${display}"`);
+  if (display === "count") attrs.push('supportingText="of 20"');
+  if (display === "tags" && maxRows > 0) attrs.push(`maxRows={${maxRows}}`);
+  const serialized = serializeValues(
+    picked.map((o) => o.value),
+    "  "
+  );
+  attrs.push(`defaultValue={${serialized}}`, "fullWidth");
+
+  const note =
+    display === "count"
+      ? "// count — one fixed bar at any selection size; maxRows does not apply."
+      : maxRows === 0
+        ? "// tags, no cap — the pills wrap and the TRIGGER grows (min-h, not a fixed h)."
+        : maxRows === 1
+          ? "// tags, maxRows={1} — one line, scrolling sideways at a fixed bar height."
+          : `// tags, maxRows={${maxRows}} — wrap into ${maxRows} rows, then scroll vertically.`;
+
+  return `${optionsBlock}\n\n${note}\n<Select\n${attrs.map((a) => `  ${a}`).join("\n")}\n/>`;
+}
+
+function ValueOverflowPlayground() {
+  const [count, setCount] = React.useState(20);
+  const [display, setDisplay] = React.useState<SelectDisplay>("tags");
+  const [maxRows, setMaxRows] = React.useState(2);
+  const [size, setSize] = React.useState<SelectSize>("md");
+
+  const picked = SKILLS.slice(0, count);
+  const capped = display === "tags" && maxRows > 0;
+
+  return (
+    <StoryPlayground
+      title="Overflow — many values in the trigger"
+      description="A multi-select has no natural height either, and the answer is the SAME contract as TagInput: display picks between pills and a count, and maxRows is a CAP on the pill rows — leave it off and the pills wrap while the trigger grows, set 1 for a fixed bar that scrolls sideways, set N for at most N wrapped rows that then scroll vertically. Combobox takes the identical two props."
+      preview={
+        <div className="w-full max-w-sm" key={`${count}-${display}-${maxRows}-${size}`}>
+          <Select
+            multiple
+            size={size}
+            label="Skills"
+            display={display}
+            supportingText={display === "count" ? "of 20" : undefined}
+            maxRows={capped ? maxRows : undefined}
+            options={picked}
+            defaultValue={picked.map((o) => o.value)}
+            fullWidth
+          />
+        </div>
+      }
+      controls={
+        <>
+          <Field label="Selected">
+            <SegmentedControl aria-label="Selected" value={String(count)} options={VALUE_COUNT_OPTIONS} onChange={(v) => setCount(Number(v))} />
+          </Field>
+          <Field label="Display">
+            <SegmentedControl aria-label="Display" value={display} options={DISPLAY_OPTIONS} onChange={setDisplay} />
+          </Field>
+          {display === "tags" ? (
+            <ControlSelect label="Row cap" value={String(maxRows)} options={MAX_ROWS_OPTIONS} onChange={(v) => setMaxRows(Number(v))} />
+          ) : null}
+          <Field label="Size">
+            <SegmentedControl aria-label="Size" value={size} options={SIZE_OPTIONS} onChange={setSize} />
+          </Field>
+        </>
+      }
+      footer={
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">
+            {display === "count"
+              ? 'display="count" sidesteps overflow entirely — "N selected" is one line at any selection size, so the trigger keeps the same fixed bar height as every other control. The exact members stop being visible, which is the trade.'
+              : maxRows === 0
+                ? "No cap — the pills wrap and the trigger grows as tall as it needs to (it takes min-h instead of a fixed h). Honest for a handful of values, a layout problem for twenty."
+                : maxRows === 1
+                  ? "One row — the trigger holds a fixed bar height and the pills scroll SIDEWAYS behind an edge fade. No visible scrollbar: this row lives inside a <button>, and clicking a scrollbar thumb would open the popup."
+                  : `Capped at ${maxRows} rows — the pills wrap, then the row scrolls VERTICALLY behind a top/bottom fade, top-packed. The row height is measured from a rendered pill, so the cap holds at any size and font.`}
+          </p>
+          <CodeBlock code={buildValueOverflowCode(count, display, maxRows, size)} />
+        </div>
+      }
+    />
+  );
+}
+
 /* -------- Overflow: many options → the max-height cap scrolls; long labels truncate -------- */
 
 const LENGTH_OPTIONS = [
@@ -1068,7 +1248,7 @@ function OverflowPlayground() {
       title="Overflow & truncation"
       description="A long list never becomes a floor-to-ceiling menu: the popup caps at its per-size max-height (14/16/20rem) and scrolls with an edge fade. Over-long labels truncate in the trigger and in each row rather than wrapping."
       preview={
-        <div className="w-full max-w-72" data-fidelity="open">
+        <div className="w-full max-w-72">
           <Select key={`${length}-${labels}-${size}`} size={size} options={data} defaultValue={data[0]?.value} placeholder="Select a country" fullWidth />
         </div>
       }
@@ -1399,7 +1579,7 @@ function AlignReference() {
           />
         </Field>
       </div>
-      <div className="w-56" data-fidelity="open">
+      <div className="w-56">
         <Select
           selectionIndicator="checkbox"
           selectionIndicatorAlign={align}
@@ -1436,7 +1616,7 @@ function GroupsReference() {
   return (
     <div className="flex w-full flex-col items-start gap-4 pb-72">
       <OpenToggle open={open} onToggle={() => setOpen((o) => !o)} />
-      <div className="w-64" data-fidelity="open">
+      <div className="w-64">
         <Select options={COUNTRY_OPTIONS} defaultValue="jp" placeholder="Select a country" open={open} onOpenChange={setOpen} modal={false} fullWidth />
       </div>
     </div>
@@ -1444,6 +1624,80 @@ function GroupsReference() {
 }
 
 /* ================================================================ page */
+
+/* ---------------------------------------------------------------- slots story */
+
+const SELECT_SLOTS_CODE = `{/* leading — a caller node before the value */}
+<Select label="Timezone" leading={<Globe />} options={zones} defaultValue="bkk" fullWidth />
+
+{/* trailing — sits OUTSIDE the chevron, which shifts inward. Both stay. */}
+<Select label="Sort by" trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘S</Badge>} options={sorts} defaultValue="recent" fullWidth />
+
+{/* leadingAddon — a bordered, full-height segment flush to the edge */}
+<Select label="Amount" leadingAddon={<InputAddon>$</InputAddon>} options={amounts} defaultValue="100" fullWidth />
+
+{/* trailingAddon — a second control butted against the field */}
+<Select
+  label="Deploy to"
+  trailingAddon={<Button variant="secondary" seamless>Go</Button>}
+  options={envs}
+  defaultValue="prod"
+  fullWidth
+/>`;
+
+const ZONES: SelectOption[] = [
+  { value: "bkk", label: "Bangkok (GMT+7)" },
+  { value: "lon", label: "London (GMT+0)" },
+];
+const SORTS: SelectOption[] = [
+  { value: "recent", label: "Most recent" },
+  { value: "name", label: "Name" },
+];
+const AMOUNTS: SelectOption[] = [
+  { value: "100", label: "100" },
+  { value: "500", label: "500" },
+];
+const ENVS: SelectOption[] = [
+  { value: "prod", label: "Production" },
+  { value: "stage", label: "Staging" },
+];
+
+function SelectSlotsStory() {
+  return (
+    <ExampleBlock
+      title="Slots — the chevron shifts, it never disappears"
+      description="Select has the same four slots as Input. Watch the trailing row: the chevron is the component's OWN glyph, so a caller's node sits OUTSIDE it and the chevron moves inward — both are visible. That is the one ordering rule (bordered segment › caller affix › own glyph › content), and it is why you never have to remember a per-component table."
+      code={SELECT_SLOTS_CODE}
+    >
+      <div className="flex w-full max-w-md flex-col gap-4">
+        <Select label="Timezone" leading={<Globe />} options={ZONES} defaultValue="bkk" fullWidth />
+        <Select
+          label="Sort by"
+          trailing={
+            <Badge variant="outline" size="sm" className="pointer-events-none">
+              ⌘S
+            </Badge>
+          }
+          options={SORTS}
+          defaultValue="recent"
+          fullWidth
+        />
+        <Select label="Amount" leadingAddon={<InputAddon>$</InputAddon>} options={AMOUNTS} defaultValue="100" fullWidth />
+        <Select
+          label="Deploy to"
+          trailingAddon={
+            <Button variant="secondary" seamless>
+              Go
+            </Button>
+          }
+          options={ENVS}
+          defaultValue="prod"
+          fullWidth
+        />
+      </div>
+    </ExampleBlock>
+  );
+}
 
 export function SelectPage() {
   return (
@@ -1473,7 +1727,7 @@ export function SelectPage() {
           <Select options={PEOPLE} defaultValue="olivia" placeholder="Assign to…" fullWidth />
         </div>
         <div className="w-72">
-          <Select multiple display="tags" defaultValue={["admin", "editor"]} options={ROLE_OPTS} placeholder="Select roles" fullWidth />
+          <Select multiple defaultValue={["admin", "editor"]} options={ROLE_OPTS} placeholder="Select roles" fullWidth />
         </div>
         <div className="w-56">
           <Select options={COUNTRY_OPTIONS} defaultValue="jp" placeholder="Select a country" fullWidth />
@@ -1490,7 +1744,7 @@ export function SelectPage() {
         description='A PR reviewers field: multiple + display="tags" mirrors each pick as a view-only pill (labels + avatars come from options), grouped by team, with a disabled out-of-office row and TWO pinned footer actions (invite + see-all). Removal happens by unchecking rows — for removable pills-in-field, use Combobox.'
         code={REVIEWERS_CODE}
       >
-        <div className="w-96" data-fidelity="open">
+        <div className="w-96">
           <Select
             multiple
             display="tags"
@@ -1526,6 +1780,8 @@ export function SelectPage() {
         </form>
       </ExampleBlock>
 
+      <SelectSlotsStory />
+
       {/* ============================ 3 · BEHAVIORAL (the rubric) =========================== */}
       <Category
         title="Under real-world conditions"
@@ -1535,6 +1791,7 @@ export function SelectPage() {
       <EmptyPlayground />
       <AsyncPlayground />
       <FooterPlayground />
+      <ValueOverflowPlayground />
       <OverflowPlayground />
       <ErrorFormPlayground />
       <InteractionPlayground />
@@ -1585,7 +1842,7 @@ const iconRoles = [
 
 {/* avatar rows — an <Avatar> in \`leading\` + an @handle in \`supporting\` */}
 const people = [
-  { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" /> },
+  { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   // …
 ];
 <Select options={people} defaultValue="olivia" placeholder="Assign to…" fullWidth />
@@ -1606,7 +1863,7 @@ const roles = [
 ];
 <Select options={roles} defaultValue="admin" placeholder="Select a role" fullWidth />`}
       >
-        <div className="w-56" data-fidelity="open">
+        <div className="w-56">
           <Select defaultValue="admin" options={ICON_OPTS} placeholder="Pick a role" fullWidth />
         </div>
         <div className="w-64">
@@ -1621,9 +1878,9 @@ const roles = [
       </ExampleBlock>
 
       <ExampleBlock
-        title="Multiple — count & tags triggers"
+        title="Multiple — tags & count triggers"
         description={
-          'Set the multiple prop: rows gain a left checkbox and the trigger shows an "N selected" count (the default). display="tags" mirrors each selected value as a view-only pill instead (labels come from options).'
+          'Set the multiple prop: rows gain a left checkbox and the trigger mirrors each selected value as a view-only pill (display="tags", the default — labels come from options). display="count" collapses the selection to an "N selected" summary instead. Combobox takes the identical prop with the identical default.'
         }
         code={`const roles = [
   { value: "admin", label: "Admin" },
@@ -1631,17 +1888,47 @@ const roles = [
   // …
 ];
 
-{/* count trigger (default) — "N selected"; name the noun with supportingText */}
-<Select multiple options={roles} defaultValue={["admin", "editor"]} supportingText="roles" placeholder="Select roles" fullWidth />
+{/* tags trigger (default) — each pick mirrored as a view-only pill */}
+<Select multiple options={roles} defaultValue={["admin", "editor", "viewer"]} placeholder="Select roles" fullWidth />
 
-{/* tags trigger — each pick mirrored as a view-only pill */}
-<Select multiple display="tags" options={roles} defaultValue={["admin", "editor", "viewer"]} placeholder="Select roles" fullWidth />`}
+{/* count trigger — "N selected"; name the noun with supportingText */}
+<Select multiple display="count" options={roles} defaultValue={["admin", "editor"]} supportingText="roles" placeholder="Select roles" fullWidth />`}
       >
-        <div className="w-64" data-fidelity="open">
-          <Select multiple defaultValue={["admin", "editor"]} options={ROLE_OPTS} placeholder="Select roles" supportingText="roles" fullWidth />
+        <div className="w-72">
+          <Select multiple options={ROLE_OPTS} defaultValue={["admin", "editor", "viewer"]} placeholder="Select roles" fullWidth />
+        </div>
+        <div className="w-64">
+          <Select multiple display="count" defaultValue={["admin", "editor"]} options={ROLE_OPTS} placeholder="Select roles" supportingText="roles" fullWidth />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Multiple — the maxRows cap"
+        description='The row cap for display="tags", with the same three modes as TagInput and Combobox: unset the pills wrap and the trigger grows; maxRows={1} holds one sideways-scrolling line at a fixed bar height; maxRows={2} wraps into two rows then scrolls vertically. Scroll modes use an edge fade, never a scrollbar (the row is inside a button).'
+        code={`const skills = [
+  { value: "design", label: "Design" },
+  { value: "research", label: "Research" },
+  // …20 in all
+];
+const all = skills.map((s) => s.value);
+
+{/* no cap — pills wrap, the trigger grows */}
+<Select multiple options={skills} defaultValue={all} label="Skills" fullWidth />
+
+{/* one row — fixed bar height, scrolls sideways */}
+<Select multiple maxRows={1} options={skills} defaultValue={all} label="Skills" fullWidth />
+
+{/* two rows — wraps, then scrolls vertically */}
+<Select multiple maxRows={2} options={skills} defaultValue={all} label="Skills" fullWidth />`}
+      >
+        <div className="w-72">
+          <Select multiple options={SKILLS} defaultValue={SKILLS.map((s) => s.value)} label="Skills" fullWidth />
         </div>
         <div className="w-72">
-          <Select multiple options={ROLE_OPTS} defaultValue={["admin", "editor", "viewer"]} placeholder="Select roles" display="tags" fullWidth />
+          <Select multiple maxRows={1} options={SKILLS} defaultValue={SKILLS.map((s) => s.value)} label="Skills" fullWidth />
+        </div>
+        <div className="w-72">
+          <Select multiple maxRows={2} options={SKILLS} defaultValue={SKILLS.map((s) => s.value)} label="Skills" fullWidth />
         </div>
       </ExampleBlock>
 
@@ -1740,26 +2027,26 @@ const roles = [
       >
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-start gap-4">
-            <div className="w-56" data-fidelity="default">
+            <div className="w-56">
               <Select options={ROLE_OPTS} placeholder="Select a role" fullWidth />
             </div>
             <div className="w-56">
               <Select defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" fullWidth />
             </div>
-            <div className="w-56" data-fidelity="focus">
+            <div className="w-56">
               {/* Tab to it: focus:ring-2 fires on any focus, not just focus-visible. */}
               <Select label="Focus me (Tab)" defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" fullWidth />
             </div>
           </div>
 
           <div className="flex flex-wrap items-start gap-4">
-            <div className="w-56" data-fidelity="invalid">
+            <div className="w-56">
               <Select invalid options={ROLE_OPTS} placeholder="Select a role" fullWidth />
             </div>
-            <div className="w-56" data-fidelity="error">
+            <div className="w-56">
               <Select error="Please select a role" options={ROLE_OPTS} placeholder="Select a role" fullWidth />
             </div>
-            <div className="w-56" data-fidelity="disabled">
+            <div className="w-56">
               <Select disabled defaultValue="admin" options={ROLE_OPTS} placeholder="Select a role" fullWidth />
             </div>
           </div>
@@ -1785,7 +2072,7 @@ const roles = [
 
       <ExampleBlock
         title="Width — auto · full · capped"
-        description="Auto width hugs content; fullWidth fills the row; triggerClassName stays layout-only (e.g. max-w-56 to cap it). A ~90-char label truncates in the trigger and in the popup rows."
+        description="Auto width hugs content; fullWidth fills the row; className stays layout-only (e.g. max-w-56 to cap it — one class hook, same as every Field control). A ~90-char label truncates in the trigger and in the popup rows."
         code={`const roles = [
   { value: "owner", label: "Owner" },
   { value: "admin", label: "Admin" },
@@ -1798,8 +2085,8 @@ const roles = [
 {/* full width — fills the row */}
 <Select options={roles} defaultValue="owner" placeholder="Full width (fills the row)" fullWidth />
 
-{/* capped — triggerClassName stays layout-only (max-w-56) */}
-<Select options={roles} defaultValue="owner" placeholder="triggerClassName caps width" fullWidth triggerClassName="max-w-56" />
+{/* capped — className stays layout-only (max-w-56) */}
+<Select options={roles} defaultValue="owner" placeholder="className caps width" fullWidth className="max-w-56" />
 
 {/* long label — truncates in the trigger and in each row */}
 <Select
@@ -1816,7 +2103,7 @@ const roles = [
           <div className="flex w-full max-w-sm flex-col gap-4">
             <Select defaultValue="owner" options={ROLE_OPTS} placeholder="Auto width (hugs content)" />
             <Select defaultValue="owner" options={ROLE_OPTS} placeholder="Full width (fills the row)" fullWidth />
-            <Select defaultValue="owner" options={ROLE_OPTS} placeholder="triggerClassName caps width" fullWidth triggerClassName="max-w-56" />
+            <Select defaultValue="owner" options={ROLE_OPTS} placeholder="className caps width" fullWidth className="max-w-56" />
           </div>
           <div className="w-56">
             <Select
@@ -1873,7 +2160,7 @@ const roles = [
         code={`{/* per-option nodes — leading (icon / avatar), trailing (⌘-hint), and supporting */}
 const items = [
   { value: "assign", label: "Assign", leading: <User />, supporting: "Pick a teammate" },
-  { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" /> },
+  { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   { value: "archive", label: "Archive", leading: <Archive />, trailing: <kbd>⌘A</kbd> },
 ];
 <Select label="Quick action" options={items} placeholder="Choose an action" fullWidth />
@@ -1887,14 +2174,14 @@ const items = [
   actions={[{ label: "Create new role", icon: <Plus />, onClick: createRole }]}
 />`}
       >
-        <div className="w-64" data-fidelity="open">
+        <div className="w-64">
           <Select
             label="Quick action"
             placeholder="Choose an action"
             fullWidth
             options={[
               { value: "assign", label: "Assign", leading: <User />, supporting: "Pick a teammate" },
-              { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={photo(5)} name="Olivia Rhye" /> },
+              { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={photo(5)} name="Olivia Rhye" alt="" /> },
               {
                 value: "archive",
                 label: "Archive",

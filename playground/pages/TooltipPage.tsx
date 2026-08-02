@@ -328,7 +328,7 @@ export function TooltipPage() {
         code={EDITOR_TOOLBAR_CODE}
       >
         <Tooltip.Provider delay={300} closeDelay={100} timeout={400}>
-          <div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1" data-fidelity="editor-toolbar">
+          <div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1">
             {EDITOR_TOOLBAR.map((t) => (
               <Tooltip key={t.label} content={t.label} description={t.shortcut}>
                 <Button variant="tertiary" iconOnly aria-label={t.label} leading={t.icon} />
@@ -355,7 +355,7 @@ export function TooltipPage() {
   placeholder="sk-live-…"
 />`}
       >
-        <div className="w-80" data-fidelity="help-circle-field">
+        <div className="w-80">
           <Input label="API key" required tooltip="Keep this secret" tooltipDescription="Rotates every 90 days." placeholder="sk-live-…" />
         </div>
       </ExampleBlock>
@@ -427,25 +427,25 @@ export function TooltipPage() {
       >
         <div className="grid w-full max-w-2xl grid-cols-3 place-items-center gap-x-12 gap-y-20 px-8 py-16">
           {PLACEMENTS.slice(0, 3).map((p) => (
-            <div key={placementLabel(p)} data-fidelity={placementLabel(p)}>
+            <div key={placementLabel(p)}>
               <Tooltip open side={p.side} align={p.align} content={`Tooltip · ${placementLabel(p)}`}>
                 <Button variant="secondary">{placementLabel(p)}</Button>
               </Tooltip>
             </div>
           ))}
-          <div data-fidelity="left">
+          <div>
             <Tooltip open side="left" content="Tooltip · left">
               <Button variant="secondary">left</Button>
             </Tooltip>
           </div>
           <div aria-hidden="true" />
-          <div data-fidelity="right">
+          <div>
             <Tooltip open side="right" content="Tooltip · right">
               <Button variant="secondary">right</Button>
             </Tooltip>
           </div>
           {PLACEMENTS.slice(5).map((p) => (
-            <div key={placementLabel(p)} data-fidelity={placementLabel(p)}>
+            <div key={placementLabel(p)}>
               <Tooltip open side={p.side} align={p.align} content={`Tooltip · ${placementLabel(p)}`}>
                 <Button variant="secondary">{placementLabel(p)}</Button>
               </Tooltip>
@@ -467,12 +467,12 @@ export function TooltipPage() {
 </Tooltip>`}
       >
         <div className="flex w-full flex-wrap items-center justify-center gap-x-16 gap-y-12 py-12">
-          <div data-fidelity="no-arrow">
+          <div>
             <Tooltip open side="top" content="No arrow (default)">
               <Button variant="secondary">Default</Button>
             </Tooltip>
           </div>
-          <div data-fidelity="with-arrow">
+          <div>
             <Tooltip open side="top" showArrow content="showArrow">
               <Button variant="secondary">With arrow</Button>
             </Tooltip>
@@ -488,7 +488,7 @@ export function TooltipPage() {
   <Button variant="secondary">Title + description</Button>
 </Tooltip>`}
       >
-        <div className="flex w-full items-center justify-center py-16" data-fidelity="supporting">
+        <div className="flex w-full items-center justify-center py-16">
           <Tooltip open side="top" description="This is a supporting text that explains the title in a little more detail." content="Tooltip title">
             <Button variant="secondary">Title + description</Button>
           </Tooltip>
@@ -590,7 +590,7 @@ const [nonce, setNonce] = React.useState(0);
 </p>`}
       >
         <div className="flex flex-wrap items-center gap-6">
-          <div data-fidelity="help-icon">
+          <div>
             <Tooltip content="What is an API key?" description="Used to authenticate requests from your server.">
               <button
                 type="button"
@@ -895,7 +895,7 @@ function DisabledTriggerStory() {
       title="Disabled-trigger handling"
       description="A disabled control is the moment you MOST want a tooltip (“why can't I click this?”) — but a native disabled element fires no events. Compare the naive attempt with the focusable-wrapper fix."
       preview={
-        <div data-fidelity={`disabled-${approach}`}>
+        <div>
           {approach === "naive" ? (
             <Tooltip content="Publishing unavailable" description="Add at least one section before publishing.">
               <Button disabled>Publish</Button>
@@ -1057,7 +1057,7 @@ function ProviderStory() {
 function DefaultOpenExample() {
   const [nonce, setNonce] = React.useState(0);
   return (
-    <div className="flex w-full items-center justify-center gap-3 py-16" data-fidelity="default-open">
+    <div className="flex w-full items-center justify-center gap-3 py-16">
       <Tooltip key={nonce} defaultOpen side="top" content="Open at mount — dismiss it and it stays closed">
         <Button variant="secondary">defaultOpen</Button>
       </Tooltip>
