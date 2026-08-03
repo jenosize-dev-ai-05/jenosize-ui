@@ -282,6 +282,14 @@ export function useTable<Row, K extends string = string>(options: UseTableOption
   } = options;
 
   const leafColumns = React.useMemo(() => flattenColumns(columns), [columns]);
+  /** `key` → leaf column, so the global filter can resolve the ONE column it is asked about
+   *  instead of re-sweeping all of them (see `globalFilterFn`). */
+  const leafByKey = React.useMemo(
+    // Keyed by plain `string`: TanStack hands the filter an untyped `columnId`, and every id we
+    // register above IS one of these keys.
+    () => new Map<string, (typeof leafColumns)[number]>(leafColumns.map((c) => [c.key, c])),
+    [leafColumns]
+  );
 
   /* ── controlled / uncontrolled state ─────────────────────────────────────── */
 
@@ -400,10 +408,22 @@ export function useTable<Row, K extends string = string>(options: UseTableOption
     // fire on unrelated data identity changes and fight the clamp below.
     autoResetPageIndex: false,
     autoResetExpanded: false,
-    globalFilterFn: (row, _columnId, filterValue) => {
+    // Reads ONLY the column it was handed. TanStack invokes the global filter once per
+    // (row, globally-filterable column) and passes a row if any call returns true — so scanning
+    // every column inside each call did the whole sweep once per column: N² text reads per
+    // non-matching row. Measured at 100 rows × 10 columns with a query that matches nothing,
+    // this went from 10,010 accessor calls to 1,010 — a flat 10×, and it grows with the column
+    // count, undebounced, on every keystroke.
+    //
+    // The searched SET is unchanged: every leaf column gets an `accessorFn` above and none
+    // disables global filtering, so TanStack calls this for each of them and the union is the
+    // same set the old sweep walked. `readValue` (not the facet accessor) keeps the searched TEXT
+    // identical too.
+    globalFilterFn: (row, columnId, filterValue) => {
       const needle = String(filterValue ?? "").toLowerCase();
       if (!needle) return true;
-      return leafColumns.some((c) => asText(readValue(c, row.original)).toLowerCase().includes(needle));
+      const column = leafByKey.get(columnId);
+      return column ? asText(readValue(column, row.original)).toLowerCase().includes(needle) : false;
     },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
