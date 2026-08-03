@@ -290,3 +290,32 @@ describe("AvatarAddButton", () => {
     warn.mockRestore();
   });
 });
+
+describe("AvatarGroup — `total` can never hide a child", () => {
+  const ten = Array.from({ length: 10 }, (_, i) => <Avatar key={i} name={`P ${i}`} />);
+
+  it("floors `+N` at the hidden-child count when `total` under-reports", () => {
+    // `overflow` used to be `Math.max(0, total - visible)`, and `overflow > 0` is the only thing
+    // that renders the "+N" tile — which is the only thing that renders the hidden children. So a
+    // `total` at or below the visible count DROPPED every avatar past `max` with no tile and no
+    // report: six of ten people simply gone.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <AvatarGroup aria-label="Members" max={4} total={4}>
+        {ten}
+      </AvatarGroup>
+    );
+    expect(screen.getByRole("button", { name: "Show 6 more" })).toBeInTheDocument();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("`total` is 4 but 10 avatars were passed"));
+    warn.mockRestore();
+  });
+
+  it("still lets an explicit `total` inflate `+N` past the children", () => {
+    render(
+      <AvatarGroup aria-label="Members" max={4} total={200}>
+        {ten}
+      </AvatarGroup>
+    );
+    expect(screen.getByRole("button", { name: "Show 196 more" })).toBeInTheDocument();
+  });
+});

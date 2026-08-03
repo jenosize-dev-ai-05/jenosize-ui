@@ -2,6 +2,7 @@ import { Popover } from "@base-ui/react/popover";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { devWarn } from "../../lib/dev-warn";
 import { POPUP_MOTION } from "../overlay/motion";
 
 import { AVATAR_SIZE, AVATAR_SHAPE } from "./shared";
@@ -14,7 +15,11 @@ export interface AvatarGroupProps {
   /** Total people represented, when it exceeds the avatars actually passed as children — so a
    *  stack of 4 loaded avatars can still read "+196". `+N` = `total − visible`. When omitted, N
    *  is derived from the children beyond `max`. If `total` overflows past the children, the "+N"
-   *  tile is static (there are no hidden avatars to reveal). */
+   *  tile is static (there are no hidden avatars to reveal).
+   *
+   *  It counts the WHOLE group, so it can never be below the number of children: a lower value
+   *  would hide avatars that were actually passed, so `+N` floors at the hidden-child count and
+   *  dev-warns instead. */
   total?: number;
   /** Size applied to every avatar and the +N tile; overrides each child's own size. @default "md" */
   size?: AvatarSize;
@@ -54,9 +59,7 @@ type AvatarChild = React.ReactElement<{ size?: AvatarSize; shape?: AvatarShape; 
 export function AvatarGroup(props: AvatarGroupProps) {
   const { max, total, size = "md", shape = "circle", spacing = "normal", "aria-label": ariaLabel, onReveal, revealing = false, children, className } = props;
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !ariaLabel) {
-    console.warn("[jenosizeui] <AvatarGroup> should have an `aria-label` to name the list of avatars.");
-  }
+  if (!ariaLabel) devWarn("<AvatarGroup> should have an `aria-label` to name the list of avatars.");
 
   const items = React.Children.toArray(children).filter(React.isValidElement) as AvatarChild[];
   const limit = max != null ? Math.max(0, max) : items.length;
@@ -64,7 +67,21 @@ export function AvatarGroup(props: AvatarGroupProps) {
   const hidden = items.slice(limit);
   // Overflow count: an explicit `total` wins (so 4 avatars can read "+196"); otherwise it is the
   // count of children beyond `max`.
-  const overflow = Math.max(0, (total != null ? total : items.length) - visible.length);
+  //
+  // `hidden.length` is a FLOOR, not a hint. The old `Math.max(0, …)` clamp let a `total` at or
+  // below the visible count drive `overflow` to 0 — and `overflow > 0` is the ONLY condition that
+  // renders the "+N" tile, which in turn is the only thing that renders the hidden children. So
+  // `<AvatarGroup max={4} total={4}>` over ten children DROPPED six avatars, showed no tile, and
+  // reported nothing: exactly the "a clamp hides the mistake" case AGENTS §4 names. The floor makes
+  // the render lossless whatever `total` says, and the warning below reports the contradiction
+  // instead of absorbing it.
+  const stated = total != null ? total : items.length;
+  const overflow = Math.max(hidden.length, stated - visible.length);
+  if (total != null && total < items.length) {
+    devWarn(
+      `<AvatarGroup> \`total\` is ${total} but ${items.length} avatars were passed — \`total\` counts the WHOLE group, so it can never be below the children. Showing +${overflow} so none is dropped.`
+    );
+  }
   // The "+N" opens a popover when there are real hidden avatars behind it (client-side), OR when an
   // `onReveal` handler is wired up to fetch them on demand (server-side lazy reveal).
   const canReveal = hidden.length > 0 || onReveal != null;
