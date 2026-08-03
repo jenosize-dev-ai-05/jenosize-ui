@@ -93,6 +93,11 @@ export interface TableProps<Row, K extends string = string> {
 
   /** Renders a `<Pagination>` footer. @default false */
   pagination?: boolean | PaginationVariant;
+  /** Rows-per-page choices for that footer. `<Pagination>` has always accepted this, but the
+   *  table never forwarded it — so the ONLY way to reach it was to stop using `<Table>`, and a
+   *  `defaultPageSize` outside the default list rendered a select with no matching option:
+   *  "Rows per page: 10" while paginating in 8s. */
+  pageSizeOptions?: readonly number[];
 
   /* ── states ──────────────────────────────────────────────────────────────── */
   loading?: boolean;
@@ -216,6 +221,7 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
     toolbar,
     bulkActions,
     pagination = false,
+    pageSizeOptions,
     loading = false,
     loadingRows = 5,
     empty,
@@ -735,6 +741,7 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
             onPageChange={table.setPage}
             pageSize={table.pageSize}
             onPageSizeChange={table.setPageSize}
+            pageSizeOptions={pageSizeOptions}
             totalItems={table.totalRows}
             disabled={loading}
           />

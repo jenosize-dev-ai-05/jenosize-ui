@@ -67,7 +67,19 @@ export interface ToastOptions {
   action?: ToastActionConfig;
   /** Supply your own id for `update`/`dismiss` or to dedupe. */
   id?: string;
-  /** Fires when the toast is dismissed (timeout, swipe, action, or close). */
+  /**
+   * Fires when the TOAST is dismissed — timeout, swipe, action, or close.
+   *
+   * NOT when the `<ToastProvider>` unmounts. A live toast does not survive that, and its
+   * `onClose` never runs; both measured. That is deliberate rather than an oversight: it follows
+   * React's own convention — a `<Dialog>` `onClose` does not fire because the tree went away
+   * either — and firing caller callbacks during teardown would run them against an unmounting
+   * tree.
+   *
+   * So it is safe for "the user saw it and it went away" work, and is NOT a teardown hook: do
+   * not use it to release state that must be released no matter what. Tie that to whatever owns
+   * the state.
+   */
   onClose?: () => void;
   /**
    * Place THIS toast somewhere other than `ToastProvider.position`, the same way

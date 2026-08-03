@@ -69,40 +69,41 @@ Server-side is the same component with `manual` and a shared `useTable()` — se
 
 ### `Table`
 
-| Prop              | Type                               | Default     | Description                                                                                   |
-| ----------------- | ---------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
-| `rows`            | `readonly Row[]`                   | —           | Your own objects. Not `Option`s — a table's rows have no `value`/`label`.                     |
-| `columns`         | `TableColumns<Row, K>`             | —           | Leaf columns, optionally wrapped one level deep in `{ header, columns }` bands.               |
-| `getRowId`        | `(row: Row) => string`             | —           | Stable identity — drives selection, expansion and React keys.                                 |
-| `size`            | `"sm" \| "md"`                     | `"md"`      | `sm` = 36px header / 56px rows · `md` = 44 / 72.                                              |
-| `treatment`       | `"divided" \| "striped"`           | `"divided"` | Hairline dividers, or alternating fills.                                                      |
-| `title`           | `React.ReactNode`                  | —           | Card header heading.                                                                          |
-| `badge`           | `React.ReactNode`                  | —           | A count chip beside the title. A bare string/number is wrapped in a `<Badge>`.                |
-| `description`     | `React.ReactNode`                  | —           | Card header supporting line.                                                                  |
-| `headerActions`   | `React.ReactNode`                  | —           | Trailing slot in the card header — Export, New…                                               |
-| `caption`         | `string`                           | —           | Accessible caption, rendered visually hidden.                                                 |
-| `selection`       | `"none" \| "single" \| "multiple"` | `"none"`    | `multiple` → checkbox column + select-all; `single` → radios, **no** select-all.              |
-| `rowActions`      | `RowActions<Row>`                  | —           | `{ variant, items: (row) => RowAction[], max? }`. Table injects and aligns the trailing cell. |
-| `onRowClick`      | `(row: Row) => void`               | —           | Makes the whole row clickable. Controls inside cells stop propagation.                        |
-| `disabledRows`    | `(row: Row) => boolean`            | —           | Fades and disables a row's content (never its box — that would fade the focus ring).          |
-| `expansion`       | `ExpansionResolver<Row>`           | —           | Per row: `{ children }` for a tree branch, `{ detail }` for a panel, `null` for a leaf.       |
-| `toolbar`         | `TableToolbar`                     | —           | `{ search?, columnVisibility?, actions? }`. Filters come from the **columns**, not from here. |
-| `bulkActions`     | `readonly BulkAction[]`            | —           | Replaces the toolbar in place while rows are selected.                                        |
-| `pagination`      | `boolean \| PaginationVariant`     | `false`     | Renders a `<Pagination>` footer; a string picks the variant.                                  |
-| `loading`         | `boolean`                          | `false`     | Skeleton rows. The header, toolbar and footer stay mounted.                                   |
-| `loadingRows`     | `number`                           | `5`         | How many skeleton rows to draw.                                                               |
-| `empty`           | `React.ReactNode`                  | —           | Replaces the default empty `<Callout>`.                                                       |
-| `error`           | `React.ReactNode`                  | —           | Replaces the body. A string becomes an error-tone `<Callout>`.                                |
-| `onRetry`         | `() => void`                       | —           | Adds a "Try again" action to the error state.                                                 |
-| `stickyHeader`    | `boolean`                          | `false`     | Freezes the header inside the scroller. Needs `maxHeight` to mean anything.                   |
-| `maxHeight`       | `number`                           | —           | Scroller height in CSS pixels.                                                                |
-| `responsive`      | `"scroll" \| "cards"`              | `"scroll"`  | `cards` re-renders each row as a stacked label/value card below `md`.                         |
-| `table`           | `UseTableResult<Row, K>`           | —           | Share a `useTable()` instance. Omit and the table creates and owns one.                       |
-| `defaultSort`     | `TableSort<K>`                     | —           | Initial sort when uncontrolled.                                                               |
-| `defaultPageSize` | `number`                           | `10`        | Initial page size when uncontrolled.                                                          |
-| `manual`          | `boolean`                          | `false`     | Server-side: render exactly the rows given and only emit intent.                              |
-| `rowCount`        | `number`                           | —           | Total rows behind a `manual` table, for the page count.                                       |
-| `className`       | `string`                           | —           | Layout/spacing only, merged via `cn()`. Never restyles internals.                             |
+| Prop              | Type                               | Default             | Description                                                                                                                                                                      |
+| ----------------- | ---------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rows`            | `readonly Row[]`                   | —                   | Your own objects. Not `Option`s — a table's rows have no `value`/`label`.                                                                                                        |
+| `columns`         | `TableColumns<Row, K>`             | —                   | Leaf columns, optionally wrapped one level deep in `{ header, columns }` bands.                                                                                                  |
+| `getRowId`        | `(row: Row) => string`             | —                   | Stable identity — drives selection, expansion and React keys.                                                                                                                    |
+| `size`            | `"sm" \| "md"`                     | `"md"`              | `sm` = 36px header / 56px rows · `md` = 44 / 72.                                                                                                                                 |
+| `treatment`       | `"divided" \| "striped"`           | `"divided"`         | Hairline dividers, or alternating fills.                                                                                                                                         |
+| `title`           | `React.ReactNode`                  | —                   | Card header heading.                                                                                                                                                             |
+| `badge`           | `React.ReactNode`                  | —                   | A count chip beside the title. A bare string/number is wrapped in a `<Badge>`.                                                                                                   |
+| `description`     | `React.ReactNode`                  | —                   | Card header supporting line.                                                                                                                                                     |
+| `headerActions`   | `React.ReactNode`                  | —                   | Trailing slot in the card header — Export, New…                                                                                                                                  |
+| `caption`         | `string`                           | —                   | Accessible caption, rendered visually hidden.                                                                                                                                    |
+| `selection`       | `"none" \| "single" \| "multiple"` | `"none"`            | `multiple` → checkbox column + select-all; `single` → radios, **no** select-all.                                                                                                 |
+| `rowActions`      | `RowActions<Row>`                  | —                   | `{ variant, items: (row) => RowAction[], max? }`. Table injects and aligns the trailing cell.                                                                                    |
+| `onRowClick`      | `(row: Row) => void`               | —                   | Makes the whole row clickable. Controls inside cells stop propagation.                                                                                                           |
+| `disabledRows`    | `(row: Row) => boolean`            | —                   | Fades and disables a row's content (never its box — that would fade the focus ring).                                                                                             |
+| `expansion`       | `ExpansionResolver<Row>`           | —                   | Per row: `{ children }` for a tree branch, `{ detail }` for a panel, `null` for a leaf.                                                                                          |
+| `toolbar`         | `TableToolbar`                     | —                   | `{ search?, columnVisibility?, actions? }`. Filters come from the **columns**, not from here.                                                                                    |
+| `bulkActions`     | `readonly BulkAction[]`            | —                   | Replaces the toolbar in place while rows are selected.                                                                                                                           |
+| `pagination`      | `boolean \| PaginationVariant`     | `false`             | Renders a `<Pagination>` footer; a string picks the variant.                                                                                                                     |
+| `pageSizeOptions` | `readonly number[]`                | `[10, 25, 50, 100]` | Rows-per-page choices in that footer. Set it whenever `defaultPageSize` is not one of the defaults — otherwise the select renders no matching option and reads the wrong number. |
+| `loading`         | `boolean`                          | `false`             | Skeleton rows. The header, toolbar and footer stay mounted.                                                                                                                      |
+| `loadingRows`     | `number`                           | `5`                 | How many skeleton rows to draw.                                                                                                                                                  |
+| `empty`           | `React.ReactNode`                  | —                   | Replaces the default empty `<Callout>`.                                                                                                                                          |
+| `error`           | `React.ReactNode`                  | —                   | Replaces the body. A string becomes an error-tone `<Callout>`.                                                                                                                   |
+| `onRetry`         | `() => void`                       | —                   | Adds a "Try again" action to the error state.                                                                                                                                    |
+| `stickyHeader`    | `boolean`                          | `false`             | Freezes the header inside the scroller. Needs `maxHeight` to mean anything.                                                                                                      |
+| `maxHeight`       | `number`                           | —                   | Scroller height in CSS pixels.                                                                                                                                                   |
+| `responsive`      | `"scroll" \| "cards"`              | `"scroll"`          | `cards` re-renders each row as a stacked label/value card below `md`.                                                                                                            |
+| `table`           | `UseTableResult<Row, K>`           | —                   | Share a `useTable()` instance. Omit and the table creates and owns one.                                                                                                          |
+| `defaultSort`     | `TableSort<K>`                     | —                   | Initial sort when uncontrolled.                                                                                                                                                  |
+| `defaultPageSize` | `number`                           | `10`                | Initial page size when uncontrolled.                                                                                                                                             |
+| `manual`          | `boolean`                          | `false`             | Server-side: render exactly the rows given and only emit intent.                                                                                                                 |
+| `rowCount`        | `number`                           | —                   | Total rows behind a `manual` table, for the page count.                                                                                                                          |
+| `className`       | `string`                           | —                   | Layout/spacing only, merged via `cn()`. Never restyles internals.                                                                                                                |
 
 ### `TableColumn` (an entry in `columns`)
 
