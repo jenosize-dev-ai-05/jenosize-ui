@@ -183,7 +183,15 @@ export function Textarea(props: TextareaProps) {
     // `readOnly` attribute still locks editing.
     // UUI disabled is ONLY cursor-not-allowed + opacity-50 — the resize grip stays
     // visible, faded to 50% with the rest of the control (no resize-none).
-    disabled ? "cursor-not-allowed opacity-50" : isInvalid ? "ring-border-error focus-visible:ring-ring-error" : "ring-border-strong focus-visible:ring-ring"
+    // Ring COLOUR and the disabled fade are independent clauses, exactly as FieldShell composes
+    // them. As one ternary the disabled branch REPLACED the colour — and `ring-1` is still in the
+    // base, so `--tw-ring-color` fell back to `currentcolor` (= `text-fg`): a disabled field drew
+    // its edge in the TEXT colour. Light: gray-900 at 50%, darker than an enabled field. Dark:
+    // `--color-fg` is gray-50, so a near-WHITE ring. It also made `invalid + disabled` unreachable,
+    // since that branch could never be taken — the one control in the family that re-derived this
+    // composition is the one that got it wrong.
+    isInvalid ? "ring-border-error focus-visible:ring-ring-error" : "ring-border-strong focus-visible:ring-ring",
+    disabled && "cursor-not-allowed opacity-50"
   );
 
   // scrollFade path: move the chrome (ring/shadow/bg/radius) onto a wrapper so masking the bare
@@ -191,7 +199,8 @@ export function Textarea(props: TextareaProps) {
   const chrome = cn(
     "bg-bg shadow-xs ring-1 transition-shadow duration-100 ease-linear ring-inset focus-within:ring-2",
     CONTROL_RADIUS,
-    disabled ? "cursor-not-allowed opacity-50" : isInvalid ? "ring-border-error focus-within:ring-ring-error" : "ring-border-strong focus-within:ring-ring"
+    isInvalid ? "ring-border-error focus-within:ring-ring-error" : "ring-border-strong focus-within:ring-ring",
+    disabled && "cursor-not-allowed opacity-50"
   );
   const controlBare = cn(
     // `block` removes the inline-block descender gap under the textarea inside the wrapper.

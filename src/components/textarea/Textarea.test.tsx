@@ -225,3 +225,31 @@ describe("Textarea", () => {
     warn.mockRestore();
   });
 });
+
+const box = (c: HTMLElement) => c.querySelector("textarea")!.className;
+
+describe("Textarea — disabled keeps its border colour", () => {
+  it("still names a ring colour when disabled", () => {
+    // The disabled branch used to REPLACE the ring-colour classes, and `ring-1` stays in the base —
+    // so `--tw-ring-color` fell back to `currentcolor` (= `text-fg`). Light: gray-900 at 50%, i.e.
+    // DARKER than an enabled field. Dark: `--color-fg` is gray-50, so a near-white ring on a dark
+    // surface. Every sibling composes these as independent clauses via FieldShell; Textarea is the
+    // one control that re-derives the box, and it is the one that got this wrong.
+    const { container } = render(<Textarea aria-label="Notes" disabled />);
+    expect(box(container)).toMatch(/ring-border-(strong|error)/);
+    expect(box(container)).toContain("opacity-50");
+  });
+
+  it("keeps the ERROR ring while disabled", () => {
+    // `invalid + disabled` was unreachable: the invalid branch sat after `disabled` in one ternary,
+    // so a disabled invalid field rendered no red edge at all.
+    const { container } = render(<Textarea aria-label="Notes" invalid disabled />);
+    expect(box(container)).toContain("ring-border-error");
+  });
+
+  it("is unchanged when enabled", () => {
+    const { container } = render(<Textarea aria-label="Notes" />);
+    expect(box(container)).toContain("ring-border-strong");
+    expect(box(container)).not.toContain("opacity-50");
+  });
+});
