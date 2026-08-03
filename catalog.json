@@ -5171,6 +5171,12 @@
                 "description": "Turns the page readout into an editable jump field. Independent of variant."
               },
               {
+                "prop": "density",
+                "type": "\"default\" | \"compact\"",
+                "default": "\"default\"",
+                "description": "Tightens the gaps between controls, for a footer inside a dense card."
+              },
+              {
                 "prop": "siblingCount",
                 "type": "number",
                 "default": "1",

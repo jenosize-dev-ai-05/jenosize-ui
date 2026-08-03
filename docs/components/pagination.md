@@ -54,6 +54,7 @@ hand for a table. Use it directly for a card grid or a list.
 | `align`            | `"start" \| "center" \| "end" \| "between"` | `"between"`         | Horizontal distribution.                                                            |
 | `color`            | `"brand" \| "neutral"`                      | `"brand"`           | Tints the whole strip — current-page fill plus every hover, arrows included.        |
 | `goto`             | `boolean`                                   | `false`             | Turns the page readout into an editable jump field. Independent of `variant`.       |
+| `density`          | `"default" \| "compact"`                    | `"default"`         | Tightens the gaps between controls, for a footer inside a dense card.               |
 | `siblingCount`     | `number`                                    | `1`                 | Pages shown either side of the current one. Window width is `siblingCount * 2 + 5`. |
 | `disabled`         | `boolean`                                   | `false`             | Disables every control (used while a table is loading).                             |
 | `className`        | `string`                                    | —                   | Layout/spacing only, merged via `cn()`.                                             |
