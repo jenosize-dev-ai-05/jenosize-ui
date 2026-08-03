@@ -32,6 +32,23 @@ export function warnPositiveInt(component: string, prop: string, value: number |
 }
 
 /**
+ * Warn when a size-like prop is present but not a positive FINITE number.
+ *
+ * The distinction from {@link warnPositiveInt} is what the number measures. A count (`maxRows`,
+ * `limit`, `rows`) is a whole number of things. A STEP is a quantity — `0.1` for a currency field,
+ * `0.25` for hours — and `NumberInput.smallStep` is documented `@default 0.1`, so the integer guard
+ * fired on the component's own default spelled explicitly, and on every legitimate fractional step.
+ * What is actually wrong is `0`, a negative, or a non-finite: those make the arrows and both
+ * steppers silently inert.
+ */
+export function warnPositiveNumber(component: string, prop: string, value: number | undefined): void {
+  if (value === undefined || !isDev()) return;
+  if (!Number.isFinite(value) || value <= 0) {
+    devWarn(`<${component}> \`${prop}\` must be a positive number — got ${value}.`);
+  }
+}
+
+/**
  * Warn when a count-like prop is present but not a NON-NEGATIVE integer.
  *
  * The `warnPositiveInt` twin for the props where zero is a real answer. `Pagination`'s

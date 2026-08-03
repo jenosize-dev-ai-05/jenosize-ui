@@ -2,7 +2,7 @@ import { NumberField, type NumberFieldRootProps } from "@base-ui/react/number-fi
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { warnPositiveInt } from "../../lib/dev-warn";
+import { warnPositiveNumber } from "../../lib/dev-warn";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
@@ -174,10 +174,15 @@ export function NumberInput(props: NumberInputProps) {
     "aria-label": ariaLabel,
   } = props;
 
-  // Step SIZES, not counts — but the same class of silent failure: a `0` step makes the ↑/↓ and
-  // PageUp/PageDown keys do nothing at all, with no error to explain why.
-  warnPositiveInt("NumberInput", "smallStep", smallStep);
-  warnPositiveInt("NumberInput", "largeStep", largeStep);
+  // Step SIZES, not counts. The integer guard was the wrong one and fired on this component's OWN
+  // documented default: `smallStep` is `@default 0.1`, so spelling it explicitly warned, as did
+  // every legitimate fractional step (0.25 hours, 0.001 currency). What is actually broken is a
+  // non-positive or non-finite step — the ↑/↓ keys and both steppers then do nothing at all, with
+  // no error to explain why. `step` owed the same tripwire and had none: `step={0}` type-checked
+  // and made the whole control inert.
+  warnPositiveNumber("NumberInput", "step", step === "any" ? undefined : step);
+  warnPositiveNumber("NumberInput", "smallStep", smallStep);
+  warnPositiveNumber("NumberInput", "largeStep", largeStep);
 
   const { isInvalid, showError } = useFieldValidity(invalid, error);
   // Border is an outline on the Group (below), so masking the input is border-safe.

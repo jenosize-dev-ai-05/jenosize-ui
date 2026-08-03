@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
 import { NumberInput } from "./NumberInput";
@@ -168,5 +168,35 @@ describe("NumberInput", () => {
       </div>
     );
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("NumberInput — the step guards match what a step IS", () => {
+  it("does not warn on its own documented defaults, spelled explicitly", () => {
+    // `smallStep` is `@default 0.1`. The old guard was `warnPositiveInt`, so writing the default
+    // out warned — as did every legitimate fractional step: 0.25 for hours, 0.001 for currency.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<NumberInput aria-label="Hours" step={0.5} smallStep={0.1} largeStep={10} />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("warns on a step that makes the control inert", () => {
+    // 0 is the case that actually breaks: the arrows and both steppers do nothing, silently.
+    // `step` carried NO guard at all before, which is why `step={0}` type-checked and shipped.
+    for (const props of [{ step: 0 }, { smallStep: 0 }, { largeStep: -1 }] as const) {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { unmount } = render(<NumberInput aria-label="Qty" {...props} />);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("must be a positive number"));
+      warn.mockRestore();
+      unmount();
+    }
+  });
+
+  it('leaves `step="any"` alone — it disables step validation by design', () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<NumberInput aria-label="Amount" step="any" />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });
