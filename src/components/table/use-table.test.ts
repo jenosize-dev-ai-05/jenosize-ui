@@ -358,3 +358,99 @@ describe("useTable — column visibility", () => {
     expect(result.current.columnVisibility.seats).toBe(false);
   });
 });
+
+describe("useTable — selection agrees with itself and with the UI", () => {
+  interface Dept {
+    id: string;
+    name: string;
+    archived?: boolean;
+    children?: Dept[];
+  }
+  const TREE: Dept[] = [
+    { id: "eng", name: "Engineering", children: [{ id: "eng-web", name: "Web" }] },
+    { id: "ops", name: "Operations" },
+  ];
+  const COLS: TableColumns<Dept, "name"> = [{ key: "name", header: "Name" }];
+
+  const treeHook = () =>
+    renderHook(() =>
+      useTable<Dept, "name">({
+        rows: TREE,
+        columns: COLS,
+        getRowId: (r) => r.id,
+        paginate: false,
+        expansion: (row) => (row.children?.length ? { children: row.children } : null),
+      })
+    );
+
+  it("select-all-on-page does NOT reach into expanded children", () => {
+    // table.md states this as a design guarantee — "selecting a parent does not select its
+    // children" — because "delete these 3 rows" must not silently mean 3 + 47 descendants.
+    // The header checkbox violated it: `pageIds` came from the flattened expanded model.
+    const { result } = treeHook();
+    act(() => result.current.toggleExpanded("eng"));
+    expect(result.current.rows.map((r) => r.id)).toEqual(["eng", "eng-web", "ops"]); // child IS on screen
+
+    act(() => result.current.togglePage());
+    expect([...result.current.selection].sort()).toEqual(["eng", "ops"]);
+  });
+
+  it("'select all' and the header checkbox agree on what 'all' means", () => {
+    // They read different populations, so after `selectAll` the state said "all" while an
+    // expanded child rendered unchecked beneath a checked header.
+    const { result } = treeHook();
+    act(() => result.current.toggleExpanded("eng"));
+    act(() => result.current.selectAll());
+    expect(result.current.selectionState).toBe("all");
+
+    act(() => result.current.togglePage()); // every page id is selected → this clears
+    expect(result.current.selectionState).toBe("none");
+  });
+
+  it("never selects a row the caller marked disabled", () => {
+    // The per-row checkbox already rendered disabled, but select-all added the id anyway and
+    // handed it to bulkActions[].onClick — so a Delete could remove rows shown as untouchable.
+    const ROWS: Dept[] = [
+      { id: "a", name: "Alpha" },
+      { id: "b", name: "Beta", archived: true },
+      { id: "c", name: "Gamma" },
+    ];
+    const { result } = renderHook(() =>
+      useTable<Dept, "name">({ rows: ROWS, columns: COLS, getRowId: (r) => r.id, paginate: false, disabledRows: (r) => r.archived === true })
+    );
+
+    act(() => result.current.togglePage());
+    expect([...result.current.selection].sort()).toEqual(["a", "c"]);
+
+    act(() => result.current.clearSelection());
+    act(() => result.current.selectAll());
+    expect([...result.current.selection].sort()).toEqual(["a", "c"]);
+  });
+});
+
+describe("useTable — dateRange includes its own end day", () => {
+  interface Ev {
+    id: string;
+    at: string;
+  }
+  const COLS: TableColumns<Ev, "at"> = [{ key: "at", header: "At", filter: { kind: "dateRange" } }];
+  // A Date-valued cell serialises with a time part; `<input type="date">` does not. Comparing the
+  // two lexically made `to` exclusive, so picking Jan 1-5 returned Jan 1-4.
+  const ROWS: Ev[] = [
+    { id: "1", at: "2024-01-01T00:00:00.000Z" },
+    { id: "2", at: "2024-01-05T09:30:00.000Z" },
+    { id: "3", at: "2024-01-06T00:00:00.000Z" },
+  ];
+
+  it("keeps a row that falls on the `to` date", () => {
+    const { result } = renderHook(() => useTable<Ev, "at">({ rows: ROWS, columns: COLS, getRowId: (r) => r.id, paginate: false }));
+    act(() => result.current.setFilter("at", { kind: "dateRange", from: "2024-01-01", to: "2024-01-05" }));
+    expect(result.current.rows.map((r) => r.id)).toEqual(["1", "2"]);
+  });
+
+  it("still excludes a row past the `to` date", () => {
+    const { result } = renderHook(() => useTable<Ev, "at">({ rows: ROWS, columns: COLS, getRowId: (r) => r.id, paginate: false }));
+    act(() => result.current.setFilter("at", { kind: "dateRange", from: "2024-01-01", to: "2024-01-05" }));
+    expect(result.current.rows.map((r) => r.id)).not.toContain("3");
+  });
+});

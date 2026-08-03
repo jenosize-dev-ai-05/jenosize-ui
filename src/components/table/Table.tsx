@@ -186,6 +186,8 @@ function SelfManagedTable<Row, K extends string>(props: TableProps<Row, K>) {
     columns: props.columns,
     getRowId: props.getRowId,
     expansion: props.expansion,
+    // Selection must agree with what the table renders as interactive.
+    disabledRows: props.disabledRows,
     defaultSort: props.defaultSort,
     defaultPageSize: props.defaultPageSize,
     manual: props.manual,

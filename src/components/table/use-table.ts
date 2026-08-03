@@ -72,6 +72,12 @@ export interface UseTableOptions<Row, K extends string = string> {
   selectedRows?: ReadonlySet<string> | readonly string[];
   defaultSelectedRows?: readonly string[];
   onSelectionChange?: (ids: ReadonlySet<string>) => void;
+  /**
+   * Rows the caller renders as non-interactive. Selection must agree with the UI: without this the
+   * per-row checkbox rendered `disabled` while select-all added the id anyway, so a bulk action
+   * received rows the table had shown as untouchable.
+   */
+  disabledRows?: (row: Row) => boolean;
 
   expansion?: ExpansionResolver<Row>;
   defaultExpanded?: readonly string[];
@@ -189,11 +195,16 @@ const numberFilterFn = (row: FilterRow, columnId: string, filterValue: unknown):
 
 const dateRangeFilterFn = (row: FilterRow, columnId: string, filterValue: unknown): boolean => {
   const { from, to } = (filterValue ?? {}) as { from?: string; to?: string };
-  // ISO strings compare lexically in chronological order, so no Date parsing is needed.
-  const iso = asText(row.getValue(columnId));
-  if (!iso) return false;
-  if (from && iso < from) return false;
-  return !(to && iso > to);
+  // ISO strings compare lexically in chronological order, so no Date parsing is needed — but only
+  // once both sides are the same PRECISION. `<input type="date">` yields "2024-01-05" while a Date
+  // cell serialises to "2024-01-05T00:00:00.000Z", and "2024-01-05T…" > "2024-01-05" lexically, so
+  // the upper bound excluded the whole of its own end day: Jan 1-5 returned Jan 1-4. Comparing on
+  // the date part alone makes `to` inclusive, which is what picking a day in a range means.
+  // (`from` happened to work, which is exactly what made the asymmetry hard to see.)
+  const day = asText(row.getValue(columnId)).slice(0, 10);
+  if (!day) return false;
+  if (from && day < from.slice(0, 10)) return false;
+  return !(to && day > to.slice(0, 10));
 };
 
 /** The filter value each `kind` hands to its filter fn — the shape the fns above read. */
@@ -540,8 +551,29 @@ export function useTable<Row, K extends string = string>(options: UseTableOption
 
   /* ── selection ────────────────────────────────────────────────────────────── */
 
-  const pageIds = React.useMemo(() => visibleRows.map(getRowId), [visibleRows, getRowId]);
-  const allIds = React.useMemo(() => filteredRows.map(getRowId), [filteredRows, getRowId]);
+  /**
+   * The two id sets selection reasons about — and they must describe the SAME population.
+   *
+   * `visibleRows` is TanStack's expanded model, so with a tree it is parents PLUS whatever children
+   * happen to be open, while `filteredRows` is roots only. Comparing the two produced a selection
+   * that disagreed with itself in both directions: the header checkbox added child ids (breaking
+   * the guarantee table.md states verbatim — "selecting a parent does not select its children", the
+   * line that stops "delete these 3" meaning 3 + 47 descendants), while "Select all N" added roots
+   * only and left every expanded child unticked beneath a checked header.
+   *
+   * Restricting the page set to DEPTH-0 rows makes both operate on the same thing: a row you can
+   * select is a row the filter returned. Expanding a branch changes what is on screen, never what
+   * "all" means. `selectableRows` additionally drops rows the caller marked disabled — the per-row
+   * checkbox already rendered them disabled, but select-all added their ids anyway and handed them
+   * to `bulkActions[].onClick`, so a Delete could remove rows the UI showed as untouchable.
+   */
+  const isSelectable = React.useCallback(
+    (row: Row) => (rowDepth.get(getRowId(row)) ?? 0) === 0 && !options.disabledRows?.(row),
+    [rowDepth, getRowId, options.disabledRows]
+  );
+
+  const pageIds = React.useMemo(() => visibleRows.filter(isSelectable).map(getRowId), [visibleRows, isSelectable, getRowId]);
+  const allIds = React.useMemo(() => filteredRows.filter((row) => !options.disabledRows?.(row)).map(getRowId), [filteredRows, getRowId, options.disabledRows]);
 
   const selState: SelectionState = React.useMemo(() => {
     if (selection.size === 0) return "none";
