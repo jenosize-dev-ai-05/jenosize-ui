@@ -2,6 +2,7 @@ import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { devWarn } from "../../lib/dev-warn";
 import { TOOLTIP_MOTION } from "../overlay/motion";
 
 /* -------------------------------------------------------------------------- */
@@ -281,9 +282,7 @@ function Tooltip(props: TooltipProps) {
   // heard nothing at all — the content existed only for sighted pointer users.
   const describedById = React.useId();
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !React.isValidElement(children)) {
-    console.warn("[jenosizeui] <Tooltip> `children` must be a single focusable React element (the trigger).");
-  }
+  if (!React.isValidElement(children)) devWarn("<Tooltip> `children` must be a single focusable React element (the trigger).");
 
   return (
     <TooltipRoot defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange} disabled={disabled}>

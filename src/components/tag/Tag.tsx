@@ -3,6 +3,7 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { warnNeedsName } from "../../lib/dev-warn";
 import { overflowBounded, type OverflowMode } from "../../lib/overflow";
 import { Slot } from "../../lib/slot";
 
@@ -186,9 +187,7 @@ function TagGroupRoot<V extends string = string>(props: TagGroupProps<V>) {
     ...rest
   } = props;
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
-    console.warn("[jenosizeui] <TagGroup> needs an accessible name — pass `aria-label` or `aria-labelledby`.");
-  }
+  warnNeedsName("TagGroup", "aria-label" in rest || "aria-labelledby" in rest, "`aria-label` or `aria-labelledby`");
 
   const ctx = React.useMemo<TagGroupContextValue>(() => ({ size, disabled, showCheck, overflow }), [size, disabled, showCheck, overflow]);
 

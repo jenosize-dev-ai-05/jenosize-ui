@@ -3,6 +3,7 @@ import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { warnNeedsName } from "../../lib/dev-warn";
 import { FieldGroupFrame, useFieldValidity } from "../field/field";
 import { OptionRow } from "../field/option-row";
 import { mapOptions } from "../field/options";
@@ -235,9 +236,7 @@ function RadioGroupRoot<V extends string = string>(props: RadioGroupProps<V>) {
   const labelId = `${reactId}-label`;
   const hasLabel = label != null && label !== "";
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !hasLabel && ariaLabelledby == null && !("aria-label" in rest)) {
-    console.warn("[jenosizeui] <RadioGroup> needs an accessible name — pass `label`, `aria-label`, or `aria-labelledby`.");
-  }
+  warnNeedsName("RadioGroup", hasLabel || ariaLabelledby != null || "aria-label" in rest);
 
   const contextValue = React.useMemo<RadioGroupContextValue>(() => ({ size, invalid: isInvalid, disabled, bordered }), [size, isInvalid, disabled, bordered]);
 

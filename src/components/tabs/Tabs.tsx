@@ -2,6 +2,7 @@ import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { warnNeedsName } from "../../lib/dev-warn";
 import { useScrollFade } from "../../lib/scroll-fade";
 import { Slot } from "../../lib/slot";
 
@@ -235,9 +236,7 @@ export function Tabs<V extends string = string>(props: TabsProps<V>) {
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const { maskImage, scrollable } = useScrollFade(listRef, { axis: horizontal ? "horizontal" : "vertical" });
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !ariaLabel && !ariaLabelledby) {
-    console.warn("[jenosizeui] <Tabs> should have an `aria-label` (or `aria-labelledby`) to name the tablist.");
-  }
+  warnNeedsName("Tabs", Boolean(ariaLabel || ariaLabelledby), "`aria-label` or `aria-labelledby` to name the tablist");
 
   const panels = items.filter((it) => it.content != null);
 

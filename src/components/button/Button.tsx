@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { SOLID, SOLID_HOVER, type SemanticColor } from "../../lib/color";
+import { warnNeedsName } from "../../lib/dev-warn";
 import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SEAMLESS_CONTROL, SEAMLESS_FILL_COUPLED_FG, SEAMLESS_INHERIT_FG, useSeamlessSlot } from "../../lib/seamless";
 import { Slot } from "../../lib/slot";
@@ -340,9 +341,7 @@ export function Button(props: ButtonProps) {
   // no caller-supplied placement — the source of the fragility this convention removes.
   const seamlessSlot = useSeamlessSlot();
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && iconOnly && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
-    console.warn("[jenosizeui] <Button iconOnly> requires an `aria-label` (or `aria-labelledby`).");
-  }
+  warnNeedsName("Button iconOnly", !iconOnly || "aria-label" in rest || "aria-labelledby" in rest, "`aria-label` or `aria-labelledby`");
 
   const isLinkType = variant === "link";
   // Variant-aware default (see DEFAULT_COLOR): a bare button keeps its pre-color look.

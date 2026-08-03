@@ -2,7 +2,8 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
+import { devWarn, warnNeedsName, warnPositiveInt } from "../../lib/dev-warn";
+import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
 import { CONTROL_RADIUS, CONTROL_TEXT } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
@@ -73,8 +74,6 @@ function minRows(rows: number | undefined, size: TextareaSize, autoResize: boole
   return rows ?? (autoResize ? 1 : ROWS[size]);
 }
 
-const useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
-
 type TextareaInputHandler = NonNullable<React.ComponentPropsWithoutRef<"textarea">["onInput"]>;
 type TextareaInputEvent = Parameters<TextareaInputHandler>[0];
 
@@ -112,9 +111,7 @@ export function Textarea(props: TextareaProps) {
   const { isInvalid, showError } = useFieldValidity(invalid, error);
   const { style: fadeStyle } = useControlScrollFade<HTMLTextAreaElement>(scrollFade, "vertical", textareaRef);
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !label && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
-    console.warn("[jenosizeui] <Textarea> without a `label` requires an `aria-label` (or `aria-labelledby`).");
-  }
+  warnNeedsName("Textarea", Boolean(label) || "aria-label" in rest || "aria-labelledby" in rest, "a `label`, `aria-label`, or `aria-labelledby`");
 
   // `rows` is a row COUNT — `0`/`-1`/`2.5` type-check and then render a broken box.
   warnPositiveInt("Textarea", "rows", rows);

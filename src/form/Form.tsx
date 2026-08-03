@@ -2,6 +2,7 @@ import * as React from "react";
 import { FormProvider, useFormState } from "react-hook-form";
 
 import { cn } from "../lib/cn";
+import { devWarn } from "../lib/dev-warn";
 
 import { RegistryProvider } from "./context";
 import { BOUND_FIELDS, FormSubmit } from "./fields";
@@ -79,9 +80,7 @@ function FormRoot<TFieldValues extends FieldValues = FieldValues>({ form, errorS
   // elsewhere use `useWatch({ control: form.control })`, not another <Form>.
   React.useEffect(() => {
     mounted.count += 1;
-    if (process.env.NODE_ENV !== "production" && mounted.count > 1) {
-      console.warn("[jenosizeui] Two <Form> elements share one useForm() instance — the form id is duplicated in the DOM.");
-    }
+    if (mounted.count > 1) devWarn("Two <Form> elements share one useForm() instance — the form id is duplicated in the DOM.");
     return () => {
       mounted.count -= 1;
     };

@@ -14,6 +14,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { warnPositiveInt } from "../../lib/dev-warn";
 import { useScrollFade } from "../../lib/scroll-fade";
+import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
 
 import type { ControlSize } from "./control-size";
 
@@ -35,8 +36,6 @@ export const TAG_ROW_PAD_Y: Record<ControlSize, number> = { sm: 12, md: 16, lg: 
  *  is `gap-1.5` (6px) at EVERY size, inner and outer. */
 export const TAG_GAP_CLASS: Record<ControlSize, string> = { sm: "gap-1.5", md: "gap-1.5", lg: "gap-1.5" };
 export const TAG_ROW_GAP: Record<ControlSize, number> = { sm: 6, md: 6, lg: 6 };
-
-const useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
 export interface RowCap {
   ref: React.RefObject<HTMLElement | null>;

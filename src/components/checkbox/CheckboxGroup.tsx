@@ -2,6 +2,7 @@ import { CheckboxGroup as BaseCheckboxGroup } from "@base-ui/react/checkbox-grou
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { warnNeedsName } from "../../lib/dev-warn";
 import { FieldGroupFrame, useFieldValidity } from "../field/field";
 
 import { Checkbox, type CheckboxSize } from "./Checkbox";
@@ -132,9 +133,7 @@ export function CheckboxGroup<V extends string = string>(props: CheckboxGroupPro
   const labelId = `${reactId}-label`;
   const hasLabel = label != null && label !== "";
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !hasLabel && ariaLabelledby == null && !("aria-label" in rest)) {
-    console.warn("[jenosizeui] <CheckboxGroup> needs an accessible name — pass `label`, `aria-label`, or `aria-labelledby`.");
-  }
+  warnNeedsName("CheckboxGroup", hasLabel || ariaLabelledby != null || "aria-label" in rest);
 
   // The parent checkbox needs the full roster of controlled values. Derived from
   // `options` for the data-first path; explicit `allValues` wins (the children

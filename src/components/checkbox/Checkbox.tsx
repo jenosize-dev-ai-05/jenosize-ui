@@ -3,6 +3,7 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { devWarn } from "../../lib/dev-warn";
 import { useFieldValidity } from "../field/field";
 import { OptionRow } from "../field/option-row";
 
@@ -148,8 +149,8 @@ export function Checkbox(props: CheckboxProps) {
   const bordered = borderedProp ?? groupCtx.bordered;
   const value = valueProp ?? (groupCtx.inGroup ? undefined : "on");
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && groupCtx.inGroup && !parent && value == null && name == null) {
-    console.warn("[jenosizeui] A <Checkbox> inside a <CheckboxGroup> needs a `value` (its identity in the group's value array).");
+  if (groupCtx.inGroup && !parent && value == null && name == null) {
+    devWarn("A <Checkbox> inside a <CheckboxGroup> needs a `value` (its identity in the group's value array).");
   }
 
   const generatedId = React.useId();

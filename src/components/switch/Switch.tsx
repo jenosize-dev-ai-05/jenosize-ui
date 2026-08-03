@@ -2,6 +2,7 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { warnNeedsName } from "../../lib/dev-warn";
 import { OptionRow } from "../field/option-row";
 
 import type { SwitchRoot } from "@base-ui/react/switch";
@@ -61,9 +62,7 @@ export function Switch(props: SwitchProps) {
   const hasLabel = label != null && label !== "";
   const hasHint = hint != null && hint !== "";
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !label && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
-    console.warn("[jenosizeui] <Switch> without a `label` requires an `aria-label` (or `aria-labelledby`).");
-  }
+  warnNeedsName("Switch", Boolean(label) || "aria-label" in rest || "aria-labelledby" in rest, "a `label`, `aria-label`, or `aria-labelledby`");
 
   const track = cn(
     TRACK_BASE,

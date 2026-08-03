@@ -1,3 +1,5 @@
+import { devWarn } from "../../lib/dev-warn";
+
 /* Segment engine for our own-built DateInput (no react-aria). Everything is
  * kept in a canonical, unambiguous internal model — **Gregorian CE** year and a
  * **0–23 `hour`** — while each segment is edited/stepped/displayed in a
@@ -134,13 +136,11 @@ function tokenize(format: string): SegSpec[] | null {
 export function parseFormat(format: string): ParsedFormat {
   const parsed = tryParseFormat(format);
   if (parsed) return parsed;
-  if (process.env.NODE_ENV !== "production") {
-    console.warn(
-      `[jenosizeui] <DateInput format="${format}"> is not a valid segment format — falling back to "${DEFAULT_FORMAT}". ` +
-        `Tokens: yyyy MM dd HH (24h) hh+a (12h) mm ss; punctuation is a literal, and a LETTER must be quoted (yyyy-MM-dd'T'HH:mm). ` +
-        `A date needs all of yyyy/MM/dd, a time needs both HH|hh and mm, ss needs mm, hh needs a.`
-    );
-  }
+  devWarn(
+    `<DateInput format="${format}"> is not a valid segment format — falling back to "${DEFAULT_FORMAT}". ` +
+      `Tokens: yyyy MM dd HH (24h) hh+a (12h) mm ss; punctuation is a literal, and a LETTER must be quoted (yyyy-MM-dd'T'HH:mm). ` +
+      `A date needs all of yyyy/MM/dd, a time needs both HH|hh and mm, ss needs mm, hh needs a.`
+  );
   return tryParseFormat(DEFAULT_FORMAT) as ParsedFormat;
 }
 

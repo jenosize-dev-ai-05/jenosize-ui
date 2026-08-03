@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { devWarn } from "../../lib/dev-warn";
 import { SKELETON_WIDTHS, SkeletonBar } from "../../lib/skeleton";
 import { Slot } from "../../lib/slot";
 import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
@@ -644,9 +645,7 @@ export function Sidebar(props: SidebarProps) {
   // An explicit prop always wins; otherwise inherit the provider; otherwise open.
   const collapsed = props.collapsed ?? sidebar?.collapsed ?? false;
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && toggle && !sidebar) {
-    console.warn("[jenosizeui] <Sidebar toggle> renders nothing outside a <SidebarProvider> — there is no state for it to flip.");
-  }
+  if (toggle && !sidebar) devWarn("<Sidebar toggle> renders nothing outside a <SidebarProvider> — there is no state for it to flip.");
 
   // Footer rows compete for the current route exactly like the main list — a pinned
   // "Support" row is still a destination, and resolving only `items` would leave it

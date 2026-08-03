@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { ACCENT, DISMISS, OUTLINE, SOLID, SUBTLE, type SemanticColor } from "../../lib/color";
+import { devWarn } from "../../lib/dev-warn";
 import { overflowBounded, overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SEAMLESS_CHIP, SEAMLESS_CHIP_NUM, SEAMLESS_CHIP_PX, SEAMLESS_COLOR } from "../../lib/seamless";
 import { Slot } from "../../lib/slot";
@@ -280,16 +281,15 @@ export function Badge(props: BadgeProps) {
     ...rest
   } = props;
 
-  const isDev = typeof process !== "undefined" && process.env.NODE_ENV !== "production";
   // Same shape as `warnSeamlessFieldChrome`: a dev-only note for the props `seamless` silently
   // drops, so a caller never wonders why `color="success"` did nothing inside a tab.
-  if (isDev && seamless && (props.color !== undefined || props.variant !== undefined)) {
-    console.warn("[jenosizeui] <Badge seamless> takes its color from the host — `color`/`variant` are ignored.");
+  if (seamless && (props.color !== undefined || props.variant !== undefined)) {
+    devWarn("<Badge seamless> takes its color from the host — `color`/`variant` are ignored.");
   }
-  if (isDev && (dot || imageSrc) && leading) {
-    console.warn("[jenosizeui] <Badge> received `leading` alongside `dot`/`imageSrc`; `leading` wins and the others are ignored.");
-  } else if (isDev && dot && imageSrc) {
-    console.warn("[jenosizeui] <Badge> received both `dot` and `imageSrc`; `imageSrc` wins and `dot` is ignored.");
+  if ((dot || imageSrc) && leading) {
+    devWarn("<Badge> received `leading` alongside `dot`/`imageSrc`; `leading` wins and the others are ignored.");
+  } else if (dot && imageSrc) {
+    devWarn("<Badge> received both `dot` and `imageSrc`; `imageSrc` wins and `dot` is ignored.");
   }
 
   // Leading slots are mutually exclusive — icon > image > dot.

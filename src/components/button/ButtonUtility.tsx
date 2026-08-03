@@ -3,6 +3,7 @@ import { useRender } from "@base-ui/react/use-render";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { warnNeedsName } from "../../lib/dev-warn";
 import { Tooltip, type TooltipSide } from "../tooltip/Tooltip";
 
 export type ButtonUtilityVariant = "secondary" | "tertiary";
@@ -56,9 +57,7 @@ const SIZE: Record<ButtonUtilitySize, string> = {
 export function ButtonUtility(props: ButtonUtilityProps) {
   const { render, variant = "secondary", size = "sm", icon, tooltip, tooltipSide = "top", disabled = false, type = "button", className, ...rest } = props;
 
-  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !tooltip && !("aria-label" in rest) && !("aria-labelledby" in rest)) {
-    console.warn("[jenosizeui] <ButtonUtility> without `tooltip` requires an `aria-label` (or `aria-labelledby`).");
-  }
+  warnNeedsName("ButtonUtility", Boolean(tooltip) || "aria-label" in rest || "aria-labelledby" in rest, "a `tooltip`, `aria-label`, or `aria-labelledby`");
 
   const element = useRender({
     defaultTagName: "button",

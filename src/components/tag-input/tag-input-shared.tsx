@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
 import { CONTROL_RADIUS, CONTROL_TEXT } from "../field/control-size";
 
 export type TagInputSize = "sm" | "md" | "lg";
@@ -114,8 +115,6 @@ export const TAG_SHELL_PL_WITH_TAGS: Record<TagInputSize, string> = { sm: "pl-2"
  *  base `ring-1 ring-inset ring-border-strong`, focus-visible turns it into a 2px inset brand ring —
  *  the same look as UUI's `ring-2 ring-focus-ring ring-offset-[-2px]`. */
 export const TAG_PILL_FOCUS_RING = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-const useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
 function escapeRegExp(s: string): string {
   return s.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);

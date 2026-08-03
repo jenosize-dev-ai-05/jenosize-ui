@@ -78,3 +78,18 @@ export function warnExclusive(component: string, slot: string, set: readonly (re
     devWarn(`<${component}> got ${on.map((n) => `\`${n}\``).join(" + ")} but has one ${slot} — \`${on[0]}\` wins and the rest are ignored.`);
   }
 }
+
+/**
+ * Warn that a component has no accessible name.
+ *
+ * Three components carried this warning with three different hand-rolled `NODE_ENV` guards and three
+ * different wordings, which is the drift `devWarn` exists to prevent — and the message is the one a
+ * reader most needs to be actionable, since the fix is always "pass one of these props".
+ *
+ * `has` is the caller's own test: only it knows which of `label` / `aria-label` / `aria-labelledby`
+ * it accepts, and a shared helper must not guess at prop names it cannot see.
+ */
+export function warnNeedsName(component: string, has: boolean, props = "`label`, `aria-label`, or `aria-labelledby`"): void {
+  if (has || !isDev()) return;
+  devWarn(`<${component}> needs an accessible name — pass ${props}.`);
+}

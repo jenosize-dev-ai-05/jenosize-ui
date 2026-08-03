@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "./cn";
+import { devWarn } from "./dev-warn";
 
 /**
  * The "seamless" affordance — the single source of truth for **both** of its mechanisms.
@@ -194,9 +195,8 @@ export function addonSlotClasses(side: SeamlessSide, size: SeamlessSize): string
  * production (and when no field chrome was passed).
  */
 export function warnSeamlessFieldChrome(component: string, chrome: { label?: unknown; hint?: unknown; error?: unknown }): void {
-  if (typeof process === "undefined" || process.env.NODE_ENV === "production") return;
   const dropped = (["label", "hint", "error"] as const).filter((key) => chrome[key] != null && chrome[key] !== "");
   if (dropped.length === 0) return;
   const names = dropped.map((key) => `\`${key}\``).join(", ");
-  console.warn(`[jenosizeui] <${component} seamless> drops the field chrome — ${names} ${dropped.length > 1 ? "are" : "is"} ignored; use \`aria-label\`.`);
+  devWarn(`<${component} seamless> drops the field chrome — ${names} ${dropped.length > 1 ? "are" : "is"} ignored; use \`aria-label\`.`);
 }

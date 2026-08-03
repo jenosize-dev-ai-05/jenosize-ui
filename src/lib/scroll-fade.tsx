@@ -1,6 +1,6 @@
 import * as React from "react";
 
-const useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
+import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect";
 
 export type ScrollAxis = "vertical" | "horizontal";
 
