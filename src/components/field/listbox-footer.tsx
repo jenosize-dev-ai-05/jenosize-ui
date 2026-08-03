@@ -19,6 +19,7 @@
  * non-modal: one Tab out of the open list lands on the first action. */
 
 import { cn } from "../../lib/cn";
+import { Slot } from "../../lib/slot";
 
 import { CONTROL_ICON, type ControlSize } from "./control-size";
 
@@ -40,11 +41,13 @@ export function ListboxFooter({ meta, actions, size }: { meta?: React.ReactNode;
       {meta != null ? <div className="px-2.5 py-1.5 font-sans text-xs text-fg-muted">{meta}</div> : null}
       {actions?.map((a, i) => (
         <button key={i} type="button" onClick={a.onClick} className={ACTION_ROW}>
-          {a.icon ? (
-            <span aria-hidden="true" className={cn("inline-flex shrink-0", CONTROL_ICON[size])}>
-              {a.icon}
-            </span>
-          ) : null}
+          {/* Through the shared `Slot`, not a hand-rolled wrapper. `a.icon` is a CALLER's node, and
+              AGENTS §4 is categorical that a slot never `aria-hidden`s one — that is a one-way door
+              the caller cannot undo, and it is what silently dropped count chips from accessible
+              names before. The carve-out is for a component's OWN fixed glyph (a chevron, a
+              spinner); an action's icon is not that. `slots:check` could not see this because the
+              rule keys on the literal prop names `leading`/`trailing`. */}
+          {a.icon ? <Slot className={CONTROL_ICON[size]}>{a.icon}</Slot> : null}
           {a.label}
         </button>
       ))}
