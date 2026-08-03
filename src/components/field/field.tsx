@@ -112,22 +112,31 @@ interface FieldMessagesProps {
   error?: string;
   showError: boolean;
   size: ControlSize;
+  /** Explicit ids for the two messages. See {@link FieldFrameProps.messageId}. */
+  hintId?: string;
+  errorId?: string;
 }
 
 /** The hint (`Field.Description`) + error (`Field.Error`) block. Both frames
  *  render it inside their own `Field.Root`, so Base UI auto-links it to the
  *  registered control via `aria-describedby`. The hint hides while an error
- *  shows (AGENTS §6). */
-function FieldMessages({ hint, error, showError, size }: FieldMessagesProps) {
+ *  shows (AGENTS §6).
+ *
+ *  `hintId` / `errorId` exist because "the registered control" is not always the element the user
+ *  FOCUSES. A composite control registers one hidden input for form value + validity, and its real
+ *  focus targets are its own elements — so Base UI's automatic link lands somewhere no screen
+ *  reader ever visits and the error goes unannounced. Passing explicit ids lets the host point its
+ *  focusable elements at these messages itself. */
+function FieldMessages({ hint, error, showError, size, hintId, errorId }: FieldMessagesProps) {
   return (
     <>
       {hint && !showError ? (
-        <Field.Description render={<div />} className={cn("font-sans text-fg-muted", HINT_TEXT[size])}>
+        <Field.Description id={hintId} render={<div />} className={cn("font-sans text-fg-muted", HINT_TEXT[size])}>
           {hint}
         </Field.Description>
       ) : null}
       {showError ? (
-        <Field.Error match className={cn("font-sans text-fg-error", HINT_TEXT[size])}>
+        <Field.Error id={errorId} match className={cn("font-sans text-fg-error", HINT_TEXT[size])}>
           {error}
         </Field.Error>
       ) : null}
@@ -142,6 +151,16 @@ export interface FieldFrameProps {
    *  `aria-labelledby` themselves (Select trigger, Combobox input, DateInput
    *  segments) instead of relying on Field's `htmlFor`→`Field.Control` link. */
   labelId?: string;
+  /**
+   * Explicit ids for the hint and error messages — INTERNAL wiring, like {@link labelId}, not part
+   * of the §6 frame-prop contract every control must expose.
+   *
+   * Set them when the element the user FOCUSES is not the control Base UI registered. A composite
+   * (DateInput's spinbutton segments) registers a hidden input for form value + validity, so the
+   * automatic `aria-describedby` lands on an element no screen reader ever reaches; the host then
+   * points its own focusable elements at these ids.
+   */
+  messageId?: { hint?: string; error?: string };
   /** Append a required `*` after the label (brand-tertiary, or error when invalid). */
   required?: boolean;
   /** Suppress the visual `*` while keeping `required` semantics — for forms where
@@ -182,6 +201,7 @@ export function FieldFrame(props: FieldFrameProps) {
   const {
     label,
     labelId,
+    messageId,
     required = false,
     hideRequiredIndicator = false,
     tooltip,
@@ -215,7 +235,7 @@ export function FieldFrame(props: FieldFrameProps) {
 
       {children}
 
-      <FieldMessages hint={hint} error={error} showError={showError} size={size} />
+      <FieldMessages hint={hint} error={error} showError={showError} size={size} hintId={messageId?.hint} errorId={messageId?.error} />
     </Field.Root>
   );
 }

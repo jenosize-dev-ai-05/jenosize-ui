@@ -175,6 +175,13 @@ export function DateInput(props: DateInputProps) {
 
   const { isInvalid, showError } = useFieldValidity(invalid, error);
 
+  // Explicit ids for the hint/error so the SEGMENTS can be described by them — see the
+  // `aria-describedby` note on the segment below, and `FieldFrameProps.messageId`.
+  const messageBase = React.useId();
+  const hintId = `${messageBase}-hint`;
+  const errorId = `${messageBase}-error`;
+  const describedBy = showError ? errorId : hint != null && hint !== "" ? hintId : undefined;
+
   // One ref per possible segment (hooks can't be conditional); only rendered ones attach.
   const refs: Record<SegName, React.RefObject<HTMLDivElement | null>> = {
     month: React.useRef<HTMLDivElement>(null),
@@ -381,6 +388,7 @@ export function DateInput(props: DateInputProps) {
       tooltip={tooltip}
       tooltipDescription={tooltipDescription}
       labelId={id ? `${id}-label` : undefined}
+      messageId={{ hint: hintId, error: errorId }}
       required={required}
       hideRequiredIndicator={hideRequiredIndicator}
       hint={hint}
@@ -429,6 +437,13 @@ export function DateInput(props: DateInputProps) {
                   data-segment={seg}
                   tabIndex={disabled ? -1 : 0}
                   aria-label={SEG_LABEL[seg]}
+                  // A segment is what the user FOCUSES; the hidden `Field.Control` below is what
+                  // Base UI registered, so its automatic `aria-describedby` landed on an element no
+                  // screen reader ever visits. Tabbing in announced "Month, spinbutton" and NOTHING
+                  // about the error — the field turned red and said why only to sighted users.
+                  // Follows the same precedence the messages render with: the error replaces the
+                  // hint, so it replaces it here too.
+                  aria-describedby={describedBy}
                   aria-valuenow={getDisp(seg, parts, cfg) ?? undefined}
                   aria-valuemin={lo}
                   aria-valuemax={hi}

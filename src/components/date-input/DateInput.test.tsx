@@ -497,3 +497,35 @@ describe("DateInput — what `min`/`max` actually bound", () => {
     expect(onValueChange.mock.calls.at(-1)?.[0]).toBe("2026-08-05");
   });
 });
+
+describe("DateInput — the segments are described by the hint and the error", () => {
+  it("announces the error on the element the user actually focuses", () => {
+    // The hidden `Field.Control` is what Base UI registers, so its automatic `aria-describedby`
+    // pointed at the error from an element no screen reader ever visits. A user tabbing in heard
+    // "Month, spinbutton" and nothing else: the field went red and explained itself to sighted
+    // users only.
+    render(<DateInput label="Check-in" error="Pick a later date" />);
+    const segments = screen.getAllByRole("spinbutton");
+    expect(segments.length).toBeGreaterThan(1);
+    for (const seg of segments) expect(seg).toHaveAccessibleDescription("Pick a later date");
+  });
+
+  it("describes them by the hint when there is no error", () => {
+    render(<DateInput label="Check-in" hint="Any date this year" />);
+    for (const seg of screen.getAllByRole("spinbutton")) expect(seg).toHaveAccessibleDescription("Any date this year");
+  });
+
+  it("lets the error REPLACE the hint, matching what renders", () => {
+    // §6: the hint hides while an error shows, so describing a segment by both would announce a
+    // message that is not on screen.
+    render(<DateInput label="Check-in" hint="Any date this year" error="Pick a later date" />);
+    const seg = screen.getAllByRole("spinbutton")[0]!;
+    expect(seg).toHaveAccessibleDescription("Pick a later date");
+    expect(screen.queryByText("Any date this year")).not.toBeInTheDocument();
+  });
+
+  it("describes nothing when there is neither", () => {
+    render(<DateInput label="Check-in" />);
+    expect(screen.getAllByRole("spinbutton")[0]!).not.toHaveAttribute("aria-describedby");
+  });
+});
