@@ -22,6 +22,10 @@
       "types": "./dist/theme.d.ts",
       "import": "./dist/theme.js"
     },
+    "./theme-script": {
+      "types": "./dist/theme-script.d.ts",
+      "import": "./dist/theme-script.js"
+    },
     "./button": {
       "types": "./dist/button.d.ts",
       "import": "./dist/button.js"
@@ -180,6 +184,7 @@
     "props:check": "node scripts/check-prop-types.mjs --check",
     "styles:audit": "node scripts/check-styles.mjs",
     "styles:check": "node scripts/check-styles.mjs --check",
+    "boundary:check": "node scripts/check-client-boundary.mjs",
     "field:audit": "node scripts/check-field-parity.mjs",
     "field:check": "node scripts/check-field-parity.mjs --check",
     "release": "node scripts/release.mjs",

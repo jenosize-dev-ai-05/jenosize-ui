@@ -65,7 +65,7 @@ hydrates):
 
 ```tsx
 // src/app/layout.tsx (server component)
-import { ThemeScript } from "jenosizeui";
+import { ThemeScript } from "jenosizeui/theme-script";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -98,11 +98,16 @@ import { ThemeProvider } from "jenosizeui";
 Then anywhere in client code: `const { resolvedTheme, toggle } = useTheme()`, or drop
 in `<ThemeToggle />`.
 
-> **`"use client"`:** jenosizeui ships as a single bundle without per-file client
-> directives, so mount `ThemeProvider`/`ThemeToggle` inside a client boundary (the
-> providers file above qualifies). If Next complains about the package in a server
-> graph, add `transpilePackages: ["jenosizeui"]` to `next.config.ts`. `ThemeScript`
-> is plain markup and is safe in the server layout.
+> **`"use client"`:** every built entry declares a client boundary, so a Server Component may
+> import from jenosizeui directly — no `transpilePackages` needed (and it would not have helped:
+> it changes transpilation, not the `react-server` export condition). Mount
+> `ThemeProvider`/`ThemeToggle` inside a client boundary anyway (the providers file above
+> qualifies) — they hold state, which is a separate matter from being importable.
+>
+> `ThemeScript` is the exception and needs the **`jenosizeui/theme-script`** subpath. It is
+> hook-free markup, but the barrel and `jenosizeui/theme` both carry `ThemeProvider`'s module-scope
+> `createContext`, which React's `react-server` build does not export — so importing it from either
+> threw at import time, in the one place it has to work: the server `<head>`.
 
 ## 4. Swap the shadcn Button for jenosizeui
 

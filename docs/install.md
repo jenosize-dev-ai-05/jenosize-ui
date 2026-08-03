@@ -215,11 +215,12 @@ export default function Page() {
 ```
 
 ```tsx
-// 4. (optional) theming — no-flash, SSR-safe. Mount the provider in a client
-//    boundary, put the script in the server <head>, add suppressHydrationWarning.
-import { ThemeProvider, ThemeScript, ThemeToggle } from "jenosizeui";
+// 4. (optional) theming — no-flash, SSR-safe. The script goes in the SERVER <head>,
+//    the provider in a client boundary, and <html> takes suppressHydrationWarning.
 
-// server layout:
+// server layout — note the subpath: `jenosizeui/theme-script`, NOT the root barrel.
+import { ThemeScript } from "jenosizeui/theme-script";
+
 <html lang="en" suppressHydrationWarning>
   <head>
     <ThemeScript />
@@ -229,14 +230,24 @@ import { ThemeProvider, ThemeScript, ThemeToggle } from "jenosizeui";
   </body>
 </html>;
 
-// a client boundary:
+// a client boundary ("use client" at the top of the file):
+import { ThemeProvider, ThemeToggle, useTheme } from "jenosizeui/theme";
 <ThemeProvider defaultTheme="system">{children}</ThemeProvider>;
-// then anywhere: const { resolvedTheme, toggle } = useTheme();  // or <ThemeToggle />
+// then anywhere inside it: const { resolvedTheme, toggle } = useTheme();  // or <ThemeToggle />
 ```
 
-> `ThemeProvider`/`ThemeToggle`/`useTheme` must run inside a client boundary; if a
-> Next server graph complains, add `transpilePackages: ["jenosizeui"]`. The simplest
-> manual fallback is still `<html className="dark">`.
+> **`ThemeScript` has its own subpath, and it matters.** It is the only export that must render in
+> the _server_ graph — it has to run before first paint or there is no point to it. It is hook-free,
+> but the root barrel and `jenosizeui/theme` both carry `ThemeProvider`, whose module-scope
+> `createContext` does not exist in React's `react-server` build, so importing it from either one
+> threw at import time. `jenosizeui/theme-script` is built separately and shares no chunk with the
+> client entries; verified by importing it under `node --conditions=react-server`.
+>
+> Everything else in the library ships a `"use client"` boundary, so a Server Component may import
+> it directly and Next will render it on the client — you do NOT need `transpilePackages` for this,
+> and it would not have helped anyway: it changes transpilation, not the `react-server` export
+> condition. `ThemeProvider`/`ThemeToggle`/`useTheme` still need to sit inside a client boundary to
+> be _useful_ (they hold state), which is a different thing from being importable.
 
 That's it: install by tag, import `theme.css`, add `@source`, render a `<Button/>`.
 

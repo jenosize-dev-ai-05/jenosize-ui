@@ -341,6 +341,14 @@
 - `interface` **ThemeToggleProps** — { size?: ButtonSize; className?: string; }
 - `function` **useTheme** — (): ThemeContextValue
 
+## `jenosizeui/theme-script`  —  5 exports
+
+- `function` **buildThemeScript** — (options?: ThemeScriptOptions): string
+- `type` **Theme** — "light" | "dark" | "system"
+- `function` **ThemeScript** — ({ storageKey, defaultTheme, nonce }: ThemeScriptProps): JSX.Element
+- `interface` **ThemeScriptOptions** — { storageKey?: string; defaultTheme?: Theme; }
+- `interface` **ThemeScriptProps** — extends ThemeScriptOptions { nonce?: string; }
+
 ## `jenosizeui/button`  —  12 exports
 
 - `function` **Button** — (props: ButtonProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>

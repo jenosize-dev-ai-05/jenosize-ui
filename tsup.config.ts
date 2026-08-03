@@ -1,13 +1,9 @@
-import { copyFileSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 
-import { defineConfig } from "tsup";
+import { defineConfig, type Options } from "tsup";
 
-export default defineConfig({
-  // Main barrel + form adapter + theme + one entry per public component (from
-  // src/entries/*). Object keys pin the dist filenames (dist/select.js, …). Shared
-  // code (cn, the field scaffold, control-size, avatar/shared) is hoisted into a
-  // shared dist/chunk-*.js by `splitting` — never duplicated per entry.
-  entry: {
+/* Every entry of the CLIENT build, hoisted so `onSuccess` can name its outputs. */
+const CLIENT_ENTRY = {
     index: "src/index.ts",
     form: "src/form/index.ts",
     theme: "src/theme/index.ts",
@@ -39,7 +35,39 @@ export default defineConfig({
     table: "src/entries/table.ts",
     pagination: "src/entries/pagination.ts",
     callout: "src/entries/callout.ts",
-  },
+} as const;
+
+/* Declare the client boundary on each built entry.
+ *
+ * It cannot be a `banner`, and it cannot be a source-level directive. Both were tried against real
+ * builds: esbuild's banner IS injected, and then `treeshake: true` runs the output through rollup,
+ * which reports "Module level directives cause errors when bundled, \"use client\" in
+ * dist/badge.js was ignored" and drops it. A source-level `"use client"` in an entry file is
+ * stripped the same way — it survived into no `dist/*.js`.
+ *
+ * Written on the SAME LINE as the existing first line, deliberately: a prepended newline would
+ * shift every sourcemap mapping in the file by one. A directive only has to be the first
+ * STATEMENT, not the first line.
+ *
+ * Entries only, not chunks. `"use client"` marks a boundary, and everything an already-client module
+ * imports is client code by construction — so the entry the consumer names is the only file that
+ * needs it.
+ */
+function markClientEntries(names: readonly string[]): void {
+  for (const name of names) {
+    const file = `dist/${name}.js`;
+    const code = readFileSync(file, "utf8");
+    if (code.startsWith('"use client"') || code.startsWith("'use client'")) continue;
+    writeFileSync(file, `"use client";${code}`);
+  }
+}
+
+const CLIENT = {
+  // Main barrel + form adapter + theme + one entry per public component (from
+  // src/entries/*). Object keys pin the dist filenames (dist/select.js, …). Shared
+  // code (cn, the field scaffold, control-size, avatar/shared) is hoisted into a
+  // shared dist/chunk-*.js by `splitting` — never duplicated per entry.
+  entry: CLIENT_ENTRY,
   format: ["esm"],
   dts: true,
   clean: true,
@@ -57,8 +85,29 @@ export default defineConfig({
   // ALSO declared an optional peer so an app pinning its own v8 wins and pnpm dedupes. Externalized
   // either way — two bundled copies would each carry their own row models.
   external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table"],
-  // Ship the @theme token layer next to the JS, per install.md (jenosizeui/theme.css).
+  // Ship the @theme token layer next to the JS, per install.md (jenosizeui/theme.css), and stamp the
+  // client boundary onto every entry in THIS build.
   onSuccess: async () => {
     copyFileSync("src/styles/theme.css", "dist/theme.css");
+    markClientEntries(Object.keys(CLIENT_ENTRY));
   },
-});
+} satisfies Options;
+
+/* The no-flash script, built SEPARATELY and without the banner — see `src/entries/theme-script.ts`.
+ * A second build rather than a second entry: within one build `splitting` may hoist shared code into
+ * a chunk that both this and a client entry import, and that chunk would carry the banner (and,
+ * worse, could pull `createContext` into the server graph). Nothing is shared here — the whole entry
+ * is a string builder and a `<script>` — so the cost of not sharing is nil. */
+const SERVER = {
+  entry: { "theme-script": "src/entries/theme-script.ts" },
+  format: ["esm"],
+  dts: true,
+  // NOT `clean`: this build runs after the client one and must not delete its output.
+  clean: false,
+  treeshake: true,
+  splitting: false,
+  sourcemap: true,
+  external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table"],
+} satisfies Options;
+
+export default defineConfig([CLIENT, SERVER]);

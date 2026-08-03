@@ -36,7 +36,9 @@ export const FAST = [
 // it boots Vite + is OS/font-sensitive; it runs in the pinned container in CI.)
 // `styles:check` reads the BUILT dist/styles.css, so it can only run after `build` — which is why
 // it is a FULL-only gate rather than part of the fast set.
-export const FULL = [...FAST, "test:run", "build", "styles:check"];
+// `boundary:check` reads dist too — same reason it is FULL-only. It has to run AFTER `build`
+// because what it verifies is a `build` post-step.
+export const FULL = [...FAST, "test:run", "build", "styles:check", "boundary:check"];
 
 /**
  * Gate scripts that exist in package.json but are deliberately NOT in FAST, each with its reason.
