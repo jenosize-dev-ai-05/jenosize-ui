@@ -103,19 +103,19 @@
 - `type` **DrawerSide** — "left" | "right" | "top" | "bottom"
 - `type` **DrawerSize** — "sm" | "md" | "lg" | "fit"
 - `function` **DropdownMenu** — <V extends string = string>(props: DropdownMenuProps<V>): React.JSX.Element
-- `interface` **DropdownMenuActionItem** — { label: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; shortcut?: string; variant?: DropdownMenuItemVariant; active?: boolean; disabled?: boolean; onClick?: (event: React.MouseEvent<HTMLElement>) => void; href?: string; closeOnClick?: boolean; className?: string; }
+- `interface` **DropdownMenuActionItem** — { id?: string; label: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; shortcut?: string; variant?: DropdownMenuItemVariant; active?: boolean; disabled?: boolean; onClick?: (event: React.MouseEvent<HTMLElement>) => void; href?: string; closeOnClick?: boolean; className?: string; }
 - `type` **DropdownMenuAlign** — "start" | "center" | "end"
-- `interface` **DropdownMenuCheckboxItem** — { type: "checkbox"; label: React.ReactNode; checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (checked: boolean) => void; leading?: React.ReactNode; selectionIndicator?: DropdownMenuSelectionIndicator; disabled?: boolean; className?: string; }
-- `interface` **DropdownMenuGroupItem** — <V extends string = string> { group: React.ReactNode; items: readonly DropdownMenuItem<V>[]; }
+- `interface` **DropdownMenuCheckboxItem** — { type: "checkbox"; id?: string; label: React.ReactNode; checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (checked: boolean) => void; leading?: React.ReactNode; selectionIndicator?: DropdownMenuSelectionIndicator; disabled?: boolean; className?: string; }
+- `interface` **DropdownMenuGroupItem** — <V extends string = string> { id?: string; group: React.ReactNode; items: readonly DropdownMenuItem<V>[]; }
 - `type` **DropdownMenuItem** — <V extends string = string> DropdownMenuSeparatorItem | DropdownMenuGroupItem<V> | DropdownMenuCheckboxItem | DropdownMenuRadioItem<V> | DropdownMenuSubmenuItem<V> | DropdownMenuActionItem
 - `type` **DropdownMenuItemVariant** — "default" | "destructive"
 - `interface` **DropdownMenuProps** — <V extends string = string> { items: readonly DropdownMenuItem<V>[]; trigger?: React.ReactElement; size?: DropdownMenuSize; side?: DropdownMenuSide; align?: DropdownMenuAlign; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; modal?: boolean; header?: React.ReactNode; footer?: React.ReactNode; className?: string; }
-- `interface` **DropdownMenuRadioItem** — <V extends string = string> { type: "radio"; options: ReadonlyArray<{ value: V; label: React.ReactNode; leading?: React.ReactNode; disabled?: boolean; className?: string; }>; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; label?: React.ReactNode; }
+- `interface` **DropdownMenuRadioItem** — <V extends string = string> { type: "radio"; id?: string; options: ReadonlyArray<{ value: V; label: React.ReactNode; leading?: React.ReactNode; disabled?: boolean; className?: string; }>; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; label?: React.ReactNode; }
 - `type` **DropdownMenuSelectionIndicator** — "checkmark" | "checkbox"
 - `interface` **DropdownMenuSeparatorItem** — { separator: true; }
 - `type` **DropdownMenuSide** — "top" | "right" | "bottom" | "left"
 - `type` **DropdownMenuSize** — "sm" | "md" | "lg"
-- `interface` **DropdownMenuSubmenuItem** — <V extends string = string> { label: React.ReactNode; items: readonly DropdownMenuItem<V>[]; leading?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
+- `interface` **DropdownMenuSubmenuItem** — <V extends string = string> { id?: string; label: React.ReactNode; items: readonly DropdownMenuItem<V>[]; leading?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
 - `type` **Era** — "ce" | "be"
 - `function` **expansionChildren** — <Row>(result: RowExpansion<Row> | null | undefined): readonly Row[] | null
 - `function` **expansionDetail** — <Row>(result: RowExpansion<Row> | null | undefined): React.ReactNode | null
@@ -526,19 +526,19 @@
 ## `jenosizeui/dropdown-menu`  —  14 exports
 
 - `function` **DropdownMenu** — <V extends string = string>(props: DropdownMenuProps<V>): React.JSX.Element
-- `interface` **DropdownMenuActionItem** — { label: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; shortcut?: string; variant?: DropdownMenuItemVariant; active?: boolean; disabled?: boolean; onClick?: (event: React.MouseEvent<HTMLElement>) => void; href?: string; closeOnClick?: boolean; className?: string; }
+- `interface` **DropdownMenuActionItem** — { id?: string; label: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; shortcut?: string; variant?: DropdownMenuItemVariant; active?: boolean; disabled?: boolean; onClick?: (event: React.MouseEvent<HTMLElement>) => void; href?: string; closeOnClick?: boolean; className?: string; }
 - `type` **DropdownMenuAlign** — "start" | "center" | "end"
-- `interface` **DropdownMenuCheckboxItem** — { type: "checkbox"; label: React.ReactNode; checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (checked: boolean) => void; leading?: React.ReactNode; selectionIndicator?: DropdownMenuSelectionIndicator; disabled?: boolean; className?: string; }
-- `interface` **DropdownMenuGroupItem** — <V extends string = string> { group: React.ReactNode; items: readonly DropdownMenuItem<V>[]; }
+- `interface` **DropdownMenuCheckboxItem** — { type: "checkbox"; id?: string; label: React.ReactNode; checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (checked: boolean) => void; leading?: React.ReactNode; selectionIndicator?: DropdownMenuSelectionIndicator; disabled?: boolean; className?: string; }
+- `interface` **DropdownMenuGroupItem** — <V extends string = string> { id?: string; group: React.ReactNode; items: readonly DropdownMenuItem<V>[]; }
 - `type` **DropdownMenuItem** — <V extends string = string> DropdownMenuSeparatorItem | DropdownMenuGroupItem<V> | DropdownMenuCheckboxItem | DropdownMenuRadioItem<V> | DropdownMenuSubmenuItem<V> | DropdownMenuActionItem
 - `type` **DropdownMenuItemVariant** — "default" | "destructive"
 - `interface` **DropdownMenuProps** — <V extends string = string> { items: readonly DropdownMenuItem<V>[]; trigger?: React.ReactElement; size?: DropdownMenuSize; side?: DropdownMenuSide; align?: DropdownMenuAlign; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; modal?: boolean; header?: React.ReactNode; footer?: React.ReactNode; className?: string; }
-- `interface` **DropdownMenuRadioItem** — <V extends string = string> { type: "radio"; options: ReadonlyArray<{ value: V; label: React.ReactNode; leading?: React.ReactNode; disabled?: boolean; className?: string; }>; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; label?: React.ReactNode; }
+- `interface` **DropdownMenuRadioItem** — <V extends string = string> { type: "radio"; id?: string; options: ReadonlyArray<{ value: V; label: React.ReactNode; leading?: React.ReactNode; disabled?: boolean; className?: string; }>; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; label?: React.ReactNode; }
 - `type` **DropdownMenuSelectionIndicator** — "checkmark" | "checkbox"
 - `interface` **DropdownMenuSeparatorItem** — { separator: true; }
 - `type` **DropdownMenuSide** — "top" | "right" | "bottom" | "left"
 - `type` **DropdownMenuSize** — "sm" | "md" | "lg"
-- `interface` **DropdownMenuSubmenuItem** — <V extends string = string> { label: React.ReactNode; items: readonly DropdownMenuItem<V>[]; leading?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
+- `interface` **DropdownMenuSubmenuItem** — <V extends string = string> { id?: string; label: React.ReactNode; items: readonly DropdownMenuItem<V>[]; leading?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
 
 ## `jenosizeui/tooltip`  —  5 exports
 

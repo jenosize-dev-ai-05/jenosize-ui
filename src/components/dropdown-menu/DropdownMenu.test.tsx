@@ -333,3 +333,41 @@ describe("DropdownMenu", () => {
     expect(subTrigger).toHaveAttribute("aria-haspopup", "menu");
   });
 });
+
+const rows = (checked: string): DropdownMenuItem[] => [
+  { type: "checkbox", id: "email", label: "Email", defaultChecked: checked === "email" },
+  { type: "checkbox", id: "sms", label: "SMS", defaultChecked: checked === "sms" },
+];
+
+describe("DropdownMenu — `id` keys a row to the item, not the slot", () => {
+  it("keeps uncontrolled checked state with its row when the list is filtered", async () => {
+    // Keying by array POSITION meant React reused the instance that had been at that index, so
+    // the uncontrolled `defaultChecked` state stayed with the SLOT. Drop the first row and the
+    // second one inherits its toggle: the wrong row reads as checked, with nothing reported.
+    const { rerender } = render(<DropdownMenu trigger={<button>Notify</button>} items={rows("sms")} />);
+    await openMenu("Notify");
+    await waitFor(() => expect(screen.getByRole("menuitemcheckbox", { name: "SMS" })).toHaveAttribute("aria-checked", "true"));
+    expect(screen.getByRole("menuitemcheckbox", { name: "Email" })).toHaveAttribute("aria-checked", "false");
+
+    // …now filter "Email" out. "SMS" moves to index 0 and must keep its own state.
+    rerender(<DropdownMenu trigger={<button>Notify</button>} items={rows("sms").slice(1)} />);
+    await waitFor(() => expect(screen.getByRole("menuitemcheckbox", { name: "SMS" })).toHaveAttribute("aria-checked", "true"));
+  });
+
+  it("keys radio rows by their own value", async () => {
+    const items: DropdownMenuItem[] = [
+      {
+        type: "radio",
+        id: "sort",
+        options: [
+          { value: "az", label: "A–Z" },
+          { value: "za", label: "Z–A" },
+        ],
+        defaultValue: "za",
+      },
+    ];
+    render(<DropdownMenu trigger={<button>Sort</button>} items={items} />);
+    await openMenu("Sort");
+    await waitFor(() => expect(screen.getByRole("menuitemradio", { name: "Z–A" })).toHaveAttribute("aria-checked", "true"));
+  });
+});

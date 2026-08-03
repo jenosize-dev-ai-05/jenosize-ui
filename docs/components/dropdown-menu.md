@@ -110,6 +110,7 @@ Each entry is one of six kinds. All `leading` / `trailing` nodes auto-size to th
 
 | Field          | Type                         | Description                                                   |
 | -------------- | ---------------------------- | ------------------------------------------------------------- |
+| `id`           | `string`                     | Stable identity → React key. See **Identity** below.          |
 | `label`        | `ReactNode`                  | Row label.                                                    |
 | `leading`      | `ReactNode`                  | Leading icon (fg-quaternary).                                 |
 | `trailing`     | `ReactNode`                  | Trailing node (icon/badge/kbd), after `shortcut`.             |
@@ -123,13 +124,29 @@ Each entry is one of six kinds. All `leading` / `trailing` nodes auto-size to th
 
 `Separator` — `{ separator: true }`.
 
-`Group` — `{ group: ReactNode; items: DropdownMenuItem[] }` — a titled cluster (aria-labelledby-wired heading).
+`Group` — `{ id?, group: ReactNode; items: DropdownMenuItem[] }` — a titled cluster (aria-labelledby-wired heading).
 
-`Submenu` — `{ label, leading?, items: DropdownMenuItem[], active?, disabled? }` — an entry with nested `items`; recursive to any depth. Opens on the right, top-aligned, overlapping the parent by 6px. `active` marks the **branch that holds the current destination** — same brand mark, but no `aria-current` (it is a path, not a destination, and only one element on a page may claim it).
+`Submenu` — `{ id?, label, leading?, items: DropdownMenuItem[], active?, disabled? }` — an entry with nested `items`; recursive to any depth. Opens on the right, top-aligned, overlapping the parent by 6px. `active` marks the **branch that holds the current destination** — same brand mark, but no `aria-current` (it is a path, not a destination, and only one element on a page may claim it).
 
-`Checkbox` — `{ type: "checkbox", label, checked?, defaultChecked?, onCheckedChange?, leading?, selectionIndicator?, disabled? }`. The marker sits leading when the row has no icon, trailing when it does; `selectionIndicator: "checkbox"` swaps the brand checkmark for a real checkbox box.
+`Checkbox` — `{ type: "checkbox", id?, label, checked?, defaultChecked?, onCheckedChange?, leading?, selectionIndicator?, disabled? }`. The marker sits leading when the row has no icon, trailing when it does; `selectionIndicator: "checkbox"` swaps the brand checkmark for a real checkbox box.
 
-`Radio` — `{ type: "radio", options: { value, label, leading?, disabled? }[], value?, defaultValue?, onValueChange?, label? }` — a single-select cluster.
+`Radio` — `{ type: "radio", id?, options: { value, label, leading?, disabled? }[], value?, defaultValue?, onValueChange?, label? }` — a single-select cluster. Its option rows key by their own `value`.
+
+#### Identity — set `id` when `items` can change shape
+
+A row with no `id` keys by its POSITION in the array. That is fine for a fixed menu, and wrong the
+moment the array is reordered or filtered while a row holds **uncontrolled** state
+(`defaultChecked` / `defaultValue`) or a submenu is open: React reuses the instance that was at
+that index, so the state stays with the slot instead of the row — filter one row out and its
+neighbour inherits the toggle. Nothing errors; the wrong row simply reads as checked.
+
+There is nothing to derive an identity from (`label` is a `ReactNode`, not a string), so it is
+explicit. Controlled rows — you own `checked` / `value` — don't need it.
+
+```tsx
+// SAFE to filter: state follows the id, not the index.
+items={all.filter(matchesQuery).map((c) => ({ type: "checkbox", id: c.key, label: c.name, defaultChecked: c.on }))}
+```
 
 ## Variants
 

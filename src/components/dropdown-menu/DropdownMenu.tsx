@@ -30,6 +30,19 @@ export interface DropdownMenuSeparatorItem {
 
 /** A titled cluster (aria-labelledby-wired). Its `items` nest further. */
 export interface DropdownMenuGroupItem<V extends string = string> {
+  /**
+   * Stable identity for this row, used as its React key.
+   *
+   * Set it whenever `items` can be REORDERED or FILTERED and the row holds uncontrolled state
+   * (`defaultChecked` / `defaultValue`) or open state (a submenu). Without it a row keys by array
+   * POSITION, so React reuses the instance that was there before and the state stays with the
+   * slot rather than the row: filter a menu and item 3's toggle is now item 1's. Nothing errors,
+   * and the wrong row reads as checked.
+   *
+   * There is no identity to derive here — `label` is a `ReactNode`, not a string — which is why
+   * this is explicit rather than inferred. Controlled rows (`checked` / `value`) don't need it.
+   */
+  id?: string;
   /** Group heading. */
   group: React.ReactNode;
   /** Rows in the cluster (any item kind, recursively). */
@@ -38,6 +51,19 @@ export interface DropdownMenuGroupItem<V extends string = string> {
 
 /** A submenu row — presence of `items` (with a `label`) makes it a submenu. Recursive. */
 export interface DropdownMenuSubmenuItem<V extends string = string> {
+  /**
+   * Stable identity for this row, used as its React key.
+   *
+   * Set it whenever `items` can be REORDERED or FILTERED and the row holds uncontrolled state
+   * (`defaultChecked` / `defaultValue`) or open state (a submenu). Without it a row keys by array
+   * POSITION, so React reuses the instance that was there before and the state stays with the
+   * slot rather than the row: filter a menu and item 3's toggle is now item 1's. Nothing errors,
+   * and the wrong row reads as checked.
+   *
+   * There is no identity to derive here — `label` is a `ReactNode`, not a string — which is why
+   * this is explicit rather than inferred. Controlled rows (`checked` / `value`) don't need it.
+   */
+  id?: string;
   /** Row label. */
   label: React.ReactNode;
   /** Nested menu (same item union → multi-level). */
@@ -59,6 +85,19 @@ export interface DropdownMenuSubmenuItem<V extends string = string> {
 /** A checkbox (toggle) row. */
 export interface DropdownMenuCheckboxItem {
   type: "checkbox";
+  /**
+   * Stable identity for this row, used as its React key.
+   *
+   * Set it whenever `items` can be REORDERED or FILTERED and the row holds uncontrolled state
+   * (`defaultChecked` / `defaultValue`) or open state (a submenu). Without it a row keys by array
+   * POSITION, so React reuses the instance that was there before and the state stays with the
+   * slot rather than the row: filter a menu and item 3's toggle is now item 1's. Nothing errors,
+   * and the wrong row reads as checked.
+   *
+   * There is no identity to derive here — `label` is a `ReactNode`, not a string — which is why
+   * this is explicit rather than inferred. Controlled rows (`checked` / `value`) don't need it.
+   */
+  id?: string;
   /** Row label. */
   label: React.ReactNode;
   /** Controlled checked state. */
@@ -87,6 +126,19 @@ export interface DropdownMenuCheckboxItem {
  *  that renders nothing selected. See `docs/type-safety-policy.md`. */
 export interface DropdownMenuRadioItem<V extends string = string> {
   type: "radio";
+  /**
+   * Stable identity for this row, used as its React key.
+   *
+   * Set it whenever `items` can be REORDERED or FILTERED and the row holds uncontrolled state
+   * (`defaultChecked` / `defaultValue`) or open state (a submenu). Without it a row keys by array
+   * POSITION, so React reuses the instance that was there before and the state stays with the
+   * slot rather than the row: filter a menu and item 3's toggle is now item 1's. Nothing errors,
+   * and the wrong row reads as checked.
+   *
+   * There is no identity to derive here — `label` is a `ReactNode`, not a string — which is why
+   * this is explicit rather than inferred. Controlled rows (`checked` / `value`) don't need it.
+   */
+  id?: string;
   /** Value → single-select cluster of `options`. */
   options: ReadonlyArray<{
     /** Value this row selects. */
@@ -112,6 +164,19 @@ export interface DropdownMenuRadioItem<V extends string = string> {
 
 /** A plain action row (the default kind). */
 export interface DropdownMenuActionItem {
+  /**
+   * Stable identity for this row, used as its React key.
+   *
+   * Set it whenever `items` can be REORDERED or FILTERED and the row holds uncontrolled state
+   * (`defaultChecked` / `defaultValue`) or open state (a submenu). Without it a row keys by array
+   * POSITION, so React reuses the instance that was there before and the state stays with the
+   * slot rather than the row: filter a menu and item 3's toggle is now item 1's. Nothing errors,
+   * and the wrong row reads as checked.
+   *
+   * There is no identity to derive here — `label` is a `ReactNode`, not a string — which is why
+   * this is explicit rather than inferred. Controlled rows (`checked` / `value`) don't need it.
+   */
+  id?: string;
   /** Row label. */
   label: React.ReactNode;
   /** Leading icon, auto-sized to the menu `size`. */
@@ -354,8 +419,13 @@ function RadioCluster({ item, size }: { item: DropdownMenuRadioItem; size: Dropd
       onValueChange={onValueChange ? (next: string) => onValueChange(next) : undefined}
     >
       {label ? <Menu.GroupLabel className={cn(GROUP_LABEL, LABEL_SIZE[size])}>{label}</Menu.GroupLabel> : null}
-      {options.map((opt, i) => (
-        <Menu.RadioItem key={i} value={opt.value} disabled={opt.disabled} className={cn(ITEM_BASE, ITEM_VARIANT.default, ITEM_SIZE[size], opt.className)}>
+      {options.map((opt) => (
+        <Menu.RadioItem
+          key={opt.value}
+          value={opt.value}
+          disabled={opt.disabled}
+          className={cn(ITEM_BASE, ITEM_VARIANT.default, ITEM_SIZE[size], opt.className)}
+        >
           {opt.leading ? <LeadingIcon size={size}>{opt.leading}</LeadingIcon> : <CheckmarkIndicator kind="radio" />}
           <span className={LABEL_SLOT}>{opt.label}</span>
           {opt.leading ? <CheckmarkIndicator kind="radio" trailing /> : null}
@@ -417,12 +487,17 @@ function ItemList({ items, size }: { items: readonly DropdownMenuItem[]; size: D
   return (
     <>
       {items.map((item, i) => {
-        if ("separator" in item) return <Menu.Separator key={i} className="my-1 h-px w-full bg-border" />;
+        // An `id` keys the row to the ITEM; without one it falls back to POSITION, which is what
+        // let uncontrolled state outlive its row (see `id`'s doc on the item types). The two are
+        // prefixed apart so a caller's `id` of `"0"` can never collide with an un-id'd sibling.
+        const id = "separator" in item ? undefined : item.id;
+        const key = id === undefined ? `ix:${i}` : `id:${id}`;
+        if ("separator" in item) return <Menu.Separator key={key} className="my-1 h-px w-full bg-border" />;
         if ("type" in item)
-          return item.type === "checkbox" ? <CheckboxRow key={i} item={item} size={size} /> : <RadioCluster key={i} item={item} size={size} />;
-        if ("group" in item) return <GroupCluster key={i} item={item} size={size} />;
-        if ("items" in item) return <SubmenuRow key={i} item={item} size={size} />;
-        return <ActionRow key={i} item={item} size={size} />;
+          return item.type === "checkbox" ? <CheckboxRow key={key} item={item} size={size} /> : <RadioCluster key={key} item={item} size={size} />;
+        if ("group" in item) return <GroupCluster key={key} item={item} size={size} />;
+        if ("items" in item) return <SubmenuRow key={key} item={item} size={size} />;
+        return <ActionRow key={key} item={item} size={size} />;
       })}
     </>
   );

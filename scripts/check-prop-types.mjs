@@ -83,7 +83,7 @@ const OPEN_BY_DESIGN = {
   defaultInputValue: "caller-data",
   name: "caller-data: a form field name",
   // identifier
-  id: "identifier",
+  id: "identifier: a DOM id, or a list row's own identity — a `DropdownMenu` item's `id` is its React key, and there is nothing to derive one from (`label` is a ReactNode)",
   labelId: "identifier: an element id",
   hintId: "identifier: an element id",
   errorPath: "identifier: a path into the caller's own values object",
