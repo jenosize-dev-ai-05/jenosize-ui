@@ -149,9 +149,9 @@ muted-interactive pair (the one `Button variant="tertiary"` and an inactive `Tab
 
 ## Fixed by design (what we deliberately do NOT expose)
 
-- **No `size` axis.** Untitled UI ships breadcrumbs at one density (`text-sm` semibold); minting `sm`
-  and `lg` would mean inventing visual values with no reference, which breaks the 1:1 contract
-  (AGENTS §8). Scale the surrounding layout instead.
+- **No `size` axis.** Breadcrumbs ship at one density (`text-sm` semibold), matching the shipped
+  siblings and the reference this was ported from; minting `sm` and `lg` would mean inventing two
+  more sets of visual values to serve a case nobody has. Scale the surrounding layout instead.
 - **No `current` field on the item.** The last entry is the current page, full stop. A boolean would be
   a second way to say the same thing, and one that can contradict the array order.
 - **No compound parts** (`Breadcrumb.Item`, `Breadcrumb.Separator`, …). Tier A, flat-only — see

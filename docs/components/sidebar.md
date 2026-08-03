@@ -189,7 +189,7 @@ Mobile is **not** Sidebar's job — wrap it in a `Drawer`. Owning a breakpoint w
 | **`brand`** (default) | `--color-bg-brand-soft` fill, `--color-fg-brand` label and icon.  |
 | `neutral`             | Untitled UI's exact recipe: `--color-bg-subtle` fill, gray label. |
 
-`brand` is a **deliberate deviation from the 1:1 visual contract**. Untitled UI's nav-item marks the current row with a neutral `bg-secondary`, which at sidebar scale is a one-step ramp move — and in dark mode (gray-900 on gray-950) it is very nearly invisible. `neutral` keeps UUI's recipe verbatim for a quieter admin shell.
+`brand` is a **deliberate divergence from Untitled UI**, which marks the current row with a neutral `bg-secondary` — at sidebar scale that is a one-step ramp move, and in dark mode (gray-900 on gray-950) very nearly invisible. `neutral` keeps UUI's recipe verbatim for a quieter admin shell. (There is no standing 1:1 contract to deviate FROM — see AGENTS §8; the house look is the shipped library. This is a choice between two recipes, not an exception to a rule.)
 
 **`guide`** — how a nested level is marked in the gutter beside it.
 
