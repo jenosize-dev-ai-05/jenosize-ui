@@ -529,3 +529,30 @@ describe("DateInput — the segments are described by the hint and the error", (
     expect(screen.getAllByRole("spinbutton")[0]!).not.toHaveAttribute("aria-describedby");
   });
 });
+
+describe("DateInput — retyping the year keeps Feb 29", () => {
+  it("does not clamp the day while the year is half-typed", async () => {
+    // `setDisp("year")` re-clamps the day to `daysInMonth(year, month)` — right when the year is
+    // known, wrong on every keystroke of one being typed. Typing "2","0","2","4" over the year of
+    // 2024-02-29 committed year `2` first, which clamps to `yearMin`, a non-leap year: the day
+    // became 28 and the remaining digits restored 2024 over a date the user never entered.
+    const onValueChange = vi.fn();
+    render(<DateInput label="Due" defaultValue="2024-02-29" onValueChange={onValueChange} />);
+
+    typeInto("Year", ["2", "0", "2", "4"]);
+
+    expect(seg("Day")).toHaveAttribute("aria-valuenow", "29");
+    expect(seg("Year")).toHaveAttribute("aria-valuenow", "2024");
+    expect(onValueChange).toHaveBeenLastCalledWith("2024-02-29");
+  });
+
+  it("still clamps Feb 29 down when the finished year is NOT a leap year", async () => {
+    // The clamp itself is correct once the year is settled — 2023-02-29 does not exist.
+    render(<DateInput label="Due" defaultValue="2024-02-29" />);
+
+    typeInto("Year", ["2", "0", "2", "3"]);
+
+    expect(seg("Year")).toHaveAttribute("aria-valuenow", "2023");
+    expect(seg("Day")).toHaveAttribute("aria-valuenow", "28");
+  });
+});

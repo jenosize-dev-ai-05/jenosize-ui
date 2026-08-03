@@ -224,7 +224,16 @@ export function DateInput(props: DateInputProps) {
       const str = (buf.current.str + String(digit)).slice(-4);
       buf.current.str = str;
       // Store the CE-clamped value (display driven by the buffer while typing).
-      setSeg("year", Number(str));
+      //
+      // The DAY is preserved until the year is finished. `setDisp("year")` re-clamps the day to
+      // `daysInMonth(year, month)` — correct once the year is known, destructive on every keystroke
+      // of one being typed: retyping the year of 2024-02-29 commits year `2` first, that clamps to
+      // `yearMin` (not a leap year), the day silently becomes 28, and the remaining digits restore
+      // 2024 over a date the user never entered. Feb 29 is exactly the value someone retypes the
+      // year of. The clamp still runs on the 4th digit, so a finished non-leap year (2023) does
+      // pull Feb 29 down to 28.
+      const next = setDisp("year", parts, cfg, Number(str));
+      update(str.length < 4 ? { ...next, day: parts.day } : next);
       if (str.length >= 4) {
         buf.current = { seg: null, str: "" };
         focusSeg(index + 1);
