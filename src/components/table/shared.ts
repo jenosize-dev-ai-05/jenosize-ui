@@ -88,7 +88,13 @@ export const HEAD_DIVIDER =
 export const ROW_BASE = "relative transition-colors";
 export const ROW_HOVER = "hover:bg-bg-subtle";
 export const ROW_SELECTED = "bg-bg-brand-soft hover:bg-bg-brand-soft";
-export const ROW_STRIPED = "odd:bg-bg-subtle";
+/** The zebra fill, applied from the ROW INDEX rather than by `odd:` — see `Table.tsx`. A CSS
+ *  `odd:` counts `<tbody>`'s ELEMENT children, and an expanded detail row is one of them, so
+ *  inserting a panel inverted the cadence for every row after it. */
+export const ROW_STRIPE = "bg-bg-subtle";
+/** Hover for a STRIPED table. `ROW_HOVER` is `bg-bg-subtle`, which is the stripe itself — so on a
+ *  striped table half the rows had no hover feedback at all. One step further out. */
+export const ROW_HOVER_STRIPED = "hover:bg-bg-muted";
 export const ROW_CLICKABLE =
   // `cursor-pointer` advertises the row to mouse users; the focus ring is what makes the same
   // affordance visible to a keyboard user, who can now actually reach it (WCAG 2.1.1 — see the

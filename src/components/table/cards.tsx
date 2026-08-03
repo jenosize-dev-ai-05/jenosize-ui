@@ -7,7 +7,7 @@ import { ChevronRightIcon } from "../icons";
 
 // The SAME helpers the table path uses — one implementation, so a cell can never say one thing
 // on desktop and another on a phone.
-import { cellContent as cellValue, RowActionsCell as CardActions, type PendingConfirm } from "./cells";
+import { RowActionsCell as CardActions, TableEmptyState, TableErrorState, cellContent as cellValue, type PendingConfirm } from "./cells";
 import { expansionChildren, expansionDetail } from "./columns";
 
 import type { ExpansionResolver, RowActions, TableColumn } from "./columns";
@@ -40,6 +40,11 @@ export interface TableCardStackProps<Row, K extends string> {
   disabledRows?: (row: Row) => boolean;
   loading?: boolean;
   loadingRows?: number;
+  /** Load failure + retry, and the caller's own empty node — the SAME states the desktop table
+   *  renders. Absent here until now, so a failed fetch on a phone was a blank region. */
+  error?: React.ReactNode;
+  onRetry?: () => void;
+  empty?: React.ReactNode;
   onConfirm: (action: PendingConfirm) => void;
 }
 
@@ -48,7 +53,23 @@ function label<Row, K extends string>(column: TableColumn<Row, K>): React.ReactN
 }
 
 export function TableCardStack<Row, K extends string>(props: TableCardStackProps<Row, K>) {
-  const { table, columns, getRowId, size, selection, rowActions, expansion, onRowClick, disabledRows, loading, loadingRows = 5, onConfirm } = props;
+  const {
+    table,
+    columns,
+    getRowId,
+    size,
+    selection,
+    rowActions,
+    expansion,
+    onRowClick,
+    disabledRows,
+    loading,
+    loadingRows = 5,
+    error,
+    onRetry,
+    empty,
+    onConfirm,
+  } = props;
 
   // `cardPriority: "primary"` promotes a column into the card's title row (the name/avatar cell);
   // `"hidden"` drops it from cards only. Falling back to the first column means a card always has
@@ -58,6 +79,19 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
 
   const sortable = columns.filter((column) => column.sortable);
   const pad = size === "sm" ? "p-4" : "p-5";
+
+  // Same order the desktop table branches in: error, then empty, then rows. `loading` wins over both
+  // below, so a slow fetch reads as busy rather than as broken.
+  if (!loading && error != null) {
+    return (
+      <div className={pad}>
+        <TableErrorState error={error} onRetry={onRetry} />
+      </div>
+    );
+  }
+  if (!loading && table.rows.length === 0) {
+    return <div className={pad}>{empty ?? <TableEmptyState isFiltered={table.isFiltered} query={table.query} onClearFilters={table.clearFilters} />}</div>;
+  }
 
   if (loading) {
     return (

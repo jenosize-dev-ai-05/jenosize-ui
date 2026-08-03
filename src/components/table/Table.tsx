@@ -5,14 +5,13 @@ import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SkeletonBar, skeletonWidth } from "../../lib/skeleton";
 import { Badge } from "../badge/Badge";
-import { Callout } from "../callout/Callout";
 import { Checkbox } from "../checkbox/Checkbox";
-import { AlertCircleIcon, ArrowDownIcon, ChevronRightIcon, ChevronsUpDownIcon, InboxIcon } from "../icons";
+import { AlertCircleIcon, ArrowDownIcon, ChevronRightIcon, ChevronsUpDownIcon } from "../icons";
 import { Pagination, type PaginationVariant } from "../pagination/Pagination";
 import { Tooltip } from "../tooltip/Tooltip";
 
 import { TableCardStack } from "./cards";
-import { cellContent, ConfirmAction, RowActionsCell, type PendingConfirm } from "./cells";
+import { ConfirmAction, RowActionsCell, TableEmptyState, TableErrorState, cellContent, type PendingConfirm } from "./cells";
 import {
   expansionChildren,
   expansionDetail,
@@ -43,7 +42,8 @@ import {
   ROW_DIVIDER,
   ROW_HOVER,
   ROW_SELECTED,
-  ROW_STRIPED,
+  ROW_HOVER_STRIPED,
+  ROW_STRIPE,
   SHELL,
   SIZE,
   SORT_ICON,
@@ -480,45 +480,15 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
         ) : error ? (
           <tr>
             <td colSpan={columnSpan}>
-              {typeof error === "string" ? (
-                <Callout
-                  tone="error"
-                  icon={<AlertCircleIcon />}
-                  title={error}
-                  description="The data could not be loaded."
-                  actions={onRetry ? [{ label: "Try again", onClick: onRetry, variant: "primary" }] : undefined}
-                />
-              ) : (
-                error
-              )}
+              <TableErrorState error={error} onRetry={onRetry} />
             </td>
           </tr>
         ) : showEmpty ? (
           <tr>
-            <td colSpan={columnSpan}>
-              {empty ?? (
-                // "Nothing matched" and "there is nothing here" are different messages, and
-                // offering "Clear filters" when nothing is filtered would be nonsense.
-                <Callout
-                  icon={<InboxIcon />}
-                  title={table.isFiltered ? "No matching results" : "Nothing here yet"}
-                  // Three states, not two. `isFiltered` is also true for a filter chip with NO typed
-                  // query, and quoting an empty string there would read as a bug — so the query is
-                  // only named when there is one.
-                  description={
-                    !table.isFiltered
-                      ? "Rows will appear here once there is data."
-                      : table.query.trim()
-                        ? `Your search “${table.query.trim()}” did not match any rows. Try a different search, or clear the filters.`
-                        : "Try a different search, or clear the filters to see everything."
-                  }
-                  actions={table.isFiltered ? [{ label: "Clear filters", onClick: table.clearFilters }] : undefined}
-                />
-              )}
-            </td>
+            <td colSpan={columnSpan}>{empty ?? <TableEmptyState isFiltered={table.isFiltered} query={table.query} onClearFilters={table.clearFilters} />}</td>
           </tr>
         ) : (
-          table.rows.map((row) => {
+          table.rows.map((row, rowIndex) => {
             const id = getRowId(row);
             const depth = table.rowDepth.get(id) ?? 0;
             const selected = table.selection.has(id);
@@ -526,6 +496,11 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
             // One predicate for the cursor, the tab stop, the key handler and the click, so the
             // affordance and the ability to use it can never disagree again.
             const rowClickable = Boolean(onRowClick) && !disabled;
+            /* Zebra parity from the DATA index. `odd:` counted `<tbody>`'s element children, and an
+             * expanded detail row is one — so opening a panel flipped the stripe for every row below
+             * it, and the panel itself took the next value instead of its parent's. 1-based `odd:`
+             * striped the first row, so index 0 is striped here. */
+            const striped = rowIndex % 2 === 0;
             const resolved = expansion?.(row);
             const isBranch = expansionChildren(resolved) !== null;
             const detail = expansionDetail(resolved);
@@ -563,8 +538,10 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
                   className={cn(
                     ROW_BASE,
                     geometry.row,
-                    treatment === "divided" ? ROW_DIVIDER : ROW_STRIPED,
-                    selected ? ROW_SELECTED : ROW_HOVER,
+                    treatment === "divided" ? ROW_DIVIDER : striped && ROW_STRIPE,
+                    // A striped table cannot hover to the stripe's own colour, or half its rows
+                    // show no feedback.
+                    selected ? ROW_SELECTED : treatment === "divided" ? ROW_HOVER : ROW_HOVER_STRIPED,
                     rowClickable && ROW_CLICKABLE,
                     disabled && ROW_DISABLED
                   )}
@@ -648,8 +625,10 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
                 </tr>
 
                 {detail && isOpen ? (
-                  // The detail row inherits its parent's stripe so the zebra cadence is unbroken.
-                  <tr className={cn(ROW_BASE, treatment === "divided" ? ROW_DIVIDER : ROW_STRIPED)}>
+                  // Takes its PARENT's stripe value, which is why the stripe is computed from the
+                  // row index above: it could never be inherited through `odd:`, because this row is
+                  // itself a `<tbody>` child and would have taken the next value in the cadence.
+                  <tr className={cn(ROW_BASE, treatment === "divided" ? ROW_DIVIDER : striped && ROW_STRIPE)}>
                     <td colSpan={columnSpan} className={cn("relative bg-bg-subtle", geometry.px, geometry.cellPy)}>
                       {detail}
                     </td>
@@ -731,6 +710,9 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
               loading={loading}
               loadingRows={loadingRows}
               onConfirm={setPendingAction}
+              error={error}
+              onRetry={onRetry}
+              empty={empty}
             />
           </div>
         </>

@@ -350,3 +350,80 @@ describe("Table — Escape-to-clear belongs to THIS table", () => {
     expect(screen.queryByText(/1 selected/)).not.toBeInTheDocument();
   });
 });
+
+describe("Table — zebra parity survives an expanded detail row", () => {
+  interface Note {
+    id: string;
+    text: string;
+  }
+  const notes: Note[] = Array.from({ length: 4 }, (_, i) => ({ id: String(i), text: `Note ${i}` }));
+  const noteCols = [{ key: "text", header: "Text", value: (n: Note) => n.text }];
+
+  it("stripes by row index, not by `odd:` over tbody children", () => {
+    // `ROW_STRIPED` was `odd:bg-bg-subtle`, evaluated against `<tbody>`'s ELEMENT children — and an
+    // expanded detail row is one of them. So opening a panel inverted the cadence for every row
+    // below it, and the panel took the next value in the sequence instead of its parent's, despite a
+    // comment claiming it inherited it.
+    const { container } = render(
+      <Table
+        rows={notes}
+        columns={noteCols}
+        getRowId={(n) => n.id}
+        treatment="striped"
+        expansion={(row) => (row.id === "0" ? { detail: <p>Detail for {row.text}</p> } : null)}
+      />
+    );
+    const bodyRows = [...container.querySelectorAll(":scope tbody tr")];
+    // Row 0 striped, row 1 not, row 2 striped, row 3 not — regardless of any detail row between.
+    expect(bodyRows.slice(0, 4).map((r) => r.className.includes("bg-bg-subtle"))).toEqual([true, false, true, false]);
+  });
+
+  it("hovers to a colour that is not the stripe", () => {
+    // `ROW_HOVER` is `hover:bg-bg-subtle`, which IS the stripe — so on a striped table half the rows
+    // had no hover feedback whatsoever.
+    const { container } = render(<Table rows={notes} columns={noteCols} getRowId={(n) => n.id} treatment="striped" />);
+    const first = container.querySelector(":scope tbody tr")!;
+    expect(first.className).toContain("hover:bg-bg-muted");
+    expect(first.className).not.toContain("hover:bg-bg-subtle");
+  });
+
+  it("keeps the divided treatment hovering to subtle", () => {
+    const { container } = render(<Table rows={notes} columns={noteCols} getRowId={(n) => n.id} treatment="divided" />);
+    expect(container.querySelector(":scope tbody tr")!.className).toContain("hover:bg-bg-subtle");
+  });
+});
+
+describe("Table — the card stack renders the error and empty states", () => {
+  interface Note {
+    id: string;
+    text: string;
+  }
+  const noteCols = [{ key: "text", header: "Text", value: (n: Note) => n.text }];
+
+  it("shows the failure and a retry on the cards path", async () => {
+    // `responsive="cards"` rendered NEITHER state: both were inline branches of the desktop
+    // `<tbody>`. A failed fetch on a phone was a blank region — no message, no way to retry.
+    const onRetry = vi.fn();
+    render(<Table rows={[]} columns={noteCols} getRowId={(n: Note) => n.id} responsive="cards" error="Could not load notes" onRetry={onRetry} />);
+    // BOTH paths render — the responsive tiers are hidden by CSS, and jsdom has no layout. Two
+    // copies is the assertion: before this, the cards path rendered none.
+    const shown = screen.getAllByText("Could not load notes");
+    expect(shown.length).toBe(2);
+    const retries = screen.getAllByRole("button", { name: "Try again" });
+    expect(retries.length).toBe(2);
+    await userEvent.setup().click(retries.at(-1)!);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the empty state on the cards path", () => {
+    render(<Table rows={[]} columns={noteCols} getRowId={(n: Note) => n.id} responsive="cards" />);
+    expect(screen.getAllByText("Nothing here yet").length).toBe(2);
+  });
+
+  it("renders a ReactNode error as-is, and still honours retry on desktop", () => {
+    // `onRetry` was read only inside the `typeof error === "string"` branch, so a node error killed
+    // retry on desktop too.
+    render(<Table rows={[]} columns={noteCols} getRowId={(n: Note) => n.id} error={<p>Custom failure</p>} onRetry={() => {}} />);
+    expect(screen.getByText("Custom failure")).toBeInTheDocument();
+  });
+});

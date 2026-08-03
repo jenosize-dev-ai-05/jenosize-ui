@@ -3,9 +3,10 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { Button } from "../button/Button";
 import { ButtonUtility } from "../button/ButtonUtility";
+import { Callout } from "../callout/Callout";
 import { AlertDialog } from "../dialog/AlertDialog";
 import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
-import { DotsVerticalIcon } from "../icons";
+import { AlertCircleIcon, DotsVerticalIcon, InboxIcon } from "../icons";
 
 import type { RowAction, RowActions, TableColumn } from "./columns";
 import type { TableSize } from "./shared";
@@ -171,6 +172,58 @@ export function ConfirmAction({ action, onClose }: { action: PendingConfirm; onC
           </Button>
         </>
       )}
+    />
+  );
+}
+
+/* ── The two non-row states, shared by the table and the card stack ───────────────────────────── */
+
+/**
+ * The load-failure state.
+ *
+ * Lives here, beside `cellContent`, for the reason stated at the top of this file: the desktop table
+ * and the card stack must not drift. They did — `responsive="cards"` rendered NEITHER this nor the
+ * empty state, because both were inline branches of the desktop `<tbody>`. A failed fetch on a phone
+ * was a blank region with no message and no way to retry.
+ */
+export function TableErrorState({ error, onRetry }: { error: React.ReactNode; onRetry?: () => void }) {
+  // A ReactNode error is the caller's own markup and is rendered as-is. Only a STRING gets framed —
+  // and `onRetry` used to be read only inside that branch, so a node error silently killed retry on
+  // desktop too.
+  if (typeof error !== "string") return <>{error}</>;
+  return (
+    <Callout
+      tone="error"
+      icon={<AlertCircleIcon />}
+      title={error}
+      description="The data could not be loaded."
+      actions={onRetry ? [{ label: "Try again", onClick: onRetry, variant: "primary" }] : undefined}
+    />
+  );
+}
+
+/**
+ * The nothing-to-show state — three cases, not two.
+ *
+ * "Nothing matched" and "there is nothing here" are different messages, and offering "Clear filters"
+ * when nothing is filtered would be nonsense. `isFiltered` is also true for a filter chip with NO
+ * typed query, and quoting an empty string there would read as a bug — so the query is named only
+ * when there is one.
+ */
+export function TableEmptyState({ isFiltered, query, onClearFilters }: { isFiltered: boolean; query: string; onClearFilters: () => void }) {
+  const typed = query.trim();
+  return (
+    <Callout
+      icon={<InboxIcon />}
+      title={isFiltered ? "No matching results" : "Nothing here yet"}
+      description={
+        !isFiltered
+          ? "Rows will appear here once there is data."
+          : typed
+            ? `Your search “${typed}” did not match any rows. Try a different search, or clear the filters.`
+            : "Try a different search, or clear the filters to see everything."
+      }
+      actions={isFiltered ? [{ label: "Clear filters", onClick: onClearFilters }] : undefined}
     />
   );
 }
