@@ -105,3 +105,45 @@ describe("Pagination", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe("Pagination — the go-to field treats an empty draft as junk", () => {
+  it("reverts instead of jumping to page 1 when cleared", async () => {
+    // `Number("")` is `0`, which is finite — so clearing the box committed page 0, clamped to 1,
+    // and fired `onPageChange(1)`. Clearing it to retype a number is the normal way to use the
+    // field, so tabbing away sent you to the first page.
+    const user = userEvent.setup();
+    const onPageChange = vi.fn();
+    // `variant="minimal"` renders exactly ONE copy of the field. The `numbered` variant keeps two
+    // in the DOM — one per container-query tier, mutually exclusive by `display:none` — and jsdom
+    // has no layout to hide either.
+    render(<Pagination page={7} pageCount={12} onPageChange={onPageChange} goto variant="minimal" />);
+    const field = screen.getByLabelText("Go to page") as HTMLInputElement;
+
+    await user.clear(field);
+    await user.tab();
+    expect(onPageChange).not.toHaveBeenCalled();
+    expect(field.value).toBe("7");
+  });
+
+  it("reverts on a fractional page rather than calling back with 3.5", async () => {
+    const user = userEvent.setup();
+    const onPageChange = vi.fn();
+    render(<Pagination page={7} pageCount={12} onPageChange={onPageChange} goto variant="minimal" />);
+    const field = screen.getByLabelText("Go to page") as HTMLInputElement;
+
+    await user.clear(field);
+    await user.type(field, "3.5{Enter}");
+    expect(onPageChange).not.toHaveBeenCalled();
+  });
+
+  it("still commits a real page number", async () => {
+    const user = userEvent.setup();
+    const onPageChange = vi.fn();
+    render(<Pagination page={7} pageCount={12} onPageChange={onPageChange} goto variant="minimal" />);
+    const field = screen.getByLabelText("Go to page") as HTMLInputElement;
+
+    await user.clear(field);
+    await user.type(field, "3{Enter}");
+    expect(onPageChange).toHaveBeenCalledWith(3);
+  });
+});

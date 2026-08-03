@@ -133,8 +133,14 @@ export function Pagination({
   const [draft, setDraft] = React.useState<string | null>(null);
   const commitDraft = () => {
     if (draft === null) return;
-    const parsed = Number(draft);
-    if (Number.isFinite(parsed)) go(parsed);
+    // An EMPTY draft is junk, and `Number("")` is `0` — finite, so it used to commit page 0 and
+    // clamp to 1. Clearing the box to retype a page number therefore jumped you to the first page
+    // the moment you tabbed away, which is the opposite of the "reverts silently" contract above.
+    // `isInteger` rather than `isFinite` for the same reason: `"3.5"` is junk for a page box, and
+    // committing it called `onPageChange(3.5)`.
+    const trimmed = draft.trim();
+    const parsed = Number(trimmed);
+    if (trimmed !== "" && Number.isSafeInteger(parsed)) go(parsed);
     setDraft(null);
   };
 
