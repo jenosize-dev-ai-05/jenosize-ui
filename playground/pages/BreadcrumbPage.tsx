@@ -2,6 +2,7 @@ import { House, Plus } from "lucide-react";
 import * as React from "react";
 
 import { Avatar, Badge, Breadcrumb, Button } from "../../src";
+import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlToggle } from "../ui/controls/ControlToggle";
@@ -13,15 +14,6 @@ import { PageHeader } from "../ui/PageHeader";
 import type { BreadcrumbDivider, BreadcrumbItem, BreadcrumbVariant } from "../../src";
 
 /* ---------------------------------------------------------------- category heading */
-
-function Category({ title, description }: { title: string; description?: string }) {
-  return (
-    <div className="flex flex-col gap-1 border-t border-border pt-10">
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
-    </div>
-  );
-}
 
 /* ---------------------------------------------------------------- kitchen-sink playground */
 

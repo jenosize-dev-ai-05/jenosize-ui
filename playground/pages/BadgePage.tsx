@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Bell, Check, Globe, Inbox, LayoutDashboard, Message
 import * as React from "react";
 
 import { Badge, BadgeGroup, Button, cn, SEMANTIC_COLORS, Tabs, Tag } from "../../src";
+import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -52,15 +53,6 @@ const flag = (cc: string) => `https://flagcdn.com/w40/${cc}.png`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* ---------------------------------------------------------------- category heading */
-
-function Category({ title, description }: { title: string; description?: string }) {
-  return (
-    <div className="flex flex-col gap-1 border-t border-border pt-10">
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
-    </div>
-  );
-}
 
 /* ---------------------------------------------------------------- kitchen-sink playground */
 

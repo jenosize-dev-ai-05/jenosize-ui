@@ -2,6 +2,7 @@ import { Mail, Trash2, UserPlus } from "lucide-react";
 import * as React from "react";
 
 import { AlertDialog, Button, Checkbox, Dialog, Input, Select, Textarea, type DialogFooter, type DialogSize, type SelectOption } from "../../src";
+import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlToggle } from "../ui/controls/ControlToggle";
@@ -71,16 +72,6 @@ const confirmFooter =
   );
 
 /* ---------------------------------------------------------------- shared shells */
-
-/** Category heading that separates the story-first sections (exemplar: AvatarPage). */
-function Category({ title, description }: { title: string; description?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 border-t border-border pt-10">
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
-    </div>
-  );
-}
 
 /** One behavioral story = a live preview + the controls that drive it (+ note/code footer). */
 function StoryPlayground({

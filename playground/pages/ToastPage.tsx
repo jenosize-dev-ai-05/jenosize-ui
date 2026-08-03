@@ -3,6 +3,7 @@ import * as React from "react";
 
 import { Button, cn, Input, toast, type ToastActionConfig, type ToastOptions, type ToastPosition, type ToastType } from "../../src";
 import { TOAST_PROVIDER_DEFAULTS, useToastConfig, type ToastProviderConfig } from "../toast-config";
+import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -32,16 +33,6 @@ function delay(ms: number): Promise<void> {
 }
 
 /* ---------------------------------------------------------------- shared shells */
-
-/** Category heading that separates the story-first sections (exemplar: AvatarPage). */
-function Category({ title, description }: { title: string; description?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 border-t border-border pt-10">
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
-    </div>
-  );
-}
 
 /** One story = a live preview + the controls that drive it (+ note/code footer). */
 function StoryPlayground({

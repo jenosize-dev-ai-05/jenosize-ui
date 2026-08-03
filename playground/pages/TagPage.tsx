@@ -2,6 +2,7 @@ import { FilterX } from "lucide-react";
 import * as React from "react";
 
 import { Avatar, Badge, Indicator, Tag, TagGroup, cn, type IndicatorColor, type OverflowMode, type TagSize } from "../../src";
+import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -43,15 +44,6 @@ const LEADING_OPTIONS = [
 type Leading = (typeof LEADING_OPTIONS)[number]["value"];
 
 /* ---------------------------------------------------------------- category heading */
-
-function Category({ title, description }: { title: string; description?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 border-t border-border pt-10">
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
-    </div>
-  );
-}
 
 /* Shared shell so every story reads as ONE thing: a live preview + the controls that
  * drive it (+ an optional note/code). Mirrors AvatarPage's StoryPlayground. */

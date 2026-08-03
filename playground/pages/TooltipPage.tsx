@@ -2,6 +2,7 @@ import { Bold, CircleHelp, Info, Italic, Link2, Redo2, Settings, Trash2, Underli
 import * as React from "react";
 
 import { Button, Input, Tooltip, type TooltipAlign, type TooltipSide } from "../../src";
+import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -49,15 +50,6 @@ const PLACEMENTS: ReadonlyArray<{ side: TooltipSide; align: TooltipAlign }> = [
 const placementLabel = (p: { side: TooltipSide; align: TooltipAlign }) => (p.align === "center" ? p.side : `${p.side} · ${p.align}`);
 
 /* ---------------------------------------------------------------- category heading */
-
-function Category({ title, description }: { title: string; description?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 border-t border-border pt-10">
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
-    </div>
-  );
-}
 
 /* Shared shell so every behavioral story reads as ONE thing: a live preview + the controls
  * that drive it (+ an optional note/code). Mirrors AvatarPage's StoryPlayground. */

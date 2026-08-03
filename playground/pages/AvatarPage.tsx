@@ -2,6 +2,7 @@ import { Box, Camera, Building2, Bot, User, Settings, LogOut } from "lucide-reac
 import * as React from "react";
 
 import { Avatar, AvatarAddButton, AvatarGroup, AvatarLabelGroup, AvatarProfilePhoto, DropdownMenu } from "../../src";
+import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -68,15 +69,6 @@ const ICON_NAME: Record<Exclude<IconKey, "user">, string> = {
 };
 
 /* ---------------------------------------------------------------- category heading */
-
-function Category({ title, description }: { title: string; description?: string }) {
-  return (
-    <div className="flex flex-col gap-1 border-t border-border pt-10">
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
-    </div>
-  );
-}
 
 /* ---------------------------------------------------------------- Avatar playground */
 

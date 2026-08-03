@@ -2,6 +2,7 @@ import { Calendar, Check, Clock, Copy } from "lucide-react";
 import * as React from "react";
 
 import { Button, DateInput, NativeSelect, type DateInputSize, type Era } from "../../src";
+import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -47,16 +48,6 @@ function daysBetween(a: string, b: string): number {
 }
 
 /* ================================================================= page scaffolds */
-
-/** Section heading that opens each locked section (Stories · behavioral · reference). */
-function Category({ title, description }: { title: string; description?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 border-t border-border pt-10">
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
-    </div>
-  );
-}
 
 /** Shared shell so every story/behavioral playground reads as ONE thing: a live preview + the
  *  controls that drive it (+ a note/code footer). Takes `controls` as a prop, so `pnpm play:check`

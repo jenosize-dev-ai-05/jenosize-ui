@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { Avatar, Badge, Button, Indicator, Table, useTable, type TableColumns, type TableSize, type TableTreatment } from "../../src";
+import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -34,15 +35,6 @@ function StoryPlayground({
       </div>
       {footer}
     </section>
-  );
-}
-
-function Category({ title, description }: { title: string; description: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 border-b border-border pb-3">
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      <p className="text-sm text-fg-muted">{description}</p>
-    </div>
   );
 }
 
@@ -198,7 +190,11 @@ export function TablePage() {
       <KitchenSink />
 
       <section className="flex flex-col gap-10">
-        <Category title="Stories" description="What the table is FOR — real screens first, then the behaviours a variant grid can never show." />
+        <Category
+          divider="bottom"
+          title="Stories"
+          description="What the table is FOR — real screens first, then the behaviours a variant grid can never show."
+        />
         <TeamRosterStory />
         <ApprovalsStory />
         <OrgTreeStory />
@@ -216,12 +212,20 @@ export function TablePage() {
       </section>
 
       <section className="flex flex-col gap-10">
-        <Category title="Wide and narrow" description="Sticky header, pinned columns, banded headers, and the card stack a phone actually wants." />
+        <Category
+          divider="bottom"
+          title="Wide and narrow"
+          description="Sticky header, pinned columns, banded headers, and the card stack a phone actually wants."
+        />
         <WideStory />
       </section>
 
       <section className="flex flex-col gap-10">
-        <Category title="Reference" description="Every size, treatment and state. Toggle the theme on each block — all of it is owed in light AND dark." />
+        <Category
+          divider="bottom"
+          title="Reference"
+          description="Every size, treatment and state. Toggle the theme on each block — all of it is owed in light AND dark."
+        />
         <ReferenceGrid />
       </section>
     </div>
@@ -243,7 +247,7 @@ function KitchenSink() {
 
   return (
     <section className="flex flex-col gap-4">
-      <Category title="Playground" description="Every prop, live, over 48 rows." />
+      <Category divider="bottom" title="Playground" description="Every prop, live, over 48 rows." />
       <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0">
           <Table

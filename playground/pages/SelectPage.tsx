@@ -20,6 +20,7 @@ import {
   type OptionOrGroup,
   type NativeSelectSize,
 } from "../../src";
+import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -278,16 +279,6 @@ const REVIEWER_GROUPS = [
 ];
 
 /* ---------------------------------------------------------------- shared shells */
-
-/** Category heading — a titled divider between the four locked sections. */
-function Category({ title, description }: { title: string; description?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 border-t border-border pt-10">
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
-    </div>
-  );
-}
 
 /** Story shell: one live preview + the controls that drive it (+ optional footer).
  *  Keeps every behavioral playground visually consistent (matches AvatarPage). */

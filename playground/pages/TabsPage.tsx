@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, BarChart3, Bell, BookOpen, CreditCard, ExternalL
 import * as React from "react";
 
 import { Avatar, Badge, Button, Indicator, Input, Tabs, type TabItem, type TabsOrientation, type TabsSize, type TabsVariant } from "../../src";
+import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -164,16 +165,6 @@ function DemoTabs({
 }
 
 /* ---------------------------------------------------------------- shared shells */
-
-/** Category heading that separates the story-first sections (exemplar: AvatarPage). */
-function Category({ title, description }: { title: string; description?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 border-t border-border pt-10">
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
-    </div>
-  );
-}
 
 /** One behavioral story = a live preview + the controls that drive it (+ note/code footer). */
 function StoryPlayground({
