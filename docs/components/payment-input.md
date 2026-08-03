@@ -2,7 +2,7 @@
 
 > A card-number field that auto-detects the brand from the digits, shows its logo as a leading mark, and groups the number the way that brand prints it — with the caret staying put on mid-number edits and a Luhn check that catches a mistyped digit. Built on Base UI Field.
 
-- **Status:** draft
+- **Status:** ready
 - **Primitive:** Base UI `Field` wrapping a native `<input>` — the brand logo is absolutely positioned over the padded input; detection/formatting are pure functions.
 - **Import:** `import { PaymentInput } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`

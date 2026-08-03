@@ -1,5 +1,13 @@
 # jenosizeui — Spec Audit Report
 
+> ⚠️ **ARCHIVED — finished work, kept for provenance only. Do not follow this document.**
+>
+> A remediated audit record from 2026-06. Its "decisions used" line locks in `leadingIcon`, a name
+> `pnpm slots:check` now BANS — the canonical slot names are `leading`/`trailing`
+> (docs/slot-policy.md). It also cites `docs/components/command.md` and `Command.Root`/`Select.Root`
+> compound parts, none of which exist any more.
+> Authoritative today: **AGENTS.md** for the house rules, `docs/components/*.md` for the specs.
+
 > **✅ STATUS: REMEDIATED (2026-06-26)** — finding ทั้ง 56 ข้อด้านล่างถูกแก้แล้วผ่าน remediation workflow (18 ไฟล์, edit+verify ต่อไฟล์, ผ่าน invariant sweep ครบ). เอกสารนี้เก็บไว้เป็น _audit record (สถานะก่อนแก้)_. การตัดสินใจ design ที่ใช้: validity = `invalid` + `error?`, callbacks ส่ง `event` ทุกตัว, naming/size รวมให้เหมือนกัน (`leadingIcon`, `fullWidth`, `sm|md|lg`). ข้อที่ตั้งใจ defer: การ rename compound root `<Tabs>`/`<RadioGroup>` → `X.Root` (นอก scope รอบนี้).
 
 Audit ของ 16 component specs + foundation (theme/typography/install/README) ผ่าน multi-agent workflow (91 agents) + adversarial verify ทุก finding.

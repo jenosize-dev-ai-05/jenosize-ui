@@ -1,5 +1,12 @@
 # Story-first playground rollout — ordered prompts
 
+> ⚠️ **ARCHIVED — finished work, kept for provenance only. Do not follow this document.**
+>
+> The rollout it describes landed in commit 67e1e12 — all 21 pages are `status: "ready"`. Its last
+> prompt asks for an "RHF + Zod adapter" that was deliberately never built (`src/` never imports
+> zod; see tsup.config.ts). Running these prompts would redo finished work.
+> Authoritative today: **AGENTS.md** for the house rules, `docs/components/*.md` for the specs.
+
 Redo each remaining playground page into the **story-first** structure (locked in
 `AGENTS.md` §9 + `.claude/skills/new-component/references/eval-rubric.md`; exemplar:
 `playground/pages/AvatarPage.tsx`). Component code is already good — this is a **demo**

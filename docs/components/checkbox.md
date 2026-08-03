@@ -2,7 +2,7 @@
 
 > A single boolean/tri-state checkbox with fixed brand styling, optional label and supporting hint — plus `CheckboxGroup` for value-array state and a one-liner tri-state “select all”.
 
-- **Status:** draft
+- **Status:** ready
 - **Primitive:** Base UI `Checkbox.Root` (+ `CheckboxGroup`) — _gives us correct role, `aria-checked` (incl. `mixed`), Space-toggle, hidden form input, indeterminate handling, and the parent/child select-all logic for free; we only own the look._
 - **Import:** `import { Checkbox, CheckboxGroup } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`

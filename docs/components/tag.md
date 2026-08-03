@@ -2,7 +2,7 @@
 
 > A neutral pill for labels, keywords, and filters — display, removable, or selectable.
 
-- **Status:** draft
+- **Status:** ready
 - **Primitive:** none for the display/removable `Tag` (pure styled `<span>`, dismiss is a native `<button>`); Base UI `ToggleGroup` + `Toggle` for the selectable `TagGroup` — buttons with `aria-pressed` + roving focus, so selection stays accessible.
 - **Import:** `import { Tag, TagGroup } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react` (only the `TagGroup` path).

@@ -2,7 +2,7 @@
 
 > Single-select group of radio options with fixed brand styling, two sizes, and optional per-item hints.
 
-- **Status:** draft
+- **Status:** ready
 - **Primitive:** Base UI `RadioGroup` + `Radio` (`Radio.Root`, `Radio.Indicator`) — gives roving focus, arrow-key navigation, `role="radio"`/`aria-checked`, and native form integration for free.
 - **Import:** `import { RadioGroup } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`

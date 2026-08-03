@@ -3,7 +3,7 @@
 > Small, text-only hint shown on hover/focus of a trigger; styled-on-headless over Base UI Tooltip.
 
 - **Status:** ready
-- **Primitive:** Base UI Tooltip (`Tooltip.Provider`, `Tooltip.Root`, `Tooltip.Trigger`, `Tooltip.Portal`, `Tooltip.Positioner`, `Tooltip.Popup`, `Tooltip.Arrow`) — best-in-slot: handles hover/focus/keyboard timing, the hoverable bridge, dismissal, ARIA wiring, and collision-aware positioning for free.
+- **Primitive:** Base UI Tooltip (`Tooltip.Provider`, `Tooltip.Root`, `Tooltip.Trigger`, `Tooltip.Portal`, `Tooltip.Positioner`, `Tooltip.Popup`, `Tooltip.Arrow`) — best-in-slot: handles hover/focus/keyboard timing, the hoverable bridge, dismissal, and collision-aware positioning for free. It does NOT wire ARIA — see Accessibility.
 - **Import:** `import { Tooltip } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`
 
@@ -99,8 +99,8 @@ No `size` axis — a single small size is fixed (`--text-xs`, semibold title / m
 
 ## Accessibility
 
-- **From the primitive (free):** trigger ↔ popup wiring; open on hover and on keyboard focus; the hoverable bridge (move pointer onto the tooltip without closing); `Escape` and outside-interaction dismissal; focus/pointer coordination; portaling + collision-aware positioning; open/close delays and grouped delay via `Tooltip.Provider`.
-- **What we add:** fixed visual styling, the arrow color match (arrow svg is `aria-hidden`), and the opinionated single size. No extra ARIA needed.
+- **From the primitive (free):** open on hover and on keyboard focus; the hoverable bridge (move pointer onto the tooltip without closing); `Escape` and outside-interaction dismissal; focus/pointer coordination; portaling + collision-aware positioning; open/close delays and grouped delay via `Tooltip.Provider`.
+- **What we add:** the ARIA association — Base UI 1.6 emits neither `role="tooltip"` nor `aria-describedby` (neither string appears anywhere in `@base-ui/react/tooltip`), so we give the popup a `useId` and point the trigger's `aria-describedby` at it. Without that a screen-reader user focusing the trigger hears nothing, which is what this doc previously described as "no extra ARIA needed". Plus fixed visual styling, the arrow color match (arrow svg is `aria-hidden`), and the opinionated single size.
 - **Authoring requirements:** `children` must be a focusable, interactive element (button/link) or the tooltip is unreachable by keyboard. Icon-only triggers must carry their own `aria-label`. Disabled elements swallow pointer events — wrap them in a focusable `<span tabIndex={0}>` (with `pointer-events-none` on the disabled control) so the tooltip stays reachable. Treat tooltip text as supplementary: it is unavailable on touch and may be skipped by assistive tech, so never hide essential information here.
 
 ## Fixed by design (what we deliberately do NOT expose)

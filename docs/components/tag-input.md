@@ -2,7 +2,7 @@
 
 > A controlled multi-value field: type + Enter/comma to add removable pills; Backspace/ArrowLeft on an empty draft focuses the last pill (Untitled UI roving model) — Delete/Backspace then removes it. Two layouts — pills INSIDE the field (`TagInput`) or in a block BELOW it (`TagInputOuter`). Built on Base UI Field.
 
-- **Status:** draft
+- **Status:** ready
 - **Primitive:** Base UI `Field` wrapping a native `<input>` for the draft text (Base UI has no tags primitive — the add/remove/paste logic is our own `useTagInput` hook); one hidden `<input>` per tag is emitted for form submission.
 - **Import:** `import { TagInput, TagInputOuter } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`

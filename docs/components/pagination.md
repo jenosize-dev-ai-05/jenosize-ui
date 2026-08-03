@@ -52,32 +52,41 @@ hand for a table. Use it directly for a card grid or a list.
 | `totalItems`       | `number`                                    | —                   | Renders the "240 results" readout.                                                  |
 | `variant`          | `"numbered" \| "compact" \| "minimal"`      | `"numbered"`        | Full strip · arrows plus "Page X of Y" · arrows only.                               |
 | `align`            | `"start" \| "center" \| "end" \| "between"` | `"between"`         | Horizontal distribution.                                                            |
-| `density`          | `"default" \| "compact"`                    | `"default"`         | `compact` tightens **desktop** gaps only — mobile touch targets never shrink.       |
+| `color`            | `"brand" \| "neutral"`                      | `"brand"`           | Tints the whole strip — current-page fill plus every hover, arrows included.        |
+| `goto`             | `boolean`                                   | `false`             | Turns the page readout into an editable jump field. Independent of `variant`.       |
 | `siblingCount`     | `number`                                    | `1`                 | Pages shown either side of the current one. Window width is `siblingCount * 2 + 5`. |
 | `disabled`         | `boolean`                                   | `false`             | Disables every control (used while a table is loading).                             |
 | `className`        | `string`                                    | —                   | Layout/spacing only, merged via `cn()`.                                             |
 
 ## Variants
 
-- **`variant`** — **`numbered`** (full strip + go-to-page field + first/last) · `compact`
-  (arrows + "Page X of Y", no strip) · `minimal` (arrows only).
+- **`variant`** — **`numbered`** (full strip + first/last) · `compact` (arrows + "Page X of Y",
+  no strip) · `minimal` (arrows only).
 - **`align`** — `start` · `center` · `end` · **`between`**. `between` is what a card footer wants:
   metadata left, controls right.
-- **`density`** — **`default`** · `compact`.
+- **`color`** — **`brand`** · `neutral`. ONE table for the current page's fill AND the hover state
+  of every number, arrow and first/last button — `color` can never tint half the control. Two
+  members, not the library's six `SemanticColor` tones: a page strip is navigation, so
+  `success`/`warning`/`error` would state a condition it cannot have. Same pair and default as
+  `Sidebar`'s `accent`.
+- **`goto`** — `false` by default. An **independent** boolean, not a variant member: it answers
+  "can I type a page number?", not "how is the strip shaped". `numbered` keeps its strip and gains
+  the field at every tier · `compact` swaps its static number for the field · `minimal` renders the
+  bare field with no words. Without it, `numbered`'s narrow tier reads exactly like `compact`.
 
 ## States
 
-| State           | Treatment                                                                 |
-| --------------- | ------------------------------------------------------------------------- |
-| current page    | `bg-bg-muted` + `text-fg-secondary` + `aria-current="page"`               |
-| hover           | `bg-bg-muted` + `text-fg-secondary`                                       |
-| focus-visible   | 2px `outline-ring` at `offset-2`, raised `z-index` so it is never clipped |
-| disabled (ends) | `opacity-50`, **disabled not hidden** — hiding would reflow the strip     |
+| State           | Treatment                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| current page    | `bg-bg-brand-soft` + `text-fg-brand` + `aria-current="page"`                                                                      |
+| hover           | idle takes the tone's soft wash (`bg-bg-brand-soft` / `bg-bg-muted`); the current page darkens one step and never reverts to gray |
+| focus-visible   | 2px `outline-ring` at `offset-2`, raised `z-index` so it is never clipped                                                         |
+| disabled (ends) | `opacity-50`, **disabled not hidden** — hiding would reflow the strip                                                             |
 
 ## Tokens used
 
-- `bg-bg` (fields) · `bg-bg-muted` (current/hover page fill)
-- `text-fg` · `text-fg-muted` · `text-fg-quaternary` · `text-fg-secondary`
+- `bg-bg` (fields) · `bg-bg-muted` (hover page fill) · `bg-bg-brand-soft` / `bg-utility-brand-soft-hover` (current page)
+- `text-fg` · `text-fg-muted` · `text-fg-quaternary` · `text-fg-secondary` · `text-fg-brand`
 - `ring-border` (field hairlines) · `outline-ring` (focus)
 
 ## Accessibility

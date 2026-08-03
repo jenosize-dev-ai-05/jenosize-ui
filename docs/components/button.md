@@ -2,7 +2,7 @@
 
 > The single, opinionated action trigger: fixed variants/sizes on a native `<button>`, with icon, loading, and full-width modifiers — plus the compact `ButtonUtility` and the `CloseButton` dismiss well.
 
-- **Status:** draft
+- **Status:** ready
 - **Primitive:** Base UI `useRender` over a native `<button>` — _polymorphic rendering (swap to `<a>`/router link) without losing native button semantics, focus, and disabled handling; styling stays entirely ours._
 - **Import:** `import { Button, ButtonUtility, CloseButton } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react` (provides `useRender`; `CloseButton`/`ButtonUtility` also use it, and `ButtonUtility` composes our `Tooltip`)

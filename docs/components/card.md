@@ -1,0 +1,139 @@
+# Card
+
+> The in-flow panel surface — one recipe for every bordered/rounded box that sits in the document flow.
+
+- **Status:** ready
+- **Primitive:** none (pure styled `<div>`) — a surface has no behaviour to borrow.
+- **Import:** `import { Card } from "jenosizeui"`
+- **Peer deps:** none extra
+
+## Anatomy
+
+```
+<Card>
+ ├─ header                        (rendered only when any of the four is set)
+ │   ├─ leading                   (caller node — <Avatar>, icon)
+ │   ├─ title                     (the headline; pass a heading element for outline semantics)
+ │   ├─ description               (one supporting line)
+ │   └─ trailing                  (caller node — <Badge>, menu trigger, action)
+ ├─ children                      (the body)
+ └─ footer                        (the action row)
+```
+
+**Two layout modes, decided by whether any chrome is present.**
+
+| Chrome                                                     | The Card is…                                                                                                         |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| none — `children` only                                     | **purely a box.** It imposes no `display` and no `gap`, so the caller's layout `className` governs children directly |
+| any of `title`/`description`/`leading`/`trailing`/`footer` | the owner of a `[header][body][footer]` stack and the rhythm between them                                            |
+
+This is why `<Card className="grid gap-6 sm:grid-cols-[1fr_280px]">` works: with no chrome there is
+no imposed `flex` for the caller's `grid` to fight.
+
+## Usage
+
+```tsx
+import { Badge, Button, Card } from "jenosizeui";
+
+<Card title="Team plan" description="Billed annually" trailing={<Badge color="success">Active</Badge>} footer={<Button size="sm">Upgrade</Button>}>
+  Your workspace has 8 members.
+</Card>;
+```
+
+A bare surface, and a full-bleed one:
+
+```tsx
+<Card padding="lg">…</Card>
+<Card padding="none" className="overflow-hidden">{/* a table, a media header */}</Card>
+```
+
+## Props
+
+### `Card`
+
+Extends `Omit<React.ComponentPropsWithoutRef<"div">, "title">` — the DOM's `title` is a `string`
+tooltip attribute and ours is a `ReactNode`, so it is replaced rather than shadowed.
+
+| Prop          | Type                                   | Default      | Description                                                                                               |
+| ------------- | -------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------- |
+| `variant`     | `"elevated" \| "outlined" \| "subtle"` | `"elevated"` | Edge + fill. See [Variants](#variants).                                                                   |
+| `padding`     | `"none" \| "sm" \| "md" \| "lg"`       | `"md"`       | Inner gutter. `none` hands ALL spacing to the caller — for full-bleed content that must reach the radius. |
+| `dividers`    | `boolean`                              | `false`      | Draw a full-bleed hairline between the header and the body, and the body and the footer.                  |
+| `title`       | `React.ReactNode`                      | —            | The headline. Pass a heading element (`<h3>`) when the card should sit in the document outline.           |
+| `description` | `React.ReactNode`                      | —            | One supporting line under the title.                                                                      |
+| `leading`     | `React.ReactNode`                      | —            | Leading header node — an `<Avatar>`, an icon. The node keeps its own a11y semantics.                      |
+| `trailing`    | `React.ReactNode`                      | —            | Trailing header node — a `<Badge>`, a `<DropdownMenu>` trigger, an action `<Button>`.                     |
+| `footer`      | `React.ReactNode`                      | —            | Footer row, below the body.                                                                               |
+| `className`   | `string`                               | —            | Layout/spacing only (width, margin, grid/flex), merged via `cn()`. Never restyles the surface.            |
+| `children`    | `React.ReactNode`                      | —            | The body.                                                                                                 |
+
+## Variants
+
+- **`variant`** — **`elevated`** (default) · `outlined` · `subtle`. Each member reproduces a recipe
+  that already shipped in the library, so the axis is derived from real usage rather than invented:
+
+  | Value      | Recipe                                          | Use it for                                                                                                                                       |
+  | ---------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `elevated` | `bg-bg shadow-xs ring-1 ring-border ring-inset` | the default page card (was `Table`'s shell)                                                                                                      |
+  | `outlined` | `bg-bg ring-1 ring-border ring-inset`           | a card nested in an already-elevated surface, or repeated in a dense list where a shadow per item would be noise (was the `bordered` option row) |
+  | `subtle`   | `bg-bg-subtle ring-1 ring-border ring-inset`    | a recessed well that reads as background, not as an object (a control panel, a detail block)                                                     |
+
+- **`padding`** — `none` (`p-0`) · `sm` (`p-3`) · **`md`** (`p-4`, default) · `lg` (`p-6`).
+  It scales the gutter **only** — never the type ramp, which is why the prop is `padding` and not
+  `size`. A card must not resize the caller's content.
+
+- **`dividers`** bleeds each rule to the radius (`-mx-* px-*`) and puts the row's gutter to its
+  hairline at **2/3 of the inter-row gap** (24:16 at `lg` — Dialog's locked 1.5:1). Proximity is
+  the only cue for what a rule belongs to; at equal gutters each hairline reads as a fence between
+  three co-equal rows instead of as the header's bottom edge.
+
+## States
+
+The surface has no interactive state of its own — it is not focusable, hoverable, or selectable
+(see [Fixed by design](#fixed-by-design-what-we-deliberately-do-not-expose)). Whatever the caller
+puts in `children` / `footer` keeps its own states unchanged.
+
+## Tokens used
+
+- `bg-bg` (`elevated`, `outlined`) · `bg-bg-subtle` (`subtle`) — surface fill
+- `ring-border` — the inset hairline, at every variant
+- `shadow-xs` — `elevated` only
+- `border-border` — the `dividers` hairlines
+- `text-fg` (title, body) · `text-fg-muted` (description)
+- `rounded-xl` — the corner, constant across variants and paddings
+
+## Accessibility
+
+- A Card is a generic container and takes **no role** — it adds nothing to the accessibility tree.
+  Pass `aria-label` + `role="region"` yourself if a particular card is a genuine landmark.
+- `title` renders in a `<div>`, never a `<p>`, so passing `<h3>Billing</h3>` stays valid HTML and
+  puts the card in the document outline. The component does not choose a heading level for you —
+  only the page knows its own outline.
+- `leading` / `trailing` route through `<Slot>` and are **never** `aria-hidden`: the caller composed
+  those nodes, so they own their semantics (a count `<Badge>` must be announced; a bare `<svg>` has
+  no name anyway). See `docs/slot-policy.md`.
+
+## Fixed by design (what we deliberately do NOT expose)
+
+- **No compound parts.** No `Card.Header` / `Card.Body` / `Card.Footer`. The whole surface is
+  prop-driven, exactly like `Dialog` — a Card is Dialog minus the portal. See `docs/api-policy.md`.
+- **Not interactive.** No `href`, `onClick`-as-a-variant, `selected`, or hover treatment. A clickable
+  card is a button that happens to be card-shaped, and it owes focus-visible, a role, and keyboard
+  activation that this component does not ship. Compose one, or open it as its own component.
+- **No `overflow-hidden` by default** — clipping would cut off a child's focus ring or a popup.
+  Add it at the call site (`padding="none" className="overflow-hidden"`) when the content needs it.
+- **No radius or shadow props.** The corner is constant and the lift is the `variant`'s.
+- **No `as` / polymorphism.**
+- **Seamless: no.** A Card is never placed inside another control's slot, so there is no host box to
+  take anything from.
+
+## Do / Don't
+
+- ✅ Reach for `<Card>` instead of hand-rolling `rounded-xl border border-border bg-bg p-6 shadow-xs`
+  — that string had drifted into ~14 padding/shadow combinations before this component existed.
+- ✅ Use `padding="none"` for content that must reach the radius, and clip at the call site.
+- ✅ Nest `subtle` inside `elevated` for a well; don't nest `elevated` in `elevated`.
+- ❌ Don't use it for an overlay. Dialog / Drawer / Toast / popups are a **separate** recipe
+  (`ring-border-alt` + `shadow-lg`/`xl`) — floating elevation is a different concern.
+- ❌ Don't restyle the surface through `className`. It is layout/spacing only; if a colour is
+  missing, add a semantic role to `theme.css`.

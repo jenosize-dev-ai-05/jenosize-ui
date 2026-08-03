@@ -15,8 +15,6 @@ pnpm add jenosizeui@"git+ssh://git@github.com/<owner>/jenosizeui.git#v0.1.0"
 pnpm add @base-ui/react@>=1
 # optional peers, only if you use them:
 pnpm add react-hook-form                            # jenosizeui/form
-pnpm add cmdk        # Command
-pnpm add sonner      # Sonner-backed Toast
 ```
 
 React + Tailwind v4 are already present in the template.

@@ -1,5 +1,12 @@
 # jenosizeui — Implementation Plan
 
+> ⚠️ **ARCHIVED — finished work, kept for provenance only. Do not follow this document.**
+>
+> All five phases shipped. It is frozen at "Phase 1 ← _this phase_", says "before scaling to the
+> other 14" when 28 components ship, describes a Sonner toast backend that never existed, and its
+> LOCKED sizing rule predates the toggle family's two-step ladder. AGENTS.md §4 is the live version.
+> Authoritative today: **AGENTS.md** for the house rules, `docs/components/*.md` for the specs.
+
 Building the library from the (audited + remediated) specs in `./components/`. Five phases,
 each ending in a buildable, reviewable checkpoint. Phase 1 validates the whole
 spec → code → render pipeline on two pilot components before scaling to the other 14.

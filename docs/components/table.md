@@ -144,7 +144,7 @@ Server-side is the same component with `manual` and a shared `useTable()` — se
 | header sort                 | asc → desc → none, `aria-sort` on the `<th>`, arrow rotates 180° for ascending                           |
 | cell / header focus-visible | 2px `outline-ring`, inset; the row divider is suppressed underneath so the ring reads as one box         |
 | loading                     | skeleton rows at the real row height; header/toolbar/footer stay mounted, `aria-busy` on the table       |
-| empty                       | a `<Callout>` — different copy for "no data" vs "nothing matched"                                        |
+| empty                       | a `<Callout>` — three messages: "no data", "nothing matched" and, when a query was typed, one naming it  |
 | error                       | error-tone `<Callout>` + optional retry                                                                  |
 | pinned + clipping           | edge shadow, applied **only** while the scroller is actually clipping (`data-overflowing`)               |
 
@@ -191,8 +191,12 @@ const table = useTable({
   `<caption>` — the primitive gives us the semantics; we only style it.
 - Sortable headers are real `<button>`s and the `<th>` carries `aria-sort`.
 - Selection controls are labelled per row; the select-all reports `mixed` for a partial page.
-- Any tree branch present promotes the table to `role="treegrid"` with `aria-expanded` and
-  `aria-level`; a table with no branches stays a plain table.
+- A tree stays a plain `<table>` and describes itself with `aria-expanded` + `aria-level`. It
+  deliberately does NOT claim `role="treegrid"`: that role promises two-dimensional arrow-key
+  navigation over a roving tabindex, which this component does not implement, and swapping the role
+  mid-interaction made assistive tech rebuild its table model and lose the user's cursor.
+- The disclosure lives in the first cell of a tree, so chevron and label indent together; a table
+  with only `detail` panels keeps a leading chevron gutter instead.
 - The bulk-bar count is `aria-live="polite"`, and `Escape` clears the selection from anywhere.
 - The card-stack path emits a real `<ul>`/`<li>` list — a `<table>` cannot become cards without
   `display:block` on `tr`/`td`, which would destroy the accessibility tree.

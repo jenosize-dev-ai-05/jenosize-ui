@@ -415,13 +415,13 @@ onSubmit: (values, form) => api.patch(id, form.dirtyValues()),
 
 ### 4.1 `useForm(options)`
 
-| option                        | ชนิด                                                         | หมายเหตุ                                                                                        |
-| ----------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `defaultValues`               | `T`                                                          | **บังคับ** — ต้องมีครบทุก key (ดู [§5](#5-กฎ-null--undefined--ค่าว่าง)) และเป็นแหล่ง type เดียว |
-| `values`                      | `T \| undefined`                                             | sync จาก server เมื่อมาถึง (RHF ให้มาอยู่แล้ว)                                                  |
-| `onSubmit`                    | `(values: T, form: FormActions<T>) => void \| Promise<void>` | ถูกเรียกเมื่อ valid เท่านั้น                                                                    |
-| `onInvalid`                   | `(errors, form) => void`                                     | หลัง focus-on-error ทำงานแล้ว                                                                   |
-| `mode` / `reValidateMode` / … | เดิมของ RHF                                                  | ผ่านทะลุ                                                                                        |
+| option                        | ชนิด                                                         | หมายเหตุ                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `defaultValues`               | `T`                                                          | **บังคับ** — ต้องมีครบทุก key (ดู [§5](#5-กฎ-null--undefined--ค่าว่าง)) และเป็นแหล่ง type เดียว                |
+| `values`                      | `T \| undefined`                                             | sync จาก server เมื่อมาถึง (RHF ให้มาอยู่แล้ว)                                                                 |
+| `onSubmit`                    | `(values: T, form: FormActions<T>) => void \| Promise<void>` | ถูกเรียกเมื่อ valid เท่านั้น                                                                                   |
+| `onInvalid`                   | `(errors, form) => void`                                     | หลัง focus-on-error ทำงานแล้ว                                                                                  |
+| `mode` / `reValidateMode` / … | เดิมของ RHF                                                  | ผ่านทะลุ — และใช้ได้กับ **ทุก control** ไม่ใช่แค่ text input ([§4.9](#49-เวลาที่กฎทำงาน--mode--นิยามของ-blur)) |
 
 **ไม่มี option สำหรับ "กฎ" เลยสักตัว** — ไม่มี `rules[]` ไม่มี `schema` กฎอยู่ที่ `validate={{…}}`
 ข้าง control ที่เดียว ([§4.7](#47-escape-ชั้นเดียว--check))
@@ -708,6 +708,35 @@ const VENUES: FieldOptions<Venue> = [
 
 > เพดานที่ยังเหลือ: `FieldOptions` เช็คว่าค่าที่ใส่ **อยู่ใน** union — ไม่ได้บังคับว่าต้อง **ครบ**
 > ทุกสมาชิก (ตั้งใจ: บางฟอร์มโชว์แค่บางตัวเลือก) และ `label` เป็น `ReactNode` ตามเดิม
+
+### 4.9 เวลาที่กฎทำงาน — `mode` + นิยามของ "blur"
+
+**"กฎคืออะไร" กับ "กฎทำงานเมื่อไหร่" เป็นคนละเรื่อง** — อย่างแรกอยู่ที่ `validate={{…}}` ข้าง control,
+อย่างหลังเป็น option **ของฟอร์ม** ตัวเดียว ไม่ใช่ setting ราย rule:
+
+```tsx
+useForm<Values>({ mode: "onBlur", defaultValues, onSubmit }); // "onSubmit" (default) | "onBlur" | "onChange" | "onTouched" | "all"
+```
+
+หลัง submit ที่ fail ครั้งแรก `reValidateMode` (default `"onChange"`) เข้ามาแทน `mode` — เป็นพฤติกรรม
+ของ RHF ตามเดิม และ RHF อ่าน `mode` ใหม่ทุก render (เปลี่ยนกลางคันได้ ไม่ต้อง remount)
+
+**`mode: "onBlur"` / `"onTouched"` ใช้ได้กับทุก control** — Select, NumberInput, DateInput,
+RadioGroup, Checkbox ฯลฯ ไม่ใช่แค่ text input. RHF จะรู้ว่า field ถูก blur ก็ต่อเมื่อ binding
+เรียก `field.onBlur()` และ `Controller` ไม่เรียกให้เอง — เดิมจึงมีแค่ `Form.Input` ตัวเดียวที่ทำงาน
+(มันบังเอิญมี handler ไว้ trim) ส่วนที่เหลือรอ submit เงียบๆ ทั้งที่ `mode` บอกอย่างอื่น
+ตอนนี้ `FormField` เป็นเจ้าของเรื่องนี้ให้ทุก control ผ่าน `<BlurScope>` (`src/form/blur-scope.tsx`)
+— control ไม่ต้องมี prop `onBlur` (ส่วนใหญ่ก็ไม่มี)
+
+**"blur" ของเรา = โฟกัสออกจาก control จริงๆ** ไม่ใช่ทุก `focusout` เพราะสิ่งเหล่านี้ไม่ใช่การเลิกใช้ field:
+
+- ย้ายระหว่าง segment ของ `DateInput`
+- ไปที่ปุ่ม ✕ ของ chip ใน `TagInput`
+- **เข้า popup ของตัวเอง** — listbox ของ `Select` อยู่ใน portal ⇒ เช็คแค่ DOM containment จะตอบว่า
+  "ออกไปแล้ว" ทั้งที่ยังเลือกอยู่ (จึงเช็ค `aria-controls`/`aria-owns` ของ trigger ด้วย)
+
+ทั้งหมดตรวจ **หลัง focusout 1 task** เพราะตอน `focusout` ยิง `activeElement` ยังไม่อัปเดต และตัว
+`<BlurScope>` เป็น `<span style="display: contents">` — ไม่มี box จึงไม่กระทบ layout ของ control ที่ครอบ
 
 ---
 

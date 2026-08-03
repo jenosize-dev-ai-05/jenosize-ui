@@ -11,10 +11,10 @@
 
 ```
 <Callout>
- ├─ icon container   (tone-tinted circle, aria-hidden)
+ ├─ icon container   (aria-hidden — raised square on `neutral`, tone-tinted circle otherwise)
  ├─ title            (the headline)
  ├─ description      (one line: what would put content here)
- └─ actions[]        (bounded label + onClick/href rows)
+ └─ actions[]        (bounded label + onClick/href rows, each with an optional `leading` node)
 ```
 
 One shape covers four situations that look identical and read differently:
@@ -47,23 +47,28 @@ import { Callout } from "jenosizeui";
 
 ### `Callout`
 
-| Prop          | Type                                                                                                    | Default     | Description                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
-| `title`       | `React.ReactNode`                                                                                       | —           | The headline. Say what is true, not what is missing — "No approvals waiting" beats "Empty". |
-| `description` | `React.ReactNode`                                                                                       | —           | One line explaining what would put content here, or what to do next.                        |
-| `icon`        | `React.ReactNode`                                                                                       | —           | A glyph, shown in a tone-tinted round container. Sized by the component.                    |
-| `tone`        | `SemanticColor`                                                                                         | `"neutral"` | Tints the icon container.                                                                   |
-| `size`        | `"sm" \| "md" \| "lg"`                                                                                  | `"md"`      | `sm` inside a card, `md` the default, `lg` for a full page.                                 |
-| `actions`     | `readonly { label: string; onClick?: () => void; href?: string; variant?: "primary" \| "secondary" }[]` | —           | Bounded action rows. Deliberately not a node slot.                                          |
-| `className`   | `string`                                                                                                | —           | Layout/spacing only, merged via `cn()`. Never restyles internals.                           |
+| Prop          | Type                                                                                                                               | Default     | Description                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
+| `title`       | `React.ReactNode`                                                                                                                  | —           | The headline. Say what is true, not what is missing — "No approvals waiting" beats "Empty". |
+| `description` | `React.ReactNode`                                                                                                                  | —           | One line explaining what would put content here, or what to do next.                        |
+| `icon`        | `React.ReactNode`                                                                                                                  | —           | A glyph, shown in the icon container. Sized by the component.                               |
+| `tone`        | `SemanticColor`                                                                                                                    | `"neutral"` | Drives the icon container's treatment AND its tint.                                         |
+| `size`        | `"sm" \| "md" \| "lg"`                                                                                                             | `"md"`      | `sm` inside a card, `md` the default, `lg` for a full page. Scales the action buttons too.  |
+| `actions`     | `readonly { label: string; onClick?: () => void; href?: string; leading?: React.ReactNode; variant?: "primary" \| "secondary" }[]` | —           | Bounded action rows. Deliberately not a node slot.                                          |
+| `className`   | `string`                                                                                                                           | —           | Layout/spacing only, merged via `cn()`. Never restyles internals.                           |
 
 ## Variants
 
 - **`tone`** — `neutral` (**default**) · `brand` · `success` · `warning` · `error` · `info`.
-  Tints **only** the icon container (`SUBTLE` fill + `FG` glyph from `src/lib/color.ts`); the copy
-  stays neutral so the message, not the colour, carries the meaning.
-- **`size`** — `sm` · **`md`** · `lg`. Scales padding, the icon container, and the title/description
-  type ramp together.
+  Reaches **only** the icon container; the copy stays neutral so the message, not the colour,
+  carries the meaning. It picks the container's **treatment** as well as its tint:
+  - **`neutral` → a raised rounded square** (`bg-bg-raised` + `shadow-skeuomorphic` + a hairline ring
+    — `Button`'s `secondary` box, the house's one raised-neutral surface). A tone with no colour to
+    carry carries **elevation** instead; a flat gray disc reads as a hole.
+  - **every colour → the soft tinted circle** (`SUBTLE` fill + `FG` glyph from `src/lib/color.ts`),
+    where the wash itself is the signal.
+- **`size`** — `sm` · **`md`** · `lg`. Scales padding, the icon container, the title/description type
+  ramp, **and the action buttons** (`sm`→`sm`, `md`→`md`, `lg`→`lg`) together.
 
 ## States
 
@@ -72,8 +77,12 @@ button hover / focus-visible / active / disabled treatments unchanged.
 
 ## Tokens used
 
-- `bg-bg-*-soft` / `bg-bg-muted` (icon container fill, via `SUBTLE`)
+- `bg-bg-*-soft` / `bg-bg-muted` (coloured icon container fill, via `SUBTLE`)
 - `text-fg-*` (icon glyph, via `FG`)
+- `bg-bg-raised` · `shadow-skeuomorphic` · `ring-border-strong` · `text-fg-secondary` (the raised
+  `neutral` container — the `secondary` `Button` box, on the lifting surface rather than `bg`:
+  a Callout usually sits ON a `bg` surface, and in dark an equal fill under an invisible black
+  shadow left the box merely outlined)
 - `text-fg` (title) · `text-fg-muted` (description)
 
 ## Accessibility
@@ -88,7 +97,15 @@ button hover / focus-visible / active / disabled treatments unchanged.
 
 - **No `children`.** The content is `title` / `description` / `icon` / `actions` — a state panel is
   not a layout surface.
-- **`actions` is a bounded array, not a node slot** — same reasoning as `Select`'s `actions`.
+- **`actions` is a bounded array, not a node slot** — same reasoning as `Select`'s `actions`. Its
+  `leading` field is a bounded node **inside** that array, handed straight to the `Button`'s own
+  slot; `Callout` never renders it, so the caller keeps its size and its a11y semantics.
+- **No `iconTreatment` prop.** Elevation and colour are alternatives, not axes — a raised container
+  has nowhere for a tone to land. A prop could spell `raised` + `error`, and would then owe a
+  dev-warn to police a state the type invented (AGENTS §4). Deriving it from `tone` makes the
+  contradiction unspellable. (Untitled UI's `FeaturedIcon` ships the prop, and its `modern` /
+  `modern-neue` themes carry **empty class strings for every colour but gray** — the same
+  conclusion, reached after the fact.)
 - No decorative background patterns, avatar rings, or marquee grids (Untitled UI ships these as
   onboarding flourish; they are not a state primitive).
 - No `as` / polymorphism.

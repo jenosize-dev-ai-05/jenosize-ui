@@ -13,10 +13,12 @@ never published to npm.
 - **Implementation plan:** [`docs/IMPLEMENTATION-PLAN.md`](./docs/IMPLEMENTATION-PLAN.md).
 - **Install guide:** [`docs/install.md`](./docs/install.md).
 
-## Components (16)
+## Components (28)
 
-`Button` · `Input` · `Textarea` · `Select` · `Combobox` · `Checkbox` · `RadioGroup` · `Switch` ·
-`Dialog` · `DropdownMenu` · `Tooltip` · `Tabs` · `Command` · `Badge` · `Avatar` · `Toast`
+`Avatar` · `Badge` · `Breadcrumb` · `Button` · `Callout` · `Checkbox` · `Combobox` ·
+`DateInput` · `Dialog` · `Drawer` · `DropdownMenu` · `FileTrigger` · `Indicator` · `Input` ·
+`NumberInput` · `Pagination` · `PaymentInput` · `RadioGroup` · `Select` · `Sidebar` ·
+`Switch` · `Table` · `Tabs` · `Tag` · `TagInput` · `Textarea` · `Toast` · `Tooltip`
 
 ## Quick start
 
@@ -25,7 +27,7 @@ never published to npm.
 pnpm add jenosizeui@"git+ssh://git@gitlab.example.com/group/jenosizeui.git#v0.1.0"
 pnpm add react react-dom @base-ui/react
 pnpm add -D tailwindcss @tailwindcss/postcss      # or @tailwindcss/vite
-# optional peers: cmdk (Command), sonner (Sonner-backed Toast)
+# optional peer: react-hook-form (only for the jenosizeui/form subpath)
 ```
 
 ```css

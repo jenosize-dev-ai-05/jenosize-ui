@@ -2,7 +2,7 @@
 
 > The headless file-dialog opener: wrap ANY element and pressing it opens the OS file picker. No visuals of its own — `accept` / `multiple` / folder / camera stay native. The field-styled picker (a filename field with an "Upload" button) is a **composition** of `Input` + a seamless add-on `Button`, not a component.
 
-- **Status:** draft
+- **Status:** ready
 - **Primitive:** none — a hidden native `<input type="file">` plus house polymorphism (`useRender` + `mergeProps`, no `as` prop). Nothing here is styled, so there is no Base UI part to wrap.
 - **Import:** `import { FileTrigger } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react` (for `useRender` / `mergeProps` only)

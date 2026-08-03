@@ -2,7 +2,7 @@
 
 > Numeric field with custom stepper buttons — vertical (a stacked chevron column, the default) or horizontal (Minus/Plus flanking). Built on Base UI NumberField inside Field.
 
-- **Status:** draft
+- **Status:** ready
 - **Primitive:** Base UI `NumberField` (`NumberField.Root` / `Group` / `Input` / `Increment` / `Decrement`) wrapped in Base UI `Field` — best-in-slot because NumberField handles parsing, clamping, `Intl` formatting, press-and-hold + arrow-key stepping, and a hidden form input, while Field gives us label/description/error a11y wiring. `NumberField.Input` is a **text input with numeric affordances**, so there are no native browser spinner arrows to suppress.
 - **Import:** `import { NumberInput } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`
@@ -63,7 +63,7 @@ export function QuantityFields() {
 | `placeholder`           | `string`                                   | —            | Placeholder shown when empty. Colored `--color-fg-subtle`.                                                                                                                                  |
 | `value`                 | `number \| null`                           | —            | Controlled numeric value (`null` = empty).                                                                                                                                                  |
 | `defaultValue`          | `number`                                   | —            | Uncontrolled initial value.                                                                                                                                                                 |
-| `min` / `max`           | `number`                                   | —            | Clamp bounds for stepping (arrows, buttons, wheel).                                                                                                                                         |
+| `min` / `max`           | `number`                                   | —            | Clamp bounds for stepping (arrows, buttons). Wheel scrubbing needs Base UI's `allowWheelScrub`, which this component does not expose.                                                       |     |
 | `step`                  | `number \| "any"`                          | `1`          | Amount per step. `"any"` disables step validation.                                                                                                                                          |
 | `smallStep`             | `number`                                   | `0.1`        | Step while the Alt key is held.                                                                                                                                                             |
 | `largeStep`             | `number`                                   | `10`         | Step while the Shift key is held.                                                                                                                                                           |
@@ -123,8 +123,14 @@ export function QuantityFields() {
 
 **Handled for free by Base UI NumberField + Field:**
 
-- The value is exposed as an ARIA `spinbutton` with `aria-valuenow` / `aria-valuemin` / `aria-valuemax`; Arrow keys, Page Up/Down, and Home/End step and clamp it.
-- Increment/Decrement are real `<button>`s with `aria-label` "Increase" / "Decrease"; they support press-and-hold and are disabled at the bounds.
+- The control is an `<input type="text" inputmode="numeric">` carrying `aria-roledescription="Number field"` —
+  deliberately NOT an ARIA `spinbutton`, so there is no `aria-valuenow`/`valuemin`/`valuemax` and the range is not
+  announced. Base UI compensates by disabling the steppers at the bounds. (This section previously promised the
+  spinbutton contract; a test asserting `getByRole("spinbutton")` will not find one.)
+- **Arrow Up/Down** step and clamp. `Home`/`End` jump to `min`/`max`, but only when that bound is set.
+  `Page Up`/`Page Down` are explicitly passed through to the browser and do NOT step.
+- Increment/Decrement are real `<button>`s; **we** give them their `aria-label` "Increase" / "Decrease" (the
+  primitive names nothing). They support press-and-hold and are disabled at the bounds.
 - `Field.Label` is auto-associated with the input; `Field.Description` (hint) and `Field.Error` link via `aria-describedby`; the input gets `aria-invalid` when invalid.
 - A hidden native input carries the numeric value for standard form submission, honoring `name`, `required`, `min`, `max`, and `step`.
 

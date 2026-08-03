@@ -110,9 +110,8 @@ works with any bundler.
     "react-dom": ">=18",
     "tailwindcss": ">=4",
     "@base-ui/react": ">=1",
-    "cmdk": ">=1",
   },
-  "peerDependenciesMeta": { "cmdk": { "optional": true } },
+  "peerDependenciesMeta": { "react-hook-form": { "optional": true }, "@tanstack/react-table": { "optional": true } },
 }
 ```
 
@@ -167,12 +166,13 @@ pnpm add -D tailwindcss @tailwindcss/postcss       # or @tailwindcss/vite
 pnpm add @base-ui/react@>=1    # headless behavior/a11y
 ```
 
-| Peer                 | Required?                | Why                                                                                      |
-| -------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
-| `react`, `react-dom` | yes (>=18)               | runtime                                                                                  |
-| `tailwindcss` (v4)   | yes                      | generates the utilities from our classes + tokens                                        |
-| `@base-ui/react`     | yes (>=1)                | headless primitive behind every interactive component                                    |
-| `react-hook-form`    | **optional** (>=7.71 <8) | only for `jenosizeui/form` — see [§g](#g-forms-optional-subpath-and-the-template-bridge) |
+| Peer                    | Required?                                                                                                                                    | Why                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `react`, `react-dom`    | yes (>=18)                                                                                                                                   | runtime                                                                                       |
+| `tailwindcss` (v4)      | yes                                                                                                                                          | generates the utilities from our classes + tokens                                             |
+| `@base-ui/react`        | yes (>=1)                                                                                                                                    | headless primitive behind every interactive component                                         |
+| `react-hook-form`       | **optional** (>=7.71 <8)                                                                                                                     | only for `jenosizeui/form` — see [§g](#g-forms-optional-subpath-and-the-template-bridge)      |
+| `@tanstack/react-table` | shipped as a real `dependency`, so you get it automatically; also declared an optional peer so an app pinning its own v8 dedupes to one copy | the engine behind `Table`/`useTable` (fully hidden — no TanStack type reaches our public API) |
 
 > **Per-component subpaths.** Import from `jenosizeui` (the barrel) **or** from a per-component
 > subpath — `import { Input } from "jenosizeui/input"`, `"jenosizeui/select"`, …, plus
