@@ -175,10 +175,17 @@ const ITEM_SIZE: Record<DropdownMenuSize, string> = {
 // Untitled UI menu icons at its single density are 16px @ 2.25px stroke (the
 // Button-xs recipe); our house lg extrapolates to 20px. Sizing lives on the
 // slot wrappers (not the row) so trailing dots/badges are never resized.
+// DIRECT-child `[&>svg]`, never the blanket `[&_svg]` — AGENTS §4 and control-size.ts spell out
+// why. `leading`/`trailing` receive a node the CALLER composed: a bare <svg> should auto-size, but
+// an <Avatar>/<Badge>/<Indicator> owns its own size AND contains svgs of its own (Avatar's fallback
+// user glyph, Indicator's check). A descendant rule reaches those too — and because Tailwind emits
+// `[&_svg]:size-4` and `:size-5` adjacently, two equal-specificity descendant rules are decided by
+// class-emission ORDER, not DOM proximity, so this outer rule beat the nested owner's own smaller
+// one. The direct-child form sizes the caller's top-level glyph and stops there.
 const ICON_SIZE: Record<DropdownMenuSize, string> = {
-  sm: "[&_svg]:size-4 [&_svg]:[stroke-width:2.25px]",
-  md: "[&_svg]:size-4 [&_svg]:[stroke-width:2.25px]",
-  lg: "[&_svg]:size-5",
+  sm: "[&>svg]:size-4 [&>svg]:[stroke-width:2.25px]",
+  md: "[&>svg]:size-4 [&>svg]:[stroke-width:2.25px]",
+  lg: "[&>svg]:size-5",
 };
 
 // Label inset = the row's mx-1.5 (6px) + its px, so headings align with item text.

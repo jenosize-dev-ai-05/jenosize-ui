@@ -153,7 +153,14 @@ describe("DropdownMenu", () => {
     }
     const lead = screen.getByTestId("lead").parentElement!;
     expect(lead.className).toContain("text-fg-quaternary");
-    expect(lead.className).toContain("[&_svg]:size-4");
+    // DIRECT-child, and explicitly NOT the blanket descendant form. A caller slot receives a node
+    // they composed — an <Avatar> or <Indicator> carries svgs of its own, and because Tailwind
+    // emits `[&_svg]:size-4` and `:size-5` adjacently, two equal-specificity descendant rules are
+    // resolved by class-emission order rather than DOM proximity: this outer rule would beat the
+    // nested owner's own smaller one. The negative assertion is the point — it is what stops the
+    // banned form coming back (AGENTS §4, src/components/field/control-size.ts).
+    expect(lead.className).toContain("[&>svg]:size-4");
+    expect(lead.className).not.toContain("[&_svg]:");
   });
 
   it("destructive + disabled: error tones, opacity-50/cursor-not-allowed, and NO fg-disabled swaps", async () => {
