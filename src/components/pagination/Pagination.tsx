@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { warnPositiveInt } from "../../lib/dev-warn";
+import { warnNonNegativeInt, warnPositiveInt } from "../../lib/dev-warn";
 import { ButtonUtility } from "../button/ButtonUtility";
 import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "../icons";
 
@@ -115,7 +115,11 @@ export function Pagination({
     warnPositiveInt("Pagination", "page", page);
     warnPositiveInt("Pagination", "pageCount", pageCount);
     warnPositiveInt("Pagination", "pageSize", pageSize);
-  }, [page, pageCount, pageSize]);
+    // Non-negative, not positive: `siblingCount={0}` is the legitimate compact window
+    // (`[1 … 5 … 20]`), while `-1` renders two adjacent ellipses and `1.5` renders fractional
+    // page buttons that call `onPageChange(3.5)`.
+    warnNonNegativeInt("Pagination", "siblingCount", siblingCount);
+  }, [page, pageCount, pageSize, siblingCount]);
 
   const go = (next: number) => {
     if (disabled) return;

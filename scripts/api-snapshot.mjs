@@ -59,20 +59,69 @@ function resolveAlias(sym) {
   return s;
 }
 
+/**
+ * The declared type parameters, e.g. `<Row, K extends string = string>`.
+ *
+ * These used to be dropped, which left the record showing unbound variables (`TableColumns` as
+ * `readonly (TableColumn<Row, K> | …)[]` with no Row or K in sight) and — worse — made the
+ * generic CONTRACT invisible: widening `<V extends string = string>` to `<V = string>` produced
+ * no diff, though it is exactly the regression the value↔options `NoInfer` policy exists to catch.
+ */
+const typeParams = (decl) => (decl.typeParameters?.length ? `<${decl.typeParameters.map((p) => norm(p.getText())).join(", ")}>` : "");
+
+/** Render an interface declaration's own members — shared by the interface and alias paths. */
+const interfaceBody = (decl) => {
+  const heritage = norm(decl.heritageClauses?.map((h) => h.getText()).join(" ") ?? "");
+  const members = decl.members.map((m) => norm(m.getText())).filter(Boolean);
+  return `${heritage ? heritage + " " : ""}{ ${members.join(" ")} }`.trim();
+};
+
+/**
+ * A `type X = Y` whose Y is an interface declared in this repo but reachable from no barrel.
+ *
+ * `TagInputProps = TagInputBaseProps` recorded exactly that one line, and since `TagInputBaseProps`
+ * is exported from a module no entry re-exports, the record defined it nowhere: all ~30 TagInput
+ * props could be added, removed or retyped with an empty `api:check` diff. Inline the body so the
+ * contract is actually written down. Deliberately LOCAL-only — following `extends` into
+ * `@base-ui/react` would drag its whole root surface in and churn on every upstream bump.
+ */
+function localAliasBody(decl) {
+  if (!ts.isTypeReferenceNode(decl.type)) return null;
+  const target = checker.getSymbolAtLocation(decl.type.typeName);
+  const resolved = target && resolveAlias(target);
+  const targetDecl = resolved?.declarations?.[0];
+  if (!targetDecl || !ts.isInterfaceDeclaration(targetDecl)) return null;
+  if (targetDecl.getSourceFile().fileName.includes("node_modules")) return null;
+  return `${typeParams(targetDecl)} ${interfaceBody(targetDecl)}`.trim();
+}
+
 function describe(sym) {
   const e = resolveAlias(sym);
   const decl = e.declarations?.[0];
   if (!decl) return { kind: "value", sig: "" };
-  if (ts.isTypeAliasDeclaration(decl)) return { kind: "type", sig: norm(decl.type.getText()) };
-  if (ts.isInterfaceDeclaration(decl)) {
-    const heritage = norm(decl.heritageClauses?.map((h) => h.getText()).join(" ") ?? "");
-    const members = decl.members.map((m) => norm(m.getText())).filter(Boolean);
-    return { kind: "interface", sig: `${heritage ? heritage + " " : ""}{ ${members.join(" ")} }`.trim() };
+  if (ts.isTypeAliasDeclaration(decl)) {
+    const inlined = localAliasBody(decl);
+    if (inlined) return { kind: "type", sig: `${typeParams(decl)} ${inlined}`.trim() };
+    return { kind: "type", sig: `${typeParams(decl)} ${norm(decl.type.getText())}`.trim() };
   }
+  if (ts.isInterfaceDeclaration(decl)) return { kind: "interface", sig: `${typeParams(decl)} ${interfaceBody(decl)}`.trim() };
   if (ts.isClassDeclaration(decl)) return { kind: "class", sig: e.getName() };
   if (ts.isEnumDeclaration(decl)) return { kind: "enum", sig: decl.members.map((m) => m.name.getText()).join(" | ") };
+
   const fn = ts.isFunctionDeclaration(decl);
-  const sig = norm(checker.typeToString(checker.getTypeOfSymbolAtLocation(e, decl), decl, ts.TypeFormatFlags.NoTruncation));
+  const type = checker.getTypeOfSymbolAtLocation(e, decl);
+
+  // Prefer the CALL SIGNATURE over `typeToString`. Attaching a property to a function — which every
+  // component does via `X.displayName = "X"` — makes TypeScript print the type as `typeof X`, so 21
+  // components recorded no signature at all and four recorded an internal name (`typeof SelectFlat`).
+  // Whether a component was covered came down to whether it happened to set a displayName.
+  const calls = type.getCallSignatures();
+  if (calls.length > 0) {
+    const sig = calls.map((c) => norm(checker.signatureToString(c, decl, ts.TypeFormatFlags.NoTruncation))).join(" & ");
+    return { kind: fn ? "function" : "const", sig };
+  }
+
+  const sig = norm(checker.typeToString(type, decl, ts.TypeFormatFlags.NoTruncation));
   return { kind: fn ? "function" : "const", sig };
 }
 
@@ -80,17 +129,40 @@ function describe(sym) {
 // can compare section-by-section — export names are unique *within* a subpath, so a
 // signature that also appears under another entry point never masks a real change.
 function buildSections() {
-  return subpaths.map((subpath) => {
+  // A snapshot generated from a tree that does not parse is not a record of anything. Fail before
+  // writing rather than let a half-broken tree be laundered into the committed contract.
+  const syntactic = program.getSyntacticDiagnostics();
+  if (syntactic.length > 0) {
+    const first = syntactic.slice(0, 5).map((d) => {
+      const { line } = d.file ? d.file.getLineAndCharacterOfPosition(d.start ?? 0) : { line: 0 };
+      return `  ${d.file?.fileName ?? "?"}:${line + 1} — ${ts.flattenDiagnosticMessageText(d.messageText, " ")}`;
+    });
+    console.error(`✖ ${syntactic.length} syntax error(s) — refusing to snapshot a tree that does not parse:\n${first.join("\n")}`);
+    process.exit(1);
+  }
+
+  const dead = [];
+  const sections = subpaths.map((subpath) => {
     const sf = program.getSourceFile(join(ROOT, entryFor(subpath)));
     const modSym = sf && checker.getSymbolAtLocation(sf);
     const exps = modSym ? checker.getExportsOfModule(modSym) : [];
     const importPath = subpath === "." ? PKG.name : `${PKG.name}/${subpath.replace(/^\.\//, "")}`;
+    // Zero exports means the entry file is missing or unreadable. It used to render as a perfectly
+    // legitimate `— 0 exports` section, so deleting an entry file and regenerating produced a green
+    // gate over a subpath that resolves to nothing for every tag-pinned consumer.
+    if (exps.length === 0) dead.push(`${importPath}  (entry: ${entryFor(subpath)}${sf ? "" : " — FILE NOT FOUND"})`);
     const lines = exps
       .map((s) => ({ name: s.getName(), ...describe(s) }))
       .sort((a, b) => a.name.localeCompare(b.name, "en"))
       .map((r) => `- \`${r.kind}\` **${r.name}** — ${r.sig}`);
     return { importPath, count: exps.length, lines };
   });
+
+  if (dead.length > 0) {
+    console.error(`✖ subpath(s) exporting nothing — a consumer importing these gets an empty module:\n  ${dead.join("\n  ")}`);
+    process.exit(1);
+  }
+  return sections;
 }
 
 function render(sections) {

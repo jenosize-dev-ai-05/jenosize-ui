@@ -45,13 +45,11 @@ const SNAPSHOT = join(ROOT, "api-snapshot.md");
 const OPEN_BY_DESIGN = {
   // free-text
   label: "free-text",
-  labelText: "free-text",
   hint: "free-text",
   error: "free-text",
   brandError: "free-text",
   luhnError: "free-text",
   placeholder: "free-text",
-  placeholderText: "free-text",
   tooltip: "free-text",
   tooltipDescription: "free-text",
   title: "free-text",
@@ -115,7 +113,9 @@ const OPEN_BY_DESIGN = {
   // scalar — TypeScript has no positive-integer type; `src/lib/dev-warn.ts` warns instead
   rows: "scalar (warnPositiveInt)",
   maxRows: "scalar (warnPositiveInt)",
-  maxItems: "scalar (warnPositiveInt; Breadcrumb also warns below the 3-crumb minimum a collapse needs)",
+  // NB: this allowlist is keyed by prop NAME, so one entry has to cover every interface that uses
+  // it — here both `Breadcrumb.maxItems` (a collapse threshold) and `rules.ts`'s array bound.
+  maxItems: "scalar (warnPositiveInt; Breadcrumb also warns below the 3-crumb minimum a collapse needs) / a validation bound",
   maxDigits: "scalar (warnPositiveInt)",
   limit: "scalar (warnPositiveInt)",
   max: "scalar: a numeric bound",
@@ -142,8 +142,14 @@ const OPEN_BY_DESIGN = {
   pageSizeOptions: "caller-data: the page-size steps this table offers",
   rowCount: "scalar (warnPositiveInt; server-side total when `manual`)",
   totalItems: "scalar: a display count",
-  siblingCount: "scalar (warnPositiveInt; pages shown either side of the current one)",
+  siblingCount: "scalar (warnNonNegativeInt; pages shown either side of the current one — 0 is the legitimate compact window)",
   loadingRows: "scalar (warnPositiveInt; skeleton row count)",
+  defaultPageSize: "scalar (warnPositiveInt; uncontrolled seed for the page size)",
+  defaultPage: "scalar (warnPositiveInt; uncontrolled seed for the 1-based page)",
+  defaultQuery: "free-text: the uncontrolled seed for the toolbar search box",
+  defaultSelectedRows: "free-text: row ids, whose shape is the caller's `getRowId` and not ours to constrain",
+  defaultExpanded: "free-text: row ids, same as `defaultSelectedRows`",
+  displayName: "free-text: React's own component-name channel, typed by React as `string`",
   maxHeight: "scalar: a CSS pixel bound for the scroller",
   width: "scalar: a column width in CSS pixels",
   caption: "free-text: the table's accessible caption",
@@ -158,13 +164,30 @@ const OPEN_BY_DESIGN = {
   // makes the rule reject everything, which the caller sees immediately as a stuck form. No tripwire.
   minLength: "scalar: a validation bound",
   minItems: "scalar: a validation bound",
-  maxItems: "scalar: a validation bound",
   minFiles: "scalar: a validation bound",
   maxFiles: "scalar: a validation bound",
   maxSize: "scalar: a validation bound, in bytes",
   multipleOf: "scalar: a validation divisor",
   size: "scalar: pixels (only where `size` is a raw px number, not the control-size union)",
 };
+
+/* --------------------------------------------------- allowlist self-integrity */
+
+// An object literal silently keeps the LAST of a duplicated key, which is how `maxItems` carried
+// two reasons for months with the more accurate one dead. The literal cannot see that after it is
+// built, so read this file's own source and count the keys.
+{
+  const selfSrc = readFileSync(new URL(import.meta.url), "utf8");
+  const block = selfSrc.slice(selfSrc.indexOf("const OPEN_BY_DESIGN = {"), selfSrc.indexOf("\n};", selfSrc.indexOf("const OPEN_BY_DESIGN = {")));
+  const seen = new Map();
+  for (const m of block.matchAll(/^\s{2}"?([\w-]+)"?:\s/gm)) seen.set(m[1], (seen.get(m[1]) ?? 0) + 1);
+  const dupes = [...seen].filter(([, n]) => n > 1).map(([k]) => k);
+  if (dupes.length > 0) {
+    console.error(`✖ OPEN_BY_DESIGN has duplicate key(s): ${dupes.join(", ")}`);
+    console.error("  JS keeps only the last one, so the other reason is dead text. Merge them into a single entry.\n");
+    process.exit(1);
+  }
+}
 
 /* ---------------------------------------------------- snapshot → prop entries */
 
@@ -174,27 +197,47 @@ const OPEN_TYPE = /^(string|string\[\]|number|readonly string\[\])$/;
 /** One `- \`interface\` **Name** — { a?: string; … }` line from the snapshot. */
 const DECL = /^- `(interface|type)` \*\*(\w+)\*\* — (.*)$/;
 
-/** Split an interface body's top-level members on `;`, ignoring nested braces/brackets/parens. */
+/**
+ * Split an interface body's top-level members on `;`, ignoring nested braces/brackets/parens.
+ *
+ * `<` / `>` are deliberately NOT counted. They used to be, and the `>` in an arrow type
+ * (`onChange: (v: string) => void`) has no matching `<` — so the first arrow-typed member drove
+ * `depth` to 0 and every later `;` stopped splitting. That silently truncated 51 of 110 interfaces
+ * (`TableProps` was read as 2 of its 32 props) while the gate still printed `✓`. Generics are safe
+ * to ignore because a type argument list never contains a top-level `;` — nested object types
+ * inside one are still bounded by `{ … }`.
+ *
+ * Throws on an unbalanced body: a parse this gate cannot complete must fail loudly, never pass
+ * quietly. See `assertParsed` below for the same principle applied to the member regex.
+ */
 function members(body) {
   const out = [];
   let depth = 0;
   let start = 0;
   for (let i = 0; i < body.length; i++) {
     const c = body[i];
-    if (c === "{" || c === "[" || c === "(" || c === "<") depth++;
-    else if (c === "}" || c === "]" || c === ")" || c === ">") depth--;
+    if (c === "{" || c === "[" || c === "(") depth++;
+    else if (c === "}" || c === "]" || c === ")") depth--;
     else if (c === ";" && depth === 1) {
       out.push(body.slice(start, i));
       start = i + 1;
     }
   }
+  if (depth !== 0) throw new Error(`unbalanced interface body (depth ${depth}): ${body.slice(0, 120)}…`);
   return out.map((m) => m.trim()).filter(Boolean);
 }
 
 const MEMBER = /^"?([\w-]+)"?(\?)?:\s*(.+)$/;
 
+/**
+ * Members that legitimately are not `name: Type` — an index signature, a call/construct signature.
+ * Anything ELSE the regex cannot read is a parse failure, not a member to skip: see `unreadable`.
+ */
+const NOT_A_PROP = /^(\[|\(|new\s|readonly\s*\[)/;
+
 const src = readFileSync(SNAPSHOT, "utf8");
 const interfaces = new Map(); // Name → { props: [{name, type}], raw }
+const unreadable = []; // members the regex could not parse — the gate must not absorb these
 
 for (const line of src.split("\n")) {
   const m = line.match(DECL);
@@ -205,8 +248,16 @@ for (const line of src.split("\n")) {
   if (brace === -1) continue;
   const props = [];
   for (const member of members(rhs.slice(brace))) {
-    const pm = member.replace(/^\{\s*/, "").match(MEMBER);
-    if (!pm) continue;
+    const text = member
+      .replace(/^\{\s*/, "")
+      .replace(/\}\s*$/, "")
+      .trim();
+    if (!text) continue;
+    const pm = text.match(MEMBER);
+    if (!pm) {
+      if (!NOT_A_PROP.test(text)) unreadable.push({ iface: name, text });
+      continue;
+    }
     props.push({ name: pm[1], type: pm[3].trim() });
   }
   interfaces.set(name, { props, raw: rhs });
@@ -240,12 +291,28 @@ for (const [iface, { props }] of interfaces) {
 /* ---------------------------------------------------------------------- report */
 
 const check = process.argv.includes("--check");
-const total = unexplained.length + looseValues.length;
+const total = unexplained.length + looseValues.length + unreadable.length;
+
+// A gate that cannot read its input must FAIL, not report success. The member splitter used to
+// swallow 45% of the surface silently; this is the tripwire that makes that impossible to repeat.
+if (unreadable.length > 0) {
+  console.error("✖ member(s) this gate could not parse — it must not report success on a partial read:\n");
+  for (const u of unreadable) console.error(`  ${u.iface} — ${u.text.slice(0, 120)}`);
+  console.error("\n  Fix the parser in this script (or extend NOT_A_PROP if the member genuinely is not a prop).");
+  console.error("  Do NOT leave it skipped: an unread member is an unchecked prop.\n");
+}
 
 if (total === 0) {
   const open = new Set();
   for (const { props } of interfaces.values()) for (const p of props) if (OPEN_TYPE.test(p.type)) open.add(p.name);
-  console.log(`✓ prop types OK — ${interfaces.size} public interfaces; ${open.size} open prop name(s), every one with a recorded reason`);
+  const propCount = [...interfaces.values()].reduce((n, i) => n + i.props.length, 0);
+  console.log(
+    `✓ prop types OK — ${interfaces.size} public interfaces, ${propCount} props read; ${open.size} open prop name(s), every one with a recorded reason`
+  );
+  // Info, never blocking: an entry nothing exercises is a decision recorded about a prop that no
+  // longer exists. Left unswept it makes the allowlist read as bigger coverage than it has.
+  const dead = Object.keys(OPEN_BY_DESIGN).filter((k) => !open.has(k));
+  if (dead.length > 0) console.log(`ℹ ${dead.length} OPEN_BY_DESIGN entr(ies) no longer match any open prop — prune: ${dead.join(", ")}`);
   process.exit(0);
 }
 

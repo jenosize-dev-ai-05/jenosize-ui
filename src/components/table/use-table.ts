@@ -303,10 +303,14 @@ export function useTable<Row, K extends string = string>(options: UseTableOption
     if (options.pageSize !== undefined) warnPositiveInt("Table", "pageSize", options.pageSize);
     if (options.page !== undefined) warnPositiveInt("Table", "page", options.page);
     if (rowCount !== undefined) warnPositiveInt("Table", "rowCount", rowCount);
+    // The uncontrolled seeds owe the same tripwire as their controlled twins: `defaultPageSize={0}`
+    // slices [0,0), so a populated table renders the "Nothing here yet" empty state instead of rows.
+    warnPositiveInt("Table", "defaultPageSize", options.defaultPageSize);
+    warnPositiveInt("Table", "defaultPage", options.defaultPage);
     if (manual && rowCount === undefined && paginate) {
       devWarn("Table: `manual` pagination needs `rowCount` — without it the page count is unknowable and the footer will read `of 1`.");
     }
-  }, [options.pageSize, options.page, rowCount, manual, paginate]);
+  }, [options.pageSize, options.page, options.defaultPageSize, options.defaultPage, rowCount, manual, paginate]);
 
   /* ── TanStack column defs (internal, never exposed) ───────────────────────── */
 

@@ -32,6 +32,21 @@ export function warnPositiveInt(component: string, prop: string, value: number |
 }
 
 /**
+ * Warn when a count-like prop is present but not a NON-NEGATIVE integer.
+ *
+ * The `warnPositiveInt` twin for the props where zero is a real answer. `Pagination`'s
+ * `siblingCount={0}` is the compact window `[1 … 5 … 20]` and must not warn — but `-1` yields two
+ * adjacent ellipses (`Array.from({ length: -1 })` is empty) and `1.5` yields fractional page
+ * buttons that call `onPageChange(3.5)`. Verified against `pageWindow` before choosing this bound.
+ */
+export function warnNonNegativeInt(component: string, prop: string, value: number | undefined): void {
+  if (value === undefined || !isDev()) return;
+  if (!Number.isSafeInteger(value) || value < 0) {
+    devWarn(`<${component}> \`${prop}\` must be a non-negative integer — got ${value}.`);
+  }
+}
+
+/**
  * Warn when more than one prop competing for a single slot is set.
  *
  * For a documented priority chain (`Avatar`'s `badge` › `verified` › `status` › `count`, all four

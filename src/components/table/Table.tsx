@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { devWarn } from "../../lib/dev-warn";
+import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SkeletonBar, skeletonWidth } from "../../lib/skeleton";
 import { Badge } from "../badge/Badge";
@@ -270,6 +270,9 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
    * offset, and a BAND that straddles the pin boundary renders incoherently: its leaf freezes while
    * the band header above it scrolls away, so the two disagree about which column they describe. */
   React.useEffect(() => {
+    // `loadingRows` feeds `Array.from({ length })`: 0 renders a header over an empty tbody while
+    // `showEmpty` is suppressed by `loading`, so the table reads as broken rather than as busy.
+    warnPositiveInt("Table", "loadingRows", loadingRows);
     for (const column of visibleColumns) {
       if (column.pin && column.width === undefined) {
         devWarn(`<Table> column "${column.key}" is pinned but has no \`width\` — sticky offsets cannot be computed from an auto width.`);
@@ -285,7 +288,7 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
         );
       }
     }
-  }, [columns, visibleColumns, table.columnVisibility]);
+  }, [columns, visibleColumns, table.columnVisibility, loadingRows]);
 
   /** One leaf header cell — shared by the banded and unbanded header rows so a sort button, a
    *  tooltip and a pin behave identically wherever the column happens to sit. */

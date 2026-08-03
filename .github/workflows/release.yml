@@ -27,9 +27,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm typecheck
-
-      - run: pnpm build # ESM .js + .d.ts + theme.css + styles.css -> dist/
+      # ci.yml carries `tags-ignore: ["v*"]`, so this workflow is the ONLY gate a tagged tree ever
+      # sees — and it used to be `typecheck` + `build`, i.e. the exact commit consumers install was
+      # verified by two checks while a throwaway branch got ten. `full` ends with `build`, so the
+      # dist/ committed below is the one the gates just passed over.
+      - run: node scripts/run-gates.mjs full
 
       # Commit the freshly built dist/ onto the tagged ref so `#v1.2.3` installs carry it.
       - name: Commit prebuilt dist to the tag

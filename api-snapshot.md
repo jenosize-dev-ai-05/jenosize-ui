@@ -7,29 +7,29 @@
 
 ## `jenosizeui`  —  270 exports
 
-- `interface` **ActiveFilter** — { key: K; label: string; display: string; clear: () => void; }
-- `function` **AlertDialog** — typeof AlertDialog
+- `interface` **ActiveFilter** — <K extends string = string> { key: K; label: string; display: string; clear: () => void; }
+- `function` **AlertDialog** — (props: AlertDialogProps): React.JSX.Element
 - `interface` **AlertDialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; title?: React.ReactNode; description?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
-- `function` **applyCardNumberEdit** — (rawValue: string, caret: number, previous: string, maxDigits?: number, inputType?: string) => CardNumberEdit
-- `function` **Avatar** — (props: AvatarProps) => React.JSX.Element
-- `function` **AvatarAddButton** — (props: AvatarAddButtonProps) => React.JSX.Element
+- `function` **applyCardNumberEdit** — (rawValue: string, caret: number, previous: string, maxDigits?: number, inputType?: string): CardNumberEdit
+- `function` **Avatar** — (props: AvatarProps): React.JSX.Element
+- `function` **AvatarAddButton** — (props: AvatarAddButtonProps): React.JSX.Element
 - `interface` **AvatarAddButtonProps** — extends Omit<React.ComponentPropsWithoutRef<"button">, "className" | "children" | "title"> { size?: AvatarAddButtonSize; title?: string; className?: string; }
 - `type` **AvatarAddButtonSize** — "xs" | "sm" | "md"
-- `function` **AvatarGroup** — (props: AvatarGroupProps) => React.JSX.Element
+- `function` **AvatarGroup** — (props: AvatarGroupProps): React.JSX.Element
 - `interface` **AvatarGroupProps** — { max?: number; total?: number; size?: AvatarSize; shape?: AvatarShape; spacing?: "normal" | "tight"; "aria-label"?: string; onReveal?: () => void; revealing?: boolean; children?: React.ReactNode; className?: string; }
-- `function` **AvatarLabelGroup** — (props: AvatarLabelGroupProps) => React.JSX.Element
+- `function` **AvatarLabelGroup** — (props: AvatarLabelGroupProps): React.JSX.Element
 - `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
 - `type` **AvatarLabelGroupSize** — "sm" | "md" | "lg"
-- `function` **AvatarProfilePhoto** — (props: AvatarProfilePhotoProps) => React.JSX.Element
+- `function` **AvatarProfilePhoto** — (props: AvatarProfilePhotoProps): React.JSX.Element
 - `interface` **AvatarProfilePhotoProps** — { src?: string; alt?: string; name?: string; size?: AvatarProfilePhotoSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
 - `type` **AvatarProfilePhotoSize** — "sm" | "md" | "lg"
 - `interface` **AvatarProps** — { src?: string; alt?: string; name?: string; size?: AvatarSize; shape?: AvatarShape; border?: boolean; status?: AvatarStatus; verified?: boolean; count?: number; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; focusable?: boolean; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
 - `type` **AvatarShape** — "circle" | "square"
 - `type` **AvatarSize** — "xxs" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl"
 - `type` **AvatarStatus** — "online" | "offline"
-- `function` **Badge** — (props: BadgeProps) => React.JSX.Element
+- `function` **Badge** — (props: BadgeProps): React.JSX.Element
 - `type` **BadgeColor** — SemanticColor
-- `function` **BadgeGroup** — (props: BadgeGroupProps) => React.JSX.Element
+- `function` **BadgeGroup** — (props: BadgeGroupProps): React.JSX.Element
 - `type` **BadgeGroupAlign** — "leading" | "trailing"
 - `type` **BadgeGroupColor** — SemanticColor
 - `interface` **BadgeGroupProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "color"> { addonText: string; color?: BadgeGroupColor; size?: BadgeGroupSize; align?: BadgeGroupAlign; leading?: React.ReactNode; trailing?: React.ReactNode; children?: React.ReactNode; className?: string; }
@@ -38,22 +38,22 @@
 - `type` **BadgeShape** — "badge" | "pill"
 - `type` **BadgeSize** — "sm" | "md" | "lg"
 - `type` **BadgeVariant** — "subtle" | "solid" | "outline"
-- `function` **Breadcrumb** — typeof Breadcrumb
+- `function` **Breadcrumb** — (props: BreadcrumbProps): React.JSX.Element | null
 - `type` **BreadcrumbDivider** — "chevron" | "slash"
 - `interface` **BreadcrumbItem** — { label?: React.ReactNode; ariaLabel?: string; leading?: React.ReactNode; trailing?: React.ReactNode; href?: string; onClick?: (event: React.MouseEvent<HTMLElement>) => void; render?: React.ReactElement; className?: string; }
 - `interface` **BreadcrumbProps** — { items: readonly BreadcrumbItem[]; variant?: BreadcrumbVariant; divider?: BreadcrumbDivider; bordered?: boolean; maxItems?: number; "aria-label"?: string; className?: string; }
 - `type` **BreadcrumbVariant** — "text" | "button"
-- `function` **buildThemeScript** — (options?: ThemeScriptOptions) => string
+- `function` **buildThemeScript** — (options?: ThemeScriptOptions): string
 - `interface` **BulkAction** — { label: string; icon?: React.ReactNode; tone?: SemanticColor; onClick: (ids: ReadonlySet<string>) => void; confirm?: { title: string; description?: string; confirmLabel?: string; }; }
-- `function` **Button** — (props: ButtonProps) => React.ReactElement<unknown, string | React.JSXElementConstructor<any>>
+- `function` **Button** — (props: ButtonProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>
 - `interface` **ButtonProps** — extends useRender.ComponentProps<"button"> { variant?: ButtonVariant; color?: SemanticColor; size?: ButtonSize; leading?: React.ReactNode; trailing?: React.ReactNode; iconOnly?: boolean; loading?: boolean; showTextWhileLoading?: boolean; noTextPadding?: boolean; fullWidth?: boolean; overflow?: OverflowMode; seamless?: boolean; }
 - `type` **ButtonSize** — "xs" | "sm" | "md" | "lg" | "xl"
-- `function` **ButtonUtility** — (props: ButtonUtilityProps) => React.JSX.Element
+- `function` **ButtonUtility** — (props: ButtonUtilityProps): React.JSX.Element
 - `interface` **ButtonUtilityProps** — extends useRender.ComponentProps<"button"> { variant?: ButtonUtilityVariant; size?: ButtonUtilitySize; icon?: React.ReactNode; tooltip?: string; tooltipSide?: TooltipSide; }
 - `type` **ButtonUtilitySize** — "xs" | "sm"
 - `type` **ButtonUtilityVariant** — "secondary" | "tertiary"
 - `type` **ButtonVariant** — "primary" | "secondary" | "tertiary" | "link"
-- `function` **Callout** — typeof Callout
+- `function` **Callout** — ({ title, description, icon, tone, size, actions, className }: CalloutProps): React.JSX.Element
 - `interface` **CalloutAction** — { label: string; onClick?: () => void; href?: string; variant?: "primary" | "secondary"; }
 - `interface` **CalloutProps** — { title: React.ReactNode; description?: React.ReactNode; icon?: React.ReactNode; tone?: SemanticColor; size?: CalloutSize; actions?: readonly CalloutAction[]; className?: string; }
 - `type` **CalloutSize** — "sm" | "md" | "lg"
@@ -61,140 +61,140 @@
 - `interface` **CardNumberEdit** — { value: string; caret: number; }
 - `type` **CardPriority** — "primary" | "normal" | "hidden"
 - `type` **CardType** — "visa" | "mastercard" | "amex" | "unionpay" | "jcb" | "unknown"
-- `function` **Checkbox** — (props: CheckboxProps) => React.JSX.Element
-- `function` **CheckboxGroup** — typeof CheckboxGroup
-- `interface` **CheckboxGroupOption** — extends Option<V> { label: string; hint?: string; }
+- `function` **Checkbox** — (props: CheckboxProps): React.JSX.Element
+- `function` **CheckboxGroup** — <V extends string = string>(props: CheckboxGroupProps<V>): React.JSX.Element
+- `interface` **CheckboxGroupOption** — <V extends string = string> extends Option<V> { label: string; hint?: string; }
 - `type` **CheckboxGroupOrientation** — "vertical" | "horizontal"
-- `interface` **CheckboxGroupProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "color"> { value?: NoInfer<V>[]; defaultValue?: NoInfer<V>[]; onValueChange?: (value: V[], event: Event) => void; options?: readonly CheckboxGroupOption<V>[]; selectAllLabel?: React.ReactNode; allValues?: readonly NoInfer<V>[]; size?: CheckboxSize; orientation?: CheckboxGroupOrientation; disabled?: boolean; label?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; bordered?: boolean; fullWidth?: boolean; className?: string; children?: React.ReactNode; }
+- `interface` **CheckboxGroupProps** — <V extends string = string> extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "color"> { value?: NoInfer<V>[]; defaultValue?: NoInfer<V>[]; onValueChange?: (value: V[], event: Event) => void; options?: readonly CheckboxGroupOption<V>[]; selectAllLabel?: React.ReactNode; allValues?: readonly NoInfer<V>[]; size?: CheckboxSize; orientation?: CheckboxGroupOrientation; disabled?: boolean; label?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; bordered?: boolean; fullWidth?: boolean; className?: string; children?: React.ReactNode; }
 - `interface` **CheckboxProps** — extends React.AriaAttributes { size?: CheckboxSize; label?: React.ReactNode; hint?: React.ReactNode; checked?: boolean; defaultChecked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean, event: Event) => void; disabled?: boolean; required?: boolean; invalid?: boolean; error?: string; bordered?: boolean; name?: string; value?: string; parent?: boolean; id?: string; inputRef?: React.Ref<HTMLInputElement>; className?: string; }
 - `type` **CheckboxSize** — "md" | "lg"
-- `function` **CloseButton** — (props: CloseButtonProps) => React.ReactElement<unknown, string | React.JSXElementConstructor<any>>
+- `function` **CloseButton** — (props: CloseButtonProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>
 - `interface` **CloseButtonProps** — extends useRender.ComponentProps<"button"> { size?: CloseButtonSize; theme?: CloseButtonTheme; label?: string; }
 - `type` **CloseButtonSize** — "xs" | "sm" | "md" | "lg"
 - `type` **CloseButtonTheme** — "light" | "dark"
-- `function` **cn** — (...inputs: ClassValue[]) => string
+- `function` **cn** — (...inputs: ClassValue[]): string
 - `type` **ColumnAlign** — "start" | "end"
-- `type` **ColumnFilter** — FacetFilter<Row> | TextFilter | NumberFilter | DateRangeFilter
+- `type` **ColumnFilter** — <Row> FacetFilter<Row> | TextFilter | NumberFilter | DateRangeFilter
 - `type` **ColumnPin** — "start" | "end"
-- `const` **Combobox** — typeof ComboboxFlat
+- `const` **Combobox** — <Value extends string = string, Multiple extends boolean | undefined = false, Creatable extends boolean | undefined = undefined>(props: ComboboxProps<Value, Multiple, Creatable>): React.JSX.Element
 - `interface` **ComboboxChip** — { label: React.ReactNode; leading?: React.ReactNode; }
 - `type` **ComboboxDisplay** — MultiDisplay
 - `type` **ComboboxIndicator** — "checkmark" | "checkbox"
 - `type` **ComboboxIndicatorAlign** — "left" | "right"
-- `type` **ComboboxOption** — ListboxOption<V>
-- `interface` **ComboboxProps** — extends Omit<ComboboxRootProps<Value, Multiple>, "children" | "filter" | "value" | "defaultValue" | "creatable"> { value?: (Multiple extends true ? CoinedValue<Value, Creatable>[] : CoinedValue<Value, Creatable>) | null; defaultValue?: (Multiple extends true ? CoinedValue<Value, Creatable>[] : CoinedValue<Value, Creatable>) | null; options: OptionList<ComboboxOption<Value>>; filter?: ((option: ComboboxOption, query: string) => boolean) | null; loading?: boolean; loadingMessage?: React.ReactNode; emptyMessage?: React.ReactNode; placeholder?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; scrollFade?: boolean; renderChip?: (value: string) => ComboboxChip; display?: ComboboxDisplay; supportingText?: React.ReactNode; maxRows?: number; actions?: ListboxAction[]; meta?: React.ReactNode; creatable?: Creatable; onCreate?: (value: string) => void; createLabel?: (query: string) => React.ReactNode; validateCreate?: (query: string) => boolean; }
-- `interface` **ComboboxRootProps** — extends Omit< BaseComboboxRootProps<Value, Multiple>, "onInputValueChange" | "items" | "value" | "defaultValue" > { value?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; defaultValue?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; size?: ComboboxSize; options?: OptionList<ComboboxOption<Value>>; selectionIndicator?: ComboboxIndicator; selectionIndicatorAlign?: ComboboxIndicatorAlign; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; clearable?: boolean; fullWidth?: boolean; onInputChange?: BaseComboboxRootProps<Value, Multiple>["onInputValueChange"]; className?: string; }
+- `type` **ComboboxOption** — <V extends string = string> <V extends string = string> extends Option<V> { supporting?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; }
+- `interface` **ComboboxProps** — <Value extends string = string, Multiple extends boolean | undefined = false, Creatable extends boolean | undefined = undefined> extends Omit<ComboboxRootProps<Value, Multiple>, "children" | "filter" | "value" | "defaultValue" | "creatable"> { value?: (Multiple extends true ? CoinedValue<Value, Creatable>[] : CoinedValue<Value, Creatable>) | null; defaultValue?: (Multiple extends true ? CoinedValue<Value, Creatable>[] : CoinedValue<Value, Creatable>) | null; options: OptionList<ComboboxOption<Value>>; filter?: ((option: ComboboxOption, query: string) => boolean) | null; loading?: boolean; loadingMessage?: React.ReactNode; emptyMessage?: React.ReactNode; placeholder?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; scrollFade?: boolean; renderChip?: (value: string) => ComboboxChip; display?: ComboboxDisplay; supportingText?: React.ReactNode; maxRows?: number; actions?: ListboxAction[]; meta?: React.ReactNode; creatable?: Creatable; onCreate?: (value: string) => void; createLabel?: (query: string) => React.ReactNode; validateCreate?: (query: string) => boolean; }
+- `interface` **ComboboxRootProps** — <Value extends string = string, Multiple extends boolean | undefined = false> extends Omit< BaseComboboxRootProps<Value, Multiple>, "onInputValueChange" | "items" | "value" | "defaultValue" > { value?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; defaultValue?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; size?: ComboboxSize; options?: OptionList<ComboboxOption<Value>>; selectionIndicator?: ComboboxIndicator; selectionIndicatorAlign?: ComboboxIndicatorAlign; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; clearable?: boolean; fullWidth?: boolean; onInputChange?: BaseComboboxRootProps<Value, Multiple>["onInputValueChange"]; className?: string; }
 - `type` **ComboboxSize** — "sm" | "md" | "lg"
-- `function` **DateInput** — (props: DateInputProps) => React.JSX.Element
+- `function` **DateInput** — (props: DateInputProps): React.JSX.Element
 - `interface` **DateInputProps** — { size?: DateInputSize; value?: string | null; defaultValue?: string; onValueChange?: (value: string | null) => void; min?: string; max?: string; format?: string; era?: Era; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; required?: boolean; hideRequiredIndicator?: boolean; disabled?: boolean; fullWidth?: boolean; name?: string; id?: string; className?: string; }
 - `type` **DateInputSize** — "sm" | "md" | "lg"
 - `type` **DateOrder** — "mdy" | "dmy" | "ymd"
 - `interface` **DateRangeFilter** — { kind: "dateRange"; label?: string; }
 - `const` **DEFAULT_MAX_DIGITS** — 19
-- `function` **detectCardType** — (raw: string) => CardType
-- `function` **Dialog** — typeof Dialog
+- `function` **detectCardType** — (raw: string): CardType
+- `function` **Dialog** — (props: DialogProps): React.JSX.Element
 - `type` **DialogFooter** — React.ReactNode | ((close: () => void) => React.ReactNode)
 - `interface` **DialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; dismissible?: boolean; title?: React.ReactNode; description?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `type` **DialogSize** — "sm" | "md" | "lg"
-- `function` **Drawer** — typeof Drawer
+- `function` **Drawer** — (props: DrawerProps): React.JSX.Element
 - `type` **DrawerContainer** — HTMLElement | React.RefObject<HTMLElement | null> | null
 - `type` **DrawerFooter** — DialogFooter
 - `interface` **DrawerProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; side?: DrawerSide; size?: DrawerSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; dismissible?: boolean; container?: DrawerContainer; title?: React.ReactNode; description?: React.ReactNode; footer?: DrawerFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `type` **DrawerSide** — "left" | "right" | "top" | "bottom"
 - `type` **DrawerSize** — "sm" | "md" | "lg" | "fit"
-- `function` **DropdownMenu** — typeof DropdownMenu
+- `function` **DropdownMenu** — <V extends string = string>(props: DropdownMenuProps<V>): React.JSX.Element
 - `interface` **DropdownMenuActionItem** — { label: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; shortcut?: string; variant?: DropdownMenuItemVariant; active?: boolean; disabled?: boolean; onClick?: (event: React.MouseEvent<HTMLElement>) => void; href?: string; closeOnClick?: boolean; className?: string; }
 - `type` **DropdownMenuAlign** — "start" | "center" | "end"
 - `interface` **DropdownMenuCheckboxItem** — { type: "checkbox"; label: React.ReactNode; checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (checked: boolean) => void; leading?: React.ReactNode; selectionIndicator?: DropdownMenuSelectionIndicator; disabled?: boolean; className?: string; }
-- `interface` **DropdownMenuGroupItem** — { group: React.ReactNode; items: readonly DropdownMenuItem<V>[]; }
-- `type` **DropdownMenuItem** — DropdownMenuSeparatorItem | DropdownMenuGroupItem<V> | DropdownMenuCheckboxItem | DropdownMenuRadioItem<V> | DropdownMenuSubmenuItem<V> | DropdownMenuActionItem
+- `interface` **DropdownMenuGroupItem** — <V extends string = string> { group: React.ReactNode; items: readonly DropdownMenuItem<V>[]; }
+- `type` **DropdownMenuItem** — <V extends string = string> DropdownMenuSeparatorItem | DropdownMenuGroupItem<V> | DropdownMenuCheckboxItem | DropdownMenuRadioItem<V> | DropdownMenuSubmenuItem<V> | DropdownMenuActionItem
 - `type` **DropdownMenuItemVariant** — "default" | "destructive"
-- `interface` **DropdownMenuProps** — { items: readonly DropdownMenuItem<V>[]; trigger?: React.ReactElement; size?: DropdownMenuSize; side?: DropdownMenuSide; align?: DropdownMenuAlign; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; modal?: boolean; header?: React.ReactNode; footer?: React.ReactNode; className?: string; }
-- `interface` **DropdownMenuRadioItem** — { type: "radio"; options: ReadonlyArray<{ value: V; label: React.ReactNode; leading?: React.ReactNode; disabled?: boolean; className?: string; }>; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; label?: React.ReactNode; }
+- `interface` **DropdownMenuProps** — <V extends string = string> { items: readonly DropdownMenuItem<V>[]; trigger?: React.ReactElement; size?: DropdownMenuSize; side?: DropdownMenuSide; align?: DropdownMenuAlign; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; modal?: boolean; header?: React.ReactNode; footer?: React.ReactNode; className?: string; }
+- `interface` **DropdownMenuRadioItem** — <V extends string = string> { type: "radio"; options: ReadonlyArray<{ value: V; label: React.ReactNode; leading?: React.ReactNode; disabled?: boolean; className?: string; }>; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; label?: React.ReactNode; }
 - `type` **DropdownMenuSelectionIndicator** — "checkmark" | "checkbox"
 - `interface` **DropdownMenuSeparatorItem** — { separator: true; }
 - `type` **DropdownMenuSide** — "top" | "right" | "bottom" | "left"
 - `type` **DropdownMenuSize** — "sm" | "md" | "lg"
-- `interface` **DropdownMenuSubmenuItem** — { label: React.ReactNode; items: readonly DropdownMenuItem<V>[]; leading?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
+- `interface` **DropdownMenuSubmenuItem** — <V extends string = string> { label: React.ReactNode; items: readonly DropdownMenuItem<V>[]; leading?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
 - `type` **Era** — "ce" | "be"
-- `function` **expansionChildren** — <Row>(result: RowExpansion<Row> | null | undefined) => readonly Row[] | null
-- `function` **expansionDetail** — <Row>(result: RowExpansion<Row> | null | undefined) => React.ReactNode | null
-- `type` **ExpansionResolver** — (row: Row) => RowExpansion<Row> | null | undefined
-- `interface` **FacetFilter** — { kind: "facet"; label?: string; options?: readonly { value: string; label?: React.ReactNode }[]; getValue?: (row: Row) => string | readonly string[] | null | undefined; }
-- `function` **FileTrigger** — (props: FileTriggerProps) => React.JSX.Element
+- `function` **expansionChildren** — <Row>(result: RowExpansion<Row> | null | undefined): readonly Row[] | null
+- `function` **expansionDetail** — <Row>(result: RowExpansion<Row> | null | undefined): React.ReactNode | null
+- `type` **ExpansionResolver** — <Row> (row: Row) => RowExpansion<Row> | null | undefined
+- `interface` **FacetFilter** — <Row> { kind: "facet"; label?: string; options?: readonly { value: string; label?: React.ReactNode }[]; getValue?: (row: Row) => string | readonly string[] | null | undefined; }
+- `function` **FileTrigger** — (props: FileTriggerProps): React.JSX.Element
 - `interface` **FileTriggerProps** — extends Omit<useRender.ComponentProps<"button">, "children"> { accept?: string; multiple?: boolean; defaultCamera?: "user" | "environment"; acceptDirectory?: boolean; onFilesChange?: (files: File[]) => void; name?: string; children?: React.ReactNode | ((state: FileTriggerState) => React.ReactNode); }
 - `interface` **FileTriggerState** — { open: () => void; }
 - `type` **FilterValue** — { kind: "facet"; values: readonly string[] } | { kind: "text"; value: string } | { kind: "number"; min?: number; max?: number } | { kind: "dateRange"; from?: string; to?: string }
-- `function` **flattenColumns** — <Row, K extends string>(columns: TableColumns<Row, K>) => TableColumn<Row, K>[]
-- `function` **formatCardNumber** — (raw: string, maxDigits?: number) => string
-- `function` **hasChecksumError** — (raw: string, maxDigits?: number) => boolean
-- `function` **hasColumnGroups** — <Row, K extends string>(columns: TableColumns<Row, K>) => boolean
+- `function` **flattenColumns** — <Row, K extends string>(columns: TableColumns<Row, K>): TableColumn<Row, K>[]
+- `function` **formatCardNumber** — (raw: string, maxDigits?: number): string
+- `function` **hasChecksumError** — (raw: string, maxDigits?: number): boolean
+- `function` **hasColumnGroups** — <Row, K extends string>(columns: TableColumns<Row, K>): boolean
 - `type` **HourCycle** — 12 | 24
-- `function` **Indicator** — typeof Indicator
+- `function` **Indicator** — (props: IndicatorProps): React.JSX.Element
 - `type` **IndicatorColor** — SemanticColor
 - `interface` **IndicatorProps** — { count?: number; max?: number; icon?: React.ReactNode; shape?: IndicatorShape; color?: SemanticColor; size?: IndicatorSize; raised?: boolean; pulse?: boolean; bordered?: boolean; label?: string; className?: string; }
 - `type` **IndicatorShape** — "round" | "scalloped"
 - `type` **IndicatorSize** — "sm" | "md" | "lg"
 - `type` **IndicatorTone** — SemanticColor
-- `function` **Input** — (props: InputProps) => React.JSX.Element
-- `function` **InputAddon** — ({ size: sizeProp, children, className }: InputAddonProps) => React.JSX.Element
+- `function` **Input** — (props: InputProps): React.JSX.Element
+- `function` **InputAddon** — ({ size: sizeProp, children, className }: InputAddonProps): React.JSX.Element
 - `interface` **InputAddonProps** — { size?: InputSize; children: React.ReactNode; className?: string; }
 - `interface` **InputProps** — extends Omit<React.ComponentPropsWithoutRef<"input">, "size" | "prefix" | "value" | "defaultValue"> { size?: InputSize; fullWidth?: boolean; type?: "text" | "email" | "password"; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; scrollFade?: boolean; hideRequiredIndicator?: boolean; value?: string | number; defaultValue?: string | number; }
 - `type` **InputSize** — "sm" | "md" | "lg"
-- `function` **isColumnGroup** — <Row, K extends string>(entry: TableColumn<Row, K> | TableColumnGroup<Row, K>) => entry is TableColumnGroup<Row, K>
-- `function` **isCompleteCardNumber** — (raw: string, maxDigits?: number) => boolean
-- `function` **isOptionGroup** — <O extends Option>(entry: OptionOrGroup<O>) => entry is OptionGroup<O>
-- `function` **isSemanticColor** — (x: unknown) => x is SemanticColor
+- `function` **isColumnGroup** — <Row, K extends string>(entry: TableColumn<Row, K> | TableColumnGroup<Row, K>): entry is TableColumnGroup<Row, K>
+- `function` **isCompleteCardNumber** — (raw: string, maxDigits?: number): boolean
+- `function` **isOptionGroup** — <O extends Option>(entry: OptionOrGroup<O>): entry is OptionGroup<O>
+- `function` **isSemanticColor** — (x: unknown): x is SemanticColor
 - `type` **LinkRel** — "noopener" | "noreferrer" | "nofollow" | "external"
-- `function` **luhnValid** — (raw: string) => boolean
-- `function` **NativeSelect** — (props: NativeSelectProps) => React.JSX.Element
+- `function` **luhnValid** — (raw: string): boolean
+- `function` **NativeSelect** — (props: NativeSelectProps): React.JSX.Element
 - `interface` **NativeSelectOption** — { value: string; label?: string; disabled?: boolean; }
 - `interface` **NativeSelectProps** — extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "size" | "children" | "className"> { options: NativeSelectOption[]; size?: NativeSelectSize; label?: string; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; fullWidth?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; seamless?: boolean; className?: string; }
 - `type` **NativeSelectSize** — ControlSize
 - `interface` **NumberFilter** — { kind: "number"; label?: string; }
-- `function` **NumberInput** — (props: NumberInputProps) => React.JSX.Element
+- `function` **NumberInput** — (props: NumberInputProps): React.JSX.Element
 - `type` **NumberInputOnValueChange** — NonNullable<NumberFieldRootProps["onValueChange"]>
 - `interface` **NumberInputProps** — { size?: NumberInputSize; variant?: NumberInputVariant; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; disabled?: boolean; readOnly?: boolean; required?: boolean; hideRequiredIndicator?: boolean; fullWidth?: boolean; scrollFade?: boolean; placeholder?: string; name?: string; id?: string; value?: number | null; defaultValue?: number; min?: number; max?: number; step?: number | "any"; smallStep?: number; largeStep?: number; format?: Intl.NumberFormatOptions; onValueChange?: NumberInputOnValueChange; "aria-label"?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; className?: string; }
 - `type` **NumberInputSize** — "sm" | "md" | "lg"
 - `type` **NumberInputVariant** — "horizontal" | "vertical"
-- `function` **onlyDigits** — (raw: string) => string
-- `interface` **Option** — { value: V; label?: React.ReactNode; disabled?: boolean; }
-- `interface` **OptionGroup** — { label: string; options: readonly O[]; }
-- `type` **OptionOrGroup** — O | OptionGroup<O>
+- `function` **onlyDigits** — (raw: string): string
+- `interface` **Option** — <V extends string = string> { value: V; label?: React.ReactNode; disabled?: boolean; }
+- `interface` **OptionGroup** — <O extends Option = Option> { label: string; options: readonly O[]; }
+- `type` **OptionOrGroup** — <O extends Option = Option> O | OptionGroup<O>
 - `type` **OverflowMode** — "truncate" | "wrap" | "visible"
-- `function` **pageWindow** — (page: number, pageCount: number, siblingCount?: number) => PageEntry[]
-- `function` **Pagination** — typeof Pagination
+- `function` **pageWindow** — (page: number, pageCount: number, siblingCount?: number): PageEntry[]
+- `function` **Pagination** — ({ page, pageCount, onPageChange, pageSize, pageSizeOptions, onPageSizeChange, totalItems, variant, align, density, siblingCount, disabled, className, }: PaginationProps): React.JSX.Element
 - `type` **PaginationAlign** — "start" | "center" | "end" | "between"
 - `type` **PaginationDensity** — "default" | "compact"
 - `interface` **PaginationProps** — { page: number; pageCount: number; onPageChange: (page: number) => void; pageSize?: number; pageSizeOptions?: readonly number[]; onPageSizeChange?: (size: number) => void; totalItems?: number; variant?: PaginationVariant; align?: PaginationAlign; density?: PaginationDensity; siblingCount?: number; disabled?: boolean; className?: string; }
 - `type` **PaginationVariant** — "numbered" | "compact" | "minimal"
 - `interface` **ParsedFormat** — { segs: SegSpec[]; hasDate: boolean; hasTime: boolean; hasSeconds: boolean; hourCycle: HourCycle; dateOrder: DateOrder; }
-- `function` **PaymentInput** — <const A extends readonly CardType[] = readonly CardType[]>(props: PaymentInputProps<A>) => React.JSX.Element
+- `function` **PaymentInput** — <const A extends readonly CardType[] = readonly CardType[]>(props: PaymentInputProps<A>): React.JSX.Element
 - `interface` **PaymentInputChangeMeta** — { cardType: CardType; digits: string; accepted: boolean; }
-- `interface` **PaymentInputProps** — { size?: PaymentInputSize; value?: string; defaultValue?: string; onValueChange?: (value: string, meta: PaymentInputChangeMeta) => void; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; acceptedBrands?: A; defaultBrand?: A[number] | "unknown"; brandError?: string; luhnError?: string; maxDigits?: number; required?: boolean; hideRequiredIndicator?: boolean; disabled?: boolean; fullWidth?: boolean; scrollFade?: boolean; placeholder?: string; name?: string; id?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; className?: string; }
+- `interface` **PaymentInputProps** — <A extends readonly CardType[] = readonly CardType[]> { size?: PaymentInputSize; value?: string; defaultValue?: string; onValueChange?: (value: string, meta: PaymentInputChangeMeta) => void; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; acceptedBrands?: A; defaultBrand?: A[number] | "unknown"; brandError?: string; luhnError?: string; maxDigits?: number; required?: boolean; hideRequiredIndicator?: boolean; disabled?: boolean; fullWidth?: boolean; scrollFade?: boolean; placeholder?: string; name?: string; id?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; className?: string; }
 - `type` **PaymentInputSize** — "sm" | "md" | "lg"
-- `const` **RadioGroup** — typeof RadioGroupRoot
+- `const` **RadioGroup** — <V extends string = string>(props: RadioGroupProps<V>): React.JSX.Element
 - `type` **RadioGroupOrientation** — "vertical" | "horizontal"
-- `interface` **RadioGroupProps** — extends Omit< React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children" > { value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V, event: Event) => void; size?: RadioGroupSize; orientation?: RadioGroupOrientation; name?: string; disabled?: boolean; required?: boolean; label?: React.ReactNode; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; bordered?: boolean; fullWidth?: boolean; options?: OptionList<RadioOption<V>>; className?: string; }
+- `interface` **RadioGroupProps** — <V extends string = string> extends Omit< React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children" > { value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V, event: Event) => void; size?: RadioGroupSize; orientation?: RadioGroupOrientation; name?: string; disabled?: boolean; required?: boolean; label?: React.ReactNode; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; bordered?: boolean; fullWidth?: boolean; options?: OptionList<RadioOption<V>>; className?: string; }
 - `type` **RadioGroupSize** — "md" | "lg"
-- `interface` **RadioOption** — extends Option<V> { label: string; hint?: string; className?: string; }
+- `interface` **RadioOption** — <V extends string = string> extends Option<V> { label: string; hint?: string; className?: string; }
 - `type` **ResolvedTheme** — "light" | "dark"
 - `interface` **RowAction** — { label: string; icon?: React.ReactNode; onClick?: () => void; href?: string; tone?: SemanticColor; disabled?: boolean; confirm?: { title: string; description?: string; confirmLabel?: string; }; }
-- `interface` **RowActions** — { variant?: "icons" | "links" | "menu"; items: (row: Row) => readonly RowAction[]; max?: number; }
-- `type` **RowExpansion** — { children: readonly Row[]; detail?: never } | { detail: React.ReactNode; children?: never }
-- `const` **Select** — typeof SelectFlat
-- `type` **SelectAction** — ListboxAction
+- `interface` **RowActions** — <Row> { variant?: "icons" | "links" | "menu"; items: (row: Row) => readonly RowAction[]; max?: number; }
+- `type` **RowExpansion** — <Row> { children: readonly Row[]; detail?: never } | { detail: React.ReactNode; children?: never }
+- `const` **Select** — <Value extends string = string, Multiple extends boolean | undefined = false>(props: SelectProps<Value, Multiple>): React.JSX.Element
+- `type` **SelectAction** — { label: React.ReactNode; onClick: () => void; icon?: React.ReactNode; }
 - `type` **SelectDisplay** — MultiDisplay
 - `type` **SelectIndicator** — "checkmark" | "checkbox"
 - `type` **SelectIndicatorAlign** — "left" | "right"
 - `type` **SelectionState** — "none" | "some" | "page" | "all"
-- `type` **SelectOption** — ListboxOption<V>
-- `interface` **SelectProps** — extends Omit< SelectRootProps<Value, Multiple>, "children" > { options: OptionList<SelectOption<Value>>; placeholder?: string; display?: SelectDisplay; supportingText?: React.ReactNode; maxRows?: number; actions?: SelectAction[]; meta?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; emptyMessage?: React.ReactNode; }
-- `interface` **SelectRootProps** — extends Omit< BaseSelect.Root.Props<Value, Multiple>, "onValueChange" | "items" | "value" | "defaultValue" > { value?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; defaultValue?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; onValueChange?: (value: (Multiple extends true ? Value[] : Value) | (Multiple extends true ? never : null), event: Event) => void; className?: string; fullWidth?: boolean; options?: OptionList<SelectOption<Value>>; size?: SelectSize; selectionIndicator?: SelectIndicator; selectionIndicatorAlign?: SelectIndicatorAlign; label?: string; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; seamless?: boolean; }
+- `type` **SelectOption** — <V extends string = string> <V extends string = string> extends Option<V> { supporting?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; }
+- `interface` **SelectProps** — <Value extends string = string, Multiple extends boolean | undefined = false> extends Omit< SelectRootProps<Value, Multiple>, "children" > { options: OptionList<SelectOption<Value>>; placeholder?: string; display?: SelectDisplay; supportingText?: React.ReactNode; maxRows?: number; actions?: SelectAction[]; meta?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; emptyMessage?: React.ReactNode; }
+- `interface` **SelectRootProps** — <Value extends string = string, Multiple extends boolean | undefined = false> extends Omit< BaseSelect.Root.Props<Value, Multiple>, "onValueChange" | "items" | "value" | "defaultValue" > { value?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; defaultValue?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; onValueChange?: (value: (Multiple extends true ? Value[] : Value) | (Multiple extends true ? never : null), event: Event) => void; className?: string; fullWidth?: boolean; options?: OptionList<SelectOption<Value>>; size?: SelectSize; selectionIndicator?: SelectIndicator; selectionIndicatorAlign?: SelectIndicatorAlign; label?: string; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; seamless?: boolean; }
 - `type` **SelectSize** — "sm" | "md" | "lg"
 - `const` **SEMANTIC_COLORS** — readonly ["neutral", "brand", "success", "warning", "error", "info"]
 - `type` **SemanticColor** — "neutral" | "brand" | "success" | "warning" | "error" | "info"
-- `function` **Sidebar** — typeof Sidebar
+- `function` **Sidebar** — (props: SidebarProps): React.JSX.Element
 - `type` **SidebarAccent** — "brand" | "neutral"
 - `type` **SidebarActionReveal** — "hover" | "always"
 - `type` **SidebarBreakpoint** — "sm" | "md" | "lg" | "xl"
@@ -205,167 +205,167 @@
 - `interface` **SidebarLink** — { label: string; href?: string; match?: SidebarMatch; leading?: React.ReactNode; trailing?: React.ReactNode; action?: SidebarRowAction; disabled?: boolean; onClick?: (event: React.MouseEvent<HTMLElement>) => void; className?: string; items?: SidebarLink[]; defaultOpen?: boolean; }
 - `type` **SidebarMatch** — "exact" | "prefix"
 - `interface` **SidebarProps** — { items: SidebarItem[]; activeHref?: string; onNavigate?: (item: SidebarLink, event: React.MouseEvent<HTMLElement>) => void; accent?: SidebarAccent; guide?: SidebarGuide; header?: React.ReactNode; footerItems?: SidebarLink[]; footer?: React.ReactNode; collapsed?: boolean; toggle?: boolean; loading?: boolean; "aria-label"?: string; className?: string; }
-- `function` **SidebarProvider** — typeof SidebarProvider
+- `function` **SidebarProvider** — (props: SidebarProviderProps): React.JSX.Element
 - `interface` **SidebarProviderProps** — { collapsed?: boolean; defaultCollapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; storageKey?: string; shortcut?: boolean; collapseBelow?: SidebarBreakpoint; children?: React.ReactNode; }
 - `interface` **SidebarRowAction** — { label: string; icon: React.ReactNode; onClick?: (event: React.MouseEvent<HTMLElement>) => void; items?: readonly DropdownMenuItem[]; reveal?: SidebarActionReveal; }
 - `interface` **SidebarSeparator** — { separator: true; variant?: SidebarSeparatorVariant; }
 - `type` **SidebarSeparatorVariant** — "line" | "dot"
-- `function` **SidebarTrigger** — typeof SidebarTrigger
+- `function` **SidebarTrigger** — ({ className }: SidebarTriggerProps): React.JSX.Element
 - `interface` **SidebarTriggerProps** — { className?: string; }
 - `type` **SortDirection** — "asc" | "desc"
-- `function` **Switch** — (props: SwitchProps) => React.JSX.Element
+- `function` **Switch** — (props: SwitchProps): React.JSX.Element
 - `interface` **SwitchProps** — extends Omit<SwitchRoot.Props, "render" | "readOnly" | "uncheckedValue" | "inputRef" | "className" | "onCheckedChange"> { size?: SwitchSize; label?: string; hint?: React.ReactNode; onCheckedChange?: (checked: boolean, event: Event) => void; bordered?: boolean; className?: string; }
 - `type` **SwitchSize** — "md" | "lg"
-- `interface` **TabItem** — { value: V; label?: React.ReactNode; ariaLabel?: string; leading?: React.ReactNode; trailing?: React.ReactNode; disabled?: boolean; className?: string; keepMounted?: boolean; content?: React.ReactNode | (() => React.ReactNode); }
-- `function` **Table** — typeof Table
-- `interface` **TableColumn** — { key: K; header?: React.ReactNode; tooltip?: string; cell?: (row: Row) => React.ReactNode; value?: (row: Row) => string | number | boolean | Date | null | undefined; sortable?: boolean; align?: ColumnAlign; pin?: ColumnPin; overflow?: OverflowMode; width?: number; grow?: boolean; defaultHidden?: boolean; hideable?: boolean; filter?: ColumnFilter<Row>; cardPriority?: CardPriority; }
-- `interface` **TableColumnGroup** — { header: React.ReactNode; columns: readonly TableColumn<Row, K>[]; }
-- `type` **TableColumns** — readonly (TableColumn<Row, K> | TableColumnGroup<Row, K>)[]
-- `interface` **TableProps** — { rows: readonly Row[]; columns: TableColumns<Row, K>; getRowId: (row: Row) => string; size?: TableSize; treatment?: TableTreatment; title?: React.ReactNode; badge?: React.ReactNode; description?: React.ReactNode; headerActions?: React.ReactNode; caption?: string; selection?: "none" | "single" | "multiple"; rowActions?: RowActions<Row>; onRowClick?: (row: Row) => void; disabledRows?: (row: Row) => boolean; expansion?: ExpansionResolver<Row>; toolbar?: TableToolbar; bulkActions?: readonly BulkAction[]; pagination?: boolean | PaginationVariant; loading?: boolean; loadingRows?: number; empty?: React.ReactNode; error?: React.ReactNode; onRetry?: () => void; stickyHeader?: boolean; maxHeight?: number; responsive?: TableResponsive; table?: UseTableResult<Row, K>; defaultSort?: NoInfer<TableSort<K>>; defaultPageSize?: number; manual?: boolean; rowCount?: number; className?: string; }
+- `interface` **TabItem** — <V extends string = string> { value: V; label?: React.ReactNode; ariaLabel?: string; leading?: React.ReactNode; trailing?: React.ReactNode; disabled?: boolean; className?: string; keepMounted?: boolean; content?: React.ReactNode | (() => React.ReactNode); }
+- `function` **Table** — <Row, K extends string = string>(props: TableProps<Row, K>): React.JSX.Element
+- `interface` **TableColumn** — <Row, K extends string = string> { key: K; header?: React.ReactNode; tooltip?: string; cell?: (row: Row) => React.ReactNode; value?: (row: Row) => string | number | boolean | Date | null | undefined; sortable?: boolean; align?: ColumnAlign; pin?: ColumnPin; overflow?: OverflowMode; width?: number; grow?: boolean; defaultHidden?: boolean; hideable?: boolean; filter?: ColumnFilter<Row>; cardPriority?: CardPriority; }
+- `interface` **TableColumnGroup** — <Row, K extends string = string> { header: React.ReactNode; columns: readonly TableColumn<Row, K>[]; }
+- `type` **TableColumns** — <Row, K extends string = string> readonly (TableColumn<Row, K> | TableColumnGroup<Row, K>)[]
+- `interface` **TableProps** — <Row, K extends string = string> { rows: readonly Row[]; columns: TableColumns<Row, K>; getRowId: (row: Row) => string; size?: TableSize; treatment?: TableTreatment; title?: React.ReactNode; badge?: React.ReactNode; description?: React.ReactNode; headerActions?: React.ReactNode; caption?: string; selection?: "none" | "single" | "multiple"; rowActions?: RowActions<Row>; onRowClick?: (row: Row) => void; disabledRows?: (row: Row) => boolean; expansion?: ExpansionResolver<Row>; toolbar?: TableToolbar; bulkActions?: readonly BulkAction[]; pagination?: boolean | PaginationVariant; loading?: boolean; loadingRows?: number; empty?: React.ReactNode; error?: React.ReactNode; onRetry?: () => void; stickyHeader?: boolean; maxHeight?: number; responsive?: TableResponsive; table?: UseTableResult<Row, K>; defaultSort?: NoInfer<TableSort<K>>; defaultPageSize?: number; manual?: boolean; rowCount?: number; className?: string; }
 - `type` **TableResponsive** — "scroll" | "cards"
 - `type` **TableSize** — "sm" | "md"
-- `interface` **TableSort** — { key: K; dir: SortDirection; }
+- `interface` **TableSort** — <K extends string = string> { key: K; dir: SortDirection; }
 - `interface` **TableToolbar** — { search?: boolean | { placeholder?: string; label?: string }; columnVisibility?: boolean; actions?: React.ReactNode; }
 - `type` **TableTreatment** — "divided" | "striped"
-- `function` **Tabs** — typeof Tabs
+- `function` **Tabs** — <V extends string = string>(props: TabsProps<V>): React.JSX.Element
 - `type` **TabsOrientation** — "horizontal" | "vertical"
-- `interface` **TabsProps** — { items: readonly TabItem<V>[]; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V, event: Event) => void; variant?: TabsVariant; size?: TabsSize; orientation?: TabsOrientation; keepMounted?: boolean; "aria-label"?: string; "aria-labelledby"?: string; fitted?: boolean; className?: string; }
+- `interface` **TabsProps** — <V extends string = string> { items: readonly TabItem<V>[]; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V, event: Event) => void; variant?: TabsVariant; size?: TabsSize; orientation?: TabsOrientation; keepMounted?: boolean; "aria-label"?: string; "aria-labelledby"?: string; fitted?: boolean; className?: string; }
 - `type` **TabsSize** — "sm" | "md" | "lg"
 - `type` **TabsVariant** — "underline" | "pill"
-- `function` **Tag** — typeof Tag
-- `const` **TagGroup** — typeof TagGroupRoot
-- `interface` **TagGroupProps** — extends Omit< React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children" > { value?: NoInfer<V>[]; defaultValue?: NoInfer<V>[]; onValueChange?: (value: V[]) => void; multiple?: boolean; size?: TagSize; disabled?: boolean; showCheck?: boolean; loopFocus?: boolean; overflow?: OverflowMode; options?: readonly TagOption<V>[]; className?: string; }
-- `function` **TagInput** — (props: TagInputProps) => React.JSX.Element
-- `function` **TagInputOuter** — (props: TagInputOuterProps) => React.JSX.Element
-- `type` **TagInputOuterProps** — TagInputBaseProps
-- `type` **TagInputProps** — TagInputBaseProps
+- `function` **Tag** — (props: TagProps): React.JSX.Element
+- `const` **TagGroup** — <V extends string = string>(props: TagGroupProps<V>): React.JSX.Element
+- `interface` **TagGroupProps** — <V extends string = string> extends Omit< React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children" > { value?: NoInfer<V>[]; defaultValue?: NoInfer<V>[]; onValueChange?: (value: V[]) => void; multiple?: boolean; size?: TagSize; disabled?: boolean; showCheck?: boolean; loopFocus?: boolean; overflow?: OverflowMode; options?: readonly TagOption<V>[]; className?: string; }
+- `function` **TagInput** — (props: TagInputProps): React.JSX.Element
+- `function` **TagInputOuter** — (props: TagInputOuterProps): React.JSX.Element
+- `type` **TagInputOuterProps** — { size?: TagInputSize; value?: string[]; defaultValue?: string[]; onValueChange?: (tags: string[]) => void; onTagAdded?: (tag: string) => void; onTagRemoved?: (tag: string) => void; separators?: TagInputSeparator[]; max?: number; allowDuplicates?: boolean; accept?: (tag: string) => boolean; placeholder?: string; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; required?: boolean; hideRequiredIndicator?: boolean; disabled?: boolean; fullWidth?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; maxRows?: number; name?: string; id?: string; className?: string; }
+- `type` **TagInputProps** — { size?: TagInputSize; value?: string[]; defaultValue?: string[]; onValueChange?: (tags: string[]) => void; onTagAdded?: (tag: string) => void; onTagRemoved?: (tag: string) => void; separators?: TagInputSeparator[]; max?: number; allowDuplicates?: boolean; accept?: (tag: string) => boolean; placeholder?: string; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; required?: boolean; hideRequiredIndicator?: boolean; disabled?: boolean; fullWidth?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; maxRows?: number; name?: string; id?: string; className?: string; }
 - `type` **TagInputSeparator** — "enter" | "comma" | "semicolon" | "space" | "tab"
 - `type` **TagInputSize** — "sm" | "md" | "lg"
-- `interface` **TagOption** — extends Option<V> { leading?: React.ReactNode; trailing?: React.ReactNode; overflow?: OverflowMode; className?: string; }
+- `interface` **TagOption** — <V extends string = string> extends Option<V> { leading?: React.ReactNode; trailing?: React.ReactNode; overflow?: OverflowMode; className?: string; }
 - `interface` **TagProps** — extends Omit<React.ComponentPropsWithoutRef<"span">, "children" | "color"> { children?: React.ReactNode; size?: TagSize; leading?: React.ReactNode; trailing?: React.ReactNode; onRemove?: () => void; removeLabel?: string; removeExcludeFromTabOrder?: boolean; disabled?: boolean; overflow?: OverflowMode; className?: string; }
 - `type` **TagSize** — "sm" | "md" | "lg"
-- `function` **Textarea** — (props: TextareaProps) => React.JSX.Element
+- `function` **Textarea** — (props: TextareaProps): React.JSX.Element
 - `interface` **TextareaProps** — extends Omit<React.ComponentPropsWithoutRef<"textarea">, "rows" | "size"> { size?: TextareaSize; rows?: number; fullWidth?: boolean; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; autoResize?: boolean; resize?: TextareaResize; scrollFade?: boolean; }
 - `type` **TextareaResize** — "none" | "vertical"
 - `type` **TextareaSize** — "sm" | "md" | "lg"
 - `interface` **TextFilter** — { kind: "text"; label?: string; }
 - `type` **Theme** — "light" | "dark" | "system"
 - `interface` **ThemeContextValue** — { theme: Theme; resolvedTheme: ResolvedTheme; systemTheme: ResolvedTheme; setTheme: (theme: Theme) => void; toggle: () => void; }
-- `function` **ThemeProvider** — (props: ThemeProviderProps) => React.JSX.Element
+- `function` **ThemeProvider** — (props: ThemeProviderProps): React.JSX.Element
 - `interface` **ThemeProviderProps** — { defaultTheme?: Theme; storageKey?: string; children?: React.ReactNode; }
-- `function` **ThemeScript** — ({ storageKey, defaultTheme, nonce }: ThemeScriptProps) => JSX.Element
+- `function` **ThemeScript** — ({ storageKey, defaultTheme, nonce }: ThemeScriptProps): JSX.Element
 - `interface` **ThemeScriptOptions** — { storageKey?: string; defaultTheme?: Theme; }
 - `interface` **ThemeScriptProps** — extends ThemeScriptOptions { nonce?: string; }
-- `function` **ThemeToggle** — ({ size, className }: ThemeToggleProps) => JSX.Element
+- `function` **ThemeToggle** — ({ size, className }: ThemeToggleProps): JSX.Element
 - `interface` **ThemeToggleProps** — { size?: ButtonSize; className?: string; }
-- `const` **toast** — ToastFacade
+- `const` **toast** — (title: string, options?: ToastOptions): string
 - `interface` **ToastActionConfig** — { label: string; onClick?: () => void; href?: string; target?: React.HTMLAttributeAnchorTarget; rel?: readonly LinkRel[]; }
 - `interface` **ToastFacade** — { (title: string, options?: ToastOptions): string; info: (title: string, options?: ToastOptions) => string; success: (title: string, options?: ToastOptions) => string; warning: (title: string, options?: ToastOptions) => string; error: (title: string, options?: ToastOptions) => string; update: (id: string, options: ToastUpdateOptions) => void; dismiss: (id?: string) => void; }
 - `interface` **ToastOptions** — { description?: string; duration?: number; action?: ToastActionConfig; id?: string; onClose?: () => void; position?: ToastPosition; }
 - `type` **ToastPosition** — "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right"
-- `function` **ToastProvider** — (props: ToastProviderProps) => React.JSX.Element
+- `function` **ToastProvider** — (props: ToastProviderProps): React.JSX.Element
 - `interface` **ToastProviderProps** — { duration?: number; limit?: number; position?: ToastPosition; stacked?: boolean; className?: string; children?: React.ReactNode; }
 - `type` **ToastType** — "info" | "success" | "warning" | "error"
 - `interface` **ToastUpdateOptions** — extends Omit<ToastOptions, "position"> { title?: string; type?: ToastType; }
-- `const` **Tooltip** — typeof Tooltip & { Provider: typeof TooltipProvider; }
+- `const` **Tooltip** — (props: TooltipProps): React.JSX.Element
 - `type` **TooltipAlign** — "start" | "center" | "end"
 - `interface` **TooltipProps** — { content: React.ReactNode; description?: React.ReactNode; children: React.ReactElement; side?: TooltipSide; align?: TooltipAlign; showArrow?: boolean; collisionBoundary?: BaseTooltip.Positioner.Props["collisionBoundary"]; collisionPadding?: BaseTooltip.Positioner.Props["collisionPadding"]; delay?: number; closeDelay?: number; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean, event: Event) => void; disabled?: boolean; className?: string; }
 - `interface` **TooltipProviderProps** — { delay?: number; closeDelay?: number; timeout?: number; children?: React.ReactNode; }
 - `type` **TooltipSide** — "top" | "right" | "bottom" | "left"
-- `function` **useSidebar** — () => SidebarContextValue
-- `function` **useTable** — <Row, K extends string = string>(options: UseTableOptions<Row, K>) => UseTableResult<Row, K>
-- `interface` **UseTableOptions** — { rows: readonly Row[]; columns: TableColumns<Row, K>; getRowId: (row: Row) => string; manual?: boolean; rowCount?: number; pageSize?: number; defaultPageSize?: number; onPageSizeChange?: (size: number) => void; page?: number; defaultPage?: number; onPageChange?: (page: number) => void; paginate?: boolean; sort?: NoInfer<TableSort<K>> | null; defaultSort?: NoInfer<TableSort<K>>; onSortChange?: (sort: TableSort<K> | null) => void; query?: string; defaultQuery?: string; onQueryChange?: (query: string) => void; selectedRows?: ReadonlySet<string> | readonly string[]; defaultSelectedRows?: readonly string[]; onSelectionChange?: (ids: ReadonlySet<string>) => void; expansion?: ExpansionResolver<Row>; defaultExpanded?: readonly string[]; expanded?: ReadonlySet<string> | readonly string[]; onExpandedChange?: (ids: ReadonlySet<string>) => void; }
-- `interface` **UseTableResult** — { rows: readonly Row[]; filteredRows: readonly Row[]; totalRows: number; query: string; setQuery: (query: string) => void; filters: Readonly<Partial<Record<K, FilterValue>>>; setFilter: (key: K, value: FilterValue | null) => void; clearFilters: () => void; activeFilters: readonly ActiveFilter<K>[]; isFiltered: boolean; facetCounts: (key: K) => Map<string, number>; sort: TableSort<K> | null; setSort: (sort: TableSort<K> | null) => void; toggleSort: (key: K) => void; page: number; pageCount: number; pageSize: number; setPage: (page: number) => void; setPageSize: (size: number) => void; selection: ReadonlySet<string>; selectionState: SelectionState; toggleRow: (id: string) => void; selectOnly: (id: string) => void; togglePage: () => void; selectAll: () => void; clearSelection: () => void; expanded: ReadonlySet<string>; toggleExpanded: (id: string) => void; expandAll: () => void; collapseAll: () => void; columnVisibility: Readonly<Record<string, boolean>>; toggleColumn: (key: K) => void; setColumnVisible: (key: K, visible: boolean) => void; getRowId: (row: Row) => string; rowDepth: ReadonlyMap<string, number>; }
-- `function` **useTheme** — () => ThemeContextValue
+- `function` **useSidebar** — (): SidebarContextValue
+- `function` **useTable** — <Row, K extends string = string>(options: UseTableOptions<Row, K>): UseTableResult<Row, K>
+- `interface` **UseTableOptions** — <Row, K extends string = string> { rows: readonly Row[]; columns: TableColumns<Row, K>; getRowId: (row: Row) => string; manual?: boolean; rowCount?: number; pageSize?: number; defaultPageSize?: number; onPageSizeChange?: (size: number) => void; page?: number; defaultPage?: number; onPageChange?: (page: number) => void; paginate?: boolean; sort?: NoInfer<TableSort<K>> | null; defaultSort?: NoInfer<TableSort<K>>; onSortChange?: (sort: TableSort<K> | null) => void; query?: string; defaultQuery?: string; onQueryChange?: (query: string) => void; selectedRows?: ReadonlySet<string> | readonly string[]; defaultSelectedRows?: readonly string[]; onSelectionChange?: (ids: ReadonlySet<string>) => void; expansion?: ExpansionResolver<Row>; defaultExpanded?: readonly string[]; expanded?: ReadonlySet<string> | readonly string[]; onExpandedChange?: (ids: ReadonlySet<string>) => void; }
+- `interface` **UseTableResult** — <Row, K extends string = string> { rows: readonly Row[]; filteredRows: readonly Row[]; totalRows: number; query: string; setQuery: (query: string) => void; filters: Readonly<Partial<Record<K, FilterValue>>>; setFilter: (key: K, value: FilterValue | null) => void; clearFilters: () => void; activeFilters: readonly ActiveFilter<K>[]; isFiltered: boolean; facetCounts: (key: K) => Map<string, number>; sort: TableSort<K> | null; setSort: (sort: TableSort<K> | null) => void; toggleSort: (key: K) => void; page: number; pageCount: number; pageSize: number; setPage: (page: number) => void; setPageSize: (size: number) => void; selection: ReadonlySet<string>; selectionState: SelectionState; toggleRow: (id: string) => void; selectOnly: (id: string) => void; togglePage: () => void; selectAll: () => void; clearSelection: () => void; expanded: ReadonlySet<string>; toggleExpanded: (id: string) => void; expandAll: () => void; collapseAll: () => void; columnVisibility: Readonly<Record<string, boolean>>; toggleColumn: (key: K) => void; setColumnVisible: (key: K, visible: boolean) => void; getRowId: (row: Row) => string; rowDepth: ReadonlyMap<string, number>; }
+- `function` **useTheme** — (): ThemeContextValue
 
 ## `jenosizeui/form`  —  44 exports
 
-- `type` **AnyValidate** — StringValidate<T> & EnumValidate<T> & NumberValidate<T> & DateValidate<T> & BooleanValidate<T> & ArrayValidate<T> & FileValidate<T>
-- `interface` **ArrayValidate** — extends BaseValidate<T, string[]> { minItems?: number; maxItems?: number; unique?: boolean; }
-- `interface` **BooleanValidate** — extends BaseValidate<T, boolean> {  }
-- `type` **BoundArray** — <TName extends FieldArrayPath<TScope>>( props: Omit<FormArrayProps<TFieldValues, TScope, TName>, "form"> ) => React.ReactElement
-- `interface` **BoundForm** — extends Omit<ScopedFields<TFieldValues, TFieldValues>, "Array"> { (props: Omit<FormProps<TFieldValues>, "form">): React.ReactElement; Array: BoundArray<TFieldValues, TFieldValues> & { // eslint-disable-next-line @typescript-eslint/naming-convention Remove: typeof FormArrayRemove; }; Field: <TName extends FieldPath<TFieldValues>>(props: Omit<FormFieldProps<TFieldValues, TName>, "control">) => React.ReactElement; Submit: (props: Omit<FormSubmitProps<TFieldValues>, "form">) => React.ReactElement; displayName?: string; }
-- `type` **BoundProps** — Omit< P, "value" | "defaultValue" | "onChange" | "onValueChange" | "onCheckedChange" | "onBlur" | "checked" | "invalid" | "error" | "name" | "required" > & { name: TName; control?: Control<TFieldValues>; validate?: TValidate; messages?: FormMessagesValue; }
+- `type` **AnyValidate** — <T extends FieldValues = FieldValues> StringValidate<T> & EnumValidate<T> & NumberValidate<T> & DateValidate<T> & BooleanValidate<T> & ArrayValidate<T> & FileValidate<T>
+- `interface` **ArrayValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, string[]> { minItems?: number; maxItems?: number; unique?: boolean; }
+- `interface` **BooleanValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, boolean> {  }
+- `type` **BoundArray** — <TFieldValues extends FieldValues, TScope extends FieldValues> <TName extends FieldArrayPath<TScope>>( props: Omit<FormArrayProps<TFieldValues, TScope, TName>, "form"> ) => React.ReactElement
+- `interface` **BoundForm** — <TFieldValues extends FieldValues> extends Omit<ScopedFields<TFieldValues, TFieldValues>, "Array"> { (props: Omit<FormProps<TFieldValues>, "form">): React.ReactElement; Array: BoundArray<TFieldValues, TFieldValues> & { // eslint-disable-next-line @typescript-eslint/naming-convention Remove: typeof FormArrayRemove; }; Field: <TName extends FieldPath<TFieldValues>>(props: Omit<FormFieldProps<TFieldValues, TName>, "control">) => React.ReactElement; Submit: (props: Omit<FormSubmitProps<TFieldValues>, "form">) => React.ReactElement; displayName?: string; }
+- `type` **BoundProps** — <P, TFieldValues extends FieldValues, TName, TValidate> Omit< P, "value" | "defaultValue" | "onChange" | "onValueChange" | "onCheckedChange" | "onBlur" | "checked" | "invalid" | "error" | "name" | "required" > & { name: TName; control?: Control<TFieldValues>; validate?: TValidate; messages?: FormMessagesValue; }
 - `type` **CheckResult** — string | false | null | undefined | void
-- `const` **Controller** — <TFieldValues extends FieldValues = FieldValues, TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>, TTransformedValues = TFieldValues>(props: ControllerProps<TFieldValues, TName, TTransformedValues>) => ReactElement<unknown, string | JSXElementConstructor<any>>
-- `type` **DateBound** — Of<T, string | null | undefined>
-- `interface` **DateValidate** — extends BaseValidate<T, string | null> { min?: DateBound<T>; max?: DateBound<T>; after?: DateBound<T>; before?: DateBound<T>; }
+- `const` **Controller** — <TFieldValues extends FieldValues = FieldValues, TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>, TTransformedValues = TFieldValues>(props: ControllerProps<TFieldValues, TName, TTransformedValues>): ReactElement<unknown, string | JSXElementConstructor<any>>
+- `type` **DateBound** — <T extends FieldValues> Of<T, string | null | undefined>
+- `interface` **DateValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, string | null> { min?: DateBound<T>; max?: DateBound<T>; after?: DateBound<T>; before?: DateBound<T>; }
 - `const` **DEFAULT_MESSAGES** — Required<Partial<Record<RuleName, FormMessage>>>
-- `interface` **EnumValidate** — extends BaseValidate<T, string | null> {  }
-- `type` **FieldErrors** — Partial<FieldValues extends IsAny<FieldValues> ? any : FieldErrorsImpl<DeepRequired<T>>> & { root?: Record<string, GlobalError> & GlobalError; form?: GlobalError; }
-- `type` **FieldFlatOptions** — (Omit<TOption, "value"> & { value: OptionValueOf<TValue> })[]
+- `interface` **EnumValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, string | null> {  }
+- `type` **FieldErrors** — <T extends FieldValues = FieldValues> Partial<FieldValues extends IsAny<FieldValues> ? any : FieldErrorsImpl<DeepRequired<T>>> & { root?: Record<string, GlobalError> & GlobalError; form?: GlobalError; }
+- `type` **FieldFlatOptions** — <TValue, TOption extends Option = Option> (Omit<TOption, "value"> & { value: OptionValueOf<TValue> })[]
 - `type` **FieldKind** — "string" | "enum" | "number" | "date" | "boolean" | "array" | "file"
-- `type` **FieldOptions** — OptionOrGroup<Omit<TOption, "value"> & { value: OptionValueOf<TValue> }>[]
+- `type` **FieldOptions** — <TValue, TOption extends Option = Option> OptionOrGroup<Omit<TOption, "value"> & { value: OptionValueOf<TValue> }>[]
 - `type` **FieldValues** — Record<string, any>
-- `interface` **FileValidate** — extends BaseValidate<T, File[]> { minFiles?: number; maxFiles?: number; maxSize?: number; accept?: string; }
-- `interface` **FormArrayProps** — { form?: JzForm<TFieldValues>; name: TName; label?: React.ReactNode; hint?: React.ReactNode; min?: number; max?: number; unique?: keyof RowOf<TScope, TName> & string; empty: RowOf<TScope, TName>; addLabel?: React.ReactNode; messages?: FormMessagesValue; className?: string; children: (row: FormArrayRow<TFieldValues, RowOf<TScope, TName>>) => React.ReactNode; }
-- `type` **FormArrayRow** — ScopedFields<TFieldValues, TRow> & { index: number; first: boolean; last: boolean; count: number; remove: () => void; // eslint-disable-next-line @typescript-eslint/naming-convention Remove: typeof FormArrayRemove; }
-- `interface` **FormFieldProps** — { name: TName; control?: Control<TFieldValues>; absolute?: boolean; render: (args: FormFieldRenderArgs<TFieldValues, TName>) => React.ReactElement; }
-- `interface` **FormFieldRenderArgs** — { field: ControllerRenderProps<TFieldValues, TName>; fieldState: ControllerFieldState; invalid: boolean; error: string | undefined; }
+- `interface` **FileValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, File[]> { minFiles?: number; maxFiles?: number; maxSize?: number; accept?: string; }
+- `interface` **FormArrayProps** — <TFieldValues extends FieldValues, TScope extends FieldValues = TFieldValues, TName extends FieldArrayPath<TScope> = FieldArrayPath<TScope>> { form?: JzForm<TFieldValues>; name: TName; label?: React.ReactNode; hint?: React.ReactNode; min?: number; max?: number; unique?: keyof RowOf<TScope, TName> & string; empty: RowOf<TScope, TName>; addLabel?: React.ReactNode; messages?: FormMessagesValue; className?: string; children: (row: FormArrayRow<TFieldValues, RowOf<TScope, TName>>) => React.ReactNode; }
+- `type` **FormArrayRow** — <TFieldValues extends FieldValues = FieldValues, TRow extends FieldValues = FieldValues> ScopedFields<TFieldValues, TRow> & { index: number; first: boolean; last: boolean; count: number; remove: () => void; // eslint-disable-next-line @typescript-eslint/naming-convention Remove: typeof FormArrayRemove; }
+- `interface` **FormFieldProps** — <TFieldValues extends FieldValues = FieldValues, TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>> { name: TName; control?: Control<TFieldValues>; absolute?: boolean; render: (args: FormFieldRenderArgs<TFieldValues, TName>) => React.ReactElement; }
+- `interface` **FormFieldRenderArgs** — <TFieldValues extends FieldValues = FieldValues, TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>> { field: ControllerRenderProps<TFieldValues, TName>; fieldState: ControllerFieldState; invalid: boolean; error: string | undefined; }
 - `type` **FormMessage** — string | ((ctx: MessageCtx) => string)
-- `function` **FormMessages** — ({ value, children }: FormMessagesProps) => React.JSX.Element
+- `function` **FormMessages** — ({ value, children }: FormMessagesProps): React.JSX.Element
 - `interface` **FormMessagesProps** — { value: FormMessagesValue; children?: React.ReactNode; }
 - `type` **FormMessagesValue** — Partial<Record<RuleName, FormMessage>>
-- `interface` **FormProps** — { form: JzForm<TFieldValues>; errorSummary?: boolean; className?: string; children?: React.ReactNode; }
-- `interface` **FormSubmitProps** — extends Omit<ButtonProps, "type" | "form"> { form?: JzForm<TFieldValues>; }
-- `interface` **JzForm** — extends Omit<UseFormReturn<TFieldValues>, "handleSubmit" | "setError" | "reset"> { setError: (name: FieldPath<TFieldValues> | "root", error: string | ErrorOption) => void; setFormError: (message: string) => void; dirtyValues: () => Partial<TFieldValues>; submit: () => void; validate: (names?: FieldPath<TFieldValues> | FieldPath<TFieldValues>[]) => Promise<boolean>; reset: UseFormReturn<TFieldValues>["reset"]; __jz: JzInternals<TFieldValues>; }
+- `interface` **FormProps** — <TFieldValues extends FieldValues = FieldValues> { form: JzForm<TFieldValues>; errorSummary?: boolean; className?: string; children?: React.ReactNode; }
+- `interface` **FormSubmitProps** — <TFieldValues extends FieldValues = FieldValues> extends Omit<ButtonProps, "type" | "form"> { form?: JzForm<TFieldValues>; }
+- `interface` **JzForm** — <TFieldValues extends FieldValues = FieldValues> extends Omit<UseFormReturn<TFieldValues>, "handleSubmit" | "setError" | "reset"> { setError: (name: FieldPath<TFieldValues> | "root", error: string | ErrorOption) => void; setFormError: (message: string) => void; dirtyValues: () => Partial<TFieldValues>; submit: () => void; validate: (names?: FieldPath<TFieldValues> | FieldPath<TFieldValues>[]) => Promise<boolean>; reset: UseFormReturn<TFieldValues>["reset"]; __jz: JzInternals<TFieldValues>; }
 - `interface` **MessageCtx** — { name: string; label?: string; value: unknown; values: Record<string, unknown>; min?: number | string; max?: number | string; }
-- `interface` **NumberValidate** — extends BaseValidate<T, number | null> { min?: Of<T, number | null | undefined>; max?: Of<T, number | null | undefined>; integer?: boolean; positive?: boolean; negative?: boolean; nonNegative?: boolean; multipleOf?: number; }
+- `interface` **NumberValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, number | null> { min?: Of<T, number | null | undefined>; max?: Of<T, number | null | undefined>; integer?: boolean; positive?: boolean; negative?: boolean; nonNegative?: boolean; multipleOf?: number; }
 - `type` **RuleName** — "required" | "check" // string | "minLength" | "maxLength" | "pattern" | "email" | "url" | "equals" // number | "min" | "max" | "integer" | "positive" | "negative" | "nonNegative" | "multipleOf" // date | "after" | "before" // array | "minItems" | "maxItems" | "unique" // file | "minFiles" | "maxFiles" | "maxSize" | "accept" // enum (derived from `options`) | "oneOf"
-- `interface` **ScopedFields** — { Input: <TName extends PathOf<TScope, string>>(props: BoundProps<InputProps, TFieldValues, TName, StringValidate<TFieldValues>>) => React.ReactElement; Textarea: <TName extends PathOf<TScope, string>>(props: BoundProps<TextareaProps, TFieldValues, TName, StringValidate<TFieldValues>>) => React.ReactElement; Select: <TName extends PathOf<TScope, string | string[] | null>>( props: Omit<BoundProps<SelectProps, TFieldValues, TName, EnumValidate<TFieldValues> & ArrayValidate<TFieldValues>>, "options"> & { options: FieldOptions<FieldPathValue<TScope, TName>, SelectOption>; } ) => React.ReactElement; Combobox: <TName extends PathOf<TScope, string | string[] | null>>( props: Omit<BoundProps<ComboboxProps, TFieldValues, TName, EnumValidate<TFieldValues> & ArrayValidate<TFieldValues>>, "options"> & { options: FieldOptions<FieldPathValue<TScope, TName>, ComboboxOption>; } ) => React.ReactElement; Checkbox: <TName extends PathOf<TScope, boolean>>(props: BoundProps<CheckboxProps, TFieldValues, TName, BooleanValidate<TFieldValues>>) => React.ReactElement; CheckboxGroup: <TName extends PathOf<TScope, string[]>>( props: Omit<BoundProps<CheckboxGroupProps, TFieldValues, TName, ArrayValidate<TFieldValues>>, "options"> & { options?: FieldFlatOptions<FieldPathValue<TScope, TName>, CheckboxGroupOption>; } ) => React.ReactElement; RadioGroup: <TName extends PathOf<TScope, string | null>>( props: Omit<BoundProps<RadioGroupProps, TFieldValues, TName, EnumValidate<TFieldValues>>, "options"> & { options?: FieldOptions<FieldPathValue<TScope, TName>, RadioOption>; } ) => React.ReactElement; Switch: <TName extends PathOf<TScope, boolean>>( props: Omit<BoundProps<SwitchProps, TFieldValues, TName, never>, "validate" | "messages"> ) => React.ReactElement; NumberInput: <TName extends PathOf<TScope, number | null>>( props: BoundProps<NumberInputProps, TFieldValues, TName, NumberValidate<TFieldValues>> ) => React.ReactElement; DateInput: <TName extends PathOf<TScope, string | null>>( props: BoundProps<DateInputProps, TFieldValues, TName, DateValidate<TFieldValues>> ) => React.ReactElement; TagInput: <TName extends PathOf<TScope, string[]>>(props: BoundProps<TagInputProps, TFieldValues, TName, ArrayValidate<TFieldValues>>) => React.ReactElement; PaymentInput: <TName extends PathOf<TScope, string>>( props: BoundProps<PaymentInputProps, TFieldValues, TName, StringValidate<TFieldValues>> ) => React.ReactElement; FileInput: <TName extends PathOf<TScope, File[]>>( props: BoundProps<FormFileInputProps, TFieldValues, TName, FileValidate<TFieldValues>> ) => React.ReactElement; Array: BoundArray<TFieldValues, TScope>; }
-- `interface` **StringValidate** — extends BaseValidate<T, string> { minLength?: number; maxLength?: number; pattern?: RegExp; email?: boolean; url?: boolean; equals?: (values: T) => string | null | undefined; }
-- `type` **SubmitErrorHandler** — (errors: FieldErrors<TFieldValues>, event?: React.BaseSyntheticEvent) => unknown | Promise<unknown>
-- `type` **SubmitHandler** — (data: T, event?: React.BaseSyntheticEvent) => unknown | Promise<unknown>
-- `function` **useController** — <TFieldValues extends FieldValues = FieldValues, TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>, TTransformedValues = TFieldValues>(props: UseControllerProps<TFieldValues, TName, TTransformedValues>) => UseControllerReturn<TFieldValues, TName>
-- `function` **useForm** — <TFieldValues extends FieldValues = FieldValues>(options: UseFormOptions<TFieldValues>) => UseFormResult<TFieldValues>
-- `const` **useFormContext** — <TFieldValues extends FieldValues, TContext = any, TTransformedValues = TFieldValues>() => UseFormReturn<TFieldValues, TContext, TTransformedValues>
-- `function` **useFormMessages** — () => FormMessagesValue | null
-- `interface` **UseFormOptions** — extends Omit<UseFormProps<TFieldValues, unknown, TFieldValues>, "resolver" | "defaultValues" | "values" | "shouldFocusError"> { defaultValues: TFieldValues; values?: TFieldValues; onSubmit?: (values: TFieldValues, form: JzForm<TFieldValues>) => void | Promise<void>; onInvalid?: (errors: FieldErrors<TFieldValues>, form: JzForm<TFieldValues>) => void; }
-- `type` **UseFormResult** — [form: JzForm<TFieldValues>, Form: BoundForm<TFieldValues>]
-- `function` **useFormState** — <TFieldValues extends FieldValues = FieldValues, TTransformedValues = TFieldValues>(props?: UseFormStateProps<TFieldValues, TTransformedValues>) => UseFormStateReturn<TFieldValues>
-- `function` **useWatch** — { <TFieldValues extends FieldValues = FieldValues, TTransformedValues = TFieldValues>(props: { name?: undefined; defaultValue?: DeepPartialSkipArrayKey<TFieldValues>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute?: undefined; }): DeepPartialSkipArrayKey<TFieldValues>; <TFieldValues extends FieldValues = FieldValues, TFieldName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>, TTransformedValues = TFieldValues>(props: { name: TFieldName; defaultValue?: FieldPathValue<TFieldValues, TFieldName>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute?: undefined; }): FieldPathValue<TFieldValues, TFieldName>; <TFieldValues extends FieldValues = FieldValues, TTransformedValues = TFieldValues, TComputeValue = unknown>(props: { name?: undefined; defaultValue?: DeepPartialSkipArrayKey<TFieldValues>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute: (formValues: TFieldValues) => TComputeValue; }): TComputeValue; <TFieldValues extends FieldValues = FieldValues, TFieldName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>, TTransformedValues = TFieldValues, TComputeValue = unknown>(props: { name: TFieldName; defaultValue?: FieldPathValue<TFieldValues, TFieldName>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute: (fieldValue: FieldPathValue<TFieldValues, TFieldName>) => TComputeValue; }): TComputeValue; <TFieldValues extends FieldValues = FieldValues, TFieldNames extends readonly FieldPath<TFieldValues>[] = readonly FieldPath<TFieldValues>[], TTransformedValues = TFieldValues>(props: { name: readonly [...TFieldNames]; defaultValue?: DeepPartialSkipArrayKey<TFieldValues>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute?: undefined; }): FieldPathValues<TFieldValues, TFieldNames>; <TFieldValues extends FieldValues = FieldValues, TFieldNames extends readonly FieldPath<TFieldValues>[] = readonly FieldPath<TFieldValues>[], TTransformedValues = TFieldValues, TComputeValue = unknown>(props: { name: readonly [...TFieldNames]; defaultValue?: DeepPartialSkipArrayKey<TFieldValues>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute: (fieldValue: FieldPathValues<TFieldValues, TFieldNames>) => TComputeValue; }): TComputeValue; <TFieldValues extends FieldValues = FieldValues>(): DeepPartialSkipArrayKey<TFieldValues>; }
+- `interface` **ScopedFields** — <TFieldValues extends FieldValues, TScope extends FieldValues> { Input: <TName extends PathOf<TScope, string>>(props: BoundProps<InputProps, TFieldValues, TName, StringValidate<TFieldValues>>) => React.ReactElement; Textarea: <TName extends PathOf<TScope, string>>(props: BoundProps<TextareaProps, TFieldValues, TName, StringValidate<TFieldValues>>) => React.ReactElement; Select: <TName extends PathOf<TScope, string | string[] | null>>( props: Omit<BoundProps<SelectProps, TFieldValues, TName, EnumValidate<TFieldValues> & ArrayValidate<TFieldValues>>, "options"> & { options: FieldOptions<FieldPathValue<TScope, TName>, SelectOption>; } ) => React.ReactElement; Combobox: <TName extends PathOf<TScope, string | string[] | null>>( props: Omit<BoundProps<ComboboxProps, TFieldValues, TName, EnumValidate<TFieldValues> & ArrayValidate<TFieldValues>>, "options"> & { options: FieldOptions<FieldPathValue<TScope, TName>, ComboboxOption>; } ) => React.ReactElement; Checkbox: <TName extends PathOf<TScope, boolean>>(props: BoundProps<CheckboxProps, TFieldValues, TName, BooleanValidate<TFieldValues>>) => React.ReactElement; CheckboxGroup: <TName extends PathOf<TScope, string[]>>( props: Omit<BoundProps<CheckboxGroupProps, TFieldValues, TName, ArrayValidate<TFieldValues>>, "options"> & { options?: FieldFlatOptions<FieldPathValue<TScope, TName>, CheckboxGroupOption>; } ) => React.ReactElement; RadioGroup: <TName extends PathOf<TScope, string | null>>( props: Omit<BoundProps<RadioGroupProps, TFieldValues, TName, EnumValidate<TFieldValues>>, "options"> & { options?: FieldOptions<FieldPathValue<TScope, TName>, RadioOption>; } ) => React.ReactElement; Switch: <TName extends PathOf<TScope, boolean>>( props: Omit<BoundProps<SwitchProps, TFieldValues, TName, never>, "validate" | "messages"> ) => React.ReactElement; NumberInput: <TName extends PathOf<TScope, number | null>>( props: BoundProps<NumberInputProps, TFieldValues, TName, NumberValidate<TFieldValues>> ) => React.ReactElement; DateInput: <TName extends PathOf<TScope, string | null>>( props: BoundProps<DateInputProps, TFieldValues, TName, DateValidate<TFieldValues>> ) => React.ReactElement; TagInput: <TName extends PathOf<TScope, string[]>>(props: BoundProps<TagInputProps, TFieldValues, TName, ArrayValidate<TFieldValues>>) => React.ReactElement; PaymentInput: <TName extends PathOf<TScope, string>>( props: BoundProps<PaymentInputProps, TFieldValues, TName, StringValidate<TFieldValues>> ) => React.ReactElement; FileInput: <TName extends PathOf<TScope, File[]>>( props: BoundProps<FormFileInputProps, TFieldValues, TName, FileValidate<TFieldValues>> ) => React.ReactElement; Array: BoundArray<TFieldValues, TScope>; }
+- `interface` **StringValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, string> { minLength?: number; maxLength?: number; pattern?: RegExp; email?: boolean; url?: boolean; equals?: (values: T) => string | null | undefined; }
+- `type` **SubmitErrorHandler** — <TFieldValues extends FieldValues> (errors: FieldErrors<TFieldValues>, event?: React.BaseSyntheticEvent) => unknown | Promise<unknown>
+- `type` **SubmitHandler** — <T> (data: T, event?: React.BaseSyntheticEvent) => unknown | Promise<unknown>
+- `function` **useController** — <TFieldValues extends FieldValues = FieldValues, TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>, TTransformedValues = TFieldValues>(props: UseControllerProps<TFieldValues, TName, TTransformedValues>): UseControllerReturn<TFieldValues, TName>
+- `function` **useForm** — <TFieldValues extends FieldValues = FieldValues>(options: UseFormOptions<TFieldValues>): UseFormResult<TFieldValues>
+- `const` **useFormContext** — <TFieldValues extends FieldValues, TContext = any, TTransformedValues = TFieldValues>(): UseFormReturn<TFieldValues, TContext, TTransformedValues>
+- `function` **useFormMessages** — (): FormMessagesValue | null
+- `interface` **UseFormOptions** — <TFieldValues extends FieldValues> extends Omit<UseFormProps<TFieldValues, unknown, TFieldValues>, "resolver" | "defaultValues" | "values" | "shouldFocusError"> { defaultValues: TFieldValues; values?: TFieldValues; onSubmit?: (values: TFieldValues, form: JzForm<TFieldValues>) => void | Promise<void>; onInvalid?: (errors: FieldErrors<TFieldValues>, form: JzForm<TFieldValues>) => void; }
+- `type` **UseFormResult** — <TFieldValues extends FieldValues> [form: JzForm<TFieldValues>, Form: BoundForm<TFieldValues>]
+- `function` **useFormState** — <TFieldValues extends FieldValues = FieldValues, TTransformedValues = TFieldValues>(props?: UseFormStateProps<TFieldValues, TTransformedValues>): UseFormStateReturn<TFieldValues>
+- `function` **useWatch** — <TFieldValues extends FieldValues = FieldValues, TTransformedValues = TFieldValues>(props: { name?: undefined; defaultValue?: DeepPartialSkipArrayKey<TFieldValues>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute?: undefined; }): DeepPartialSkipArrayKey<TFieldValues> & <TFieldValues extends FieldValues = FieldValues, TFieldName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>, TTransformedValues = TFieldValues>(props: { name: TFieldName; defaultValue?: FieldPathValue<TFieldValues, TFieldName>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute?: undefined; }): FieldPathValue<TFieldValues, TFieldName> & <TFieldValues extends FieldValues = FieldValues, TTransformedValues = TFieldValues, TComputeValue = unknown>(props: { name?: undefined; defaultValue?: DeepPartialSkipArrayKey<TFieldValues>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute: (formValues: TFieldValues) => TComputeValue; }): TComputeValue & <TFieldValues extends FieldValues = FieldValues, TFieldName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>, TTransformedValues = TFieldValues, TComputeValue = unknown>(props: { name: TFieldName; defaultValue?: FieldPathValue<TFieldValues, TFieldName>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute: (fieldValue: FieldPathValue<TFieldValues, TFieldName>) => TComputeValue; }): TComputeValue & <TFieldValues extends FieldValues = FieldValues, TFieldNames extends readonly FieldPath<TFieldValues>[] = readonly FieldPath<TFieldValues>[], TTransformedValues = TFieldValues>(props: { name: readonly [...TFieldNames]; defaultValue?: DeepPartialSkipArrayKey<TFieldValues>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute?: undefined; }): FieldPathValues<TFieldValues, TFieldNames> & <TFieldValues extends FieldValues = FieldValues, TFieldNames extends readonly FieldPath<TFieldValues>[] = readonly FieldPath<TFieldValues>[], TTransformedValues = TFieldValues, TComputeValue = unknown>(props: { name: readonly [...TFieldNames]; defaultValue?: DeepPartialSkipArrayKey<TFieldValues>; control?: Control<TFieldValues, any, TTransformedValues>; disabled?: boolean; exact?: boolean; compute: (fieldValue: FieldPathValues<TFieldValues, TFieldNames>) => TComputeValue; }): TComputeValue & <TFieldValues extends FieldValues = FieldValues>(): DeepPartialSkipArrayKey<TFieldValues>
 
 ## `jenosizeui/theme`  —  12 exports
 
-- `function` **buildThemeScript** — (options?: ThemeScriptOptions) => string
+- `function` **buildThemeScript** — (options?: ThemeScriptOptions): string
 - `type` **ResolvedTheme** — "light" | "dark"
 - `type` **Theme** — "light" | "dark" | "system"
 - `interface` **ThemeContextValue** — { theme: Theme; resolvedTheme: ResolvedTheme; systemTheme: ResolvedTheme; setTheme: (theme: Theme) => void; toggle: () => void; }
-- `function` **ThemeProvider** — (props: ThemeProviderProps) => React.JSX.Element
+- `function` **ThemeProvider** — (props: ThemeProviderProps): React.JSX.Element
 - `interface` **ThemeProviderProps** — { defaultTheme?: Theme; storageKey?: string; children?: React.ReactNode; }
-- `function` **ThemeScript** — ({ storageKey, defaultTheme, nonce }: ThemeScriptProps) => JSX.Element
+- `function` **ThemeScript** — ({ storageKey, defaultTheme, nonce }: ThemeScriptProps): JSX.Element
 - `interface` **ThemeScriptOptions** — { storageKey?: string; defaultTheme?: Theme; }
 - `interface` **ThemeScriptProps** — extends ThemeScriptOptions { nonce?: string; }
-- `function` **ThemeToggle** — ({ size, className }: ThemeToggleProps) => JSX.Element
+- `function` **ThemeToggle** — ({ size, className }: ThemeToggleProps): JSX.Element
 - `interface` **ThemeToggleProps** — { size?: ButtonSize; className?: string; }
-- `function` **useTheme** — () => ThemeContextValue
+- `function` **useTheme** — (): ThemeContextValue
 
 ## `jenosizeui/button`  —  12 exports
 
-- `function` **Button** — (props: ButtonProps) => React.ReactElement<unknown, string | React.JSXElementConstructor<any>>
+- `function` **Button** — (props: ButtonProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>
 - `interface` **ButtonProps** — extends useRender.ComponentProps<"button"> { variant?: ButtonVariant; color?: SemanticColor; size?: ButtonSize; leading?: React.ReactNode; trailing?: React.ReactNode; iconOnly?: boolean; loading?: boolean; showTextWhileLoading?: boolean; noTextPadding?: boolean; fullWidth?: boolean; overflow?: OverflowMode; seamless?: boolean; }
 - `type` **ButtonSize** — "xs" | "sm" | "md" | "lg" | "xl"
-- `function` **ButtonUtility** — (props: ButtonUtilityProps) => React.JSX.Element
+- `function` **ButtonUtility** — (props: ButtonUtilityProps): React.JSX.Element
 - `interface` **ButtonUtilityProps** — extends useRender.ComponentProps<"button"> { variant?: ButtonUtilityVariant; size?: ButtonUtilitySize; icon?: React.ReactNode; tooltip?: string; tooltipSide?: TooltipSide; }
 - `type` **ButtonUtilitySize** — "xs" | "sm"
 - `type` **ButtonUtilityVariant** — "secondary" | "tertiary"
 - `type` **ButtonVariant** — "primary" | "secondary" | "tertiary" | "link"
-- `function` **CloseButton** — (props: CloseButtonProps) => React.ReactElement<unknown, string | React.JSXElementConstructor<any>>
+- `function` **CloseButton** — (props: CloseButtonProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>
 - `interface` **CloseButtonProps** — extends useRender.ComponentProps<"button"> { size?: CloseButtonSize; theme?: CloseButtonTheme; label?: string; }
 - `type` **CloseButtonSize** — "xs" | "sm" | "md" | "lg"
 - `type` **CloseButtonTheme** — "light" | "dark"
 
 ## `jenosizeui/input`  —  5 exports
 
-- `function` **Input** — (props: InputProps) => React.JSX.Element
-- `function` **InputAddon** — ({ size: sizeProp, children, className }: InputAddonProps) => React.JSX.Element
+- `function` **Input** — (props: InputProps): React.JSX.Element
+- `function` **InputAddon** — ({ size: sizeProp, children, className }: InputAddonProps): React.JSX.Element
 - `interface` **InputAddonProps** — { size?: InputSize; children: React.ReactNode; className?: string; }
 - `interface` **InputProps** — extends Omit<React.ComponentPropsWithoutRef<"input">, "size" | "prefix" | "value" | "defaultValue"> { size?: InputSize; fullWidth?: boolean; type?: "text" | "email" | "password"; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; scrollFade?: boolean; hideRequiredIndicator?: boolean; value?: string | number; defaultValue?: string | number; }
 - `type` **InputSize** — "sm" | "md" | "lg"
 
 ## `jenosizeui/number-input`  —  5 exports
 
-- `function` **NumberInput** — (props: NumberInputProps) => React.JSX.Element
+- `function` **NumberInput** — (props: NumberInputProps): React.JSX.Element
 - `type` **NumberInputOnValueChange** — NonNullable<NumberFieldRootProps["onValueChange"]>
 - `interface` **NumberInputProps** — { size?: NumberInputSize; variant?: NumberInputVariant; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; disabled?: boolean; readOnly?: boolean; required?: boolean; hideRequiredIndicator?: boolean; fullWidth?: boolean; scrollFade?: boolean; placeholder?: string; name?: string; id?: string; value?: number | null; defaultValue?: number; min?: number; max?: number; step?: number | "any"; smallStep?: number; largeStep?: number; format?: Intl.NumberFormatOptions; onValueChange?: NumberInputOnValueChange; "aria-label"?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; className?: string; }
 - `type` **NumberInputSize** — "sm" | "md" | "lg"
@@ -373,90 +373,90 @@
 
 ## `jenosizeui/textarea`  —  4 exports
 
-- `function` **Textarea** — (props: TextareaProps) => React.JSX.Element
+- `function` **Textarea** — (props: TextareaProps): React.JSX.Element
 - `interface` **TextareaProps** — extends Omit<React.ComponentPropsWithoutRef<"textarea">, "rows" | "size"> { size?: TextareaSize; rows?: number; fullWidth?: boolean; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; autoResize?: boolean; resize?: TextareaResize; scrollFade?: boolean; }
 - `type` **TextareaResize** — "none" | "vertical"
 - `type` **TextareaSize** — "sm" | "md" | "lg"
 
 ## `jenosizeui/select`  —  13 exports
 
-- `function` **NativeSelect** — (props: NativeSelectProps) => React.JSX.Element
+- `function` **NativeSelect** — (props: NativeSelectProps): React.JSX.Element
 - `interface` **NativeSelectOption** — { value: string; label?: string; disabled?: boolean; }
 - `interface` **NativeSelectProps** — extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "size" | "children" | "className"> { options: NativeSelectOption[]; size?: NativeSelectSize; label?: string; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; fullWidth?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; seamless?: boolean; className?: string; }
 - `type` **NativeSelectSize** — ControlSize
-- `const` **Select** — typeof SelectFlat
-- `type` **SelectAction** — ListboxAction
+- `const` **Select** — <Value extends string = string, Multiple extends boolean | undefined = false>(props: SelectProps<Value, Multiple>): React.JSX.Element
+- `type` **SelectAction** — { label: React.ReactNode; onClick: () => void; icon?: React.ReactNode; }
 - `type` **SelectDisplay** — MultiDisplay
 - `type` **SelectIndicator** — "checkmark" | "checkbox"
 - `type` **SelectIndicatorAlign** — "left" | "right"
-- `type` **SelectOption** — ListboxOption<V>
-- `interface` **SelectProps** — extends Omit< SelectRootProps<Value, Multiple>, "children" > { options: OptionList<SelectOption<Value>>; placeholder?: string; display?: SelectDisplay; supportingText?: React.ReactNode; maxRows?: number; actions?: SelectAction[]; meta?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; emptyMessage?: React.ReactNode; }
-- `interface` **SelectRootProps** — extends Omit< BaseSelect.Root.Props<Value, Multiple>, "onValueChange" | "items" | "value" | "defaultValue" > { value?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; defaultValue?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; onValueChange?: (value: (Multiple extends true ? Value[] : Value) | (Multiple extends true ? never : null), event: Event) => void; className?: string; fullWidth?: boolean; options?: OptionList<SelectOption<Value>>; size?: SelectSize; selectionIndicator?: SelectIndicator; selectionIndicatorAlign?: SelectIndicatorAlign; label?: string; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; seamless?: boolean; }
+- `type` **SelectOption** — <V extends string = string> <V extends string = string> extends Option<V> { supporting?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; }
+- `interface` **SelectProps** — <Value extends string = string, Multiple extends boolean | undefined = false> extends Omit< SelectRootProps<Value, Multiple>, "children" > { options: OptionList<SelectOption<Value>>; placeholder?: string; display?: SelectDisplay; supportingText?: React.ReactNode; maxRows?: number; actions?: SelectAction[]; meta?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; emptyMessage?: React.ReactNode; }
+- `interface` **SelectRootProps** — <Value extends string = string, Multiple extends boolean | undefined = false> extends Omit< BaseSelect.Root.Props<Value, Multiple>, "onValueChange" | "items" | "value" | "defaultValue" > { value?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; defaultValue?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; onValueChange?: (value: (Multiple extends true ? Value[] : Value) | (Multiple extends true ? never : null), event: Event) => void; className?: string; fullWidth?: boolean; options?: OptionList<SelectOption<Value>>; size?: SelectSize; selectionIndicator?: SelectIndicator; selectionIndicatorAlign?: SelectIndicatorAlign; label?: string; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; seamless?: boolean; }
 - `type` **SelectSize** — "sm" | "md" | "lg"
 
 ## `jenosizeui/combobox`  —  9 exports
 
-- `const` **Combobox** — typeof ComboboxFlat
+- `const` **Combobox** — <Value extends string = string, Multiple extends boolean | undefined = false, Creatable extends boolean | undefined = undefined>(props: ComboboxProps<Value, Multiple, Creatable>): React.JSX.Element
 - `interface` **ComboboxChip** — { label: React.ReactNode; leading?: React.ReactNode; }
 - `type` **ComboboxDisplay** — MultiDisplay
 - `type` **ComboboxIndicator** — "checkmark" | "checkbox"
 - `type` **ComboboxIndicatorAlign** — "left" | "right"
-- `type` **ComboboxOption** — ListboxOption<V>
-- `interface` **ComboboxProps** — extends Omit<ComboboxRootProps<Value, Multiple>, "children" | "filter" | "value" | "defaultValue" | "creatable"> { value?: (Multiple extends true ? CoinedValue<Value, Creatable>[] : CoinedValue<Value, Creatable>) | null; defaultValue?: (Multiple extends true ? CoinedValue<Value, Creatable>[] : CoinedValue<Value, Creatable>) | null; options: OptionList<ComboboxOption<Value>>; filter?: ((option: ComboboxOption, query: string) => boolean) | null; loading?: boolean; loadingMessage?: React.ReactNode; emptyMessage?: React.ReactNode; placeholder?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; scrollFade?: boolean; renderChip?: (value: string) => ComboboxChip; display?: ComboboxDisplay; supportingText?: React.ReactNode; maxRows?: number; actions?: ListboxAction[]; meta?: React.ReactNode; creatable?: Creatable; onCreate?: (value: string) => void; createLabel?: (query: string) => React.ReactNode; validateCreate?: (query: string) => boolean; }
-- `interface` **ComboboxRootProps** — extends Omit< BaseComboboxRootProps<Value, Multiple>, "onInputValueChange" | "items" | "value" | "defaultValue" > { value?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; defaultValue?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; size?: ComboboxSize; options?: OptionList<ComboboxOption<Value>>; selectionIndicator?: ComboboxIndicator; selectionIndicatorAlign?: ComboboxIndicatorAlign; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; clearable?: boolean; fullWidth?: boolean; onInputChange?: BaseComboboxRootProps<Value, Multiple>["onInputValueChange"]; className?: string; }
+- `type` **ComboboxOption** — <V extends string = string> <V extends string = string> extends Option<V> { supporting?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; }
+- `interface` **ComboboxProps** — <Value extends string = string, Multiple extends boolean | undefined = false, Creatable extends boolean | undefined = undefined> extends Omit<ComboboxRootProps<Value, Multiple>, "children" | "filter" | "value" | "defaultValue" | "creatable"> { value?: (Multiple extends true ? CoinedValue<Value, Creatable>[] : CoinedValue<Value, Creatable>) | null; defaultValue?: (Multiple extends true ? CoinedValue<Value, Creatable>[] : CoinedValue<Value, Creatable>) | null; options: OptionList<ComboboxOption<Value>>; filter?: ((option: ComboboxOption, query: string) => boolean) | null; loading?: boolean; loadingMessage?: React.ReactNode; emptyMessage?: React.ReactNode; placeholder?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; scrollFade?: boolean; renderChip?: (value: string) => ComboboxChip; display?: ComboboxDisplay; supportingText?: React.ReactNode; maxRows?: number; actions?: ListboxAction[]; meta?: React.ReactNode; creatable?: Creatable; onCreate?: (value: string) => void; createLabel?: (query: string) => React.ReactNode; validateCreate?: (query: string) => boolean; }
+- `interface` **ComboboxRootProps** — <Value extends string = string, Multiple extends boolean | undefined = false> extends Omit< BaseComboboxRootProps<Value, Multiple>, "onInputValueChange" | "items" | "value" | "defaultValue" > { value?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; defaultValue?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; size?: ComboboxSize; options?: OptionList<ComboboxOption<Value>>; selectionIndicator?: ComboboxIndicator; selectionIndicatorAlign?: ComboboxIndicatorAlign; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; clearable?: boolean; fullWidth?: boolean; onInputChange?: BaseComboboxRootProps<Value, Multiple>["onInputValueChange"]; className?: string; }
 - `type` **ComboboxSize** — "sm" | "md" | "lg"
 
 ## `jenosizeui/checkbox`  —  7 exports
 
-- `function` **Checkbox** — (props: CheckboxProps) => React.JSX.Element
-- `function` **CheckboxGroup** — typeof CheckboxGroup
-- `interface` **CheckboxGroupOption** — extends Option<V> { label: string; hint?: string; }
+- `function` **Checkbox** — (props: CheckboxProps): React.JSX.Element
+- `function` **CheckboxGroup** — <V extends string = string>(props: CheckboxGroupProps<V>): React.JSX.Element
+- `interface` **CheckboxGroupOption** — <V extends string = string> extends Option<V> { label: string; hint?: string; }
 - `type` **CheckboxGroupOrientation** — "vertical" | "horizontal"
-- `interface` **CheckboxGroupProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "color"> { value?: NoInfer<V>[]; defaultValue?: NoInfer<V>[]; onValueChange?: (value: V[], event: Event) => void; options?: readonly CheckboxGroupOption<V>[]; selectAllLabel?: React.ReactNode; allValues?: readonly NoInfer<V>[]; size?: CheckboxSize; orientation?: CheckboxGroupOrientation; disabled?: boolean; label?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; bordered?: boolean; fullWidth?: boolean; className?: string; children?: React.ReactNode; }
+- `interface` **CheckboxGroupProps** — <V extends string = string> extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "color"> { value?: NoInfer<V>[]; defaultValue?: NoInfer<V>[]; onValueChange?: (value: V[], event: Event) => void; options?: readonly CheckboxGroupOption<V>[]; selectAllLabel?: React.ReactNode; allValues?: readonly NoInfer<V>[]; size?: CheckboxSize; orientation?: CheckboxGroupOrientation; disabled?: boolean; label?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; bordered?: boolean; fullWidth?: boolean; className?: string; children?: React.ReactNode; }
 - `interface` **CheckboxProps** — extends React.AriaAttributes { size?: CheckboxSize; label?: React.ReactNode; hint?: React.ReactNode; checked?: boolean; defaultChecked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean, event: Event) => void; disabled?: boolean; required?: boolean; invalid?: boolean; error?: string; bordered?: boolean; name?: string; value?: string; parent?: boolean; id?: string; inputRef?: React.Ref<HTMLInputElement>; className?: string; }
 - `type` **CheckboxSize** — "md" | "lg"
 
 ## `jenosizeui/radio`  —  5 exports
 
-- `const` **RadioGroup** — typeof RadioGroupRoot
+- `const` **RadioGroup** — <V extends string = string>(props: RadioGroupProps<V>): React.JSX.Element
 - `type` **RadioGroupOrientation** — "vertical" | "horizontal"
-- `interface` **RadioGroupProps** — extends Omit< React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children" > { value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V, event: Event) => void; size?: RadioGroupSize; orientation?: RadioGroupOrientation; name?: string; disabled?: boolean; required?: boolean; label?: React.ReactNode; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; bordered?: boolean; fullWidth?: boolean; options?: OptionList<RadioOption<V>>; className?: string; }
+- `interface` **RadioGroupProps** — <V extends string = string> extends Omit< React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children" > { value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V, event: Event) => void; size?: RadioGroupSize; orientation?: RadioGroupOrientation; name?: string; disabled?: boolean; required?: boolean; label?: React.ReactNode; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; bordered?: boolean; fullWidth?: boolean; options?: OptionList<RadioOption<V>>; className?: string; }
 - `type` **RadioGroupSize** — "md" | "lg"
-- `interface` **RadioOption** — extends Option<V> { label: string; hint?: string; className?: string; }
+- `interface` **RadioOption** — <V extends string = string> extends Option<V> { label: string; hint?: string; className?: string; }
 
 ## `jenosizeui/switch`  —  3 exports
 
-- `function` **Switch** — (props: SwitchProps) => React.JSX.Element
+- `function` **Switch** — (props: SwitchProps): React.JSX.Element
 - `interface` **SwitchProps** — extends Omit<SwitchRoot.Props, "render" | "readOnly" | "uncheckedValue" | "inputRef" | "className" | "onCheckedChange"> { size?: SwitchSize; label?: string; hint?: React.ReactNode; onCheckedChange?: (checked: boolean, event: Event) => void; bordered?: boolean; className?: string; }
 - `type` **SwitchSize** — "md" | "lg"
 
 ## `jenosizeui/file-trigger`  —  3 exports
 
-- `function` **FileTrigger** — (props: FileTriggerProps) => React.JSX.Element
+- `function` **FileTrigger** — (props: FileTriggerProps): React.JSX.Element
 - `interface` **FileTriggerProps** — extends Omit<useRender.ComponentProps<"button">, "children"> { accept?: string; multiple?: boolean; defaultCamera?: "user" | "environment"; acceptDirectory?: boolean; onFilesChange?: (files: File[]) => void; name?: string; children?: React.ReactNode | ((state: FileTriggerState) => React.ReactNode); }
 - `interface` **FileTriggerState** — { open: () => void; }
 
 ## `jenosizeui/payment-input`  —  15 exports
 
-- `function` **applyCardNumberEdit** — (rawValue: string, caret: number, previous: string, maxDigits?: number, inputType?: string) => CardNumberEdit
+- `function` **applyCardNumberEdit** — (rawValue: string, caret: number, previous: string, maxDigits?: number, inputType?: string): CardNumberEdit
 - `const` **CARD_ICON** — Record<CardType, ReactNode>
 - `interface` **CardNumberEdit** — { value: string; caret: number; }
 - `type` **CardType** — "visa" | "mastercard" | "amex" | "unionpay" | "jcb" | "unknown"
 - `const` **DEFAULT_MAX_DIGITS** — 19
-- `function` **detectCardType** — (raw: string) => CardType
-- `function` **formatCardNumber** — (raw: string, maxDigits?: number) => string
-- `function` **hasChecksumError** — (raw: string, maxDigits?: number) => boolean
-- `function` **isCompleteCardNumber** — (raw: string, maxDigits?: number) => boolean
-- `function` **luhnValid** — (raw: string) => boolean
-- `function` **onlyDigits** — (raw: string) => string
-- `function` **PaymentInput** — <const A extends readonly CardType[] = readonly CardType[]>(props: PaymentInputProps<A>) => React.JSX.Element
+- `function` **detectCardType** — (raw: string): CardType
+- `function` **formatCardNumber** — (raw: string, maxDigits?: number): string
+- `function` **hasChecksumError** — (raw: string, maxDigits?: number): boolean
+- `function` **isCompleteCardNumber** — (raw: string, maxDigits?: number): boolean
+- `function` **luhnValid** — (raw: string): boolean
+- `function` **onlyDigits** — (raw: string): string
+- `function` **PaymentInput** — <const A extends readonly CardType[] = readonly CardType[]>(props: PaymentInputProps<A>): React.JSX.Element
 - `interface` **PaymentInputChangeMeta** — { cardType: CardType; digits: string; accepted: boolean; }
-- `interface` **PaymentInputProps** — { size?: PaymentInputSize; value?: string; defaultValue?: string; onValueChange?: (value: string, meta: PaymentInputChangeMeta) => void; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; acceptedBrands?: A; defaultBrand?: A[number] | "unknown"; brandError?: string; luhnError?: string; maxDigits?: number; required?: boolean; hideRequiredIndicator?: boolean; disabled?: boolean; fullWidth?: boolean; scrollFade?: boolean; placeholder?: string; name?: string; id?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; className?: string; }
+- `interface` **PaymentInputProps** — <A extends readonly CardType[] = readonly CardType[]> { size?: PaymentInputSize; value?: string; defaultValue?: string; onValueChange?: (value: string, meta: PaymentInputChangeMeta) => void; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; acceptedBrands?: A; defaultBrand?: A[number] | "unknown"; brandError?: string; luhnError?: string; maxDigits?: number; required?: boolean; hideRequiredIndicator?: boolean; disabled?: boolean; fullWidth?: boolean; scrollFade?: boolean; placeholder?: string; name?: string; id?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; className?: string; }
 - `type` **PaymentInputSize** — "sm" | "md" | "lg"
 
 ## `jenosizeui/date-input`  —  7 exports
 
-- `function` **DateInput** — (props: DateInputProps) => React.JSX.Element
+- `function` **DateInput** — (props: DateInputProps): React.JSX.Element
 - `interface` **DateInputProps** — { size?: DateInputSize; value?: string | null; defaultValue?: string; onValueChange?: (value: string | null) => void; min?: string; max?: string; format?: string; era?: Era; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; required?: boolean; hideRequiredIndicator?: boolean; disabled?: boolean; fullWidth?: boolean; name?: string; id?: string; className?: string; }
 - `type` **DateInputSize** — "sm" | "md" | "lg"
 - `type` **DateOrder** — "mdy" | "dmy" | "ymd"
@@ -466,16 +466,16 @@
 
 ## `jenosizeui/tag-input`  —  6 exports
 
-- `function` **TagInput** — (props: TagInputProps) => React.JSX.Element
-- `function` **TagInputOuter** — (props: TagInputOuterProps) => React.JSX.Element
-- `type` **TagInputOuterProps** — TagInputBaseProps
-- `type` **TagInputProps** — TagInputBaseProps
+- `function` **TagInput** — (props: TagInputProps): React.JSX.Element
+- `function` **TagInputOuter** — (props: TagInputOuterProps): React.JSX.Element
+- `type` **TagInputOuterProps** — { size?: TagInputSize; value?: string[]; defaultValue?: string[]; onValueChange?: (tags: string[]) => void; onTagAdded?: (tag: string) => void; onTagRemoved?: (tag: string) => void; separators?: TagInputSeparator[]; max?: number; allowDuplicates?: boolean; accept?: (tag: string) => boolean; placeholder?: string; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; required?: boolean; hideRequiredIndicator?: boolean; disabled?: boolean; fullWidth?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; maxRows?: number; name?: string; id?: string; className?: string; }
+- `type` **TagInputProps** — { size?: TagInputSize; value?: string[]; defaultValue?: string[]; onValueChange?: (tags: string[]) => void; onTagAdded?: (tag: string) => void; onTagRemoved?: (tag: string) => void; separators?: TagInputSeparator[]; max?: number; allowDuplicates?: boolean; accept?: (tag: string) => boolean; placeholder?: string; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; required?: boolean; hideRequiredIndicator?: boolean; disabled?: boolean; fullWidth?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; maxRows?: number; name?: string; id?: string; className?: string; }
 - `type` **TagInputSeparator** — "enter" | "comma" | "semicolon" | "space" | "tab"
 - `type` **TagInputSize** — "sm" | "md" | "lg"
 
 ## `jenosizeui/breadcrumb`  —  5 exports
 
-- `function` **Breadcrumb** — typeof Breadcrumb
+- `function` **Breadcrumb** — (props: BreadcrumbProps): React.JSX.Element | null
 - `type` **BreadcrumbDivider** — "chevron" | "slash"
 - `interface` **BreadcrumbItem** — { label?: React.ReactNode; ariaLabel?: string; leading?: React.ReactNode; trailing?: React.ReactNode; href?: string; onClick?: (event: React.MouseEvent<HTMLElement>) => void; render?: React.ReactElement; className?: string; }
 - `interface` **BreadcrumbProps** — { items: readonly BreadcrumbItem[]; variant?: BreadcrumbVariant; divider?: BreadcrumbDivider; bordered?: boolean; maxItems?: number; "aria-label"?: string; className?: string; }
@@ -483,16 +483,16 @@
 
 ## `jenosizeui/dialog`  —  6 exports
 
-- `function` **AlertDialog** — typeof AlertDialog
+- `function` **AlertDialog** — (props: AlertDialogProps): React.JSX.Element
 - `interface` **AlertDialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; title?: React.ReactNode; description?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
-- `function` **Dialog** — typeof Dialog
+- `function` **Dialog** — (props: DialogProps): React.JSX.Element
 - `type` **DialogFooter** — React.ReactNode | ((close: () => void) => React.ReactNode)
 - `interface` **DialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; dismissible?: boolean; title?: React.ReactNode; description?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `type` **DialogSize** — "sm" | "md" | "lg"
 
 ## `jenosizeui/drawer`  —  6 exports
 
-- `function` **Drawer** — typeof Drawer
+- `function` **Drawer** — (props: DrawerProps): React.JSX.Element
 - `type` **DrawerContainer** — HTMLElement | React.RefObject<HTMLElement | null> | null
 - `type` **DrawerFooter** — DialogFooter
 - `interface` **DrawerProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; side?: DrawerSide; size?: DrawerSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; dismissible?: boolean; container?: DrawerContainer; title?: React.ReactNode; description?: React.ReactNode; footer?: DrawerFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
@@ -501,7 +501,7 @@
 
 ## `jenosizeui/sidebar`  —  19 exports
 
-- `function` **Sidebar** — typeof Sidebar
+- `function` **Sidebar** — (props: SidebarProps): React.JSX.Element
 - `type` **SidebarAccent** — "brand" | "neutral"
 - `type` **SidebarActionReveal** — "hover" | "always"
 - `type` **SidebarBreakpoint** — "sm" | "md" | "lg" | "xl"
@@ -512,35 +512,35 @@
 - `interface` **SidebarLink** — { label: string; href?: string; match?: SidebarMatch; leading?: React.ReactNode; trailing?: React.ReactNode; action?: SidebarRowAction; disabled?: boolean; onClick?: (event: React.MouseEvent<HTMLElement>) => void; className?: string; items?: SidebarLink[]; defaultOpen?: boolean; }
 - `type` **SidebarMatch** — "exact" | "prefix"
 - `interface` **SidebarProps** — { items: SidebarItem[]; activeHref?: string; onNavigate?: (item: SidebarLink, event: React.MouseEvent<HTMLElement>) => void; accent?: SidebarAccent; guide?: SidebarGuide; header?: React.ReactNode; footerItems?: SidebarLink[]; footer?: React.ReactNode; collapsed?: boolean; toggle?: boolean; loading?: boolean; "aria-label"?: string; className?: string; }
-- `function` **SidebarProvider** — typeof SidebarProvider
+- `function` **SidebarProvider** — (props: SidebarProviderProps): React.JSX.Element
 - `interface` **SidebarProviderProps** — { collapsed?: boolean; defaultCollapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; storageKey?: string; shortcut?: boolean; collapseBelow?: SidebarBreakpoint; children?: React.ReactNode; }
 - `interface` **SidebarRowAction** — { label: string; icon: React.ReactNode; onClick?: (event: React.MouseEvent<HTMLElement>) => void; items?: readonly DropdownMenuItem[]; reveal?: SidebarActionReveal; }
 - `interface` **SidebarSeparator** — { separator: true; variant?: SidebarSeparatorVariant; }
 - `type` **SidebarSeparatorVariant** — "line" | "dot"
-- `function` **SidebarTrigger** — typeof SidebarTrigger
+- `function` **SidebarTrigger** — ({ className }: SidebarTriggerProps): React.JSX.Element
 - `interface` **SidebarTriggerProps** — { className?: string; }
-- `function` **useSidebar** — () => SidebarContextValue
+- `function` **useSidebar** — (): SidebarContextValue
 
 ## `jenosizeui/dropdown-menu`  —  14 exports
 
-- `function` **DropdownMenu** — typeof DropdownMenu
+- `function` **DropdownMenu** — <V extends string = string>(props: DropdownMenuProps<V>): React.JSX.Element
 - `interface` **DropdownMenuActionItem** — { label: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; shortcut?: string; variant?: DropdownMenuItemVariant; active?: boolean; disabled?: boolean; onClick?: (event: React.MouseEvent<HTMLElement>) => void; href?: string; closeOnClick?: boolean; className?: string; }
 - `type` **DropdownMenuAlign** — "start" | "center" | "end"
 - `interface` **DropdownMenuCheckboxItem** — { type: "checkbox"; label: React.ReactNode; checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (checked: boolean) => void; leading?: React.ReactNode; selectionIndicator?: DropdownMenuSelectionIndicator; disabled?: boolean; className?: string; }
-- `interface` **DropdownMenuGroupItem** — { group: React.ReactNode; items: readonly DropdownMenuItem<V>[]; }
-- `type` **DropdownMenuItem** — DropdownMenuSeparatorItem | DropdownMenuGroupItem<V> | DropdownMenuCheckboxItem | DropdownMenuRadioItem<V> | DropdownMenuSubmenuItem<V> | DropdownMenuActionItem
+- `interface` **DropdownMenuGroupItem** — <V extends string = string> { group: React.ReactNode; items: readonly DropdownMenuItem<V>[]; }
+- `type` **DropdownMenuItem** — <V extends string = string> DropdownMenuSeparatorItem | DropdownMenuGroupItem<V> | DropdownMenuCheckboxItem | DropdownMenuRadioItem<V> | DropdownMenuSubmenuItem<V> | DropdownMenuActionItem
 - `type` **DropdownMenuItemVariant** — "default" | "destructive"
-- `interface` **DropdownMenuProps** — { items: readonly DropdownMenuItem<V>[]; trigger?: React.ReactElement; size?: DropdownMenuSize; side?: DropdownMenuSide; align?: DropdownMenuAlign; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; modal?: boolean; header?: React.ReactNode; footer?: React.ReactNode; className?: string; }
-- `interface` **DropdownMenuRadioItem** — { type: "radio"; options: ReadonlyArray<{ value: V; label: React.ReactNode; leading?: React.ReactNode; disabled?: boolean; className?: string; }>; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; label?: React.ReactNode; }
+- `interface` **DropdownMenuProps** — <V extends string = string> { items: readonly DropdownMenuItem<V>[]; trigger?: React.ReactElement; size?: DropdownMenuSize; side?: DropdownMenuSide; align?: DropdownMenuAlign; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; modal?: boolean; header?: React.ReactNode; footer?: React.ReactNode; className?: string; }
+- `interface` **DropdownMenuRadioItem** — <V extends string = string> { type: "radio"; options: ReadonlyArray<{ value: V; label: React.ReactNode; leading?: React.ReactNode; disabled?: boolean; className?: string; }>; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; label?: React.ReactNode; }
 - `type` **DropdownMenuSelectionIndicator** — "checkmark" | "checkbox"
 - `interface` **DropdownMenuSeparatorItem** — { separator: true; }
 - `type` **DropdownMenuSide** — "top" | "right" | "bottom" | "left"
 - `type` **DropdownMenuSize** — "sm" | "md" | "lg"
-- `interface` **DropdownMenuSubmenuItem** — { label: React.ReactNode; items: readonly DropdownMenuItem<V>[]; leading?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
+- `interface` **DropdownMenuSubmenuItem** — <V extends string = string> { label: React.ReactNode; items: readonly DropdownMenuItem<V>[]; leading?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
 
 ## `jenosizeui/tooltip`  —  5 exports
 
-- `const` **Tooltip** — typeof Tooltip & { Provider: typeof TooltipProvider; }
+- `const` **Tooltip** — (props: TooltipProps): React.JSX.Element
 - `type` **TooltipAlign** — "start" | "center" | "end"
 - `interface` **TooltipProps** — { content: React.ReactNode; description?: React.ReactNode; children: React.ReactElement; side?: TooltipSide; align?: TooltipAlign; showArrow?: boolean; collisionBoundary?: BaseTooltip.Positioner.Props["collisionBoundary"]; collisionPadding?: BaseTooltip.Positioner.Props["collisionPadding"]; delay?: number; closeDelay?: number; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean, event: Event) => void; disabled?: boolean; className?: string; }
 - `interface` **TooltipProviderProps** — { delay?: number; closeDelay?: number; timeout?: number; children?: React.ReactNode; }
@@ -548,27 +548,27 @@
 
 ## `jenosizeui/tabs`  —  6 exports
 
-- `interface` **TabItem** — { value: V; label?: React.ReactNode; ariaLabel?: string; leading?: React.ReactNode; trailing?: React.ReactNode; disabled?: boolean; className?: string; keepMounted?: boolean; content?: React.ReactNode | (() => React.ReactNode); }
-- `function` **Tabs** — typeof Tabs
+- `interface` **TabItem** — <V extends string = string> { value: V; label?: React.ReactNode; ariaLabel?: string; leading?: React.ReactNode; trailing?: React.ReactNode; disabled?: boolean; className?: string; keepMounted?: boolean; content?: React.ReactNode | (() => React.ReactNode); }
+- `function` **Tabs** — <V extends string = string>(props: TabsProps<V>): React.JSX.Element
 - `type` **TabsOrientation** — "horizontal" | "vertical"
-- `interface` **TabsProps** — { items: readonly TabItem<V>[]; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V, event: Event) => void; variant?: TabsVariant; size?: TabsSize; orientation?: TabsOrientation; keepMounted?: boolean; "aria-label"?: string; "aria-labelledby"?: string; fitted?: boolean; className?: string; }
+- `interface` **TabsProps** — <V extends string = string> { items: readonly TabItem<V>[]; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V, event: Event) => void; variant?: TabsVariant; size?: TabsSize; orientation?: TabsOrientation; keepMounted?: boolean; "aria-label"?: string; "aria-labelledby"?: string; fitted?: boolean; className?: string; }
 - `type` **TabsSize** — "sm" | "md" | "lg"
 - `type` **TabsVariant** — "underline" | "pill"
 
 ## `jenosizeui/tag`  —  6 exports
 
-- `function` **Tag** — typeof Tag
-- `const` **TagGroup** — typeof TagGroupRoot
-- `interface` **TagGroupProps** — extends Omit< React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children" > { value?: NoInfer<V>[]; defaultValue?: NoInfer<V>[]; onValueChange?: (value: V[]) => void; multiple?: boolean; size?: TagSize; disabled?: boolean; showCheck?: boolean; loopFocus?: boolean; overflow?: OverflowMode; options?: readonly TagOption<V>[]; className?: string; }
-- `interface` **TagOption** — extends Option<V> { leading?: React.ReactNode; trailing?: React.ReactNode; overflow?: OverflowMode; className?: string; }
+- `function` **Tag** — (props: TagProps): React.JSX.Element
+- `const` **TagGroup** — <V extends string = string>(props: TagGroupProps<V>): React.JSX.Element
+- `interface` **TagGroupProps** — <V extends string = string> extends Omit< React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children" > { value?: NoInfer<V>[]; defaultValue?: NoInfer<V>[]; onValueChange?: (value: V[]) => void; multiple?: boolean; size?: TagSize; disabled?: boolean; showCheck?: boolean; loopFocus?: boolean; overflow?: OverflowMode; options?: readonly TagOption<V>[]; className?: string; }
+- `interface` **TagOption** — <V extends string = string> extends Option<V> { leading?: React.ReactNode; trailing?: React.ReactNode; overflow?: OverflowMode; className?: string; }
 - `interface` **TagProps** — extends Omit<React.ComponentPropsWithoutRef<"span">, "children" | "color"> { children?: React.ReactNode; size?: TagSize; leading?: React.ReactNode; trailing?: React.ReactNode; onRemove?: () => void; removeLabel?: string; removeExcludeFromTabOrder?: boolean; disabled?: boolean; overflow?: OverflowMode; className?: string; }
 - `type` **TagSize** — "sm" | "md" | "lg"
 
 ## `jenosizeui/badge`  —  11 exports
 
-- `function` **Badge** — (props: BadgeProps) => React.JSX.Element
+- `function` **Badge** — (props: BadgeProps): React.JSX.Element
 - `type` **BadgeColor** — SemanticColor
-- `function` **BadgeGroup** — (props: BadgeGroupProps) => React.JSX.Element
+- `function` **BadgeGroup** — (props: BadgeGroupProps): React.JSX.Element
 - `type` **BadgeGroupAlign** — "leading" | "trailing"
 - `type` **BadgeGroupColor** — SemanticColor
 - `interface` **BadgeGroupProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "color"> { addonText: string; color?: BadgeGroupColor; size?: BadgeGroupSize; align?: BadgeGroupAlign; leading?: React.ReactNode; trailing?: React.ReactNode; children?: React.ReactNode; className?: string; }
@@ -580,16 +580,16 @@
 
 ## `jenosizeui/avatar`  —  16 exports
 
-- `function` **Avatar** — (props: AvatarProps) => React.JSX.Element
-- `function` **AvatarAddButton** — (props: AvatarAddButtonProps) => React.JSX.Element
+- `function` **Avatar** — (props: AvatarProps): React.JSX.Element
+- `function` **AvatarAddButton** — (props: AvatarAddButtonProps): React.JSX.Element
 - `interface` **AvatarAddButtonProps** — extends Omit<React.ComponentPropsWithoutRef<"button">, "className" | "children" | "title"> { size?: AvatarAddButtonSize; title?: string; className?: string; }
 - `type` **AvatarAddButtonSize** — "xs" | "sm" | "md"
-- `function` **AvatarGroup** — (props: AvatarGroupProps) => React.JSX.Element
+- `function` **AvatarGroup** — (props: AvatarGroupProps): React.JSX.Element
 - `interface` **AvatarGroupProps** — { max?: number; total?: number; size?: AvatarSize; shape?: AvatarShape; spacing?: "normal" | "tight"; "aria-label"?: string; onReveal?: () => void; revealing?: boolean; children?: React.ReactNode; className?: string; }
-- `function` **AvatarLabelGroup** — (props: AvatarLabelGroupProps) => React.JSX.Element
+- `function` **AvatarLabelGroup** — (props: AvatarLabelGroupProps): React.JSX.Element
 - `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
 - `type` **AvatarLabelGroupSize** — "sm" | "md" | "lg"
-- `function` **AvatarProfilePhoto** — (props: AvatarProfilePhotoProps) => React.JSX.Element
+- `function` **AvatarProfilePhoto** — (props: AvatarProfilePhotoProps): React.JSX.Element
 - `interface` **AvatarProfilePhotoProps** — { src?: string; alt?: string; name?: string; size?: AvatarProfilePhotoSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
 - `type` **AvatarProfilePhotoSize** — "sm" | "md" | "lg"
 - `interface` **AvatarProps** — { src?: string; alt?: string; name?: string; size?: AvatarSize; shape?: AvatarShape; border?: boolean; status?: AvatarStatus; verified?: boolean; count?: number; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; focusable?: boolean; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
@@ -599,7 +599,7 @@
 
 ## `jenosizeui/indicator`  —  6 exports
 
-- `function` **Indicator** — typeof Indicator
+- `function` **Indicator** — (props: IndicatorProps): React.JSX.Element
 - `type` **IndicatorColor** — SemanticColor
 - `interface` **IndicatorProps** — { count?: number; max?: number; icon?: React.ReactNode; shape?: IndicatorShape; color?: SemanticColor; size?: IndicatorSize; raised?: boolean; pulse?: boolean; bordered?: boolean; label?: string; className?: string; }
 - `type` **IndicatorShape** — "round" | "scalloped"
@@ -609,58 +609,58 @@
 ## `jenosizeui/toast`  —  10 exports
 
 - `type` **LinkRel** — "noopener" | "noreferrer" | "nofollow" | "external"
-- `const` **toast** — ToastFacade
+- `const` **toast** — (title: string, options?: ToastOptions): string
 - `interface` **ToastActionConfig** — { label: string; onClick?: () => void; href?: string; target?: React.HTMLAttributeAnchorTarget; rel?: readonly LinkRel[]; }
 - `interface` **ToastFacade** — { (title: string, options?: ToastOptions): string; info: (title: string, options?: ToastOptions) => string; success: (title: string, options?: ToastOptions) => string; warning: (title: string, options?: ToastOptions) => string; error: (title: string, options?: ToastOptions) => string; update: (id: string, options: ToastUpdateOptions) => void; dismiss: (id?: string) => void; }
 - `interface` **ToastOptions** — { description?: string; duration?: number; action?: ToastActionConfig; id?: string; onClose?: () => void; position?: ToastPosition; }
 - `type` **ToastPosition** — "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right"
-- `function` **ToastProvider** — (props: ToastProviderProps) => React.JSX.Element
+- `function` **ToastProvider** — (props: ToastProviderProps): React.JSX.Element
 - `interface` **ToastProviderProps** — { duration?: number; limit?: number; position?: ToastPosition; stacked?: boolean; className?: string; children?: React.ReactNode; }
 - `type` **ToastType** — "info" | "success" | "warning" | "error"
 - `interface` **ToastUpdateOptions** — extends Omit<ToastOptions, "position"> { title?: string; type?: ToastType; }
 
 ## `jenosizeui/table`  —  35 exports
 
-- `interface` **ActiveFilter** — { key: K; label: string; display: string; clear: () => void; }
+- `interface` **ActiveFilter** — <K extends string = string> { key: K; label: string; display: string; clear: () => void; }
 - `interface` **BulkAction** — { label: string; icon?: React.ReactNode; tone?: SemanticColor; onClick: (ids: ReadonlySet<string>) => void; confirm?: { title: string; description?: string; confirmLabel?: string; }; }
 - `type` **CardPriority** — "primary" | "normal" | "hidden"
 - `type` **ColumnAlign** — "start" | "end"
-- `type` **ColumnFilter** — FacetFilter<Row> | TextFilter | NumberFilter | DateRangeFilter
+- `type` **ColumnFilter** — <Row> FacetFilter<Row> | TextFilter | NumberFilter | DateRangeFilter
 - `type` **ColumnPin** — "start" | "end"
 - `interface` **DateRangeFilter** — { kind: "dateRange"; label?: string; }
-- `function` **expansionChildren** — <Row>(result: RowExpansion<Row> | null | undefined) => readonly Row[] | null
-- `function` **expansionDetail** — <Row>(result: RowExpansion<Row> | null | undefined) => React.ReactNode | null
-- `type` **ExpansionResolver** — (row: Row) => RowExpansion<Row> | null | undefined
-- `interface` **FacetFilter** — { kind: "facet"; label?: string; options?: readonly { value: string; label?: React.ReactNode }[]; getValue?: (row: Row) => string | readonly string[] | null | undefined; }
+- `function` **expansionChildren** — <Row>(result: RowExpansion<Row> | null | undefined): readonly Row[] | null
+- `function` **expansionDetail** — <Row>(result: RowExpansion<Row> | null | undefined): React.ReactNode | null
+- `type` **ExpansionResolver** — <Row> (row: Row) => RowExpansion<Row> | null | undefined
+- `interface` **FacetFilter** — <Row> { kind: "facet"; label?: string; options?: readonly { value: string; label?: React.ReactNode }[]; getValue?: (row: Row) => string | readonly string[] | null | undefined; }
 - `type` **FilterValue** — { kind: "facet"; values: readonly string[] } | { kind: "text"; value: string } | { kind: "number"; min?: number; max?: number } | { kind: "dateRange"; from?: string; to?: string }
-- `function` **flattenColumns** — <Row, K extends string>(columns: TableColumns<Row, K>) => TableColumn<Row, K>[]
-- `function` **hasColumnGroups** — <Row, K extends string>(columns: TableColumns<Row, K>) => boolean
-- `function` **isColumnGroup** — <Row, K extends string>(entry: TableColumn<Row, K> | TableColumnGroup<Row, K>) => entry is TableColumnGroup<Row, K>
+- `function` **flattenColumns** — <Row, K extends string>(columns: TableColumns<Row, K>): TableColumn<Row, K>[]
+- `function` **hasColumnGroups** — <Row, K extends string>(columns: TableColumns<Row, K>): boolean
+- `function` **isColumnGroup** — <Row, K extends string>(entry: TableColumn<Row, K> | TableColumnGroup<Row, K>): entry is TableColumnGroup<Row, K>
 - `interface` **NumberFilter** — { kind: "number"; label?: string; }
 - `interface` **RowAction** — { label: string; icon?: React.ReactNode; onClick?: () => void; href?: string; tone?: SemanticColor; disabled?: boolean; confirm?: { title: string; description?: string; confirmLabel?: string; }; }
-- `interface` **RowActions** — { variant?: "icons" | "links" | "menu"; items: (row: Row) => readonly RowAction[]; max?: number; }
-- `type` **RowExpansion** — { children: readonly Row[]; detail?: never } | { detail: React.ReactNode; children?: never }
+- `interface` **RowActions** — <Row> { variant?: "icons" | "links" | "menu"; items: (row: Row) => readonly RowAction[]; max?: number; }
+- `type` **RowExpansion** — <Row> { children: readonly Row[]; detail?: never } | { detail: React.ReactNode; children?: never }
 - `type` **SelectionState** — "none" | "some" | "page" | "all"
 - `type` **SortDirection** — "asc" | "desc"
-- `function` **Table** — typeof Table
-- `interface` **TableColumn** — { key: K; header?: React.ReactNode; tooltip?: string; cell?: (row: Row) => React.ReactNode; value?: (row: Row) => string | number | boolean | Date | null | undefined; sortable?: boolean; align?: ColumnAlign; pin?: ColumnPin; overflow?: OverflowMode; width?: number; grow?: boolean; defaultHidden?: boolean; hideable?: boolean; filter?: ColumnFilter<Row>; cardPriority?: CardPriority; }
-- `interface` **TableColumnGroup** — { header: React.ReactNode; columns: readonly TableColumn<Row, K>[]; }
-- `type` **TableColumns** — readonly (TableColumn<Row, K> | TableColumnGroup<Row, K>)[]
-- `interface` **TableProps** — { rows: readonly Row[]; columns: TableColumns<Row, K>; getRowId: (row: Row) => string; size?: TableSize; treatment?: TableTreatment; title?: React.ReactNode; badge?: React.ReactNode; description?: React.ReactNode; headerActions?: React.ReactNode; caption?: string; selection?: "none" | "single" | "multiple"; rowActions?: RowActions<Row>; onRowClick?: (row: Row) => void; disabledRows?: (row: Row) => boolean; expansion?: ExpansionResolver<Row>; toolbar?: TableToolbar; bulkActions?: readonly BulkAction[]; pagination?: boolean | PaginationVariant; loading?: boolean; loadingRows?: number; empty?: React.ReactNode; error?: React.ReactNode; onRetry?: () => void; stickyHeader?: boolean; maxHeight?: number; responsive?: TableResponsive; table?: UseTableResult<Row, K>; defaultSort?: NoInfer<TableSort<K>>; defaultPageSize?: number; manual?: boolean; rowCount?: number; className?: string; }
+- `function` **Table** — <Row, K extends string = string>(props: TableProps<Row, K>): React.JSX.Element
+- `interface` **TableColumn** — <Row, K extends string = string> { key: K; header?: React.ReactNode; tooltip?: string; cell?: (row: Row) => React.ReactNode; value?: (row: Row) => string | number | boolean | Date | null | undefined; sortable?: boolean; align?: ColumnAlign; pin?: ColumnPin; overflow?: OverflowMode; width?: number; grow?: boolean; defaultHidden?: boolean; hideable?: boolean; filter?: ColumnFilter<Row>; cardPriority?: CardPriority; }
+- `interface` **TableColumnGroup** — <Row, K extends string = string> { header: React.ReactNode; columns: readonly TableColumn<Row, K>[]; }
+- `type` **TableColumns** — <Row, K extends string = string> readonly (TableColumn<Row, K> | TableColumnGroup<Row, K>)[]
+- `interface` **TableProps** — <Row, K extends string = string> { rows: readonly Row[]; columns: TableColumns<Row, K>; getRowId: (row: Row) => string; size?: TableSize; treatment?: TableTreatment; title?: React.ReactNode; badge?: React.ReactNode; description?: React.ReactNode; headerActions?: React.ReactNode; caption?: string; selection?: "none" | "single" | "multiple"; rowActions?: RowActions<Row>; onRowClick?: (row: Row) => void; disabledRows?: (row: Row) => boolean; expansion?: ExpansionResolver<Row>; toolbar?: TableToolbar; bulkActions?: readonly BulkAction[]; pagination?: boolean | PaginationVariant; loading?: boolean; loadingRows?: number; empty?: React.ReactNode; error?: React.ReactNode; onRetry?: () => void; stickyHeader?: boolean; maxHeight?: number; responsive?: TableResponsive; table?: UseTableResult<Row, K>; defaultSort?: NoInfer<TableSort<K>>; defaultPageSize?: number; manual?: boolean; rowCount?: number; className?: string; }
 - `type` **TableResponsive** — "scroll" | "cards"
 - `type` **TableSize** — "sm" | "md"
-- `interface` **TableSort** — { key: K; dir: SortDirection; }
+- `interface` **TableSort** — <K extends string = string> { key: K; dir: SortDirection; }
 - `interface` **TableToolbar** — { search?: boolean | { placeholder?: string; label?: string }; columnVisibility?: boolean; actions?: React.ReactNode; }
 - `type` **TableTreatment** — "divided" | "striped"
 - `interface` **TextFilter** — { kind: "text"; label?: string; }
-- `function` **useTable** — <Row, K extends string = string>(options: UseTableOptions<Row, K>) => UseTableResult<Row, K>
-- `interface` **UseTableOptions** — { rows: readonly Row[]; columns: TableColumns<Row, K>; getRowId: (row: Row) => string; manual?: boolean; rowCount?: number; pageSize?: number; defaultPageSize?: number; onPageSizeChange?: (size: number) => void; page?: number; defaultPage?: number; onPageChange?: (page: number) => void; paginate?: boolean; sort?: NoInfer<TableSort<K>> | null; defaultSort?: NoInfer<TableSort<K>>; onSortChange?: (sort: TableSort<K> | null) => void; query?: string; defaultQuery?: string; onQueryChange?: (query: string) => void; selectedRows?: ReadonlySet<string> | readonly string[]; defaultSelectedRows?: readonly string[]; onSelectionChange?: (ids: ReadonlySet<string>) => void; expansion?: ExpansionResolver<Row>; defaultExpanded?: readonly string[]; expanded?: ReadonlySet<string> | readonly string[]; onExpandedChange?: (ids: ReadonlySet<string>) => void; }
-- `interface` **UseTableResult** — { rows: readonly Row[]; filteredRows: readonly Row[]; totalRows: number; query: string; setQuery: (query: string) => void; filters: Readonly<Partial<Record<K, FilterValue>>>; setFilter: (key: K, value: FilterValue | null) => void; clearFilters: () => void; activeFilters: readonly ActiveFilter<K>[]; isFiltered: boolean; facetCounts: (key: K) => Map<string, number>; sort: TableSort<K> | null; setSort: (sort: TableSort<K> | null) => void; toggleSort: (key: K) => void; page: number; pageCount: number; pageSize: number; setPage: (page: number) => void; setPageSize: (size: number) => void; selection: ReadonlySet<string>; selectionState: SelectionState; toggleRow: (id: string) => void; selectOnly: (id: string) => void; togglePage: () => void; selectAll: () => void; clearSelection: () => void; expanded: ReadonlySet<string>; toggleExpanded: (id: string) => void; expandAll: () => void; collapseAll: () => void; columnVisibility: Readonly<Record<string, boolean>>; toggleColumn: (key: K) => void; setColumnVisible: (key: K, visible: boolean) => void; getRowId: (row: Row) => string; rowDepth: ReadonlyMap<string, number>; }
+- `function` **useTable** — <Row, K extends string = string>(options: UseTableOptions<Row, K>): UseTableResult<Row, K>
+- `interface` **UseTableOptions** — <Row, K extends string = string> { rows: readonly Row[]; columns: TableColumns<Row, K>; getRowId: (row: Row) => string; manual?: boolean; rowCount?: number; pageSize?: number; defaultPageSize?: number; onPageSizeChange?: (size: number) => void; page?: number; defaultPage?: number; onPageChange?: (page: number) => void; paginate?: boolean; sort?: NoInfer<TableSort<K>> | null; defaultSort?: NoInfer<TableSort<K>>; onSortChange?: (sort: TableSort<K> | null) => void; query?: string; defaultQuery?: string; onQueryChange?: (query: string) => void; selectedRows?: ReadonlySet<string> | readonly string[]; defaultSelectedRows?: readonly string[]; onSelectionChange?: (ids: ReadonlySet<string>) => void; expansion?: ExpansionResolver<Row>; defaultExpanded?: readonly string[]; expanded?: ReadonlySet<string> | readonly string[]; onExpandedChange?: (ids: ReadonlySet<string>) => void; }
+- `interface` **UseTableResult** — <Row, K extends string = string> { rows: readonly Row[]; filteredRows: readonly Row[]; totalRows: number; query: string; setQuery: (query: string) => void; filters: Readonly<Partial<Record<K, FilterValue>>>; setFilter: (key: K, value: FilterValue | null) => void; clearFilters: () => void; activeFilters: readonly ActiveFilter<K>[]; isFiltered: boolean; facetCounts: (key: K) => Map<string, number>; sort: TableSort<K> | null; setSort: (sort: TableSort<K> | null) => void; toggleSort: (key: K) => void; page: number; pageCount: number; pageSize: number; setPage: (page: number) => void; setPageSize: (size: number) => void; selection: ReadonlySet<string>; selectionState: SelectionState; toggleRow: (id: string) => void; selectOnly: (id: string) => void; togglePage: () => void; selectAll: () => void; clearSelection: () => void; expanded: ReadonlySet<string>; toggleExpanded: (id: string) => void; expandAll: () => void; collapseAll: () => void; columnVisibility: Readonly<Record<string, boolean>>; toggleColumn: (key: K) => void; setColumnVisible: (key: K, visible: boolean) => void; getRowId: (row: Row) => string; rowDepth: ReadonlyMap<string, number>; }
 
 ## `jenosizeui/pagination`  —  6 exports
 
-- `function` **pageWindow** — (page: number, pageCount: number, siblingCount?: number) => PageEntry[]
-- `function` **Pagination** — typeof Pagination
+- `function` **pageWindow** — (page: number, pageCount: number, siblingCount?: number): PageEntry[]
+- `function` **Pagination** — ({ page, pageCount, onPageChange, pageSize, pageSizeOptions, onPageSizeChange, totalItems, variant, align, density, siblingCount, disabled, className, }: PaginationProps): React.JSX.Element
 - `type` **PaginationAlign** — "start" | "center" | "end" | "between"
 - `type` **PaginationDensity** — "default" | "compact"
 - `interface` **PaginationProps** — { page: number; pageCount: number; onPageChange: (page: number) => void; pageSize?: number; pageSizeOptions?: readonly number[]; onPageSizeChange?: (size: number) => void; totalItems?: number; variant?: PaginationVariant; align?: PaginationAlign; density?: PaginationDensity; siblingCount?: number; disabled?: boolean; className?: string; }
@@ -668,7 +668,7 @@
 
 ## `jenosizeui/callout`  —  4 exports
 
-- `function` **Callout** — typeof Callout
+- `function` **Callout** — ({ title, description, icon, tone, size, actions, className }: CalloutProps): React.JSX.Element
 - `interface` **CalloutAction** — { label: string; onClick?: () => void; href?: string; variant?: "primary" | "secondary"; }
 - `interface` **CalloutProps** — { title: React.ReactNode; description?: React.ReactNode; icon?: React.ReactNode; tone?: SemanticColor; size?: CalloutSize; actions?: readonly CalloutAction[]; className?: string; }
 - `type` **CalloutSize** — "sm" | "md" | "lg"

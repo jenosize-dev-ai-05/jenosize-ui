@@ -28,7 +28,22 @@ const FOUNDATION = new Set(["button", "tooltip", "tag", "avatar", "badge", "indi
 
 const dirs = readdirSync(COMPONENTS).filter((d) => statSync(join(COMPONENTS, d)).isDirectory());
 
-// Collect every `../<sibling>/…` import from each component's own files → the sibling dep.
+// Collect every `../<sibling>` import from each component's own files → the sibling dep.
+//
+// The trailing separator is `/` OR the closing quote: `from "../icons"` (the folder-index form) is
+// just as real an edge as `from "../icons/index"`. Requiring `/` used to drop it, and since
+// `../icons` is exactly how 18 files import the icon set, the graph recorded `icons` as depended on
+// by nobody — which silently disarmed the foundation-layer rule below for every one of them.
+const SIBLING_IMPORT = /from\s+["']\.\.\/([a-z0-9-]+)(?:\/|["'])/;
+
+/** Any `../…` import at all — used to prove we classified every one of them. */
+const ANY_PARENT_IMPORT = /from\s+["']\.\.\/[^"']+["']/g;
+
+/** Parent imports that are deliberately NOT component edges: the shared layers above components. */
+const NON_COMPONENT_PARENT = /^from\s+["']\.\.\/\.\.\//;
+
+const unclassified = [];
+
 function depsOf(comp) {
   const deps = new Set();
   const dir = join(COMPONENTS, comp);
@@ -38,8 +53,13 @@ function depsOf(comp) {
       if (statSync(p).isDirectory()) walk(p);
       else if (/\.(ts|tsx)$/.test(f) && !f.endsWith(".test.tsx")) {
         const src = readFileSync(p, "utf8");
-        for (const m of src.matchAll(/from\s+["']\.\.\/([a-z0-9-]+)\//gi)) {
-          if (m[1] !== comp && dirs.includes(m[1])) deps.add(m[1]);
+        for (const spec of src.match(ANY_PARENT_IMPORT) ?? []) {
+          if (NON_COMPONENT_PARENT.test(spec)) continue; // ../../lib, ../../styles — a different layer
+          const m = spec.match(SIBLING_IMPORT);
+          // An edge this regex cannot read would be silently omitted, and an omitted edge is an
+          // unenforced layering rule. Record it rather than let it read as "no dependency".
+          if (!m) unclassified.push({ file: p, spec });
+          else if (m[1] !== comp && dirs.includes(m[1])) deps.add(m[1]);
         }
       }
     }
@@ -116,6 +136,12 @@ const rendered = JSON.stringify(model, null, 2) + "\n";
 
 function reportViolations() {
   let bad = false;
+  if (unclassified.length) {
+    bad = true;
+    console.error("✖ sibling import(s) this script could not classify — an unread edge is an unenforced layering rule:");
+    for (const u of unclassified) console.error(`  ${u.file} — ${u.spec}`);
+    console.error("  Teach SIBLING_IMPORT the form above, or add it to NON_COMPONENT_PARENT if it is not a component edge.");
+  }
   if (cycles.length) {
     bad = true;
     console.error("✖ dependency cycle(s) detected:");

@@ -152,24 +152,55 @@ function parseSpec(md) {
   };
 }
 
-/** Build the whole catalog object from the repo at `root`. */
+/**
+ * Slugs that legitimately have no `docs/components/<slug>.md`, with the reason written down —
+ * the same waiver `scripts/check-component.mjs` keeps, spelled here so the two cannot disagree.
+ */
+const WAIVED = new Map([["form", "src/form/ subpath package (jenosizeui/form) — documented in docs/form-api-v2.md instead"]]);
+
+/**
+ * Build the whole catalog object from the repo at `root`.
+ *
+ * Every missing input used to degrade to a plausible default — no spec file became `spec: null`,
+ * a missing `exports` entry became `import: "jenosizeui"` — so renaming `badge.md` to `Badge.md`
+ * silently published a WRONG import line to the MCP server and every consuming agent, and the
+ * gate stayed green because the artifact still matched itself. A `ready` component's inputs are
+ * now required: a default that stands in for a missing input is a lie the catalog then serves.
+ */
 export function buildCatalog(root) {
   const registry = parseRegistry(root);
   const subpaths = parseExports(root);
+  const missing = [];
 
   const components = registry.map(({ slug, title, status }) => {
     const specRel = `docs/components/${slug}.md`;
     const hasSpec = existsSync(join(root, specRel));
+    const spec = hasSpec ? parseSpec(read(root, specRel)) : null;
+
+    if (status === "ready" && !WAIVED.has(slug)) {
+      if (!hasSpec) missing.push(`${slug}: no spec at ${specRel}`);
+      if (!subpaths[slug]) missing.push(`${slug}: no "./${slug}" entry in package.json#exports`);
+      if (hasSpec && !spec?.usage) missing.push(`${slug}: spec has no \`## Usage\` code fence`);
+      if (hasSpec && !(spec?.props?.length > 0)) missing.push(`${slug}: spec has no readable \`| Prop |\` table`);
+    }
+
     return {
       slug,
       title,
       status,
-      import: subpaths[slug] ?? "jenosizeui",
+      import: subpaths[slug] ?? null,
       playground: `#/components/${slug}`,
       specPath: hasSpec ? specRel : null,
-      spec: hasSpec ? parseSpec(read(root, specRel)) : null,
+      spec,
     };
   });
+
+  if (missing.length > 0) {
+    throw new Error(
+      `catalog: a \`ready\` component is missing an input the catalog would otherwise fake:\n  ${missing.join("\n  ")}\n` +
+        "  Fix the input — do not let the catalog serve a default in its place."
+    );
+  }
 
   return {
     name: "jenosizeui",

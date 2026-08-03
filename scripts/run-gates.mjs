@@ -6,6 +6,7 @@
 //   node scripts/run-gates.mjs fast   — deterministic + types/lint/format (git pre-commit)
 //   node scripts/run-gates.mjs full   — fast + tests + build            (git pre-push / release)
 import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -35,8 +36,31 @@ export const FAST = [
 // it boots Vite + is OS/font-sensitive; it runs in the pinned container in CI.)
 export const FULL = [...FAST, "test:run", "build"];
 
+/**
+ * Gate scripts that exist in package.json but are deliberately NOT in FAST, each with its reason.
+ * Anything else matching `*:check` must be listed above — see the completeness test below.
+ */
+const NOT_A_GATE = new Map([["test:visual", "boots Vite + is OS/font-sensitive; runs in the pinned container in CI"]]);
+
+/**
+ * The list above claims to be the single source of truth for "what must pass". That claim is only
+ * true if nothing can quietly exist outside it — which is exactly how CI ended up hand-copying a
+ * 9-step subset while 8 contract gates ran nowhere. Read package.json and prove the set is closed.
+ */
+function assertGateListIsComplete() {
+  const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  const declared = Object.keys(pkg.scripts).filter((s) => s.endsWith(":check") || s === "contrast");
+  const missing = declared.filter((s) => !FULL.includes(s) && !NOT_A_GATE.has(s));
+  if (missing.length > 0) {
+    console.error(`✖ gate script(s) not in the FAST list: ${missing.join(", ")}`);
+    console.error("  Add them to FAST, or to NOT_A_GATE with a written reason. A gate outside this list runs nowhere.");
+    process.exit(1);
+  }
+}
+
 // Run directly (not imported) → execute the requested level.
 if (import.meta.url === `file://${process.argv[1]}`) {
+  assertGateListIsComplete();
   const level = process.argv[2] === "full" ? "full" : "fast";
   const gates = level === "full" ? FULL : FAST;
   console.log(`▶ running ${level} gates (${gates.length})`);

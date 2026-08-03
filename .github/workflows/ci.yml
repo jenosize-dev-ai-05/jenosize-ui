@@ -25,13 +25,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm format:check
-      - run: pnpm check:components # structural component gate (spec/page/test/registry/barrel wiring)
-      - run: pnpm catalog:check # consumption catalog (catalog.json) is in sync with registry + specs
-      - run: pnpm api:check # public export surface (api-snapshot.md) has no unreviewed breaking changes
-      - run: pnpm contrast # WCAG AA contrast + light/dark token parity over theme.css
-      - run: pnpm graph:check # internal dep graph (graph.json) fresh + no cycles + foundation layer clean
-      - run: pnpm test:run
-      - run: pnpm build # proves dist/ still emits (.js + .d.ts + theme.css + styles.css)
+      # ONE step, deliberately. scripts/run-gates.mjs is the single source of truth the git hooks
+      # and the release ritual already share — CI used to hand-copy a subset of it, and the copy
+      # drifted: docs/play/snippet/compound/slots/seamless/field/props (8 of the 18) ran only in a
+      # local pre-commit hook that any `--no-verify` skips, and never here. A hand-maintained list
+      # cannot state "what must pass"; importing the list can.
+      - run: node scripts/run-gates.mjs full

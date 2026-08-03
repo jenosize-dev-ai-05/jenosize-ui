@@ -150,11 +150,22 @@ function topLevelConsts(sf) {
   return map;
 }
 
-/** All top-level `function buildXxxCode()` declarations, by name — for resolving `code={buildX(cfg)}`. */
+/**
+ * Every code-builder callable by name — for resolving `code={buildX(cfg)}`.
+ *
+ * Arrow/function-expression consts count too. Collecting only `function` declarations meant
+ * `const buildDeepCode = (guide) => …` resolved to nothing, and "nothing" then read as a snippet
+ * with zero references, i.e. a silent pass. Two Sidebar builders were unchecked for exactly that
+ * reason. Paired with the empty-reconstruction failure below, which is what makes it visible.
+ */
 function functionDecls(sf) {
   const map = new Map();
   const visit = (node) => {
     if (ts.isFunctionDeclaration(node) && node.name && node.body) map.set(node.name.text, node);
+    if (ts.isVariableDeclaration(node) && node.name && ts.isIdentifier(node.name) && node.initializer) {
+      const init = node.initializer;
+      if ((ts.isArrowFunction(init) || ts.isFunctionExpression(init)) && init.body) map.set(node.name.text, init);
+    }
     ts.forEachChild(node, visit);
   };
   visit(sf);
@@ -186,6 +197,10 @@ function evalText(node, consts, fns, depth = 0) {
   if (!node || depth > 40) return "";
   if (ts.isParenthesizedExpression(node)) return evalText(node.expression, consts, fns, depth + 1);
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+  // `String.raw`…`` — the idiom a snippet uses whenever it contains a backslash it wants shown
+  // literally (a regex, a Windows path). The tag is irrelevant to us; the template underneath is
+  // the snippet. Six pages used this form and every one of them read as an empty, passing snippet.
+  if (ts.isTaggedTemplateExpression(node)) return evalText(node.template, consts, fns, depth + 1);
   if (ts.isTemplateExpression(node)) {
     let out = node.head.text;
     for (const span of node.templateSpans) out += evalText(span.expression, consts, fns, depth + 1) + span.literal.text;
@@ -205,10 +220,21 @@ function evalText(node, consts, fns, depth = 0) {
     const init = consts.get(node.text);
     return init ? evalText(init, consts, fns, depth + 1) : "";
   }
+  // `code={FALLBACK_CODE[state]}` — a lookup table of snippets. Fold every branch: which one the
+  // live control selects is not knowable statically, and all of them are shown to a reader.
+  if (ts.isElementAccessExpression(node) && ts.isIdentifier(node.expression)) {
+    const init = consts.get(node.expression.text);
+    if (init && ts.isObjectLiteralExpression(init)) {
+      return init.properties.map((p) => (ts.isPropertyAssignment(p) ? evalText(p.initializer, consts, fns, depth + 1) : "")).join("\n");
+    }
+    return init ? evalText(init, consts, fns, depth + 1) : "";
+  }
   if (ts.isCallExpression(node)) {
     // buildXxx(...) → its returned expression
     if (ts.isIdentifier(node.expression) && fns.has(node.expression.text)) {
       const fn = fns.get(node.expression.text);
+      // A concise arrow (`(c) => `<Tag …>``) has an EXPRESSION body, not a block — fold it directly.
+      if (!ts.isBlock(fn.body)) return evalText(fn.body, consts, fns, depth + 1);
       const scoped = new Map([...consts, ...localConsts(fn.body)]);
       let out = "";
       const visit = (n) => {
@@ -301,6 +327,7 @@ function opaqueRefs(raw, allowed) {
 
 const check = process.argv.includes("--check");
 const offenders = [];
+const unreadable = []; // `code={…}` forms this gate could not reconstruct — never a silent pass
 let snippetCount = 0;
 
 const files = readdirSync(PAGES_DIR).filter((f) => f.endsWith("Page.tsx"));
@@ -329,8 +356,14 @@ for (const { file, sf } of parsed) {
     ) {
       snippetCount++;
       const text = evalText(node.initializer.expression, consts, fns);
-      const refs = opaqueRefs(text, allowed);
       const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+      // An expression form `evalText` cannot model reconstructs to "", which then yields zero
+      // opaque refs and reads as a pass — the gate reporting success precisely where it saw
+      // nothing. Anything that renders no text is unreadable, not clean.
+      if (text.trim() === "") {
+        unreadable.push({ file, line: line + 1, expr: node.initializer.expression.getText(sf).slice(0, 80) });
+      }
+      const refs = opaqueRefs(text, allowed);
       if (refs.length) offenders.push({ file, line: line + 1, refs });
     }
     ts.forEachChild(node, visit);
@@ -338,7 +371,13 @@ for (const { file, sf } of parsed) {
   visit(sf);
 }
 
-if (!offenders.length) {
+if (unreadable.length) {
+  console.error("✖ snippet(s) this gate could not reconstruct — it must not report success on what it never read:\n");
+  for (const u of unreadable) console.error(`  ${u.file}:${u.line}  code={${u.expr}}`);
+  console.error("\n  Teach `evalText` this expression form. Until it can read the snippet, it cannot check it.\n");
+}
+
+if (!offenders.length && !unreadable.length) {
   console.log(`✓ every shown snippet is self-contained — ${snippetCount} snippets across ${files.length} pages`);
   process.exit(0);
 }
