@@ -198,6 +198,16 @@ const PAIRS = [
   ["fg-on-brand", "bg-success-solid", TEXT, "success solid button label"],
   ["fg-on-brand", "bg-warning-solid", TEXT, "warning solid button label"],
   ["fg-on-brand", "bg-info", TEXT, "info solid button label"],
+  /* The HOVER halves of the same pairs. A label has to stay legible for the whole gesture, and
+   * these were missing — which is how `.dark`'s `bg-brand-hover` sat at 3.33:1 with this gate
+   * green. `data-[loading]` uses the hover fill as well, so each of these is also a submit-in-
+   * progress state, not just a transient one. */
+  ["fg-on-brand", "bg-brand-hover", TEXT, "primary button label, hovered"],
+  ["fg-on-brand", "bg-error-hover", TEXT, "destructive button label, hovered"],
+  ["fg-on-brand", "bg-neutral-solid-hover", TEXT, "neutral solid button label, hovered"],
+  ["fg-on-brand", "bg-success-solid-hover", TEXT, "success solid button label, hovered"],
+  ["fg-on-brand", "bg-warning-solid-hover", TEXT, "warning solid button label, hovered"],
+  ["fg-on-brand", "bg-info-hover", TEXT, "info solid button label, hovered"],
   ["fg-success", "bg", TEXT, "success text"],
   ["fg-success", "bg-success-soft", TEXT, "success text on success surface"],
   ["fg-warning", "bg", TEXT, "warning text"],

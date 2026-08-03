@@ -190,9 +190,16 @@
    * Enforced by the `fg-on-brand on bg-*-solid` pairs in `pnpm contrast`.
    * The `-hover` steps go one stop DARKER and stay theme-constant ON PURPOSE: a solid
    * fill carries a white `fg-on-brand` label, and the lighter stop these would need in
-   * dark (success/warning-600) is the one already rejected as sub-AA for that label.
-   * So solids darken on hover in both themes, unlike brand/error whose `.dark` hover
-   * lightens (their -500/-600 pair clears AA in both directions). */
+   * dark is the one already rejected as sub-AA for that label.
+   *
+   * That reasoning applies to EVERY solid, brand and error included, and this comment used to
+   * exempt them — "their -500/-600 pair clears AA in both directions". Measured, it does not: the
+   * `.dark` hover lightened to brand-500 / error-500, which under the same white label are
+   * 3.33:1 and 3.76:1 against a 4.5 requirement. The resting -600 pair passes (4.96 / 4.83), which
+   * is why `pnpm contrast` stayed green — it had no `-hover` pair at all. Both now darken like
+   * their siblings, and the gate carries the hover pairs so the claim is checked rather than
+   * asserted. `data-[loading]` takes the hover fill too, so it was sub-AA for the whole
+   * duration of a submit. */
   --color-bg-success-solid: var(--color-success-700);
   --color-bg-success-solid-hover: var(--color-success-800);
   --color-bg-warning-solid: var(--color-warning-700);
@@ -384,7 +391,9 @@
   --color-bg-muted: var(--color-gray-800);
   --color-bg-muted-hover: var(--color-gray-700);
   --color-bg-brand: var(--color-brand-600);
-  --color-bg-brand-hover: var(--color-brand-500);
+  /* DARKER on hover, like every other solid fill — see the light-mode note. brand-500 was measured
+   * at 3.33:1 against the white `fg-on-brand` label it carries (4.5 required); brand-700 is 6.62. */
+  --color-bg-brand-hover: var(--color-brand-700);
   --color-bg-brand-soft: color-mix(in oklab, var(--color-brand-500) 24%, transparent);
 
   /* Foreground */
@@ -447,7 +456,8 @@
   --color-bg-warning-soft: color-mix(in oklab, var(--color-warning-500) 24%, transparent);
   --color-bg-error-soft: color-mix(in oklab, var(--color-error-500) 24%, transparent);
   --color-bg-error: var(--color-error-600);
-  --color-bg-error-hover: var(--color-error-500);
+  /* DARKER on hover, as above: error-500 measured 3.76:1 under the white label, error-700 is 6.57. */
+  --color-bg-error-hover: var(--color-error-700);
 
   /* Utility colors — dark flip: soft = -500 @ 24%, fg = -300, border = -500 @ 40%. */
   --color-utility-blue-soft: color-mix(in oklab, #2e90fa 24%, transparent);
