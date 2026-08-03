@@ -223,6 +223,11 @@ const PAIRS = [
   ["fg-brand-tertiary", "bg", UI, "required asterisk"],
   ["ring", "bg", UI, "focus ring"],
   ...UTIL.map((c) => [`utility-${c}-fg`, `utility-${c}-soft`, TEXT, `badge ${c} text`]),
+  // Badge / Tag DISMISS GLYPH on its own soft wash — an interactive non-text control, so WCAG
+  // 1.4.11 wants 3:1. `src/lib/color.ts` renders it `text-utility-*-accent-muted` over
+  // `utility-*-soft`. Never measured before, which is how it shipped: the gate only had the -700
+  // `utility-*-fg` LABEL pair on the same wash, and a label and a 12px ✕ are different requirements.
+  ...UTIL.map((c) => [`utility-${c}-accent-muted`, `utility-${c}-soft`, UI, `${c} badge dismiss glyph`]),
 ];
 
 // ─────────────────────────── run ────────────────────────────────────────────

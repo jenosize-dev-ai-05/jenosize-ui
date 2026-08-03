@@ -576,7 +576,7 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
                           checked={selected}
                           disabled={disabled}
                           onChange={() => table.selectOnly(id)}
-                          className="size-4 cursor-pointer accent-[var(--color-bg-brand)]"
+                          className="size-4 cursor-pointer accent-bg-brand"
                         />
                       )}
                     </td>

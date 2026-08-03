@@ -389,7 +389,7 @@ describe("Badge", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("dismiss button follows UUI's recipe: -400 resting glyph, -500 + -100 wash on hover, CSS outline focus, 100ms linear, no active restyle", () => {
+  it("dismiss glyph: contrast-safe resting tint, `-fg` + wash on hover, CSS outline focus, 100ms linear, no active restyle", () => {
     render(
       <Badge color="brand" onDismiss={() => {}}>
         Tag
@@ -397,7 +397,10 @@ describe("Badge", () => {
     );
     const btn = screen.getByRole("button", { name: "Dismiss" });
     expect(btn.className).toContain("text-utility-brand-accent-muted");
-    expect(btn.className).toContain("hover:text-utility-brand-accent");
+    // Hover is `-fg`, not `-accent`. The resting tint had to move to clear WCAG 1.4.11 (3:1 for an
+    // interactive non-text control on its own wash — it was measuring 2.32), which put it AT
+    // `-accent`, so hovering there would have changed nothing.
+    expect(btn.className).toContain("hover:text-utility-brand-fg");
     expect(btn.className).toContain("hover:bg-utility-brand-soft-hover");
     expect(btn.className).toContain("outline-ring");
     expect(btn.className).toContain("focus-visible:outline-2");

@@ -254,12 +254,12 @@
   /* Dismiss-X parity (UUI badge close button): text -400 → hover text -500 over a
    * -100 wash. -accent-muted = -400 (dark flips to -600); -soft-hover = -100
    * (dark: -500 @ 32%; gray tracks the neutral surface ladder instead). */
-  --color-utility-gray-accent-muted: var(--color-gray-400);
-  --color-utility-brand-accent-muted: var(--color-brand-400);
-  --color-utility-success-accent-muted: var(--color-success-400);
-  --color-utility-warning-accent-muted: var(--color-warning-400);
-  --color-utility-error-accent-muted: var(--color-error-400);
-  --color-utility-blue-accent-muted: #53b1fd;
+  --color-utility-gray-accent-muted: var(--color-gray-500);
+  --color-utility-brand-accent-muted: var(--color-brand-500);
+  --color-utility-success-accent-muted: var(--color-success-600);
+  --color-utility-warning-accent-muted: var(--color-warning-600);
+  --color-utility-error-accent-muted: var(--color-error-500);
+  --color-utility-blue-accent-muted: #2e90fa;
   --color-utility-gray-soft-hover: var(--color-gray-100);
   --color-utility-brand-soft-hover: var(--color-brand-100);
   --color-utility-success-soft-hover: var(--color-success-100);
@@ -452,12 +452,12 @@
   --color-utility-error-border: color-mix(in oklab, var(--color-error-500) 40%, transparent);
   /* Dismiss-X parity dark flips: -accent-muted -400→-600; -soft-hover = -500@32%
    * (gray tracks the neutral surface ladder: soft gray-900 → hover gray-800). */
-  --color-utility-gray-accent-muted: var(--color-gray-600);
-  --color-utility-brand-accent-muted: var(--color-brand-600);
-  --color-utility-success-accent-muted: var(--color-success-600);
-  --color-utility-warning-accent-muted: var(--color-warning-600);
-  --color-utility-error-accent-muted: var(--color-error-600);
-  --color-utility-blue-accent-muted: #1570ef;
+  --color-utility-gray-accent-muted: var(--color-gray-400);
+  --color-utility-brand-accent-muted: var(--color-brand-400);
+  --color-utility-success-accent-muted: var(--color-success-400);
+  --color-utility-warning-accent-muted: var(--color-warning-400);
+  --color-utility-error-accent-muted: var(--color-error-400);
+  --color-utility-blue-accent-muted: #53b1fd;
   --color-utility-gray-soft-hover: var(--color-gray-800);
   --color-utility-brand-soft-hover: color-mix(in oklab, var(--color-brand-500) 32%, transparent);
   --color-utility-success-soft-hover: color-mix(in oklab, var(--color-success-500) 32%, transparent);

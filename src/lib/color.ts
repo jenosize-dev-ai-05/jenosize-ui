@@ -110,12 +110,20 @@ export const ACCENT: Record<SemanticColor, string> = {
 
 /* ── DISMISS — a Badge/Tag dismiss-X tint (UUI addonButton) ──────────────────────
  * Resting glyph one stop lighter (-400) → hover restores the -500 accent over a -100
- * soft wash. */
+ * soft wash.
+ *
+ * Hover targets `-fg` (-700 light / -300 dark), NOT `-accent` (-500 in both). The rest state had to
+ * move to clear WCAG 1.4.11 — a dismiss ✕ is an interactive non-text control and needs 3:1 on its
+ * own wash, and it was measuring 1.76–2.93 — which put it at or past `-accent`: gray/brand/error
+ * would have hovered to their own colour (no feedback at all) and success/warning would have hovered
+ * LIGHTER. `-fg` is one step further out in whichever direction the theme goes, so the transition
+ * stays monotonic in both, and its contrast on the same wash is already gated as the badge LABEL
+ * pair. */
 export const DISMISS: Record<SemanticColor, string> = {
-  neutral: "text-utility-gray-accent-muted hover:text-utility-gray-accent hover:bg-utility-gray-soft-hover",
-  brand: "text-utility-brand-accent-muted hover:text-utility-brand-accent hover:bg-utility-brand-soft-hover",
-  success: "text-utility-success-accent-muted hover:text-utility-success-accent hover:bg-utility-success-soft-hover",
-  warning: "text-utility-warning-accent-muted hover:text-utility-warning-accent hover:bg-utility-warning-soft-hover",
-  error: "text-utility-error-accent-muted hover:text-utility-error-accent hover:bg-utility-error-soft-hover",
-  info: "text-utility-info-accent-muted hover:text-utility-info-accent hover:bg-utility-info-soft-hover",
+  neutral: "text-utility-gray-accent-muted hover:text-utility-gray-fg hover:bg-utility-gray-soft-hover",
+  brand: "text-utility-brand-accent-muted hover:text-utility-brand-fg hover:bg-utility-brand-soft-hover",
+  success: "text-utility-success-accent-muted hover:text-utility-success-fg hover:bg-utility-success-soft-hover",
+  warning: "text-utility-warning-accent-muted hover:text-utility-warning-fg hover:bg-utility-warning-soft-hover",
+  error: "text-utility-error-accent-muted hover:text-utility-error-fg hover:bg-utility-error-soft-hover",
+  info: "text-utility-info-accent-muted hover:text-utility-info-fg hover:bg-utility-info-soft-hover",
 };

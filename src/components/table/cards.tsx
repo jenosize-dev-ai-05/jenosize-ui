@@ -168,7 +168,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
                       checked={selected}
                       disabled={disabled}
                       onChange={() => table.selectOnly(id)}
-                      className="mt-0.5 size-4 cursor-pointer accent-[var(--color-bg-brand)]"
+                      className="mt-0.5 size-4 cursor-pointer accent-bg-brand"
                     />
                   )
                 ) : null}
