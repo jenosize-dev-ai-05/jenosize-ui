@@ -5,7 +5,7 @@
     "package.json#exports",
     "docs/components/*.md"
   ],
-  "componentCount": 26,
+  "componentCount": 29,
   "components": [
     {
       "slug": "button",
@@ -4841,6 +4841,445 @@
           "Props",
           "Variants",
           "Placement",
+          "States",
+          "Tokens used",
+          "Accessibility",
+          "Fixed by design (what we deliberately do NOT expose)",
+          "Do / Don't"
+        ]
+      }
+    },
+    {
+      "slug": "table",
+      "title": "Table",
+      "status": "ready",
+      "import": "jenosizeui/table",
+      "playground": "#/components/table",
+      "specPath": "docs/components/table.md",
+      "spec": {
+        "summary": "A data table: `columns` describe the shape, `rows` are your own objects — with the state invariants everyone gets wrong handled once.",
+        "import": "import { Table, useTable } from \"jenosizeui\"",
+        "props": [
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "rows",
+                "type": "readonly Row[]",
+                "default": "—",
+                "description": "Your own objects. Not Options — a table's rows have no value/label."
+              },
+              {
+                "prop": "columns",
+                "type": "TableColumns<Row, K>",
+                "default": "—",
+                "description": "Leaf columns, optionally wrapped one level deep in { header, columns } bands."
+              },
+              {
+                "prop": "getRowId",
+                "type": "(row: Row) => string",
+                "default": "—",
+                "description": "Stable identity — drives selection, expansion and React keys."
+              },
+              {
+                "prop": "size",
+                "type": "\"sm\" | \"md\"",
+                "default": "\"md\"",
+                "description": "sm = 36px header / 56px rows · md = 44 / 72."
+              },
+              {
+                "prop": "treatment",
+                "type": "\"divided\" | \"striped\"",
+                "default": "\"divided\"",
+                "description": "Hairline dividers, or alternating fills."
+              },
+              {
+                "prop": "title",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "Card header heading."
+              },
+              {
+                "prop": "badge",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "A count chip beside the title. A bare string/number is wrapped in a <Badge>."
+              },
+              {
+                "prop": "description",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "Card header supporting line."
+              },
+              {
+                "prop": "headerActions",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "Trailing slot in the card header — Export, New…"
+              },
+              {
+                "prop": "caption",
+                "type": "string",
+                "default": "—",
+                "description": "Accessible caption, rendered visually hidden."
+              },
+              {
+                "prop": "selection",
+                "type": "\"none\" | \"single\" | \"multiple\"",
+                "default": "\"none\"",
+                "description": "multiple → checkbox column + select-all; single → radios, **no** select-all."
+              },
+              {
+                "prop": "rowActions",
+                "type": "RowActions<Row>",
+                "default": "—",
+                "description": "{ variant, items: (row) => RowAction[], max? }. Table injects and aligns the trailing cell."
+              },
+              {
+                "prop": "onRowClick",
+                "type": "(row: Row) => void",
+                "default": "—",
+                "description": "Makes the whole row clickable. Controls inside cells stop propagation."
+              },
+              {
+                "prop": "disabledRows",
+                "type": "(row: Row) => boolean",
+                "default": "—",
+                "description": "Fades and disables a row's content (never its box — that would fade the focus ring)."
+              },
+              {
+                "prop": "expansion",
+                "type": "ExpansionResolver<Row>",
+                "default": "—",
+                "description": "Per row: { children } for a tree branch, { detail } for a panel, null for a leaf."
+              },
+              {
+                "prop": "toolbar",
+                "type": "TableToolbar",
+                "default": "—",
+                "description": "{ search?, columnVisibility?, actions? }. Filters come from the **columns**, not from here."
+              },
+              {
+                "prop": "bulkActions",
+                "type": "readonly BulkAction[]",
+                "default": "—",
+                "description": "Replaces the toolbar in place while rows are selected."
+              },
+              {
+                "prop": "pagination",
+                "type": "boolean | PaginationVariant",
+                "default": "false",
+                "description": "Renders a <Pagination> footer; a string picks the variant."
+              },
+              {
+                "prop": "loading",
+                "type": "boolean",
+                "default": "false",
+                "description": "Skeleton rows. The header, toolbar and footer stay mounted."
+              },
+              {
+                "prop": "loadingRows",
+                "type": "number",
+                "default": "5",
+                "description": "How many skeleton rows to draw."
+              },
+              {
+                "prop": "empty",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "Replaces the default empty <Callout>."
+              },
+              {
+                "prop": "error",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "Replaces the body. A string becomes an error-tone <Callout>."
+              },
+              {
+                "prop": "onRetry",
+                "type": "() => void",
+                "default": "—",
+                "description": "Adds a \"Try again\" action to the error state."
+              },
+              {
+                "prop": "stickyHeader",
+                "type": "boolean",
+                "default": "false",
+                "description": "Freezes the header inside the scroller. Needs maxHeight to mean anything."
+              },
+              {
+                "prop": "maxHeight",
+                "type": "number",
+                "default": "—",
+                "description": "Scroller height in CSS pixels."
+              },
+              {
+                "prop": "responsive",
+                "type": "\"scroll\" | \"cards\"",
+                "default": "\"scroll\"",
+                "description": "cards re-renders each row as a stacked label/value card below md."
+              },
+              {
+                "prop": "table",
+                "type": "UseTableResult<Row, K>",
+                "default": "—",
+                "description": "Share a useTable() instance. Omit and the table creates and owns one."
+              },
+              {
+                "prop": "defaultSort",
+                "type": "TableSort<K>",
+                "default": "—",
+                "description": "Initial sort when uncontrolled."
+              },
+              {
+                "prop": "defaultPageSize",
+                "type": "number",
+                "default": "10",
+                "description": "Initial page size when uncontrolled."
+              },
+              {
+                "prop": "manual",
+                "type": "boolean",
+                "default": "false",
+                "description": "Server-side: render exactly the rows given and only emit intent."
+              },
+              {
+                "prop": "rowCount",
+                "type": "number",
+                "default": "—",
+                "description": "Total rows behind a manual table, for the page count."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "description": "Layout/spacing only, merged via cn(). Never restyles internals."
+              }
+            ]
+          }
+        ],
+        "usage": "import { Table } from \"jenosizeui\";\n\nconst rows = [\n  { id: \"1\", name: \"Olivia Rhye\", email: \"olivia@untitledui.com\", status: \"active\", seats: 4 },\n  { id: \"2\", name: \"Phoenix Baker\", email: \"phoenix@untitledui.com\", status: \"invited\", seats: 2 },\n];\n\n<Table\n  rows={rows}\n  getRowId={(r) => r.id}\n  title=\"Team members\"\n  badge={rows.length}\n  selection=\"multiple\"\n  toolbar={{ search: { placeholder: \"Search members\" }, columnVisibility: true }}\n  bulkActions={[{ label: \"Archive\", onClick: (ids) => archive(ids) }]}\n  pagination\n  columns={[\n    { key: \"name\", header: \"Name\", sortable: true, grow: true },\n    { key: \"status\", header: \"Status\", filter: { kind: \"facet\" }, cell: (r) => <Badge>{r.status}</Badge> },\n    { key: \"seats\", header: \"Seats\", sortable: true, align: \"end\" },\n  ]}\n  rowActions={{\n    variant: \"icons\",\n    items: (r) => [\n      { label: \"Edit\", onClick: () => edit(r) },\n      { label: \"Delete\", tone: \"error\", onClick: () => remove(r), confirm: { title: `Delete ${r.name}?` } },\n    ],\n  }}\n/>;",
+        "variants": "- **`size`** — `sm` · **`md`**. Header and body pad from **one** value at each size so the columns\n  line up (Untitled UI pads `<th>` `px-6` and `<td>` `px-5` at `sm`, which is 4px out — not ported).\n- **`treatment`** — **`divided`** · `striped`. ONE union, never a `zebra` boolean: they are two\n  answers to a single question and only one can win.\n- **`selection`** — **`none`** · `single` · `multiple`.\n- **`responsive`** — **`scroll`** · `cards`.\n- **`rowActions.variant`** — **`icons`** · `links` · `menu`.",
+        "states": "| State                       | Treatment                                                                                                |\n| --------------------------- | -------------------------------------------------------------------------------------------------------- |\n| row hover                   | `bg-bg-subtle`                                                                                           |\n| row selected                | `bg-bg-brand-soft` — **deliberately not** the hover colour, so selection stays visible under the pointer |\n| row disabled                | content faded to `opacity-50`; the row box is untouched so the focus ring does not fade with it          |\n| header sort                 | asc → desc → none, `aria-sort` on the `<th>`, arrow rotates 180° for ascending                           |\n| cell / header focus-visible | 2px `outline-ring`, inset; the row divider is suppressed underneath so the ring reads as one box         |\n| loading                     | skeleton rows at the real row height; header/toolbar/footer stay mounted, `aria-busy` on the table       |\n| empty                       | a `<Callout>` — different copy for \"no data\" vs \"nothing matched\"                                        |\n| error                       | error-tone `<Callout>` + optional retry                                                                  |\n| pinned + clipping           | edge shadow, applied **only** while the scroller is actually clipping (`data-overflowing`)               |",
+        "accessibility": "- A real `<table>` with `<thead>`/`<tbody>`, `scope=\"col\"` headers and an optional `sr-only`\n  `<caption>` — the primitive gives us the semantics; we only style it.\n- Sortable headers are real `<button>`s and the `<th>` carries `aria-sort`.\n- Selection controls are labelled per row; the select-all reports `mixed` for a partial page.\n- Any tree branch present promotes the table to `role=\"treegrid\"` with `aria-expanded` and\n  `aria-level`; a table with no branches stays a plain table.\n- The bulk-bar count is `aria-live=\"polite\"`, and `Escape` clears the selection from anywhere.\n- The card-stack path emits a real `<ul>`/`<li>` list — a `<table>` cannot become cards without\n  `display:block` on `tr`/`td`, which would destroy the accessibility tree.",
+        "fixedByDesign": "- **No compound parts.** No `Table.Row` / `.Cell` / `.Header`. `cell` / `expansion` /\n  `rowActions.items` are functions of **data → node**; they decide what a cell _says_, never how the\n  table is _built_. See `docs/api-policy.md` § the `columns` carve-out.\n- **No `renderRow` / `renderHeader` / `children` append slot**, and no per-internal `className`.\n- **No multi-column sort** — it needs a sort-priority UI nothing here has earned.\n- **No group-by / aggregation.** Banded headers nest exactly one level and are data, not a render path.\n- **No column resizing or reordering, and no virtualisation** (yet).\n- **Selecting a parent does not select its children.** Selection is a flat set of ids; \"delete these\n  3 rows\" must not silently mean 3 + 47 descendants.\n- **Expanded children do not count toward `pageSize`.** Pagination pages the _root_ rows; otherwise\n  expanding a row could push its own parent off the page.\n- No `as` / polymorphism.\n- **Seamless: no.** A table is never placed inside an `<Input>` add-on; it has no host box to defer to.",
+        "doDont": "- ✅ Give a column a `value` whenever its `cell` renders something non-primitive — sorting a column\n  of `<Badge>`s by its rendered node is meaningless.\n- ✅ Give a pinned column an explicit `width`; `sticky` cannot resolve an `auto` width into an offset.\n- ✅ Share one `useTable()` when your own controls drive the table, so the invariants apply to them too.\n- ❌ Don't reach for `setPage(1)` next to a `setFilter` — if that is ever needed, it is a bug in\n  `useTable`, not something to patch at the call site.\n- ❌ Don't use `align=\"end\"` for text; it is for quantities, and it turns on `tabular-nums`.",
+        "sections": [
+          "Anatomy",
+          "Usage",
+          "Props",
+          "Variants",
+          "States",
+          "Data modes",
+          "Tokens used",
+          "Accessibility",
+          "Fixed by design (what we deliberately do NOT expose)",
+          "Do / Don't"
+        ]
+      }
+    },
+    {
+      "slug": "pagination",
+      "title": "Pagination",
+      "status": "ready",
+      "import": "jenosizeui/pagination",
+      "playground": "#/components/pagination",
+      "specPath": "docs/components/pagination.md",
+      "spec": {
+        "summary": "Page navigation for a table, a card grid, or any paged list — responsive to its container, not the viewport.",
+        "import": "import { Pagination } from \"jenosizeui\"",
+        "props": [
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "page",
+                "type": "number",
+                "default": "—",
+                "description": "The current page, **1-based**."
+              },
+              {
+                "prop": "pageCount",
+                "type": "number",
+                "default": "—",
+                "description": "Total number of pages. Floored at 1."
+              },
+              {
+                "prop": "onPageChange",
+                "type": "(page: number) => void",
+                "default": "—",
+                "description": "Fires with the clamped target page."
+              },
+              {
+                "prop": "pageSize",
+                "type": "number",
+                "default": "—",
+                "description": "Rows per page. Renders the select when paired with onPageSizeChange."
+              },
+              {
+                "prop": "pageSizeOptions",
+                "type": "readonly number[]",
+                "default": "[10, 25, 50, 100]",
+                "description": "The steps offered in the rows-per-page select."
+              },
+              {
+                "prop": "onPageSizeChange",
+                "type": "(size: number) => void",
+                "default": "—",
+                "description": "Fires with the chosen page size."
+              },
+              {
+                "prop": "totalItems",
+                "type": "number",
+                "default": "—",
+                "description": "Renders the \"240 results\" readout."
+              },
+              {
+                "prop": "variant",
+                "type": "\"numbered\" | \"compact\" | \"minimal\"",
+                "default": "\"numbered\"",
+                "description": "Full strip · arrows plus \"Page X of Y\" · arrows only."
+              },
+              {
+                "prop": "align",
+                "type": "\"start\" | \"center\" | \"end\" | \"between\"",
+                "default": "\"between\"",
+                "description": "Horizontal distribution."
+              },
+              {
+                "prop": "density",
+                "type": "\"default\" | \"compact\"",
+                "default": "\"default\"",
+                "description": "compact tightens **desktop** gaps only — mobile touch targets never shrink."
+              },
+              {
+                "prop": "siblingCount",
+                "type": "number",
+                "default": "1",
+                "description": "Pages shown either side of the current one. Window width is siblingCount * 2 + 5."
+              },
+              {
+                "prop": "disabled",
+                "type": "boolean",
+                "default": "false",
+                "description": "Disables every control (used while a table is loading)."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "description": "Layout/spacing only, merged via cn()."
+              }
+            ]
+          }
+        ],
+        "usage": "import { Pagination } from \"jenosizeui\";\n\nconst [page, setPage] = useState(1);\n\n<Pagination page={page} pageCount={24} onPageChange={setPage} pageSize={10} onPageSizeChange={setPageSize} totalItems={240} />;",
+        "variants": "- **`variant`** — **`numbered`** (full strip + go-to-page field + first/last) · `compact`\n  (arrows + \"Page X of Y\", no strip) · `minimal` (arrows only).\n- **`align`** — `start` · `center` · `end` · **`between`**. `between` is what a card footer wants:\n  metadata left, controls right.\n- **`density`** — **`default`** · `compact`.",
+        "states": "| State           | Treatment                                                                 |\n| --------------- | ------------------------------------------------------------------------- |\n| current page    | `bg-bg-muted` + `text-fg-secondary` + `aria-current=\"page\"`               |\n| hover           | `bg-bg-muted` + `text-fg-secondary`                                       |\n| focus-visible   | 2px `outline-ring` at `offset-2`, raised `z-index` so it is never clipped |\n| disabled (ends) | `opacity-50`, **disabled not hidden** — hiding would reflow the strip     |",
+        "accessibility": "- Rendered as `<nav aria-label=\"Pagination\">`.\n- The current page carries `aria-current=\"page\"`; every page button is labelled `Page N`.\n- Arrows are labelled First / Previous / Next / Last, not left to their glyphs.\n- The ellipsis is `aria-hidden` — it is a spacer, not a destination.\n- The go-to-page field is a labelled textbox that commits on Enter or blur.",
+        "fixedByDesign": "- **No compound parts** — no `Pagination.Item` / `.Prev` / `.Ellipsis`. The window is computed, not\n  authored.\n- **No dot / line (carousel) variants.** Those are a carousel indicator, not page navigation.\n- No `as` / polymorphism, no per-internal `className` hooks.\n- Out-of-range input is **clamped, never rejected** — an error message for \"you typed a letter in a\n  page box\" is noise.\n- **Seamless: no.** It is a standalone footer control, never placed inside an `<Input>` add-on.",
+        "doDont": "- ✅ Let `useTable` own the state and spread it in, so the page-reset and clamp invariants apply.\n- ✅ Use `compact` when the container is genuinely narrow and a strip would never show anyway.\n- ❌ Don't hide the disabled end arrows — the strip will jump every time you reach an edge.\n- ❌ Don't feed it a `page` you have not clamped; it will clamp, but the mismatch will confuse your\n  own state.",
+        "sections": [
+          "Anatomy",
+          "Usage",
+          "Props",
+          "Variants",
+          "States",
+          "Tokens used",
+          "Accessibility",
+          "Fixed by design (what we deliberately do NOT expose)",
+          "Do / Don't"
+        ]
+      }
+    },
+    {
+      "slug": "callout",
+      "title": "Callout",
+      "status": "ready",
+      "import": "jenosizeui/callout",
+      "playground": "#/components/callout",
+      "specPath": "docs/components/callout.md",
+      "spec": {
+        "summary": "The full-panel state block — the final, intended UI for a region that has no content.",
+        "import": "import { Callout } from \"jenosizeui\"",
+        "props": [
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "title",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "The headline. Say what is true, not what is missing — \"No approvals waiting\" beats \"Empty\"."
+              },
+              {
+                "prop": "description",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "One line explaining what would put content here, or what to do next."
+              },
+              {
+                "prop": "icon",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "A glyph, shown in a tone-tinted round container. Sized by the component."
+              },
+              {
+                "prop": "tone",
+                "type": "SemanticColor",
+                "default": "\"neutral\"",
+                "description": "Tints the icon container."
+              },
+              {
+                "prop": "size",
+                "type": "\"sm\" | \"md\" | \"lg\"",
+                "default": "\"md\"",
+                "description": "sm inside a card, md the default, lg for a full page."
+              },
+              {
+                "prop": "actions",
+                "type": "readonly { label: string; onClick?: () => void; href?: string; variant?: \"primary\" | \"secondary\" }[]",
+                "default": "—",
+                "description": "Bounded action rows. Deliberately not a node slot."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "description": "Layout/spacing only, merged via cn(). Never restyles internals."
+              }
+            ]
+          }
+        ],
+        "usage": "import { Callout } from \"jenosizeui\";\n\n<Callout\n  icon={<InboxIcon />}\n  title=\"No approvals waiting\"\n  description=\"New requests will show up here.\"\n  actions={[{ label: \"Refresh\", onClick: refetch, variant: \"primary\" }]}\n/>;",
+        "variants": "- **`tone`** — `neutral` (**default**) · `brand` · `success` · `warning` · `error` · `info`.\n  Tints **only** the icon container (`SUBTLE` fill + `FG` glyph from `src/lib/color.ts`); the copy\n  stays neutral so the message, not the colour, carries the meaning.\n- **`size`** — `sm` · **`md`** · `lg`. Scales padding, the icon container, and the title/description\n  type ramp together.",
+        "states": "The component has no interactive state of its own. Its `actions` are `Button`s and carry the\nbutton hover / focus-visible / active / disabled treatments unchanged.",
+        "accessibility": "- The icon container is `aria-hidden` — it is the component's **own** chrome, not a caller slot, so\n  it does not go through `<Slot>` and the title carries the accessible message.\n- `title` and `description` are plain text; the block is not a landmark and announces in document\n  order. Inside a `<Table>` it renders in a `colSpan` cell so the table structure stays valid.\n- Actions are real `<button>` / `<a>` elements, reachable and labelled by their text.",
+        "fixedByDesign": "- **No `children`.** The content is `title` / `description` / `icon` / `actions` — a state panel is\n  not a layout surface.\n- **`actions` is a bounded array, not a node slot** — same reasoning as `Select`'s `actions`.\n- No decorative background patterns, avatar rings, or marquee grids (Untitled UI ships these as\n  onboarding flourish; they are not a state primitive).\n- No `as` / polymorphism.\n- **Seamless: no.** A full-panel block is never placed inside another control's slot, so there is\n  no host box to take anything from.",
+        "doDont": "- ✅ Distinguish \"no data\" from \"nothing matched\" — only the second can offer \"Clear filters\".\n- ✅ Give a next step when one exists; an empty state with no way forward is a dead end.\n- ❌ Don't use it for an inline banner or a form-level error — that is a different component.\n- ❌ Don't put a form, a table, or arbitrary JSX in it.",
+        "sections": [
+          "Anatomy",
+          "Usage",
+          "Props",
+          "Variants",
           "States",
           "Tokens used",
           "Accessibility",

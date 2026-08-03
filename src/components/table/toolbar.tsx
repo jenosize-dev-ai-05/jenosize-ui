@@ -1,0 +1,284 @@
+import * as React from "react";
+
+import { cn } from "../../lib/cn";
+import { Button } from "../button/Button";
+import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
+import { ColumnsIcon, SearchIcon } from "../icons";
+import { Input } from "../input/Input";
+import { Select } from "../select/Select";
+import { Tag } from "../tag/Tag";
+
+import type { BulkAction, FilterValue, TableColumn, TableToolbar } from "./columns";
+import type { TableSize } from "./shared";
+import type { UseTableResult } from "./use-table";
+
+/**
+ * The toolbar band: search, one control per filterable column, and the column-visibility menu —
+ * built entirely from the COLUMN declarations, so a filter can never reference a column that
+ * does not exist.
+ *
+ * When rows are selected it is replaced IN PLACE by the bulk-action bar: same slot, same border,
+ * same height, so selecting a row does not shove the whole table down the page.
+ *
+ * Every reset invariant (filter change → page 1, selection cleared) already lives in `useTable`.
+ * If anything here ever needs to call `setPage(1)` next to a `setFilter`, that is a bug in the
+ * hook, not something to patch at this layer.
+ */
+export interface TableToolbarBarProps<Row, K extends string> {
+  table: UseTableResult<Row, K>;
+  columns: readonly TableColumn<Row, K>[];
+  toolbar?: TableToolbar;
+  bulkActions?: readonly BulkAction[];
+  size: TableSize;
+  disabled?: boolean;
+}
+
+const BAND = "flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 md:px-6";
+
+export function TableToolbarBar<Row, K extends string>({ table, columns, toolbar, bulkActions, size, disabled }: TableToolbarBarProps<Row, K>) {
+  const selectedCount = table.selection.size;
+  const showBulk = selectedCount > 0 && bulkActions && bulkActions.length > 0;
+
+  if (showBulk) {
+    return <BulkBar table={table} actions={bulkActions} size={size} />;
+  }
+  if (!toolbar) return null;
+
+  const search = toolbar.search;
+  const filterable = columns.filter((column) => column.filter);
+  const hideable = columns.filter((column) => (column.hideable ?? true) && column.header);
+
+  return (
+    <>
+      <div className={BAND}>
+        {search ? (
+          <Input
+            size={size === "sm" ? "sm" : "md"}
+            type="text"
+            leading={<SearchIcon />}
+            placeholder={(typeof search === "object" && search.placeholder) || "Search"}
+            aria-label={(typeof search === "object" && search.label) || "Search"}
+            value={table.query}
+            disabled={disabled}
+            onChange={(event) => table.setQuery(event.target.value)}
+            className="w-full sm:w-64"
+          />
+        ) : null}
+
+        {filterable.map((column) => (
+          <ColumnFilterControl key={column.key} column={column} table={table} size={size} disabled={disabled} />
+        ))}
+
+        <div className="ml-auto flex items-center gap-2">
+          {toolbar.columnVisibility && hideable.length > 0 ? (
+            <DropdownMenu
+              trigger={
+                <Button variant="secondary" size={size === "sm" ? "sm" : "md"} leading={<ColumnsIcon />} disabled={disabled}>
+                  Columns
+                </Button>
+              }
+              items={hideable.map((column): DropdownMenuItem => ({
+                type: "checkbox",
+                label: typeof column.header === "string" ? column.header : column.key,
+                checked: table.columnVisibility[column.key] !== false,
+                onCheckedChange: () => table.toggleColumn(column.key),
+              }))}
+              align="end"
+            />
+          ) : null}
+          {toolbar.actions}
+        </div>
+      </div>
+
+      {/* The chip band. Returns null when nothing is active so it vanishes rather than sitting
+          empty — an always-present strip reads as chrome the user cannot dismiss. */}
+      {table.activeFilters.length > 0 ? (
+        <div className={cn(BAND, "gap-2 py-2")}>
+          {table.activeFilters.map((filter) => (
+            <Tag key={filter.key} size="sm" onRemove={filter.clear} removeLabel={`Remove ${filter.label} filter`}>
+              {filter.label}: {filter.display}
+            </Tag>
+          ))}
+          <Button variant="link" size="sm" onClick={table.clearFilters}>
+            Clear all
+          </Button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function ColumnFilterControl<Row, K extends string>({
+  column,
+  table,
+  size,
+  disabled,
+}: {
+  column: TableColumn<Row, K>;
+  table: UseTableResult<Row, K>;
+  size: TableSize;
+  disabled?: boolean;
+}) {
+  const filter = column.filter!;
+  const label = ("label" in filter && filter.label) || (typeof column.header === "string" ? column.header : column.key);
+  // Annotated, not inferred: `table.filters` is a generic-keyed `Partial<Record<K, …>>`, so the
+  // inferred type is a DEFERRED indexed access that control-flow analysis will not narrow — every
+  // `current.kind === "number"` check below would silently do nothing.
+  const current: FilterValue | undefined = table.filters[column.key];
+  const controlSize = size === "sm" ? "sm" : "md";
+
+  if (filter.kind === "facet") {
+    // Counts come from the live rows and reflect the OTHER active filters, so they answer "what
+    // would this give me?" rather than restating what is already on screen.
+    const counts = table.facetCounts(column.key);
+    const options =
+      filter.options ??
+      // Sorted so the list is scannable. `toSorted` would be tidier but needs ES2023 and this
+      // project targets ES2021 (tsconfig) — the spread already copies, so `sort` mutates nothing.
+      // eslint-disable-next-line unicorn/no-array-sort, unicorn/prefer-iterator-to-array
+      [...counts.keys()].sort((a, b) => a.localeCompare(b)).map((value) => ({ value, label: value as React.ReactNode }));
+    const selected = current?.kind === "facet" ? current.values : [];
+
+    return (
+      <Select
+        multiple
+        size={controlSize}
+        disabled={disabled}
+        aria-label={label}
+        placeholder={label}
+        value={selected as string[]}
+        onValueChange={(values) => table.setFilter(column.key, { kind: "facet", values: values as string[] })}
+        // Above 8 options a flat list stops being scannable, so search turns itself on.
+        options={options.map((option) => ({
+          value: option.value,
+          label: option.label ?? option.value,
+          trailing: counts.has(option.value) ? <span className="text-xs text-fg-quaternary tabular-nums">{counts.get(option.value)}</span> : undefined,
+        }))}
+        className="w-auto min-w-40"
+      />
+    );
+  }
+
+  if (filter.kind === "text") {
+    return (
+      <Input
+        size={controlSize}
+        type="text"
+        aria-label={label}
+        placeholder={label}
+        disabled={disabled}
+        value={current?.kind === "text" ? current.value : ""}
+        onChange={(event) => table.setFilter(column.key, { kind: "text", value: event.target.value })}
+        className="w-40"
+      />
+    );
+  }
+
+  if (filter.kind === "number") {
+    // Narrow explicitly: `current` is the whole FilterValue union, and a stale value of another
+    // kind (a facet left over from a changed column) must read as empty rather than crash.
+    const value = current && current.kind === "number" ? current : undefined;
+    const min = value?.min;
+    const max = value?.max;
+    return (
+      <span className="flex items-center gap-1.5">
+        <Input
+          size={controlSize}
+          type="text"
+          inputMode="numeric"
+          aria-label={`${label} minimum`}
+          placeholder="Min"
+          disabled={disabled}
+          value={min ?? ""}
+          onChange={(event) => table.setFilter(column.key, { kind: "number", min: event.target.value === "" ? undefined : Number(event.target.value), max })}
+          className="w-20"
+        />
+        <span className="text-sm text-fg-quaternary">–</span>
+        <Input
+          size={controlSize}
+          type="text"
+          inputMode="numeric"
+          aria-label={`${label} maximum`}
+          placeholder="Max"
+          disabled={disabled}
+          value={max ?? ""}
+          onChange={(event) => table.setFilter(column.key, { kind: "number", min, max: event.target.value === "" ? undefined : Number(event.target.value) })}
+          className="w-20"
+        />
+      </span>
+    );
+  }
+
+  const range = current && current.kind === "dateRange" ? current : undefined;
+  const from = range?.from;
+  const to = range?.to;
+  return (
+    <span className="flex items-center gap-1.5">
+      <input
+        type="date"
+        aria-label={`${label} from`}
+        disabled={disabled}
+        value={from ?? ""}
+        onChange={(event) => table.setFilter(column.key, { kind: "dateRange", from: event.target.value || undefined, to })}
+        className="h-10 rounded-md bg-bg px-3 text-sm text-fg ring-1 ring-border outline-ring ring-inset focus-visible:outline-2"
+      />
+      <span className="text-sm text-fg-quaternary">–</span>
+      <input
+        type="date"
+        aria-label={`${label} to`}
+        disabled={disabled}
+        value={to ?? ""}
+        onChange={(event) => table.setFilter(column.key, { kind: "dateRange", from, to: event.target.value || undefined })}
+        className="h-10 rounded-md bg-bg px-3 text-sm text-fg ring-1 ring-border outline-ring ring-inset focus-visible:outline-2"
+      />
+    </span>
+  );
+}
+
+function BulkBar<Row, K extends string>({ table, actions, size }: { table: UseTableResult<Row, K>; actions: readonly BulkAction[]; size: TableSize }) {
+  const count = table.selection.size;
+
+  // Escape clears the selection from anywhere — the bar is a mode, and every mode needs a way out
+  // that does not require finding a button.
+  React.useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") table.clearSelection();
+    };
+    globalThis.addEventListener("keydown", onKeyDown);
+    return () => globalThis.removeEventListener("keydown", onKeyDown);
+  }, [table]);
+
+  return (
+    <div className={cn(BAND, "bg-bg-brand-soft")}>
+      <span aria-live="polite" className="text-sm font-medium text-fg">
+        {count} selected
+      </span>
+
+      {/* Only offered when the page selection is a strict subset — "select all 240" on a table of
+          240 already-selected rows is noise. */}
+      {table.selectionState === "page" && table.totalRows > count ? (
+        <Button variant="link" size="sm" onClick={table.selectAll}>
+          Select all {table.totalRows}
+        </Button>
+      ) : null}
+
+      <div className="ml-auto flex items-center gap-2">
+        {actions.map((action) => (
+          <Button
+            key={action.label}
+            variant="secondary"
+            color={action.tone ?? "neutral"}
+            size={size === "sm" ? "sm" : "md"}
+            leading={action.icon}
+            onClick={() => action.onClick(table.selection)}
+          >
+            {action.label}
+          </Button>
+        ))}
+        <Button variant="link" size="sm" onClick={table.clearSelection}>
+          Clear
+        </Button>
+      </div>
+    </div>
+  );
+}

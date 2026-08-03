@@ -51,6 +51,18 @@
       ]
     },
     {
+      "name": "callout",
+      "layer": "control",
+      "dependsOn": [
+        "button"
+      ],
+      "transitive": [
+        "button",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
       "name": "checkbox",
       "layer": "control",
       "dependsOn": [
@@ -184,6 +196,18 @@
       "transitive": []
     },
     {
+      "name": "pagination",
+      "layer": "control",
+      "dependsOn": [
+        "button"
+      ],
+      "transitive": [
+        "button",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
       "name": "payment-input",
       "layer": "control",
       "dependsOn": [
@@ -250,6 +274,38 @@
       ]
     },
     {
+      "name": "table",
+      "layer": "control",
+      "dependsOn": [
+        "badge",
+        "button",
+        "callout",
+        "checkbox",
+        "dialog",
+        "dropdown-menu",
+        "input",
+        "pagination",
+        "select",
+        "tag",
+        "tooltip"
+      ],
+      "transitive": [
+        "badge",
+        "button",
+        "callout",
+        "checkbox",
+        "dialog",
+        "dropdown-menu",
+        "field",
+        "input",
+        "overlay",
+        "pagination",
+        "select",
+        "tag",
+        "tooltip"
+      ]
+    },
+    {
       "name": "tabs",
       "layer": "control",
       "dependsOn": [],
@@ -310,5 +366,5 @@
       ]
     }
   ],
-  "mermaid": "graph TD\n  button[button]:::foundation\n  tooltip[tooltip]:::foundation\n  tag[tag]:::foundation\n  avatar[avatar]:::foundation\n  badge[badge]:::foundation\n  indicator[indicator]:::foundation\n  field[field]:::foundation\n  overlay[overlay]:::foundation\n  icons[icons]:::foundation\n  avatar --> indicator\n  avatar --> overlay\n  avatar --> tooltip\n  button --> tooltip\n  checkbox --> field\n  combobox --> field\n  combobox --> overlay\n  combobox --> tag\n  date-input --> field\n  dialog --> overlay\n  drawer --> button\n  drawer --> dialog\n  drawer --> overlay\n  dropdown-menu --> overlay\n  field --> tooltip\n  input --> field\n  number-input --> field\n  payment-input --> field\n  radio --> field\n  select --> field\n  select --> overlay\n  select --> tag\n  sidebar --> button\n  sidebar --> dropdown-menu\n  sidebar --> tooltip\n  switch --> field\n  tag --> field\n  tag-input --> field\n  tag-input --> tag\n  textarea --> field\n  tooltip --> overlay\n  classDef foundation fill:#f4ebff,stroke:#7f56d9;"
+  "mermaid": "graph TD\n  button[button]:::foundation\n  tooltip[tooltip]:::foundation\n  tag[tag]:::foundation\n  avatar[avatar]:::foundation\n  badge[badge]:::foundation\n  indicator[indicator]:::foundation\n  field[field]:::foundation\n  overlay[overlay]:::foundation\n  icons[icons]:::foundation\n  avatar --> indicator\n  avatar --> overlay\n  avatar --> tooltip\n  button --> tooltip\n  callout --> button\n  checkbox --> field\n  combobox --> field\n  combobox --> overlay\n  combobox --> tag\n  date-input --> field\n  dialog --> overlay\n  drawer --> button\n  drawer --> dialog\n  drawer --> overlay\n  dropdown-menu --> overlay\n  field --> tooltip\n  input --> field\n  number-input --> field\n  pagination --> button\n  payment-input --> field\n  radio --> field\n  select --> field\n  select --> overlay\n  select --> tag\n  sidebar --> button\n  sidebar --> dropdown-menu\n  sidebar --> tooltip\n  switch --> field\n  table --> badge\n  table --> button\n  table --> callout\n  table --> checkbox\n  table --> dialog\n  table --> dropdown-menu\n  table --> input\n  table --> pagination\n  table --> select\n  table --> tag\n  table --> tooltip\n  tag --> field\n  tag-input --> field\n  tag-input --> tag\n  textarea --> field\n  tooltip --> overlay\n  classDef foundation fill:#f4ebff,stroke:#7f56d9;"
 }

@@ -53,14 +53,14 @@ render prop or `children`.
 >   getRowId={(r) => r.id}
 >   columns={[
 >     { key: "invoice", header: "Invoice", sortable: true },
->     { key: "status",  header: "Status", cell: (r) => <Badge color={tone(r.status)}>{r.status}</Badge> },
->     { key: "amount",  header: "Amount", align: "end" },
+>     { key: "status", header: "Status", cell: (r) => <Badge color={tone(r.status)}>{r.status}</Badge> },
+>     { key: "amount", header: "Amount", align: "end" },
 >   ]}
 > />
 > ```
 >
-> **Why a `cell` function is not a re-opened compound.** The thing this policy forbids is *structural
-> freedom* — a consumer authoring the component's own tree, so the same control can be built two
+> **Why a `cell` function is not a re-opened compound.** The thing this policy forbids is _structural
+> freedom_ — a consumer authoring the component's own tree, so the same control can be built two
 > inconsistent ways. `cell` grants none of that. It is a function of **DATA → NODE**: it decides what a
 > cell _says_, never how the table is _built_. No row, cell, header or body part is exported, there is
 > no `children`, and the table's structure is fixed no matter what any `cell` returns. That is exactly
@@ -69,13 +69,13 @@ render prop or `children`.
 >
 > The same reasoning licenses the other two per-row functions and **no others**:
 >
-> | Function | Signature | Why it must be a function |
-> | --- | --- | --- |
-> | `column.cell` | `(row) => ReactNode` | the cell's content depends on the row; a `format` enum caps a table at whatever formats we can enumerate, and a real table always needs one more |
-> | `expansion` | `(row) => { children } \| { detail } \| null` | the return **type** is the union, so a row cannot be both a tree branch and a detail host — unrepresentable, not merely warned about |
-> | `rowActions.items` | `(row) => RowAction[]` | which actions a row offers is per-row (an archived row can't be archived); each `RowAction` is itself bounded data |
-> | `column.value` | `(row) => string \| number \| …` | the sort/filter key when `cell` renders a non-primitive |
-> | `getRowId` | `(row) => string` | identity — the caller owns their key |
+> | Function           | Signature                                     | Why it must be a function                                                                                                                        |
+> | ------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+> | `column.cell`      | `(row) => ReactNode`                          | the cell's content depends on the row; a `format` enum caps a table at whatever formats we can enumerate, and a real table always needs one more |
+> | `expansion`        | `(row) => { children } \| { detail } \| null` | the return **type** is the union, so a row cannot be both a tree branch and a detail host — unrepresentable, not merely warned about             |
+> | `rowActions.items` | `(row) => RowAction[]`                        | which actions a row offers is per-row (an archived row can't be archived); each `RowAction` is itself bounded data                               |
+> | `column.value`     | `(row) => string \| number \| …`              | the sort/filter key when `cell` renders a non-primitive                                                                                          |
+> | `getRowId`         | `(row) => string`                             | identity — the caller owns their key                                                                                                             |
 >
 > Everything else is a bounded prop: `toolbar`, `bulkActions`, `pagination`, `loading`, `empty`,
 > `error`, `treatment`, `selection`, `size`, `responsive`, `stickyHeader`. **Deliberately refused:**
@@ -120,11 +120,11 @@ in the _visuals_, which are factored, not in the API.
 
 ## Tier classification
 
-| Tier                   | Components                                                                                                            | Item shape                                                                                                                                    | API                                                                     |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Tier                   | Components                                                                                                                                                             | Item shape                                                                                                                                                                                                      | API                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | **A · data-first**     | `Select`, `Combobox`, `RadioGroup`, `CheckboxGroup`, `TagGroup` (via `options`); `DropdownMenu`, `Tabs`, `Breadcrumb` (via `items`); `Table` (via `columns` ＋ `rows`) | homogeneous `value` + `label` + fixed metadata (the `options` five); OR an **enumerable** union of actions (`DropdownMenu`) / panels (`Tabs`); OR an enumerable **column** set over caller-owned rows (`Table`) | flat-only — **no public compound parts** (enforced by `compound:check`) |
-| **B · compound-first** | _(none today)_                                                                                                        | would need genuinely heterogeneous parts a flat call cannot enumerate                                                                         | compound only — **no** `options` prop                                   |
-| **C · single control** | `Checkbox`, `Switch`                                                                                                  | not a list                                                                                                                                    | n/a                                                                     |
+| **B · compound-first** | _(none today)_                                                                                                                                                         | would need genuinely heterogeneous parts a flat call cannot enumerate                                                                                                                                           | compound only — **no** `options` prop                                   |
+| **C · single control** | `Checkbox`, `Switch`                                                                                                                                                   | not a list                                                                                                                                                                                                      | n/a                                                                     |
 
 > **Tier B is currently empty.** `Tabs` was its last member and is now flat (`items`), so the
 > `TIER_B` allowlist in `scripts/check-compound-api.mjs` holds nothing: **every** exported namespace

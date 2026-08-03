@@ -37,6 +37,9 @@ const TagInputPage = page(() => import("./pages/TagInputPage"), "TagInputPage");
 const TagPage = page(() => import("./pages/TagPage"), "TagPage");
 const TextareaPage = page(() => import("./pages/TextareaPage"), "TextareaPage");
 const ToastPage = page(() => import("./pages/ToastPage"), "ToastPage");
+const TablePage = page(() => import("./pages/TablePage"), "TablePage");
+const PaginationPage = page(() => import("./pages/PaginationPage"), "PaginationPage");
+const CalloutPage = page(() => import("./pages/CalloutPage"), "CalloutPage");
 const TooltipPage = page(() => import("./pages/TooltipPage"), "TooltipPage");
 
 export type ComponentStatus = "ready" | "todo";
@@ -98,6 +101,14 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "indicator", title: "Indicator", page: IndicatorPage, status: "ready" },
       { slug: "avatar", title: "Avatar", page: AvatarPage, status: "ready" },
       { slug: "toast", title: "Toast", page: ToastPage, status: "ready" },
+    ],
+  },
+  {
+    label: "Data",
+    items: [
+      { slug: "table", title: "Table", page: TablePage, status: "ready" },
+      { slug: "pagination", title: "Pagination", page: PaginationPage, status: "ready" },
+      { slug: "callout", title: "Callout", page: CalloutPage, status: "ready" },
     ],
   },
   {

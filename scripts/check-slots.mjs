@@ -80,7 +80,12 @@ function sourceFiles(dir) {
   return out;
 }
 
-const DECLARES_SLOT = /^\s*(?:leading|trailing)\??:/m;
+// DECLARING a slot means an interface member: `leading?: React.ReactNode;`. The optional marker is
+// what makes this precise — every slot in the library is optional, and requiring `?` is what keeps
+// the rule off an object LITERAL that merely *passes* a slot on (`leading: action.icon,` when
+// building a DropdownMenuItem). Those files are consumers, not hosts: they hand a node to a
+// component that already wraps it in <Slot>, so demanding the import there would be noise.
+const DECLARES_SLOT = /^\s*(?:leading|trailing)\?:/m;
 
 const offenders = [];
 const noWrapper = [];
