@@ -57,10 +57,40 @@ export function FileTrigger(props: FileTriggerProps) {
 
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  // UUI FileTrigger: clear before opening so picking the same file re-fires change.
+  /**
+   * Open the picker.
+   *
+   * The input is cleared first so re-selecting the SAME file still fires `change` — natively it
+   * does not, and that is the behaviour callers expect. But clearing also empties `input.files`,
+   * and a CANCELLED dialog fires no `change`, so the old code destroyed an already-committed
+   * selection just by reopening the picker: with `name` set, the field kept showing "a.pdf" while
+   * the form submitted nothing. Restoring on `cancel` keeps both properties.
+   */
   const open = React.useCallback(() => {
     const node = inputRef.current;
     if (!node) return;
+    const previous = node.files;
+    const restore = () => {
+      // A `change` already replaced the selection, or there was nothing to lose.
+      if (node.files?.length || !previous?.length) return;
+      const dt = new DataTransfer();
+      for (const file of previous) dt.items.add(file);
+      node.files = dt.files;
+    };
+    // Fires when the picker is dismissed without choosing. Guarded because `DataTransfer` is
+    // unavailable in jsdom and older Safari — losing the restore is the pre-existing behaviour,
+    // never a throw.
+    node.addEventListener(
+      "cancel",
+      () => {
+        try {
+          restore();
+        } catch {
+          /* no DataTransfer — leave the input cleared, as before */
+        }
+      },
+      { once: true }
+    );
     if (node.value) node.value = "";
     node.click();
   }, []);

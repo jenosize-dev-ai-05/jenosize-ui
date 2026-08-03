@@ -265,7 +265,20 @@ const toTime = (value: unknown): number | null => {
   return Number.isNaN(time) ? null : time;
 };
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+/**
+ * Today, in the USER'S timezone.
+ *
+ * `toISOString()` converts to UTC first, so west of Greenwich it returns TOMORROW for most of the
+ * evening: at 20:30 in New York it yields the next day, and `min: "today"` then rejected today —
+ * on the date-range demo this repo ships. East of UTC+12 the mirror failure hits `max: "today"`.
+ * The date the user means is the one on their own calendar, so read the local parts directly.
+ */
+const todayIso = () => {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+};
 
 const resolveDateBound = <T extends FieldValues>(bound: DateBound<T> | undefined, values: T): number | null => {
   const raw = call(bound, values);
@@ -339,6 +352,12 @@ export async function evaluateField<T extends FieldValues>(
     // an empty array. Otherwise "at least one" would silently need `required` too.
     if (entry.kind === "array" && v?.minItems !== undefined && v.minItems > 0) return emit("minItems", { min: v.minItems });
     if (entry.kind === "file" && v?.minFiles !== undefined && v.minFiles > 0) return emit("minFiles", { min: v.minFiles });
+    // `equals` is the other exception, for the same reason: it is a statement about two fields
+    // AGREEING, not a bound on this one. Skipping it left the canonical confirm-password — written
+    // exactly as docs/form-api-v2.md §4.4 shows it, `equals` without `required` — submitting with a
+    // blank confirmation. Empty-vs-empty still passes: there is nothing to disagree about yet, and
+    // `required` is the rule for "must be filled".
+    if (v?.equals && (v.equals(values) ?? "") !== "") return emit("equals");
     return undefined;
   }
 
@@ -354,7 +373,14 @@ export async function evaluateField<T extends FieldValues>(
       const text = String(value).trim();
       if (v?.email && !EMAIL.test(text)) return emit("email");
       if (v?.url && !isUrl(text)) return emit("url");
-      if (v?.pattern && !v.pattern.test(text)) return emit("pattern");
+      // `.test()` on a /g or /y regex advances `lastIndex` and resumes from there on the next call,
+      // so the SAME value alternates pass/fail — under `mode: "onChange"` a correct entry flickers
+      // an error every other keystroke. Reset before testing rather than reject the flag: the
+      // caller's regex is still theirs, it just must not carry state between validations.
+      if (v?.pattern) {
+        v.pattern.lastIndex = 0;
+        if (!v.pattern.test(text)) return emit("pattern");
+      }
       if (v?.minLength !== undefined && text.length < v.minLength) return emit("minLength", { min: v.minLength });
       if (v?.maxLength !== undefined && text.length > v.maxLength) return emit("maxLength", { max: v.maxLength });
       if (v?.equals) {
@@ -369,7 +395,15 @@ export async function evaluateField<T extends FieldValues>(
       if (v?.positive && num <= 0) return emit("positive");
       if (v?.negative && num >= 0) return emit("negative");
       if (v?.nonNegative && num < 0) return emit("nonNegative");
-      if (v?.multipleOf !== undefined && Math.abs(num % v.multipleOf) > Number.EPSILON) return emit("multipleOf", { min: v.multipleOf });
+      // Divide, don't modulo. `0.3 % 0.1` is 0.09999999999999998 — larger than EPSILON — so the
+      // old check reported "must be a multiple of 0.1" for a value that is exactly that, and every
+      // decimal step (0.1 currency, 0.25 hours) was unusable. Comparing the RATIO to its nearest
+      // integer keeps the float error proportional instead of absolute. A zero or non-finite
+      // divisor is a caller bug, not a violation of it — `5 % 0` is NaN, which silently passed.
+      if (v?.multipleOf !== undefined) {
+        const ratio = num / v.multipleOf;
+        if (!Number.isFinite(ratio) || Math.abs(ratio - Math.round(ratio)) > 1e-9) return emit("multipleOf", { min: v.multipleOf });
+      }
       // `v` is the intersection of every bag, so the shared `min`/`max` keys widen
       // to include the date bounds — in this branch they are numbers.
       const min = call(v?.min, values) as number | null | undefined;
