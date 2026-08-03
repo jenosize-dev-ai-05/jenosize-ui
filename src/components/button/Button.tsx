@@ -219,21 +219,43 @@ const LINK_LABEL: Record<SemanticColor, string> = {
 // Gaps match Untitled UI: xs/sm/md gap-1 (4px), lg/xl gap-1.5 (6px). Icons are a
 // fixed size-5 (20px) at every size EXCEPT xs, which UUI shrinks to size-4 (16px)
 // and thickens to stroke 2.25 so it stays crisp. Heights: xs h-8 … xl h-12.
-const XS_ICON = "[&_svg]:size-4 [&_svg]:[stroke-width:2.25px]";
+const XS_ICON = "[&>svg]:size-4 [&>svg]:[stroke-width:2.25px]";
+
+/**
+ * The icon cap for a CALLER's node, applied to the `<Slot>` wrapper — direct-child, never the
+ * blanket `[&_svg]` this shell used to carry.
+ *
+ * A slot receives something the caller composed. A bare `<svg>` should auto-size, but a `<Badge>`,
+ * `<Avatar>` or `<Indicator>` owns its own size AND contains svgs of its own. Tailwind emits
+ * `[&_svg]:size-4` and `:size-5` adjacently, so two equal-specificity DESCENDANT rules are decided
+ * by class-emission order rather than DOM proximity — which is how a `<Badge seamless>` chip in a
+ * Button slot had its 12px glyph repainted at 20px, and why Input's password eye and Select's
+ * chevron once needed `size-4!` to fight their own shell. Keep the cap on the owner.
+ */
+const SLOT_ICON: Record<ButtonSize, string> = {
+  xs: "[&>svg]:size-4 [&>svg]:[stroke-width:2.25px]",
+  sm: "[&>svg]:size-5",
+  md: "[&>svg]:size-5",
+  lg: "[&>svg]:size-5",
+  xl: "[&>svg]:size-5",
+};
+
+/** The component's OWN spinner glyph — same steps, sized explicitly now that the shell does not. */
+const SPINNER_SIZE: Record<ButtonSize, string> = { xs: "size-4", sm: "size-5", md: "size-5", lg: "size-5", xl: "size-5" };
 const SIZE: Record<ButtonSize, string> = {
   xs: "h-8 px-2.5 text-sm gap-1 rounded-md " + XS_ICON,
-  sm: "h-9 px-3 text-sm gap-1 rounded-md [&_svg]:size-5",
-  md: "h-10 px-3.5 text-sm gap-1 rounded-md [&_svg]:size-5",
-  lg: "h-11 px-4 text-md gap-1.5 rounded-md [&_svg]:size-5",
-  xl: "h-12 px-4.5 text-md gap-1.5 rounded-md [&_svg]:size-5",
+  sm: "h-9 px-3 text-sm gap-1 rounded-md",
+  md: "h-10 px-3.5 text-sm gap-1 rounded-md",
+  lg: "h-11 px-4 text-md gap-1.5 rounded-md",
+  xl: "h-12 px-4.5 text-md gap-1.5 rounded-md",
 };
 
 const ICON_ONLY_SIZE: Record<ButtonSize, string> = {
   xs: "h-8 w-8 p-0 gap-0 rounded-md " + XS_ICON,
-  sm: "h-9 w-9 p-0 gap-0 rounded-md [&_svg]:size-5",
-  md: "h-10 w-10 p-0 gap-0 rounded-md [&_svg]:size-5",
-  lg: "h-11 w-11 p-0 gap-0 rounded-md [&_svg]:size-5",
-  xl: "h-12 w-12 p-0 gap-0 rounded-md [&_svg]:size-5",
+  sm: "h-9 w-9 p-0 gap-0 rounded-md",
+  md: "h-10 w-10 p-0 gap-0 rounded-md",
+  lg: "h-11 w-11 p-0 gap-0 rounded-md",
+  xl: "h-12 w-12 p-0 gap-0 rounded-md",
 };
 
 // `overflow="wrap"` height release. Every box size pins a FIXED height (h-10, …), so a second
@@ -254,10 +276,10 @@ const WRAP_SIZE: Record<ButtonSize, string> = {
 // inherited underline offset (Untitled UI's root text-size + linkRoot).
 const LINK_SIZE: Record<ButtonSize, string> = {
   xs: "text-sm gap-1 underline-offset-[3px] " + XS_ICON,
-  sm: "text-sm gap-1 underline-offset-[3px] [&_svg]:size-5",
-  md: "text-sm gap-1 underline-offset-4 [&_svg]:size-5",
-  lg: "text-md gap-1.5 underline-offset-4 [&_svg]:size-5",
-  xl: "text-md gap-1.5 underline-offset-4 [&_svg]:size-5",
+  sm: "text-sm gap-1 underline-offset-[3px]",
+  md: "text-sm gap-1 underline-offset-4",
+  lg: "text-md gap-1.5 underline-offset-4",
+  xl: "text-md gap-1.5 underline-offset-4",
 };
 
 // Untitled UI spinner: a full track circle at opacity-30 plus a spinning arc
@@ -392,14 +414,14 @@ export function Button(props: ButtonProps) {
     <>
       {inlineSpinner ? (
         <Glyph>
-          <Spinner />
+          <Spinner className={SPINNER_SIZE[effSize]} />
         </Glyph>
       ) : leading ? (
-        <Slot className={hideContent ? "invisible" : undefined}>{leading}</Slot>
+        <Slot className={cn(SLOT_ICON[effSize], hideContent && "invisible")}>{leading}</Slot>
       ) : null}
-      {hideContent ? <Spinner className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" /> : null}
+      {hideContent ? <Spinner className={cn(SPINNER_SIZE[effSize], "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2")} /> : null}
       {label}
-      {!iconOnly && !inlineSpinner && trailing ? <Slot className={hideContent ? "invisible" : undefined}>{trailing}</Slot> : null}
+      {!iconOnly && !inlineSpinner && trailing ? <Slot className={cn(SLOT_ICON[effSize], hideContent && "invisible")}>{trailing}</Slot> : null}
     </>
   );
 

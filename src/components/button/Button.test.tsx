@@ -444,3 +444,46 @@ describe("CloseButton", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe("Button — a caller's composed node keeps its own icon size", () => {
+  it("caps the slot by DIRECT child, and the shell carries no blanket svg size rule", () => {
+    // The shell used to carry `[&_svg]:size-5`. Tailwind emits `[&_svg]:size-4` and `:size-5`
+    // adjacently, so two equal-specificity descendant rules are decided by class-EMISSION ORDER,
+    // not DOM proximity — the outer rule therefore beat a nested owner's own smaller one. A
+    // `<Badge seamless>` chip in a Button slot had its 12px glyph rendered at 20px, blowing the
+    // chip's line box open.
+    const { container } = render(
+      <Button
+        leading={
+          <span data-testid="composed">
+            <svg />
+          </span>
+        }
+      >
+        Inbox
+      </Button>
+    );
+
+    const shell = container.querySelector("button")!;
+    expect(shell.className).not.toMatch(/\[&_svg\]:size-/);
+
+    // The cap lives on the slot wrapper, and only reaches a DIRECT child svg.
+    const slot = screen.getByTestId("composed").parentElement!;
+    expect(slot.className).toContain("[&>svg]:size-5");
+  });
+
+  it("still sizes a bare icon the caller passes", () => {
+    // The auto-size affordance for a plain <svg> (AGENTS §4) must survive the move.
+    render(<Button leading={<svg data-testid="bare" />}>Save</Button>);
+    expect(screen.getByTestId("bare").parentElement!.className).toContain("[&>svg]:size-5");
+  });
+
+  it("sizes the xs step to 16px, not 20px", () => {
+    render(
+      <Button size="xs" leading={<svg data-testid="xs-icon" />}>
+        Tiny
+      </Button>
+    );
+    expect(screen.getByTestId("xs-icon").parentElement!.className).toContain("[&>svg]:size-4");
+  });
+});
