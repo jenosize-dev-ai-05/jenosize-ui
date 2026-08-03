@@ -106,7 +106,24 @@ export function ControlText(props: ControlTextProps) {
         </span>
       ) : null}
       {hasHint ? (
-        <span id={hintId} className={optionHintClass(size)}>
+        <span
+          id={hintId}
+          // Hidden from the NAME computation when this row has no visible label, and only then.
+          //
+          // Base UI points the control's `aria-labelledby` at the wrapping `<label>` (OptionRow's
+          // row element), and computing that element's text recurses through its descendants — the
+          // control itself and this hint. With a visible label the host overrides `aria-labelledby`
+          // to point at the label span, so the hint is already excluded. WITHOUT one, the caller's
+          // `aria-label` is all there is, and the computed name became
+          // "Enable backups Runs nightly at 02:00" — measured, not inferred.
+          //
+          // `aria-describedby` still reaches it: a describedby reference resolves an element's text
+          // even when that element is `aria-hidden`, which is verified behaviour we rely on
+          // elsewhere. So the hint keeps being announced as a DESCRIPTION and stops being part of
+          // the name.
+          aria-hidden={hasLabel ? undefined : true}
+          className={optionHintClass(size)}
+        >
           {hint}
         </span>
       ) : null}

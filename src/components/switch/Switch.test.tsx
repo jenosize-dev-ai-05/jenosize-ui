@@ -145,3 +145,25 @@ describe("Switch", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe("OptionRow — the hint is a description, never part of the name", () => {
+  it("keeps an `aria-label`-named row's name free of its hint", () => {
+    // Base UI points the control's `aria-labelledby` at the wrapping `<label>` — OptionRow's row
+    // element — and computing that element's text recurses through its descendants: the control
+    // AND the hint. With a visible label the host overrides `aria-labelledby` to the label span, so
+    // the hint is excluded; without one, the measured name was
+    // "Dark mode Follows the system by default".
+    render(<Switch aria-label="Dark mode" hint="Follows the system by default" />);
+    const control = screen.getByRole("switch");
+    expect(control).toHaveAccessibleName("Dark mode");
+    // Still announced — a describedby reference resolves text through `aria-hidden`.
+    expect(control).toHaveAccessibleDescription("Follows the system by default");
+  });
+
+  it("is unchanged when there IS a visible label", () => {
+    render(<Switch label="Dark mode" hint="Follows the system by default" />);
+    const control = screen.getByRole("switch");
+    expect(control).toHaveAccessibleName("Dark mode");
+    expect(control).toHaveAccessibleDescription("Follows the system by default");
+  });
+});
