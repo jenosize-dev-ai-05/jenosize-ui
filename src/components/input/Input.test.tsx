@@ -224,3 +224,26 @@ describe("Input", () => {
     expect(screen.getByLabelText("Name")).toHaveStyle({ letterSpacing: "2px" });
   });
 });
+
+describe("Input — a disabled password field cannot be revealed", () => {
+  it("disables the reveal toggle with the field", async () => {
+    // `FieldShell` already fades the whole box and sets `cursor-not-allowed`, so the eye LOOKED
+    // inert. It was not: clicking it flipped the input to `type="text"` and exposed the value of
+    // a control the user cannot edit — and it was a live tab stop in a disabled field.
+    const user = userEvent.setup();
+    const { container } = render(<Input label="Password" type="password" defaultValue="hunter2" disabled />);
+    const toggle = screen.getByRole("button", { name: "Show password" });
+    expect(toggle).toBeDisabled();
+
+    await user.click(toggle);
+    expect(container.querySelector("input")).toHaveAttribute("type", "password");
+    expect(screen.getByRole("button", { name: "Show password" })).toBeInTheDocument();
+  });
+
+  it("leaves the toggle live when the field is enabled", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Input label="Password" type="password" defaultValue="hunter2" />);
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(container.querySelector("input")).toHaveAttribute("type", "text");
+  });
+});

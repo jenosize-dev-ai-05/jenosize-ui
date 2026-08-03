@@ -164,6 +164,14 @@ export function Input(props: InputProps) {
             {isPassword ? (
               <button
                 type="button"
+                // The eye must be disabled WITH the field. `FieldShell` already fades the whole
+                // box and sets `cursor-not-allowed`, so a disabled password field LOOKED inert
+                // while the toggle still worked — click it and the value is revealed, and it was
+                // a live tab stop inside a control the user cannot edit. The most consequential
+                // shape is a locked/readonly credential form, which is where the pattern is used.
+                // (`cursor-pointer` below is the button's own, so it also beat the shell's
+                // `cursor-not-allowed` — hence the `disabled:` override in the class list.)
+                disabled={disabled}
                 onClick={() => setRevealed((v) => !v)}
                 aria-label={revealed ? "Hide password" : "Show password"}
                 // UUI keeps the toggle focusable (AriaButton) with no outline — the focus
@@ -172,7 +180,7 @@ export function Input(props: InputProps) {
                 // scale). No `!` needed: the shell ships no blanket `[&_svg]` rule for this
                 // to fight (see SLOT_ICON).
                 className={cn(
-                  "inline-flex shrink-0 cursor-pointer text-fg-quaternary transition duration-100 ease-linear outline-none",
+                  "inline-flex shrink-0 cursor-pointer text-fg-quaternary transition duration-100 ease-linear outline-none disabled:cursor-not-allowed",
                   "hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover",
                   "[&_svg]:size-4 [&_svg]:[stroke-width:2.25px]"
                 )}
