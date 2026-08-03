@@ -53,20 +53,39 @@ function __NAME__Playground() {
   );
 }
 
+/*
+ * A `ready` page is STORY-FIRST (AGENTS §9): it SELLS the component, then documents it.
+ * The four sections below are the locked structure — exemplar: playground/pages/AvatarPage.tsx.
+ * Delete a TODO only by replacing it with the real thing; an empty section is not "done".
+ */
 export function __NAME__Page() {
   return (
     <div className="flex flex-col gap-12">
       <PageHeader title="__TITLE__" description="TODO: one-line purpose (match the spec)." importLine={'import { __NAME__ } from "jenosizeui"'} />
 
+      {/* 1 · Kitchen sink — one all-in-one live playground: a control per prop + code-gen. */}
       <__NAME__Playground />
 
+      {/* 2 · Stories — THE HEADLINE. Lead with real-context compositions (the component doing its
+              actual job in a believable UI fragment), then the behavioural stories a variant grid
+              never shows: empty/fallback, media resilience, loading, overflow/quantity,
+              error-in-context. Rubric: .claude/skills/new-component/references/eval-rubric.md */}
+      {/* TODO: real-context story */}
+      {/* TODO: behavioural stories */}
+
+      {/* 3 · The family — a focused playground per sibling component, if any. */}
+
+      {/* 4 · Reference (appendix) — the EXHAUSTIVE matrix: every variant · size · applicable
+              state · slot · public prop, in light AND dark. Coverage lives here so the stories
+              stay focused; it is not dropped. */}
       <ExampleBlock title="Sizes" description="The component across sizes.">
         {(["sm", "md", "lg"] as const).map((s) => (
-          <__NAME__ key={s} size={s} data-fidelity={s === "md" ? "default" : undefined}>
+          <__NAME__ key={s} size={s}>
             __TITLE__
           </__NAME__>
         ))}
       </ExampleBlock>
+      {/* TODO: variants · states (hover/focus/active/disabled) · slots · remaining props */}
     </div>
   );
 }

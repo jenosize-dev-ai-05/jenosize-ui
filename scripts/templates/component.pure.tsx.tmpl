@@ -14,13 +14,15 @@ export interface __NAME__Props extends React.ComponentPropsWithoutRef<"div"> {
   className?: string;
 }
 
-// ── Untitled UI 1:1 TODO (primitive: __PRIMITIVE__) ──────────────────────────
-//  [ ] Read the MIT Untitled UI React source for this component.
-//  [ ] Map every raw Tailwind class -> a semantic @theme role (src/styles/theme.css).
-//      NO raw ramp stops (bg-gray-600 …); add a token if one is missing.
-//  [ ] Match height/padding/radius/shadow/typography 1:1, in light AND .dark.
-//  [ ] Cover hover / focus-visible / active / disabled states.
-//  Workflow: .claude/skills/new-component/references/reference-workflow.md
+// ── House-style checklist (primitive: __PRIMITIVE__) ─────────────────────────
+//  [ ] Read the closest SHIPPED sibling and match ITS geometry — bar height, padding, radius,
+//      shadow, type scale (src/components/field/control-size.ts is the bar-control source).
+//      Consistency INSIDE the library outranks resemblance to anything outside it (AGENTS §8).
+//  [ ] Semantic @theme roles only. No raw ramp stops (bg-gray-600 …), no hex/rgb; add a token
+//      to src/styles/theme.css if one is missing.
+//  [ ] Cover hover / focus-visible / active / disabled — in light AND .dark.
+//  [ ] A caller slot is `leading`/`trailing`, placed through src/lib/slot.tsx, never aria-hidden.
+//  Only open an external reference if the TASK names one: .claude/skills/new-component/references/reference-workflow.md
 // ─────────────────────────────────────────────────────────────────────────────
 
 const BASE = "inline-flex items-center font-sans"; // TODO: port base styles

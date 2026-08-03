@@ -15,16 +15,22 @@ export interface __NAME__Props extends useRender.ComponentProps<"button"> {
   render?: useRender.RenderProp;
 }
 
-// ── Untitled UI 1:1 TODO (primitive: __PRIMITIVE__) ──────────────────────────
-//  [ ] Read the MIT Untitled UI React source for this component.
-//  [ ] Map every raw Tailwind class -> a semantic @theme role (src/styles/theme.css).
-//      NO raw ramp stops; add a token if one is missing.
-//  [ ] Match height/padding/radius/shadow/typography 1:1, in light AND .dark.
-//  [ ] Cover hover / focus-visible / active / disabled states.
-//  Workflow: .claude/skills/new-component/references/reference-workflow.md
+// ── House-style checklist (primitive: __PRIMITIVE__) ─────────────────────────
+//  [ ] Read the closest SHIPPED sibling and match ITS geometry — bar height, padding, radius,
+//      shadow, type scale (src/components/field/control-size.ts is the bar-control source).
+//      Consistency INSIDE the library outranks resemblance to anything outside it (AGENTS §8).
+//  [ ] Semantic @theme roles only. No raw ramp stops (bg-gray-600 …), no hex/rgb; add a token
+//      to src/styles/theme.css if one is missing.
+//  [ ] Cover hover / focus-visible / active / disabled — in light AND .dark.
+//  [ ] A caller slot is `leading`/`trailing`, placed through src/lib/slot.tsx, never aria-hidden.
+//  Only open an external reference if the TASK names one: .claude/skills/new-component/references/reference-workflow.md
 // ─────────────────────────────────────────────────────────────────────────────
 
-const BASE = "inline-flex items-center justify-center font-sans font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"; // TODO
+// Focus is an OUTSET OUTLINE, not a ring — the library migrated off `ring` because only an outline
+// survives being placed in an add-on slot (see src/components/field/shell.tsx). Matches Button's
+// FOCUS_OUTSET exactly; a scaffold emitting the pre-migration recipe re-seeds the drift.
+const BASE =
+  "inline-flex items-center justify-center font-sans font-medium transition-colors outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"; // TODO
 
 const VARIANT: Record<__NAME__Variant, string> = {
   primary: "bg-bg-brand text-fg-on-brand hover:bg-bg-brand-hover", // TODO
@@ -34,7 +40,9 @@ const VARIANT: Record<__NAME__Variant, string> = {
 const SIZE: Record<__NAME__Size, string> = {
   sm: "h-9 px-3 text-sm rounded-md", // TODO
   md: "h-10 px-3.5 text-sm rounded-md",
-  lg: "h-11 px-4 text-md rounded-lg",
+  // `rounded-md` at EVERY size — the corner is a constant in this library, not a size step.
+  // Button proves it from xs to xl; a scaffold that steps up to `rounded-lg` teaches the opposite.
+  lg: "h-11 px-4 text-md rounded-md",
 };
 
 export function __NAME__(props: __NAME__Props) {
