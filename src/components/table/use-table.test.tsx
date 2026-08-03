@@ -1,8 +1,9 @@
 import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
 import { cellContent } from "./cells";
+import { Table } from "./Table";
 import { TableToolbarBar } from "./toolbar";
 import { useTable } from "./use-table";
 
@@ -209,5 +210,57 @@ describe("TableToolbarBar — the selection live region is always mounted", () =
     const { container } = render(<Harness />);
     await user.click(screen.getByRole("button", { name: "toggle" }));
     expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent("1 row selected");
+  });
+});
+
+describe("Table — a clickable row is operable by keyboard (WCAG 2.1.1)", () => {
+  interface Doc {
+    id: string;
+    name: string;
+  }
+  const docs: Doc[] = [{ id: "1", name: "Invoice" }];
+  const docCols = [{ key: "name", header: "Name", value: (d: Doc) => d.name }];
+
+  /** The engine is the single state owner — `<Table>` takes no `rows`/`columns` of its own. */
+  function DocTable({ onRowClick, selection }: { onRowClick?: (row: Doc) => void; selection?: "multiple" }) {
+    const table = useTable<Doc>({ rows: docs, columns: docCols, getRowId: (d) => d.id });
+    return <Table table={table} onRowClick={onRowClick} selection={selection} />;
+  }
+
+  it("Enter and Space on the row fire `onRowClick`", async () => {
+    // `onClick` on a `<tr>` with no `tabIndex` and no key handler is mouse-only, and there is no
+    // other way to trigger the action — a row-click table is usually "open this record", so the
+    // table's primary action was unreachable by keyboard entirely.
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    render(<DocTable onRowClick={onRowClick} />);
+
+    const row = screen.getByRole("row", { name: /Invoice/ });
+    await user.tab();
+    expect(row).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+    await user.keyboard(" ");
+    expect(onRowClick).toHaveBeenCalledTimes(2);
+  });
+
+  it("is not a tab stop without `onRowClick`", () => {
+    render(<DocTable />);
+    expect(screen.getByRole("row", { name: /Invoice/ })).not.toHaveAttribute("tabindex");
+  });
+
+  it("ignores keys that came from a control INSIDE the row", async () => {
+    // Cells hold checkboxes, the expand twisty and the row-action menu. Without the
+    // target/currentTarget guard, Space on a row checkbox would toggle selection AND open the
+    // record — two actions from one keypress.
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    render(<DocTable onRowClick={onRowClick} selection="multiple" />);
+
+    const checkbox = screen.getAllByRole("checkbox").at(-1)!;
+    checkbox.focus();
+    await user.keyboard(" ");
+    expect(onRowClick).not.toHaveBeenCalled();
   });
 });

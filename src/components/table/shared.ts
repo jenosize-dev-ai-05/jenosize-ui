@@ -89,7 +89,12 @@ export const ROW_BASE = "relative transition-colors";
 export const ROW_HOVER = "hover:bg-bg-subtle";
 export const ROW_SELECTED = "bg-bg-brand-soft hover:bg-bg-brand-soft";
 export const ROW_STRIPED = "odd:bg-bg-subtle";
-export const ROW_CLICKABLE = "cursor-pointer";
+export const ROW_CLICKABLE =
+  // `cursor-pointer` advertises the row to mouse users; the focus ring is what makes the same
+  // affordance visible to a keyboard user, who can now actually reach it (WCAG 2.1.1 — see the
+  // `tabIndex`/`onKeyDown` pair in `Table.tsx`). Inset, because a `<tr>` cannot be outlined
+  // outside the table box without being clipped by the scroll container.
+  "cursor-pointer outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2";
 /** A disabled row fades its CONTENT, never its own box — a child's `opacity` composites above the
  *  parent's outline, so fading the row would fade its focus ring with it. */
 export const ROW_DISABLED = "[&>td]:opacity-50 [&>td]:pointer-events-none";

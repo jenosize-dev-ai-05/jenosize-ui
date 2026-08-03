@@ -514,6 +514,9 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
             const depth = table.rowDepth.get(id) ?? 0;
             const selected = table.selection.has(id);
             const disabled = disabledRows?.(row) ?? false;
+            // One predicate for the cursor, the tab stop, the key handler and the click, so the
+            // affordance and the ability to use it can never disagree again.
+            const rowClickable = Boolean(onRowClick) && !disabled;
             const resolved = expansion?.(row);
             const isBranch = expansionChildren(resolved) !== null;
             const detail = expansionDetail(resolved);
@@ -526,13 +529,34 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
                   aria-selected={hasSelection ? selected : undefined}
                   aria-expanded={isBranch || detail ? isOpen : undefined}
                   aria-level={hasRenderedChildRow ? depth + 1 : undefined}
-                  onClick={onRowClick && !disabled ? () => onRowClick(row) : undefined}
+                  onClick={rowClickable ? () => onRowClick?.(row) : undefined}
+                  // WCAG 2.1.1: `onClick` on a `<tr>` with no `tabIndex` and no key handler is
+                  // MOUSE-ONLY, and `cursor-pointer` advertised it to mouse users alone. There was no
+                  // other way to trigger the action — a row-click table is usually "open this
+                  // record", so the primary action of the whole table was unreachable by keyboard.
+                  tabIndex={rowClickable ? 0 : undefined}
+                  onKeyDown={
+                    rowClickable
+                      ? (event) => {
+                          // Only when the ROW itself has focus. Cells hold checkboxes, the expand
+                          // twisty and the row-action menu; without this guard, Space on a checkbox
+                          // would toggle it AND open the record, and Enter on the menu trigger would
+                          // do both. `event.target` is the deepest element, so comparing it to
+                          // `currentTarget` is what "the row, not something in it" means here.
+                          if (event.target !== event.currentTarget) return;
+                          if (event.key !== "Enter" && event.key !== " ") return;
+                          // Space scrolls the page otherwise, and Enter inside a form would submit.
+                          event.preventDefault();
+                          onRowClick?.(row);
+                        }
+                      : undefined
+                  }
                   className={cn(
                     ROW_BASE,
                     geometry.row,
                     treatment === "divided" ? ROW_DIVIDER : ROW_STRIPED,
                     selected ? ROW_SELECTED : ROW_HOVER,
-                    onRowClick && !disabled && ROW_CLICKABLE,
+                    rowClickable && ROW_CLICKABLE,
                     disabled && ROW_DISABLED
                   )}
                 >
