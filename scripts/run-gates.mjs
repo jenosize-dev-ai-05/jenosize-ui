@@ -34,7 +34,9 @@ export const FAST = [
 ];
 // Full: the fast set plus the heavier proofs. (test:visual is intentionally NOT here —
 // it boots Vite + is OS/font-sensitive; it runs in the pinned container in CI.)
-export const FULL = [...FAST, "test:run", "build"];
+// `styles:check` reads the BUILT dist/styles.css, so it can only run after `build` — which is why
+// it is a FULL-only gate rather than part of the fast set.
+export const FULL = [...FAST, "test:run", "build", "styles:check"];
 
 /**
  * Gate scripts that exist in package.json but are deliberately NOT in FAST, each with its reason.

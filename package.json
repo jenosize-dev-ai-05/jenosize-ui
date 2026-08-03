@@ -178,6 +178,8 @@
     "seamless:check": "node scripts/check-seamless.mjs --check",
     "props:audit": "node scripts/check-prop-types.mjs",
     "props:check": "node scripts/check-prop-types.mjs --check",
+    "styles:audit": "node scripts/check-styles.mjs",
+    "styles:check": "node scripts/check-styles.mjs --check",
     "field:audit": "node scripts/check-field-parity.mjs",
     "field:check": "node scripts/check-field-parity.mjs --check",
     "release": "node scripts/release.mjs",
