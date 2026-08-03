@@ -5,9 +5,9 @@ import { cn } from "../../lib/cn";
 import { useScrollFade } from "../../lib/scroll-fade";
 import { CloseButton } from "../button/CloseButton";
 import { useControllableOpen, type DialogFooter } from "../dialog/shared";
+import { EXPLICIT_CLOSE } from "../overlay/close-reasons";
 import { BACKDROP_MOTION, DRAWER_POPUP_MOTION, DRAWER_SLIDE } from "../overlay/motion";
 
-import { EXPLICIT_CLOSE } from "./close-reasons";
 
 /* -------------------------------------------------------------------------- */
 /*  Drawer — a flat, edge-anchored, focus-trapping overlay on Base UI Drawer.  */

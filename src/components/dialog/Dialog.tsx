@@ -1,6 +1,8 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import * as React from "react";
 
+import { EXPLICIT_CLOSE } from "../overlay/close-reasons";
+
 import { DialogSurface, useControllableOpen, type DialogFooter, type DialogSize } from "./shared";
 
 export type { DialogSize, DialogFooter } from "./shared";
@@ -79,8 +81,12 @@ export function Dialog(props: DialogProps) {
       // Backdrop / outside-press dismissal.
       disablePointerDismissal={!dismissible}
       onOpenChange={(nextOpen, details) => {
-        // Esc has no dedicated "disable" prop on the primitive — gate it here.
-        if (!dismissible && nextOpen === false && details.reason === "escape-key") {
+        // The primitive has no single "not dismissible" switch, so the veto is by REASON — and it is
+        // an ALLOWLIST of explicit closes (`overlay/close-reasons.ts`), shared with Drawer. Naming
+        // `escape-key` alone left `close-watcher` — Android's back gesture, a separate reason from
+        // Esc — closing a dialog the caller had declared non-dismissible, and a Base UI upgrade that
+        // adds a gesture reason would punch the same hole again. An allowlist fails closed.
+        if (!dismissible && nextOpen === false && !EXPLICIT_CLOSE.has(details.reason)) {
           details.cancel();
           return;
         }

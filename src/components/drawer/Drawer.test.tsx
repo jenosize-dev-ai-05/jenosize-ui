@@ -5,8 +5,8 @@ import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
 import { Button } from "../button/Button";
+import { ALL_CLOSE_REASONS, EXPLICIT_CLOSE } from "../overlay/close-reasons";
 
-import { ALL_CLOSE_REASONS, EXPLICIT_CLOSE } from "./close-reasons";
 import { Drawer, type DrawerSide, type DrawerSize } from "./Drawer";
 
 /** Assert on the class LIST, not the string: `max-w-full` contains `w-full` as a

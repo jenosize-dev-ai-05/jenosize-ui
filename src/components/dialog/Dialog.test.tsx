@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
 import { Button } from "../button/Button";
+import { EXPLICIT_CLOSE, ALL_CLOSE_REASONS } from "../overlay/close-reasons";
 
 import { AlertDialog } from "./AlertDialog";
 import { Dialog } from "./Dialog";
@@ -307,5 +308,26 @@ describe("AlertDialog", () => {
   it("has no axe violations while open", async () => {
     const { baseElement } = renderAlert();
     expect(await axe(baseElement)).toHaveNoViolations();
+  });
+});
+
+describe("Dialog — `dismissible={false}` vetoes by allowlist, like Drawer", () => {
+  it("refuses every gesture reason, including the Android back gesture", () => {
+    // The veto named `escape-key` alone, so `close-watcher` — Android's back gesture, a separate
+    // Base UI reason from Esc — still closed a dialog declared non-dismissible. `CloseWatcher` does
+    // not exist in jsdom (Base UI falls back to keydown and reports `escape-key`), so what is
+    // assertable is the partition over the shared reason list the component consults.
+    const vetoed = ALL_CLOSE_REASONS.filter((r) => !EXPLICIT_CLOSE.has(r));
+    expect([...vetoed]).toContain("close-watcher");
+    expect([...vetoed]).toContain("focus-out");
+    expect([...vetoed]).not.toContain("close-press");
+  });
+
+  it("still closes on the ✕ while dismissible=false", async () => {
+    const onOpenChange = vi.fn();
+    renderDialog({ dismissible: false, onOpenChange });
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    await user.click(await screen.findByRole("button", { name: /close/i }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
