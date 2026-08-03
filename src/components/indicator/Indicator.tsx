@@ -1,8 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-
-import type { SemanticColor } from "../../lib/color";
+import { SOLID, type SemanticColor } from "../../lib/color";
 
 /* -------------------------------------------------------------------------- */
 /*  Indicator — the small corner/status marker family, in ONE primitive.       */
@@ -32,7 +31,14 @@ export type IndicatorSize = "sm" | "md" | "lg";
 // info = the conventional "verified blue"). One map drives BOTH shapes: `round`
 // paints it as a `bg` + `rounded-full`, `scalloped` paints the same `bg` behind a
 // flower-shaped CSS mask (below).
-const COLOR_FILL: Record<SemanticColor, string> = {
+/**
+ * The fill for a BARE DOT — a pure status hue, carrying no text.
+ *
+ * `success` is the online green and `info` the verified-seal blue on purpose: a presence dot is
+ * recognised by its hue, and swapping it for the darker label-safe stop would change what the dot
+ * MEANS. Nothing is printed on top, so there is no text-contrast requirement to satisfy.
+ */
+const DOT_FILL: Record<SemanticColor, string> = {
   neutral: "bg-border-strong",
   brand: "bg-bg-brand",
   success: "bg-status-online",
@@ -138,7 +144,28 @@ export function Indicator(props: IndicatorProps) {
 
   // Default fill per content — a plain dot idles neutral, a count is the notification
   // red, an icon marker leans brand. Any `color` (incl. `info`) overrides.
-  const fill = COLOR_FILL[color ?? (isCount ? "error" : isIcon ? "brand" : "neutral")];
+  const tone = color ?? (isCount ? "error" : isIcon ? "brand" : "neutral");
+
+  /*
+   * A marker that carries white content takes a fill that can actually hold it.
+   *
+   * The bar differs by what is printed: a `count` is TEXT (WCAG AA, 4.5:1), a glyph is non-text
+   * (1.4.11, 3:1), and a bare dot carries nothing at all. Measured with the contrast gate's own
+   * resolver, white on each dot hue: `border-strong` 1.47 · `status-online` 2.76 ·
+   * `bg-info-solid` 3.24 · brand 4.96 · warning 5.43 · error 4.83. The label-safe stops in
+   * `lib/color.ts` are 7.69 / 5.69 / 4.57.
+   *
+   * So a count always takes `SOLID`, and a glyph takes it only for the two hues under 3:1. `info`
+   * stays on its own token for a glyph: 3.24 clears the non-text bar, and `--color-verified` is a
+   * deliberate brand mark — recolouring the verified seal to blue-600 would change what it IS.
+   *
+   * `pnpm contrast` could never see any of this: `PAIRS` tests declared role pairs, and this was a
+   * pair COMPOSED across two maps inside a component. And the map itself was a fourth
+   * per-component `Record<SemanticColor, string>` — precisely what `lib/color.ts` says it exists to
+   * end — which had drifted in exactly the cells carrying a contrast requirement.
+   */
+  const glyphNeedsSafeFill = isIcon && (tone === "neutral" || tone === "success");
+  const fill = isCount || glyphNeedsSafeFill ? SOLID[tone] : DOT_FILL[tone];
 
   const scalloped = shape === "scalloped";
   // A CSS mask does not clip a box-shadow, so `bordered` (a ring) would leak a

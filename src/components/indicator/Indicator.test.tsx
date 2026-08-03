@@ -102,3 +102,46 @@ describe("Indicator", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe("Indicator — a fill that carries content must be able to hold it", () => {
+  // Measured with the contrast gate's own resolver, white (`fg-on-brand`) on each fill:
+  //   border-strong 1.47 · status-online 2.76 · bg-info-solid 3.24
+  //   bg-neutral-solid 7.69 · bg-success-solid 5.69 · bg-info 4.57
+  // A `count` prints TEXT (AA 4.5:1); a glyph is non-text (1.4.11, 3:1); a dot carries nothing.
+  // `pnpm contrast` cannot see any of this — it tests declared role PAIRS, and this pair was
+  // composed across two maps inside a component.
+
+  it("a COUNT never sits on a fill below the text bar", () => {
+    for (const color of ["neutral", "success", "info"] as const) {
+      const { container, unmount } = render(<Indicator count={5} color={color} />);
+      expect(container.innerHTML).not.toContain("bg-border-strong"); // 1.47
+      expect(container.innerHTML).not.toContain("bg-status-online"); // 2.76
+      expect(container.innerHTML).not.toContain("bg-bg-info-solid"); // 3.24
+      unmount();
+    }
+  });
+
+  it("a GLYPH swaps only the hues under the non-text bar", () => {
+    const neutral = render(<Indicator icon={<svg />} color="neutral" />);
+    expect(neutral.container.innerHTML).not.toContain("bg-border-strong");
+    neutral.unmount();
+
+    const success = render(<Indicator icon={<svg />} color="success" />);
+    expect(success.container.innerHTML).not.toContain("bg-status-online");
+    success.unmount();
+  });
+
+  it("keeps the verified seal on its own token — 3.24 clears the non-text bar", () => {
+    // `--color-verified` is a deliberate brand mark. Recolouring it to blue-600 to satisfy a bar
+    // that does not apply to a glyph would change what the seal IS.
+    const { container } = render(<Indicator icon={<svg />} color="info" shape="scalloped" />);
+    expect(container.innerHTML).toContain("bg-bg-info-solid");
+  });
+
+  it("leaves a BARE DOT on its status hue — nothing is printed on it", () => {
+    // The online green is how a presence dot is recognised; swapping it for the darker label-safe
+    // stop would change its meaning, and there is no text-contrast requirement to satisfy.
+    const { container } = render(<Indicator color="success" />);
+    expect(container.innerHTML).toContain("bg-status-online");
+  });
+});

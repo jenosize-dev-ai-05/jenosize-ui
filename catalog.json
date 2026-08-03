@@ -998,7 +998,7 @@
                 "prop": "min / max",
                 "type": "string (ISO, CE)",
                 "default": "—",
-                "description": "Earliest/latest date — clamps the year segment."
+                "description": "Bounds the YEAR segment only — NOT the full date. See “Fixed by design”."
               },
               {
                 "prop": "format",
