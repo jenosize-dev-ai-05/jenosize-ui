@@ -285,12 +285,29 @@ export function Breadcrumb(props: BreadcrumbProps) {
             (`truncate`), never on the crumb box: an `overflow-hidden` here also clipped a slot
             node's own ring — it sheared the corners off a `<Badge seamless>` count chip. */}
         <li className={cn(LI_BASE, "min-w-0")}>
-          <span
-            aria-current="page"
-            aria-label={current.ariaLabel}
-            className={cn(CRUMB_BASE, CRUMB_VARIANT[variant], CRUMB_CURRENT[variant], current.className)}
-          >
-            <CrumbContent item={current} truncate />
+          <span aria-current="page" className={cn(CRUMB_BASE, CRUMB_VARIANT[variant], CRUMB_CURRENT[variant], current.className)}>
+            {/* `ariaLabel` cannot ride an `aria-label` here. Every OTHER crumb is an <a>/<button>,
+                where the attribute works natively — but the current one is a role-less <span>, and
+                `aria-label` is PROHIBITED on `role=generic`, so accname ignored it entirely. The
+                crumb announced its raw content ("Members8" for a label + count chip), and an
+                icon-only current crumb had no accessible name at all — exactly what this prop
+                exists to fix.
+
+                So the override is spelled the only way a span can spell it: the name as
+                visually-hidden text, the visual content hidden from AT. Hiding the caller's node
+                is legitimate HERE and only here, because setting `ariaLabel` IS the caller asking
+                for their composed content to be replaced — the same contract `TabItem.ariaLabel`
+                has. Without it set, nothing is hidden and the content speaks for itself. */}
+            {current.ariaLabel ? (
+              <>
+                <span className="sr-only">{current.ariaLabel}</span>
+                <span aria-hidden="true" className="contents">
+                  <CrumbContent item={current} truncate />
+                </span>
+              </>
+            ) : (
+              <CrumbContent item={current} truncate />
+            )}
           </span>
         </li>
       </ol>

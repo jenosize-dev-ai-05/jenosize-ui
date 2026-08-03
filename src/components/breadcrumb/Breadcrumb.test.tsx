@@ -27,6 +27,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/**
+ * The text a screen reader reads from a subtree: descendants minus any `aria-hidden` branch.
+ *
+ * Needed because the CURRENT crumb is a role-less <span>. A generic element has no accessible
+ * NAME — `aria-label` is prohibited on it and `toHaveAccessibleName` computes "" — so AT falls
+ * back to reading its text in document order. That text is the contract to assert.
+ */
+function readAloud(el: HTMLElement): string {
+  const clone = el.cloneNode(true) as HTMLElement;
+  for (const hidden of clone.querySelectorAll("[aria-hidden='true']")) hidden.remove();
+  return (clone.textContent ?? "").replaceAll(/\s+/g, " ").trim();
+}
+
 describe("Breadcrumb", () => {
   it("is a named <nav> landmark wrapping an ordered list — the WAI-ARIA breadcrumb pattern", () => {
     render(<Breadcrumb items={TRAIL} />);
@@ -201,7 +214,15 @@ describe("Breadcrumb", () => {
       />
     );
     expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation").querySelector(":scope [aria-current='page']")).toHaveAttribute("aria-label", "Members, 8 people");
+    // Assert what a screen reader READS, not that an attribute exists.
+    //
+    // The old assertion checked `aria-label` on the element and passed while doing nothing: the
+    // current crumb is a role-less <span>, `aria-label` is prohibited on `role=generic`, and a
+    // generic element has no accessible NAME at all — AT just reads its text in document order.
+    // So the crumb said "Members8" and the `ariaLabel` prop was inert. (`toHaveAccessibleName`
+    // returns "" here for the same reason, which is why it is the wrong matcher for this element.)
+    const current = screen.getByRole("navigation").querySelector<HTMLElement>(":scope [aria-current='page']")!;
+    expect(readAloud(current)).toBe("Members, 8 people");
   });
 
   /* -------------------------------------------------------------------- variants */
