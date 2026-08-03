@@ -475,12 +475,27 @@ function ComboboxInput({
           </BaseCombobox.Value>
           <BaseCombobox.Input aria-labelledby={labelId} placeholder={placeholder} className={cn(INNER_INPUT, "min-w-[4rem]")} />
         </BaseCombobox.Chips>
-      ) : ghost ? (
+      ) : (
+        // ONE structure for the ghost-text and plain inputs — the input's position and element type
+        // are identical whether or not there is a ghost remainder.
+        //
+        // They used to be two sibling branches, and `ghost` is derived from `optionMap.size > 0`. So
+        // the moment an async search returned no matches, the element AT THIS JSX POSITION changed
+        // type from `<span>` to `<BaseCombobox.Input>`; React cannot reconcile across a type change,
+        // so it unmounted the subtree and mounted a fresh one. The focused `<input>` DOM node was
+        // destroyed: focus fell to `<body>`, the popup closed, and the keystroke that caused it was
+        // lost. Every empty↔non-empty transition, i.e. every time a query stops matching and every
+        // time it starts again — and `docs/components/combobox.md` prescribes exactly this async
+        // shape, so the documented pattern was the broken one.
+        //
         // Ghost-text (inline autocomplete): the real input stays OPAQUE — it is the source
         // of truth, so it always shows the live value (including a preselected value that
         // never fired an input event) and scrolls its own overflow natively. The overlay adds
         // ONLY the muted autocomplete remainder, pushed into place by an invisible copy of the
         // query (no scroll-sync or width measurement needed; it clips off-screen on overflow).
+        //
+        // The wrapper is layout-neutral for the plain case: it carries the same `min-w-0 flex-1`
+        // the input already had from `INNER_INPUT`, so the input still fills the same box.
         <span className="relative flex min-w-0 flex-1 items-center">
           {/* UUI ComboBox renders the typed/selected value at font-medium (500); the
               placeholder stays 400 (UUI styles placeholder color only, not weight). */}
@@ -491,23 +506,13 @@ function ComboboxInput({
             placeholder={inputPlaceholder}
             className={cn(INNER_INPUT, "font-medium placeholder:font-normal")}
           />
-          {remainder ? (
+          {ghost && remainder ? (
             <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center overflow-hidden font-medium">
               <span className="invisible whitespace-pre">{query}</span>
               <span className="whitespace-pre text-fg-muted">{remainder}</span>
             </span>
           ) : null}
         </span>
-      ) : (
-        // Plain input — a children-only single-select, OR multi with `display="count"` (the count
-        // summary sits before it and the field stays typeable).
-        <BaseCombobox.Input
-          ref={fadeRef}
-          style={fadeStyle}
-          aria-labelledby={labelId}
-          placeholder={inputPlaceholder}
-          className={cn(INNER_INPUT, "font-medium placeholder:font-normal")}
-        />
       )}
     </FieldShell>
   );

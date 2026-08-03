@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import * as React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
@@ -566,5 +567,40 @@ describe("Combobox", () => {
     await user.type(screen.getByRole("combobox", { name: "Tags" }), "brand");
     expect(await screen.findByText("Create “brand”")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+/** The documented async shape: the caller owns filtering, so `options` empties as you type. */
+function AsyncCombobox() {
+  const [query, setQuery] = React.useState("");
+  const all = ["Argentina", "Australia", "Austria"];
+  const options = all.filter((c) => c.toLowerCase().includes(query.toLowerCase())).map((c) => ({ value: c }));
+  return <Combobox label="Country" options={options} filter={null} onInputChange={setQuery} />;
+}
+
+describe("Combobox — an async search that finds nothing keeps focus", () => {
+  it("does not destroy the input when the option list empties", async () => {
+    // `ghost` is derived from `optionMap.size > 0`, and the ghost and plain inputs were two sibling
+    // JSX branches — so the element at that position changed type from <span> to
+    // <BaseCombobox.Input> the moment a query stopped matching. React cannot reconcile across a
+    // type change, so it unmounted the focused <input>: focus fell to <body>, the popup closed, and
+    // the keystroke that caused it was lost.
+    const user = userEvent.setup();
+    render(<AsyncCombobox />);
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+    await user.type(input, "Aus");
+    expect(input).toHaveFocus();
+
+    // …now type something that matches nothing. Same node, still focused, text intact.
+    await user.type(input, "zzz");
+    expect(screen.getByRole("combobox")).toBe(input);
+    expect(input).toHaveFocus();
+    expect((input as HTMLInputElement).value).toBe("Auszzz");
+
+    // …and back to matching again — the other direction of the same transition.
+    await user.type(input, "{Backspace}{Backspace}{Backspace}");
+    expect(screen.getByRole("combobox")).toBe(input);
+    expect(input).toHaveFocus();
   });
 });
