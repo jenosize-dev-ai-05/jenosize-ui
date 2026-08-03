@@ -221,6 +221,14 @@ export function FieldFrame(props: FieldFrameProps) {
 }
 
 export interface FieldGroupFrameProps {
+  /**
+   * Append a visually-hidden ", required" to the group's accessible name.
+   *
+   * INTERNAL wiring, not a caller-facing frame prop. `aria-required` is valid on `radiogroup` but
+   * not on a plain `role="group"`, so a checkbox group has no attribute to carry the requirement —
+   * the name is the only channel left. RadioGroup leaves this off and passes `required` to Base UI.
+   */
+  announceRequired?: boolean;
   /** Group label. Rendered as a **plain element** (NOT a `<label>`) and associated
    *  to the group via `aria-labelledby={labelId}`, which the caller wires onto its
    *  `role="radiogroup"` / checkbox-group element. A `<label>` is intentionally
@@ -283,6 +291,7 @@ export function FieldGroupFrame(props: FieldGroupFrameProps) {
     name,
     fullWidth = false,
     className,
+    announceRequired = false,
     children,
   } = props;
 
@@ -298,6 +307,15 @@ export function FieldGroupFrame(props: FieldGroupFrameProps) {
             tooltip={tooltip}
             tooltipDescription={tooltipDescription}
           />
+          {/* The `*` is `aria-hidden`, which is right for a SINGLE control because the control
+              itself carries `required`/`aria-required`. A group cannot: `aria-required` is only
+              valid on widget roles like `radiogroup`, never on a plain `role="group"` — so a
+              required CheckboxGroup announced nothing at all while painting the asterisk. Putting
+              it in the group's accessible NAME is the technique that survives that gap. Opt-in,
+              because RadioGroup gets a real `aria-required` from its role and would double-announce.
+              Note it deliberately ignores `hideRequiredIndicator`: that prop hides the VISUAL `*`
+              "while keeping required semantics", so suppressing this too would defeat its purpose. */}
+          {required && announceRequired ? <span className="sr-only">, required</span> : null}
         </span>
       ) : null}
 

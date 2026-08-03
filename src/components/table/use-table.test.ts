@@ -359,6 +359,11 @@ describe("useTable — column visibility", () => {
   });
 });
 
+/** Sorted copy of a selection — `toSorted` needs ES2023 and this project targets ES2021, and the
+ *  spread already copies, so `sort` mutates nothing. Same pattern as toolbar.tsx. */
+// eslint-disable-next-line unicorn/no-array-sort
+const sortedIds = (ids: ReadonlySet<string>) => [...ids].sort((a, b) => a.localeCompare(b));
+
 describe("useTable — selection agrees with itself and with the UI", () => {
   interface Dept {
     id: string;
@@ -392,7 +397,7 @@ describe("useTable — selection agrees with itself and with the UI", () => {
     expect(result.current.rows.map((r) => r.id)).toEqual(["eng", "eng-web", "ops"]); // child IS on screen
 
     act(() => result.current.togglePage());
-    expect([...result.current.selection].sort()).toEqual(["eng", "ops"]);
+    expect(sortedIds(result.current.selection)).toEqual(["eng", "ops"]);
   });
 
   it("'select all' and the header checkbox agree on what 'all' means", () => {
@@ -420,11 +425,11 @@ describe("useTable — selection agrees with itself and with the UI", () => {
     );
 
     act(() => result.current.togglePage());
-    expect([...result.current.selection].sort()).toEqual(["a", "c"]);
+    expect(sortedIds(result.current.selection)).toEqual(["a", "c"]);
 
     act(() => result.current.clearSelection());
     act(() => result.current.selectAll());
-    expect([...result.current.selection].sort()).toEqual(["a", "c"]);
+    expect(sortedIds(result.current.selection)).toEqual(["a", "c"]);
   });
 });
 

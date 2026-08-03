@@ -160,6 +160,9 @@ export function CheckboxGroup<V extends string = string>(props: CheckboxGroupPro
       label={label}
       labelId={labelId}
       required={required}
+      // Base UI's CheckboxGroup takes no `required`, and `role="group"` cannot carry
+      // `aria-required` — so the requirement rides the group's accessible name instead.
+      announceRequired
       hideRequiredIndicator={hideRequiredIndicator}
       tooltip={tooltip}
       tooltipDescription={tooltipDescription}
