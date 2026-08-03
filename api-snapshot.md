@@ -256,7 +256,7 @@
 - `function` **ThemeScript** — ({ storageKey, defaultTheme, nonce }: ThemeScriptProps): JSX.Element
 - `interface` **ThemeScriptOptions** — { storageKey?: string; defaultTheme?: Theme; }
 - `interface` **ThemeScriptProps** — extends ThemeScriptOptions { nonce?: string; }
-- `function` **ThemeToggle** — ({ size, className }: ThemeToggleProps): JSX.Element
+- `function` **ThemeToggle** — ({ size, className }: ThemeToggleProps): React.JSX.Element
 - `interface` **ThemeToggleProps** — { size?: ButtonSize; className?: string; }
 - `const` **toast** — (title: string, options?: ToastOptions): string
 - `interface` **ToastActionConfig** — { label: string; onClick?: () => void; href?: string; target?: React.HTMLAttributeAnchorTarget; rel?: readonly LinkRel[]; }
@@ -336,7 +336,7 @@
 - `function` **ThemeScript** — ({ storageKey, defaultTheme, nonce }: ThemeScriptProps): JSX.Element
 - `interface` **ThemeScriptOptions** — { storageKey?: string; defaultTheme?: Theme; }
 - `interface` **ThemeScriptProps** — extends ThemeScriptOptions { nonce?: string; }
-- `function` **ThemeToggle** — ({ size, className }: ThemeToggleProps): JSX.Element
+- `function` **ThemeToggle** — ({ size, className }: ThemeToggleProps): React.JSX.Element
 - `interface` **ThemeToggleProps** — { size?: ButtonSize; className?: string; }
 - `function` **useTheme** — (): ThemeContextValue
 

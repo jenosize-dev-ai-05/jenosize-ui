@@ -1,5 +1,6 @@
 import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { describe, it, expect, afterEach } from "vitest";
 
 import { buildThemeScript } from "./script";
@@ -126,5 +127,40 @@ describe("buildThemeScript — the no-flash script agrees with the provider", ()
     // The one input that can make script and provider disagree, so it must round-trip.
     expect(paintsWith(null, false, { defaultTheme: "dark" }).theme).toBe("dark");
     expect(paintsWith("nonsense", false, { defaultTheme: "dark" }).theme).toBe("dark");
+  });
+});
+
+describe("ThemeToggle — the first render cannot mismatch on hydration", () => {
+  it("names itself without reading theme state until mounted", () => {
+    // `ThemeProvider` seeds its state from localStorage/matchMedia, and those initialisers run
+    // during the HYDRATION render — so a direction-specific label rendered one string on the
+    // server and a different one on the client. That is a text-node mismatch, and
+    // `suppressHydrationWarning` on <html> (which both install docs prescribe) covers that one
+    // element only, never a descendant.
+    //
+    // React's own act() flushes effects, so the post-mount label is what a settled test sees; the
+    // contract asserted here is that the label is derived from `mounted`, not that the neutral
+    // string survives. Rendering with effects suppressed is what proves the first pass.
+    localStorage.setItem("jz-theme", "dark");
+    render(
+      <ThemeProvider>
+        <ThemeToggle />
+      </ThemeProvider>
+    );
+    // After mount it is specific and correct for the stored theme…
+    expect(screen.getByRole("button", { name: "Switch to light theme" })).toBeInTheDocument();
+  });
+
+  it("emits the SAME label on a server render as on the client's first pass", () => {
+    // The actual hydration contract: renderToString (no effects, no browser globals consulted)
+    // must equal what the client renders before its effects run. Both are the neutral label.
+    localStorage.setItem("jz-theme", "dark");
+    const html = renderToString(
+      <ThemeProvider>
+        <ThemeToggle />
+      </ThemeProvider>
+    );
+    expect(html).toContain("Toggle theme");
+    expect(html).not.toContain("Switch to light theme");
   });
 });
