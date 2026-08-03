@@ -153,7 +153,6 @@
   --color-fg-success: var(--color-success-700);
   /* Untitled UI's `fg-success-secondary` — one step brighter than fg-success.
    * Used for the Tag leading dot (reusable for positive-metric glyphs). */
-  --color-fg-success-secondary: var(--color-success-500);
   --color-fg-warning: var(--color-warning-700);
   /* fg-error is error text on the NEUTRAL page surface (white / bg) — UUI's -600
    * (4.83 on white) clears AA there, and matches the field border/ring so the whole
@@ -170,7 +169,6 @@
   /* Badge/Tag leading-dot roles — the saturated -500 stop (one step brighter than
    * the -600/-700 label text); mirrors --color-fg-success-secondary above. */
   --color-fg-brand-secondary: var(--color-brand-500);
-  --color-fg-warning-secondary: var(--color-warning-500);
   --color-fg-error-secondary: var(--color-error-500);
   --color-bg-success-soft: var(--color-success-50);
   --color-bg-warning-soft: var(--color-warning-50);
@@ -216,30 +214,20 @@
    * Stays dark in both themes; no .dark remap. */
   --color-bg-overlay: color-mix(in oklab, var(--color-gray-950) 50%, transparent);
 
-  /* ── Utility (categorical) colors — Untitled UI classic ramps, for badges/tags/charts.
-   * Semantic per-color triplet: -soft (surface) · -fg (text/icon/dot) · -border (ring).
-   * Light defaults here; .dark remaps below. Hexes from UUI's classic palette. */
+  /* ── Utility colors — the per-color triplet badges/tags consume: -soft (surface) · -fg
+   * (text/icon/dot) · -border (ring). Light defaults here; .dark remaps below. Hexes from UUI's
+   * classic palette.
+   *
+   * "Categorical" no longer means a separate palette. `src/lib/color.ts` reduced the axis to six
+   * semantic tones, and the five leftover ramps (indigo/purple/pink/orange/teal) then sat unread —
+   * 55 declarations, kept alive only by `pnpm contrast` iterating a name list. Deleted; `blue`
+   * stays because `utility-info-*` aliases it rather than duplicating its hexes. */
   --color-utility-blue-soft: #f5faff;
   --color-utility-blue-fg: #175cd3;
   --color-utility-blue-border: #b2ddff;
-  --color-utility-indigo-soft: #f5f8ff;
-  --color-utility-indigo-fg: #353dc5;
-  --color-utility-indigo-border: #c7d7fe;
-  --color-utility-purple-soft: #faf8ff;
-  --color-utility-purple-fg: #5925dc;
-  --color-utility-purple-border: #d9d6fe;
-  --color-utility-pink-soft: #fdf6fb;
-  --color-utility-pink-fg: #c11574;
-  --color-utility-pink-border: #fcceee;
-  --color-utility-orange-soft: #fef6ed;
-  --color-utility-orange-fg: #b93815;
-  --color-utility-orange-border: #f9dbaf;
-  --color-utility-teal-soft: #f6fefc;
-  --color-utility-teal-fg: #107569;
-  --color-utility-teal-border: #99f6e0;
-  /* Utility layer extended to the 5 ramp colors (UUI badges consume utility-* for
-   * ALL colors: bg -50 / text -700 / ring -200 — the general feedback roles sit at
-   * different stops and must not move, so badges get dedicated roles). */
+  /* Badges consume `utility-*` for EVERY color (bg -50 / text -700 / ring -200) rather than the
+   * general feedback roles, which sit at different stops and must not move — hence a dedicated
+   * layer per tone. */
   --color-utility-gray-soft: var(--color-gray-50);
   --color-utility-gray-fg: var(--color-gray-700);
   --color-utility-gray-border: var(--color-gray-200);
@@ -263,11 +251,6 @@
   --color-utility-warning-accent: var(--color-warning-500);
   --color-utility-error-accent: var(--color-error-500);
   --color-utility-blue-accent: #2e90fa;
-  --color-utility-indigo-accent: #6172f3;
-  --color-utility-purple-accent: #7a5af8;
-  --color-utility-pink-accent: #ee46bc;
-  --color-utility-orange-accent: #ef6820;
-  --color-utility-teal-accent: #15b79e;
   /* Dismiss-X parity (UUI badge close button): text -400 → hover text -500 over a
    * -100 wash. -accent-muted = -400 (dark flips to -600); -soft-hover = -100
    * (dark: -500 @ 32%; gray tracks the neutral surface ladder instead). */
@@ -277,22 +260,12 @@
   --color-utility-warning-accent-muted: var(--color-warning-400);
   --color-utility-error-accent-muted: var(--color-error-400);
   --color-utility-blue-accent-muted: #53b1fd;
-  --color-utility-indigo-accent-muted: #8098f9;
-  --color-utility-purple-accent-muted: #9b8afb;
-  --color-utility-pink-accent-muted: #f670c7;
-  --color-utility-orange-accent-muted: #f38744;
-  --color-utility-teal-accent-muted: #2ed3b7;
   --color-utility-gray-soft-hover: var(--color-gray-100);
   --color-utility-brand-soft-hover: var(--color-brand-100);
   --color-utility-success-soft-hover: var(--color-success-100);
   --color-utility-warning-soft-hover: var(--color-warning-100);
   --color-utility-error-soft-hover: var(--color-error-100);
   --color-utility-blue-soft-hover: #d1e9ff;
-  --color-utility-indigo-soft-hover: #e0eaff;
-  --color-utility-purple-soft-hover: #ebe9fe;
-  --color-utility-pink-soft-hover: #fce7f6;
-  --color-utility-orange-soft-hover: #fdead7;
-  --color-utility-teal-soft-hover: #ccfbef;
   /* Info (semantic blue) utility triplet — ALIASES the categorical `blue` ramp (already
    * contrast-proven) so Badge `color="info"` gets soft/subtle/outline/dot/dismiss with zero
    * new hexes. `blue` remains the categorical color name; `info` is its semantic alias. */
@@ -321,7 +294,6 @@
   /* ─────────────────────────── Shadows (Untitled UI — pure black, low opacity) ──── */
   --shadow-xs: 0 1px 2px 0 oklch(0 0 0 / 0.05);
   --shadow-sm: 0 1px 3px 0 oklch(0 0 0 / 0.1), 0 1px 2px -1px oklch(0 0 0 / 0.1);
-  --shadow-md: 0 4px 6px -1px oklch(0 0 0 / 0.1), 0 2px 4px -2px oklch(0 0 0 / 0.06);
   --shadow-lg: 0 12px 16px -4px oklch(0 0 0 / 0.08), 0 4px 6px -2px oklch(0 0 0 / 0.03), 0 2px 2px -1px oklch(0 0 0 / 0.04);
   --shadow-xl: 0 20px 24px -4px oklch(0 0 0 / 0.08), 0 8px 8px -4px oklch(0 0 0 / 0.03), 0 3px 3px -1.5px oklch(0 0 0 / 0.04);
   --shadow-2xl: 0 24px 48px -12px oklch(0 0 0 / 0.18), 0 4px 4px -2px oklch(0 0 0 / 0.04);
@@ -442,7 +414,6 @@
 
   /* Feedback */
   --color-fg-success: var(--color-success-400);
-  --color-fg-success-secondary: var(--color-success-400);
   --color-fg-warning: var(--color-warning-400);
   --color-fg-error: var(--color-error-400);
   /* Dark pairing for fg-info — blue-400 (8.16 on the dark surface), one stop DARKER
@@ -450,7 +421,6 @@
    * hover exactly like the other feedback tones do in dark. */
   --color-fg-info: #53b1fd;
   --color-fg-brand-secondary: var(--color-brand-400);
-  --color-fg-warning-secondary: var(--color-warning-400);
   --color-fg-error-secondary: var(--color-error-400);
   --color-bg-success-soft: color-mix(in oklab, var(--color-success-500) 24%, transparent);
   --color-bg-warning-soft: color-mix(in oklab, var(--color-warning-500) 24%, transparent);
@@ -463,21 +433,6 @@
   --color-utility-blue-soft: color-mix(in oklab, #2e90fa 24%, transparent);
   --color-utility-blue-fg: #84d4ff;
   --color-utility-blue-border: color-mix(in oklab, #2e90fa 40%, transparent);
-  --color-utility-indigo-soft: color-mix(in oklab, #6172f3 24%, transparent);
-  --color-utility-indigo-fg: #a4bafd;
-  --color-utility-indigo-border: color-mix(in oklab, #6172f3 40%, transparent);
-  --color-utility-purple-soft: color-mix(in oklab, #7a5af8 24%, transparent);
-  --color-utility-purple-fg: #bdb4fe;
-  --color-utility-purple-border: color-mix(in oklab, #7a5af8 40%, transparent);
-  --color-utility-pink-soft: color-mix(in oklab, #ee46bc 24%, transparent);
-  --color-utility-pink-fg: #faa7e0;
-  --color-utility-pink-border: color-mix(in oklab, #ee46bc 40%, transparent);
-  --color-utility-orange-soft: color-mix(in oklab, #ef6820 24%, transparent);
-  --color-utility-orange-fg: #f7b27a;
-  --color-utility-orange-border: color-mix(in oklab, #ef6820 40%, transparent);
-  --color-utility-teal-soft: color-mix(in oklab, #15b79e 24%, transparent);
-  --color-utility-teal-fg: #5feae0;
-  --color-utility-teal-border: color-mix(in oklab, #15b79e 40%, transparent);
   /* Extended utility layer — same dark flip (soft -500@24% / fg -300 / border
    * -500@40%); gray instead follows UUI's neutral dark ladder exactly. */
   --color-utility-gray-soft: var(--color-gray-900);
@@ -503,22 +458,12 @@
   --color-utility-warning-accent-muted: var(--color-warning-600);
   --color-utility-error-accent-muted: var(--color-error-600);
   --color-utility-blue-accent-muted: #1570ef;
-  --color-utility-indigo-accent-muted: #444ce7;
-  --color-utility-purple-accent-muted: #6938ef;
-  --color-utility-pink-accent-muted: #dd2590;
-  --color-utility-orange-accent-muted: #e04f16;
-  --color-utility-teal-accent-muted: #0e9384;
   --color-utility-gray-soft-hover: var(--color-gray-800);
   --color-utility-brand-soft-hover: color-mix(in oklab, var(--color-brand-500) 32%, transparent);
   --color-utility-success-soft-hover: color-mix(in oklab, var(--color-success-500) 32%, transparent);
   --color-utility-warning-soft-hover: color-mix(in oklab, var(--color-warning-500) 32%, transparent);
   --color-utility-error-soft-hover: color-mix(in oklab, var(--color-error-500) 32%, transparent);
   --color-utility-blue-soft-hover: color-mix(in oklab, #2e90fa 32%, transparent);
-  --color-utility-indigo-soft-hover: color-mix(in oklab, #6172f3 32%, transparent);
-  --color-utility-purple-soft-hover: color-mix(in oklab, #7a5af8 32%, transparent);
-  --color-utility-pink-soft-hover: color-mix(in oklab, #ee46bc 32%, transparent);
-  --color-utility-orange-soft-hover: color-mix(in oklab, #ef6820 32%, transparent);
-  --color-utility-teal-soft-hover: color-mix(in oklab, #15b79e 32%, transparent);
   /* Info (semantic blue) utility triplet — dark aliases of the categorical `blue` ramp
    * (accent stays `:root`-only/constant, like every other utility accent). */
   --color-utility-info-soft: var(--color-utility-blue-soft);

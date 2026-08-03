@@ -163,7 +163,10 @@ function role(name, theme, backdropName = "bg") {
 // AA text = 4.5 · AA large-text / UI component = 3.0. Disabled text is WCAG-exempt.
 const TEXT = 4.5;
 const UI = 3.0;
-const UTIL = ["gray", "brand", "success", "warning", "error", "info", "blue", "indigo", "purple", "pink", "orange", "teal"];
+// The old categorical palette (indigo/purple/pink/orange/teal) is gone — `src/lib/color.ts` reduced
+// the axis to six semantic tones, and its 55 token declarations sat unread for as long. `blue` stays:
+// it is not a leftover but the indirection `utility-info-*` aliases.
+const UTIL = ["gray", "brand", "success", "warning", "error", "info", "blue"];
 
 // Escape hatch for pairs we deliberately allow below AA (e.g. a color held at a value some
 // reference gave us). Such a pair is FROZEN at its current ratio — the gate still fails if
@@ -270,7 +273,7 @@ const CONSTANT_IN_DARK = new Set([
   "bg-info",
   "bg-info-hover",
   "bg-overlay",
-  ...["gray", "brand", "success", "warning", "error", "info", "blue", "indigo", "purple", "pink", "orange", "teal"].map((c) => `utility-${c}-accent`),
+  ...UTIL.map((c) => `utility-${c}-accent`),
 ]);
 const isPrimitive = (n) => /^--color-(gray|brand|success|warning|error)-\d+$/.test(n);
 const parityMissing = [];

@@ -1320,7 +1320,7 @@ export function InputPage() {
 
       <ExampleBlock
         title="Scroll fade"
-        description="scrollFade fades the overflowing edge of the text horizontally as a hint, instead of a hard clip at the border (the border is on the wrapper, so it stays crisp). Both fields are pre-filled past their width — focus and move the caret to see the fade follow left/right. Top is the default hard clip for comparison. (The same affordance is available for any scrollable panel via the standalone ScrollFade wrapper in src/lib/scroll-fade.)"
+        description="scrollFade fades the overflowing edge of the text horizontally as a hint, instead of a hard clip at the border (the border is on the wrapper, so it stays crisp). Both fields are pre-filled past their width — focus and move the caret to see the fade follow left/right. Top is the default hard clip for comparison."
         code={REF_SCROLL_FADE_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">

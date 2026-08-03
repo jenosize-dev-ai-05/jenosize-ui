@@ -1,7 +1,5 @@
 import * as React from "react";
 
-import { cn } from "./cn";
-
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
 export type ScrollAxis = "vertical" | "horizontal";
@@ -142,45 +140,4 @@ export function useScrollFade(ref: React.RefObject<HTMLElement | null>, options?
     scrollable: st.scrollable,
     maskImage: enabled && st.scrollable ? fadeMask(axis, st.atStart, st.atEnd, size, st.padStart, st.padEnd) : undefined,
   };
-}
-
-function setRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
-  if (typeof ref === "function") ref(value);
-  else if (ref != null) (ref as React.MutableRefObject<T | null>).current = value;
-}
-
-export interface ScrollFadeProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** Scroll axis to fade. @default "vertical" */
-  axis?: ScrollAxis;
-  /** Fade length in px. @default 16 */
-  fadeSize?: number;
-  /** Classes for the inner scrolling viewport (overflow direction is added automatically). */
-  viewportClassName?: string;
-  /** Ref to the inner scrolling viewport. */
-  viewportRef?: React.Ref<HTMLDivElement>;
-}
-
-/** Turnkey border-safe scroll region: renders chrome (border/padding via `className`) on a static
- *  outer wrapper and the scrollable content in an inner viewport that carries the fade mask — so
- *  the border is never faded. For arbitrary content (lists, panels). Native controls that scroll
- *  themselves (`<input>`/`<textarea>`) should use {@link useScrollFade} directly instead. */
-export function ScrollFade({ axis = "vertical", fadeSize, viewportClassName, viewportRef, className, children, ...rest }: ScrollFadeProps) {
-  const innerRef = React.useRef<HTMLDivElement | null>(null);
-  const { maskImage } = useScrollFade(innerRef, { axis, size: fadeSize });
-  const overflow = axis === "vertical" ? "overflow-y-auto" : "overflow-x-auto";
-
-  return (
-    <div className={className} {...rest}>
-      <div
-        ref={(node) => {
-          innerRef.current = node;
-          setRef(viewportRef, node);
-        }}
-        className={cn(overflow, "overscroll-contain", viewportClassName)}
-        style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
-      >
-        {children}
-      </div>
-    </div>
-  );
 }
