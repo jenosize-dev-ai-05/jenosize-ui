@@ -8,7 +8,6 @@ import { useControllableOpen, type DialogFooter } from "../dialog/shared";
 import { EXPLICIT_CLOSE } from "../overlay/close-reasons";
 import { BACKDROP_MOTION, DRAWER_POPUP_MOTION, DRAWER_SLIDE } from "../overlay/motion";
 
-
 /* -------------------------------------------------------------------------- */
 /*  Drawer — a flat, edge-anchored, focus-trapping overlay on Base UI Drawer.  */
 /*                                                                             */

@@ -2927,7 +2927,7 @@
                 "prop": "dismissible",
                 "type": "boolean",
                 "default": "true",
-                "description": "Allow closing via backdrop click and Esc. The close icon and the footer's close() still work when false."
+                "description": "Allow closing by dismissal **gesture**: backdrop / outside click, Esc, Android's back gesture, and focus-out. Vetoed by close REASON with an allowlist of explicit closes (src/components/overlay/close-reasons.ts, shared with Drawer), so a gesture Base UI adds later fails closed. The close icon, the footer's close(), the trigger, and driving open yourself still work."
               },
               {
                 "prop": "title",
