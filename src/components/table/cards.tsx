@@ -7,10 +7,10 @@ import { ChevronRightIcon } from "../icons";
 
 // The SAME helpers the table path uses — one implementation, so a cell can never say one thing
 // on desktop and another on a phone.
-import { cellContent as cellValue, RowActionsCell as CardActions } from "./cells";
+import { cellContent as cellValue, RowActionsCell as CardActions, type PendingConfirm } from "./cells";
 import { expansionChildren, expansionDetail } from "./columns";
 
-import type { ExpansionResolver, RowAction, RowActions, TableColumn } from "./columns";
+import type { ExpansionResolver, RowActions, TableColumn } from "./columns";
 import type { TableSize } from "./shared";
 import type { UseTableResult } from "./use-table";
 
@@ -40,7 +40,7 @@ export interface TableCardStackProps<Row, K extends string> {
   disabledRows?: (row: Row) => boolean;
   loading?: boolean;
   loadingRows?: number;
-  onConfirm: (action: RowAction) => void;
+  onConfirm: (action: PendingConfirm) => void;
 }
 
 function label<Row, K extends string>(column: TableColumn<Row, K>): React.ReactNode {

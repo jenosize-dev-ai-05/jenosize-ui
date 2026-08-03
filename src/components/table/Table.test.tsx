@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 
 import { Table } from "./Table";
+import { useTable } from "./use-table";
 
 import type { TableColumns } from "./columns";
 
@@ -171,6 +172,28 @@ describe("Table — states", () => {
     expect(screen.getByRole("button", { name: /clear filters/i })).toBeInTheDocument();
   });
 
+  it("names the search term when there is one — 'no results' should say what found none", async () => {
+    const user = userEvent.setup();
+    render(<Table {...base} toolbar={{ search: true }} />);
+    await user.type(screen.getByRole("textbox", { name: /search/i }), "Stripe");
+    expect(screen.getByText(/your search “Stripe” did not match any rows/i)).toBeInTheDocument();
+  });
+
+  it("does not quote an empty query when only a filter is narrowing", async () => {
+    const user = userEvent.setup();
+    const columns: TableColumns<Member, "name" | "role" | "seats"> = [
+      { key: "name", header: "Name", grow: true },
+      { key: "role", header: "Role", filter: { kind: "text" } },
+      { key: "seats", header: "Seats", align: "end" },
+    ];
+    render(<Table {...base} columns={columns} toolbar={{ search: true }} />);
+    // Narrow via the FILTER, leaving the search box untouched — `isFiltered` is true either way.
+    await user.type(screen.getByRole("textbox", { name: /role/i }), "zzzz");
+    expect(screen.getByText(/no matching results/i)).toBeInTheDocument();
+    expect(screen.getByText(/try a different search, or clear the filters to see everything/i)).toBeInTheDocument();
+    expect(screen.queryByText(/your search/i)).toBeNull();
+  });
+
   it("renders an error state with a retry", async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();
@@ -234,14 +257,22 @@ describe("Table — expansion", () => {
     expect(screen.getAllByRole("button", { name: /expand row/i })).toHaveLength(1);
   });
 
-  it("reveals children on expand and marks the table a treegrid", async () => {
+  it("reveals children on expand and keeps a STABLE table role", async () => {
+    // The table used to promote itself to `role="treegrid"` as soon as a child row rendered.
+    // That was unstable — the role changed under assistive tech mid-interaction, at the exact
+    // moment the user pressed Enter — and unearned, because `treegrid` promises two-dimensional
+    // arrow-key navigation that this component does not implement. A native table that says
+    // `aria-expanded` is honest; one that claims treegrid without the keyboard model is worse
+    // than the plain table, because AT leaves browse mode and then the arrow keys do nothing.
     const user = userEvent.setup();
     render(<Table rows={DEPTS} columns={DEPT_COLUMNS} getRowId={(d) => d.id} expansion={(d) => (d.children?.length ? { children: d.children } : null)} />);
     expect(screen.queryByText("Web")).toBeNull();
+    expect(screen.getByRole("table")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /expand row/i }));
     expect(screen.getByText("Web")).toBeInTheDocument();
-    expect(screen.getByRole("treegrid")).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.queryByRole("treegrid")).toBeNull();
   });
 
   it("renders a detail panel spanning every visible column", async () => {
@@ -272,5 +303,81 @@ describe("Table — a11y", () => {
       />
     );
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+const selectAllRows = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getAllByRole("checkbox", { name: /select all/i })[0]!);
+};
+
+describe("Table — bulk actions", () => {
+  it("routes a `confirm` bulk action through the dialog instead of firing it", async () => {
+    // `BulkAction.confirm` was declared in the type, documented, and published in the API
+    // snapshot while NOTHING read it — the shared ConfirmAction dialog was wired for row actions
+    // only. A bulk Delete carrying a confirm destroyed the selection on the first click.
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<Table {...base} selection="multiple" bulkActions={[{ label: "Delete", tone: "error", confirm: { title: "Delete 3 members?" }, onClick }]} />);
+
+    await selectAllRows(user);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(onClick).not.toHaveBeenCalled();
+    expect(await screen.findByText("Delete 3 members?")).toBeInTheDocument();
+  });
+
+  it("fires the bulk action with the selected ids once confirmed", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<Table {...base} selection="multiple" bulkActions={[{ label: "Archive", confirm: { title: "Archive?" }, onClick }]} />);
+
+    await selectAllRows(user);
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Archive" }));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect([...onClick.mock.calls[0]![0]]).toEqual(["1", "2", "3"]);
+  });
+
+  it("a bulk action WITHOUT `confirm` still fires immediately", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<Table {...base} selection="multiple" bulkActions={[{ label: "Export", onClick }]} />);
+
+    await selectAllRows(user);
+    await user.click(screen.getByRole("button", { name: "Export" }));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Table — a shared useTable never hides rows without a pager", () => {
+  const MANY: Member[] = Array.from({ length: 25 }, (_, i) => ({ id: String(i + 1), name: `Person ${i + 1}`, role: "Member", seats: 1 }));
+
+  function NoPager() {
+    const table = useTable<Member, "name" | "role" | "seats">({ rows: MANY, columns: COLUMNS, getRowId: (r) => r.id, paginate: false });
+    return <Table rows={MANY} columns={COLUMNS} getRowId={(r) => r.id} table={table} pagination={false} />;
+  }
+
+  function Shared() {
+    // The composition docs/components/table.md RECOMMENDS for a toolbar or a URL sync — and it
+    // silently rendered rows 1-10 of 25 with no footer, because `useTable` defaults
+    // `paginate: true` while `<Table>` derives it from the `pagination` prop and defaults to
+    // false. 15 rows were unreachable with no warning of any kind.
+    const table = useTable<Member, "name" | "role" | "seats">({ rows: MANY, columns: COLUMNS, getRowId: (r) => r.id });
+    return <Table rows={MANY} columns={COLUMNS} getRowId={(r) => r.id} table={table} />;
+  }
+
+  it("shows the pager when the engine is slicing, even with no `pagination` prop", () => {
+    render(<Shared />);
+    expect(screen.getByText("Person 1")).toBeInTheDocument();
+    expect(screen.queryByText("Person 25")).toBeNull(); // page 1 of 3 — genuinely sliced
+    expect(screen.getByRole("navigation", { name: /pagination/i })).toBeInTheDocument();
+  });
+
+  it("still lets an explicit `pagination={false}` opt out", () => {
+    render(<NoPager />);
+    expect(screen.getByText("Person 25")).toBeInTheDocument(); // nothing sliced
+    expect(screen.queryByRole("navigation", { name: /pagination/i })).toBeNull();
   });
 });

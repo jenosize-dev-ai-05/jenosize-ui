@@ -10,6 +10,21 @@ import { DotsVerticalIcon } from "../icons";
 import type { RowAction, RowActions, TableColumn } from "./columns";
 import type { TableSize } from "./shared";
 
+/**
+ * An action waiting on its confirmation dialog. `run` is the already-bound effect, so the dialog
+ * never has to know whether it came from one row or from a bulk selection.
+ *
+ * Declared HERE rather than in `columns.ts` on purpose: `src/index.ts` re-exports `columns` with
+ * `export *`, so anything named there becomes public API on two paths and is then expensive to
+ * change. This is internal plumbing between three sibling modules — `cells.tsx` is in no barrel.
+ */
+export interface PendingConfirm {
+  label: string;
+  tone?: RowAction["tone"];
+  confirm?: RowAction["confirm"];
+  run: () => void;
+}
+
 /* Cell-level rendering shared by BOTH render paths — the table and the card stack.
  *
  * It lives in its own module rather than in `Table.tsx` so `cards.tsx` can use it without a
@@ -41,7 +56,7 @@ export interface RowActionsCellProps<Row> {
   config: RowActions<Row>;
   size: TableSize;
   /** Hands a confirm-guarded action up to the table's single shared dialog. */
-  onConfirm: (action: RowAction) => void;
+  onConfirm: (action: PendingConfirm) => void;
 }
 
 export function RowActionsCell<Row>({ row, config, size, onConfirm }: RowActionsCellProps<Row>) {
@@ -51,8 +66,9 @@ export function RowActionsCell<Row>({ row, config, size, onConfirm }: RowActions
 
   const run = (action: RowAction) => {
     if (action.disabled) return;
-    if (action.confirm) onConfirm(action);
-    else action.onClick?.();
+    const fire = () => action.onClick?.();
+    if (action.confirm) onConfirm({ label: action.label, tone: action.tone, confirm: action.confirm, run: fire });
+    else fire();
   };
 
   if (variant === "menu") {
@@ -109,8 +125,12 @@ export function RowActionsCell<Row>({ row, config, size, onConfirm }: RowActions
 }
 
 /** ONE confirmation dialog per table, not one per row — 200 rows must not mean 200 mounted
- *  dialogs. The table holds the pending action; this renders it. */
-export function ConfirmAction({ action, onClose }: { action: RowAction; onClose: () => void }) {
+ *  dialogs. The table holds the pending action; this renders it.
+ *
+ *  Takes a `PendingConfirm` rather than a `RowAction` so a BULK action can route through the same
+ *  dialog. It could not before: `BulkAction.confirm` was declared, documented and published in the
+ *  API snapshot while nothing read it, so a bulk Delete carrying a confirm ran immediately. */
+export function ConfirmAction({ action, onClose }: { action: PendingConfirm; onClose: () => void }) {
   return (
     <AlertDialog
       open
@@ -128,7 +148,7 @@ export function ConfirmAction({ action, onClose }: { action: RowAction; onClose:
             variant="primary"
             color={action.tone ?? "brand"}
             onClick={() => {
-              action.onClick?.();
+              action.run();
               close();
             }}
           >

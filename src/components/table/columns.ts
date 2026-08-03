@@ -226,6 +226,7 @@ export interface BulkAction {
   icon?: React.ReactNode;
   tone?: SemanticColor;
   onClick: (ids: ReadonlySet<string>) => void;
+  /** Routes the action through the same confirmation dialog a `RowAction` uses. */
   confirm?: {
     title: string;
     description?: string;

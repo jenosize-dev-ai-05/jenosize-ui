@@ -12,7 +12,7 @@ import { Pagination, type PaginationVariant } from "../pagination/Pagination";
 import { Tooltip } from "../tooltip/Tooltip";
 
 import { TableCardStack } from "./cards";
-import { cellContent, ConfirmAction, RowActionsCell } from "./cells";
+import { cellContent, ConfirmAction, RowActionsCell, type PendingConfirm } from "./cells";
 import {
   expansionChildren,
   expansionDetail,
@@ -21,7 +21,6 @@ import {
   isColumnGroup,
   type BulkAction,
   type ExpansionResolver,
-  type RowAction,
   type RowActions,
   type TableColumn,
   type TableColumns,
@@ -238,7 +237,20 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
 
   const hasSelection = selection !== "none";
   const expandable = typeof expansion === "function";
-  const isTree = React.useMemo(() => table.rows.some((row) => (table.rowDepth.get(getRowId(row)) ?? 0) > 0), [table, getRowId]);
+  /**
+   * Whether any CHILD row is currently rendered. Drives `aria-level` only — deliberately not a role.
+   *
+   * This used to flip the table's role to `treegrid` whenever a branch was expanded, which was wrong
+   * twice over. It was UNSTABLE: the role changed under assistive tech mid-interaction, forcing it to
+   * rebuild its table model and losing the user's cursor at the exact moment they pressed Enter to
+   * expand. And it was UNEARNED: `treegrid` is a composite widget whose contract is two-dimensional
+   * arrow-key navigation over roving tabindex, and none of that exists here — rows are not focusable
+   * and nothing handles a keydown. Claiming it made things worse than the plain table, because AT
+   * drops out of browse mode on entering a treegrid and then finds the arrow keys do nothing.
+   *
+   * A native table with `aria-expanded` + `aria-level` on its rows is honest about what it is.
+   */
+  const hasRenderedChildRow = React.useMemo(() => table.rows.some((row) => (table.rowDepth.get(getRowId(row)) ?? 0) > 0), [table, getRowId]);
 
   /* Recomputed from the VISIBLE columns every render — a stale colSpan after a visibility toggle
    * is the classic bug in a table with detail rows. */
@@ -263,8 +275,23 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
     return () => observer.disconnect();
   }, [visibleColumns.length]);
 
-  const [pendingAction, setPendingAction] = React.useState<RowAction | null>(null);
+  const [pendingAction, setPendingAction] = React.useState<PendingConfirm | null>(null);
   const showEmpty = !loading && !error && table.rows.length === 0;
+
+  /**
+   * Never hide rows without a control to reach them.
+   *
+   * `useTable` defaults `paginate: true`, while `<Table>` derives it from the `pagination` prop and
+   * defaults to false. So the mode the docs RECOMMEND — share a `useTable()` for a toolbar or a URL
+   * sync — rendered rows 1-10 of 500 with no footer and no warning: 490 rows silently unreachable.
+   * The two halves disagreeing is the bug; the invariant is that a sliced table always shows its
+   * pager. An explicit `pagination={false}` still wins, so opting out stays possible.
+   */
+  // Read the RAW prop, not the defaulted local: `pagination = false` in the destructure above makes
+  // "omitted" and "explicitly false" indistinguishable, and only the latter should suppress a pager
+  // over hidden rows.
+  const slicesRows = table.totalRows > table.rows.length;
+  const showPagination = props.pagination === false ? false : Boolean(pagination) || slicesRows;
 
   /* Pinning constraints the type cannot express. A pinned column with no width gets a wrong sticky
    * offset, and a BAND that straddles the pin boundary renders incoherently: its leaf freezes while
@@ -377,7 +404,7 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
   );
 
   const body = (
-    <table className="w-full border-separate border-spacing-0" role={isTree ? "treegrid" : undefined} aria-busy={loading || undefined}>
+    <table className="w-full border-separate border-spacing-0" aria-busy={loading || undefined}>
       {caption ? <caption className="sr-only">{caption}</caption> : null}
 
       <thead className={cn("bg-bg-subtle", stickyHeader && "sticky top-0 z-3")}>
@@ -464,8 +491,15 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
                 <Callout
                   icon={<InboxIcon />}
                   title={table.isFiltered ? "No matching results" : "Nothing here yet"}
+                  // Three states, not two. `isFiltered` is also true for a filter chip with NO typed
+                  // query, and quoting an empty string there would read as a bug — so the query is
+                  // only named when there is one.
                   description={
-                    table.isFiltered ? "Try a different search, or clear the filters to see everything." : "Rows will appear here once there is data."
+                    !table.isFiltered
+                      ? "Rows will appear here once there is data."
+                      : table.query.trim()
+                        ? `Your search “${table.query.trim()}” did not match any rows. Try a different search, or clear the filters.`
+                        : "Try a different search, or clear the filters to see everything."
                   }
                   actions={table.isFiltered ? [{ label: "Clear filters", onClick: table.clearFilters }] : undefined}
                 />
@@ -489,7 +523,7 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
                   data-selected={selected || undefined}
                   aria-selected={hasSelection ? selected : undefined}
                   aria-expanded={isBranch || detail ? isOpen : undefined}
-                  aria-level={isTree ? depth + 1 : undefined}
+                  aria-level={hasRenderedChildRow ? depth + 1 : undefined}
                   onClick={onRowClick && !disabled ? () => onRowClick(row) : undefined}
                   className={cn(
                     ROW_BASE,
@@ -621,7 +655,15 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
       ) : null}
 
       {toolbar || (bulkActions && bulkActions.length > 0) ? (
-        <TableToolbarBar table={table} columns={leafColumns} toolbar={toolbar} bulkActions={bulkActions} size={size} disabled={loading} />
+        <TableToolbarBar
+          table={table}
+          columns={leafColumns}
+          toolbar={toolbar}
+          bulkActions={bulkActions}
+          size={size}
+          disabled={loading}
+          onConfirm={setPendingAction}
+        />
       ) : null}
 
       {responsive === "cards" ? (
@@ -665,7 +707,7 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
         </div>
       )}
 
-      {pagination ? (
+      {showPagination ? (
         <div className={cn("border-t border-border px-4 py-3", size === "sm" ? "md:px-5" : "md:px-6")}>
           <Pagination
             variant={typeof pagination === "string" ? pagination : "numbered"}

@@ -8,6 +8,8 @@ import { Input } from "../input/Input";
 import { Select } from "../select/Select";
 import { Tag } from "../tag/Tag";
 
+import { type PendingConfirm } from "./cells";
+
 import type { BulkAction, FilterValue, TableColumn, TableToolbar } from "./columns";
 import type { TableSize } from "./shared";
 import type { UseTableResult } from "./use-table";
@@ -31,16 +33,18 @@ export interface TableToolbarBarProps<Row, K extends string> {
   bulkActions?: readonly BulkAction[];
   size: TableSize;
   disabled?: boolean;
+  /** Hands a confirm-guarded bulk action up to the table's single shared dialog. */
+  onConfirm: (action: PendingConfirm) => void;
 }
 
 const BAND = "flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 md:px-6";
 
-export function TableToolbarBar<Row, K extends string>({ table, columns, toolbar, bulkActions, size, disabled }: TableToolbarBarProps<Row, K>) {
+export function TableToolbarBar<Row, K extends string>({ table, columns, toolbar, bulkActions, size, disabled, onConfirm }: TableToolbarBarProps<Row, K>) {
   const selectedCount = table.selection.size;
   const showBulk = selectedCount > 0 && bulkActions && bulkActions.length > 0;
 
   if (showBulk) {
-    return <BulkBar table={table} actions={bulkActions} size={size} />;
+    return <BulkBar table={table} actions={bulkActions} size={size} disabled={disabled} onConfirm={onConfirm} />;
   }
   if (!toolbar) return null;
 
@@ -235,7 +239,21 @@ function ColumnFilterControl<Row, K extends string>({
   );
 }
 
-function BulkBar<Row, K extends string>({ table, actions, size }: { table: UseTableResult<Row, K>; actions: readonly BulkAction[]; size: TableSize }) {
+function BulkBar<Row, K extends string>({
+  table,
+  actions,
+  size,
+  disabled,
+  onConfirm,
+}: {
+  table: UseTableResult<Row, K>;
+  actions: readonly BulkAction[];
+  size: TableSize;
+  // `disabled` never used to reach here, so every bulk action and "Select all" stayed live while
+  // the table was loading — the one band that replaces the toolbar was the one that ignored it.
+  disabled?: boolean;
+  onConfirm: (action: PendingConfirm) => void;
+}) {
   const count = table.selection.size;
 
   // Escape clears the selection from anywhere — the bar is a mode, and every mode needs a way out
@@ -263,19 +281,29 @@ function BulkBar<Row, K extends string>({ table, actions, size }: { table: UseTa
       ) : null}
 
       <div className="ml-auto flex items-center gap-2">
-        {actions.map((action) => (
+        {actions.map((action, index) => (
+          // Index-keyed: `label` is caller-supplied free text, so two actions sharing one label
+          // collided and React reused the wrong button's state.
           <Button
-            key={action.label}
+            key={`${action.label}-${index}`}
             variant="secondary"
             color={action.tone ?? "neutral"}
             size={size === "sm" ? "sm" : "md"}
             leading={action.icon}
-            onClick={() => action.onClick(table.selection)}
+            disabled={disabled}
+            onClick={() => {
+              // Snapshot the selection NOW: the dialog is async, and `table.selection` will have
+              // moved on if the user keeps clicking behind it.
+              const ids = table.selection;
+              const fire = () => action.onClick(ids);
+              if (action.confirm) onConfirm({ label: action.label, tone: action.tone, confirm: action.confirm, run: fire });
+              else fire();
+            }}
           >
             {action.label}
           </Button>
         ))}
-        <Button variant="link" size="sm" onClick={table.clearSelection}>
+        <Button variant="link" size="sm" disabled={disabled} onClick={table.clearSelection}>
           Clear
         </Button>
       </div>
