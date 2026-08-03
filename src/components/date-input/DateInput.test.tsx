@@ -466,3 +466,34 @@ describe("DateInput — clipboard", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 });
+
+/** Drive one segment by key, the way the field is really used. */
+function typeSeg(name: string, keys: string[]) {
+  const seg = screen.getByRole("spinbutton", { name: new RegExp(name, "i") });
+  for (const k of keys) fireEvent.keyDown(seg, { key: k });
+}
+
+describe("DateInput — what `min`/`max` actually bound", () => {
+  it("clamps the YEAR segment against `min`", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput aria-label="Check out" min="2026-08-10" onValueChange={onValueChange} />);
+    typeSeg("month", ["0", "8"]);
+    typeSeg("day", ["1", "5"]);
+    typeSeg("year", ["2", "0", "2", "0"]);
+    // 2020 is clamped up to the bound's year.
+    expect(onValueChange.mock.calls.at(-1)?.[0]).toBe("2026-08-15");
+  });
+
+  it("does NOT bound the full date — a same-year earlier day is accepted", () => {
+    // Pinned deliberately, because docs/components/date-input.md used to recommend binding an end
+    // field's `min` to the start value as a range composition. That only rejects an earlier YEAR;
+    // the common check-in/check-out case (same year, earlier day) passes straight through. If this
+    // assertion ever flips, the "Fixed by design" note in that doc has to change with it.
+    const onValueChange = vi.fn();
+    render(<DateInput aria-label="Check out" min="2026-08-10" onValueChange={onValueChange} />);
+    typeSeg("month", ["0", "8"]);
+    typeSeg("day", ["0", "5"]);
+    typeSeg("year", ["2", "0", "2", "6"]);
+    expect(onValueChange.mock.calls.at(-1)?.[0]).toBe("2026-08-05");
+  });
+});
