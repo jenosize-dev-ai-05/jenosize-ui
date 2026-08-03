@@ -26,6 +26,14 @@ on:
 jobs:
   visual:
     runs-on: ubuntu-latest
+    # The bootstrap path below COMMITS AND PUSHES the generated baselines. Without this block the
+    # job gets a read-only GITHUB_TOKEN, so that `git push` fails — which is why the bootstrap had
+    # never run, why there are zero `*-linux.png` files, and therefore why this workflow has never
+    # actually compared a pixel. Playwright's default `updateSnapshots: "missing"` writes a missing
+    # baseline and REPORTS it, which fails on CI, so every push went red against an empty baseline
+    # set.
+    permissions:
+      contents: write
     container:
       # Keep in sync with the @playwright/test devDependency (browsers preinstalled).
       image: mcr.microsoft.com/playwright:v1.61.1-noble
@@ -43,9 +51,25 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Fail with the ONE sentence that fixes it, rather than N confusing "snapshot doesn't exist"
+      # errors that read like N regressions.
+      - name: Require bootstrapped baselines
+        if: ${{ github.event.inputs.update != 'true' }}
+        run: |
+          count=$(ls tests/visual/__screenshots__/*-linux.png 2>/dev/null | wc -l | tr -d ' ')
+          if [ "$count" = "0" ]; then
+            echo "::error::No Linux baselines committed, so there is nothing to compare against."
+            echo "::error::Bootstrap once: Actions ▸ visual-regression ▸ Run workflow ▸ update = true."
+            exit 1
+          fi
+          echo "comparing against $count Linux baseline(s)"
+
       - name: Regression check
         if: ${{ github.event.inputs.update != 'true' }}
-        run: pnpm exec playwright test # webServer boots `pnpm dev` on :5173
+        # `--update-snapshots=none` so a baseline that is MISSING is an error, never something this
+        # step quietly creates: the default (`missing`) writes it into the ephemeral container FS,
+        # where it is reported as a failure and then thrown away. A new page owes a bootstrap run.
+        run: pnpm exec playwright test --update-snapshots=none # webServer boots `pnpm dev` on :5173
 
       - name: Update baselines
         if: ${{ github.event.inputs.update == 'true' }}
