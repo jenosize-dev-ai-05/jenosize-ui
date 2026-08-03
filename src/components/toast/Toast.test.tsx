@@ -351,3 +351,33 @@ describe("Toast", () => {
     expect(await axe(document.body)).toHaveNoViolations();
   });
 });
+
+describe("Toast — overlapping providers do not mute the app", () => {
+  it("keeps showing toasts after one of two providers unmounts", async () => {
+    // `mounted` used to be a BOOLEAN. Two providers overlap for a commit on any route transition
+    // that mounts the new layout before unmounting the old one — and the departing one cleared the
+    // flag while the other was still subscribed. From then on every toast was buffered instead of
+    // shown: the app went permanently, silently mute with no error anywhere.
+    const first = render(<ToastProvider />);
+    const second = render(<ToastProvider />);
+
+    second.unmount();
+
+    act(() => {
+      toast.info("still here");
+    });
+
+    expect(await screen.findByText("still here")).toBeInTheDocument();
+    first.unmount();
+  });
+
+  it("does not buffer without bound while no provider is mounted", async () => {
+    // The buffer is for the first toast to a NEW position, not a mailbox for an unmounted app.
+    // Unbounded, a background poller retained every onClose/action closure and then flushed the
+    // whole backlog at once when a provider finally appeared.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (let i = 0; i < 40; i += 1) act(() => void toast.info(`buffered ${i}`));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("more than 24 toasts have been buffered"));
+    warn.mockRestore();
+  });
+});

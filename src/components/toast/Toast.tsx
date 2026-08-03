@@ -2,7 +2,7 @@ import { Toast as BaseToast } from "@base-ui/react/toast";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { warnPositiveInt } from "../../lib/dev-warn";
+import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 
 /* -------------------------------------------------------------------------- */
 /*  Public types                                                              */
@@ -122,8 +122,16 @@ type ToastManager = ReturnType<typeof BaseToast.createToastManager>;
 
 interface ToastRegionState {
   manager: ToastManager;
-  /** True once a `Toast.Provider` has subscribed to `manager`. */
-  mounted: boolean;
+  /**
+   * How many `Toast.Provider`s are currently subscribed to `manager`.
+   *
+   * A COUNT, not a boolean. Two providers can overlap for a commit — any route transition that
+   * mounts the new layout before unmounting the old one does exactly that — and with a flag the
+   * departing one cleared it while the other was still subscribed. From then on `withRegion` saw
+   * an unmounted region and buffered every toast instead of showing it: the app went silently
+   * mute, permanently, with no error anywhere.
+   */
+  subscribers: number;
   /**
    * Work enqueued before this region mounted. `createToastManager` emits to its
    * CURRENT listeners and buffers nothing, so an `add` fired before the provider
@@ -142,7 +150,7 @@ const regionListeners = new Set<() => void>();
 function regionFor(position: ToastPosition): ToastRegionState {
   let region = regions.get(position);
   if (!region) {
-    region = { manager: BaseToast.createToastManager(), mounted: false, queue: [] };
+    region = { manager: BaseToast.createToastManager(), subscribers: 0, queue: [] };
     regions.set(position, region);
   }
   return region;
@@ -161,13 +169,32 @@ function ensureRegion(position: ToastPosition): ToastRegionState {
   return region;
 }
 
+/**
+ * The most work we will hold for a region that has not mounted.
+ *
+ * The buffer exists for one narrow case — the very first toast to a new position, fired in the
+ * same tick the region is created. It is NOT a mailbox for an app with no provider mounted: a
+ * background poller calling `toast()` while the tree is unmounted would otherwise grow this array
+ * without bound, retaining every `onClose` and `action.onClick` closure with it, and then flush
+ * the whole backlog at once the moment a provider appeared. Dropping the oldest keeps the newest
+ * notifications — the ones still worth showing — and stays silent in production.
+ */
+const MAX_QUEUED = 24;
+
 /** Run `work` against a region's manager now, or replay it once the region mounts. */
 function withRegion(position: ToastPosition, work: (manager: ToastManager) => void): void {
   const region = ensureRegion(position);
-  if (region.mounted) {
+  if (region.subscribers > 0) {
     work(region.manager);
   } else {
     region.queue.push(work);
+    if (region.queue.length > MAX_QUEUED) {
+      region.queue.shift();
+      devWarn(
+        `<ToastProvider> is not mounted, so more than ${MAX_QUEUED} toasts have been buffered for "${position}" and the oldest are being dropped. ` +
+          "Toasts fired while no provider is mounted cannot be shown — check that ToastProvider stays mounted for the app's lifetime."
+      );
+    }
   }
 }
 
@@ -275,7 +302,7 @@ function enqueue(type: ToastType, title: string, options: ToastOptions = {}): st
 function closeToast(id?: string): void {
   if (id === undefined) {
     for (const region of regions.values()) {
-      if (region.mounted) {
+      if (region.subscribers > 0) {
         region.manager.close();
       } else {
         // Nothing is on screen yet — drop the buffered work instead of letting it
@@ -728,14 +755,14 @@ function ToastRegion(props: {
   // rendered BELOW this component, so its effect has already run by the time this
   // one does — which is exactly when the buffered work becomes safe to replay.
   React.useEffect(() => {
-    region.mounted = true;
+    region.subscribers += 1;
     const queued = [...region.queue];
     region.queue.length = 0;
     for (const work of queued) {
       work(region.manager);
     }
     return () => {
-      region.mounted = false;
+      region.subscribers -= 1;
     };
   }, [region]);
 
@@ -786,7 +813,7 @@ export function ToastProvider(props: ToastProviderProps) {
   React.useEffect(() => {
     let dropped = false;
     for (const [regionPosition, region] of regions) {
-      if (regionPosition === position || region.mounted || region.queue.length > 0) {
+      if (regionPosition === position || region.subscribers > 0 || region.queue.length > 0) {
         continue;
       }
       regions.delete(regionPosition);
