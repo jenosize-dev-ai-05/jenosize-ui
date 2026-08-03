@@ -102,7 +102,14 @@ export function useRegisterField<TFieldValues extends FieldValues>(args: Registe
   }, [registry, name]);
 }
 
-/** Flatten an `options` prop (groups included) to its values — the free `oneOf`. */
+/**
+ * Flatten an `options` prop (groups included) to its values — the free `oneOf`.
+ *
+ * ASSUMES `options` is the complete valid set. A caller-filtered (`filter={null}`), creatable, or
+ * paged list is a WINDOW onto a larger set, and deriving a validation rule from a window rejects
+ * values that are correct — so callers of this must not pass a partial list (see `useBound`'s
+ * `partialOptions`, and `EnumValidate.oneOf` for the case the library cannot detect).
+ */
 export function optionValuesOf(options: unknown): string[] | undefined {
   if (!Array.isArray(options)) return undefined;
   const values: string[] = [];

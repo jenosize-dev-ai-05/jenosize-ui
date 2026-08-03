@@ -88,3 +88,21 @@ describe("evaluateField — date bounds", () => {
     expect(await check({ kind: "date", validate: { max: "today" as never } }, localToday)).toBeUndefined();
   });
 });
+
+describe("evaluateField — the free `oneOf` assumes `options` is the WHOLE set", () => {
+  it("rejects a value outside a COMPLETE option list", async () => {
+    expect(await check({ kind: "enum", optionValues: ["ar", "au"] }, "nz")).toBe("oneOf");
+  });
+
+  it("does not run when the caller says the list is partial", async () => {
+    // A paged or server-searched list is a WINDOW onto a larger set. Deriving a validation rule
+    // from a window rejects values that are CORRECT: a selection made on one page fails on submit
+    // once the rendered options have moved on, and the user has no way to fix it.
+    expect(await check({ kind: "enum", optionValues: ["ar", "au"], validate: { oneOf: false } }, "nz")).toBeUndefined();
+  });
+
+  it("does not run when no option values were derived at all", async () => {
+    // `useBound` omits them for `filter={null}` / `creatable` — the automatic half of the same fix.
+    expect(await check({ kind: "enum" }, "nz")).toBeUndefined();
+  });
+});

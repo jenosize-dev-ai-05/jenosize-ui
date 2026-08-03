@@ -99,6 +99,9 @@ function useBound<TFieldValues extends FieldValues>(args: {
   label?: React.ReactNode;
   messages?: FormMessagesValue;
   options?: unknown;
+  /** `options` is a WINDOW onto a larger set (caller-owned search, creatable), so no `oneOf` rule
+   *  can be derived from it — see `optionValuesOf`. */
+  partialOptions?: boolean;
   disabled?: boolean;
   control?: Control<TFieldValues>;
 }): { path: string; required: boolean } {
@@ -109,7 +112,7 @@ function useBound<TFieldValues extends FieldValues>(args: {
     validate: args.validate as never,
     label: args.label,
     messages: args.messages,
-    optionValues: optionValuesOf(args.options),
+    optionValues: args.partialOptions ? undefined : optionValuesOf(args.options),
     disabled: args.disabled,
   });
 
@@ -249,6 +252,12 @@ export type FormComboboxProps<TFieldValues extends FieldValues = FieldValues> = 
 
 export function FormCombobox<TFieldValues extends FieldValues = FieldValues>({ name, control, validate, messages, ...rest }: FormComboboxProps<TFieldValues>) {
   const multiple = (rest as { multiple?: boolean }).multiple === true;
+  // `filter={null}` hands filtering to the caller, so `options` is whatever the last search
+  // returned; `creatable` lets a value exist that was never an option. In both cases `options` is a
+  // WINDOW, not the valid set, and the free `oneOf` derived from it rejects correct values — the
+  // async pattern the docs prescribe would fail on submit with "Pick one of the available options"
+  // for a selection the user made from a page that has since changed.
+  const partialOptions = (rest as { filter?: unknown; creatable?: boolean }).filter === null || (rest as { creatable?: boolean }).creatable === true;
   const { path, required } = useBound<TFieldValues>({
     name,
     kind: multiple ? "array" : "enum",
@@ -256,6 +265,7 @@ export function FormCombobox<TFieldValues extends FieldValues = FieldValues>({ n
     label: rest.label,
     messages,
     options: rest.options,
+    partialOptions,
     disabled: rest.disabled,
     control,
   });

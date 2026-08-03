@@ -45,7 +45,21 @@ export interface StringValidate<T extends FieldValues = FieldValues> extends Bas
 
 /** Select / Combobox / RadioGroup: the valid set is DERIVED from `options`, so
  *  there is nothing to declare beyond requiredness. */
-export interface EnumValidate<T extends FieldValues = FieldValues> extends BaseValidate<T, string | null> {}
+export interface EnumValidate<T extends FieldValues = FieldValues> extends BaseValidate<T, string | null> {
+  /**
+   * Opt out of the free `oneOf` check derived from `options`.
+   *
+   * That check assumes `options` is the COMPLETE valid set. Pass `false` when it is not — a paged
+   * list, a server-side search, anything where the currently-rendered options are a window onto a
+   * larger set. Without it a correctly selected value that has scrolled out of the current page
+   * fails validation on submit with "Pick one of the available options", and there is nothing the
+   * user can do about it.
+   *
+   * `filter={null}` (caller-owned search) and `creatable` are detected automatically — this is for
+   * the partial-ness the library cannot see.
+   */
+  oneOf?: false;
+}
 
 export interface NumberValidate<T extends FieldValues = FieldValues> extends BaseValidate<T, number | null> {
   min?: Of<T, number | null | undefined>;
@@ -362,7 +376,11 @@ export async function evaluateField<T extends FieldValues>(
   }
 
   // --- enum: the valid set comes free from `options` -----------------------
-  if (entry.optionValues) {
+  // …but only when `options` IS the whole set. `optionValues` is omitted upstream for a
+  // caller-filtered or creatable list, and `oneOf: false` covers the partial-ness the library
+  // cannot detect (a paged list). Otherwise a value that is correct but no longer in the rendered
+  // window fails on submit, with no action available to the user.
+  if (entry.optionValues && v?.oneOf !== false) {
     const allowed = new Set(entry.optionValues);
     const picked = Array.isArray(value) ? (value as string[]) : [value as string];
     if (picked.some((item) => typeof item === "string" && item !== "" && !allowed.has(item))) return emit("oneOf");
