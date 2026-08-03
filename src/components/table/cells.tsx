@@ -37,7 +37,22 @@ export function cellContent<Row, K extends string>(column: TableColumn<Row, K>, 
   if (column.cell) return column.cell(row);
   const raw = (row as Record<string, unknown>)[column.key];
   if (raw === null || raw === undefined) return null;
-  if (raw instanceof Date) return raw.toLocaleDateString();
+  // The UTC ISO day, NOT `toLocaleDateString()`. Two independent reasons:
+  //
+  // 1. `toLocaleDateString()` reads the runtime's zone AND locale, so the same instant renders
+  //    differently on the server and in the browser — `1/5/2024` in a UTC container, `1/4/2024` in
+  //    New York, and `05/01/2024` under a non-US default locale. That is a hydration mismatch on a
+  //    text node, the loudest kind.
+  // 2. It disagreed with this table's OWN filter. `dateRangeFilterFn` compares
+  //    `asText(value).slice(0, 10)`, i.e. the UTC ISO day, so a date range could match a row whose
+  //    visible cell showed the day either side of it — filter to Jan 5, read "1/4/2024".
+  //
+  // A `Date` is an instant, so rendering "a date" always picks a zone; the only choice that is both
+  // deterministic and consistent with the filter is the one the filter already made. This is the
+  // fallback for a caller who put a raw `Date` in their row data — locale and zone are the app's to
+  // know, so a caller who wants either supplies `cell`, which is already the documented way to say
+  // what a cell renders.
+  if (raw instanceof Date) return raw.toISOString().slice(0, 10);
   if (React.isValidElement(raw)) return raw;
   return String(raw);
 }

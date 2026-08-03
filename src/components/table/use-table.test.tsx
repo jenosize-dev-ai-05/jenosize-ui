@@ -1,6 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 
+import { cellContent } from "./cells";
 import { useTable } from "./use-table";
 
 /* `use-table.ts` had no test file of its own — every assertion about it went through `<Table>`,
@@ -58,5 +59,32 @@ describe("useTable — the global filter reads one column per call", () => {
     const { rows, columns } = grid();
     const { result } = renderHook(() => useTable<Cell>({ rows, columns, getRowId: (r) => r.id }));
     expect(result.current.totalRows).toBe(100);
+  });
+});
+
+describe("cellContent — a raw Date renders deterministically", () => {
+  it("renders the same string in every timezone and locale", () => {
+    // `toLocaleDateString()` reads the runtime's zone and locale, so one instant became "1/5/2024"
+    // in a UTC container and "1/4/2024" in New York: a hydration mismatch on a text node, plus a
+    // wrong day for the user. Asserting the pure formatter rather than a render, because the
+    // divergence is in the environment, not the DOM.
+    const instant = new Date("2024-01-05T02:00:00Z");
+    const column = { key: "when", header: "When" } as const;
+    expect(cellContent(column, { when: instant })).toBe("2024-01-05");
+  });
+
+  it("agrees with what `dateRange` filters on", () => {
+    // The filter compares `asText(value).slice(0, 10)` — the UTC ISO day. A locale-formatted cell
+    // could show the day either side of it, so filtering to Jan 5 could surface a row reading
+    // "1/4/2024". Same instant, same string, one source of truth.
+    const instant = new Date("2024-01-05T02:00:00Z");
+    const column = { key: "when", header: "When" } as const;
+    expect(cellContent(column, { when: instant })).toBe(instant.toISOString().slice(0, 10));
+  });
+
+  it("still defers to an explicit `cell`", () => {
+    // Locale and zone are the app's to know; a caller who wants them supplies `cell`.
+    const column = { key: "when", header: "When", cell: (row: { when: Date }) => `on ${row.when.getUTCFullYear()}` } as const;
+    expect(cellContent(column, { when: new Date("2024-01-05T02:00:00Z") })).toBe("on 2024");
   });
 });
