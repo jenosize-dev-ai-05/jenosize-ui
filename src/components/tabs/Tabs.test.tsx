@@ -277,3 +277,39 @@ describe("Tabs", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe("Tabs — the initial tab is never a disabled one", () => {
+  it("opens on the first ENABLED tab when no `defaultValue` is given", () => {
+    // Base UI ships a "first enabled tab" default, but it is keyed on `defaultValue === undefined`
+    // and this wrapper always passed an explicit `items[0].value` — so the default could never run
+    // and a disabled first tab opened selected, panel showing, unable to be clicked away from.
+    render(
+      <Tabs
+        aria-label="Sections"
+        items={[
+          { value: "archive", label: "Archive", disabled: true, content: <p>Archived items</p> },
+          { value: "active", label: "Active", content: <p>Live items</p> },
+        ]}
+      />
+    );
+    expect(screen.getByRole("tab", { name: "Active" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Archive" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByText("Live items")).toBeInTheDocument();
+  });
+
+  it("still honours an explicit `defaultValue`, disabled or not", () => {
+    // The caller asked for it; the type allows it, and overriding would be the component deciding
+    // it knows better. Only the FALLBACK is opinionated.
+    render(
+      <Tabs
+        aria-label="Sections"
+        defaultValue="archive"
+        items={[
+          { value: "archive", label: "Archive", disabled: true, content: <p>Archive panel</p> },
+          { value: "active", label: "Active", content: <p>Active panel</p> },
+        ]}
+      />
+    );
+    expect(screen.getByRole("tab", { name: "Archive" })).toHaveAttribute("aria-selected", "true");
+  });
+});

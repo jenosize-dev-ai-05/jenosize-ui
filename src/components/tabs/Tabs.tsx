@@ -244,7 +244,13 @@ export function Tabs<V extends string = string>(props: TabsProps<V>) {
   return (
     <BaseTabs.Root
       value={value}
-      defaultValue={defaultValue ?? items[0]?.value}
+      // The fallback skips DISABLED tabs. Base UI has its own "first enabled tab" default, but it is
+      // keyed on `defaultValue === undefined` — and this wrapper always passed an explicit value, so
+      // that default could never run: `items[0].disabled` opened the strip on a tab the user is not
+      // allowed to be on, with its panel showing and no way to leave it by clicking. The last
+      // `items[0]` covers only the degenerate all-disabled strip, where selecting nothing would
+      // render an empty panel area instead.
+      defaultValue={defaultValue ?? items.find((it) => !it.disabled)?.value ?? items[0]?.value}
       orientation={orientation}
       // Base UI's tab value is untyped; at runtime it is always one of the `items` values, which is
       // what `V` denotes. Asserted ONCE here so the public callback hands back the narrow union.
