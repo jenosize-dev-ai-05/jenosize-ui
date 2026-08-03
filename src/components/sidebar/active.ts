@@ -13,9 +13,22 @@ import type { SidebarItem, SidebarLink } from "./items";
 /* -------------------------------------------------------------------------- */
 
 /** Query and hash are routing detail, not identity; a trailing slash is noise.
- *  `"/"` is preserved (it has no trailing slash to strip — it IS the slash). */
+ *  `"/"` is preserved (it has no trailing slash to strip — it IS the slash).
+ *
+ *  EXCEPT under a hash router, where the fragment IS the route (`#/reports`,
+ *  `/#/reports`) rather than a fragment to discard. Stripping it turned every
+ *  href into `""` — including `activeHref` — so every row "matched" at length 0
+ *  and the FIRST row considered in DFS order won the fill and `aria-current`.
+ *  A hash-routed app therefore got a confidently wrong current row rather than
+ *  an empty nav, which is the harder failure to notice. This repo's own
+ *  playground is hash-routed.
+ *
+ *  A `#` NOT followed by `/` is still an ordinary in-page anchor: `/docs#intro`
+ *  is the `/docs` route. */
 function normalize(href: string): string {
-  const path = href.split(/[?#]/, 1)[0] ?? href;
+  const hashRoute = /#(\/.*)$/.exec(href);
+  const raw = hashRoute?.[1] ?? href;
+  const path = raw.split(/[?#]/, 1)[0] ?? raw;
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 }
 

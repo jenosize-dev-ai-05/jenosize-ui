@@ -722,3 +722,39 @@ describe("SidebarProvider", () => {
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeInTheDocument();
   });
 });
+
+describe("Sidebar — hash-router routes", () => {
+  const HASH_ITEMS = [
+    { label: "Overview", href: "#/" },
+    { label: "Employee", href: "#/employee" },
+    { label: "Reports", href: "#/reports" },
+  ];
+
+  it("lights the row matching the hash route, not the first one in the tree", () => {
+    // `split(/[?#]/)` treated the fragment as a fragment to DISCARD, so `#/reports` normalised to
+    // "" — and so did every href. Every row then "matched" at length 0 and the first considered in
+    // DFS order won the fill and `aria-current`. A hash-routed app got a confidently WRONG current
+    // row rather than an empty nav, which is much harder to notice. This repo's playground is
+    // hash-routed.
+    render(<Sidebar aria-label="Main" activeHref="#/reports" items={HASH_ITEMS} />);
+    expect(screen.getByRole("link", { name: "Reports" })).toHaveAttribute("aria-current", "page");
+    expect(document.querySelectorAll("[aria-current='page']")).toHaveLength(1);
+  });
+
+  it("matches when the app writes the leading slash (`/#/reports`)", () => {
+    render(<Sidebar aria-label="Main" activeHref="/#/reports" items={HASH_ITEMS} />);
+    expect(screen.getByRole("link", { name: "Reports" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("still prefix-matches a deeper hash route onto its parent row", () => {
+    // The whole point of prefix matching: a URL the menu has never heard of still lights its parent.
+    render(<Sidebar aria-label="Main" activeHref="#/employee/create" items={HASH_ITEMS} />);
+    expect(screen.getByRole("link", { name: "Employee" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("treats a plain in-page anchor as its route, not as a hash route", () => {
+    // `#intro` is a fragment; `#/intro` is a route. Only the second form is a hash router.
+    render(<Sidebar aria-label="Main" activeHref="/docs#intro" items={[{ label: "Docs", href: "/docs" }]} />);
+    expect(screen.getByRole("link", { name: "Docs" })).toHaveAttribute("aria-current", "page");
+  });
+});
