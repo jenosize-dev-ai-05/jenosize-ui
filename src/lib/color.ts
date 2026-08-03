@@ -49,7 +49,7 @@ export const SOLID_HOVER: Record<SemanticColor, string> = {
 
 /* ── SUBTLE — a soft-wash chip (bg · text · hairline ring) ───────────────────────
  * Badge `subtle`; the soft hover wash for Button `secondary`/`tertiary` derives from
- * the same `utility-*-soft` layer (see SOFT_HOVER_BG). */
+ * the same `utility-*-soft` layer. */
 export const SUBTLE: Record<SemanticColor, string> = {
   neutral: "bg-utility-gray-soft text-utility-gray-fg ring-1 ring-inset ring-utility-gray-border",
   brand: "bg-utility-brand-soft text-utility-brand-fg ring-1 ring-inset ring-utility-brand-border",
@@ -57,17 +57,6 @@ export const SUBTLE: Record<SemanticColor, string> = {
   warning: "bg-utility-warning-soft text-utility-warning-fg ring-1 ring-inset ring-utility-warning-border",
   error: "bg-utility-error-soft text-utility-error-fg ring-1 ring-inset ring-utility-error-border",
   info: "bg-utility-info-soft text-utility-info-fg ring-1 ring-inset ring-utility-info-border",
-};
-
-/** Just the soft wash background (no text/ring) — the `hover:` surface for a boxed
- *  ghost/outline control (Button `tertiary`/`secondary`). */
-export const SOFT_HOVER_BG: Record<SemanticColor, string> = {
-  neutral: "bg-bg-subtle",
-  brand: "bg-bg-brand-soft",
-  success: "bg-bg-success-soft",
-  warning: "bg-bg-warning-soft",
-  error: "bg-bg-error-soft",
-  info: "bg-utility-info-soft",
 };
 
 /* ── OUTLINE — a card chip: `bg` surface + a 1px INSET RING + tone text, no fill ─
@@ -94,7 +83,7 @@ export const OUTLINE: Record<SemanticColor, string> = {
   info: "bg-bg text-utility-info-fg ring-1 ring-inset ring-utility-info-border",
 };
 
-/* ── FG / FG_HOVER — the on-neutral-surface text color for a tone ────────────────
+/* ── FG — the on-neutral-surface text color for a tone ────────────────
  * Button `tertiary`/`link` label, and any colored text on the page surface. `neutral`
  * is the muted→secondary ramp (matching UUI's tertiary/link-gray, not a saturated gray).
  * Only `brand` has a dedicated darker `-hover` fg role; the others darken via the
@@ -106,15 +95,6 @@ export const FG: Record<SemanticColor, string> = {
   warning: "text-fg-warning",
   error: "text-fg-error",
   info: "text-fg-info",
-};
-
-export const FG_HOVER: Record<SemanticColor, string> = {
-  neutral: "hover:text-fg-secondary",
-  brand: "hover:text-fg-brand-hover",
-  success: "hover:text-utility-success-fg",
-  warning: "hover:text-utility-warning-fg",
-  error: "hover:text-utility-error-fg",
-  info: "hover:text-utility-info-fg",
 };
 
 /* ── ACCENT — the saturated -500 dot / leading-icon tint (soft surfaces) ─────────

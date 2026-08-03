@@ -242,24 +242,6 @@ export function SearchIcon({ className, strokeWidth = 2 }: IconProps) {
   );
 }
 
-/** Three stacked rules, longest first — the canonical "filters" glyph. */
-export function FilterIcon({ className, strokeWidth = 2 }: IconProps) {
-  return (
-    <svg
-      viewBox={SVG}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M3 6h18M6 12h12M10 18h4" />
-    </svg>
-  );
-}
-
 /** A framed grid split into columns — the "which columns are visible" trigger. */
 export function ColumnsIcon({ className, strokeWidth = 2 }: IconProps) {
   return (

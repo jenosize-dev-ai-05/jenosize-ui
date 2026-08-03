@@ -62,10 +62,6 @@ export const INDICATOR_BOX: Record<AvatarSize, string> = {
   "2xl": "size-5",
 };
 
-/** Constant contrast cutout around every indicator (dot, verified, badge),
- *  painted in the page background so it reads on any avatar in light + dark. */
-export const INDICATOR_RING = "ring-[1.5px] ring-bg";
-
 /** First letter of the first and last word, uppercased (up to 2 letters). */
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
