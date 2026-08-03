@@ -221,19 +221,13 @@ describe("Table — a clickable row is operable by keyboard (WCAG 2.1.1)", () =>
   const docs: Doc[] = [{ id: "1", name: "Invoice" }];
   const docCols = [{ key: "name", header: "Name", value: (d: Doc) => d.name }];
 
-  /** The engine is the single state owner — `<Table>` takes no `rows`/`columns` of its own. */
-  function DocTable({ onRowClick, selection }: { onRowClick?: (row: Doc) => void; selection?: "multiple" }) {
-    const table = useTable<Doc>({ rows: docs, columns: docCols, getRowId: (d) => d.id });
-    return <Table table={table} onRowClick={onRowClick} selection={selection} />;
-  }
-
   it("Enter and Space on the row fire `onRowClick`", async () => {
     // `onClick` on a `<tr>` with no `tabIndex` and no key handler is mouse-only, and there is no
     // other way to trigger the action — a row-click table is usually "open this record", so the
     // table's primary action was unreachable by keyboard entirely.
     const user = userEvent.setup();
     const onRowClick = vi.fn();
-    render(<DocTable onRowClick={onRowClick} />);
+    render(<Table rows={docs} columns={docCols} getRowId={(d) => d.id} onRowClick={onRowClick} />);
 
     const row = screen.getByRole("row", { name: /Invoice/ });
     await user.tab();
@@ -246,7 +240,7 @@ describe("Table — a clickable row is operable by keyboard (WCAG 2.1.1)", () =>
   });
 
   it("is not a tab stop without `onRowClick`", () => {
-    render(<DocTable />);
+    render(<Table rows={docs} columns={docCols} getRowId={(d) => d.id} />);
     expect(screen.getByRole("row", { name: /Invoice/ })).not.toHaveAttribute("tabindex");
   });
 
@@ -256,7 +250,7 @@ describe("Table — a clickable row is operable by keyboard (WCAG 2.1.1)", () =>
     // record — two actions from one keypress.
     const user = userEvent.setup();
     const onRowClick = vi.fn();
-    render(<DocTable onRowClick={onRowClick} selection="multiple" />);
+    render(<Table rows={docs} columns={docCols} getRowId={(d) => d.id} onRowClick={onRowClick} selection="multiple" />);
 
     const checkbox = screen.getAllByRole("checkbox").at(-1)!;
     checkbox.focus();
@@ -277,16 +271,11 @@ describe('Table — `selection="single"` is ONE radio group', () => {
   ];
   const planCols = [{ key: "tier", header: "Tier", value: (p: Plan) => p.tier }];
 
-  function PlanTable() {
-    const table = useTable<Plan>({ rows: plans, columns: planCols, getRowId: (p) => p.id });
-    return <Table table={table} selection="single" />;
-  }
-
   it("gives every row radio the same `name`", () => {
     // With no shared `name` each radio is its own group of ONE: announced "radio button, 1 of 1" on
     // every row, arrow keys — a radio group's entire interaction model — inert, and one tab stop per
     // row instead of one for the whole choice.
-    render(<PlanTable />);
+    render(<Table rows={plans} columns={planCols} getRowId={(p) => p.id} selection="single" />);
     const radios = screen.getAllByRole("radio") as HTMLInputElement[];
     expect(radios).toHaveLength(3);
     const names = new Set(radios.map((r) => r.name));
@@ -295,7 +284,7 @@ describe('Table — `selection="single"` is ONE radio group', () => {
   });
 
   it("keeps selection mutually exclusive", () => {
-    render(<PlanTable />);
+    render(<Table rows={plans} columns={planCols} getRowId={(p) => p.id} selection="single" />);
     const radios = screen.getAllByRole("radio") as HTMLInputElement[];
     radios[1]!.click();
     expect(radios.filter((r) => r.checked).map((r) => r.value || "on")).toHaveLength(1);

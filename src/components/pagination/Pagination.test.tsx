@@ -113,10 +113,8 @@ describe("Pagination — the go-to field treats an empty draft as junk", () => {
     // field, so tabbing away sent you to the first page.
     const user = userEvent.setup();
     const onPageChange = vi.fn();
-    // `variant="minimal"` renders exactly ONE copy of the field. The `numbered` variant keeps two
-    // in the DOM — one per container-query tier, mutually exclusive by `display:none` — and jsdom
-    // has no layout to hide either.
-    render(<Pagination page={7} pageCount={12} onPageChange={onPageChange} goto variant="minimal" />);
+    // `variant="numbered"` is what renders the go-to field.
+    render(<Pagination page={7} pageCount={12} onPageChange={onPageChange} variant="numbered" />);
     const field = screen.getByLabelText("Go to page") as HTMLInputElement;
 
     await user.clear(field);
@@ -128,7 +126,7 @@ describe("Pagination — the go-to field treats an empty draft as junk", () => {
   it("reverts on a fractional page rather than calling back with 3.5", async () => {
     const user = userEvent.setup();
     const onPageChange = vi.fn();
-    render(<Pagination page={7} pageCount={12} onPageChange={onPageChange} goto variant="minimal" />);
+    render(<Pagination page={7} pageCount={12} onPageChange={onPageChange} variant="numbered" />);
     const field = screen.getByLabelText("Go to page") as HTMLInputElement;
 
     await user.clear(field);
@@ -139,7 +137,7 @@ describe("Pagination — the go-to field treats an empty draft as junk", () => {
   it("still commits a real page number", async () => {
     const user = userEvent.setup();
     const onPageChange = vi.fn();
-    render(<Pagination page={7} pageCount={12} onPageChange={onPageChange} goto variant="minimal" />);
+    render(<Pagination page={7} pageCount={12} onPageChange={onPageChange} variant="numbered" />);
     const field = screen.getByLabelText("Go to page") as HTMLInputElement;
 
     await user.clear(field);
