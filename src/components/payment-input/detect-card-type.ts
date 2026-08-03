@@ -56,9 +56,16 @@ const CARD_GROUPS: Record<CardType, readonly number[]> = {
  * Known-good total digit counts per brand — the lengths at which a number is **complete**
  * and therefore worth checksumming (see {@link hasChecksumError}).
  *
- * Over-listing a length is safe: a real card always satisfies Luhn, so an extra entry can
- * only add validation, never a false error. Under-listing just means less validation. An
- * empty list (`unknown`) means "never checksum" — we don't know when such a number is done.
+ * Under-listing just means less validation. An empty list (`unknown`) means "never checksum" —
+ * we don't know when such a number is done.
+ *
+ * Over-listing is safe for {@link isCompleteCardNumber} — a 19-digit Visa really is complete — but
+ * it is NOT safe for a checksum verdict, and this comment used to claim it was ("an extra entry can
+ * only add validation, never a false error"). A brand with several valid lengths has SHORTER ones
+ * that a longer number passes THROUGH while being typed: digit 13 of a 16-digit Visa is a valid
+ * Visa length, and its Luhn all but certainly fails (4 of the 5 standard test Visas do), so the
+ * field turned red mid-typing and green again at 16. The list is right; the inference from it was
+ * wrong. {@link isLengthSettled} is what separates the two questions.
  */
 const CARD_LENGTHS: Record<CardType, readonly number[]> = {
   visa: [13, 16, 19],
@@ -121,6 +128,26 @@ export function luhnValid(raw: string): boolean {
     double = !double;
   }
   return sum % 10 === 0;
+}
+
+/**
+ * `true` when no LONGER valid length is still reachable for this number's brand — so a verdict
+ * about it (notably a Luhn failure) is final rather than a guess about a half-typed number.
+ *
+ * This is the distinction {@link CARD_LENGTHS} alone cannot make. A Mastercard has one length, so
+ * at 16 digits it is settled and a checksum error is certain. A Visa has 13/16/19, so at 13 the
+ * number may simply be on its way to 16 — the same digits that would be "wrong" are "unfinished".
+ * `maxDigits` bounds what is reachable, so a Visa-only checkout with `maxDigits={16}` settles at 16
+ * and gets its instant verdict back.
+ *
+ * A number at no valid length at all is not settled either: there is nothing to be final about.
+ */
+export function isLengthSettled(raw: string, maxDigits: number = DEFAULT_MAX_DIGITS): boolean {
+  const cap = Math.max(0, maxDigits);
+  const digits = onlyDigits(raw).slice(0, cap);
+  const lengths = CARD_LENGTHS[detectCardType(digits)];
+  if (!lengths.includes(digits.length)) return false;
+  return lengths.every((l) => l <= digits.length || l > cap);
 }
 
 /** `true` when the number has reached a complete length for its detected brand. Mid-typing

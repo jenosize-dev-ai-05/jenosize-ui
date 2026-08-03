@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
-import { applyCardNumberEdit, detectCardType, formatCardNumber, hasChecksumError, luhnValid } from "./detect-card-type";
+import { applyCardNumberEdit, detectCardType, formatCardNumber, hasChecksumError, isLengthSettled, luhnValid } from "./detect-card-type";
 import { PaymentInput } from "./PaymentInput";
 
 describe("detectCardType", () => {
@@ -252,6 +252,9 @@ describe("PaymentInput", () => {
     render(<PaymentInput label="Card number" />);
     const input = screen.getByLabelText("Card number") as HTMLInputElement;
     await user.type(input, "4242424242424243"); // one digit off
+    // Visa is 13/16/19, so 16 digits can still grow — the verdict waits for blur rather than
+    // firing at digit 13 of a number that was merely unfinished. See `isLengthSettled`.
+    await user.tab();
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText("Check the card number — a digit looks wrong.")).toBeInTheDocument();
 
@@ -275,6 +278,7 @@ describe("PaymentInput", () => {
     const user = userEvent.setup();
     const { unmount } = render(<PaymentInput label="Card number" luhnError="Double-check those digits." />);
     await user.type(screen.getByLabelText("Card number"), "4242424242424243");
+    await user.tab();
     expect(screen.getByText("Double-check those digits.")).toBeInTheDocument();
     unmount();
 
@@ -322,5 +326,57 @@ describe("PaymentInput", () => {
       </div>
     );
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("PaymentInput — a valid card is never flagged mid-typing", () => {
+  it("stays silent at digit 13 of a 16-digit Visa", async () => {
+    // 13 IS a valid Visa length, so the number read as "complete" and got checksummed — and the
+    // first 13 digits of a real 16-digit Visa fail Luhn (4 of the 5 standard test numbers do).
+    // The field flashed "Check the card number" on a perfectly good card, then cleared at 16.
+    const user = userEvent.setup();
+    render(<PaymentInput label="Card number" />);
+    const input = screen.getByLabelText("Card number") as HTMLInputElement;
+
+    await user.type(input, "4242424242424"); // 13 digits — a valid Visa length, Luhn-failing
+    expect(input.getAttribute("aria-invalid")).not.toBe("true");
+    expect(screen.queryByText("Check the card number — a digit looks wrong.")).not.toBeInTheDocument();
+
+    await user.type(input, "242"); // …now the real 16
+    await user.tab();
+    expect(input.getAttribute("aria-invalid")).not.toBe("true");
+  });
+
+  it("keeps the INSTANT verdict for a single-length brand", async () => {
+    // Mastercard is 16 and only 16, so a complete number cannot be mid-typing: nothing is deferred
+    // here, and this is what stops the fix from becoming "never warn until blur".
+    const user = userEvent.setup();
+    render(<PaymentInput label="Card number" />);
+    const input = screen.getByLabelText("Card number") as HTMLInputElement;
+    await user.type(input, "5555555555554445"); // one digit off a test Mastercard
+    expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("settles a Visa at 16 when `maxDigits` rules out 19", async () => {
+    const user = userEvent.setup();
+    render(<PaymentInput label="Card number" maxDigits={16} />);
+    const input = screen.getByLabelText("Card number") as HTMLInputElement;
+    await user.type(input, "4242424242424243");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+});
+
+describe("isLengthSettled", () => {
+  it("is false while a longer valid length is still reachable", () => {
+    expect(isLengthSettled("4242424242424")).toBe(false); // Visa at 13, 16 and 19 ahead
+    expect(isLengthSettled("4242424242424242")).toBe(false); // Visa at 16, 19 ahead
+    expect(isLengthSettled("4242424242424242", 16)).toBe(true); // …unless 19 is unreachable
+  });
+
+  it("is true for a brand with one length, and false at no valid length at all", () => {
+    expect(isLengthSettled("5555555555554444")).toBe(true); // Mastercard 16
+    expect(isLengthSettled("378282246310005")).toBe(true); // Amex 15
+    expect(isLengthSettled("42424242")).toBe(false); // no valid length
+    expect(isLengthSettled("")).toBe(false);
   });
 });

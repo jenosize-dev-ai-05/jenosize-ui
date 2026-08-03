@@ -8,7 +8,16 @@ import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
 
 import { CARD_ICON } from "./card-icons";
-import { applyCardNumberEdit, type CardType, DEFAULT_MAX_DIGITS, detectCardType, formatCardNumber, hasChecksumError, onlyDigits } from "./detect-card-type";
+import {
+  applyCardNumberEdit,
+  type CardType,
+  DEFAULT_MAX_DIGITS,
+  detectCardType,
+  formatCardNumber,
+  hasChecksumError,
+  isLengthSettled,
+  onlyDigits,
+} from "./detect-card-type";
 
 // Public: the brand marks are useful for "detected brand" readouts next to the field.
 export { CARD_ICON } from "./card-icons";
@@ -152,6 +161,7 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
   warnPositiveInt("PaymentInput", "maxDigits", maxDigits);
 
   const [internal, setInternal] = React.useState(() => formatCardNumber(defaultValue ?? "", maxDigits));
+  const [focused, setFocused] = React.useState(false);
   const current = isControlled ? formatCardNumber(value, maxDigits) : internal;
   const cardType = detectCardType(current);
 
@@ -164,7 +174,17 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
   // A wrong checksum on a COMPLETE number means a mistyped digit. Precedence: the caller's own
   // error first (it knows about declines), then "we don't take this card" (more actionable than
   // a checksum), then "check your digits".
-  const checksumFailed = hasChecksumError(current, maxDigits);
+  //
+  // Suppressed WHILE TYPING when the number can still grow into a longer valid length for its
+  // brand. Visa is 13/16/19, so digit 13 of an ordinary 16-digit Visa is itself a valid Visa
+  // length whose checksum all but certainly fails — the field flashed "Check the card number" at
+  // digit 13 and cleared again at 16, on 4 of the 5 standard test Visas. The digits were not
+  // wrong, they were unfinished, and the pure helper cannot tell those apart from length alone.
+  //
+  // Focus is the missing signal, and only for the ambiguous case: a single-length brand
+  // (Mastercard 16, Amex 15) is settled the moment it is complete and keeps its instant verdict,
+  // and every brand reports on blur. So this defers a verdict, it never drops one.
+  const checksumFailed = hasChecksumError(current, maxDigits) && (!focused || isLengthSettled(current, maxDigits));
   const parentHasError = error != null && error !== "";
   const effectiveError = parentHasError
     ? error
@@ -250,6 +270,11 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
           placeholder={placeholder}
           value={current}
           onChange={handleChange}
+          // Read only to defer the checksum verdict while a number can still grow — see the note
+          // on `checksumFailed`. `PaymentInputProps` exposes no DOM passthrough, so there is no
+          // caller handler to merge with here.
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           render={<input ref={fadeRef} />}
           style={fadeStyle}
           // UUI: `autofill:rounded-lg autofill:text-primary` — keep browser autofill

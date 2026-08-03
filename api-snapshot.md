@@ -5,7 +5,7 @@
      Every line below is a public contract: a removed/renamed export or a changed
      signature is a BREAKING change for tag-pinned consumers. Review diffs carefully. -->
 
-## `jenosizeui`  —  270 exports
+## `jenosizeui`  —  271 exports
 
 - `interface` **ActiveFilter** — <K extends string = string> { key: K; label: string; display: string; clear: () => void; }
 - `function` **AlertDialog** — (props: AlertDialogProps): React.JSX.Element
@@ -143,6 +143,7 @@
 - `type` **InputSize** — "sm" | "md" | "lg"
 - `function` **isColumnGroup** — <Row, K extends string>(entry: TableColumn<Row, K> | TableColumnGroup<Row, K>): entry is TableColumnGroup<Row, K>
 - `function` **isCompleteCardNumber** — (raw: string, maxDigits?: number): boolean
+- `function` **isLengthSettled** — (raw: string, maxDigits?: number): boolean
 - `function` **isOptionGroup** — <O extends Option>(entry: OptionOrGroup<O>): entry is OptionGroup<O>
 - `function` **isSemanticColor** — (x: unknown): x is SemanticColor
 - `type` **LinkRel** — "noopener" | "noreferrer" | "nofollow" | "external"
@@ -436,7 +437,7 @@
 - `interface` **FileTriggerProps** — extends Omit<useRender.ComponentProps<"button">, "children"> { accept?: string; multiple?: boolean; defaultCamera?: "user" | "environment"; acceptDirectory?: boolean; onFilesChange?: (files: File[]) => void; name?: string; children?: React.ReactNode | ((state: FileTriggerState) => React.ReactNode); }
 - `interface` **FileTriggerState** — { open: () => void; }
 
-## `jenosizeui/payment-input`  —  15 exports
+## `jenosizeui/payment-input`  —  16 exports
 
 - `function` **applyCardNumberEdit** — (rawValue: string, caret: number, previous: string, maxDigits?: number, inputType?: string): CardNumberEdit
 - `const` **CARD_ICON** — Record<CardType, ReactNode>
@@ -447,6 +448,7 @@
 - `function` **formatCardNumber** — (raw: string, maxDigits?: number): string
 - `function` **hasChecksumError** — (raw: string, maxDigits?: number): boolean
 - `function` **isCompleteCardNumber** — (raw: string, maxDigits?: number): boolean
+- `function` **isLengthSettled** — (raw: string, maxDigits?: number): boolean
 - `function` **luhnValid** — (raw: string): boolean
 - `function` **onlyDigits** — (raw: string): string
 - `function` **PaymentInput** — <const A extends readonly CardType[] = readonly CardType[]>(props: PaymentInputProps<A>): React.JSX.Element

@@ -30,6 +30,7 @@ Also exported, so a caller can reuse the field's own logic instead of re-derivin
 | `luhnValid(raw)`                                              | The mod-10 checksum every real PAN satisfies.                                                         |
 | `isCompleteCardNumber(raw, maxDigits?)`                       | Has the number reached a valid length for its brand?                                                  |
 | `hasChecksumError(raw, maxDigits?)`                           | `true` only when **complete** and the checksum is wrong, and never for a Luhn-exempt brand.           |
+| `isLengthSettled(raw, maxDigits?)`                            | Is the number at a valid length with **no longer one reachable** — so a checksum verdict is final?    |
 | `applyCardNumberEdit(rawValue, caret, previous, max?, type?)` | `{ value, caret }` — the re-masked value plus where the caret belongs. The caret-stability primitive. |
 | `onlyDigits(raw)`                                             | Digits only.                                                                                          |
 | `DEFAULT_MAX_DIGITS`                                          | `19`.                                                                                                 |
@@ -98,6 +99,15 @@ export function Checkout() {
 - **mid-number edit** — re-masking on every keystroke is what ejects the caret in naive card fields. We count **digits** before the caret (separators move, digits don't) and restore it after the same digit once the value regroups, so editing at position 2 of `4242 4242 4242 4242` leaves the caret at 2 instead of throwing it to the end. A Backspace/Delete that lands on a **separator** would otherwise appear to do nothing (the formatter puts the space straight back), so we remove the adjacent **digit** instead — the logic lives in `applyCardNumberEdit`, driven by the native `InputEvent.inputType`.
 - **autofill** — browser autofill (common for `cc-number`) keeps our radius/foreground via `autofill:rounded-md autofill:text-fg` (UUI parity).
 - **checksum** — a **complete** number (a valid length for its detected brand) whose Luhn checksum fails is flagged with `luhnError`: the "you mistyped a digit" case. Two deliberate silences — nothing is flagged mid-typing, and **UnionPay is exempt** because its PANs are not guaranteed to satisfy Luhn (Baymard), so a checksum there would be a false accusation. An `unknown` brand has no known length and is therefore never checksummed either.
+
+  "Mid-typing" is not just "too short": a brand with several valid lengths passes THROUGH the
+  shorter ones. Digit 13 of an ordinary 16-digit Visa is itself a valid Visa length whose checksum
+  all but certainly fails, so a length test alone would flag a perfectly good card. A verdict is
+  therefore held until the length is **settled** — `isLengthSettled`, i.e. no longer valid length
+  is reachable within `maxDigits` — or until the field is blurred. Single-length brands
+  (Mastercard, Amex) are settled the moment they are complete and keep their instant feedback, and
+  a Visa-only field with `maxDigits={16}` gets it back too.
+
 - **error** — red border/ring; `Field.Error` uses `--color-fg-error`; required `*` turns red. Error precedence: parent `error` → `acceptedBrands` mismatch (`brandError`) → failed checksum (`luhnError`); a still-`unknown`/partial number is never auto-flagged.
 
 ## Tokens used
