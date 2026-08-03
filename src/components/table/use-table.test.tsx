@@ -1,7 +1,9 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect } from "vitest";
 
 import { cellContent } from "./cells";
+import { TableToolbarBar } from "./toolbar";
 import { useTable } from "./use-table";
 
 /* `use-table.ts` had no test file of its own — every assertion about it went through `<Table>`,
@@ -144,5 +146,68 @@ describe("useTable — a facet feeds faceting, not sorting", () => {
 
     act(() => result.current.setFilter("label", null));
     expect(result.current.rows).toHaveLength(3);
+  });
+});
+
+describe("TableToolbarBar — the selection live region is always mounted", () => {
+  interface Person {
+    id: string;
+    name: string;
+  }
+  const people: Person[] = [
+    { id: "1", name: "Olivia" },
+    { id: "2", name: "Phoenix" },
+  ];
+  const cols = [{ key: "name", header: "Name", value: (p: Person) => p.name }];
+
+  function Harness({ bulk }: { bulk?: boolean }) {
+    const table = useTable<Person>({ rows: people, columns: cols, getRowId: (p) => p.id });
+    return (
+      <>
+        <button type="button" onClick={() => table.toggleRow("1")}>
+          toggle
+        </button>
+        <TableToolbarBar
+          table={table}
+          columns={cols}
+          toolbar={{ search: true }}
+          bulkActions={bulk ? [{ label: "Delete", onClick: () => {} }] : undefined}
+          size="md"
+          onConfirm={() => {}}
+        />
+      </>
+    );
+  }
+
+  it("has an empty live region before anything is selected", () => {
+    // A screen reader announces MUTATIONS to a region it already observes; a region that appears
+    // with its text already inside it is not announced. `aria-live` used to sit on the bulk bar's
+    // "N selected" label, and the bulk bar mounts only once something IS selected — so the first
+    // selection, the one that opens the mode, was never announced.
+    const { container } = render(<Harness bulk />);
+    const live = container.querySelector('[aria-live="polite"]');
+    expect(live).not.toBeNull();
+    expect(live).toHaveTextContent("");
+  });
+
+  it("announces the first selection and then the clear", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Harness bulk />);
+    const live = () => container.querySelector('[aria-live="polite"]');
+
+    await user.click(screen.getByRole("button", { name: "toggle" }));
+    expect(live()).toHaveTextContent("1 row selected");
+
+    // Clearing used to UNMOUNT the region along with the bulk bar, so deselection was silent.
+    await user.click(screen.getByRole("button", { name: "toggle" }));
+    expect(live()).toHaveTextContent("No rows selected");
+  });
+
+  it("announces even with no `bulkActions` at all", async () => {
+    // Without bulk actions there was no live region anywhere, so selection was never announced.
+    const user = userEvent.setup();
+    const { container } = render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "toggle" }));
+    expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent("1 row selected");
   });
 });

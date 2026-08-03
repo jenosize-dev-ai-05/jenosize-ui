@@ -39,14 +39,47 @@ export interface TableToolbarBarProps<Row, K extends string> {
 
 const BAND = "flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 md:px-6";
 
+/**
+ * The selection announcer — a live region that is ALWAYS mounted, separate from the bulk bar.
+ *
+ * A live region has to exist in the DOM *before* it gets content: screen readers announce mutations
+ * to a region they are already observing, not the arrival of a region that comes with its text
+ * already in it. `aria-live` used to live on the bulk bar's "N selected" label, and the bulk bar
+ * mounts only once `selection.size > 0` — so the FIRST selection, the one that opens the mode, was
+ * never announced. Clearing back to zero unmounted the region again, so deselection was never
+ * announced either, and a table with no `bulkActions` had no live region at all.
+ *
+ * `previouslyHad` is why clearing can be announced without announcing "no rows selected" on first
+ * paint: there is nothing to report until a selection has existed.
+ */
+function SelectionAnnouncer({ count }: { count: number }) {
+  const previouslyHad = React.useRef(false);
+  if (count > 0) previouslyHad.current = true;
+  const message = count > 0 ? `${count} ${count === 1 ? "row" : "rows"} selected` : previouslyHad.current ? "No rows selected" : "";
+  return (
+    <div aria-live="polite" role="status" className="sr-only">
+      {message}
+    </div>
+  );
+}
+
 export function TableToolbarBar<Row, K extends string>({ table, columns, toolbar, bulkActions, size, disabled, onConfirm }: TableToolbarBarProps<Row, K>) {
   const selectedCount = table.selection.size;
   const showBulk = selectedCount > 0 && bulkActions && bulkActions.length > 0;
 
+  // Rendered on EVERY path, including the one that used to return `null`, because a live region
+  // that appears together with its content is not announced (see `SelectionAnnouncer`).
+  const announcer = <SelectionAnnouncer count={selectedCount} />;
+
   if (showBulk) {
-    return <BulkBar table={table} actions={bulkActions} size={size} disabled={disabled} onConfirm={onConfirm} />;
+    return (
+      <>
+        {announcer}
+        <BulkBar table={table} actions={bulkActions} size={size} disabled={disabled} onConfirm={onConfirm} />
+      </>
+    );
   }
-  if (!toolbar) return null;
+  if (!toolbar) return announcer;
 
   const search = toolbar.search;
   const filterable = columns.filter((column) => column.filter);
@@ -54,6 +87,7 @@ export function TableToolbarBar<Row, K extends string>({ table, columns, toolbar
 
   return (
     <>
+      {announcer}
       <div className={BAND}>
         {search ? (
           <Input
@@ -268,9 +302,9 @@ function BulkBar<Row, K extends string>({
 
   return (
     <div className={cn(BAND, "bg-bg-brand-soft")}>
-      <span aria-live="polite" className="text-sm font-medium text-fg">
-        {count} selected
-      </span>
+      {/* Visible text only — announcing is `SelectionAnnouncer`'s job, and `aria-live` here would
+          both double-announce and, being mounted with its content, fail to announce at all. */}
+      <span className="text-sm font-medium text-fg">{count} selected</span>
 
       {/* Only offered when the page selection is a strict subset — "select all 240" on a table of
           240 already-selected rows is noise. */}
