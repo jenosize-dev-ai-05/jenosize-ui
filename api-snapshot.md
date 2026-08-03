@@ -292,7 +292,7 @@
 - `type` **DateBound** — <T extends FieldValues> Of<T, string | null | undefined>
 - `interface` **DateValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, string | null> { min?: DateBound<T>; max?: DateBound<T>; after?: DateBound<T>; before?: DateBound<T>; }
 - `const` **DEFAULT_MESSAGES** — Required<Partial<Record<RuleName, FormMessage>>>
-- `interface` **EnumValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, string | null> {  }
+- `interface` **EnumValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, string | null> { oneOf?: false; }
 - `type` **FieldErrors** — <T extends FieldValues = FieldValues> Partial<FieldValues extends IsAny<FieldValues> ? any : FieldErrorsImpl<DeepRequired<T>>> & { root?: Record<string, GlobalError> & GlobalError; form?: GlobalError; }
 - `type` **FieldFlatOptions** — <TValue, TOption extends Option = Option> (Omit<TOption, "value"> & { value: OptionValueOf<TValue> })[]
 - `type` **FieldKind** — "string" | "enum" | "number" | "date" | "boolean" | "array" | "file"
