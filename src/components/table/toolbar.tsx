@@ -35,6 +35,10 @@ export interface TableToolbarBarProps<Row, K extends string> {
   disabled?: boolean;
   /** Hands a confirm-guarded bulk action up to the table's single shared dialog. */
   onConfirm: (action: PendingConfirm) => void;
+  /** The table's own outer element, so Escape-to-clear can tell whether the user is working in THIS
+   *  table (see `BulkBar`). A ref rather than a `data-*` marker: it is internal wiring between two
+   *  modules, and a DOM attribute would publish it. */
+  rootRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 const BAND = "flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 md:px-6";
@@ -63,7 +67,7 @@ function SelectionAnnouncer({ count }: { count: number }) {
   );
 }
 
-export function TableToolbarBar<Row, K extends string>({ table, columns, toolbar, bulkActions, size, disabled, onConfirm }: TableToolbarBarProps<Row, K>) {
+export function TableToolbarBar<Row, K extends string>({ table, columns, toolbar, bulkActions, size, disabled, onConfirm, rootRef }: TableToolbarBarProps<Row, K>) {
   const selectedCount = table.selection.size;
   const showBulk = selectedCount > 0 && bulkActions && bulkActions.length > 0;
 
@@ -75,7 +79,7 @@ export function TableToolbarBar<Row, K extends string>({ table, columns, toolbar
     return (
       <>
         {announcer}
-        <BulkBar table={table} actions={bulkActions} size={size} disabled={disabled} onConfirm={onConfirm} />
+        <BulkBar table={table} actions={bulkActions} size={size} disabled={disabled} onConfirm={onConfirm} rootRef={rootRef} />
       </>
     );
   }
@@ -279,10 +283,12 @@ function BulkBar<Row, K extends string>({
   size,
   disabled,
   onConfirm,
+  rootRef,
 }: {
   table: UseTableResult<Row, K>;
   actions: readonly BulkAction[];
   size: TableSize;
+  rootRef?: React.RefObject<HTMLDivElement | null>;
   // `disabled` never used to reach here, so every bulk action and "Select all" stayed live while
   // the table was loading — the one band that replaces the toolbar was the one that ignored it.
   disabled?: boolean;
@@ -290,15 +296,32 @@ function BulkBar<Row, K extends string>({
 }) {
   const count = table.selection.size;
 
-  // Escape clears the selection from anywhere — the bar is a mode, and every mode needs a way out
-  // that does not require finding a button.
+  // Escape clears the selection — the bar is a mode, and every mode needs a way out that does not
+  // require finding a button. But it is THIS TABLE's mode, and the listener is on the document, so
+  // it used to fire for an Escape pressed anywhere on the page: dismissing an unrelated dialog,
+  // closing a native autofill dropdown, or backing out of a search field silently discarded a
+  // 50-row selection. Escape is the most contended key on a page; owning it globally is a bug.
+  //
+  // So it clears only when nothing else could reasonably own the keypress:
+  //   - focus is inside this table, or
+  //   - focus is nowhere (`<body>`), which is where it lands after "Select all N" replaces the
+  //     button that had it — the convenience case, with no competing owner to steal from.
+  // Focus in ANY other element — including a portalled popup, which is outside the table's DOM —
+  // means that element owns Escape and this stays out of the way.
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") table.clearSelection();
+      if (event.key !== "Escape") return;
+      const root = rootRef?.current;
+      const active = root?.ownerDocument.activeElement ?? null;
+      const focusIsIdle = active === null || active === root?.ownerDocument.body;
+      // No `rootRef` (a caller rendering the bar directly) keeps the old unscoped behaviour rather
+      // than silently doing nothing.
+      if (root && !focusIsIdle && !root.contains(active)) return;
+      table.clearSelection();
     };
     globalThis.addEventListener("keydown", onKeyDown);
     return () => globalThis.removeEventListener("keydown", onKeyDown);
-  }, [table]);
+  }, [table, rootRef]);
 
   return (
     <div className={cn(BAND, "bg-bg-brand-soft")}>

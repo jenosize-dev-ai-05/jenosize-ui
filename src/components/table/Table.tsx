@@ -238,6 +238,10 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
   );
 
   const hasSelection = selection !== "none";
+  /* The table's outer element. Escape-to-clear is a document listener (a mode needs an exit that
+   * works without hunting for a button), and this is what lets it tell "the user is working in this
+   * table" from "the user pressed Escape somewhere else entirely". */
+  const rootRef = React.useRef<HTMLDivElement>(null);
   /* ONE radio group per table. Without a shared `name` each `<input type="radio">` is its own group
    * of one: a screen reader announces every row as "radio button, 1 of 1", arrow keys — the entire
    * interaction model of a radio group — do nothing, and every row is a separate tab stop instead of
@@ -660,7 +664,7 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
   );
 
   return (
-    <div className={cn(SHELL, className)}>
+    <div ref={rootRef} className={cn(SHELL, className)}>
       {title || description || headerActions ? (
         <div
           className={cn(
@@ -695,6 +699,7 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
           size={size}
           disabled={loading}
           onConfirm={setPendingAction}
+          rootRef={rootRef}
         />
       ) : null}
 

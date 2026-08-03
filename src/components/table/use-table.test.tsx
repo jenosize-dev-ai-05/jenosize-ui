@@ -290,3 +290,63 @@ describe('Table — `selection="single"` is ONE radio group', () => {
     expect(radios.filter((r) => r.checked).map((r) => r.value || "on")).toHaveLength(1);
   });
 });
+
+describe("Table — Escape-to-clear belongs to THIS table", () => {
+  interface Item {
+    id: string;
+    name: string;
+  }
+  const items: Item[] = [
+    { id: "1", name: "Alpha" },
+    { id: "2", name: "Beta" },
+  ];
+  const itemCols = [{ key: "name", header: "Name", value: (i: Item) => i.name }];
+  const bulk = [{ label: "Delete", onClick: () => {} }];
+
+  const renderWithOutsideInput = () =>
+    render(
+      <>
+        <input aria-label="Unrelated search" />
+        <Table rows={items} columns={itemCols} getRowId={(i) => i.id} selection="multiple" bulkActions={bulk} />
+      </>
+    );
+
+  it("does NOT clear when Escape is pressed in an unrelated field", async () => {
+    // The listener is on the document, so an Escape pressed anywhere used to discard the selection:
+    // dismissing a dialog, closing a native autofill dropdown, or backing out of a search field
+    // silently threw away the user's work. Escape is the most contended key on a page.
+    const user = userEvent.setup();
+    renderWithOutsideInput();
+
+    await user.click(screen.getAllByRole("checkbox")[1]!);
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument();
+
+    const outside = screen.getByLabelText("Unrelated search");
+    outside.focus();
+    await user.keyboard("{Escape}");
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument();
+  });
+
+  it("still clears when focus is inside the table", async () => {
+    const user = userEvent.setup();
+    renderWithOutsideInput();
+
+    const box = screen.getAllByRole("checkbox")[1]!;
+    await user.click(box);
+    box.focus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(/1 selected/)).not.toBeInTheDocument();
+  });
+
+  it("still clears when focus is idle on <body>", async () => {
+    // Where focus lands after "Select all N" replaces the button that had it — the convenience case
+    // the global listener existed for, with no competing owner to steal the key from.
+    const user = userEvent.setup();
+    renderWithOutsideInput();
+
+    await user.click(screen.getAllByRole("checkbox")[1]!);
+    (document.activeElement as HTMLElement | null)?.blur();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(/1 selected/)).not.toBeInTheDocument();
+  });
+});
