@@ -7,6 +7,8 @@ import { CloseButton } from "../button/CloseButton";
 import { useControllableOpen, type DialogFooter } from "../dialog/shared";
 import { BACKDROP_MOTION, DRAWER_POPUP_MOTION, DRAWER_SLIDE } from "../overlay/motion";
 
+import { EXPLICIT_CLOSE } from "./close-reasons";
+
 /* -------------------------------------------------------------------------- */
 /*  Drawer — a flat, edge-anchored, focus-trapping overlay on Base UI Drawer.  */
 /*                                                                             */
@@ -113,7 +115,9 @@ export interface DrawerProps {
   dividers?: boolean;
   /** Keep the portal mounted (hidden) while closed, preserving body state instead of unmounting. @default false */
   keepMounted?: boolean;
-  /** Allow closing via backdrop click, swipe, and `Esc`. The close icon and footer still close when `false`. @default true */
+  /** Allow closing via backdrop click, swipe, `Esc`, and the Android back gesture. The close icon,
+   *  the footer's `close()`, the trigger, and the app driving `open` itself still close when
+   *  `false` — see {@link EXPLICIT_CLOSE}. @default true */
   dismissible?: boolean;
   /**
    * Render inside this element instead of the viewport — a drawer over one panel
@@ -184,12 +188,19 @@ export function Drawer(props: DrawerProps) {
       modal={contained ? "trap-focus" : true}
       open={value}
       swipeDirection={SIDE_SWIPE[side]}
-      // Backdrop / outside-press dismissal. Also gates swipe-to-dismiss, which is
-      // the touch equivalent of the same gesture.
+      // Backdrop / outside-press dismissal. It does NOT gate swipe — Base UI's `useSwipeDismiss`
+      // never consults it (this comment used to claim otherwise, and the doc recorded the gap as a
+      // limitation). Kept because it stops an outside press at the primitive, before a reason is
+      // ever emitted.
       disablePointerDismissal={!dismissible}
       onOpenChange={(nextOpen, details) => {
-        // Esc has no dedicated "disable" prop on the primitive — gate it here.
-        if (!dismissible && nextOpen === false && details.reason === "escape-key") {
+        // The primitive has no single "not dismissible" switch, so the veto is by REASON — and it
+        // is an ALLOWLIST of explicit closes, not a denylist of gestures. The old code named
+        // `escape-key` alone, which left `swipe` and `close-watcher` (Android's back gesture, a
+        // separate reason from Esc) closing a panel the caller had declared non-dismissible. A
+        // denylist has the same shape of hole: a Base UI upgrade that adds a gesture reason would
+        // silently punch through `dismissible={false}` again. An allowlist fails closed instead.
+        if (!dismissible && nextOpen === false && !EXPLICIT_CLOSE.has(details.reason)) {
           details.cancel();
           return;
         }

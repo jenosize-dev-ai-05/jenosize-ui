@@ -6,6 +6,7 @@ import { axe } from "vitest-axe";
 
 import { Button } from "../button/Button";
 
+import { ALL_CLOSE_REASONS, EXPLICIT_CLOSE } from "./close-reasons";
 import { Drawer, type DrawerSide, type DrawerSize } from "./Drawer";
 
 /** Assert on the class LIST, not the string: `max-w-full` contains `w-full` as a
@@ -270,5 +271,27 @@ describe("Drawer", () => {
     // Full modality marks siblings `aria-hidden`/inert; a region overlay must not,
     // or the surrounding app disappears from the accessibility tree.
     expect(screen.getByText("outside-panel")).toBeVisible();
+  });
+});
+
+describe("Drawer — `dismissible={false}` vetoes every gesture, not just Escape", () => {
+  it("vetoes every gesture reason Base UI can emit, and no explicit one", () => {
+    // The old veto named `escape-key` alone, so `swipe` and `close-watcher` (Android's back
+    // gesture — a distinct Base UI reason from Esc) still closed a panel declared
+    // non-dismissible. Neither gesture is reachable in jsdom: there is no touch pointer sequence
+    // for `useSwipeDismiss`, and `CloseWatcher` does not exist, so Base UI falls back to keydown
+    // and reports `escape-key`. So this asserts the PARTITION over the real reason list the
+    // component consults, which is why `EXPLICIT_CLOSE` lives in its own module.
+    const vetoed = ALL_CLOSE_REASONS.filter((r) => !EXPLICIT_CLOSE.has(r));
+    expect([...vetoed]).toEqual(["outside-press", "focus-out", "escape-key", "close-watcher", "swipe"]);
+    expect(ALL_CLOSE_REASONS.filter((r) => EXPLICIT_CLOSE.has(r))).toHaveLength(EXPLICIT_CLOSE.size);
+  });
+
+  it("still closes on the ✕ while dismissible=false", async () => {
+    const onOpenChange = vi.fn();
+    renderDrawer({ dismissible: false, onOpenChange });
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    await user.click(await screen.findByRole("button", { name: /close/i }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
