@@ -17,7 +17,7 @@ import * as React from "react";
 
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 
-import { flattenColumns, type ActiveFilter, type ExpansionResolver, type FilterValue, type TableColumns, type TableSort } from "./columns";
+import { expansionChildren, flattenColumns, type ActiveFilter, type ExpansionResolver, type FilterValue, type TableColumns, type TableSort } from "./columns";
 
 /* ────────────────────────────────────────────────────────────────────────────
  * useTable — the state layer.
@@ -140,8 +140,29 @@ export interface UseTableResult<Row, K extends string = string> {
   toggleColumn: (key: K) => void;
   setColumnVisible: (key: K, visible: boolean) => void;
 
+  /* ── the config, echoed back ──────────────────────────────────────────────────
+   * `<Table>` renders from the instance and NOTHING else (docs/api-policy.md § one state owner), so
+   * everything the view needs about the data has to be reachable from here. These four are not
+   * state — they are what the engine was built from, handed on so the renderer reads the SAME
+   * column set that sorts and filters, and so a second `getRowId` can never disagree with the one
+   * driving selection. */
+
+  /** The column set this engine was built from. */
+  columns: TableColumns<Row, K>;
+  expansion?: ExpansionResolver<Row>;
+  disabledRows?: (row: Row) => boolean;
   /** Row identity, threaded through so the renderer never re-derives it. */
   getRowId: (row: Row) => string;
+
+  /**
+   * Does any SOURCE row have children? That is the difference between a tree and a table with
+   * detail panels, and it decides where the disclosure lives.
+   *
+   * Derived from the rows the engine was GIVEN, never from the rendered page: computed from the
+   * visible slice, a filter or a page turn that happened to hide every branch would move the twisty
+   * into a different column mid-session.
+   */
+  isTree: boolean;
   /** Depth of a row in a tree (0 for roots). Empty unless `expansion` yields `children`. */
   rowDepth: ReadonlyMap<string, number>;
 }
@@ -170,10 +191,12 @@ interface FilterRow {
   getValue: (columnId: string) => unknown;
 }
 
-const facetFilterFn = (row: FilterRow, columnId: string, filterValue: unknown): boolean => {
+/** Does `raw` — a facet value, which may be a single value or an array of members — match any of
+ *  the picked chips? Takes the VALUE rather than a row, because the facet values no longer live on
+ *  `row.getValue` (see `getUniqueValues` in the column defs below). */
+const facetMatches = (raw: unknown, filterValue: unknown): boolean => {
   const wanted = filterValue as readonly string[] | undefined;
   if (!wanted || wanted.length === 0) return true;
-  const raw = row.getValue(columnId);
   // An array-valued cell (a user in several teams) matches if ANY member was picked.
   if (Array.isArray(raw)) return raw.some((v) => wanted.includes(asText(v)));
   return wanted.includes(asText(raw));
@@ -337,14 +360,26 @@ export function useTable<Row, K extends string = string>(options: UseTableOption
     () =>
       leafColumns.map((column) => {
         const filter = column.filter;
-        // A facet may override the accessor: an array-valued cell must expose its members so
-        // faceting counts each one, rather than counting the stringified array as one bucket.
+        // A facet's `getValue` exposes an array-valued cell's MEMBERS so faceting counts each one
+        // instead of bucketing the stringified array. It used to do that by replacing `accessorFn`
+        // — and `accessorFn` is the column's value for EVERYTHING: display, global filter, and
+        // sorting. So a sortable facet column sorted by its tag arrays. Measured on three rows
+        // labelled Zebra/Apple/Mango with tags [red,blue]/[green]/[blue], ascending returned
+        // Mango, Apple, Zebra: ["blue"] < ["green"] < ["red","blue"].
+        //
+        // `getUniqueValues` is TanStack's actual channel for this (`getFacetedUniqueValues` reads it
+        // per row, falling back to the accessor), so the facet feeds FACETING only and the accessor
+        // goes back to being the column's one value.
         const facetAccessor = filter?.kind === "facet" ? filter.getValue : undefined;
-        const accessorFn = facetAccessor ? (row: Row) => facetAccessor(row) : (row: Row) => readValue(column, row);
+        const accessorFn = (row: Row) => readValue(column, row);
 
         const filterFn =
           filter?.kind === "facet"
-            ? facetFilterFn
+            ? // Per-column, because the facet values are no longer what `row.getValue` returns:
+              // matching has to read the same members faceting counted, or a picked chip would
+              // filter nothing.
+              (row: { original: Row }, _columnId: string, filterValue: unknown) =>
+                facetMatches(facetAccessor ? facetAccessor(row.original) : readValue(column, row.original), filterValue)
             : filter?.kind === "number"
               ? numberFilterFn
               : filter?.kind === "dateRange"
@@ -354,6 +389,13 @@ export function useTable<Row, K extends string = string>(options: UseTableOption
         return {
           id: column.key,
           accessorFn,
+          // Always an array, per TanStack's contract for this option.
+          ...(facetAccessor && {
+            getUniqueValues: (row: Row) => {
+              const v = facetAccessor(row);
+              return Array.isArray(v) ? v : [v];
+            },
+          }),
           enableSorting: column.sortable ?? false,
           enableColumnFilter: Boolean(filter),
           enableHiding: column.hideable ?? true,
@@ -707,6 +749,10 @@ export function useTable<Row, K extends string = string>(options: UseTableOption
     setColumnVisibilityState((prev) => ({ ...prev, [key]: prev[key] === false }));
   }, []);
 
+  /* ── tree geometry ────────────────────────────────────────────────────────── */
+
+  const isTree = React.useMemo(() => (expansion ? rows.some((row) => expansionChildren(expansion(row)) !== null) : false), [expansion, rows]);
+
   return {
     rows: visibleRows,
     filteredRows,
@@ -741,7 +787,11 @@ export function useTable<Row, K extends string = string>(options: UseTableOption
     columnVisibility,
     toggleColumn,
     setColumnVisible,
+    columns,
+    expansion,
+    disabledRows: options.disabledRows,
     getRowId,
+    isTree,
     rowDepth,
   };
 }

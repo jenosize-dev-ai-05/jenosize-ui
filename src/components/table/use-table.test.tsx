@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 
 import { cellContent } from "./cells";
@@ -86,5 +86,63 @@ describe("cellContent — a raw Date renders deterministically", () => {
     // Locale and zone are the app's to know; a caller who wants them supplies `cell`.
     const column = { key: "when", header: "When", cell: (row: { when: Date }) => `on ${row.when.getUTCFullYear()}` } as const;
     expect(cellContent(column, { when: new Date("2024-01-05T02:00:00Z") })).toBe("on 2024");
+  });
+});
+
+describe("useTable — a facet feeds faceting, not sorting", () => {
+  interface Tagged {
+    id: string;
+    label: string;
+    tags: string[];
+  }
+  const tagged: Tagged[] = [
+    { id: "a", label: "Zebra", tags: ["red", "blue"] },
+    { id: "b", label: "Apple", tags: ["green"] },
+    { id: "c", label: "Mango", tags: ["blue"] },
+  ];
+  const taggedColumns = [
+    {
+      key: "label",
+      header: "Label",
+      sortable: true,
+      value: (r: Tagged) => r.label,
+      filter: { kind: "facet" as const, getValue: (r: Tagged) => r.tags },
+    },
+  ];
+  const mount = () => renderHook(() => useTable<Tagged>({ rows: tagged, columns: taggedColumns, getRowId: (r) => r.id }));
+
+  it("sorts by the column's own value, not by the facet's arrays", () => {
+    // A facet's `getValue` used to REPLACE `accessorFn`, which is the column's value for everything
+    // — display, global filter, and sorting. So a sortable facet column sorted by its tag arrays:
+    // ["blue"] < ["green"] < ["red","blue"] put Mango first and Apple second.
+    const { result } = mount();
+    act(() => result.current.toggleSort("label"));
+    expect(result.current.rows.map((r) => r.label)).toEqual(["Apple", "Mango", "Zebra"]);
+  });
+
+  it("still counts each MEMBER of an array-valued cell", () => {
+    // This is what the facet accessor exists for, and it must survive moving to `getUniqueValues`
+    // — otherwise the array buckets as one opaque value.
+    const { result } = mount();
+    // Insertion order — first row's tags first — so no sorting is needed to compare.
+    expect([...result.current.facetCounts("label")]).toEqual([
+      ["red", 1],
+      ["blue", 2],
+      ["green", 1],
+    ]);
+  });
+
+  it("still filters on a picked facet member", () => {
+    // The facet values no longer live on `row.getValue`, so the filter fn had to be rewired to read
+    // the same members faceting counts. Miss this and a picked chip silently matches nothing.
+    const { result } = mount();
+    act(() => result.current.setFilter("label", { kind: "facet", values: ["blue"] }));
+    expect(result.current.rows.map((r) => r.label)).toEqual(["Zebra", "Mango"]);
+
+    act(() => result.current.setFilter("label", { kind: "facet", values: ["green", "red"] }));
+    expect(result.current.rows.map((r) => r.label)).toEqual(["Zebra", "Apple"]);
+
+    act(() => result.current.setFilter("label", null));
+    expect(result.current.rows).toHaveLength(3);
   });
 });
