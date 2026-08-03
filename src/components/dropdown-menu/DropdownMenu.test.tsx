@@ -371,3 +371,46 @@ describe("DropdownMenu — `id` keys a row to the item, not the slot", () => {
     await waitFor(() => expect(screen.getByRole("menuitemradio", { name: "Z–A" })).toHaveAttribute("aria-checked", "true"));
   });
 });
+
+describe('DropdownMenu — pinned chrome lives OUTSIDE `role="menu"`', () => {
+  const ROWS: DropdownMenuItem[] = [{ label: "Profile" }, { label: "Settings" }];
+
+  it("passes axe with a footer that holds a real control", async () => {
+    // `role="menu"` may own only rows, groups and separators. With the chrome inside it, a `footer`
+    // holding a control put a focusable <button> in there — axe `aria-required-children`, "Element
+    // has children which are not allowed: button", on the shipped account-menu demo. A screen
+    // reader in menu mode has no way to reach a child that is not a row.
+    render(<DropdownMenu trigger={<button>Account</button>} items={ROWS} header={<div>Olivia Rhye</div>} footer={<button type="button">Sign out</button>} />);
+    await openMenu("Account");
+    await waitFor(() => expect(screen.getByRole("menu")).toBeInTheDocument());
+    const results = await axe(document.body);
+    expect(results.violations?.filter((v) => v.id === "aria-required-children") ?? []).toHaveLength(0);
+  });
+
+  it("keeps the footer control reachable and out of the menu", async () => {
+    render(<DropdownMenu trigger={<button>Account</button>} items={ROWS} footer={<button type="button">Sign out</button>} />);
+    await openMenu("Account");
+    const menu = await screen.findByRole("menu");
+    const signOut = screen.getByRole("button", { name: "Sign out" });
+    // A normal focusable element in the popup, NOT a non-row inside the menu.
+    expect(menu.contains(signOut)).toBe(false);
+    expect(signOut).not.toHaveAttribute("role", "menuitem");
+  });
+
+  it("keeps the rows inside the menu", async () => {
+    // The split must not cost the menu its contents — the box moved out, the items did not.
+    render(<DropdownMenu trigger={<button>Account</button>} items={ROWS} header={<div>Olivia Rhye</div>} />);
+    await openMenu("Account");
+    const menu = await screen.findByRole("menu");
+    for (const row of screen.getAllByRole("menuitem")) expect(menu.contains(row)).toBe(true);
+  });
+
+  it("leaves an unframed menu as the box itself", async () => {
+    // No chrome means no reason to split: `Menu.Popup` stays the box, so the plain path is
+    // byte-identical to before.
+    render(<DropdownMenu trigger={<button>Plain</button>} items={ROWS} />);
+    await openMenu("Plain");
+    const menu = await screen.findByRole("menu");
+    expect(menu.className).toContain("w-62");
+  });
+});

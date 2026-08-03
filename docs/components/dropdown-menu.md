@@ -25,6 +25,25 @@ DropdownMenu                         (flat, prop-driven)
  └─ footer?      pinned node below the list (e.g. an action button)
 ```
 
+#### Anatomy of a framed popup
+
+With `header` or `footer` set, the **box and the menu are different elements**:
+
+```
+Positioner
+ └─ div            the visual box (radius, fill, ring, shadow, clipping, motion)
+     ├─ header?    pinned chrome — outside the menu
+     ├─ [role=menu]  the scrollable item list
+     └─ footer?    pinned chrome — outside the menu
+```
+
+`role="menu"` may own only rows, groups and separators. A `footer` holding a control would otherwise
+put a focusable `<button>` inside the menu, which fails axe `aria-required-children` and — worse —
+leaves that control unreachable for a screen reader in menu mode, because it is not a row. A popup
+with pinned chrome is a container that HOLDS a menu, so that is what it renders.
+
+Without either slot nothing splits: `Menu.Popup` is the box, exactly as before.
+
 ## Usage
 
 ```tsx
@@ -87,20 +106,20 @@ For an icon-only ⋮ overflow menu, compose a `ButtonUtility` as the trigger —
 
 ## Props
 
-| Prop           | Type                                     | Default    | Description                                                                                         |
-| -------------- | ---------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------- |
-| `items`        | `readonly DropdownMenuItem<V>[]`         | —          | The whole menu, as data (action / separator / group / submenu / checkbox / radio; recursive).       |
-| `trigger`      | `ReactElement`                           | —          | Element that opens the menu (e.g. a `<Button>` / `<ButtonUtility>`), composed via Base UI's render. |
-| `size`         | `"sm" \| "md" \| "lg"`                   | `"md"`     | Density of every row (item padding, text and icon size).                                            |
-| `side`         | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"` | Preferred placement against the trigger (8px offset; collision-aware).                              |
-| `align`        | `"start" \| "center" \| "end"`           | `"start"`  | Alignment along the chosen side.                                                                    |
-| `open`         | `boolean`                                | —          | Controlled open state.                                                                              |
-| `defaultOpen`  | `boolean`                                | `false`    | Uncontrolled initial open state.                                                                    |
-| `onOpenChange` | `(open: boolean) => void`                | —          | Fires when the open state changes.                                                                  |
-| `modal`        | `boolean`                                | `true`     | Trap focus + lock background scroll while open.                                                     |
-| `header`       | `ReactNode`                              | —          | Pinned node above the item list (e.g. a profile card); renders with a bottom hairline.              |
-| `footer`       | `ReactNode`                              | —          | Pinned node below the item list (e.g. an action button); renders with a top hairline.               |
-| `className`    | `string`                                 | —          | **Layout/spacing only** for the popup (e.g. overriding the fixed `w-62` width), merged via `cn()`.  |
+| Prop           | Type                                     | Default    | Description                                                                                                                                               |
+| -------------- | ---------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`        | `readonly DropdownMenuItem<V>[]`         | —          | The whole menu, as data (action / separator / group / submenu / checkbox / radio; recursive).                                                             |
+| `trigger`      | `ReactElement`                           | —          | Element that opens the menu (e.g. a `<Button>` / `<ButtonUtility>`), composed via Base UI's render.                                                       |
+| `size`         | `"sm" \| "md" \| "lg"`                   | `"md"`     | Density of every row (item padding, text and icon size).                                                                                                  |
+| `side`         | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"` | Preferred placement against the trigger (8px offset; collision-aware).                                                                                    |
+| `align`        | `"start" \| "center" \| "end"`           | `"start"`  | Alignment along the chosen side.                                                                                                                          |
+| `open`         | `boolean`                                | —          | Controlled open state.                                                                                                                                    |
+| `defaultOpen`  | `boolean`                                | `false`    | Uncontrolled initial open state.                                                                                                                          |
+| `onOpenChange` | `(open: boolean) => void`                | —          | Fires when the open state changes.                                                                                                                        |
+| `modal`        | `boolean`                                | `true`     | Trap focus + lock background scroll while open.                                                                                                           |
+| `header`       | `ReactNode`                              | —          | Pinned node above the item list (e.g. a profile card); renders with a bottom hairline.                                                                    |
+| `footer`       | `ReactNode`                              | —          | Pinned node below the item list (e.g. an action button); renders with a top hairline. Rendered OUTSIDE `role="menu"` — see **Anatomy of a framed popup**. |
+| `className`    | `string`                                 | —          | **Layout/spacing only** for the popup (e.g. overriding the fixed `w-62` width), merged via `cn()`.                                                        |
 
 ### The `items` union
 

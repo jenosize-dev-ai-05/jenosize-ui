@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { Slot } from "../../lib/slot";
 import { CheckIcon, ChevronRightIcon } from "../icons";
-import { POPUP_MOTION } from "../overlay/motion";
+import { POPUP_MOTION, POPUP_MOTION_HOST } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
 
 export type DropdownMenuSize = "sm" | "md" | "lg";
@@ -483,6 +483,12 @@ function SubmenuRow({ item, size }: { item: DropdownMenuSubmenuItem; size: Dropd
 /*  Recursive item list + popup shell                                          */
 /* -------------------------------------------------------------------------- */
 
+/** The popup's visual box. ONE spelling, because it is now rendered by two branches — on
+ *  `Menu.Popup` for a plain menu, and on a wrapper when pinned chrome means the box and the menu
+ *  have to be different elements. UUI DropdownPopover: fixed 248px width, 8px corner + a
+ *  translucent inset hairline (border-secondary_alt), not a solid gray border. */
+const POPUP_BOX = "w-62 rounded-md bg-bg shadow-lg ring-1 ring-border-alt ring-inset";
+
 function ItemList({ items, size }: { items: readonly DropdownMenuItem[]; size: DropdownMenuSize }) {
   return (
     <>
@@ -532,27 +538,41 @@ function MenuPopup({
   return (
     <Menu.Portal>
       <Menu.Positioner side={resolvedSide} align={align} sideOffset={sideOffset} className="z-50 outline-none">
-        <Menu.Popup
-          className={cn(
-            // UUI DropdownPopover: fixed 248px width, 8px corner + a translucent
-            // inset hairline (border-secondary_alt) — not a solid gray border.
-            "w-62 rounded-md bg-bg shadow-lg ring-1 ring-border-alt ring-inset",
-            "font-sans text-fg outline-none",
-            framed && "overflow-hidden",
-            POPUP_MOTION,
-            className
-          )}
-        >
-          {/* Pinned header (e.g. a profile card) — stays put while the item list scrolls. */}
-          {header != null ? <div className="border-b border-border p-3">{header}</div> : null}
-          {/* Scroll + fade live on an inner viewport so the Popup's ring/shadow/motion
-              aren't masked. flex-col so the rows' my-px margins never collapse. */}
-          <PopupScrollViewport max="var(--available-height)" className="flex flex-col py-1">
-            <ItemList items={items} size={size} />
-          </PopupScrollViewport>
-          {/* Pinned footer (e.g. an action button) — stays put below the item list. */}
-          {footer != null ? <div className="border-t border-border p-3">{footer}</div> : null}
-        </Menu.Popup>
+        {framed ? (
+          /* FRAMED: the BOX is a wrapper and `Menu.Popup` is only the menu.
+           *
+           * `Menu.Popup` carries `role="menu"`, and `role="menu"` may own only menu items, groups
+           * and separators. With header/footer inside it, a `footer` holding a real control put a
+           * focusable `<button>` in there — axe `aria-required-children`, "Element has children
+           * which are not allowed: button", on the shipped account-menu demo. A screen reader in
+           * menu mode has no way to reach it, because it is not a row.
+           *
+           * The header was tolerated (non-focusable text), so the fix is not "move the footer" — it
+           * is that the BOX and the MENU are two different things and this conflated them. A popup
+           * with pinned chrome is a container that HOLDS a menu. Base UI keeps every bit of the
+           * behaviour it owns; only our own box moves out. */
+          <div className={cn(POPUP_BOX, "overflow-hidden", POPUP_MOTION_HOST, className)}>
+            {/* Pinned header (e.g. a profile card) — stays put while the item list scrolls. */}
+            {header != null ? <div className="border-b border-border p-3">{header}</div> : null}
+            <Menu.Popup className={cn("font-sans text-fg outline-none", POPUP_MOTION)}>
+              {/* Scroll + fade live on an inner viewport so the box's ring/shadow aren't masked.
+                  flex-col so the rows' my-px margins never collapse. */}
+              <PopupScrollViewport max="var(--available-height)" className="flex flex-col py-1">
+                <ItemList items={items} size={size} />
+              </PopupScrollViewport>
+            </Menu.Popup>
+            {/* Pinned footer (e.g. an action button) — stays put below the item list, and OUTSIDE
+                the menu, so a control here is a normal focusable element rather than an
+                unreachable non-row inside `role="menu"`. */}
+            {footer != null ? <div className="border-t border-border p-3">{footer}</div> : null}
+          </div>
+        ) : (
+          <Menu.Popup className={cn(POPUP_BOX, "font-sans text-fg outline-none", POPUP_MOTION, className)}>
+            <PopupScrollViewport max="var(--available-height)" className="flex flex-col py-1">
+              <ItemList items={items} size={size} />
+            </PopupScrollViewport>
+          </Menu.Popup>
+        )}
       </Menu.Positioner>
     </Menu.Portal>
   );

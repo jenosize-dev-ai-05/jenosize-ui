@@ -27,6 +27,31 @@ export const POPUP_SLIDE = cn(
 );
 
 /**
+ * The same popup recipe, for a HOST element that wraps the animating popup instead of being it.
+ *
+ * Needed where our visual box is not the primitive's popup: a `DropdownMenu` with pinned
+ * header/footer puts the box on a wrapper, because `role="menu"` may own only rows and a `footer`
+ * holding a control would otherwise place a focusable `<button>` inside it. The wrapper has no
+ * `data-starting-style` / `data-side` of its own — those live on the Base UI popup nested inside it
+ * — so every condition is read through `:has()` on that descendant.
+ *
+ * Deliberately paired WITH {@link POPUP_MOTION} on the popup itself rather than replacing it: Base
+ * UI awaits the popup element's own animations before unmounting, and a popup with nothing to
+ * animate resolves instantly, which would cut the wrapper's exit off. Both animate the same
+ * properties over the same 150/100ms, so they move as one box.
+ */
+export const POPUP_MOTION_HOST = cn(
+  "origin-[var(--transform-origin)] will-change-transform",
+  "transition-[opacity,translate] duration-150 ease-out",
+  "has-[[data-ending-style]]:duration-100 has-[[data-ending-style]]:ease-in",
+  "has-[[data-ending-style]]:opacity-0 has-[[data-starting-style]]:opacity-0",
+  "has-[[data-side=top][data-ending-style]]:translate-y-0.5 has-[[data-side=top][data-starting-style]]:translate-y-0.5",
+  "has-[[data-side=bottom][data-ending-style]]:-translate-y-0.5 has-[[data-side=bottom][data-starting-style]]:-translate-y-0.5",
+  "has-[[data-side=left][data-ending-style]]:translate-x-0.5 has-[[data-side=left][data-starting-style]]:translate-x-0.5",
+  "has-[[data-side=right][data-ending-style]]:-translate-x-0.5 has-[[data-side=right][data-starting-style]]:-translate-x-0.5"
+);
+
+/**
  * Menu / Select / Combobox popups — UUI recipe: fade + 2px directional slide,
  * **no zoom**. Asymmetric timing (enter 150ms ease-out, exit 100ms ease-in) so
  * the close feels snappier than the open. Growth origin at the trigger anchor.
