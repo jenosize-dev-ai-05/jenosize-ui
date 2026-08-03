@@ -61,6 +61,22 @@ active, disabled, the value/label; and, for a chip, its horizontal geometry). It
 value: what it drops is orthogonal to color/variant unions (a seamless Copy button is still
 `secondary`; Select / NativeSelect have no variant union to extend at all).
 
+**"Orthogonal" is a claim the recipe has to earn.** Dropping the box is a `cn()` conflict —
+`bg-transparent` beats `bg-bg-brand`, `rounded-none` beats `rounded-md` — and a variant's
+FOREGROUND conflicts with none of it. `Button`'s `primary` therefore kept `text-fg-on-brand`
+after the fill it depends on was gone: a near-white label on the field's white background, and on
+the DEFAULT variant, so `<Button seamless>` written with no `variant` at all was the broken
+spelling. Its `before:` gloss and its `data-[loading]:bg-*` fill survived the same way — a
+different modifier is not a conflict.
+
+So the box-strip recipe also neutralises what the box's REMOVAL invalidates
+(`before:hidden`, `data-[loading]:bg-transparent`), and a variant whose foreground only reads on
+its own fill is listed in **`SEAMLESS_FILL_COUPLED_FG`**, which swaps it for
+`SEAMLESS_INHERIT_FG` — the host's colour, by inheritance, the same mechanism `<Badge seamless>`
+uses. A set, not a `variant === "primary"` test: "my text is on my fill" is a property of the
+variant, and the next solid one must be added there rather than discovered by screenshotting an
+invisible button.
+
 Two mechanisms exist today, one per kind of clash — **both recipes live in the same module**
 (`src/lib/seamless.tsx`), so the whole affordance is readable in one file and a component can't
 quietly fork a third variant (`pnpm seamless:check` requires every capable component to import

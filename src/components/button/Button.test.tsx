@@ -487,3 +487,50 @@ describe("Button — a caller's composed node keeps its own icon size", () => {
     expect(screen.getByTestId("xs-icon").parentElement!.className).toContain("[&>svg]:size-4");
   });
 });
+
+const classesOf = (name: string) => screen.getByRole("button", { name }).className.split(/\s+/);
+
+describe("Button — `seamless` on a fill-coupled variant", () => {
+  it("drops `primary`'s on-fill foreground, which the box recipe never conflicted with", () => {
+    // `seamless` strips the box, and `bg-transparent` beats `bg-bg-brand` because they conflict.
+    // `text-fg-on-brand` conflicts with NOTHING in the box recipe, so it survived the fill it
+    // depends on — a near-white label on the field's white background, on the DEFAULT variant.
+    // Asserting the resolved class list is asserting the real mechanism here: the defect was a
+    // class surviving `cn()`'s merge, not a layout the environment would have to render.
+    render(<Button seamless>Browse</Button>);
+    const cls = classesOf("Browse");
+    expect(cls).not.toContain("text-fg-on-brand");
+    expect(cls).not.toContain("[&_svg]:text-fg-on-brand/60");
+    expect(cls).toContain("text-inherit");
+  });
+
+  it("neutralises the skeuomorphic gloss and the loading fill", () => {
+    // The `before:` gloss drew a `rounded-[7px]` bordered box INSIDE a control whose whole contract
+    // is "no box", and `data-[loading]:bg-*` is a different modifier from `bg-*`, so the fill came
+    // back the moment the button went into its loading state — on every variant.
+    render(<Button seamless>Browse</Button>);
+    expect(classesOf("Browse")).toContain("before:hidden");
+    expect(classesOf("Browse")).toContain("data-[loading]:bg-transparent");
+    expect(classesOf("Browse")).not.toContain("data-[loading]:bg-bg-brand-hover");
+  });
+
+  it("leaves `secondary` — the shipped add-on look — its own foreground", () => {
+    // Only variants whose foreground is coupled to their own fill get the inherit treatment; the
+    // verified secondary add-on must render exactly as before.
+    render(
+      <Button seamless variant="secondary">
+        Pick
+      </Button>
+    );
+    const cls = classesOf("Pick");
+    expect(cls).toContain("text-fg-secondary");
+    expect(cls).not.toContain("text-inherit");
+  });
+
+  it("changes nothing when not seamless", () => {
+    render(<Button>Save</Button>);
+    const cls = classesOf("Save");
+    expect(cls).toContain("text-fg-on-brand");
+    expect(cls).not.toContain("before:hidden");
+  });
+});

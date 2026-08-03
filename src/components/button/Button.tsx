@@ -5,7 +5,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { SOLID, SOLID_HOVER, type SemanticColor } from "../../lib/color";
 import { overflowClasses, type OverflowMode } from "../../lib/overflow";
-import { SEAMLESS_CONTROL, useSeamlessSlot } from "../../lib/seamless";
+import { SEAMLESS_CONTROL, SEAMLESS_FILL_COUPLED_FG, SEAMLESS_INHERIT_FG, useSeamlessSlot } from "../../lib/seamless";
 import { Slot } from "../../lib/slot";
 
 /** Emphasis / shape — orthogonal to `color` (the tone). `primary` = solid fill ·
@@ -379,7 +379,11 @@ export function Button(props: ButtonProps) {
   // shadow-skeuomorphic → shadow-none, bg-bg → bg-transparent, h-10 → h-auto) so they are
   // physically absent. The divider + bleed are the HOST slot's job (Button is `position:relative`,
   // so a divider on it would paint over the field's outline) — so seamless is the same in-slot or not.
-  const seamlessCls = seamless ? SEAMLESS_CONTROL : undefined;
+  // Two clauses, because `seamless` has to undo two different things. The BOX classes conflict with
+  // the variant's and win through `cn()`. The variant's FOREGROUND conflicts with nothing in the box
+  // recipe, so `primary`'s `text-fg-on-brand` survived the fill it depends on being dropped — a
+  // near-white label on the field's white background, on the DEFAULT variant.
+  const seamlessCls = seamless ? cn(SEAMLESS_CONTROL, SEAMLESS_FILL_COUPLED_FG.has(variant) && SEAMLESS_INHERIT_FG) : undefined;
 
   const className_ = cn(
     BASE_CORE,

@@ -154,7 +154,26 @@ export const SEAMLESS_BOX = "rounded-none shadow-none ring-0 bg-transparent";
  * box; inline field controls (the password reveal) hover via ICON COLOR only, so seamless does
  * too (`hover:bg-transparent`; the variant's icon-tint hover survives). Focus is the caller's job.
  */
-export const SEAMLESS_CONTROL = `h-auto self-stretch hover:bg-transparent ${SEAMLESS_BOX}`;
+export const SEAMLESS_CONTROL = `h-auto self-stretch hover:bg-transparent data-[loading]:bg-transparent before:hidden ${SEAMLESS_BOX}`;
+
+/**
+ * Variants whose FOREGROUND only reads on their own fill, and so cannot survive the fill being
+ * dropped. `bg-transparent` conflicts with `bg-*` and wins; `text-fg-on-brand` conflicts with
+ * nothing in {@link SEAMLESS_BOX} and survived — so `<Button seamless>` (and `seamless` is
+ * spelled on the DEFAULT variant more often than any other) rendered a near-white label on the
+ * field's white background. Measured on the resolved class list, not inferred.
+ *
+ * A set rather than a `variant === "primary"` test: "my text is on my fill" is a property OF the
+ * variant, and the next solid variant must be added here, not discovered by someone screenshotting
+ * an invisible button.
+ */
+export const SEAMLESS_FILL_COUPLED_FG: ReadonlySet<string> = new Set(["primary"]);
+
+/** The foreground a fill-coupled variant falls back to once seamless drops its fill: the HOST's,
+ *  by inheritance — the same "take it from the host, not from me" the affordance is named for, and
+ *  the same mechanism `<Badge seamless>` uses for its colour. The host add-on slot already owns the
+ *  affix tone ({@link addonSlotClasses}), so inheriting is not a guess. */
+export const SEAMLESS_INHERIT_FG = "text-inherit [&_svg]:text-inherit hover:text-inherit hover:[&_svg]:text-inherit";
 
 /**
  * The STATIC host add-on slot `<Input>` renders around `leadingAddon`/`trailingAddon`. It owns
