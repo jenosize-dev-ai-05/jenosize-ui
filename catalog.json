@@ -3310,7 +3310,7 @@
                 "prop": "footer",
                 "type": "ReactNode",
                 "default": "—",
-                "description": "Pinned node below the item list (e.g. an action button); renders with a top hairline."
+                "description": "Pinned node below the item list (e.g. an action button); renders with a top hairline. Rendered OUTSIDE role=\"menu\" — see **Anatomy of a framed popup**."
               },
               {
                 "prop": "className",
