@@ -264,3 +264,40 @@ describe("Table — a clickable row is operable by keyboard (WCAG 2.1.1)", () =>
     expect(onRowClick).not.toHaveBeenCalled();
   });
 });
+
+describe('Table — `selection="single"` is ONE radio group', () => {
+  interface Plan {
+    id: string;
+    tier: string;
+  }
+  const plans: Plan[] = [
+    { id: "a", tier: "Free" },
+    { id: "b", tier: "Pro" },
+    { id: "c", tier: "Team" },
+  ];
+  const planCols = [{ key: "tier", header: "Tier", value: (p: Plan) => p.tier }];
+
+  function PlanTable() {
+    const table = useTable<Plan>({ rows: plans, columns: planCols, getRowId: (p) => p.id });
+    return <Table table={table} selection="single" />;
+  }
+
+  it("gives every row radio the same `name`", () => {
+    // With no shared `name` each radio is its own group of ONE: announced "radio button, 1 of 1" on
+    // every row, arrow keys — a radio group's entire interaction model — inert, and one tab stop per
+    // row instead of one for the whole choice.
+    render(<PlanTable />);
+    const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+    expect(radios).toHaveLength(3);
+    const names = new Set(radios.map((r) => r.name));
+    expect(names.size).toBe(1);
+    expect([...names][0]).not.toBe("");
+  });
+
+  it("keeps selection mutually exclusive", () => {
+    render(<PlanTable />);
+    const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+    radios[1]!.click();
+    expect(radios.filter((r) => r.checked).map((r) => r.value || "on")).toHaveLength(1);
+  });
+});

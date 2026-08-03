@@ -238,6 +238,11 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
   );
 
   const hasSelection = selection !== "none";
+  /* ONE radio group per table. Without a shared `name` each `<input type="radio">` is its own group
+   * of one: a screen reader announces every row as "radio button, 1 of 1", arrow keys — the entire
+   * interaction model of a radio group — do nothing, and every row is a separate tab stop instead of
+   * the group being one stop that lands on the checked row. Grouping is what makes it a CHOICE. */
+  const selectionName = React.useId();
   const expandable = typeof expansion === "function";
   /**
    * Whether any CHILD row is currently rendered. Drives `aria-level` only — deliberately not a role.
@@ -585,6 +590,7 @@ function TableView<Row, K extends string>(props: TableProps<Row, K> & { table: U
                       ) : (
                         <input
                           type="radio"
+                          name={selectionName}
                           aria-label="Select row"
                           checked={selected}
                           disabled={disabled}
