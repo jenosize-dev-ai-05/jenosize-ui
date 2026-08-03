@@ -227,3 +227,47 @@ describe("Tooltip", () => {
     expect(await axe(baseElement, { rules: { region: { enabled: false } } })).toHaveNoViolations();
   });
 });
+
+describe("Tooltip — composition and ARIA", () => {
+  it("forwards props it does not own onto the trigger", async () => {
+    // `<Tooltip>` used to destructure its 15 named props with no rest, silently dropping
+    // everything else. So a parent that renders its trigger THROUGH a tooltip —
+    // `<DropdownMenu trigger={<Tooltip …><button/></Tooltip>} />`, the composition sidebar.md
+    // documents — lost `aria-haspopup`, `id`, `type`, the ref and every handler, and the menu
+    // never opened at all.
+    const onClick = vi.fn();
+    render(
+      // @ts-expect-error — these arrive at runtime from a composing parent, not from TSX.
+      <Tooltip content="Filter" aria-haspopup="menu" id="composed-trigger" onClick={onClick}>
+        <button type="button">Open</button>
+      </Tooltip>
+    );
+
+    const trigger = screen.getByRole("button", { name: "Open" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    expect(trigger).toHaveAttribute("id", "composed-trigger");
+
+    await userEvent.click(trigger);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("describes its trigger, so a screen reader announces the content", async () => {
+    // Base UI 1.6 ships neither `role="tooltip"` nor `aria-describedby` — verified by grepping
+    // the primitive — while tooltip.md advertised both as free. Focusing the trigger announced
+    // nothing: the content existed only for sighted pointer users.
+    const user = userEvent.setup();
+    render(
+      <Tooltip content="Copy to clipboard">
+        <button type="button">Copy</button>
+      </Tooltip>
+    );
+
+    const trigger = screen.getByRole("button", { name: "Copy" });
+    await user.hover(trigger);
+
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent("Copy to clipboard");
+    expect(trigger).toHaveAttribute("aria-describedby", tip.id);
+    expect(trigger).toHaveAccessibleDescription("Copy to clipboard");
+  });
+});

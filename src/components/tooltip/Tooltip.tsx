@@ -143,6 +143,8 @@ const ARROW = cn(
 );
 
 interface TooltipContentProps {
+  /** Id the trigger's `aria-describedby` points at — what makes the popup the trigger's description. */
+  id?: string;
   /** Short **text-only** title (the primary line). No interactive or rich content. */
   children?: React.ReactNode;
   /** Optional supporting line under the title — UUI's two-line tooltip. Text-only. */
@@ -171,7 +173,7 @@ interface TooltipContentProps {
 }
 
 function TooltipContent(props: TooltipContentProps) {
-  const { children, description, side = "top", align = "center", showArrow = false, collisionBoundary, collisionPadding, className } = props;
+  const { id, children, description, side = "top", align = "center", showArrow = false, collisionBoundary, collisionPadding, className } = props;
 
   return (
     <BaseTooltip.Portal>
@@ -187,7 +189,8 @@ function TooltipContent(props: TooltipContentProps) {
         collisionPadding={collisionPadding}
         className="z-50 outline-none"
       >
-        <BaseTooltip.Popup className={cn(POPUP, description ? "py-3" : "py-2", className)}>
+        {/* `role="tooltip"` + the id the trigger describes itself by. Base UI supplies neither. */}
+        <BaseTooltip.Popup id={id} role="tooltip" className={cn(POPUP, description ? "py-3" : "py-2", className)}>
           {showArrow ? (
             <BaseTooltip.Arrow className={ARROW}>
               <ArrowSvg />
@@ -264,7 +267,19 @@ function Tooltip(props: TooltipProps) {
     onOpenChange,
     disabled = false,
     className,
-  } = props;
+    // Everything else belongs to whoever wrapped this trigger. Without this rest, `<Tooltip>`
+    // silently ATE every prop it did not name — so `<DropdownMenu trigger={<Tooltip …><button/>
+    // </Tooltip>} />` lost `aria-haspopup`, `id`, `type`, `tabindex`, the ref and every handler,
+    // and the menu simply never opened. The composition is documented in sidebar.md; the tooltip
+    // was the reason it did not work.
+    ...rest
+  } = props as TooltipProps & Record<string, unknown>;
+
+  // A tooltip must NAME its trigger for assistive tech. Base UI 1.6 wires neither `role="tooltip"`
+  // nor `aria-describedby` (verified: neither string appears anywhere in @base-ui/react/tooltip),
+  // while tooltip.md:102 advertises both as free. So a screen-reader user focusing the trigger
+  // heard nothing at all — the content existed only for sighted pointer users.
+  const describedById = React.useId();
 
   if (typeof process !== "undefined" && process.env.NODE_ENV !== "production" && !React.isValidElement(children)) {
     console.warn("[jenosizeui] <Tooltip> `children` must be a single focusable React element (the trigger).");
@@ -272,8 +287,9 @@ function Tooltip(props: TooltipProps) {
 
   return (
     <TooltipRoot defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange} disabled={disabled}>
-      <TooltipTrigger delay={delay} closeDelay={closeDelay} render={children} />
+      <TooltipTrigger {...rest} delay={delay} closeDelay={closeDelay} aria-describedby={describedById} render={children} />
       <TooltipContent
+        id={describedById}
         side={side}
         align={align}
         showArrow={showArrow}
