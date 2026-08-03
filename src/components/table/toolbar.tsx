@@ -67,7 +67,16 @@ function SelectionAnnouncer({ count }: { count: number }) {
   );
 }
 
-export function TableToolbarBar<Row, K extends string>({ table, columns, toolbar, bulkActions, size, disabled, onConfirm, rootRef }: TableToolbarBarProps<Row, K>) {
+export function TableToolbarBar<Row, K extends string>({
+  table,
+  columns,
+  toolbar,
+  bulkActions,
+  size,
+  disabled,
+  onConfirm,
+  rootRef,
+}: TableToolbarBarProps<Row, K>) {
   const selectedCount = table.selection.size;
   const showBulk = selectedCount > 0 && bulkActions && bulkActions.length > 0;
 
