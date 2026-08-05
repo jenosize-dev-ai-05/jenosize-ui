@@ -22,8 +22,10 @@ const CLIENT_ENTRY = {
   "tag-input": "src/entries/tag-input.ts",
   breadcrumb: "src/entries/breadcrumb.ts",
   dialog: "src/entries/dialog.ts",
+  popover: "src/entries/popover.ts",
   drawer: "src/entries/drawer.ts",
-  sidebar: "src/entries/sidebar.ts",
+  "sidebar-navigation": "src/entries/sidebar-navigation.ts",
+  "header-navigation": "src/entries/header-navigation.ts",
   "dropdown-menu": "src/entries/dropdown-menu.ts",
   tooltip: "src/entries/tooltip.ts",
   tabs: "src/entries/tabs.ts",
@@ -31,10 +33,15 @@ const CLIENT_ENTRY = {
   badge: "src/entries/badge.ts",
   avatar: "src/entries/avatar.ts",
   indicator: "src/entries/indicator.ts",
+  progress: "src/entries/progress.ts",
   toast: "src/entries/toast.ts",
   table: "src/entries/table.ts",
+  tree: "src/entries/tree.ts",
+  calendar: "src/entries/calendar.ts",
+  "date-picker": "src/entries/date-picker.ts",
   pagination: "src/entries/pagination.ts",
   callout: "src/entries/callout.ts",
+  card: "src/entries/card.ts",
 } as const;
 
 /* Declare the client boundary on each built entry.
@@ -75,16 +82,16 @@ const CLIENT = {
   // Explicit (ESM default) — required so the per-component entries share one chunk.
   splitting: true,
   sourcemap: true,
-  // Externalize peers (incl. the OPTIONAL `react-hook-form`) so they are never bundled —
-  // a second react-hook-form copy would break the consumer's form context, and
-  // `jenosizeui/form` re-exports RHF's own `Controller`/`useFormContext`, so the
-  // consumer's copy and ours MUST be the same module.
-  // No schema library here on purpose: `src/` never imports zod or a resolver package —
+  // Externalize the engines so they are never bundled — two copies of either would each
+  // carry their own state. For react-hook-form that means a `useWatch` reading a different
+  // context than the `FormProvider` our `<Form>` renders (silently empty); for
+  // @tanstack/react-table, two sets of row models.
+  // BOTH are declared the same way: a real `dependency` (so a consumer installs nothing)
+  // AND an optional peer (so an app pinning its own copy wins and pnpm dedupes to one).
+  // rhf joined that shape on 2026-08-05; nothing here is peer-only optional any more.
+  // No schema library on purpose: `src/` never imports zod or a resolver package —
   // every rule is a `validate={{…}}` bag evaluated by our own resolver (src/form/rules.ts).
-  // `@tanstack/react-table` is a real `dependency` (Table cannot render without an engine) but is
-  // ALSO declared an optional peer so an app pinning its own v8 wins and pnpm dedupes. Externalized
-  // either way — two bundled copies would each carry their own row models.
-  external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table"],
+  external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz"],
   // Ship the @theme token layer next to the JS, per install.md (jenosizeui/theme.css), and stamp the
   // client boundary onto every entry in THIS build.
   onSuccess: async () => {
@@ -107,7 +114,7 @@ const SERVER = {
   treeshake: true,
   splitting: false,
   sourcemap: true,
-  external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table"],
+  external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz"],
 } satisfies Options;
 
 export default defineConfig([CLIENT, SERVER]);

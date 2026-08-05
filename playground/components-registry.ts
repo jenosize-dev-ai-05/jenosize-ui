@@ -19,9 +19,12 @@ const ButtonPage = page(() => import("./pages/ButtonPage"), "ButtonPage");
 const CheckboxPage = page(() => import("./pages/CheckboxPage"), "CheckboxPage");
 const ComboboxPage = page(() => import("./pages/ComboboxPage"), "ComboboxPage");
 const DateInputPage = page(() => import("./pages/DateInputPage"), "DateInputPage");
+const DatePickerPage = page(() => import("./pages/DatePickerPage"), "DatePickerPage");
 const DialogPage = page(() => import("./pages/DialogPage"), "DialogPage");
+const PopoverPage = page(() => import("./pages/PopoverPage"), "PopoverPage");
 const DrawerPage = page(() => import("./pages/DrawerPage"), "DrawerPage");
-const SidebarPage = page(() => import("./pages/SidebarPage"), "SidebarPage");
+const SidebarNavigationPage = page(() => import("./pages/SidebarNavigationPage"), "SidebarNavigationPage");
+const HeaderNavigationPage = page(() => import("./pages/HeaderNavigationPage"), "HeaderNavigationPage");
 const DropdownMenuPage = page(() => import("./pages/DropdownMenuPage"), "DropdownMenuPage");
 const FileTriggerPage = page(() => import("./pages/FileTriggerPage"), "FileTriggerPage");
 const FormPage = page(() => import("./pages/FormPage"), "FormPage");
@@ -29,6 +32,7 @@ const IndicatorPage = page(() => import("./pages/IndicatorPage"), "IndicatorPage
 const InputPage = page(() => import("./pages/InputPage"), "InputPage");
 const NumberInputPage = page(() => import("./pages/NumberInputPage"), "NumberInputPage");
 const PaymentInputPage = page(() => import("./pages/PaymentInputPage"), "PaymentInputPage");
+const ProgressPage = page(() => import("./pages/ProgressPage"), "ProgressPage");
 const RadioPage = page(() => import("./pages/RadioPage"), "RadioPage");
 const SelectPage = page(() => import("./pages/SelectPage"), "SelectPage");
 const SwitchPage = page(() => import("./pages/SwitchPage"), "SwitchPage");
@@ -38,8 +42,11 @@ const TagPage = page(() => import("./pages/TagPage"), "TagPage");
 const TextareaPage = page(() => import("./pages/TextareaPage"), "TextareaPage");
 const ToastPage = page(() => import("./pages/ToastPage"), "ToastPage");
 const TablePage = page(() => import("./pages/TablePage"), "TablePage");
+const TreePage = page(() => import("./pages/TreePage"), "TreePage");
+const CalendarPage = page(() => import("./pages/CalendarPage"), "CalendarPage");
 const PaginationPage = page(() => import("./pages/PaginationPage"), "PaginationPage");
 const CalloutPage = page(() => import("./pages/CalloutPage"), "CalloutPage");
+const CardPage = page(() => import("./pages/CardPage"), "CardPage");
 const TooltipPage = page(() => import("./pages/TooltipPage"), "TooltipPage");
 
 export type ComponentStatus = "ready" | "todo";
@@ -50,6 +57,9 @@ export interface RegistryEntry {
   title: string;
   page: LazyExoticComponent<ComponentType>;
   status: ComponentStatus;
+  /** Opt this page out of the default reading-width column — for data-dense demos
+   *  (Table) whose previews need every pixel the viewport can give. */
+  wide?: boolean;
 }
 
 export interface RegistryGroup {
@@ -72,6 +82,7 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "payment-input", title: "Payment input", page: PaymentInputPage, status: "ready" },
       { slug: "file-trigger", title: "File trigger", page: FileTriggerPage, status: "ready" },
       { slug: "date-input", title: "Date input", page: DateInputPage, status: "ready" },
+      { slug: "date-picker", title: "Date picker", page: DatePickerPage, status: "ready" },
       { slug: "tag-input", title: "Tag input", page: TagInputPage, status: "ready" },
       { slug: "textarea", title: "Textarea", page: TextareaPage, status: "ready" },
       { slug: "select", title: "Select", page: SelectPage, status: "ready" },
@@ -86,11 +97,13 @@ export const REGISTRY: RegistryGroup[] = [
     items: [
       { slug: "breadcrumb", title: "Breadcrumb", page: BreadcrumbPage, status: "ready" },
       { slug: "dialog", title: "Dialog", page: DialogPage, status: "ready" },
+      { slug: "popover", title: "Popover", page: PopoverPage, status: "ready" },
       { slug: "drawer", title: "Drawer", page: DrawerPage, status: "ready" },
       { slug: "dropdown-menu", title: "Dropdown menu", page: DropdownMenuPage, status: "ready" },
       { slug: "tooltip", title: "Tooltip", page: TooltipPage, status: "ready" },
       { slug: "tabs", title: "Tabs", page: TabsPage, status: "ready" },
-      { slug: "sidebar", title: "Sidebar", page: SidebarPage, status: "ready" },
+      { slug: "sidebar-navigation", title: "SidebarNavigation", page: SidebarNavigationPage, status: "ready" },
+      { slug: "header-navigation", title: "HeaderNavigation", page: HeaderNavigationPage, status: "ready" },
     ],
   },
   {
@@ -100,16 +113,23 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "badge", title: "Badge", page: BadgePage, status: "ready" },
       { slug: "indicator", title: "Indicator", page: IndicatorPage, status: "ready" },
       { slug: "avatar", title: "Avatar", page: AvatarPage, status: "ready" },
+      { slug: "progress", title: "Progress", page: ProgressPage, status: "ready" },
       { slug: "toast", title: "Toast", page: ToastPage, status: "ready" },
     ],
   },
   {
     label: "Data",
     items: [
-      { slug: "table", title: "Table", page: TablePage, status: "ready" },
+      { slug: "table", title: "Table", page: TablePage, status: "ready", wide: true },
+      { slug: "tree", title: "Tree", page: TreePage, status: "ready" },
+      { slug: "calendar", title: "Calendar", page: CalendarPage, status: "ready", wide: true },
       { slug: "pagination", title: "Pagination", page: PaginationPage, status: "ready" },
       { slug: "callout", title: "Callout", page: CalloutPage, status: "ready" },
     ],
+  },
+  {
+    label: "Layout",
+    items: [{ slug: "card", title: "Card", page: CardPage, status: "ready" }],
   },
   {
     label: "Forms",

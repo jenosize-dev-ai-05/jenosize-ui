@@ -1,0 +1,302 @@
+# Tree
+
+> A content hierarchy — file browsers, org charts, nested category pickers, permission trees.
+
+- **Status:** ready
+- **Primitive:** none. Base UI ships no tree, and its `internals/composite` models _movement only_ —
+  a tree's `→` is "expand, else descend", which Composite cannot express. The keyboard model is
+  hand-rolled against APG.
+- **Import:** `import { Tree, useTree } from "jenosizeui"` (or `"jenosizeui/tree"`)
+- **Peer deps:** none extra
+
+## Why this is a third tree
+
+The library has three, and they do different jobs. Reaching for the wrong one is the mistake this
+table exists to prevent:
+
+| Component           | What it is                    | Use it when                                                       |
+| ------------------- | ----------------------------- | ----------------------------------------------------------------- |
+| `SidebarNavigation` | the app's `<nav>` landmark    | rows are **destinations** — route matching, `aria-current="page"` |
+| `Table`             | tabular data, expandable rows | rows are **records** with columns, and some have children         |
+| **`Tree`**          | a content **hierarchy**       | rows are **nodes**: folders, people, permissions, categories      |
+
+`Table` deliberately refuses `role="treegrid"` because it implements no keyboard model. `Tree` claims
+`role="tree"` — and therefore owes the whole APG contract below. That is the same rule read from
+both sides: _don't claim a role you don't implement._
+
+## Anatomy
+
+```
+<ul role="tree">                      ← aria-label, size, guide
+ └─ <li role="treeitem">              ← aria-expanded (branches only), aria-disabled, the tab stop
+     ├─ row  (the visible box)        ← chevron · leading · label · trailing
+     └─ <ul role="group">             ← one 20px indent step, wears the guide, recurses
+```
+
+Depth is **structural**: a real `<ul role="group">` per level, so depth 3 needs no new number and no
+`depth` prop threaded down. `aria-level` is deliberately **omitted** — real nesting makes it implicit,
+and a second source of truth can disagree with the DOM.
+
+**The treeitem is named from its row**, not from its content. `treeitem` allows name-from-content and
+the content of a branch's `<li>` includes the nested group — so "Documents" would announce as
+"Documents spec.md Notes deep.md". Naming it from the row box gives exactly the row and stops at the
+subtree boundary.
+
+## Usage
+
+```tsx
+import { Tree, useTree } from "jenosizeui";
+
+const NODES = [
+  { id: "docs", label: "Documents", children: [{ id: "spec", label: "spec.md" }] },
+  { id: "readme", label: "readme.md" },
+];
+
+function Files() {
+  const tree = useTree({ nodes: NODES, defaultExpanded: ["docs"] });
+  return <Tree aria-label="Files" tree={tree} />;
+}
+```
+
+### Who owns the data
+
+`useTree` never mutates `nodes`. It tracks state, reports intent, and hands you pure helpers to apply
+the result — so there is exactly one source of truth for the hierarchy itself:
+
+```tsx
+const [nodes, setNodes] = React.useState(INITIAL);
+
+const tree = useTree({
+  nodes,
+  // async: the hook fetches and reports; you merge
+  loadChildren: (node) => api.children(node.id),
+  onChildrenLoaded: (id, children) => setNodes((n) => attachChildren(n, id, children)),
+  // reorder: the hook validates and reports; you apply
+  reorder: { onMove: (move) => setNodes((n) => applyTreeMove(n, move)) },
+});
+```
+
+A hook-held shadow copy of the tree would be a second source of truth that can disagree with `nodes`.
+Two extra lines at the call site is the whole cost of not having one.
+
+### Node identity
+
+`id` is **required and must be stable**. Expansion, selection and moves all key off it, so reusing an
+id across a data reload silently transfers that state to a different node. Expansion deliberately
+survives a reload (ids that still exist stay open); ids that have disappeared are dropped on the next
+commit, so the set cannot grow without bound.
+
+### `children: []` is an empty branch
+
+```ts
+isBranch = hasChildren ?? children != null;
+```
+
+So `children: []` keeps its chevron and expands to `emptyMessage`, while `children: undefined` is a
+leaf. Conflating them is a real bug the Table tree shipped once: a folder whose fetch resolved to
+nothing rendered as a file, and a user who had checked it could never tell. `hasChildren: true` with
+no `children` is the third case — a branch that has not been fetched yet.
+
+## Props
+
+### `Tree`
+
+Everything else — `nodes`, `selection`, `checkboxes`, `expanded`, `filter`, `reorder`, `loadChildren`
+— lives on `useTree`. The view declares **no** prop the hook declares: a second channel means props
+that are silently dead and duplicates that can disagree (`docs/api-policy.md` § one state owner,
+enforced by `pnpm state:check`). `aria-label` / `aria-labelledby` arrive through rest props.
+
+| Prop           | Type                                         | Default          | Description                                                                                   |
+| -------------- | -------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
+| `tree`         | `UseTreeResult<Id>`                          | —                | **Required.** The `useTree()` instance. The only data channel; there is no self-managed mode. |
+| `size`         | `"sm" \| "md"`                               | `"md"`           | Row ladder — 32px / 36px. `lg` is unminted; don't add one without a reason.                   |
+| `guide`        | `"line" \| "dot" \| "none"`                  | `"line"`         | How a nested level is marked in the gutter. Purely the mark — switching moves nothing.        |
+| `emptyMessage` | `React.ReactNode`                            | `"Nothing here"` | Shown when the tree has no visible nodes, **and** inside an expanded empty branch.            |
+| `render`       | `useRender.RenderProp<ComponentProps<"ul">>` | —                | Base UI polymorphism. There is no `as` prop.                                                  |
+| `className`    | `string`                                     | —                | Layout/spacing for the `<ul>` only, merged via `cn()`. Never restyles rows.                   |
+
+### `useTree(options)`
+
+| Option             | Type                                         | Default  | Description                                                                          |
+| ------------------ | -------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
+| `nodes`            | `readonly TreeNode<Id>[]`                    | —        | **Required.** The hierarchy. `Id` infers from it — see the note on `as const` below. |
+| `expanded`         | `ReadonlySet<Id> \| readonly Id[]`           | —        | Controlled expansion. A `Set` or an array.                                           |
+| `defaultExpanded`  | `readonly Id[]`                              | —        | Uncontrolled seed, read once.                                                        |
+| `onExpandedChange` | `(ids: ReadonlySet<Id>) => void`             | —        | Fires with the whole next set.                                                       |
+| `selection`        | `"none" \| "single" \| "multiple"`           | `"none"` | What selecting means here.                                                           |
+| `checkboxes`       | `boolean`                                    | `false`  | Cascading tri-state checkboxes. **Ignored unless `selection="multiple"`.**           |
+| `selected`         | `ReadonlySet<Id> \| readonly Id[]`           | —        | Controlled selection. Under cascade a **branch id means its whole subtree**.         |
+| `defaultSelected`  | `readonly Id[]`                              | —        | Uncontrolled seed.                                                                   |
+| `onSelectedChange` | `(ids: ReadonlySet<Id>) => void`             | —        | Fires with the whole next set.                                                       |
+| `onActivate`       | `(node: TreeNode<Id>) => void`               | —        | Activation, which is **not** selection — see below.                                  |
+| `loadChildren`     | `(node) => Promise<readonly TreeNode<Id>[]>` | —        | Fetch a branch's children on its first expand.                                       |
+| `onChildrenLoaded` | `(id, children) => void`                     | —        | Merge the result into your own `nodes`.                                              |
+| `filter`           | `string`                                     | —        | Narrow to matches plus the paths that reach them. Your search box's state.           |
+| `match`            | `(node, query) => boolean`                   | —        | Override matching. Default: case-insensitive substring on a **string** label.        |
+| `filterDelay`      | `number`                                     | `150`    | Debounce, in ms. `0` applies every keystroke.                                        |
+| `reorder`          | `false \| { onMove; canMove? }`              | —        | Drag and `Alt`+arrow moves. `onMove` is required inside the object.                  |
+| `disabledNodes`    | `(node) => boolean`                          | —        | On top of each node's own `disabled`.                                                |
+
+`Id` is threaded as a generic from `nodes`, so a typo in `defaultExpanded` is a **type error** rather
+than a silent widening. That guarantee needs `as const` on the node table: a widened annotation
+(`const nodes: TreeNode[]`) degrades `Id` to `string` and kills it silently. `Tree.test-d.tsx` probes
+both directions, including the degradation as a positive probe.
+
+### `TreeNode`
+
+| Field         | Type                      | Description                                                                              |
+| ------------- | ------------------------- | ---------------------------------------------------------------------------------------- |
+| `id`          | `Id`                      | **Required.** Stable identity — expansion, selection and moves all key off it.           |
+| `label`       | `React.ReactNode`         | The row's text. A non-string label never matches typeahead or the default `match`.       |
+| `children`    | `readonly TreeNode<Id>[]` | Nested nodes. `[]` is an **empty branch**; `undefined` is a leaf.                        |
+| `hasChildren` | `boolean`                 | Force branch-ness before children have loaded. Overrides `children`.                     |
+| `leading`     | `TreeSlot`                | A node, **or** a function of the row's live state — that is how a folder glyph opens.    |
+| `trailing`    | `TreeSlot`                | Same. A count is `<Badge seamless shape="pill" size="sm">`, inheriting the row's colour. |
+| `ariaLabel`   | `string`                  | Override the composed name. Wins whenever set — see below.                               |
+| `disabled`    | `boolean`                 | Inert and faded. Its **children stay reachable**.                                        |
+| `className`   | `string`                  | Layout/spacing for this row only, merged via `cn()`.                                     |
+
+A slot is never `aria-hidden` — a count `<Badge>` is real information that must be announced. The
+consequence is that adjacent inline text runs together (`"Documents12"`), which is what `ariaLabel` is
+for. The component's own glyphs (chevron, guide dot, checkbox marker, spinner) are **not** slots: they
+keep `aria-hidden` and never go through `<Slot>`.
+
+## Variants
+
+| Axis    | Members                     | Notes                                                                        |
+| ------- | --------------------------- | ---------------------------------------------------------------------------- |
+| `size`  | `sm` (32) · **`md`** (36)   | Not a bar control, so `control-size.ts`'s 36/40/44 ladder does not apply.    |
+| `guide` | **`line`** · `dot` · `none` | One union, not a `guideLine`/`guideDots` boolean pair that could contradict. |
+
+All three guides share the same 20px indent (`TREE_INDENT`, the ladder `Table.tsx` already defines)
+and the same axis — the parent chevron's centre. **Switching `guide` moves no chevron and no label by
+a pixel**, which is asserted numerically rather than eyeballed.
+
+- `line` draws a continuous hairline down the level. It must **not** let a row fill reach over it — a
+  fill covering a continuous rule slices it into segments.
+- `dot` marks each nested row on that same axis and takes the row's own colour (`bg-current`), so the
+  row's hover/selected fill **covers** the dot instead of stranding it outside the pill.
+- `none` leaves the gutter empty and lets the indent carry the nesting.
+
+## States
+
+Every one is owed in light **and** dark.
+
+| State                | Treatment                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| Idle                 | no fill; `text-fg`                                                                     |
+| Hover                | `bg-bg-ghost-hover` — the translucent ghost wash                                       |
+| Focus-visible        | `outline-2 outline-ring -outline-offset-2` on the row, drawn from the focused treeitem |
+| Selected             | `bg-bg-brand-soft` + `text-fg-brand`                                                   |
+| Selected **+** hover | a visibly third state — the wash is translucent, so it composites over the soft fill   |
+| Disabled             | `opacity-50 cursor-not-allowed`; children stay reachable                               |
+| Expanded             | chevron rotates 90°; the group slides open (`grid-rows-[0fr]→[1fr]`)                   |
+| Loading              | spinner replaces the chevron, `aria-busy` on the treeitem, two skeleton rows inside    |
+| Failed               | error glyph on the chevron; a retry `<button>` in `<li role="none">` inside the group  |
+
+**Hover must stay distinguishable from selected.** The wash is translucent for exactly this reason —
+a fixed ramp stop collides with one of the fills a tree row can sit on, and UUI's table shipped
+selected and hovered as the same colour, so selection vanished the moment the pointer moved.
+
+The focus ring is **inset**. A positive offset gets eaten at depth ≥ 1: the level's `border-l` and the
+animation wrapper's `overflow-hidden` both paint over anything outside the row's own box.
+
+## Tokens used
+
+| Part            | Token                                              |
+| --------------- | -------------------------------------------------- |
+| Row hover       | `bg-bg-ghost-hover`                                |
+| Selected row    | `bg-bg-brand-soft`, `text-fg-brand`                |
+| Label           | `text-fg`; empty/placeholder rows `text-fg-subtle` |
+| Chevron         | `text-fg-subtle` → `text-fg` on hover              |
+| Guide rail      | `border-border`; dot `bg-current`                  |
+| Focus ring      | `outline-ring`                                     |
+| Match highlight | `bg-bg-warning-soft` + `text-fg`                   |
+| Skeleton        | `bg-bg-muted` (via `src/lib/skeleton.tsx`)         |
+| Drag preview    | `bg-bg-raised` + `shadow-md`                       |
+| Drop indicator  | `bg-bg-brand` (line) · `ring-ring` (into)          |
+
+## Accessibility
+
+`role="tree"` / `treeitem` / `group`, with **one tab stop for the whole widget** (roving tabindex).
+
+| Key              | Action                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| `↓` / `↑`        | next / previous visible node. **No wrap** — APG says a tree stops at the ends.          |
+| `→`              | collapsed branch → **expand**; expanded branch → **focus first child**; leaf → nothing  |
+| `←`              | expanded branch → **collapse**; otherwise → **focus parent**                            |
+| `Home` / `End`   | first / last **visible** node — `End` reaches a deep expanded descendant                |
+| `Enter`          | activate (and select, under `single`)                                                   |
+| `Space`          | toggle selection under `multiple`; extends the typeahead buffer when the buffer is open |
+| `*`              | expand **all siblings** of the focused node, at that level only                         |
+| letters / digits | typeahead — `startsWith`, case-insensitive, 500ms buffer; repeating a letter cycles     |
+| `Escape`         | clear the typeahead buffer, then a multi-selection                                      |
+| `Alt`+`↑`/`↓`    | move before / after the previous / next **sibling**                                     |
+| `Alt`+`←`/`→`    | outdent (after the parent) / indent (last child of the previous sibling)                |
+
+`Alt`, **not** `Ctrl`: `Ctrl+↑↓` is Mission Control on macOS and never reaches the page. `Alt+↑↓` is
+VS Code's move-line binding. The no-mode keyboard move is discoverable only from this table — that is
+its honest cost.
+
+Other contracts:
+
+- **Focus landing skips a disabled node**, but `→` on a disabled branch still expands: a disabled row
+  in a tree is scaffolding whose children may matter. (The opposite of `Tabs`, where arrows
+  deliberately land on a disabled tab — a tab strip is a small closed set where skipping hides
+  options.)
+- **When the focused node disappears** — collapsed away, filtered out, deleted, moved — focus lands on
+  the nearest still-visible ancestor, else the first visible node. Never nowhere.
+- Under `multiple` the tree root carries `aria-multiselectable`. Rows use `aria-selected` without
+  checkboxes and `aria-checked` (`true`/`false`/`mixed`) with them — never both, which would be two
+  sources of truth.
+- **The chevron and the checkbox marker are not buttons.** A nested focusable control would be a
+  second tab stop and break the single-tab-stop contract. Clicking the chevron toggles expansion
+  **without** selecting.
+- The retry control on a failed branch **is** a real `<button>` and a genuine second tab stop. It sits
+  in `<li role="none">` beside the treeitems, not inside one, and `↑↓` skip it.
+- **Typeahead and the default `match` only see string labels.** A `ReactNode` label has no text to
+  match and JSX is not stringified. Callers with rich labels pass `match`.
+
+## Selection vs activation
+
+Two different events, and both exist:
+
+- **Selection** — "these are the nodes I mean" → `selected` / `onSelectedChange`.
+- **Activation** — "do the thing" → `onActivate(node)`. Fires on `Enter`, on double-click, and on a
+  single click of an already-selected node under `single`.
+
+`DropdownMenu` draws the same line (`active` is where you are; `type: "checkbox"` is selection).
+
+### The cascade stores branch ids
+
+Under `checkboxes`, `selected` holds ids where **a branch id means its whole subtree**. Checking a
+collapsed, never-fetched folder stores that one id, and children arriving later inherit for free — no
+fetch-on-click, no request fan-out, and it survives a reload.
+
+- `checkedState(id)` → `"checked"` (itself or any ancestor is in the set) · `"mixed"` (a branch with
+  some **loaded** descendant checked) · `"unchecked"`.
+- Checking a node **removes redundant descendant ids** already in the set.
+- Unchecking an **inherited** node explodes the ancestor into the siblings along the path.
+- **A parent is never auto-added because all its children got checked.** That would convert an
+  explicit leaf selection into a subtree claim, which then swallows children added later. The display
+  still shows it checked — `checkedState` step 3 handles that — but the stored set stays honest.
+- `checkedLeaves` is the derived getter for concrete leaves, and it only sees **loaded** nodes. **A
+  form should submit `selected`** (the subtree claims), not this.
+
+## Fixed by design
+
+- **Seamless:** no. `seamless` means "take that from the host, not from me" for a control placed
+  inside another control's slot. A tree is a container — it is never placed inside an `<Input>`
+  add-on — so there is nothing to take.
+- **No `as` prop.** Polymorphism is Base UI `render` + `useRender`.
+- **No virtualization in v1.** Soft ceiling ~1–2k visible nodes, which covers every use case above.
+  Every _loaded_ subtree is in the DOM whether expanded or not, because that is what buys a collapse
+  animation in both directions.
+- **No `label` prop.** `aria-label` / `aria-labelledby` are attributes the DOM already has.
+- **No per-part class hooks** (`rowClassName`, `labelClassName`). One class hook per component;
+  per-row layout goes on `TreeNode.className`.
+- **`expandAll()` fires zero fetches** and expands only what is **loaded**. Expanding an unfetched
+  branch would either lie (`aria-expanded` over an empty group) or fan one keystroke into N requests.
+- **Group-by and banded levels are not offered.** A tree's levels come from the data.
+- **Reorder is disabled while filtering.** "After the 2nd child" is meaningless when children 1, 3 and
+  4 are hidden.

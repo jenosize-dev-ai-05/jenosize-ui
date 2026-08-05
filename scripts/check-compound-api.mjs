@@ -51,8 +51,22 @@ const TIER_A = new Map([
   ["Tabs", "flat-only: items[] (label/leading/trailing/content) — no public parts"],
   ["Breadcrumb", "flat-only: items[] (label/leading/trailing/href/render) + maxItems collapse — no public parts"],
   ["Table", "flat-only: rows + columns[] (header/cell/sortable/align/pin/filter) + bounded toolbar/rowActions/expansion — no public parts"],
+  [
+    "Tree",
+    "flat-only: a REQUIRED useTree() instance + presentational size/guide/emptyMessage — nodes, selection, filter, async and reorder all reach it through the hook (a fifth data channel, like Table's columns+rows), and there are no public parts",
+  ],
   ["Pagination", "flat-only: page/pageCount/pageSize + variant enum — not a compound, no public parts"],
   ["Callout", "flat-only: title/description/icon/tone/actions[] — bounded action rows, no public parts"],
+  ["Card", "flat-only: variant/padding/dividers + title/description/leading/trailing/footer node slots — Dialog's shape minus the portal, no public parts"],
+  ["Popover", "flat-only: trigger + title/description/leading/trailing/footer node slots + side/align — Dialog's shape plus positioning, no public parts"],
+  [
+    "Calendar",
+    "flat-only: a REQUIRED useCalendar() instance + presentational size/showNowLine/className — events, view and config all reach it through the hook (a fourth data channel, like Table's columns+rows), and there are no public parts",
+  ],
+  ["DateCalendar", "flat-only: value/onValueChange + bounded min/max/disabledDates/locale/era/size — grid only, no public parts"],
+  ["DateRangeCalendar", "flat-only: value/onValueChange + months/minNights/maxNights — grid only, no public parts"],
+  ["DatePicker", "flat-only: FieldFrame props + format/dateInputFormat/commit — the popover body is built in, no public parts"],
+  ["DateRangePicker", "flat-only: FieldFrame props + range value + presets[]/commit — bounded preset rows, no public parts"],
 ]);
 
 const cfgPath = ts.findConfigFile(ROOT, ts.sys.fileExists, "tsconfig.json");

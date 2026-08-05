@@ -21,8 +21,9 @@ import { dirname, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { parseSnapshotInterfaces, SNAPSHOT } from "./snapshot-lib.mjs";
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SNAPSHOT = join(ROOT, "api-snapshot.md");
 
 /* ------------------------------------------------------------------ allowlist */
 
@@ -57,6 +58,7 @@ const OPEN_BY_DESIGN = {
   dismissLabel: "free-text",
   removeLabel: "free-text",
   shortcut: "free-text: a display hint (⌘K), not a key binding we interpret",
+  meta: "free-text: a supporting status line the caller writes (a relative timestamp, a channel) — no vocabulary we own, and nothing derives from its shape",
   addonText: "free-text",
   // a11y
   ariaLabel: "a11y: an accessible name",
@@ -67,6 +69,7 @@ const OPEN_BY_DESIGN = {
   value: "caller-data",
   defaultValue: "caller-data",
   query: "caller-data",
+  appliedQuery: "caller-data: `useTable`'s query once `searchDebounce` has elapsed — the same free text `query` holds, read back out",
   name: "caller-data: a form field name",
   // identifier
   id: "identifier: a DOM id, or a list row's own identity — a `DropdownMenu` item's `id` is its React key, and there is nothing to derive one from (`label` is a ReactNode)",
@@ -76,12 +79,13 @@ const OPEN_BY_DESIGN = {
   src: "url",
   imageSrc: "url",
   href: "url",
-  // Sidebar's current route. Deliberately NOT narrowed to the hrefs in `items`
+  // SidebarNavigation's current route. Deliberately NOT narrowed to the hrefs in `items`
   // the way every list control's `value` is narrowed to its `options` — the whole
   // feature is that a live route need not appear in the menu (`/employee/create`
   // must light up a `/employee` row), so a union of item hrefs would reject the
   // primary case. Longest-prefix matching, not equality, is the guarantee here.
-  activeHref: "url: a live route, matched by prefix against `items` — see docs/components/sidebar.md",
+  activeHref: "url: a live route, matched by prefix against `items` — see docs/components/sidebar-navigation.md",
+  logoHref: "url: HeaderNavigation's home destination — an app route we cannot enumerate",
   alt: "free-text: alternative text",
   imageAlt: "free-text: alternative text",
   // class-hook (AGENTS §4 — layout/spacing only, by convention not by type)
@@ -89,6 +93,14 @@ const OPEN_BY_DESIGN = {
   // platform-grammar / dsl — open by necessity, and each owes a dev-mode tripwire
   accept: "platform-grammar: the HTML accept attribute (warns on an entry that matches nothing)",
   format: "dsl: date-fns tokens; everything else is a literal separator (warns on an unparseable format)",
+  // The date family's SECOND format prop, and the reason there are two: `format` above is date-fns'
+  // full DISPLAY vocabulary (what a picker's trigger prints, `MMM` included), while this is the closed
+  // SEGMENT table `DateInput` can actually render as spinbuttons — where `MMM` is a parse error,
+  // because a month name would be a listbox. One string cannot be both. Each owes a tripwire and each
+  // has one: `parseFormat` warns on an unparseable segment format, and `warnFormatMismatch` warns when
+  // the pair disagrees about whether this picker has a time.
+  dateInputFormat:
+    "dsl: the closed segment-token table from date-input's parseFormat (warns on an unparseable format, and when it disagrees with `format` about time)",
   // scalar — TypeScript has no positive-integer type; `src/lib/dev-warn.ts` warns instead
   rows: "scalar (warnPositiveInt)",
   maxRows: "scalar (warnPositiveInt)",
@@ -99,6 +111,13 @@ const OPEN_BY_DESIGN = {
   limit: "scalar (warnPositiveInt)",
   max: "scalar: a numeric bound",
   min: "scalar: a numeric bound",
+  // The range grids' night bounds. Genuinely open — any positive integer is a real booking rule and the
+  // set is not ours to name — and each owes a tripwire, because react-day-picker ABSORBS a bad one
+  // silently: `addToRange` guards its minimum with `min > 1`, so `minNights={0}` and a negative both
+  // disable the bound entirely rather than erroring, and a fractional one can never be met by an
+  // integer day difference. `warnPositiveInt` reports what a clamp would have hidden.
+  minNights: "scalar (warnPositiveInt; a NIGHT count — rdp silently ignores 0/negative and can never satisfy a fraction)",
+  maxNights: "scalar (warnPositiveInt; a NIGHT count, same absorption)",
   smallStep: "scalar (warnPositiveNumber; a step SIZE — its own default is 0.1)",
   largeStep: "scalar (warnPositiveNumber; a step SIZE)",
   maxLength: "scalar: a character count",
@@ -108,6 +127,8 @@ const OPEN_BY_DESIGN = {
   delay: "scalar: milliseconds",
   closeDelay: "scalar: milliseconds",
   timeout: "scalar: milliseconds",
+  searchDebounce:
+    "scalar: milliseconds (warnNonNegativeInt — `0` is the default and means apply/emit every keystroke, so the positive-int guard would fire on the documented default; a negative or fractional delay is a caller bug, and a clamp would hide it)",
 
   // scalar — Table / Pagination. A page index, a row total and a pixel bound are all genuinely
   // open: any positive integer is meaningful and the set is not ours to name. Each owes a
@@ -127,7 +148,36 @@ const OPEN_BY_DESIGN = {
   defaultExpanded: "free-text: row ids, same as `defaultSelectedRows`",
   displayName: "free-text: React's own component-name channel, typed by React as `string`",
   maxHeight: "scalar: a CSS pixel bound for the scroller",
-  width: "scalar: a column width in CSS pixels",
+  // Popover's two positioning offsets. A CSS pixel gap has no closed set and no wrong value: the
+  // whole range is meaningful (0 flush against the trigger, negative to overlap it deliberately),
+  // and Base UI never absorbs one silently — an offset that pushes the surface off screen is
+  // corrected by the same collision handling that flips `side`, and `data-side`/`data-align`
+  // report where it landed. So no tripwire is owed here; there is nothing to warn about.
+  // `useCalendar`'s two open config values. Both owe a dev-mode tripwire, and both have one.
+  timeZone: "iana: a zone identifier from the IANA registry we do not own; `resolveTimeZone` devWarns once per bad value and falls back to the local zone",
+  // NB: `useCalendar`'s `hours` is NOT here, and the plan expected it to be. It is typed
+  // `[number, number]`, and a tuple is not one of the bare shapes this gate reads — so an entry
+  // for it was dead text, which is precisely what the allowlist's own prune check reports. The
+  // devWarn it owes still exists (`clampToHours`, once per out-of-window event); the reason lives
+  // on the prop's TSDoc rather than here.
+  sideOffset: "scalar: a CSS pixel gap between the anchor and the surface",
+  alignOffset: "scalar: a CSS pixel shift along the alignment axis",
+  // (`width` used to live here as a bare `number`. Collapsing `grow` into it made it
+  // `number | "grow" | "fit"` — a partly-named union, so it is no longer an open prop at all and
+  // the entry was pruned. The rationale for the open `number` half lives on its TSDoc in
+  // `src/components/table/columns.ts`: it is a PROPORTION, not a pixel.)
+  // `useTree`'s two open config values, plus three READOUTS.
+  //
+  // The readouts are the interesting entry, because they are the first members here that the caller
+  // never sets: `depth` / `index` are handed OUT — to a `leading`/`trailing` slot function, and on
+  // `VisibleTreeNode` — so there is no value for anyone to get wrong and no tripwire is owed. They
+  // are listed rather than exempted structurally because this gate reads the public surface and must
+  // not guess at direction from a name; the reason is the honest thing to record.
+  depth: "scalar: a READOUT — the row's 0-based depth, handed to a slot function. Nothing sets it, so there is no bad value to warn about",
+  index: "scalar: a READOUT — a node's position among its RENDERED siblings, which is what `*` and a drop position count against",
+  filter: "free-text: a search query is text a human typed, not a vocabulary we own. Matching is `match`'s job, and its default reads the label",
+  filterDelay:
+    "scalar: milliseconds (warnNonNegativeInt — `0` means apply every keystroke and is a real answer, so the positive-int guard would fire on a legitimate value; a negative or fractional delay is a caller bug and a clamp would hide it)",
   caption: "free-text: the table's accessible caption",
   display: "free-text: the human-readable summary a filter chip reads out",
   totalRows: "scalar: a display count (rows after filtering, before pagination)",
@@ -141,6 +191,18 @@ const OPEN_BY_DESIGN = {
   maxFiles: "scalar: a validation bound",
   maxSize: "scalar: a validation bound, in bytes",
   multipleOf: "scalar: a validation divisor",
+  // `WireDates` — the calendar's wire boundary. Deliberately open, and NOT a union of the two
+  // shapes: the whole job of `serializeEvent` is to pick between an instant (`toISOString()`) and a
+  // date (`"YYYY-MM-DD"`), so the type a caller receives is "whatever the semantics demanded". A
+  // union here would push that choice back onto the caller, which is the bug the pair exists to
+  // prevent. `isWireDate()` is the exported discriminator, and `parseEvent` applies it.
+  // Two derived READ-ONLY values the calendar echoes back. Neither is an input, so there is nothing
+  // for a union to guard: a caller cannot pass a wrong one.
+  key: "identifier: a `YYYY-MM-DD` day bucket, DERIVED by `dayKey()` in the configured zone — read-only, never passed in",
+  periodLabel:
+    'free-text: the heading a caller prints, DERIVED from view + locale + era + zone ("August 2026" / "Aug 3 – 9, 2026") — read-only, never passed in',
+  start: "caller-data: an ISO instant OR a `YYYY-MM-DD` date, per the event's own semantics (see serialize.ts; `isWireDate` discriminates)",
+  end: "caller-data: an ISO instant OR a `YYYY-MM-DD` date, per the event's own semantics (see serialize.ts; `isWireDate` discriminates)",
 };
 
 /* --------------------------------------------------- allowlist self-integrity */
@@ -166,74 +228,9 @@ const OPEN_BY_DESIGN = {
 /** A bare `string` / `string[]` / `number` member type — the shapes this gate is about. */
 const OPEN_TYPE = /^(string|string\[\]|number|readonly string\[\])$/;
 
-/** One `- \`interface\` **Name** — { a?: string; … }` line from the snapshot. */
-const DECL = /^- `(interface|type)` \*\*(\w+)\*\* — (.*)$/;
-
-/**
- * Split an interface body's top-level members on `;`, ignoring nested braces/brackets/parens.
- *
- * `<` / `>` are deliberately NOT counted. They used to be, and the `>` in an arrow type
- * (`onChange: (v: string) => void`) has no matching `<` — so the first arrow-typed member drove
- * `depth` to 0 and every later `;` stopped splitting. That silently truncated 51 of 110 interfaces
- * (`TableProps` was read as 2 of its 32 props) while the gate still printed `✓`. Generics are safe
- * to ignore because a type argument list never contains a top-level `;` — nested object types
- * inside one are still bounded by `{ … }`.
- *
- * Throws on an unbalanced body: a parse this gate cannot complete must fail loudly, never pass
- * quietly. See `assertParsed` below for the same principle applied to the member regex.
- */
-function members(body) {
-  const out = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < body.length; i++) {
-    const c = body[i];
-    if (c === "{" || c === "[" || c === "(") depth++;
-    else if (c === "}" || c === "]" || c === ")") depth--;
-    else if (c === ";" && depth === 1) {
-      out.push(body.slice(start, i));
-      start = i + 1;
-    }
-  }
-  if (depth !== 0) throw new Error(`unbalanced interface body (depth ${depth}): ${body.slice(0, 120)}…`);
-  return out.map((m) => m.trim()).filter(Boolean);
-}
-
-const MEMBER = /^"?([\w-]+)"?(\?)?:\s*(.+)$/;
-
-/**
- * Members that legitimately are not `name: Type` — an index signature, a call/construct signature.
- * Anything ELSE the regex cannot read is a parse failure, not a member to skip: see `unreadable`.
- */
-const NOT_A_PROP = /^(\[|\(|new\s|readonly\s*\[)/;
-
-const src = readFileSync(SNAPSHOT, "utf8");
-const interfaces = new Map(); // Name → { props: [{name, type}], raw }
-const unreadable = []; // members the regex could not parse — the gate must not absorb these
-
-for (const line of src.split("\n")) {
-  const m = line.match(DECL);
-  if (!m || m[1] !== "interface") continue;
-  const [, , name, rhs] = m;
-  if (interfaces.has(name)) continue; // the same export appears under several subpaths
-  const brace = rhs.indexOf("{");
-  if (brace === -1) continue;
-  const props = [];
-  for (const member of members(rhs.slice(brace))) {
-    const text = member
-      .replace(/^\{\s*/, "")
-      .replace(/\}\s*$/, "")
-      .trim();
-    if (!text) continue;
-    const pm = text.match(MEMBER);
-    if (!pm) {
-      if (!NOT_A_PROP.test(text)) unreadable.push({ iface: name, text });
-      continue;
-    }
-    props.push({ name: pm[1], type: pm[3].trim() });
-  }
-  interfaces.set(name, { props, raw: rhs });
-}
+// The member splitter itself lives in `snapshot-lib.mjs` — shared with `state:check` so a fix to it
+// cannot land in one gate and miss the other.
+const { interfaces, unreadable } = parseSnapshotInterfaces();
 
 /* ---------------------------------------------------------------- rule 1 + 2 */
 

@@ -1,7 +1,7 @@
 {
   "name": "jenosizeui",
   "version": "0.1.0",
-  "description": "Personal, opinionated React component library — styled-on-headless on Base UI.",
+  "description": "Personal, opinionated React component library \u2014 styled-on-headless on Base UI.",
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -86,13 +86,21 @@
       "types": "./dist/dialog.d.ts",
       "import": "./dist/dialog.js"
     },
+    "./popover": {
+      "types": "./dist/popover.d.ts",
+      "import": "./dist/popover.js"
+    },
     "./drawer": {
       "types": "./dist/drawer.d.ts",
       "import": "./dist/drawer.js"
     },
-    "./sidebar": {
-      "types": "./dist/sidebar.d.ts",
-      "import": "./dist/sidebar.js"
+    "./sidebar-navigation": {
+      "types": "./dist/sidebar-navigation.d.ts",
+      "import": "./dist/sidebar-navigation.js"
+    },
+    "./header-navigation": {
+      "types": "./dist/header-navigation.d.ts",
+      "import": "./dist/header-navigation.js"
     },
     "./dropdown-menu": {
       "types": "./dist/dropdown-menu.d.ts",
@@ -122,6 +130,10 @@
       "types": "./dist/indicator.d.ts",
       "import": "./dist/indicator.js"
     },
+    "./progress": {
+      "types": "./dist/progress.d.ts",
+      "import": "./dist/progress.js"
+    },
     "./toast": {
       "types": "./dist/toast.d.ts",
       "import": "./dist/toast.js"
@@ -130,6 +142,18 @@
       "types": "./dist/table.d.ts",
       "import": "./dist/table.js"
     },
+    "./tree": {
+      "types": "./dist/tree.d.ts",
+      "import": "./dist/tree.js"
+    },
+    "./calendar": {
+      "types": "./dist/calendar.d.ts",
+      "import": "./dist/calendar.js"
+    },
+    "./date-picker": {
+      "types": "./dist/date-picker.d.ts",
+      "import": "./dist/date-picker.js"
+    },
     "./pagination": {
       "types": "./dist/pagination.d.ts",
       "import": "./dist/pagination.js"
@@ -137,6 +161,10 @@
     "./callout": {
       "types": "./dist/callout.d.ts",
       "import": "./dist/callout.js"
+    },
+    "./card": {
+      "types": "./dist/card.d.ts",
+      "import": "./dist/card.js"
     },
     "./theme.css": "./dist/theme.css",
     "./styles.css": "./dist/styles.css"
@@ -174,6 +202,8 @@
     "play:check": "node scripts/check-playground-code.mjs --check",
     "snippet:audit": "node scripts/check-playground-snippets.mjs",
     "snippet:check": "node scripts/check-playground-snippets.mjs --check",
+    "surface:audit": "node scripts/check-playground-surfaces.mjs",
+    "surface:check": "node scripts/check-playground-surfaces.mjs --check",
     "compound:audit": "node scripts/check-compound-api.mjs",
     "compound:check": "node scripts/check-compound-api.mjs --check",
     "slots:audit": "node scripts/check-slots.mjs",
@@ -182,6 +212,8 @@
     "seamless:check": "node scripts/check-seamless.mjs --check",
     "props:audit": "node scripts/check-prop-types.mjs",
     "props:check": "node scripts/check-prop-types.mjs --check",
+    "state:audit": "node scripts/check-state-owner.mjs",
+    "state:check": "node scripts/check-state-owner.mjs --check",
     "styles:audit": "node scripts/check-styles.mjs",
     "styles:check": "node scripts/check-styles.mjs --check",
     "boundary:check": "node scripts/check-client-boundary.mjs",
@@ -194,15 +226,22 @@
     "mcp": "node scripts/mcp-server.mjs"
   },
   "dependencies": {
+    "@date-fns/tz": "^1.5.0",
     "@tanstack/react-table": "^8.21.3",
     "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
+    "react-day-picker": "^10.0.1",
+    "react-hook-form": "^7.80.0",
     "tailwind-merge": "^3.0.0"
   },
   "peerDependencies": {
     "@base-ui/react": ">=1",
+    "@date-fns/tz": ">=1 <2",
     "@tanstack/react-table": ">=8 <9",
+    "date-fns": ">=4 <5",
     "react": ">=18",
     "react-dom": ">=18",
+    "react-day-picker": ">=10 <11",
     "react-hook-form": ">=7.71 <8",
     "tailwindcss": ">=4"
   },
@@ -210,7 +249,16 @@
     "react-hook-form": {
       "optional": true
     },
+    "react-day-picker": {
+      "optional": true
+    },
     "@tanstack/react-table": {
+      "optional": true
+    },
+    "date-fns": {
+      "optional": true
+    },
+    "@date-fns/tz": {
       "optional": true
     }
   },
@@ -244,7 +292,6 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-element-to-jsx-string": "^17.0.1",
-    "react-hook-form": "^7.80.0",
     "tailwindcss": "^4.0.0",
     "tsup": "^8.3.0",
     "typescript": "^5.6.0",

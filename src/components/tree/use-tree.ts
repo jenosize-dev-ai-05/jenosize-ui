@@ -1,5 +1,7 @@
 import * as React from "react";
 
+import { warnNonNegativeInt } from "../../lib/dev-warn";
+
 import { ancestorIds, buildNodeMap, buildParentMap, isBranch as nodeIsBranch, type TreeMove, type TreeNode } from "./nodes";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -109,6 +111,12 @@ export interface VisibleTreeNode<Id extends string = string> {
 
 export type TreeCheckedState = "checked" | "unchecked" | "mixed";
 
+/** How a selection toggle behaves. `range` extends from the anchor; `additive` keeps the rest. */
+export interface TreeToggleOptions {
+  range?: boolean;
+  additive?: boolean;
+}
+
 export interface UseTreeResult<Id extends string = string> {
   /** Echoed back — the view never gets a second data channel (AGENTS §11). */
   nodes: readonly TreeNode<Id>[];
@@ -120,28 +128,28 @@ export interface UseTreeResult<Id extends string = string> {
   visible: readonly VisibleTreeNode<Id>[];
 
   expanded: ReadonlySet<Id>;
-  toggleExpanded(id: Id): void;
-  expand(id: Id): void;
-  collapse(id: Id): void;
+  toggleExpanded: (id: Id) => void;
+  expand: (id: Id) => void;
+  collapse: (id: Id) => void;
   /** Every branch whose children are LOADED. Fires zero fetches — see the note on the impl. */
-  expandAll(): void;
-  collapseAll(): void;
+  expandAll: () => void;
+  collapseAll: () => void;
   /** Expand every ancestor of `id` so it becomes visible. Does NOT expand `id` itself. */
-  revealNode(id: Id): void;
+  revealNode: (id: Id) => void;
 
   selection: TreeSelectionMode;
   checkboxes: boolean;
   /** The stored set. Under cascade a BRANCH id means its whole subtree. */
   selected: ReadonlySet<Id>;
-  checkedState(id: Id): TreeCheckedState;
+  checkedState: (id: Id) => TreeCheckedState;
   /** Concrete LOADED leaf ids implied by `selected`. A form should submit `selected`, not this. */
   checkedLeaves: ReadonlySet<Id>;
-  toggleSelected(id: Id, opts?: { range?: boolean; additive?: boolean }): void;
-  clearSelected(): void;
+  toggleSelected: (id: Id, opts?: TreeToggleOptions) => void;
+  clearSelected: () => void;
 
   loading: ReadonlySet<Id>;
   failed: ReadonlySet<Id>;
-  retryLoad(id: Id): void;
+  retryLoad: (id: Id) => void;
 
   isFiltering: boolean;
   /** The nodes that actually MATCHED — never the ancestors kept alongside them. */
@@ -150,13 +158,13 @@ export interface UseTreeResult<Id extends string = string> {
   query: string;
 
   reorderEnabled: boolean;
-  canMove(move: TreeMove<Id>): boolean;
-  move(move: TreeMove<Id>): void;
+  canMove: (move: TreeMove<Id>) => boolean;
+  move: (move: TreeMove<Id>) => void;
 
-  isDisabled(id: Id): boolean;
-  isBranch(id: Id): boolean;
-  nodeById(id: Id): TreeNode<Id> | undefined;
-  parentOf(id: Id): Id | null;
+  isDisabled: (id: Id) => boolean;
+  isBranch: (id: Id) => boolean;
+  nodeById: (id: Id) => TreeNode<Id> | undefined;
+  parentOf: (id: Id) => Id | null;
   onActivate?: (node: TreeNode<Id>) => void;
 }
 
@@ -173,6 +181,13 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
 
   const nodeMap = React.useMemo(() => buildNodeMap(nodes), [nodes]);
   const parentMap = React.useMemo(() => buildParentMap(nodes), [nodes]);
+
+  // The one genuinely-open scalar here, and it owes a tripwire because nothing else would report it:
+  // a negative delay arms no timer and a fractional one is meaningless, and both would just look
+  // like "the filter feels wrong". Non-negative, not positive — `0` means apply every keystroke.
+  React.useEffect(() => {
+    warnNonNegativeInt("Tree", "filterDelay", options.filterDelay);
+  }, [options.filterDelay]);
 
   /* ── expansion ────────────────────────────────────────────────────────────
    * Controlled-or-uncontrolled exactly like `useTable`: state seeded once from `default*`, the

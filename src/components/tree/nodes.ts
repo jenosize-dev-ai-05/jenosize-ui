@@ -54,6 +54,16 @@ export interface TreeNode<Id extends string = string> {
   hasChildren?: boolean;
   leading?: TreeSlot;
   trailing?: TreeSlot;
+  /**
+   * Override the row's composed accessible name. Wins whenever set.
+   *
+   * The composed name is `label` plus whatever the slots announce, and adjacent inline text runs
+   * together: a row with a count chip reads **"Documents12"**. That is correct — the count is real
+   * information a slot must not `aria-hidden` away (AGENTS §4) — but it reads poorly, so the host
+   * offers the override rather than the slot silently dropping the chip. Same contract, same
+   * spelling, as `TabItem.ariaLabel`.
+   */
+  ariaLabel?: string;
   /** Inert: no focus, no selection, no drag, faded. Its children stay reachable. */
   disabled?: boolean;
   /** Layout/spacing for this row only, merged via `cn()`. */
