@@ -1,0 +1,352 @@
+import * as React from "react";
+
+import { ancestorIds, buildNodeMap, buildParentMap, isBranch as nodeIsBranch, type TreeMove, type TreeNode } from "./nodes";
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * useTree — the state layer, and the ONLY channel `<Tree>` reads.
+ *
+ * Same posture as `useTable()`: an exclusive engine hook plus a dumb-ish view. `<Tree tree={tree}>`
+ * takes no `nodes`, no `selection`, no `filter` and no `reorder` of its own, because a second
+ * channel means props that are silently dead and duplicates that can disagree
+ * (docs/api-policy.md § one state owner, enforced by `pnpm state:check`).
+ *
+ * Five stateful axes is what earns a hook at all: expansion, selection, filter, async and reorder.
+ * The invariants that fall out of their INTERACTIONS are the reason this file exists rather than a
+ * pile of props — a focused node that gets filtered away, a checked branch whose children arrive
+ * later, a page of expansion state surviving a data reload:
+ *
+ *   1. a new `nodes` identity does NOT reset expansion — ids that still exist stay expanded
+ *   2. expansion of a DELETED id is dropped on the next commit, so the set can't grow unbounded
+ *   3. `expandAll()` expands what is LOADED and fires zero fetches
+ *   4. filtering never writes to `expanded`, which is what makes restore free
+ *   5. a checked branch id means the whole subtree, so children arriving later inherit for free
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+export type TreeSelectionMode = "none" | "single" | "multiple";
+
+export interface TreeReorderOptions<Id extends string = string> {
+  /** Apply the move to your own data — `(m) => setNodes((n) => applyTreeMove(n, m))`. */
+  onMove: (move: TreeMove<Id>) => void;
+  /** Extra veto, on top of the structural checks the hook always applies. */
+  canMove?: (move: TreeMove<Id>) => boolean;
+}
+
+export interface UseTreeOptions<Id extends string = string> {
+  /** The hierarchy. The ONE data channel — `<Tree>` has none. */
+  nodes: readonly TreeNode<Id>[];
+
+  /* ── expansion ──────────────────────────────────────────────────────────── */
+
+  /** Controlled expansion. A `Set` or an array — both are accepted. */
+  expanded?: ReadonlySet<NoInfer<Id>> | readonly NoInfer<Id>[];
+  /** Uncontrolled seed, read once. */
+  defaultExpanded?: readonly NoInfer<Id>[];
+  onExpandedChange?: (ids: ReadonlySet<Id>) => void;
+
+  /* ── selection ──────────────────────────────────────────────────────────── */
+
+  /** @default "none" */
+  selection?: TreeSelectionMode;
+  /**
+   * Cascading tri-state checkboxes, where a checked branch means its whole subtree.
+   *
+   * Ignored unless `selection="multiple"`.
+   */
+  checkboxes?: boolean;
+  selected?: ReadonlySet<NoInfer<Id>> | readonly NoInfer<Id>[];
+  defaultSelected?: readonly NoInfer<Id>[];
+  onSelectedChange?: (ids: ReadonlySet<Id>) => void;
+
+  /** Activation is NOT selection — `Enter`, a double-click, or a second click on a selected node. */
+  onActivate?: (node: TreeNode<Id>) => void;
+
+  /* ── async ──────────────────────────────────────────────────────────────── */
+
+  /** Fetch a branch's children on its first expand. The result reaches you via `onChildrenLoaded`. */
+  loadChildren?: (node: TreeNode<Id>) => Promise<readonly TreeNode<Id>[]>;
+  /** Merge the result into your own data — `(id, kids) => setNodes((n) => attachChildren(n, id, kids))`. */
+  onChildrenLoaded?: (id: Id, children: readonly TreeNode<Id>[]) => void;
+
+  /* ── filter ─────────────────────────────────────────────────────────────── */
+
+  /** Narrow to matches plus the paths that reach them. Your own search box's state. */
+  filter?: string;
+  /** Override matching. Default: case-insensitive substring on a **string** `label`. */
+  match?: (node: TreeNode<Id>, query: string) => boolean;
+  /** @default 150 */
+  filterDelay?: number;
+
+  /* ── reorder ────────────────────────────────────────────────────────────── */
+
+  /**
+   * Drag-and-drop plus `Alt`+arrow moves. Absent or `false` is off; an options object is on.
+   *
+   * NOT `AtLeastOne<…>` — deliberately, and this is the one place in the library where that helper
+   * would make a config WEAKER. `AtLeastOne` exists to reject `{}` for an all-optional group
+   * (`paginate`), and it does that by requiring one key while making **every other key optional** —
+   * including a genuinely required one. `AtLeastOne<TreeReorderOptions>` therefore admits
+   * `{ canMove }` with no `onMove`: a reorder that vetoes moves and can never apply one.
+   *
+   * `onMove` being required does the whole job on its own: `{}` is already a type error because the
+   * field is missing, which is the same rejection for a better reason. Both cases are probed in
+   * `Tree.test-d.tsx`, since `state:check` only compares top-level names and cannot see in here.
+   */
+  reorder?: false | TreeReorderOptions<Id>;
+
+  /** Rows the caller renders as non-interactive, on top of each node's own `disabled`. */
+  disabledNodes?: (node: TreeNode<Id>) => boolean;
+}
+
+/** One row of the flattened, expansion- and filter-applied list the view and the keyboard share. */
+export interface VisibleTreeNode<Id extends string = string> {
+  node: TreeNode<Id>;
+  depth: number;
+  parentId: Id | null;
+  /** Position among its RENDERED siblings — what `*` and a drop position count against. */
+  index: number;
+  siblingCount: number;
+}
+
+export type TreeCheckedState = "checked" | "unchecked" | "mixed";
+
+export interface UseTreeResult<Id extends string = string> {
+  /** Echoed back — the view never gets a second data channel (AGENTS §11). */
+  nodes: readonly TreeNode<Id>[];
+  /**
+   * Pre-order flattened, expansion- and filter-applied. THE list that drives roving focus, ↑↓,
+   * Home/End and typeahead. Derived once here so the view and the keyboard model can never
+   * disagree about what "the next node" means.
+   */
+  visible: readonly VisibleTreeNode<Id>[];
+
+  expanded: ReadonlySet<Id>;
+  toggleExpanded(id: Id): void;
+  expand(id: Id): void;
+  collapse(id: Id): void;
+  /** Every branch whose children are LOADED. Fires zero fetches — see the note on the impl. */
+  expandAll(): void;
+  collapseAll(): void;
+  /** Expand every ancestor of `id` so it becomes visible. Does NOT expand `id` itself. */
+  revealNode(id: Id): void;
+
+  selection: TreeSelectionMode;
+  checkboxes: boolean;
+  /** The stored set. Under cascade a BRANCH id means its whole subtree. */
+  selected: ReadonlySet<Id>;
+  checkedState(id: Id): TreeCheckedState;
+  /** Concrete LOADED leaf ids implied by `selected`. A form should submit `selected`, not this. */
+  checkedLeaves: ReadonlySet<Id>;
+  toggleSelected(id: Id, opts?: { range?: boolean; additive?: boolean }): void;
+  clearSelected(): void;
+
+  loading: ReadonlySet<Id>;
+  failed: ReadonlySet<Id>;
+  retryLoad(id: Id): void;
+
+  isFiltering: boolean;
+  /** The nodes that actually MATCHED — never the ancestors kept alongside them. */
+  matches: ReadonlySet<Id>;
+  /** The DEBOUNCED query, so a highlight can never lag the rows it marks. */
+  query: string;
+
+  reorderEnabled: boolean;
+  canMove(move: TreeMove<Id>): boolean;
+  move(move: TreeMove<Id>): void;
+
+  isDisabled(id: Id): boolean;
+  isBranch(id: Id): boolean;
+  nodeById(id: Id): TreeNode<Id> | undefined;
+  parentOf(id: Id): Id | null;
+  onActivate?: (node: TreeNode<Id>) => void;
+}
+
+const toSet = <Id extends string>(v: ReadonlySet<Id> | readonly Id[] | undefined): ReadonlySet<Id> | undefined =>
+  v === undefined ? undefined : v instanceof Set ? v : new Set(v as readonly Id[]);
+
+/** Module-level and frozen, so an uncontrolled tree does not re-render on identity churn. */
+const EMPTY_SET: ReadonlySet<never> = new Set<never>();
+
+const emptySet = <Id extends string>(): ReadonlySet<Id> => EMPTY_SET as ReadonlySet<Id>;
+
+export function useTree<const Id extends string>(options: UseTreeOptions<Id>): UseTreeResult<Id> {
+  const { nodes, onExpandedChange, onActivate, disabledNodes } = options;
+
+  const nodeMap = React.useMemo(() => buildNodeMap(nodes), [nodes]);
+  const parentMap = React.useMemo(() => buildParentMap(nodes), [nodes]);
+
+  /* ── expansion ────────────────────────────────────────────────────────────
+   * Controlled-or-uncontrolled exactly like `useTable`: state seeded once from `default*`, the
+   * controlled prop shadowing it when present, and every mutation copy-on-write through ONE commit
+   * that skips `setState` while controlled. */
+
+  const [expandedState, setExpandedState] = React.useState<ReadonlySet<Id>>(() => toSet(options.defaultExpanded) ?? emptySet<Id>());
+  const expanded = toSet(options.expanded) ?? expandedState;
+
+  const commitExpanded = React.useCallback(
+    (next: ReadonlySet<Id>) => {
+      // Drop ids that no longer exist. Expansion survives a data reload on purpose (ids that are
+      // still there stay open), but a set that only ever GREW would accumulate every folder the
+      // user ever opened across every reload — and a persisted copy of it would never shrink.
+      let pruned = next;
+      for (const id of next) {
+        if (!nodeMap.has(id)) {
+          pruned = new Set([...next].filter((candidate) => nodeMap.has(candidate)));
+          break;
+        }
+      }
+      if (options.expanded === undefined) setExpandedState(pruned);
+      onExpandedChange?.(pruned);
+    },
+    [nodeMap, onExpandedChange, options.expanded]
+  );
+
+  const expand = React.useCallback(
+    (id: Id) => {
+      if (expanded.has(id)) return;
+      commitExpanded(new Set(expanded).add(id));
+    },
+    [commitExpanded, expanded]
+  );
+
+  const collapse = React.useCallback(
+    (id: Id) => {
+      if (!expanded.has(id)) return;
+      const next = new Set(expanded);
+      next.delete(id);
+      commitExpanded(next);
+    },
+    [commitExpanded, expanded]
+  );
+
+  const toggleExpanded = React.useCallback(
+    (id: Id) => {
+      const next = new Set(expanded);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      commitExpanded(next);
+    },
+    [commitExpanded, expanded]
+  );
+
+  const expandAll = React.useCallback(() => {
+    // Only branches whose children are PRESENT. An unloaded branch is deliberately left closed:
+    // expanding it would either lie (`aria-expanded` over an empty group) or fan one keystroke out
+    // into N requests. `children: []` IS loaded — it opens to `emptyMessage`, which is honest.
+    const ids = new Set<Id>();
+    for (const node of nodeMap.values()) {
+      if (nodeIsBranch(node) && node.children != null) ids.add(node.id);
+    }
+    commitExpanded(ids);
+  }, [commitExpanded, nodeMap]);
+
+  const collapseAll = React.useCallback(() => {
+    if (expanded.size === 0) return;
+    commitExpanded(emptySet<Id>());
+  }, [commitExpanded, expanded.size]);
+
+  const revealNode = React.useCallback(
+    (id: Id) => {
+      if (!nodeMap.has(id)) return;
+      const trail = ancestorIds(nodes, id);
+      const missing = trail.filter((ancestor) => !expanded.has(ancestor));
+      // A root node has no ancestors, and re-committing an unchanged set would fire
+      // `onExpandedChange` for a call that changed nothing.
+      if (missing.length === 0) return;
+      const next = new Set(expanded);
+      for (const ancestor of missing) next.add(ancestor);
+      commitExpanded(next);
+    },
+    [commitExpanded, expanded, nodeMap, nodes]
+  );
+
+  /* ── the visible list ─────────────────────────────────────────────────────── */
+
+  const visible = React.useMemo<readonly VisibleTreeNode<Id>[]>(() => {
+    const out: VisibleTreeNode<Id>[] = [];
+    const step = (list: readonly TreeNode<Id>[], depth: number, parentId: Id | null) => {
+      const siblingCount = list.length;
+      for (const [index, node] of list.entries()) {
+        out.push({ node, depth, parentId, index, siblingCount });
+        const children = node.children;
+        // `isBranch` gates it so an explicit `hasChildren: false` beats a populated `children`.
+        if (nodeIsBranch(node) && children && children.length > 0 && expanded.has(node.id)) {
+          step(children, depth + 1, node.id);
+        }
+      }
+    };
+    step(nodes, 0, null);
+    return out;
+  }, [expanded, nodes]);
+
+  /* ── lookups ──────────────────────────────────────────────────────────────── */
+
+  const nodeById = React.useCallback((id: Id) => nodeMap.get(id), [nodeMap]);
+  const parentOf = React.useCallback((id: Id) => parentMap.get(id) ?? null, [parentMap]);
+
+  const isDisabled = React.useCallback(
+    (id: Id) => {
+      const node = nodeMap.get(id);
+      if (!node) return false;
+      return node.disabled === true || disabledNodes?.(node) === true;
+    },
+    [disabledNodes, nodeMap]
+  );
+
+  const isBranchById = React.useCallback(
+    (id: Id) => {
+      const node = nodeMap.get(id);
+      return node ? nodeIsBranch(node) : false;
+    },
+    [nodeMap]
+  );
+
+  /* ── the axes phases 4–7 fill in ──────────────────────────────────────────
+   * Declared now and stubbed, because the RESULT SHAPE IS FROZEN: the view is written against it
+   * once, and a later phase fills a field rather than adding one. Each stub is the neutral answer
+   * for "this axis is off", which is also what a tree with the axis unconfigured must return. */
+
+  const noopId = React.useCallback((_id: Id) => {}, []);
+  const noop = React.useCallback(() => {}, []);
+  const uncheckedState = React.useCallback((_id: Id): TreeCheckedState => "unchecked", []);
+  const refuseMove = React.useCallback((_move: TreeMove<Id>) => false, []);
+  const noopMove = React.useCallback((_move: TreeMove<Id>) => {}, []);
+
+  return {
+    nodes,
+    visible,
+
+    expanded,
+    toggleExpanded,
+    expand,
+    collapse,
+    expandAll,
+    collapseAll,
+    revealNode,
+
+    selection: options.selection ?? "none",
+    checkboxes: options.checkboxes ?? false,
+    selected: emptySet<Id>(),
+    checkedState: uncheckedState,
+    checkedLeaves: emptySet<Id>(),
+    toggleSelected: noopId,
+    clearSelected: noop,
+
+    loading: emptySet<Id>(),
+    failed: emptySet<Id>(),
+    retryLoad: noopId,
+
+    isFiltering: false,
+    matches: emptySet<Id>(),
+    query: "",
+
+    reorderEnabled: false,
+    canMove: refuseMove,
+    move: noopMove,
+
+    isDisabled,
+    isBranch: isBranchById,
+    nodeById,
+    parentOf,
+    onActivate,
+  };
+}
