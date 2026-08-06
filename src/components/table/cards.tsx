@@ -10,7 +10,7 @@ import { ChevronRightIcon } from "../icons";
 import { RowActionsCell as CardActions, TableEmptyState, TableErrorState, cellContent as cellValue, type PendingConfirm } from "./cells";
 import { expansionChildren, expansionDetail } from "./columns";
 
-import type { ExpansionResolver, RowActions, TableColumn } from "./columns";
+import type { ExpansionResolver, RowActions, TableColumn, TableRowClick } from "./columns";
 import type { TableSize } from "./shared";
 import type { UseTableResult } from "./use-table";
 
@@ -36,7 +36,10 @@ export interface TableCardStackProps<Row, K extends string> {
   selection: "none" | "single" | "multiple";
   rowActions?: RowActions<Row>;
   expansion?: ExpansionResolver<Row>;
-  onRowClick?: (row: Row) => void;
+  /** The SAME union the desktop table resolves, so a card and a row can't answer a tap differently.
+   *  The hit target is the card's primary line (its heading) — not the whole `<li>`, which also
+   *  holds the checkbox, the chevron and the row-action buttons. */
+  rowClick: TableRowClick<Row>;
   disabledRows?: (row: Row) => boolean;
   loading?: boolean;
   loadingRows?: number;
@@ -61,7 +64,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
     selection,
     rowActions,
     expansion,
-    onRowClick,
+    rowClick,
     disabledRows,
     loading,
     loadingRows = 5,
@@ -107,6 +110,11 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
     );
   }
 
+  // Resolved once, exactly as in `Table.tsx` — see {@link TableRowClick}.
+  const rowClickSelects = rowClick === "select";
+  const rowClickExpands = rowClick === "expand";
+  const onRowClick = typeof rowClick === "function" ? rowClick : null;
+
   return (
     <>
       {/* The header row is gone, so sorting needs somewhere else to live. */}
@@ -131,7 +139,10 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
             <button
               type="button"
               onClick={() => table.setSort({ key: table.sort!.key, dir: table.sort!.dir === "asc" ? "desc" : "asc" })}
-              className="rounded-md px-2 py-1 text-sm text-fg-muted outline-ring hover:bg-bg-muted focus-visible:outline-2"
+              /* A ghost, so the hover wash is the translucent `bg-bg-ghost-hover` rather than a ramp
+               * stop — same reason as the row actions in `cells.tsx`: it has to step off whatever the
+               * card stack is sitting on. See `--color-bg-ghost-hover` in `theme.css`. */
+              className="rounded-md px-2 py-1 text-sm text-fg-muted outline-ring hover:bg-bg-ghost-hover focus-visible:outline-2"
             >
               {table.sort.dir === "asc" ? "Ascending" : "Descending"}
             </button>
@@ -149,6 +160,14 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
           const isBranch = expansionChildren(resolved) !== null;
           const detail = expansionDetail(resolved);
           const isOpen = table.expanded.has(id);
+          const rowExpandable = Boolean(isBranch || detail);
+
+          const clickable = !disabled && (onRowClick !== null || (rowClickSelects && selection !== "none") || (rowClickExpands && rowExpandable));
+          const activateRow = () => {
+            if (onRowClick) onRowClick(row);
+            else if (rowClickSelects) (selection === "single" ? table.selectOnly : table.toggleRow)(id);
+            else if (rowClickExpands) table.toggleExpanded(id);
+          };
 
           return (
             <li
@@ -174,13 +193,30 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
                 ) : null}
 
                 <div
-                  className={cn("min-w-0 flex-1 text-sm font-medium text-fg", onRowClick && !disabled && "cursor-pointer")}
-                  onClick={onRowClick && !disabled ? () => onRowClick(row) : undefined}
+                  className={cn(
+                    "min-w-0 flex-1 text-sm font-medium text-fg",
+                    clickable && "cursor-pointer rounded-xs outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+                  )}
+                  onClick={clickable ? activateRow : undefined}
+                  // Same WCAG 2.1.1 split as the desktop row: a FUNCTION member has no other
+                  // control to trigger it, so the heading becomes a real button; `select`/`expand`
+                  // leave the checkbox and the chevron sitting right beside it.
+                  role={clickable && onRowClick ? "button" : undefined}
+                  tabIndex={clickable && onRowClick ? 0 : undefined}
+                  onKeyDown={
+                    clickable && onRowClick
+                      ? (event) => {
+                          if (event.key !== "Enter" && event.key !== " ") return;
+                          event.preventDefault();
+                          activateRow();
+                        }
+                      : undefined
+                  }
                 >
                   {primary ? cellValue(primary, row) : null}
                 </div>
 
-                {isBranch || detail ? (
+                {rowExpandable ? (
                   <button
                     type="button"
                     aria-label={isOpen ? "Collapse row" : "Expand row"}

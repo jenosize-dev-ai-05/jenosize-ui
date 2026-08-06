@@ -1,5 +1,9 @@
 import type { SemanticColor } from "../../lib/color";
 import type { OverflowMode } from "../../lib/overflow";
+// The three item kinds a row-action menu adds NOTHING to (see `RowMenuItem`). Reused rather than
+// re-declared so the table can never drift from the menu it renders through. Import-only, and
+// `dropdown-menu` imports nothing from `table`, so there is no cycle.
+import type { DropdownMenuCheckboxItem, DropdownMenuRadioItem, DropdownMenuSeparatorItem } from "../dropdown-menu/DropdownMenu";
 import type * as React from "react";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -72,6 +76,10 @@ export type FilterValue =
   | { kind: "number"; min?: number; max?: number }
   | { kind: "dateRange"; from?: string; to?: string };
 
+/** The whole filter state, keyed by column. This is what `filters` / `defaultFilters` /
+ *  `onFiltersChange` speak in — a server-side table turns it into a query string. */
+export type TableFilters<K extends string = string> = Readonly<Partial<Record<K, FilterValue>>>;
+
 /** One removable chip in the filter strip. */
 export interface ActiveFilter<K extends string = string> {
   key: K;
@@ -113,11 +121,28 @@ export interface TableColumn<Row, K extends string = string> {
   /** How the cell's content behaves when it is wider than the column. Defaults to `truncate`. */
   overflow?: OverflowMode;
 
-  /** Fixed width in CSS pixels. Required for a pinned column — `sticky` offsets cannot be
-   *  computed from an `auto` width. */
-  width?: number;
-  /** Takes the remaining horizontal space. At most one column per table. */
-  grow?: boolean;
+  /**
+   * How the column claims horizontal space. Defaults to `"fit"`.
+   *
+   * - `"fit"` — size to the column's own content.
+   * - a **number** — a **PROPORTION, not a pixel**. The `<table>` is always `w-full` and
+   *   `table-layout` is never set, so with slack to share every declared width inflates by the
+   *   SAME factor (220·240·120·96 rendered 276·301·151·120 in an 848px container, and
+   *   456·497·249·199 at 1400px). Required for a pinned column: `sticky` offsets cannot be
+   *   computed from an `auto` width, so a pinned column must declare a number — `"grow"`/`"fit"`
+   *   warn in dev exactly like an omitted width.
+   * - `"grow"` — park all the slack in THIS column. **At most one per table**, and it makes every
+   *   OTHER column's declared number inert: measured pixel-identical with widths, without them,
+   *   and at values wider than the content. A second `"grow"` is ignored (the leftmost column has
+   *   already claimed the slack) — for several flexible columns, declare numbers on all of them
+   *   and let the proportional regime share the slack instead.
+   *
+   * `"grow"` and a number are therefore alternatives, never a pair — which is why this is ONE
+   * union and not `width` + a `grow` boolean. That pair could spell the contradiction
+   * (`{ width: 220, grow: true }`) and the loser was **silent**: an inline `style.width` beats the
+   * `w-full` class, so `grow` died and the table rendered as plain proportional.
+   */
+  width?: number | "grow" | "fit";
 
   /** Starts hidden; the user can still reveal it from the column-visibility menu. */
   defaultHidden?: boolean;
@@ -193,31 +218,159 @@ export function expansionDetail<Row>(result: RowExpansion<Row> | null | undefine
   return result.detail ?? null;
 }
 
+/* ────────────────────────────────────────────────────────────────────── row click */
+
+/**
+ * What a click on the row BODY does.
+ *
+ * ONE union, not an `onRowClick` handler beside `selectOnRowClick` / `expandOnRowClick` booleans.
+ * A click resolves to exactly one outcome, so the alternatives override each other and belong in a
+ * single prop (AGENTS §4): the boolean spelling can express `<Table onRowClick={open}
+ * selectOnRowClick />`, a contradiction only a dev-warn could police — and a warning is not a
+ * guarantee. The union also gives the "nothing happens" case a NAME (`"none"`) instead of leaving
+ * it as an unspellable default.
+ *
+ * - **`"none"`** (default) — the row is inert; only its own controls respond.
+ * - **`"select"`** — toggles this row's selection, doing exactly what its checkbox/radio does.
+ * - **`"expand"`** — toggles this row's disclosure, doing exactly what its chevron does.
+ * - **a function** — your own handler (open the record, navigate, …).
+ *
+ * `"select"` / `"expand"` are a SECOND trigger for a control that stays on the row, never a
+ * replacement for it: the checkbox is what shows *what is selected*, the chevron is what shows
+ * *open or closed*, and both remain the keyboard path — which is why the row does not become a
+ * redundant second tab stop under them. A **function** has no such control, so there the row
+ * itself is focusable and answers Enter/Space (WCAG 2.1.1).
+ */
+export type TableRowClick<Row> = "none" | "select" | "expand" | ((row: Row) => void);
+
 /* ─────────────────────────────────────────────────────────────────── row actions */
 
-export interface RowAction {
+/**
+ * One row action — a link OR a click, never a confirmed link.
+ *
+ * `href` renders the control as a real `<a>` (`<Button render={<a href/>}>`, the same idiom
+ * `DropdownMenu` uses), so middle-click, ⌘-click and "copy link address" all work — the things an
+ * `onClick={() => router.push(…)}` silently takes away.
+ *
+ * The `never` members are load-bearing, exactly as in {@link RowExpansion}: a confirmation dialog
+ * is a JavaScript gate, and the browser follows a link before any gate can run. So
+ * `{ href, confirm }` is not a thing that could work, and it is UNREPRESENTABLE rather than
+ * dev-warned — a warning is not a guarantee (AGENTS §4). Guard a destination by making it an
+ * `onClick` that navigates once the confirm resolves.
+ *
+ * The base is spelled inline rather than as a named `RowActionBase`, so the API snapshot prints
+ * the whole contract instead of a name that is not exported.
+ */
+export type RowAction = {
   label: string;
   icon?: React.ReactNode;
+  /** Fires on activation — and still fires on an `href` action, for the analytics/side-effect case. */
   onClick?: () => void;
-  href?: string;
   /** Tints the control — `error` for a destructive action. */
   tone?: SemanticColor;
+  /** A disabled action is never a link: navigation is the browser's and an `<a>` cannot be
+   *  disabled, so dropping the `href` is what actually makes it inert. */
   disabled?: boolean;
-  /** Routes the action through a confirmation dialog before `onClick` fires. */
-  confirm?: {
-    title: string;
-    description?: string;
-    confirmLabel?: string;
-  };
-}
+} & (
+  | { href: string; confirm?: never }
+  | {
+      href?: never;
+      /** Routes the action through a confirmation dialog before `onClick` fires. */
+      confirm?: {
+        title: string;
+        description?: string;
+        confirmLabel?: string;
+      };
+    }
+);
 
-export interface RowActions<Row> {
-  /** `icons` — icon buttons with tooltips · `links` — inline link buttons · `menu` — a dots menu. */
-  variant?: "icons" | "links" | "menu";
-  items: (row: Row) => readonly RowAction[];
-  /** Past this many, the tail collapses into a menu. Ignored when `variant` is `menu`. */
-  max?: number;
-}
+/**
+ * One row in a `variant: "menu"` row-action menu.
+ *
+ * The `menu` variant renders through the library's own `<DropdownMenu>`, so its vocabulary is
+ * DropdownMenu's — at least, and not less. It used to be strictly less: every item flattened to a
+ * plain action row, which meant a ⋮ menu could not group its rows, rule a line between the safe
+ * actions and the destructive one, or nest a "Move to ▸" branch, even though the component doing the
+ * rendering has supported all three since it shipped. A menu that cannot say what its own menu
+ * component can say is a translation layer, not an API.
+ *
+ * So the union substitutes {@link RowAction} for DropdownMenu's action row and reuses the rest:
+ *
+ * - **action row** — a `RowAction`, keeping the row-action extras a bare menu row has no idea about
+ *   (`tone`, `confirm`, and the disabled-drops-`href` rule).
+ * - **`{ separator: true }`** · **checkbox** · **radio** — no row-action semantics to add, so these
+ *   are DropdownMenu's own types, passed through untouched.
+ * - **group** and **submenu** — spelled here rather than reused, because their `items` must recurse
+ *   into `RowMenuItem` and NOT `DropdownMenuItem`: a `confirm`-guarded Delete nested one level deep
+ *   has to keep its dialog. The submenu's icon slot is `icon`, matching `RowAction.icon` (the
+ *   single-icon carve-out in AGENTS §4) rather than DropdownMenu's `leading`, so one array is
+ *   written in one vocabulary.
+ *
+ * Discriminated structurally, in DropdownMenu's own order (`separator` → `type` → `group` →
+ * `items` → action). `RowAction` declares none of those keys, so it is the fallthrough.
+ */
+export type RowMenuItem =
+  | RowAction
+  | DropdownMenuSeparatorItem
+  | DropdownMenuCheckboxItem
+  | DropdownMenuRadioItem
+  /** A titled cluster of rows (aria-labelledby-wired by DropdownMenu). Recursive. */
+  | { group: React.ReactNode; items: readonly RowMenuItem[] }
+  /** A submenu row — a `label` WITH `items`. Recursive, so it nests to any depth. */
+  | {
+      label: React.ReactNode;
+      items: readonly RowMenuItem[];
+      icon?: React.ReactNode;
+      /** The branch holding the current destination — the brand mark, no `aria-current`. */
+      active?: boolean;
+      disabled?: boolean;
+      /** Layout/spacing only, merged via `cn()`. */
+      className?: string;
+    };
+
+/**
+ * The row-action column — `icons` (default) · `links` · `menu`.
+ *
+ * A UNION, not one interface with an optional `variant`, because the `icons` variant renders the
+ * glyph AS the button: an action with no `icon` there is a 32px blank that nothing can click by
+ * sight. That was not hypothetical — every demo on the Table page passed `{ label, onClick }` and
+ * the whole actions column rendered invisible. So `icon` is REQUIRED on the `icons` branch and
+ * optional on the other two (where the label carries the meaning), the same
+ * unrepresentable-rather-than-dev-warned discipline `{ href, confirm }` already uses above.
+ *
+ * A caller whose `variant` is a variable of the whole union still needs no narrowing dance: items
+ * that carry an `icon` satisfy EVERY branch, so `{ variant, items }` checks out — and items that
+ * do not are exactly the case this union exists to reject.
+ *
+ * `menu` now has its own branch for two reasons. Its items are {@link RowMenuItem}s (a separator or
+ * a group is meaningless as an icon button, so the other two variants must not accept one), and it
+ * has **no `max`**: that prop was declared here and documented "Ignored when `variant` is `menu`",
+ * i.e. a dead prop shipped in the type — the exact failure the one-state-owner rule was written
+ * about (AGENTS §11). Unrepresentable beats documented-as-ignored. It is also what keeps `max`'s
+ * `slice()` from ever cutting a group in half. The cost, paid deliberately: a caller holding
+ * `variant` as a variable of the whole union can no longer also pass `max` without narrowing.
+ */
+export type RowActions<Row> =
+  | {
+      /** Icon buttons with tooltips — the default, and the densest. */
+      variant?: "icons";
+      /** `icon` is required here: it IS the button. */
+      items: (row: Row) => readonly (RowAction & { icon: React.ReactNode })[];
+      /** Past this many, the tail collapses into a menu. */
+      max?: number;
+    }
+  | {
+      /** `links` — inline link buttons. */
+      variant: "links";
+      items: (row: Row) => readonly RowAction[];
+      /** Past this many, the tail collapses into a menu. */
+      max?: number;
+    }
+  | {
+      /** `menu` — one ⋮ dots menu, with DropdownMenu's whole item vocabulary. */
+      variant: "menu";
+      items: (row: Row) => readonly RowMenuItem[];
+    };
 
 /* ────────────────────────────────────────────────────────────────── bulk actions */
 

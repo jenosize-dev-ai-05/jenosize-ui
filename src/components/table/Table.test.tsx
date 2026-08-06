@@ -8,6 +8,8 @@ import { Table } from "./Table";
 import { useTable } from "./use-table";
 
 import type { TableColumns } from "./columns";
+import type { TableProps } from "./Table";
+import type { UseTableOptions } from "./use-table";
 
 interface Member {
   id: string;
@@ -23,16 +25,30 @@ const ROWS: Member[] = [
 ];
 
 const COLUMNS: TableColumns<Member, "name" | "role" | "seats"> = [
-  { key: "name", header: "Name", sortable: true, grow: true },
+  { key: "name", header: "Name", sortable: true, width: "grow" },
   { key: "role", header: "Role" },
   { key: "seats", header: "Seats", align: "end", sortable: true },
 ];
 
 const base = { rows: ROWS, columns: COLUMNS, getRowId: (row: Member) => row.id } as const;
+const noRows = { ...base, rows: [] as Member[] };
+// `selection` is engine config (it decides what selecting MEANS), so it is a hook option.
+const multi = { ...base, selection: "multiple" } as const;
+const single = { ...base, selection: "single" } as const;
+
+/**
+ * `<Table>` is a pure view over a `useTable()` instance, and a hook can only be called from a
+ * component — so every case builds its engine here instead of repeating the hook 30 times. The
+ * split is the API's own: `options` is the ENGINE (data + behaviour), the rest is the VIEW.
+ */
+function Demo<Row, K extends string>({ options, ...view }: { options: UseTableOptions<Row, K> } & Omit<TableProps<Row, K>, "table">) {
+  const table = useTable<Row, K>(options);
+  return <Table table={table} {...view} />;
+}
 
 describe("Table — rendering", () => {
   it("renders a header cell per column and a row per record", () => {
-    render(<Table {...base} caption="Members" />);
+    render(<Demo options={base} caption="Members" />);
     expect(screen.getByRole("columnheader", { name: /name/i })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: /seats/i })).toBeInTheDocument();
     // 1 header row + 3 data rows
@@ -41,20 +57,20 @@ describe("Table — rendering", () => {
   });
 
   it("styles from semantic tokens only — no raw ramp stops", () => {
-    const { container } = render(<Table {...base} />);
+    const { container } = render(<Demo options={base} />);
     const html = container.innerHTML;
     expect(html).not.toMatch(/-(gray|brand|success|warning|error)-\d{2,3}\b/);
     expect(container.querySelector("table")?.closest("div")?.parentElement?.className).toMatch(/bg-bg/);
   });
 
   it("applies tabular-nums to an end-aligned column, because it holds quantities", () => {
-    render(<Table {...base} />);
+    render(<Demo options={base} />);
     const cell = screen.getByText("4").closest("td");
     expect(cell?.className).toMatch(/tabular-nums/);
   });
 
   it("renders a visually-hidden caption when given one", () => {
-    render(<Table {...base} caption="Team members" />);
+    render(<Demo options={base} caption="Team members" />);
     expect(screen.getByText("Team members")).toHaveClass("sr-only");
   });
 });
@@ -62,7 +78,7 @@ describe("Table — rendering", () => {
 describe("Table — sorting", () => {
   it("cycles asc → desc → none and reports it through aria-sort", async () => {
     const user = userEvent.setup();
-    render(<Table {...base} />);
+    render(<Demo options={base} />);
     const header = screen.getByRole("columnheader", { name: /name/i });
     expect(header).toHaveAttribute("aria-sort", "none");
 
@@ -78,14 +94,14 @@ describe("Table — sorting", () => {
 
   it("actually reorders the rows", async () => {
     const user = userEvent.setup();
-    render(<Table {...base} />);
+    render(<Demo options={base} />);
     await user.click(screen.getByRole("button", { name: /name/i }));
     const firstNameCell = screen.getAllByRole("cell").find((c) => /Rhye|Baker|Steiner/.test(c.textContent ?? ""));
     expect(firstNameCell?.textContent).toBe("Lana Steiner");
   });
 
   it("does not make a non-sortable column look sortable", () => {
-    render(<Table {...base} />);
+    render(<Demo options={base} />);
     const role = screen.getByRole("columnheader", { name: /role/i });
     expect(role).not.toHaveAttribute("aria-sort");
     expect(within(role).queryByRole("button")).toBeNull();
@@ -95,7 +111,7 @@ describe("Table — sorting", () => {
 describe("Table — selection", () => {
   it("multiple renders a checkbox column with a working select-all", async () => {
     const user = userEvent.setup();
-    render(<Table {...base} selection="multiple" />);
+    render(<Demo options={multi} />);
 
     const selectAll = screen.getByRole("checkbox", { name: /select all rows on this page/i });
     // Base UI's Checkbox is a button with `role="checkbox"`, so the state lives in `aria-checked`
@@ -115,20 +131,20 @@ describe("Table — selection", () => {
 
   it("reports a partial page selection as indeterminate on the select-all box", async () => {
     const user = userEvent.setup();
-    render(<Table {...base} selection="multiple" />);
+    render(<Demo options={multi} />);
     await user.click(screen.getAllByRole("checkbox", { name: /select row/i })[0]!);
     expect(screen.getByRole("checkbox", { name: /select all rows on this page/i })).toHaveAttribute("aria-checked", "mixed");
   });
 
   it("single renders radios and NO select-all — there is nothing to select all of", () => {
-    render(<Table {...base} selection="single" />);
+    render(<Demo options={single} />);
     expect(screen.queryByRole("checkbox", { name: /select all/i })).toBeNull();
     expect(screen.getAllByRole("radio", { name: /select row/i })).toHaveLength(3);
   });
 
   it("single selection replaces rather than accumulates", async () => {
     const user = userEvent.setup();
-    render(<Table {...base} selection="single" />);
+    render(<Demo options={single} />);
     const radios = screen.getAllByRole("radio", { name: /select row/i });
     await user.click(radios[0]!);
     await user.click(radios[2]!);
@@ -138,7 +154,7 @@ describe("Table — selection", () => {
 
   it("marks a selected row distinctly from a hovered one", async () => {
     const user = userEvent.setup();
-    render(<Table {...base} selection="multiple" />);
+    render(<Demo options={multi} />);
     await user.click(screen.getAllByRole("checkbox", { name: /select row/i })[0]!);
     const row = screen.getByText("Olivia Rhye").closest("tr");
     expect(row).toHaveAttribute("data-selected");
@@ -147,7 +163,7 @@ describe("Table — selection", () => {
   });
 
   it("renders no selection column when selection is none", () => {
-    render(<Table {...base} />);
+    render(<Demo options={base} />);
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("radio")).toBeNull();
   });
@@ -155,18 +171,18 @@ describe("Table — selection", () => {
 
 describe("Table — states", () => {
   it("shows skeleton rows while loading and keeps the header mounted", () => {
-    render(<Table {...base} rows={[]} loading loadingRows={3} />);
+    render(<Demo options={noRows} loading loadingRows={3} />);
     expect(screen.getByRole("columnheader", { name: /name/i })).toBeInTheDocument();
     expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
   });
 
   it("distinguishes 'no data' from 'nothing matched'", async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<Table {...base} rows={[]} />);
+    const { rerender } = render(<Demo options={noRows} />);
     expect(screen.getByText(/nothing here yet/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /clear filters/i })).toBeNull();
 
-    rerender(<Table {...base} toolbar={{ search: true }} />);
+    rerender(<Demo options={base} toolbar={{ search: true }} />);
     await user.type(screen.getByRole("textbox", { name: /search/i }), "zzzz");
     expect(screen.getByText(/no matching results/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /clear filters/i })).toBeInTheDocument();
@@ -174,7 +190,7 @@ describe("Table — states", () => {
 
   it("names the search term when there is one — 'no results' should say what found none", async () => {
     const user = userEvent.setup();
-    render(<Table {...base} toolbar={{ search: true }} />);
+    render(<Demo options={base} toolbar={{ search: true }} />);
     await user.type(screen.getByRole("textbox", { name: /search/i }), "Stripe");
     expect(screen.getByText(/your search “Stripe” did not match any rows/i)).toBeInTheDocument();
   });
@@ -182,11 +198,11 @@ describe("Table — states", () => {
   it("does not quote an empty query when only a filter is narrowing", async () => {
     const user = userEvent.setup();
     const columns: TableColumns<Member, "name" | "role" | "seats"> = [
-      { key: "name", header: "Name", grow: true },
+      { key: "name", header: "Name", width: "grow" },
       { key: "role", header: "Role", filter: { kind: "text" } },
       { key: "seats", header: "Seats", align: "end" },
     ];
-    render(<Table {...base} columns={columns} toolbar={{ search: true }} />);
+    render(<Demo options={{ ...base, columns }} toolbar={{ search: true }} />);
     // Narrow via the FILTER, leaving the search box untouched — `isFiltered` is true either way.
     await user.type(screen.getByRole("textbox", { name: /role/i }), "zzzz");
     expect(screen.getByText(/no matching results/i)).toBeInTheDocument();
@@ -197,23 +213,29 @@ describe("Table — states", () => {
   it("renders an error state with a retry", async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();
-    render(<Table {...base} rows={[]} error="Couldn't load members" onRetry={onRetry} />);
+    render(<Demo options={noRows} error="Couldn't load members" onRetry={onRetry} />);
     expect(screen.getByText("Couldn't load members")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /try again/i }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
 });
 
+/* The `icons` variant renders the glyph AS the button, so the type requires one on every action —
+ * an icon-less action there is a blank square. Any stand-in node satisfies it. */
+const GLYPH = <svg aria-hidden="true" />;
+
+const linkAction = (row: Member) => [{ label: "Open", icon: GLYPH, href: `/members/${row.id}` }];
+
 describe("Table — row actions", () => {
   it("renders one labelled control per action", () => {
     render(
-      <Table
-        {...base}
+      <Demo
+        options={base}
         rowActions={{
           variant: "icons",
           items: () => [
-            { label: "Edit", onClick: () => {} },
-            { label: "Delete", tone: "error", onClick: () => {} },
+            { label: "Edit", icon: GLYPH, onClick: () => {} },
+            { label: "Delete", icon: GLYPH, tone: "error", onClick: () => {} },
           ],
         }}
       />
@@ -222,21 +244,153 @@ describe("Table — row actions", () => {
     expect(screen.getAllByRole("button", { name: "Delete" })).toHaveLength(3);
   });
 
+  /* A ghost, and the affordance answers the GLYPH: the wash is on the button's own `hover:`, never
+   * on the row's. A `group-hover/row` box was built and rejected — every row the pointer crosses
+   * lighting up its controls is louder than the data, and says nothing about which one you are on. */
+  it("renders its icons as ghosts that respond to their OWN hover, not the row's", () => {
+    render(<Demo options={base} rowActions={{ items: () => [{ label: "Edit", icon: GLYPH, onClick: () => {} }] }} />);
+
+    const button = screen.getAllByRole("button", { name: "Edit" })[0]!;
+    // A TRANSLUCENT wash, so it steps relative to whatever row fill is under it. Every fixed ramp
+    // stop collides with one of them: `bg-subtle` is ROW_HOVER, and `bg-bg-muted` is
+    // ROW_HOVER_STRIPED — that one washed the icon to the exact colour of the row it sat on.
+    const classes = button.className.split(/\s+/);
+    expect(classes).toContain("hover:bg-bg-ghost-hover");
+    expect(classes).not.toContain("hover:bg-bg-subtle");
+    expect(classes).not.toContain("hover:bg-bg-muted");
+    expect(button.className).not.toContain("group-hover/row:");
+    // No box at rest either — a ghost is a ghost until the pointer is on it.
+    expect(button.className).not.toMatch(/(^|\s)ring-1/);
+  });
+
   it("routes a confirm-guarded action through a dialog instead of firing straight away", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
     render(
-      <Table
-        {...base}
+      <Demo
+        options={base}
         rowActions={{
           variant: "icons",
-          items: () => [{ label: "Delete", tone: "error", onClick, confirm: { title: "Delete member?", confirmLabel: "Delete" } }],
+          items: () => [{ label: "Delete", icon: GLYPH, tone: "error", onClick, confirm: { title: "Delete member?", confirmLabel: "Delete" } }],
         }}
       />
     );
     await user.click(screen.getAllByRole("button", { name: "Delete" })[0]!);
     expect(onClick).not.toHaveBeenCalled();
     expect(await screen.findByText("Delete member?")).toBeInTheDocument();
+  });
+
+  /* `href` was declared, documented and published in the API snapshot while NOTHING read it — the
+   * inline paths rendered a `<Button>`/`<ButtonUtility>`, neither of which takes one, so a link
+   * action silently did nothing. All three variants are asserted, because that is exactly the kind
+   * of gap a single-variant test leaves open. */
+  it.each([
+    ["icons", "Open"],
+    ["links", "Open"],
+  ] as const)("renders an %s action with an href as a real link", (variant, name) => {
+    // A variant held in a variable still picks a branch of the `RowActions` union without a
+    // narrowing dance, because these items carry an `icon` and so satisfy BOTH branches.
+    render(<Demo options={base} rowActions={{ variant, items: linkAction }} />);
+    const links = screen.getAllByRole("link", { name });
+    expect(links).toHaveLength(3);
+    expect(links[0]).toHaveAttribute("href", "/members/1");
+  });
+
+  it("renders an href action inside the menu as a real link", async () => {
+    const user = userEvent.setup();
+    render(<Demo options={base} rowActions={{ variant: "menu", items: (row) => [{ label: "Open", href: `/members/${row.id}` }] }} />);
+    await user.click(screen.getAllByRole("button", { name: /row actions/i })[0]!);
+    expect(await screen.findByRole("menuitem", { name: "Open" })).toHaveAttribute("href", "/members/1");
+  });
+
+  it("still fires onClick alongside the navigation", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<Demo options={base} rowActions={{ variant: "links", items: () => [{ label: "Open", href: "/members/1", onClick }] }} />);
+    await user.click(screen.getAllByRole("link", { name: "Open" })[0]!);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  /* `<a>` has no disabled state, so dropping the href is what actually makes it inert — otherwise a
+   * "disabled" action stays navigable by click, middle-click and Enter. */
+  it("renders a disabled href action as an inert button, not a link", () => {
+    render(<Demo options={base} rowActions={{ variant: "links", items: () => [{ label: "Open", href: "/members/1", disabled: true }] }} />);
+    expect(screen.queryByRole("link", { name: "Open" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Open" })[0]).toBeDisabled();
+  });
+
+  /* The `menu` variant IS a `<DropdownMenu>`, so it has to be able to say what a DropdownMenu says.
+   * Every item kind used to flatten to a plain action row, which meant a ⋮ menu could not group its
+   * rows or rule a line above the destructive one. */
+  it("renders the whole DropdownMenu item vocabulary in a row menu", async () => {
+    const user = userEvent.setup();
+    render(
+      <Demo
+        options={base}
+        rowActions={{
+          variant: "menu",
+          items: () => [
+            { group: "Manage", items: [{ label: "Edit", icon: GLYPH, onClick: () => {} }] },
+            { separator: true },
+            { label: "Move to", items: [{ label: "Archive", onClick: () => {} }] },
+            { type: "checkbox", label: "Pinned", defaultChecked: true },
+          ],
+        }}
+      />
+    );
+    await user.click(screen.getAllByRole("button", { name: /row actions/i })[0]!);
+
+    const menu = await screen.findByRole("menu");
+    expect(screen.getByText("Manage")).toBeInTheDocument();
+    expect(menu.querySelector('[role="separator"]')).not.toBeNull();
+    // A submenu row, not an action row — it opens rather than firing.
+    expect(screen.getByRole("menuitem", { name: /Move to/ })).toHaveAttribute("aria-haspopup", "menu");
+    expect(screen.getByRole("menuitemcheckbox", { name: "Pinned" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  /* A nested action keeps its row-action semantics — that is the whole reason `group`/`submenu`
+   * recurse into `RowMenuItem` rather than reusing DropdownMenu's own recursive type. */
+  it("routes a confirm-guarded action nested inside a group through the dialog", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <Demo
+        options={base}
+        rowActions={{
+          variant: "menu",
+          items: () => [{ group: "Danger", items: [{ label: "Delete", tone: "error", onClick, confirm: { title: "Delete member?" } }] }],
+        }}
+      />
+    );
+    await user.click(screen.getAllByRole("button", { name: /row actions/i })[0]!);
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+
+    expect(onClick).not.toHaveBeenCalled();
+    expect(await screen.findByText("Delete member?")).toBeInTheDocument();
+  });
+
+  /* `tone` was dropped on the way into the menu, so the SAME `tone: "error"` action rendered red
+   * under `icons`/`links` and plain under `menu` — the destructive action was the one thing the
+   * three variants disagreed about. */
+  it("carries tone=error into the menu as a destructive row", async () => {
+    const user = userEvent.setup();
+    render(
+      <Demo
+        options={base}
+        rowActions={{
+          variant: "menu",
+          items: () => [
+            { label: "Edit", onClick: () => {} },
+            { label: "Delete", tone: "error", onClick: () => {} },
+          ],
+        }}
+      />
+    );
+    await user.click(screen.getAllByRole("button", { name: /row actions/i })[0]!);
+
+    const destructive = await screen.findByRole("menuitem", { name: "Delete" });
+    expect(destructive.className).toContain("text-fg-error");
+    expect(screen.getByRole("menuitem", { name: "Edit" }).className).not.toContain("text-fg-error");
   });
 });
 
@@ -253,7 +407,9 @@ describe("Table — expansion", () => {
   const DEPT_COLUMNS: TableColumns<Dept, "name"> = [{ key: "name", header: "Department" }];
 
   it("renders a chevron only on rows that can expand", () => {
-    render(<Table rows={DEPTS} columns={DEPT_COLUMNS} getRowId={(d) => d.id} expansion={(d) => (d.children?.length ? { children: d.children } : null)} />);
+    render(
+      <Demo options={{ rows: DEPTS, columns: DEPT_COLUMNS, getRowId: (d) => d.id, expansion: (d) => (d.children?.length ? { children: d.children } : null) }} />
+    );
     expect(screen.getAllByRole("button", { name: /expand row/i })).toHaveLength(1);
   });
 
@@ -265,7 +421,9 @@ describe("Table — expansion", () => {
     // `aria-expanded` is honest; one that claims treegrid without the keyboard model is worse
     // than the plain table, because AT leaves browse mode and then the arrow keys do nothing.
     const user = userEvent.setup();
-    render(<Table rows={DEPTS} columns={DEPT_COLUMNS} getRowId={(d) => d.id} expansion={(d) => (d.children?.length ? { children: d.children } : null)} />);
+    render(
+      <Demo options={{ rows: DEPTS, columns: DEPT_COLUMNS, getRowId: (d) => d.id, expansion: (d) => (d.children?.length ? { children: d.children } : null) }} />
+    );
     expect(screen.queryByText("Web")).toBeNull();
     expect(screen.getByRole("table")).toBeInTheDocument();
 
@@ -275,9 +433,29 @@ describe("Table — expansion", () => {
     expect(screen.queryByRole("treegrid")).toBeNull();
   });
 
+  it("hangs a tree's disclosure in the label cell, so the chevron indents with its row", async () => {
+    // A leading gutter column CANNOT indent: table columns are rigid, so padding one cell widens
+    // the column for every row. The twisty stayed at a fixed x while only the label stepped right,
+    // which put a nested branch's chevron at exactly a root's x — reading as the level above.
+    const user = userEvent.setup();
+    const nested: Dept[] = [{ id: "eng", name: "Engineering", children: [{ id: "eng-web", name: "Web", children: [{ id: "ds", name: "Design systems" }] }] }];
+    render(
+      <Demo
+        options={{ rows: nested, columns: DEPT_COLUMNS, getRowId: (d) => d.id, expansion: (d) => (d.children?.length ? { children: d.children } : null) }}
+      />
+    );
+    expect(screen.getByRole("button", { name: /expand row/i }).closest("td")).toHaveTextContent("Engineering");
+
+    await user.click(screen.getByRole("button", { name: /collapse row|expand row/i }));
+    const child = screen.getByText("Web").closest("td")!;
+    // One depth step of indent on the cell that holds BOTH the chevron and the label.
+    expect(child.style.paddingLeft).toMatch(/calc\(.*20px.*\)/);
+    expect(child.querySelector("button")).not.toBeNull();
+  });
+
   it("renders a detail panel spanning every visible column", async () => {
     const user = userEvent.setup();
-    render(<Table {...base} expansion={(row) => ({ detail: <p>Lines for {row.name}</p> })} />);
+    render(<Demo options={{ ...base, expansion: (row) => ({ detail: <p>Lines for {row.name}</p> }) }} />);
     await user.click(screen.getAllByRole("button", { name: /expand row/i })[0]!);
     const detail = screen.getByText(/lines for olivia rhye/i).closest("td");
     // 3 data columns + the injected chevron gutter
@@ -287,18 +465,17 @@ describe("Table — expansion", () => {
 
 describe("Table — a11y", () => {
   it("has no axe violations in its default state", async () => {
-    const { container } = render(<Table {...base} caption="Members" />);
+    const { container } = render(<Demo options={base} caption="Members" />);
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it("has no axe violations with selection, actions and a toolbar", async () => {
     const { container } = render(
-      <Table
-        {...base}
+      <Demo
+        options={multi}
         caption="Members"
-        selection="multiple"
         toolbar={{ search: true, columnVisibility: true }}
-        rowActions={{ variant: "icons", items: () => [{ label: "Edit", onClick: () => {} }] }}
+        rowActions={{ variant: "icons", items: () => [{ label: "Edit", icon: GLYPH, onClick: () => {} }] }}
         pagination
       />
     );
@@ -317,7 +494,7 @@ describe("Table — bulk actions", () => {
     // only. A bulk Delete carrying a confirm destroyed the selection on the first click.
     const user = userEvent.setup();
     const onClick = vi.fn();
-    render(<Table {...base} selection="multiple" bulkActions={[{ label: "Delete", tone: "error", confirm: { title: "Delete 3 members?" }, onClick }]} />);
+    render(<Demo options={multi} bulkActions={[{ label: "Delete", tone: "error", confirm: { title: "Delete 3 members?" }, onClick }]} />);
 
     await selectAllRows(user);
     await user.click(screen.getByRole("button", { name: "Delete" }));
@@ -329,7 +506,7 @@ describe("Table — bulk actions", () => {
   it("fires the bulk action with the selected ids once confirmed", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
-    render(<Table {...base} selection="multiple" bulkActions={[{ label: "Archive", confirm: { title: "Archive?" }, onClick }]} />);
+    render(<Demo options={multi} bulkActions={[{ label: "Archive", confirm: { title: "Archive?" }, onClick }]} />);
 
     await selectAllRows(user);
     await user.click(screen.getByRole("button", { name: "Archive" }));
@@ -342,7 +519,7 @@ describe("Table — bulk actions", () => {
   it("a bulk action WITHOUT `confirm` still fires immediately", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
-    render(<Table {...base} selection="multiple" bulkActions={[{ label: "Export", onClick }]} />);
+    render(<Demo options={multi} bulkActions={[{ label: "Export", onClick }]} />);
 
     await selectAllRows(user);
     await user.click(screen.getByRole("button", { name: "Export" }));
@@ -351,33 +528,156 @@ describe("Table — bulk actions", () => {
   });
 });
 
-describe("Table — a shared useTable never hides rows without a pager", () => {
+describe("Table — the engine slices, the view shows the pager", () => {
+  // Slicing lives on `useTable` (`paginate`, on by default) and the footer lives on `<Table>`, so
+  // this is the one place the two have to agree. Left to disagree, a hook on its defaults rendered
+  // rows 1-10 of 25 with no footer of any kind: 15 rows unreachable, no warning.
   const MANY: Member[] = Array.from({ length: 25 }, (_, i) => ({ id: String(i + 1), name: `Person ${i + 1}`, role: "Member", seats: 1 }));
-
-  function NoPager() {
-    const table = useTable<Member, "name" | "role" | "seats">({ rows: MANY, columns: COLUMNS, getRowId: (r) => r.id, paginate: false });
-    return <Table rows={MANY} columns={COLUMNS} getRowId={(r) => r.id} table={table} pagination={false} />;
-  }
-
-  function Shared() {
-    // The composition docs/components/table.md RECOMMENDS for a toolbar or a URL sync — and it
-    // silently rendered rows 1-10 of 25 with no footer, because `useTable` defaults
-    // `paginate: true` while `<Table>` derives it from the `pagination` prop and defaults to
-    // false. 15 rows were unreachable with no warning of any kind.
-    const table = useTable<Member, "name" | "role" | "seats">({ rows: MANY, columns: COLUMNS, getRowId: (r) => r.id });
-    return <Table rows={MANY} columns={COLUMNS} getRowId={(r) => r.id} table={table} />;
-  }
+  const many = { rows: MANY, columns: COLUMNS, getRowId: (r: Member) => r.id };
 
   it("shows the pager when the engine is slicing, even with no `pagination` prop", () => {
-    render(<Shared />);
+    render(<Demo options={many} />);
     expect(screen.getByText("Person 1")).toBeInTheDocument();
     expect(screen.queryByText("Person 25")).toBeNull(); // page 1 of 3 — genuinely sliced
     expect(screen.getByRole("navigation", { name: /pagination/i })).toBeInTheDocument();
   });
 
+  it("shows NO pager for a table that fits on one page", () => {
+    // The other half of the same invariant: `paginate` defaults on, so a short table must not
+    // sprout a footer just because an engine it has to have was built with the defaults.
+    render(<Demo options={base} />);
+    expect(screen.getByText("Lana Steiner")).toBeInTheDocument(); // all 3 rows, nothing sliced
+    expect(screen.queryByRole("navigation", { name: /pagination/i })).toBeNull();
+  });
+
   it("still lets an explicit `pagination={false}` opt out", () => {
-    render(<NoPager />);
+    render(<Demo options={{ ...many, paginate: false }} pagination={false} />);
     expect(screen.getByText("Person 25")).toBeInTheDocument(); // nothing sliced
     expect(screen.queryByRole("navigation", { name: /pagination/i })).toBeNull();
+  });
+
+  it("configures the footer's LOOK through `pagination={{ … }}`", () => {
+    // `align`, `color`, `goto` and `siblingCount` were unreachable from `<Table>`: the only way to a
+    // page field was to stop using `<Table>` and hand-render the footer. Same widening as
+    // `toolbar.search`, so `pagination` / `pagination="compact"` / `pagination={false}` all still mean
+    // what they meant.
+    const { rerender } = render(<Demo options={many} pagination={{ goto: true, siblingCount: 0 }} />);
+    expect(screen.getAllByRole("textbox", { name: /go to page/i }).length).toBeGreaterThan(0);
+    // `siblingCount={0}` reaches the window: 5 slots, so page 2 of 3 is not elided at all.
+    expect(screen.getByRole("button", { name: "Page 3" })).toBeInTheDocument();
+
+    // An empty object is still truthy, so it draws a footer on its defaults.
+    rerender(<Demo options={many} pagination={{}} />);
+    expect(screen.getByRole("navigation", { name: /pagination/i })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /go to page/i })).toBeNull();
+
+    // The string shorthand still picks the variant — no strip in `compact`.
+    rerender(<Demo options={many} pagination="compact" />);
+    expect(screen.queryByRole("button", { name: "Page 2" })).toBeNull();
+    expect(screen.getByRole("navigation", { name: /pagination/i })).toBeInTheDocument();
+  });
+});
+
+const headerRows = (container: HTMLElement) => [...container.querySelectorAll(":scope thead tr")].map((tr) => [...tr.children] as HTMLTableCellElement[]);
+
+describe("Table — banded headers", () => {
+  interface Usage {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    seats: number;
+    plan: string;
+  }
+
+  const USAGE: Usage[] = [{ id: "1", name: "Olivia Rhye", email: "olivia@x.com", phone: "+66 80", seats: 4, plan: "Team" }];
+
+  const banded = (pin: boolean): TableColumns<Usage, "name" | "email" | "phone" | "seats" | "plan"> => [
+    { key: "name", header: "Name", width: 200, pin: pin ? "start" : undefined },
+    {
+      header: "Contact",
+      columns: [
+        { key: "email", header: "Email", width: 240 },
+        { key: "phone", header: "Phone", width: 180 },
+      ],
+    },
+    { key: "seats", header: "Seats", align: "end", width: 120 },
+    { key: "plan", header: "Plan", width: 140, pin: pin ? "end" : undefined },
+  ];
+
+  // Every cell without a band above it has to occupy BOTH header rows from the first one. When the
+  // injected selection gutter did not, the leaf row started one cell early: every leaf header slid
+  // left by one, the selection column was labelled "Email", and the last band's slot came out empty.
+  it("spans the gutter and every unbanded column across both rows, so the leaves line up", () => {
+    const { container } = render(<Demo options={{ rows: USAGE, columns: banded(false), getRowId: (r) => r.id, selection: "multiple" }} />);
+    const [band, leaves] = headerRows(container);
+
+    expect(band!.map((c) => c.textContent)).toEqual(["" /* the select-all gutter */, "Name", "Contact", "Seats", "Plan"]);
+    expect(band!.filter((c) => c.textContent !== "Contact").every((c) => c.rowSpan === 2)).toBe(true);
+
+    // The leaf row holds the band's leaves and NOTHING else — no gutter, no shifted column.
+    expect(leaves!.map((c) => c.textContent)).toEqual(["Email", "Phone"]);
+  });
+
+  // ONE hairline per header. Two failure modes, opposite directions:
+  //  · a row-level `[&>th]` divider cannot reach a cell that lives in the row ABOVE it, so the
+  //    rowSpan-2 cells drew nothing and the bottom rule came out with gaps in it;
+  //  · a band cell is one row tall, so the same rule on IT lands mid-header — and because adjacent
+  //    bands sit edge to edge, two of them merge into one line belonging to neither, stair-stepping
+  //    down to the real bottom edge at the first unbanded column.
+  it("rules only the header cells that reach its bottom edge — never a band", () => {
+    const { container } = render(<Demo options={{ rows: USAGE, columns: banded(false), getRowId: (r) => r.id, selection: "multiple" }} />);
+    const [band, leaves] = headerRows(container);
+
+    for (const cell of band!) {
+      const reachesBottom = cell.rowSpan === 2;
+      expect(cell.className.includes("after:bg-border")).toBe(reachesBottom);
+    }
+    // The leaf row draws its own via the row-level divider, so every column ends on one rule.
+    expect(leaves![0]!.parentElement!.className).toContain("[&>th]:after:bg-border");
+  });
+
+  it("freezes the selection gutter with the pinned run — and only then", () => {
+    const { container, rerender } = render(<Demo options={{ rows: USAGE, columns: banded(true), getRowId: (r) => r.id, selection: "multiple" }} />);
+    // Offsets are measured FROM the gutter's width, so a scrolling gutter would slide out from
+    // under the column that is offset by it.
+    const gutter = () => container.querySelector(":scope thead th")!;
+    expect(gutter().className).toContain("sticky");
+    expect(container.querySelector(":scope tbody td")!.className).toContain("sticky");
+
+    rerender(<Demo options={{ rows: USAGE, columns: banded(false), getRowId: (r) => r.id, selection: "multiple" }} />);
+    expect(gutter().className).not.toContain("sticky");
+  });
+
+  it("takes the row's own fill on a pinned cell, so selection stays visible under it", () => {
+    const { container } = render(<Demo options={{ rows: USAGE, columns: banded(true), getRowId: (r) => r.id, selection: "multiple" }} />);
+    // `bg-inherit`, never a literal fill: a hard `bg-bg` here painted over hover, stripe and the
+    // selected wash for exactly the frozen columns.
+    for (const cell of container.querySelectorAll(":scope tbody td.sticky")) expect(cell.className).toContain("bg-inherit");
+    expect(container.querySelector(":scope tbody tr")!.className).toContain("bg-bg");
+  });
+});
+
+describe("Table — the card edge survives the fills that reach it", () => {
+  // The surface's `ring-inset` is a box-shadow on the CARD's own background layer, so any child
+  // that paints a background out to the border box covers it — the `<thead>` fill and the row-hover
+  // fill both do, and they were erasing the left and right hairline for exactly their own height.
+  // jsdom cannot compare paint order, so this asserts the mechanism that fixes it: the edge is
+  // redrawn as a pseudo-element ABOVE the sticky header's `z-3`, isolated to the card.
+  it("redraws its hairline over the content, not under it", () => {
+    const { container } = render(<Demo options={base} stickyHeader />);
+    const shell = container.querySelector("div");
+    expect(shell).not.toBeNull();
+    const cls = shell!.className;
+
+    expect(cls).toContain("after:ring-1"); // the edge exists as an overlay at all
+    expect(cls).toContain("after:ring-border");
+    expect(cls).toContain("after:inset-0");
+    expect(cls).toContain("after:z-4"); // above the sticky header below
+    expect(cls).toContain("after:pointer-events-none"); // an edge must never eat a click
+    expect(cls).toContain("isolate"); // that z-4 stays inside this card
+
+    // …and the thing it has to out-paint really does sit at z-3.
+    expect(container.querySelector("thead")!.className).toContain("z-3");
   });
 });

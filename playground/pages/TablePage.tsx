@@ -1,230 +1,106 @@
+import { Download, Pencil, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 
-import { Avatar, Badge, Button, Indicator, Table, useTable, type TableColumns, type TableSize, type TableTreatment } from "../../src";
+import {
+  Button,
+  Table,
+  useTable,
+  type TableColumns,
+  type TableProps,
+  type TableSize,
+  type TableRowHover,
+  type TableTreatment,
+  type UseTableOptions,
+} from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
-import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { SectionNav, type SectionNavItem } from "../ui/SectionNav";
 
-/* Shared story shell — copied from AvatarPage (it is deliberately per-page, not a shared export). */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="min-w-0">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
+import { TableCapabilities } from "./table-capabilities";
+import { TableScenes } from "./table-scenes";
+import {
+  Aside,
+  C,
+  EMPTY_MEMBERS,
+  MEMBERS,
+  MEMBERS_3,
+  MEMBERS_5,
+  MEMBER_COLUMNS,
+  MemberIdentity,
+  Note,
+  Readout,
+  StatusBadge,
+  TableStory,
+  type Member,
+} from "./table-shared";
 
-/* ─────────────────────────────────────────────────────────────────────── data */
+/**
+ * The Table page, in the order a developer actually asks the questions:
+ *
+ *   1 playground     — drive every prop at once, then the one contract behind that snippet
+ *   2 capabilities   — ONE block per feature, so "how do I pin a column?" is one click
+ *   3 why            — the three decisions where the WRONG thing is still spellable. History of an
+ *                      API the type now rejects belongs in docs/api-policy.md, not on this page:
+ *                      a past-tense post-mortem reads as a live bug for the two seconds that matter
+ *   4 real screens   — the compositions, plus the two integration gotchas
+ *   5 reference      — the variant/state matrix, light AND dark
+ *
+ * Capabilities and scenes live in `table-capabilities.tsx` / `table-scenes.tsx`; the shared domain
+ * is `table-shared.tsx`. This file is the shell, the kitchen sink, the "why", and the appendix.
+ */
 
-interface Member {
-  id: string;
-  name: string;
-  email: string;
-  status: "active" | "invited" | "archived";
-  role: "Admin" | "Member" | "Viewer";
-  seats: number;
-}
-
-const STATUS_TONE = { active: "success", invited: "warning", archived: "neutral" } as const;
-const NAMES = [
-  "Olivia Rhye",
-  "Phoenix Baker",
-  "Lana Steiner",
-  "Demi Wilkinson",
-  "Candice Wu",
-  "Natali Craig",
-  "Drew Cano",
-  "Orlando Diggs",
-  "Andi Lane",
-  "Kate Morrison",
-  "Koray Okumus",
-  "Eva Bond",
+/* Module-level: `SectionNav` re-subscribes on identity, and an inline array changes every render. */
+const SECTIONS: readonly SectionNavItem[] = [
+  { id: "playground", label: "Playground" },
+  { id: "columns", label: "Columns" },
+  { id: "toolbar", label: "Toolbar & filters" },
+  { id: "rows", label: "Rows & interaction" },
+  { id: "layout", label: "Layout & states" },
+  { id: "why", label: "Why it's built this way" },
+  { id: "scenes", label: "Real screens" },
+  { id: "reference", label: "Reference" },
 ];
-const STATUSES = ["active", "invited", "archived"] as const;
-const ROLES = ["Admin", "Member", "Viewer"] as const;
-
-function makeMembers(count: number): Member[] {
-  return Array.from({ length: count }, (_, i) => {
-    const name = NAMES[i % NAMES.length]!;
-    return {
-      id: String(i + 1),
-      name: i < NAMES.length ? name : `${name} ${Math.floor(i / NAMES.length) + 1}`,
-      email: `${name.split(" ", 1)[0]!.toLowerCase()}${i}@untitledui.com`,
-      status: STATUSES[i % 3]!,
-      role: ROLES[i % 3]!,
-      seats: (i % 9) + 1,
-    };
-  });
-}
-
-const MEMBERS = makeMembers(48);
-
-const MEMBER_COLUMNS: TableColumns<Member, "name" | "status" | "role" | "email" | "seats"> = [
-  {
-    key: "name",
-    header: "Name",
-    sortable: true,
-    grow: true,
-    cardPriority: "primary",
-    cell: (row) => (
-      <span className="flex items-center gap-3">
-        <Avatar size="sm" name={row.name} />
-        <span className="min-w-0">
-          <span className="block truncate font-medium text-fg">{row.name}</span>
-          <span className="block truncate text-fg-muted">{row.email}</span>
-        </span>
-      </span>
-    ),
-  },
-  {
-    key: "status",
-    header: "Status",
-    sortable: true,
-    filter: { kind: "facet", label: "Status" },
-    cell: (row) => (
-      <Badge size="sm" shape="pill" color={STATUS_TONE[row.status]} leading={<Indicator color={STATUS_TONE[row.status]} />}>
-        {row.status}
-      </Badge>
-    ),
-  },
-  { key: "role", header: "Role", sortable: true, filter: { kind: "facet", label: "Role" }, tooltip: "What this member can do in the workspace." },
-  { key: "email", header: "Email" },
-  { key: "seats", header: "Seats", sortable: true, align: "end", filter: { kind: "number", label: "Seats" } },
-];
-
-/* ─────────────────────────────────────────────────────────────── kitchen sink */
-
-const SIZES: TableSize[] = ["sm", "md"];
-const TREATMENTS: TableTreatment[] = ["divided", "striped"];
-const SELECTIONS = ["none", "single", "multiple"] as const;
-const ACTION_VARIANTS = ["icons", "links", "menu"] as const;
-
-function buildTableCode(state: {
-  size: TableSize;
-  treatment: TableTreatment;
-  selection: (typeof SELECTIONS)[number];
-  actions: (typeof ACTION_VARIANTS)[number] | "none";
-  toolbar: boolean;
-  pagination: boolean;
-  loading: boolean;
-  empty: boolean;
-}) {
-  // Data is inlined, not referenced — a shown snippet must be copy-pasteable on its own
-  // (`pnpm snippet:check` rejects a page-local const).
-  const rows = state.empty
-    ? "const rows = [];"
-    : `const rows = [
-  { id: "1", name: "Olivia Rhye", email: "olivia@untitledui.com", status: "active", role: "Admin", seats: 4 },
-  { id: "2", name: "Phoenix Baker", email: "phoenix@untitledui.com", status: "invited", role: "Member", seats: 2 },
-  { id: "3", name: "Lana Steiner", email: "lana@untitledui.com", status: "archived", role: "Viewer", seats: 7 },
-];`;
-
-  const lines = [
-    "<Table",
-    "  rows={rows}",
-    "  getRowId={(r) => r.id}",
-    `  columns={[
-    { key: "name", header: "Name", sortable: true, grow: true },
-    { key: "status", header: "Status", sortable: true, filter: { kind: "facet" },
-      cell: (r) => <Badge size="sm" shape="pill">{r.status}</Badge> },
-    { key: "role", header: "Role", sortable: true, filter: { kind: "facet" } },
-    { key: "seats", header: "Seats", sortable: true, align: "end" },
-  ]}`,
-  ];
-  if (state.size !== "md") lines.push(`  size="${state.size}"`);
-  if (state.treatment !== "divided") lines.push(`  treatment="${state.treatment}"`);
-  if (state.selection !== "none") lines.push(`  selection="${state.selection}"`);
-  if (state.actions !== "none") {
-    lines.push(`  rowActions={{
-    variant: "${state.actions}",
-    items: (r) => [
-      { label: "Edit", onClick: () => {} },
-      { label: "Delete", tone: "error", onClick: () => {},
-        confirm: { title: \`Delete \${r.name}?\`, confirmLabel: "Delete" } },
-    ],
-  }}`);
-  }
-  if (state.toolbar) lines.push(`  toolbar={{ search: { placeholder: "Search members" }, columnVisibility: true }}`);
-  if (state.pagination) lines.push("  pagination");
-  if (state.loading) lines.push("  loading");
-  lines.push("/>");
-
-  return `${rows}\n\n${lines.join("\n")}`;
-}
-
-/* ─────────────────────────────────────────────────────────────────────── page */
 
 export function TablePage() {
   return (
-    <div className="flex flex-col gap-16">
+    <div className="flex flex-col gap-12">
       <PageHeader
         title="Table"
         description="A data table: columns describe the shape, rows are your own objects. Sorting, filtering, selection and pagination work with no wiring — and the state invariants everyone gets wrong live in useTable, not in your page."
         importLine='import { Table, useTable } from "jenosizeui"'
       />
 
+      <SectionNav sections={SECTIONS} />
+
       <KitchenSink />
 
-      <section className="flex flex-col gap-10">
+      <TableCapabilities />
+
+      <section id="why" className="flex scroll-mt-28 flex-col gap-10">
         <Category
           divider="bottom"
-          title="Stories"
-          description="What the table is FOR — real screens first, then the behaviours a variant grid can never show."
+          title="Why it's built this way"
+          description="Three decisions that look arbitrary until you try to write the other thing — which you still can. Each block is a mistake the type cannot catch for you."
         />
-        <TeamRosterStory />
-        <ApprovalsStory />
-        <OrgTreeStory />
-        <OrderDetailStory />
+        <PaginateVsPaginationBlock />
+        <NoCompoundPartsBlock />
+        <InvariantsBlock />
       </section>
 
-      <section className="flex flex-col gap-10">
-        <Category
-          title="Integrating with state"
-          description="The bugs every hand-rolled table ships. Each one is handled once, inside useTable — these stories let you try to reproduce them."
-        />
-        <PageResetStory />
-        <AsyncLifecycleStory />
-        <ServerSideStory />
+      <section id="scenes" className="flex scroll-mt-28 flex-col gap-10">
+        <Category divider="bottom" title="Real screens" description="The same props, composed the way a product actually uses them." />
+        <TableScenes />
       </section>
 
-      <section className="flex flex-col gap-10">
-        <Category
-          divider="bottom"
-          title="Wide and narrow"
-          description="Sticky header, pinned columns, banded headers, and the card stack a phone actually wants."
-        />
-        <WideStory />
-      </section>
-
-      <section className="flex flex-col gap-10">
+      <section id="reference" className="flex scroll-mt-28 flex-col gap-8">
         <Category
           divider="bottom"
           title="Reference"
-          description="Every size, treatment and state. Toggle the theme on each block — all of it is owed in light AND dark."
+          description="The variant and state matrix, in one place. Toggle each block to dark — all of it is owed in both themes. Axes with their own interactive block above (width, pin, overflow, align, filters, expansion) are not repeated here."
         />
         <ReferenceGrid />
       </section>
@@ -232,756 +108,747 @@ export function TablePage() {
   );
 }
 
-function KitchenSink() {
-  const [size, setSize] = React.useState<TableSize>("md");
-  const [treatment, setTreatment] = React.useState<TableTreatment>("divided");
-  const [selection, setSelection] = React.useState<(typeof SELECTIONS)[number]>("multiple");
-  const [actions, setActions] = React.useState<(typeof ACTION_VARIANTS)[number] | "none">("icons");
-  const [toolbar, setToolbar] = React.useState(true);
-  const [pagination, setPagination] = React.useState(true);
-  const [loading, setLoading] = React.useState(false);
-  const [empty, setEmpty] = React.useState(false);
-  const [stickyHeader, setSticky] = React.useState(false);
+/* ══════════════════════════════════════════════════════════ 1 · kitchen sink */
 
-  const rows = empty ? [] : MEMBERS;
+const SIZES: TableSize[] = ["sm", "md"];
+const TREATMENTS: TableTreatment[] = ["divided", "striped"];
+const SELECTIONS = ["none", "single", "multiple"] as const;
+const ACTION_VARIANTS = ["none", "icons", "links", "menu"] as const;
+const RESPONSIVE = ["scroll", "cards"] as const;
+const ROW_HOVERS = ["highlight", "none"] as const;
+/** The `rowClick` union. `handler` stands in for the function member — the other three ARE the
+ *  literal values. `select` rides on whatever the `selection` control says (set it to `none` and
+ *  the rows go inert, with a dev-warn — that IS the behaviour); `expand` adds an `expansion` to the
+ *  engine, since a table with nothing to disclose has nothing for a row click to toggle. */
+const ROW_CLICKS = ["none", "select", "expand", "handler"] as const;
+
+/** The kitchen sink paginates in 8s, so the footer's select has to offer 8. */
+const PAGE_SIZE_OPTIONS = [8, 16, 24, 48];
+
+/** With filters declared on the columns. */
+const SINK_COLUMNS = MEMBER_COLUMNS;
+
+/** The same five columns with every `filter` removed — the toggle swaps the SET, because that is
+ *  where a filter is declared. A "filters" flag on the toolbar would be a lie. */
+const SINK_COLUMNS_NO_FILTER: TableColumns<Member, "name" | "status" | "role" | "email" | "seats"> = [
+  {
+    key: "name",
+    header: "Name",
+    sortable: true,
+    width: "grow",
+    cardPriority: "primary",
+    cell: (row) => <MemberIdentity row={row} />,
+    value: (row) => row.name,
+  },
+  { key: "status", header: "Status", sortable: true, cell: (row) => <StatusBadge status={row.status} />, value: (row) => row.status },
+  { key: "role", header: "Role", sortable: true, tooltip: "What this member can do in the workspace." },
+  { key: "email", header: "Email" },
+  { key: "seats", header: "Seats", sortable: true, align: "end" },
+];
+
+interface SinkState {
+  size: TableSize;
+  treatment: TableTreatment;
+  rowHover: TableRowHover;
+  selection: (typeof SELECTIONS)[number];
+  actions: (typeof ACTION_VARIANTS)[number];
+  responsive: (typeof RESPONSIVE)[number];
+  filters: boolean;
+  toolbar: boolean;
+  header: boolean;
+  bulk: boolean;
+  rowClick: (typeof ROW_CLICKS)[number];
+  disabled: boolean;
+  pagination: boolean;
+  sticky: boolean;
+  loading: boolean;
+  empty: boolean;
+  error: boolean;
+}
+
+const COLUMNS_WITH_FILTERS = `const columns = [
+  { key: "name", header: "Name", sortable: true, width: "grow", cardPriority: "primary",
+    value: (r) => r.name,
+    cell: (r) => (
+      <span className="flex items-center gap-3">
+        <Avatar size="sm" name={r.name} />
+        <span className="min-w-0">
+          <span className="block truncate font-medium text-fg">{r.name}</span>
+          <span className="block truncate text-fg-muted">{r.email}</span>
+        </span>
+      </span>
+    ) },
+  { key: "status", header: "Status", sortable: true, value: (r) => r.status,
+    filter: { kind: "facet", label: "Status" },
+    cell: (r) => {
+      const tone = { active: "success", invited: "warning", archived: "neutral" }[r.status];
+      return <Badge size="sm" shape="pill" color={tone} leading={<Indicator size="sm" color={tone} />}>{r.status}</Badge>;
+    } },
+  { key: "role", header: "Role", sortable: true, filter: { kind: "facet", label: "Role" },
+    tooltip: "What this member can do in the workspace." },
+  { key: "email", header: "Email" },
+  { key: "seats", header: "Seats", sortable: true, align: "end", filter: { kind: "number", label: "Seats" } },
+];`;
+
+const COLUMNS_WITHOUT_FILTERS = `{/* no \`filter\` on any column ⇒ no filter controls in the toolbar. Filters are declared
+    HERE, on the column — never as a toolbar prop. */}
+const columns = [
+  { key: "name", header: "Name", sortable: true, width: "grow", cardPriority: "primary",
+    value: (r) => r.name,
+    cell: (r) => (
+      <span className="flex items-center gap-3">
+        <Avatar size="sm" name={r.name} />
+        <span className="min-w-0">
+          <span className="block truncate font-medium text-fg">{r.name}</span>
+          <span className="block truncate text-fg-muted">{r.email}</span>
+        </span>
+      </span>
+    ) },
+  { key: "status", header: "Status", sortable: true, value: (r) => r.status,
+    cell: (r) => {
+      const tone = { active: "success", invited: "warning", archived: "neutral" }[r.status];
+      return <Badge size="sm" shape="pill" color={tone} leading={<Indicator size="sm" color={tone} />}>{r.status}</Badge>;
+    } },
+  { key: "role", header: "Role", sortable: true,
+    tooltip: "What this member can do in the workspace." },
+  { key: "email", header: "Email" },
+  { key: "seats", header: "Seats", sortable: true, align: "end" },
+];`;
+
+/**
+ * Serialized from the SAME state object the preview spreads, so the two cannot drift.
+ *
+ * The page this replaced emitted 8 props here while its preview passed 15 — `title`, `badge`,
+ * `description`, `caption`, `stickyHeader`, `maxHeight` and `bulkActions` had no source anywhere,
+ * and the Sticky-header toggle changed the preview and not the code.
+ */
+function buildTableCode(state: SinkState) {
+  const rows = state.empty
+    ? "const rows = [];"
+    : `const rows = [
+  { id: "1", name: "Olivia Rhye", email: "olivia0@untitledui.com", status: "active",
+    role: "Admin", seats: 1 },
+  { id: "2", name: "Phoenix Baker", email: "phoenix1@untitledui.com", status: "invited",
+    role: "Admin", seats: 2 },
+  { id: "3", name: "Lana Steiner", email: "lana2@untitledui.com", status: "archived",
+    role: "Member", seats: 3 },
+];`;
+
+  // ONE line for paging, because it is ONE option: `false` carries no settings, so the old
+  // "defaultPageSize + paginate: false" pair cannot even be printed any more.
+  const engineLines = [
+    "  rows,",
+    "  columns,",
+    "  getRowId: (r) => r.id,",
+    state.pagination ? "  paginate: { defaultPageSize: 8 }," : "  paginate: false,   // no slicing — every row renders",
+  ];
+  if (state.selection !== "none") engineLines.push(`  selection: "${state.selection}",`);
+  if (state.rowClick === "expand") {
+    engineLines.push(`  expansion: (r) => ({ detail: <p>Last active {r.lastActive} · {r.plan} plan</p> }),`);
+  }
+  if (state.disabled) engineLines.push(`  disabledRows: (r) => r.status === "archived",`);
+
+  const view: string[] = ["  table={table}"];
+  if (state.size !== "md") view.push(`  size="${state.size}"`);
+  if (state.treatment !== "divided") view.push(`  treatment="${state.treatment}"`);
+  if (state.rowHover !== "highlight") view.push(`  rowHover="${state.rowHover}"`);
+  if (state.header) {
+    view.push(
+      `  title="Team members"`,
+      "  badge={rows.length}",
+      `  description="Manage who has access to this workspace."`,
+      `  caption="Team members"`,
+      `  headerActions={
+    <div className="flex gap-2">
+      <Button size="sm" variant="secondary" leading={<Download />}>Export</Button>
+      <Button size="sm" leading={<Plus />}>Invite</Button>
+    </div>
+  }`
+    );
+  }
+  if (state.toolbar) view.push(`  toolbar={{ search: { placeholder: "Search members" }, columnVisibility: true }}`);
+  if (state.bulk) {
+    view.push(`  bulkActions={[
+    { label: "Archive", onClick: (ids) => archive([...ids]) },
+    { label: "Delete", tone: "error", onClick: (ids) => remove([...ids]),
+      confirm: { title: "Delete selected members?", confirmLabel: "Delete" } },
+  ]}`);
+  }
+  if (state.actions !== "none") {
+    view.push(`  rowActions={{
+    variant: "${state.actions}",
+    items: (r) => [
+      { label: "Edit", icon: <Pencil />, onClick: () => edit(r) },
+      { label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => remove(r),
+        confirm: { title: \`Delete \${r.name}?\`, confirmLabel: "Delete" } },
+    ],
+  }}`);
+  }
+  /* `open` is deliberately NOT defined in the snippet: a stub body would be fiction (the preview
+   * does nothing), so the comment names it as the reader's instead. */
+  if (state.rowClick === "handler") {
+    view.push("  // `open` is your own — a router push, a drawer, a details panel", "  rowClick={(r) => open(r.id)}");
+  } else if (state.rowClick !== "none") view.push(`  rowClick="${state.rowClick}"`);
+  if (state.responsive !== "scroll") view.push(`  responsive="${state.responsive}"`);
+  if (state.sticky) view.push("  stickyHeader", "  maxHeight={420}");
+  if (state.pagination) view.push("  pagination", `  pageSizeOptions={[${PAGE_SIZE_OPTIONS.join(", ")}]}`);
+  if (state.loading) view.push("  loading", "  loadingRows={5}");
+  if (state.error) view.push(`  error="Couldn't load members"`, "  onRetry={refetch}");
+
+  return `${rows}
+
+${state.filters ? COLUMNS_WITH_FILTERS : COLUMNS_WITHOUT_FILTERS}
+
+const table = useTable({
+${engineLines.join("\n")}
+});
+
+<Table
+${view.join("\n")}
+/>`;
+}
+
+function KitchenSink() {
+  const [state, setState] = React.useState<SinkState>({
+    size: "md",
+    treatment: "divided",
+    rowHover: "highlight",
+    selection: "multiple",
+    actions: "icons",
+    responsive: "scroll",
+    filters: true,
+    toolbar: true,
+    header: true,
+    bulk: true,
+    rowClick: "none",
+    disabled: false,
+    pagination: true,
+    sticky: false,
+    loading: false,
+    empty: false,
+    error: false,
+  });
+
+  // One updater, so a control can never set a field the code generator does not read.
+  const set = React.useCallback(<K extends keyof SinkState>(key: K, value: SinkState[K]) => setState((prev) => ({ ...prev, [key]: value })), []);
+
+  const disabledRows = React.useMemo(() => (state.disabled ? (row: Member) => row.status === "archived" : undefined), [state.disabled]);
+
+  /* `rowClick="expand"` has to have something to disclose, so picking it gives every row a detail
+   * panel. Memoised on the flag: a new resolver identity on every render re-derives the tree. */
+  const expansion = React.useMemo(
+    () =>
+      state.rowClick === "expand"
+        ? (row: Member) => ({
+            detail: (
+              <p className="text-sm text-fg-muted">
+                Last active {row.lastActive} · {row.plan} plan
+              </p>
+            ),
+          })
+        : undefined,
+    [state.rowClick]
+  );
+
+  const table = useTable({
+    rows: state.empty ? EMPTY_MEMBERS : MEMBERS,
+    columns: state.filters ? SINK_COLUMNS : SINK_COLUMNS_NO_FILTER,
+    getRowId: (row) => row.id,
+    selection: state.selection,
+    expansion,
+    disabledRows,
+    // Slicing and the footer move together here on purpose; the "Why" section below is where the
+    // two are pulled apart.
+    paginate: state.pagination ? { defaultPageSize: 8 } : false,
+  });
 
   return (
-    <section className="flex flex-col gap-4">
-      <Category divider="bottom" title="Playground" description="Every prop, live, over 48 rows." />
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="min-w-0">
+    <section id="playground" className="flex scroll-mt-28 flex-col gap-4">
+      <Category
+        divider="bottom"
+        title="Playground"
+        description="Every prop, live, over 48 rows — and the snippet below is generated from the same state the preview renders from."
+      />
+      <TableStory
+        title="The whole surface, one control at a time"
+        description="Start here to find the prop you want, then read its own block below for what it costs and where it bites."
+        preview={
           <Table
-            rows={rows}
-            columns={MEMBER_COLUMNS}
-            getRowId={(row) => row.id}
-            size={size}
-            treatment={treatment}
-            selection={selection}
-            title="Team members"
-            badge={rows.length}
-            description="Manage who has access to this workspace."
-            caption="Team members"
-            stickyHeader={stickyHeader}
-            maxHeight={stickyHeader ? 420 : undefined}
-            loading={loading}
-            pagination={pagination}
-            defaultPageSize={8}
-            toolbar={toolbar ? { search: { placeholder: "Search members" }, columnVisibility: true } : undefined}
-            bulkActions={[
-              { label: "Archive", onClick: () => {} },
-              { label: "Delete", tone: "error", onClick: () => {} },
-            ]}
+            table={table}
+            size={state.size}
+            treatment={state.treatment}
+            rowHover={state.rowHover}
+            title={state.header ? "Team members" : undefined}
+            badge={state.header ? (state.empty ? 0 : MEMBERS.length) : undefined}
+            description={state.header ? "Manage who has access to this workspace." : undefined}
+            caption={state.header ? "Team members" : undefined}
+            headerActions={
+              state.header ? (
+                <div className="flex gap-2">
+                  <Button size="sm" variant="secondary" leading={<Download />}>
+                    Export
+                  </Button>
+                  <Button size="sm" leading={<Plus />}>
+                    Invite
+                  </Button>
+                </div>
+              ) : undefined
+            }
+            toolbar={state.toolbar ? { search: { placeholder: "Search members" }, columnVisibility: true } : undefined}
+            bulkActions={
+              state.bulk
+                ? [
+                    { label: "Archive", onClick: () => {} },
+                    { label: "Delete", tone: "error", onClick: () => {}, confirm: { title: "Delete selected members?", confirmLabel: "Delete" } },
+                  ]
+                : undefined
+            }
             rowActions={
-              actions === "none"
+              state.actions === "none"
                 ? undefined
                 : {
-                    variant: actions,
+                    variant: state.actions,
                     items: (row) => [
-                      { label: "Edit", onClick: () => {} },
-                      { label: "Delete", tone: "error", onClick: () => {}, confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" } },
+                      { label: "Edit", icon: <Pencil />, onClick: () => {} },
+                      {
+                        label: "Delete",
+                        icon: <Trash2 />,
+                        tone: "error",
+                        onClick: () => {},
+                        confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" },
+                      },
                     ],
                   }
             }
+            rowClick={state.rowClick === "handler" ? () => {} : state.rowClick}
+            responsive={state.responsive}
+            stickyHeader={state.sticky}
+            maxHeight={state.sticky ? 420 : undefined}
+            pagination={state.pagination}
+            pageSizeOptions={PAGE_SIZE_OPTIONS}
+            loading={state.loading}
+            loadingRows={5}
+            error={state.error ? "Couldn't load members" : undefined}
+            onRetry={state.error ? () => set("error", false) : undefined}
           />
-        </div>
-        <ControlPanel>
-          <ControlSelect label="Size" value={size} options={SIZES} onChange={setSize} />
-          <ControlSelect label="Treatment" value={treatment} options={TREATMENTS} onChange={setTreatment} />
-          <ControlSelect label="Selection" value={selection} options={SELECTIONS} onChange={setSelection} />
-          <ControlSelect label="Row actions" value={actions} options={["none", ...ACTION_VARIANTS]} onChange={setActions} />
-          <ControlToggle label="Toolbar" checked={toolbar} onChange={setToolbar} />
-          <ControlToggle label="Pagination" checked={pagination} onChange={setPagination} />
-          <ControlToggle label="Sticky header" checked={stickyHeader} onChange={setSticky} />
-          <ControlToggle label="Loading" checked={loading} onChange={setLoading} />
-          <ControlToggle label="Empty" checked={empty} onChange={setEmpty} />
-        </ControlPanel>
-      </div>
-      <CodeBlock code={buildTableCode({ size, treatment, selection, actions, toolbar, pagination, loading, empty })} />
+        }
+        controls={
+          <>
+            <ControlSelect label="size" value={state.size} options={SIZES} onChange={(v) => set("size", v)} />
+            <ControlSelect label="treatment" value={state.treatment} options={TREATMENTS} onChange={(v) => set("treatment", v)} />
+            <ControlSelect label="rowHover" value={state.rowHover} options={ROW_HOVERS} onChange={(v) => set("rowHover", v)} />
+            <ControlSelect label="selection" value={state.selection} options={SELECTIONS} onChange={(v) => set("selection", v)} />
+            <ControlSelect label="rowActions" value={state.actions} options={ACTION_VARIANTS} onChange={(v) => set("actions", v)} />
+            <ControlSelect label="responsive" value={state.responsive} options={RESPONSIVE} onChange={(v) => set("responsive", v)} />
+            <ControlSelect label="rowClick" value={state.rowClick} options={ROW_CLICKS} onChange={(v) => set("rowClick", v)} />
+            <ControlToggle label="Column filters" checked={state.filters} onChange={(v) => set("filters", v)} />
+            <ControlToggle label="toolbar" checked={state.toolbar} onChange={(v) => set("toolbar", v)} />
+            <ControlToggle label="Card header" checked={state.header} onChange={(v) => set("header", v)} />
+            <ControlToggle label="bulkActions" checked={state.bulk} onChange={(v) => set("bulk", v)} />
+            <ControlToggle label="disabledRows" checked={state.disabled} onChange={(v) => set("disabled", v)} />
+            <ControlToggle label="pagination" checked={state.pagination} onChange={(v) => set("pagination", v)} />
+            <ControlToggle label="stickyHeader" checked={state.sticky} onChange={(v) => set("sticky", v)} />
+            <ControlToggle label="loading" checked={state.loading} onChange={(v) => set("loading", v)} />
+            <ControlToggle label="empty" checked={state.empty} onChange={(v) => set("empty", v)} />
+            <ControlToggle label="error" checked={state.error} onChange={(v) => set("error", v)} />
+          </>
+        }
+        footer={<CodeBlock code={buildTableCode(state)} />}
+      />
+      <DataChannelBlock />
     </section>
   );
 }
 
-/* ───────────────────────────────────────────────────────────────── the stories */
-
-function TeamRosterStory() {
-  const [variant, setVariant] = React.useState<"icons" | "links" | "menu">("icons");
-  const [treatment, setTreatment] = React.useState<TableTreatment>("divided");
-
-  return (
-    <StoryPlayground
-      title="Team roster — select, act in bulk, confirm"
-      description="Tick rows and the toolbar is REPLACED in place by the bulk bar — same slot, same border, so nothing below it jumps. Escape clears. A destructive row action routes through one shared dialog, not one per row."
-      preview={
-        <Table
-          rows={MEMBERS.slice(0, 8)}
-          columns={MEMBER_COLUMNS}
-          getRowId={(row) => row.id}
-          treatment={treatment}
-          selection="multiple"
-          title="Team members"
-          badge={8}
-          toolbar={{ search: { placeholder: "Search members" }, columnVisibility: true }}
-          bulkActions={[
-            { label: "Archive", onClick: () => {} },
-            { label: "Delete", tone: "error", onClick: () => {} },
-          ]}
-          rowActions={{
-            variant,
-            items: (row) => [
-              { label: "Edit", onClick: () => {} },
-              {
-                label: "Delete",
-                tone: "error",
-                onClick: () => {},
-                confirm: { title: `Delete ${row.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
-              },
-            ],
-          }}
-        />
-      }
-      controls={
-        <>
-          <ControlSelect label="Action style" value={variant} options={ACTION_VARIANTS} onChange={setVariant} />
-          <ControlSelect label="Treatment" value={treatment} options={TREATMENTS} onChange={setTreatment} />
-        </>
-      }
-      footer={
-        <CodeBlock
-          code={`const rows = [
-  { id: "1", name: "Olivia Rhye", email: "olivia@untitledui.com", status: "active" },
-  { id: "2", name: "Phoenix Baker", email: "phoenix@untitledui.com", status: "invited" },
-];
-
-<Table
-  rows={rows}
-  getRowId={(r) => r.id}
-  columns={[
-    { key: "name", header: "Name", sortable: true, grow: true },
-    { key: "status", header: "Status", filter: { kind: "facet" } },
-  ]}
-  selection="multiple"
-  title="Team members"
-  badge={rows.length}
-  toolbar={{ search: { placeholder: "Search members" }, columnVisibility: true }}
-
-  {/* replaces the toolbar in place once anything is ticked */}
-  bulkActions={[
-    { label: "Archive", onClick: (ids) => console.log(ids) },
-    { label: "Delete", tone: "error", onClick: (ids) => console.log(ids) },
-  ]}
-
-  {/* confirm routes through ONE shared dialog for the whole table */}
-  rowActions={{
-    variant: "${variant}",
-    items: (r) => [
-      { label: "Edit", onClick: () => {} },
-      { label: "Delete", tone: "error", onClick: () => {},
-        confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.", confirmLabel: "Delete" } },
-    ],
-  }}
-/>`}
-        />
-      }
-    />
-  );
-}
-
-function ApprovalsStory() {
-  const [rows, setRows] = React.useState(() =>
-    [
-      { id: "a1", who: "Olivia Rhye", kind: "Annual leave", detail: "12–16 Aug · 5 days" },
-      { id: "a2", who: "Phoenix Baker", kind: "Overtime", detail: "2 Aug · 3 hours" },
-      { id: "a3", who: "Lana Steiner", kind: "Expense", detail: "28 Jul · ฿4,200" },
-    ].slice()
-  );
-
-  const decide = (id: string) => setRows((prev) => prev.filter((r) => r.id !== id));
-
+/** Not a "why", an API fact — and the first question the generated snippet above raises: those are
+ *  two statements because the contract has no one-statement form. */
+function DataChannelBlock() {
   return (
     <ExampleBlock
-      hero
-      title="Approvals inbox — decide and the row leaves"
-      description="Two icon actions with tooltips, a confirm on the destructive one, and an empty Callout waiting underneath. Approve or reject every row to see it."
-      code={`const [rows, setRows] = useState([
-  { id: "a1", who: "Olivia Rhye", kind: "Annual leave", detail: "12–16 Aug · 5 days" },
-  { id: "a2", who: "Phoenix Baker", kind: "Overtime", detail: "2 Aug · 3 hours" },
-]);
+      className="mt-6"
+      title="table — the only data channel"
+      description="Required, and the only way in. <Table> takes no rows, columns, getRowId, expansion, manual, rowCount or selection of its own — the type rejects every one of them, so the view can never be told something the engine disagrees with."
+      code={`{/* ✓ two statements, one owner */}
+const table = useTable({ rows, columns, getRowId: (r) => r.id, selection: "multiple" });
+<Table table={table} pagination />
 
-<Table
-  rows={rows}
-  getRowId={(r) => r.id}
-  size="sm"
-  title="Waiting on you"
-  badge={rows.length}
-  columns={[
-    { key: "who", header: "Requester", grow: true },
-    { key: "kind", header: "Type" },
-    { key: "detail", header: "Detail" },
-  ]}
-  rowActions={{
-    variant: "icons",
-    items: (r) => [
-      { label: "Approve", tone: "success", onClick: () => decide(r.id) },
-      { label: "Reject", tone: "error", onClick: () => decide(r.id),
-        confirm: { title: "Reject request?", confirmLabel: "Reject" } },
-    ],
-  }}
-/>`}
+{/* ✗ every one of these is a type error — there is no second channel to disagree with */}
+<Table table={table} rows={rows} />
+<Table table={table} columns={columns} />
+<Table table={table} getRowId={(r) => r.slug} />
+<Table table={table} manual rowCount={500} />
+
+{/* the instance carries whatever the view needs, so the view never has to be told twice */}
+table.columns; table.expansion; table.disabledRows; table.getRowId; table.isTree;`}
     >
-      <div className="w-full">
-        <Table
-          rows={rows}
-          getRowId={(r) => r.id}
-          size="sm"
-          title="Waiting on you"
-          badge={rows.length}
-          columns={[
-            { key: "who", header: "Requester", grow: true },
-            { key: "kind", header: "Type" },
-            { key: "detail", header: "Detail" },
-          ]}
-          rowActions={{
-            variant: "icons",
-            items: (r) => [
-              { label: "Approve", tone: "success", onClick: () => decide(r.id) },
-              {
-                label: "Reject",
-                tone: "error",
-                onClick: () => decide(r.id),
-                confirm: { title: "Reject request?", description: "The requester will be notified.", confirmLabel: "Reject" },
-              },
-            ],
-          }}
-        />
-      </div>
+      <Note className="w-full">
+        What it costs you, paid deliberately: two statements instead of one, and a small child component to render tables in a <C>.map()</C> — a hook cannot be
+        called there, so it is one <C>useTable</C> per <C>{"<Table>"}</C>. Same shape as <C>{"const [form, Form] = useForm()"}</C>. Enforced by{" "}
+        <C>pnpm state:check</C>.
+      </Note>
     </ExampleBlock>
   );
 }
 
-interface Dept {
-  id: string;
-  name: string;
-  head: string;
-  headcount: number;
-  children?: Dept[];
-}
+/* ═══════════════════════════════════════════════════════════════════ 3 · why */
 
-const DEPTS: Dept[] = [
-  {
-    id: "eng",
-    name: "Engineering",
-    head: "Olivia Rhye",
-    headcount: 42,
-    children: [
-      {
-        id: "eng-web",
-        name: "Web",
-        head: "Phoenix Baker",
-        headcount: 18,
-        children: [{ id: "eng-web-a", name: "Design systems", head: "Lana Steiner", headcount: 6 }],
-      },
-      { id: "eng-infra", name: "Infrastructure", head: "Drew Cano", headcount: 24 },
-    ],
-  },
-  { id: "ops", name: "Operations", head: "Candice Wu", headcount: 11 },
-  { id: "design", name: "Design", head: "Natali Craig", headcount: 9, children: [{ id: "design-brand", name: "Brand", head: "Andi Lane", headcount: 4 }] },
-];
+const PAGINATE_CASES = [
+  { value: "omitted", label: "pagination omitted" },
+  { value: "no-paginate", label: "paginate: false" },
+  { value: "explicit-false", label: "pagination={false}" },
+] as const;
+type PaginateCase = (typeof PAGINATE_CASES)[number]["value"];
 
-function OrgTreeStory() {
-  return (
-    <ExampleBlock
-      title="Org tree — recursive children"
-      description="The resolver returns { children } and the table handles indentation, chevrons, aria-level and role=treegrid. Depth comes from the traversal, never from a level field on your data."
-      code={`const depts = [
-  { id: "eng", name: "Engineering", head: "Olivia Rhye", headcount: 42, children: [
-    { id: "eng-web", name: "Web", head: "Phoenix Baker", headcount: 18 },
-  ]},
-  { id: "ops", name: "Operations", head: "Candice Wu", headcount: 11 },
-];
+const PAGINATE_NOTE: Record<PaginateCase, React.ReactNode> = {
+  omitted: (
+    <>
+      The engine slices (that is its default), and the footer appears <strong>even though nobody asked for it</strong> — because a table that is currently
+      hiding rows must offer a way to reach them. Without this rule a <C>useTable()</C> left on its defaults rendered rows 1–10 of 500 with no pager and no
+      warning.
+    </>
+  ),
+  "no-paginate": (
+    <>
+      <C>paginate: false</C> is the <strong>engine</strong> saying &ldquo;do not slice&rdquo;. All 48 rows render and there is nothing to page, so no footer
+      appears. This is the honest way to turn pagination off.
+    </>
+  ),
+  "explicit-false": (
+    <>
+      ✗ You asked for the footer to be gone <em>explicitly</em>, so it is — but the engine is still slicing. <strong>40 rows are unreachable</strong> and
+      nothing warns. This is the one combination to avoid, and the reason the two names are different.
+    </>
+  ),
+};
 
-<Table
-  rows={depts}
-  getRowId={(d) => d.id}
-  columns={[
-    { key: "name", header: "Department", grow: true },
-    { key: "head", header: "Head" },
-    { key: "headcount", header: "People", align: "end" },
-  ]}
-  defaultExpanded={["eng"]}
+function PaginateVsPaginationBlock() {
+  const [choice, setChoice] = React.useState<PaginateCase>("omitted");
 
-  {/* a branch OR a detail panel — never both; the return type says so */}
-  expansion={(d) => (d.children?.length ? { children: d.children } : null)}
-/>`}
-    >
-      <div className="w-full">
-        <Table
-          rows={DEPTS}
-          getRowId={(d) => d.id}
-          columns={[
-            { key: "name", header: "Department", grow: true },
-            { key: "head", header: "Head" },
-            { key: "headcount", header: "People", align: "end" },
-          ]}
-          expansion={(d) => (d.children?.length ? { children: d.children } : null)}
-        />
-      </div>
-    </ExampleBlock>
-  );
-}
-
-function OrderDetailStory() {
-  const orders = [
-    { id: "o1", ref: "#3021", customer: "Olivia Rhye", total: 248 },
-    { id: "o2", ref: "#3022", customer: "Phoenix Baker", total: 1290 },
-  ];
-  return (
-    <ExampleBlock
-      title="Order lines — a detail panel"
-      description="The SAME resolver, returning { detail } instead. A full-width row underneath, with a colSpan recomputed from the visible columns — so hiding a column never leaves it stale."
-      code={`const orders = [
-  { id: "o1", ref: "#3021", customer: "Olivia Rhye", total: 248 },
-  { id: "o2", ref: "#3022", customer: "Phoenix Baker", total: 1290 },
-];
-
-<Table
-  rows={orders}
-  getRowId={(o) => o.id}
-  columns={[
-    { key: "ref", header: "Order" },
-    { key: "customer", header: "Customer", grow: true },
-    { key: "total", header: "Total", align: "end" },
-  ]}
-  expansion={(o) => ({
-    detail: <div className="text-sm">Lines for {o.ref} would render here.</div>,
-  })}
-/>`}
-    >
-      <div className="w-full">
-        <Table
-          rows={orders}
-          getRowId={(o) => o.id}
-          columns={[
-            { key: "ref", header: "Order" },
-            { key: "customer", header: "Customer", grow: true },
-            { key: "total", header: "Total", align: "end" },
-          ]}
-          expansion={(o) => ({ detail: <div className="text-sm text-fg-muted">Lines for {o.ref} would render here.</div> })}
-        />
-      </div>
-    </ExampleBlock>
-  );
-}
-
-/* ─────────────────────────────────────────────── state-integration stories */
-
-function PageResetStory() {
   const table = useTable({
     rows: MEMBERS,
     columns: MEMBER_COLUMNS,
     getRowId: (row) => row.id,
-    defaultPageSize: 5,
+    paginate: choice === "no-paginate" ? false : { defaultPageSize: 8 },
   });
 
   return (
-    <StoryPlayground
-      title="Filter narrows → the page comes back"
+    <TableStory
+      title="paginate (engine) vs pagination (view)"
       description={
         <>
-          Walk to page 8, then filter to <code className="rounded bg-bg-muted px-1">archived</code>. The page resets to 1 and the selection clears — because
-          both describe a set that no longer exists. Then try sorting: the page is <em>preserved</em>, since re-ordering is not re-scoping.
+          Two names because only one of them is about looks. <C>paginate</C> on the hook decides whether rows are <strong>sliced</strong>; <C>pagination</C> on
+          the view decides whether the <strong>footer</strong> is drawn. The reconciliation is one rule, and you can watch it here.
         </>
       }
-      preview={
-        <Table
-          table={table}
-          rows={MEMBERS}
-          columns={MEMBER_COLUMNS}
-          getRowId={(row) => row.id}
-          size="sm"
-          selection="multiple"
-          toolbar={{ search: { placeholder: "Search" } }}
-          pagination
+      stageClassName="max-h-[420px] overflow-y-auto"
+      preview={<Table table={table} size="sm" pagination={choice === "explicit-false" ? false : undefined} pageSizeOptions={PAGE_SIZE_OPTIONS} />}
+      controls={
+        <>
+          <ControlSelect label="Configuration" value={choice} options={PAGINATE_CASES} onChange={setChoice} />
+          <Readout label="Rows rendered" value={`${table.rows.length} of ${MEMBERS.length}`} />
+          <Readout label="Footer" value={choice === "explicit-false" ? "hidden" : choice === "no-paginate" ? "nothing to page" : "shown"} />
+          <Note className="col-span-full">{PAGINATE_NOTE[choice]}</Note>
+        </>
+      }
+      footer={
+        <CodeBlock
+          code={
+            choice === "no-paginate"
+              ? `{/* the ENGINE does not slice — so there is nothing for a footer to do */}
+const table = useTable({ rows, columns, getRowId: (r) => r.id, paginate: false });
+
+<Table table={table} size="sm" />`
+              : choice === "explicit-false"
+                ? `const table = useTable({ rows, columns, getRowId: (r) => r.id, paginate: { defaultPageSize: 8 } });
+
+{/* ✗ the engine still slices; you only removed the way out. 40 rows unreachable. */}
+<Table table={table} size="sm" pagination={false} />`
+                : `const table = useTable({ rows, columns, getRowId: (r) => r.id, paginate: { defaultPageSize: 8 } });
+
+{/* \`pagination\` omitted — but the table is hiding rows, so the pager is drawn anyway.
+    \`pageSizeOptions\` still has to contain 8, or the select it draws reads "10". */}
+<Table table={table} size="sm" pageSizeOptions={[8, 16, 24, 48]} />`
+          }
         />
       }
+    />
+  );
+}
+
+function NoCompoundPartsBlock() {
+  return (
+    <ExampleBlock
+      title="No compound parts — a cell is data → node, not structure"
+      description="There is no Table.Row, Table.Cell or Table.Header, no renderRow, no children append slot and no per-internal className. Three props are functions, and all three answer the same narrow question: what does this say? Never: how is the table built?"
+      code={`{/* the three render functions — data in, node out */}
+{ key: "status", cell: (row) => <Badge>{row.status}</Badge> }        // what a CELL says
+expansion:  (row) => ({ detail: <p>{row.summary}</p> })              // what a PANEL says
+rowActions: { items: (row) => [{ label: "Edit", onClick: () => {} }] }   // what the ACTIONS are
+
+{/* everything structural is a bounded prop, so there is exactly one way to write it */}
+<Table
+  table={table}
+  title="…" badge={…} description="…" headerActions={…}
+  toolbar={{ search: true, columnVisibility: true, actions: … }}
+  bulkActions={[…]}
+  pagination
+  treatment="striped"
+  responsive="cards"
+/>`}
+    >
+      <div className="grid w-full gap-4 lg:grid-cols-2">
+        <Aside title="Why width, not freedom">
+          <p>
+            A parts namespace gives two inconsistent ways to write the same table, and the second one has to re-implement sorting, selection and the a11y tree
+            by hand. Bounding it means the accessible name, the <C>aria-sort</C>, the <C>colSpan</C> under a hidden column and the focus ring are the
+            library&rsquo;s problem, permanently.
+          </p>
+        </Aside>
+        <Aside title="What is deliberately missing">
+          <p>
+            No multi-column sort (it needs a sort-priority UI nothing here has earned), no group-by or aggregation, no column resize or reorder, no
+            virtualisation yet, and selecting a parent does not select its children — &ldquo;delete these 3 rows&rdquo; must not silently mean 3 + 47
+            descendants.
+          </p>
+        </Aside>
+      </div>
+    </ExampleBlock>
+  );
+}
+
+const INVARIANTS = [
+  "filter / query / pageSize changes → the page resets to 1",
+  "sort changes → the page is preserved (re-ordering is not re-scoping)",
+  "the filtered set shrinks → the page clamps, floor 1, never a blank grid",
+  "filter / query changes → the selection clears (a page turn and a sort do NOT — same set)",
+  "select-all means THIS page, with an explicit “Select all N” escalation",
+];
+
+function InvariantsBlock() {
+  const table = useTable({ rows: MEMBERS, columns: MEMBER_COLUMNS, getRowId: (row) => row.id, paginate: { defaultPageSize: 5 }, selection: "multiple" });
+
+  return (
+    <TableStory
+      title="The five invariants — try to break them"
+      description={
+        <>
+          These are the bugs every hand-rolled table ships. They are handled once, inside <C>useTable</C>, and unit-tested without rendering — so they apply to
+          the toolbar, to the pager, and to any control of your own that drives the same instance.
+        </>
+      }
+      preview={<Table table={table} size="sm" toolbar={{ search: { placeholder: "Search" } }} pagination pageSizeOptions={[5, 10, 25]} />}
       controls={
-        <div className="flex flex-col gap-3 text-sm">
+        <>
           <Readout label="Page" value={`${table.page} of ${table.pageCount}`} />
           <Readout label="Rows after filter" value={String(table.totalRows)} />
           <Readout label="Selected" value={String(table.selection.size)} />
           <Readout label="Sort" value={table.sort ? `${table.sort.key} ${table.sort.dir}` : "none"} />
-          <Button size="sm" variant="secondary" onClick={() => table.setPage(8)}>
-            Jump to page 8
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => table.setFilter("status", { kind: "facet", values: ["archived"] })}>
-            Filter to archived
-          </Button>
-          <Button size="sm" variant="secondary" onClick={table.clearFilters}>
-            Clear filters
-          </Button>
-        </div>
-      }
-      footer={
-        <CodeBlock
-          code={`{/* Share one instance and the invariants apply to your own controls too. */}
-const table = useTable({
-  rows,
-  columns,
-  getRowId: (r) => r.id,
-  defaultPageSize: 5,
-});
-
-{/* filter → page 1 + selection cleared; sort → page preserved. You write none of it. */}
-table.setFilter("status", { kind: "facet", values: ["archived"] });
-
-<Table table={table} rows={rows} columns={columns} getRowId={(r) => r.id} selection="multiple" pagination />`}
-        />
-      }
-    />
-  );
-}
-
-type Phase = "loading" | "loaded" | "error" | "empty";
-const PHASES: Phase[] = ["loading", "loaded", "error", "empty"];
-
-function AsyncLifecycleStory() {
-  const [phase, setPhase] = React.useState<Phase>("loading");
-
-  return (
-    <StoryPlayground
-      title="Skeleton → data → error → retry"
-      description="Step through the lifecycle. The header, toolbar and footer stay mounted the whole way, so the table's shape never jumps — skeleton rows match the real row height at each size. Neither reference ships a loading state at all."
-      preview={
-        <Table
-          rows={phase === "loaded" ? MEMBERS.slice(0, 5) : []}
-          columns={MEMBER_COLUMNS}
-          getRowId={(row) => row.id}
-          size="sm"
-          title="Team members"
-          loading={phase === "loading"}
-          error={phase === "error" ? "Couldn't load members" : undefined}
-          onRetry={() => setPhase("loading")}
-          toolbar={{ search: true }}
-          pagination
-        />
-      }
-      controls={
-        <>
-          <ControlSelect label="Phase" value={phase} options={PHASES} onChange={setPhase} />
-          <p className="text-sm text-fg-muted">
-            Flip between <strong>loading</strong> and <strong>loaded</strong> and watch the row boxes: zero layout shift.
-          </p>
+          <div className="col-span-full flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={() => table.setPage(8)}>
+              setPage(8)
+            </Button>
+            <Button size="sm" variant="secondary" onClick={table.togglePage}>
+              togglePage()
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => table.setFilter("status", { kind: "facet", values: ["archived"] })}>
+              setFilter(status: archived)
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => table.toggleSort("seats")}>
+              toggleSort(&quot;seats&quot;)
+            </Button>
+            <Button size="sm" variant="secondary" onClick={table.clearFilters}>
+              clearFilters()
+            </Button>
+          </div>
+          <ol className="col-span-full flex list-decimal flex-col gap-1 pl-5 text-sm text-fg-muted">
+            {INVARIANTS.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ol>
+          <Note className="col-span-full">
+            The sequence that proves it: <strong>setPage(8)</strong> → <strong>togglePage()</strong> to select that page → <strong>setFilter</strong>. The page
+            snaps to 1 and the selection empties, because the filter described a set that no longer exists. Then <strong>toggleSort</strong>, and the pager:
+            both leave the page number and the selection alone — re-ordering and re-windowing are not re-scoping, so the ids still mean something.
+          </Note>
         </>
       }
       footer={
         <CodeBlock
-          code={`const { data, error, isLoading, refetch } = useMembers();
-
-<Table
-  rows={data ?? []}
-  getRowId={(r) => r.id}
-  columns={[
-    { key: "name", header: "Name", grow: true },
-    { key: "status", header: "Status" },
-  ]}
-  title="Team members"
-
-  {/* the header/toolbar/footer stay mounted — only the body swaps */}
-  loading={isLoading}
-  error={error ? "Couldn't load members" : undefined}
-  onRetry={refetch}
-  pagination
-/>`}
-        />
-      }
-    />
-  );
-}
-
-function ServerSideStory() {
-  const PAGE_SIZE = 5;
-  const [page, setPage] = React.useState(1);
-  const [sort, setSort] = React.useState<{ key: "name" | "seats"; dir: "asc" | "desc" } | null>(null);
-
-  // Stands in for a fetch: the "server" sorts and slices, we render exactly what comes back.
-  const total = MEMBERS.length;
-  const serverRows = React.useMemo(() => {
-    const ordered = sort
-      ? // The spread already copies, so this mutates nothing; `toSorted` would need ES2023 and the
-        // project targets ES2021.
-        // eslint-disable-next-line unicorn/no-array-sort
-        [...MEMBERS].sort((a, b) => {
-          const av = a[sort.key];
-          const bv = b[sort.key];
-          const cmp = typeof av === "number" && typeof bv === "number" ? av - bv : String(av).localeCompare(String(bv));
-          return sort.dir === "asc" ? cmp : -cmp;
-        })
-      : MEMBERS;
-    return ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  }, [page, sort]);
-
-  const table = useTable({
-    rows: serverRows,
-    columns: MEMBER_COLUMNS,
-    getRowId: (row) => row.id,
-    manual: true,
-    rowCount: total,
-    page,
-    onPageChange: setPage,
-    sort,
-    onSortChange: (next) => setSort(next as typeof sort),
-    pageSize: PAGE_SIZE,
-  });
-
-  return (
-    <StoryPlayground
-      title="Server-side — the same component, controlled"
-      description="`manual` means we apply nothing: you receive the sort and page intent, fetch, and hand back 5 rows plus a rowCount. The clamp still protects you — if the total shrinks below your page, onPageChange fires rather than rendering a blank grid."
-      preview={
-        <Table
-          table={table}
-          rows={serverRows}
-          columns={MEMBER_COLUMNS}
-          getRowId={(row) => row.id}
-          size="sm"
-          title="Members"
-          badge={total}
-          manual
-          rowCount={total}
-          pagination="compact"
-        />
-      }
-      controls={
-        <div className="flex flex-col gap-3 text-sm">
-          <Readout label="Requested page" value={`${page} of ${Math.ceil(total / PAGE_SIZE)}`} />
-          <Readout label="Rows received" value={String(serverRows.length)} />
-          <Readout label="Sort sent to server" value={sort ? `${sort.key} ${sort.dir}` : "none"} />
-        </div>
-      }
-      footer={
-        <CodeBlock
-          code={`const [page, setPage] = useState(1);
-const [sort, setSort] = useState(null);
-const { rows, total } = useMembers({ page, sort, pageSize: 5 });
-
-const table = useTable({
+          code={`const table = useTable({
   rows,
   columns,
   getRowId: (r) => r.id,
-  manual: true,        {/* we sort/paginate nothing — you do */}
-  rowCount: total,
-  page, onPageChange: setPage,
-  sort, onSortChange: setSort,
-  pageSize: 5,
+  paginate: { defaultPageSize: 5 },
+  selection: "multiple",
 });
 
-<Table table={table} rows={rows} columns={columns} getRowId={(r) => r.id} manual rowCount={total} pagination="compact" />`}
+{/* read and drive the same state your toolbar and pager are using — the invariants
+    apply to your own controls for free */}
+table.setPage(8);                                                     // → selection kept (a window, not a scope)
+table.togglePage();
+table.setFilter("status", { kind: "facet", values: ["archived"] });   // → page 1, selection cleared
+table.toggleSort("seats");                                            // → page preserved, selection kept
+table.clearFilters();
+
+{/* ✗ never reach for setPage(1) next to a setFilter. If that is ever needed it is a bug
+    in useTable, not something to patch at the call site. */}
+
+<Table table={table} size="sm" toolbar={{ search: true }} pagination pageSizeOptions={[5, 10, 25]} />`}
         />
       }
     />
   );
 }
 
-function Readout({ label, value }: { label: string; value: string }) {
-  return (
-    <span className="flex items-center justify-between gap-3 rounded-md bg-bg-muted px-3 py-2">
-      <span className="text-fg-muted">{label}</span>
-      <span className="font-medium text-fg tabular-nums">{value}</span>
-    </span>
-  );
-}
+/* ═════════════════════════════════════════════════════════════ 5 · reference */
 
-/* ─────────────────────────────────────────────────────── wide + narrow story */
-
-interface Usage {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  seats: number;
-  storage: string;
-  plan: string;
-  renews: string;
-}
-
-const USAGE: Usage[] = MEMBERS.slice(0, 10).map((m, i) => ({
-  id: m.id,
-  name: m.name,
-  email: m.email,
-  phone: `+66 8${i} 123 45${i}${i}`,
-  seats: m.seats,
-  storage: `${(i + 1) * 1.4}0 GB`,
-  plan: ["Free", "Team", "Business"][i % 3]!,
-  renews: `2026-0${(i % 9) + 1}-14`,
-}));
-
-function WideStory() {
-  const [pinned, setPinned] = React.useState(true);
-  const [sticky, setSticky] = React.useState(true);
-  const [cards, setCards] = React.useState(false);
-
-  const columns: TableColumns<Usage, "name" | "email" | "phone" | "seats" | "storage" | "plan" | "renews"> = [
-    // `name` sits OUTSIDE the band on purpose: a band whose leaves are partly pinned would scroll
-    // away from its own columns, and Table dev-warns about exactly that.
-    { key: "name", header: "Name", sortable: true, width: 200, pin: pinned ? "start" : undefined, cardPriority: "primary" },
-    {
-      header: "Contact",
-      columns: [
-        { key: "email", header: "Email", width: 240 },
-        { key: "phone", header: "Phone", width: 180 },
-      ],
-    },
-    {
-      header: "Usage",
-      columns: [
-        { key: "seats", header: "Seats", align: "end", sortable: true, width: 120 },
-        { key: "storage", header: "Storage", align: "end", width: 140 },
-      ],
-    },
-    { key: "plan", header: "Plan", width: 140 },
-    { key: "renews", header: "Renews", width: 160, pin: pinned ? "end" : undefined },
-  ];
-
-  return (
-    <StoryPlayground
-      title="Banded headers, pinned columns, sticky header, card stack"
-      description="Four things neither reference has. Scroll sideways and the pinned edges hold — with a shadow that only appears while the scroller is ACTUALLY clipping. Turn on cards and narrow the window below 768px for a real <ul> instead of a scrolling grid."
-      preview={
-        <Table
-          rows={USAGE}
-          columns={columns}
-          getRowId={(row) => row.id}
-          size="sm"
-          title="Account usage"
-          stickyHeader={sticky}
-          maxHeight={sticky ? 320 : undefined}
-          responsive={cards ? "cards" : "scroll"}
-          selection="multiple"
-        />
-      }
-      controls={
-        <>
-          <ControlToggle label="Pinned columns" checked={pinned} onChange={setPinned} />
-          <ControlToggle label="Sticky header" checked={sticky} onChange={setSticky} />
-          <ControlToggle label="Card stack under 768px" checked={cards} onChange={setCards} />
-          <p className="text-sm text-fg-muted">A pinned column needs an explicit width — sticky cannot resolve an auto width into an offset.</p>
-        </>
-      }
-      footer={
-        <CodeBlock
-          code={`const rows = [
-  { id: "1", name: "Olivia Rhye", email: "olivia@untitledui.com", phone: "+66 80 123 4500",
-    seats: 4, storage: "1.40 GB", plan: "Team", renews: "2026-01-14" },
+const REF_COLUMNS: TableColumns<Member, "name" | "role" | "seats"> = [
+  { key: "name", header: "Name", width: "grow" },
+  { key: "role", header: "Role" },
+  { key: "seats", header: "Seats", align: "end" },
 ];
 
-<Table
-  rows={rows}
-  getRowId={(r) => r.id}
-  size="sm"
-  title="Account usage"
-
-  {/* banded headers nest exactly one level */}
-  columns={[
-    {/* pinned columns live OUTSIDE a band — a partly-pinned band scrolls away from its leaves */}
-    { key: "name", header: "Name", sortable: true, width: 200, pin: "start" },
-    { header: "Contact", columns: [
-      { key: "email", header: "Email", width: 240 },
-      { key: "phone", header: "Phone", width: 180 },
-    ]},
-    { header: "Usage", columns: [
-      { key: "seats", header: "Seats", align: "end", width: 120 },
-      { key: "storage", header: "Storage", align: "end", width: 140 },
-    ]},
-    { key: "plan", header: "Plan", width: 140 },
-    { key: "renews", header: "Renews", width: 160, pin: "end" },
-  ]}
-
-  stickyHeader maxHeight={320}
-  responsive="cards"
-  selection="multiple"
-/>`}
-        />
-      }
-    />
-  );
+/** One `useTable()` per table — a hook cannot be called inside a `.map()`. */
+function RefTable<Row, K extends string>({ options, ...view }: { options: UseTableOptions<Row, K> } & Omit<TableProps<Row, K>, "table">) {
+  const table = useTable<Row, K>(options);
+  return <Table table={table} {...view} />;
 }
 
-/* ───────────────────────────────────────────────────────────────── reference */
-
 function ReferenceGrid() {
-  const small = MEMBERS.slice(0, 3);
-  const columns: TableColumns<Member, "name" | "role" | "seats"> = [
-    { key: "name", header: "Name", grow: true, sortable: true },
-    { key: "role", header: "Role" },
-    { key: "seats", header: "Seats", align: "end" },
-  ];
+  const small = { rows: MEMBERS_3, columns: REF_COLUMNS, getRowId: (r: Member) => r.id };
+  const five = { rows: MEMBERS_5, columns: REF_COLUMNS, getRowId: (r: Member) => r.id };
+  const none = { rows: EMPTY_MEMBERS, columns: REF_COLUMNS, getRowId: (r: Member) => r.id };
+  // Seeded with a query that matches nothing, so the filtered-to-empty copy is on screen without
+  // the reader having to type it.
+  const noMatch = { ...small, defaultQuery: "Stripe" };
+  const many = { rows: MEMBERS, columns: REF_COLUMNS, getRowId: (r: Member) => r.id, paginate: { defaultPageSize: 5 } };
 
   return (
     <div className="flex flex-col gap-8">
       <ExampleBlock
         title="Sizes"
         description="sm — 36px header / 56px rows · md — 44 / 72 (the default). Header and body pad from ONE value at each size, so the columns line up."
-        code={`{/* sm */}
-<Table size="sm" rows={rows} getRowId={(r) => r.id} columns={columns} />
+        code={`const table = useTable({ rows, columns, getRowId: (r) => r.id });
+
+{/* sm */}
+<Table table={table} size="sm" />
 
 {/* md — default */}
-<Table rows={rows} getRowId={(r) => r.id} columns={columns} />`}
+<Table table={table} />`}
       >
         <div className="flex w-full flex-col gap-6">
           {SIZES.map((s) => (
-            <Table key={s} size={s} rows={small} columns={columns} getRowId={(r) => r.id} />
+            <RefTable key={s} options={small} size={s} />
           ))}
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Treatments"
-        description="Hairline dividers or alternating fills. ONE union — never a `zebra` boolean, because only one can win."
+        description="Hairline dividers or alternating fills. ONE union — never a `zebra` boolean, because only one can win. Stripe parity is computed from the data index, not `odd:`, so it survives sorting and paging."
         code={`{/* divided — default */}
-<Table treatment="divided" rows={rows} getRowId={(r) => r.id} columns={columns} />
+<Table table={table} treatment="divided" />
 
 {/* striped */}
-<Table treatment="striped" rows={rows} getRowId={(r) => r.id} columns={columns} />`}
+<Table table={table} treatment="striped" />`}
       >
         <div className="flex w-full flex-col gap-6">
           {TREATMENTS.map((t) => (
-            <Table key={t} treatment={t} rows={MEMBERS.slice(0, 5)} columns={columns} getRowId={(r) => r.id} />
+            <RefTable key={t} options={five} treatment={t} />
           ))}
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Selection modes"
-        description="multiple gives a checkbox column plus select-all; single gives radios and NO select-all — there is nothing to select all of. A selected row is tinted, deliberately not the same colour as hover."
+        description="multiple gives a checkbox column plus select-all; single gives radios and NO select-all — there is nothing to select all of. A selected row is tinted, deliberately not the same colour as hover, so selection stays visible under the pointer."
         code={`{/* multiple — checkbox column + select-all header */}
-<Table selection="multiple" rows={rows} getRowId={(r) => r.id} columns={columns} />
+const multi = useTable({ rows, columns, getRowId: (r) => r.id, selection: "multiple" });
+<Table table={multi} />
 
 {/* single — radios, no select-all */}
-<Table selection="single" rows={rows} getRowId={(r) => r.id} columns={columns} />`}
+const one = useTable({ rows, columns, getRowId: (r) => r.id, selection: "single" });
+<Table table={one} />`}
       >
         <div className="flex w-full flex-col gap-6">
           {(["multiple", "single"] as const).map((s) => (
-            <Table key={s} selection={s} rows={small} columns={columns} getRowId={(r) => r.id} />
+            <RefTable key={s} options={{ ...small, selection: s }} />
+          ))}
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Row action variants"
+        description="icons — bare glyph buttons, the densest · links — text buttons, when the verb matters more than the space · menu — one trigger, everything inside. Given the same flat items they render the same three actions; menu can also take groups, separators and submenus, because it IS a DropdownMenu. icons renders each action's icon, so give every action one."
+        code={`const items = () => [
+  { label: "Edit", icon: <Pencil />, onClick: () => {} },
+  { label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => {} },
+];
+
+{/* icons — the default, densest. The glyph IS the button, so every action needs an icon */}
+<Table table={table} rowActions={{ variant: "icons", items }} />
+
+{/* links — text buttons */}
+<Table table={table} rowActions={{ variant: "links", items }} />
+
+{/* menu — one trigger */}
+<Table table={table} rowActions={{ variant: "menu", items }} />`}
+      >
+        <div className="flex w-full flex-col gap-6">
+          {(["icons", "links", "menu"] as const).map((v) => (
+            <RefTable
+              key={v}
+              options={small}
+              size="sm"
+              rowActions={{
+                variant: v,
+                items: () => [
+                  { label: "Edit", icon: <Pencil />, onClick: () => {} },
+                  { label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => {} },
+                ],
+              }}
+            />
           ))}
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="States"
-        description="Loading holds the table's shape. Empty and filtered-to-empty are different messages — only one of them can offer Clear filters."
-        code={`{/* loading — skeleton rows at the real row height */}
-<Table loading rows={[]} getRowId={(r) => r.id} columns={columns} />
+        description="Loading holds the table's shape. Empty and filtered-to-empty are different messages — only one of them can offer Clear filters, and when a query is what found nothing, the copy names it."
+        code={`const empty = useTable({ rows: [], columns, getRowId: (r) => r.id });
 
-{/* empty — no data at all */}
-<Table rows={[]} getRowId={(r) => r.id} columns={columns} />
+{/* loading — skeleton rows at the real row height */}
+<Table table={empty} loading loadingRows={3} />
+
+{/* empty — no data at all, so there is nothing to clear */}
+<Table table={empty} />
+
+{/* filtered to nothing — the copy names the query that found none */}
+const filtered = useTable({ rows, columns, getRowId: (r) => r.id, defaultQuery: "Stripe" });
+<Table table={filtered} toolbar={{ search: true }} />
 
 {/* error — with a retry */}
-<Table rows={[]} getRowId={(r) => r.id} columns={columns}
-  error="Couldn't load members" onRetry={() => {}} />`}
+<Table table={empty} error="Couldn't load members" onRetry={refetch} />`}
       >
         <div className="flex w-full flex-col gap-6">
-          <Table loading loadingRows={3} rows={[]} columns={columns} getRowId={(r) => r.id} />
-          <Table rows={[]} columns={columns} getRowId={(r) => r.id} />
-          <Table rows={[]} columns={columns} getRowId={(r) => r.id} error="Couldn't load members" onRetry={() => {}} />
+          <RefTable options={none} loading loadingRows={3} />
+          <RefTable options={none} />
+          <RefTable options={noMatch} toolbar={{ search: true }} />
+          <RefTable options={none} error="Couldn't load members" onRetry={() => {}} />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Pagination variants"
+        description="numbered — the full strip, when there is room for it · compact — arrows plus a readout · minimal — the bare “Page 3 of 24” that always survives. Pagination's own tiers are CONTAINER queries, so a narrow table degrades a variant on its own."
+        code={`<Table table={table} pagination />              {/* numbered — the default */}
+<Table table={table} pagination="compact" />
+<Table table={table} pagination="minimal" />`}
+      >
+        <div className="flex w-full flex-col gap-6">
+          {(["numbered", "compact", "minimal"] as const).map((v) => (
+            <RefTable key={v} options={many} size="sm" pagination={v} pageSizeOptions={[5, 10, 25]} />
+          ))}
         </div>
       </ExampleBlock>
     </div>

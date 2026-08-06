@@ -8,7 +8,7 @@ import { AlertDialog } from "../dialog/AlertDialog";
 import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
 import { AlertCircleIcon, DotsVerticalIcon, InboxIcon } from "../icons";
 
-import type { RowAction, RowActions, TableColumn } from "./columns";
+import type { RowAction, RowActions, RowMenuItem, TableColumn } from "./columns";
 import type { TableSize } from "./shared";
 
 /**
@@ -58,13 +58,52 @@ export function cellContent<Row, K extends string>(column: TableColumn<Row, K>, 
   return String(raw);
 }
 
-function toMenuItems(actions: readonly RowAction[], run: (action: RowAction) => void): DropdownMenuItem[] {
-  return actions.map((action) => ({
-    label: action.label,
-    leading: action.icon,
-    disabled: action.disabled,
-    onClick: () => run(action),
-  }));
+/**
+ * `RowMenuItem[]` → `DropdownMenuItem[]`, recursively.
+ *
+ * The dispatch order is DropdownMenu's OWN (`separator` → `type` → `group` → `items` → action, see
+ * `ItemList` in `DropdownMenu.tsx`) so the two structural discriminations cannot disagree about what
+ * a given object literal means. Only the action row is translated — a separator, checkbox or radio
+ * row carries no row-action semantics and passes through untouched; a group or submenu recurses, so a
+ * `confirm`-guarded Delete nested inside one still routes through the table's dialog.
+ */
+function toMenuItems(items: readonly RowMenuItem[], run: (action: RowAction) => void): DropdownMenuItem[] {
+  return items.map((item) => {
+    if ("separator" in item) return item;
+    if ("type" in item) return item;
+    if ("group" in item) return { group: item.group, items: toMenuItems(item.items, run) };
+    if ("items" in item) {
+      const { icon, items: children, ...rest } = item;
+      return { ...rest, leading: icon, items: toMenuItems(children, run) };
+    }
+    return {
+      label: item.label,
+      leading: item.icon,
+      disabled: item.disabled,
+      // The one lossy part of the map, and deliberately so: a menu row has `default | destructive`,
+      // not the library's six-tone colour axis, because a menu is a stack of text rows and five
+      // tints of text in one popup is noise. `error` is the tone that MEANS something here.
+      //
+      // It was previously dropped entirely, so the same `tone: "error"` Delete rendered red under
+      // `icons`/`links` and plain under `menu` — the destructive action was the one action the
+      // variants disagreed about.
+      variant: item.tone === "error" ? ("destructive" as const) : undefined,
+      // A disabled action is never a link — `<a>` has no disabled state, and dropping the href is
+      // what actually makes it inert (`DropdownMenu` still marks it `aria-disabled`).
+      href: item.disabled ? undefined : item.href,
+      onClick: () => run(item),
+    };
+  });
+}
+
+/**
+ * The `render` element that turns a control into a real `<a>`, or `undefined` to leave it a button.
+ *
+ * Same idiom as `DropdownMenu`'s row (`render={href ? <a href={href} /> : undefined}`) so the three
+ * row-action variants cannot disagree about what `href` means.
+ */
+function linkRender(action: RowAction): React.ReactElement | undefined {
+  return action.href && !action.disabled ? <a href={action.href} /> : undefined;
 }
 
 export interface RowActionsCellProps<Row> {
@@ -76,10 +115,6 @@ export interface RowActionsCellProps<Row> {
 }
 
 export function RowActionsCell<Row>({ row, config, size, onConfirm }: RowActionsCellProps<Row>) {
-  const { variant = "icons", max = 3 } = config;
-  const actions = config.items(row);
-  if (actions.length === 0) return null;
-
   const run = (action: RowAction) => {
     if (action.disabled) return;
     const fire = () => action.onClick?.();
@@ -87,15 +122,28 @@ export function RowActionsCell<Row>({ row, config, size, onConfirm }: RowActions
     else fire();
   };
 
-  if (variant === "menu") {
+  // Every icon control here is `variant="tertiary"` — a ghost. The affordance answers the GLYPH,
+  // not the row: the wash appears when the pointer is on the button itself. A row-hover reveal was
+  // tried and rejected — 10 rows of boxes lighting up as the pointer crosses the table is louder
+  // than the data, and it tells you a control is there without telling you which one you are on.
+  //
+  // Narrowed on `config.variant`, NOT on a destructured copy: only the `menu` branch's `items`
+  // returns `RowMenuItem[]`, and destructuring first would collapse the union back to `RowAction[]`.
+  if (config.variant === "menu") {
+    const items = config.items(row);
+    if (items.length === 0) return null;
     return (
       <DropdownMenu
         trigger={<ButtonUtility size="sm" variant="tertiary" icon={<DotsVerticalIcon />} aria-label="Row actions" />}
-        items={toMenuItems(actions, run)}
+        items={toMenuItems(items, run)}
         align="end"
       />
     );
   }
+
+  const { variant = "icons", max = 3 } = config;
+  const actions = config.items(row);
+  if (actions.length === 0) return null;
 
   // Past `max` the tail collapses into a menu instead of widening the column — a row that grows
   // one more button per feature is how an actions column ends up wider than the data it serves.
@@ -108,6 +156,7 @@ export function RowActionsCell<Row>({ row, config, size, onConfirm }: RowActions
         variant === "links" ? (
           <Button
             key={action.label}
+            render={linkRender(action)}
             variant="link"
             color={action.tone ?? "neutral"}
             size={size === "sm" ? "sm" : "md"}
@@ -119,6 +168,7 @@ export function RowActionsCell<Row>({ row, config, size, onConfirm }: RowActions
         ) : (
           <ButtonUtility
             key={action.label}
+            render={linkRender(action)}
             size="sm"
             variant="tertiary"
             icon={action.icon}

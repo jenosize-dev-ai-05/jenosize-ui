@@ -18,6 +18,19 @@ export type TableSize = "sm" | "md";
  *  answers to a single question and only one can win (AGENTS §4). */
 export type TableTreatment = "divided" | "striped";
 
+/**
+ * Whether a row washes under the pointer.
+ *
+ * A union rather than a `rowHover?: boolean`, for the reason its sibling `rowClick` is one: the
+ * OFF state gets a name (`"none"`, the same word, so the two props read alike) instead of being an
+ * unspellable `{false}`, and a third answer can join without a breaking change — "highlight only
+ * when the row actually does something" is a real design a boolean cannot express.
+ *
+ * It is orthogonal to `treatment`, which is the row's RESTING fill: fusing them would make
+ * "striped, no hover" unspellable.
+ */
+export type TableRowHover = "highlight" | "none";
+
 export interface TableGeometry {
   /** Header row height. */
   head: string;
@@ -25,6 +38,8 @@ export interface TableGeometry {
   row: string;
   /** Horizontal padding, shared by `<th>` and `<td>` so columns line up. */
   px: string;
+  /** The same value as a length, for the cells that have to compute a padding (tree indent). */
+  pxValue: string;
   /** Body cell vertical padding. */
   cellPy: string;
   /** Header cell vertical padding. */
@@ -44,6 +59,7 @@ export const SIZE: Record<TableSize, TableGeometry> = {
     head: "h-9",
     row: "min-h-14",
     px: "px-5",
+    pxValue: "1.25rem",
     cellPy: "py-3",
     headPy: "py-2",
     selectionWidth: "w-9",
@@ -55,6 +71,7 @@ export const SIZE: Record<TableSize, TableGeometry> = {
     head: "h-11",
     row: "min-h-18",
     px: "px-6",
+    pxValue: "1.5rem",
     cellPy: "py-4",
     headPy: "py-2",
     selectionWidth: "w-11",
@@ -91,16 +108,49 @@ export const CELL_TEXT = "text-sm text-fg-muted";
  * A border participates in layout, so every row would be 1px taller than its size says and the
  * `h-14`/`h-18` steps would stop matching the reference. The pseudo-element takes no space. It is
  * also suppressed under a focus ring, so the ring reads as one unbroken box.
+ *
+ * That suppression takes TWO clauses, because a focused row is bracketed by two hairlines and
+ * neither hides itself: its OWN rule (`focus-visible:`) and the rule belonging to the row ABOVE,
+ * which draws just outside its top edge (`:has(+ tr:focus-visible)`). Both sit 1px outside the
+ * ring's band once `ROW_CLICKABLE` insets it 3px, so leaving them visible renders a gray line, a
+ * 1px gap, then the ring — a doubled edge on two sides and a clean one on the other two. Dropping
+ * both is what makes the ring read as a single box.
+ *
+ * Both clauses are also load-bearing history: at the original `-outline-offset-2` the row's own rule
+ * landed INSIDE the ring and painted over it (an `::after` is a positioned descendant, so it paints
+ * above its host's `outline`, not under it — measured as 1px ring + 1px `border` gray along the
+ * bottom), while the row above's rule touched the top edge and read as 3px. Don't reintroduce
+ * either by tightening the offset back.
+ *
+ * Deliberately not extended to the header's own hairline above row 1 — a sticky `<thead>` detaches
+ * from that row on scroll, so hiding it there would erase the header's edge over an unrelated row.
  */
 export const ROW_DIVIDER =
-  "[&>td]:after:pointer-events-none [&>td]:after:absolute [&>td]:after:inset-x-0 [&>td]:after:bottom-0 [&>td]:after:h-px [&>td]:after:bg-border last:[&>td]:after:hidden";
+  "[&>td]:after:pointer-events-none [&>td]:after:absolute [&>td]:after:inset-x-0 [&>td]:after:bottom-0 [&>td]:after:h-px [&>td]:after:bg-border last:[&>td]:after:hidden [&:has(+tr:focus-visible)>td]:after:hidden focus-visible:[&>td]:after:hidden";
 
 export const HEAD_DIVIDER =
   "[&>th]:after:pointer-events-none [&>th]:after:absolute [&>th]:after:inset-x-0 [&>th]:after:bottom-0 [&>th]:after:h-px [&>th]:after:bg-border";
 
+/**
+ * The same rule drawn on ONE cell rather than on a row's children.
+ *
+ * A banded header is two rows, and the cells that have no band above them (the selection gutter,
+ * every standalone column, the row-actions slot) live in the FIRST row with `rowSpan={2}` — so
+ * {@link HEAD_DIVIDER}, which selects the leaf row's own `<th>`s, never reaches them and the
+ * header's bottom rule came out with gaps in it.
+ *
+ * **Only for a cell that reaches the header's BOTTOM.** A band cell is 1 row tall, so giving it
+ * this draws a rule at mid-header — and since adjacent bands sit edge to edge, two of them merge
+ * into a single line belonging to neither, ending in a stair-step down to the real bottom edge at
+ * the first unbanded column. One header, one hairline.
+ */
+export const HEAD_DIVIDER_CELL = "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border";
+
 /** Row background by state. Selected is deliberately NOT the hover colour: a selected row has to
  *  stay legible while the pointer is over it, which is the whole point of showing selection. */
-export const ROW_BASE = "relative transition-colors";
+/** The base fill lives on the ROW, not on the cells, so a pinned cell can take `bg-inherit` and
+ *  track hover / stripe / selection instead of painting its own opaque fill over them. */
+export const ROW_BASE = "relative bg-bg transition-colors";
 export const ROW_HOVER = "hover:bg-bg-subtle";
 export const ROW_SELECTED = "bg-bg-brand-soft hover:bg-bg-brand-soft";
 /** The zebra fill, applied from the ROW INDEX rather than by `odd:` — see `Table.tsx`. A CSS
@@ -115,7 +165,19 @@ export const ROW_CLICKABLE =
   // affordance visible to a keyboard user, who can now actually reach it (WCAG 2.1.1 — see the
   // `tabIndex`/`onKeyDown` pair in `Table.tsx`). Inset, because a `<tr>` cannot be outlined
   // outside the table box without being clipped by the scroll container.
-  "cursor-pointer outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2";
+  //
+  // Offset **-3**, not -2, so the ring clears the shell's 1px edge overlay. A row is flush with the
+  // shell's inner edge, and `SURFACE_EDGE_OVERLAY` paints that hairline at `z-4` — above the row —
+  // so at -2 the ring occupied px 0–2 from the row's edge and the overlay covered px 0–1: the LEFT
+  // and RIGHT sides measured 1px against 2px top and bottom. At -3 the ring occupies px 1–3, clear
+  // of the overlay, and all four sides render the full 2px.
+  //
+  // Raising the row up the ladder instead (`focus-visible:z-5`) does not work: the ring has to be
+  // above the edge overlay, the overlay has to be above the sticky header's fill (that is what it
+  // is FOR — the fill was erasing the card's hairline), and the header has to be above the row. The
+  // three constraints are cyclic, and a row at `z-5` was measured painting straight over a
+  // `stickyHeader`, hiding it. Insetting one more pixel sidesteps the ladder entirely.
+  "cursor-pointer outline-ring focus-visible:outline-2 focus-visible:-outline-offset-3";
 /** A disabled row fades its CONTENT, never its own box — a child's `opacity` composites above the
  *  parent's outline, so fading the row would fade its focus ring with it. */
 export const ROW_DISABLED = "[&>td]:opacity-50 [&>td]:pointer-events-none";
@@ -127,9 +189,12 @@ export const CELL_FOCUS = "outline-ring focus-visible:z-1 focus-visible:outline-
  *  discoverable without a pointer. 12px at a heavier stroke so it reads at that size. */
 export const SORT_ICON = "size-3 shrink-0 text-fg-quaternary";
 
-/** Pinned cells freeze against an edge and need their own opaque fill, or the scrolling content
- *  shows through. The shadow is applied only while the scroller is actually clipping — see
- *  `data-overflowing` on the scroller in `Table.tsx`. */
+/** Pinned cells freeze against an edge and need an opaque fill, or the scrolling content shows
+ *  through. A header cell already carries the header's own fill; a BODY cell takes `bg-inherit`,
+ *  i.e. the ROW's fill (see {@link ROW_BASE}) — so a frozen column keeps following hover, the
+ *  stripe and the selected wash instead of punching a flat hole through them.
+ *  The shadow is applied only while the scroller is actually clipping — see `data-overflowing` on
+ *  the scroller in `Table.tsx`. */
 export const PIN_BASE = "sticky z-2";
 export const PIN_SHADOW_START =
   "before:pointer-events-none before:absolute before:inset-y-0 before:-right-2 before:w-2 before:opacity-0 before:transition-opacity before:shadow-[inset_8px_0_8px_-8px_rgb(0_0_0/0.15)] group-data-[overflowing]/scroller:before:opacity-100";

@@ -36,13 +36,19 @@ function makeUsers(n: number): User[] {
 }
 
 function setup(overrides: Partial<Parameters<typeof useTable<User, "name" | "status" | "seats">>[0]> = {}, rowCount = 100) {
+  // `paginate` is one object, so a spread would CLOBBER the group: an override naming only `page`
+  // would drop the size below with it. Merge into it instead, and let `false` through whole.
+  const { paginate, ...rest } = overrides;
   return renderHook(() =>
     useTable<User, "name" | "status" | "seats">({
       rows: makeUsers(rowCount),
       columns: COLUMNS,
       getRowId: (row) => row.id,
-      defaultPageSize: 10,
-      ...overrides,
+      paginate: paginate === false ? false : { defaultPageSize: 10, ...paginate },
+      // The mode is engine config now, and it BINDS the mutators — so the default here is the one
+      // that leaves them all live. `selection: "none"` is a real state, asserted on its own below.
+      selection: "multiple",
+      ...rest,
     })
   );
 }
@@ -93,7 +99,7 @@ describe("useTable — pagination invariants", () => {
   it("clamps rather than blanking when a controlled page falls out of range", () => {
     const onPageChange = vi.fn();
     // Controlled on page 9, but only 12 rows exist → 2 pages.
-    const { result } = setup({ page: 9, onPageChange }, 12);
+    const { result } = setup({ paginate: { page: 9, onPageChange } }, 12);
     expect(result.current.pageCount).toBe(2);
     // The clamp notifies the owner of the state rather than silently rendering nothing.
     expect(onPageChange).toHaveBeenCalledWith(2);
@@ -116,13 +122,49 @@ describe("useTable — pagination invariants", () => {
 });
 
 describe("useTable — selection invariants", () => {
-  it("clears the selection when the page changes", () => {
+  it("keeps the selection when the page changes — a page is a window, not a scope", () => {
     const { result } = setup();
     act(() => result.current.toggleRow("1"));
     act(() => result.current.toggleRow("2"));
     expect(result.current.selection.size).toBe(2);
 
     act(() => result.current.setPage(2));
+    // Both ids are now off-screen, and both are still selected: that is what selecting BY ID means.
+    expect(result.current.selection.size).toBe(2);
+    expect(result.current.rows.some((row) => row.id === "1")).toBe(false);
+  });
+
+  it("survives the pager after 'Select all N' — the regression the escalation existed for", () => {
+    const { result } = setup();
+    act(() => result.current.selectAll());
+    const all = result.current.totalRows;
+    expect(result.current.selection.size).toBe(all);
+
+    // The old invariant 4 threw all 100 away on this click, which made the escalation above it
+    // pointless: it selects ACROSS pages, and the next page turn was undoing it.
+    act(() => result.current.setPage(2));
+    expect(result.current.selection.size).toBe(all);
+    expect(result.current.selectionState).toBe("all");
+  });
+
+  it("keeps the selection when the page SIZE changes, and still resets to page 1", () => {
+    const { result } = setup();
+    act(() => result.current.setPage(4));
+    act(() => result.current.toggleRow("1"));
+
+    act(() => result.current.setPageSize(25));
+    // Re-cutting the same rows into bigger pages re-windows, it does not re-scope.
+    expect(result.current.page).toBe(1);
+    expect(result.current.selection.has("1")).toBe(true);
+  });
+
+  it("clears the selection when the filters are cleared", () => {
+    const { result } = setup();
+    act(() => result.current.setFilter("status", { kind: "facet", values: ["active"] }));
+    act(() => result.current.toggleRow("1"));
+    expect(result.current.selection.size).toBe(1);
+
+    act(() => result.current.clearFilters());
     expect(result.current.selection.size).toBe(0);
   });
 
@@ -162,6 +204,50 @@ describe("useTable — selection invariants", () => {
     act(() => result.current.togglePage());
     expect(result.current.selection.size).toBe(0);
     expect(result.current.selectionState).toBe("none");
+  });
+});
+
+describe("useTable — the mode binds the mutators", () => {
+  // `selection` used to live on `<Table>`, which left the engine unable to tell a radio column from
+  // a checkbox one: `<Table selection="single">` beside the caller's own `table.selectAll()`
+  // type-checked, and put every id into a set the UI rendered as radios. A mode the state cannot
+  // see is a mode the state can contradict.
+  it("single holds at most one row, however you get there", () => {
+    const { result } = setup({ selection: "single" });
+
+    act(() => result.current.toggleRow("1"));
+    act(() => result.current.toggleRow("2"));
+    expect([...result.current.selection]).toEqual(["2"]);
+
+    // The escalations belong to `multiple`; under `single` there is nothing to escalate to.
+    act(() => result.current.selectAll());
+    expect([...result.current.selection]).toEqual(["2"]);
+    act(() => result.current.togglePage());
+    expect([...result.current.selection]).toEqual(["2"]);
+  });
+
+  it("single un-ticks the row you tick twice", () => {
+    const { result } = setup({ selection: "single" });
+    act(() => result.current.toggleRow("1"));
+    act(() => result.current.toggleRow("1"));
+    expect(result.current.selection.size).toBe(0);
+  });
+
+  it("none means there is nothing to select — every mutator is inert", () => {
+    const { result } = setup({ selection: "none" });
+    act(() => result.current.toggleRow("1"));
+    act(() => result.current.selectOnly("2"));
+    act(() => result.current.togglePage());
+    act(() => result.current.selectAll());
+    expect(result.current.selection.size).toBe(0);
+    // Without this a stray call left ids in a set the table renders no control for — a bulk action
+    // could then receive rows the user was never shown a way to pick.
+    expect(result.current.selectionState).toBe("none");
+  });
+
+  it("reports the mode back, so the view renders the column it implies", () => {
+    expect(setup({ selection: "single" }).result.current.selectionMode).toBe("single");
+    expect(setup().result.current.selectionMode).toBe("multiple");
   });
 });
 
@@ -241,6 +327,76 @@ describe("useTable — filters + facets", () => {
     act(() => result.current.setFilter("seats", { kind: "number", min: 6 }));
     expect(result.current.filteredRows.every((r) => r.seats >= 6)).toBe(true);
   });
+
+  it("seeds from defaultFilters", () => {
+    const { result } = setup({ defaultFilters: { status: { kind: "facet", values: ["active"] } } });
+    expect(result.current.isFiltered).toBe(true);
+    expect(result.current.filteredRows.every((r) => r.status === "active")).toBe(true);
+  });
+});
+
+/* The channel that lets a server-side table hear a filter move. Before it, `onSortChange` and
+ * `onPageChange` emitted intent and filters did not — so `manual` mode's only way to notice one
+ * was to watch `table.filters` from an effect. */
+describe("useTable — filters emit like sort and page", () => {
+  it("emits the WHOLE next object, not the key that moved", () => {
+    const onFiltersChange = vi.fn();
+    const { result } = setup({ onFiltersChange });
+
+    act(() => result.current.setFilter("status", { kind: "facet", values: ["active"] }));
+    expect(onFiltersChange).toHaveBeenLastCalledWith({ status: { kind: "facet", values: ["active"] } });
+
+    act(() => result.current.setFilter("seats", { kind: "number", min: 6 }));
+    expect(onFiltersChange).toHaveBeenLastCalledWith({
+      status: { kind: "facet", values: ["active"] },
+      seats: { kind: "number", min: 6 },
+    });
+
+    // Removing a key emits the remainder — a request is built from what is left, not from the delta.
+    act(() => result.current.setFilter("status", null));
+    expect(onFiltersChange).toHaveBeenLastCalledWith({ seats: { kind: "number", min: 6 } });
+  });
+
+  it("clearFilters emits {} — but only when something was set", () => {
+    const onFiltersChange = vi.fn();
+    const { result } = setup({ onFiltersChange });
+
+    // Nothing to clear: a wasted emit here is a wasted request under `manual`.
+    act(() => result.current.clearFilters());
+    expect(onFiltersChange).not.toHaveBeenCalled();
+
+    act(() => result.current.setFilter("status", { kind: "facet", values: ["active"] }));
+    onFiltersChange.mockClear();
+    act(() => result.current.clearFilters());
+    expect(onFiltersChange).toHaveBeenCalledWith({});
+  });
+
+  it("controlled — emits intent instead of moving its own state", () => {
+    const onFiltersChange = vi.fn();
+    const { result } = setup({
+      filters: { status: { kind: "facet", values: ["invited"] } },
+      onFiltersChange,
+    });
+
+    act(() => result.current.setFilter("status", { kind: "facet", values: ["archived"] }));
+    expect(onFiltersChange).toHaveBeenCalledWith({ status: { kind: "facet", values: ["archived"] } });
+    // The caller owns it — the hook did NOT move it itself.
+    expect(result.current.filters).toEqual({ status: { kind: "facet", values: ["invited"] } });
+    expect(result.current.filteredRows.every((r) => r.status === "invited")).toBe(true);
+  });
+
+  it("still resets the page and clears the selection — emitting is not applying", () => {
+    const onFiltersChange = vi.fn();
+    const { result } = setup({ filters: {}, onFiltersChange });
+
+    act(() => result.current.setPage(5));
+    act(() => result.current.togglePage());
+    expect(result.current.selection.size).toBe(10);
+
+    act(() => result.current.setFilter("status", { kind: "facet", values: ["active"] }));
+    expect(result.current.page).toBe(1);
+    expect(result.current.selection.size).toBe(0);
+  });
 });
 
 describe("useTable — manual (server-side) mode", () => {
@@ -252,8 +408,7 @@ describe("useTable — manual (server-side) mode", () => {
         columns: COLUMNS,
         getRowId: (r) => r.id,
         manual: true,
-        rowCount: 240,
-        defaultPageSize: 10,
+        paginate: { rowCount: 240, defaultPageSize: 10 },
       })
     );
     act(() => result.current.setSort({ key: "name", dir: "desc" }));
@@ -272,11 +427,9 @@ describe("useTable — manual (server-side) mode", () => {
         columns: COLUMNS,
         getRowId: (r) => r.id,
         manual: true,
-        rowCount: 240,
         sort: { key: "name", dir: "asc" },
-        page: 3,
+        paginate: { rowCount: 240, page: 3, onPageChange },
         onSortChange,
-        onPageChange,
       })
     );
 
@@ -288,6 +441,27 @@ describe("useTable — manual (server-side) mode", () => {
     act(() => result.current.setPage(4));
     expect(onPageChange).toHaveBeenCalledWith(4);
     expect(result.current.page).toBe(3);
+  });
+
+  it("a fully-ticked page reports `page`, not `all` — 10 of 240 is not everything", () => {
+    const { result } = renderHook(() =>
+      useTable<User, "name" | "status" | "seats">({
+        rows: makeUsers(10),
+        columns: COLUMNS,
+        getRowId: (r) => r.id,
+        manual: true,
+        selection: "multiple",
+        paginate: { rowCount: 240, defaultPageSize: 10 },
+      })
+    );
+
+    act(() => result.current.togglePage());
+    expect(result.current.selection.size).toBe(10);
+    // `filteredRows` is the page the server sent, so `allIds` is satisfied — the total is what
+    // stops it claiming "all". The view then reads `manual` and withholds "Select all 240", which
+    // it has no ids to fulfil.
+    expect(result.current.selectionState).toBe("page");
+    expect(result.current.manual).toBe(true);
   });
 });
 
@@ -310,6 +484,7 @@ describe("useTable — expansion", () => {
         columns: DEPT_COLUMNS,
         getRowId: (r) => r.id,
         paginate: false,
+        selection: "multiple",
         expansion: (row) => (row.children?.length ? { children: row.children } : null),
       })
     );
@@ -384,6 +559,7 @@ describe("useTable — selection agrees with itself and with the UI", () => {
         columns: COLS,
         getRowId: (r) => r.id,
         paginate: false,
+        selection: "multiple",
         expansion: (row) => (row.children?.length ? { children: row.children } : null),
       })
     );
@@ -421,7 +597,14 @@ describe("useTable — selection agrees with itself and with the UI", () => {
       { id: "c", name: "Gamma" },
     ];
     const { result } = renderHook(() =>
-      useTable<Dept, "name">({ rows: ROWS, columns: COLS, getRowId: (r) => r.id, paginate: false, disabledRows: (r) => r.archived === true })
+      useTable<Dept, "name">({
+        rows: ROWS,
+        columns: COLS,
+        getRowId: (r) => r.id,
+        paginate: false,
+        selection: "multiple",
+        disabledRows: (r) => r.archived === true,
+      })
     );
 
     act(() => result.current.togglePage());
@@ -457,5 +640,102 @@ describe("useTable — dateRange includes its own end day", () => {
     const { result } = renderHook(() => useTable<Ev, "at">({ rows: ROWS, columns: COLS, getRowId: (r) => r.id, paginate: false }));
     act(() => result.current.setFilter("at", { kind: "dateRange", from: "2024-01-01", to: "2024-01-05" }));
     expect(result.current.rows.map((r) => r.id)).not.toContain("3");
+  });
+});
+
+/* `searchDebounce` splits one value into two: what the input shows and what the engine applies.
+ * Every assertion here is about the GAP between them, because that gap is the whole feature — and
+ * because the failure mode of getting it wrong is a search box that drops characters. */
+describe("useTable — searchDebounce", () => {
+  it("keeps `query` live while `appliedQuery` and the rows lag", () => {
+    vi.useFakeTimers();
+    const { result } = setup({ searchDebounce: 300 });
+
+    act(() => result.current.setQuery("User 007"));
+    // The input's value moved on the keystroke. Anything less and a controlled table loses letters.
+    expect(result.current.query).toBe("User 007");
+    // The engine has not: still the full set, still the un-narrowed total.
+    expect(result.current.appliedQuery).toBe("");
+    expect(result.current.totalRows).toBe(100);
+    expect(result.current.isFiltered).toBe(false);
+
+    act(() => vi.advanceTimersByTime(300));
+    expect(result.current.appliedQuery).toBe("User 007");
+    expect(result.current.totalRows).toBe(1);
+    expect(result.current.isFiltered).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("collapses a burst of keystrokes into ONE applied query", () => {
+    vi.useFakeTimers();
+    const onQueryChange = vi.fn();
+    const { result } = setup({ searchDebounce: 300, onQueryChange });
+
+    // Six keystrokes, none of them 300ms apart — the timer re-arms every time.
+    for (const next of ["U", "Us", "Use", "User", "User ", "User 0"]) {
+      act(() => result.current.setQuery(next));
+      act(() => vi.advanceTimersByTime(50));
+    }
+    // The caller heard every keystroke (it may own the input's value), but nothing was applied yet.
+    expect(onQueryChange).toHaveBeenCalledTimes(6);
+    expect(result.current.appliedQuery).toBe("");
+
+    act(() => vi.advanceTimersByTime(300));
+    // ONE applied value, and it is the last one typed — not an intermediate prefix.
+    expect(result.current.appliedQuery).toBe("User 0");
+    vi.useRealTimers();
+  });
+
+  it("applies an EMPTY query with no delay — clearing must not feel dead", () => {
+    vi.useFakeTimers();
+    const { result } = setup({ searchDebounce: 300 });
+    act(() => result.current.setQuery("User 007"));
+    act(() => vi.advanceTimersByTime(300));
+    expect(result.current.totalRows).toBe(1);
+
+    // ⌫ back to empty (or a Clear button): the full set is back on the same tick.
+    act(() => result.current.setQuery(""));
+    expect(result.current.appliedQuery).toBe("");
+    expect(result.current.totalRows).toBe(100);
+    vi.useRealTimers();
+  });
+
+  it("resets the page on the APPLIED edge, not the keystroke", () => {
+    vi.useFakeTimers();
+    const onPageChange = vi.fn();
+    const { result } = setup({ searchDebounce: 300, paginate: { defaultPageSize: 10, onPageChange } });
+    act(() => result.current.setPage(5));
+    onPageChange.mockClear();
+
+    act(() => result.current.setQuery("User"));
+    // Still on page 5 of the un-narrowed set — the rows have not moved, so neither has the page.
+    // Under `manual` this is the difference between one round-trip per search and two.
+    expect(result.current.page).toBe(5);
+    expect(onPageChange).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(300));
+    expect(result.current.page).toBe(1);
+    expect(onPageChange).toHaveBeenCalledWith(1);
+    vi.useRealTimers();
+  });
+
+  it("is fully synchronous at the default — no debounce means no extra render", () => {
+    const { result } = setup();
+    act(() => result.current.setQuery("User 007"));
+    // No timers advanced, no `await`: `appliedQuery` IS `query` when the delay is 0, so an
+    // un-debounced table can never sit one render behind its own input.
+    expect(result.current.appliedQuery).toBe("User 007");
+    expect(result.current.totalRows).toBe(1);
+    expect(result.current.page).toBe(1);
+  });
+
+  it("does not emit a page reset when the query moves while already on page 1", () => {
+    const onPageChange = vi.fn();
+    const { result } = setup({ paginate: { defaultPageSize: 10, onPageChange } });
+    act(() => result.current.setQuery("User"));
+    // Page 1 → page 1 is not a page change, and under `manual` an unconditional emit is a wasted
+    // request on every keystroke of every search.
+    expect(onPageChange).not.toHaveBeenCalled();
+    expect(result.current.page).toBe(1);
   });
 });

@@ -7,8 +7,21 @@ import { Table } from "./Table";
 import { TableToolbarBar } from "./toolbar";
 import { useTable } from "./use-table";
 
+import type { TableProps } from "./Table";
+import type { UseTableOptions } from "./use-table";
+
 /* `use-table.ts` had no test file of its own — every assertion about it went through `<Table>`,
  * which cannot observe how many times an accessor runs. */
+
+/**
+ * `<Table>` is a pure view over a `useTable()` instance and a hook can only be called from a
+ * component, so the rendering cases below build their engine here. `options` is the ENGINE (data +
+ * behaviour, including `selection`), the rest is the VIEW — the API's own split.
+ */
+function Demo<Row, K extends string>({ options, ...view }: { options: UseTableOptions<Row, K> } & Omit<TableProps<Row, K>, "table">) {
+  const table = useTable<Row, K>(options);
+  return <Table table={table} {...view} />;
+}
 
 interface Cell {
   id: string;
@@ -162,7 +175,7 @@ describe("TableToolbarBar — the selection live region is always mounted", () =
   const cols = [{ key: "name", header: "Name", value: (p: Person) => p.name }];
 
   function Harness({ bulk }: { bulk?: boolean }) {
-    const table = useTable<Person>({ rows: people, columns: cols, getRowId: (p) => p.id });
+    const table = useTable<Person>({ rows: people, columns: cols, getRowId: (p) => p.id, selection: "multiple" });
     return (
       <>
         <button type="button" onClick={() => table.toggleRow("1")}>
@@ -221,26 +234,26 @@ describe("Table — a clickable row is operable by keyboard (WCAG 2.1.1)", () =>
   const docs: Doc[] = [{ id: "1", name: "Invoice" }];
   const docCols = [{ key: "name", header: "Name", value: (d: Doc) => d.name }];
 
-  it("Enter and Space on the row fire `onRowClick`", async () => {
+  it("Enter and Space on the row fire the `rowClick` function", async () => {
     // `onClick` on a `<tr>` with no `tabIndex` and no key handler is mouse-only, and there is no
     // other way to trigger the action — a row-click table is usually "open this record", so the
     // table's primary action was unreachable by keyboard entirely.
     const user = userEvent.setup();
-    const onRowClick = vi.fn();
-    render(<Table rows={docs} columns={docCols} getRowId={(d) => d.id} onRowClick={onRowClick} />);
+    const rowClick = vi.fn();
+    render(<Demo options={{ rows: docs, columns: docCols, getRowId: (d) => d.id }} rowClick={rowClick} />);
 
     const row = screen.getByRole("row", { name: /Invoice/ });
     await user.tab();
     expect(row).toHaveFocus();
 
     await user.keyboard("{Enter}");
-    expect(onRowClick).toHaveBeenCalledTimes(1);
+    expect(rowClick).toHaveBeenCalledTimes(1);
     await user.keyboard(" ");
-    expect(onRowClick).toHaveBeenCalledTimes(2);
+    expect(rowClick).toHaveBeenCalledTimes(2);
   });
 
-  it("is not a tab stop without `onRowClick`", () => {
-    render(<Table rows={docs} columns={docCols} getRowId={(d) => d.id} />);
+  it('is not a tab stop under the default `rowClick="none"`', () => {
+    render(<Demo options={{ rows: docs, columns: docCols, getRowId: (d) => d.id }} />);
     expect(screen.getByRole("row", { name: /Invoice/ })).not.toHaveAttribute("tabindex");
   });
 
@@ -249,13 +262,178 @@ describe("Table — a clickable row is operable by keyboard (WCAG 2.1.1)", () =>
     // target/currentTarget guard, Space on a row checkbox would toggle selection AND open the
     // record — two actions from one keypress.
     const user = userEvent.setup();
-    const onRowClick = vi.fn();
-    render(<Table rows={docs} columns={docCols} getRowId={(d) => d.id} onRowClick={onRowClick} selection="multiple" />);
+    const rowClick = vi.fn();
+    render(<Demo options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, selection: "multiple" }} rowClick={rowClick} />);
 
     const checkbox = screen.getAllByRole("checkbox").at(-1)!;
     checkbox.focus();
     await user.keyboard(" ");
-    expect(onRowClick).not.toHaveBeenCalled();
+    expect(rowClick).not.toHaveBeenCalled();
+  });
+});
+
+/** The row `<tr>` for a doc, by its name cell. */
+const docRow = (name: string) => screen.getByRole("row", { name: new RegExp(name) });
+
+describe("Table — `rowClick` is ONE union, and its members drive the engine", () => {
+  interface Doc {
+    id: string;
+    name: string;
+  }
+  const docs: Doc[] = [
+    { id: "1", name: "Invoice" },
+    { id: "2", name: "Receipt" },
+  ];
+  const docCols = [{ key: "name", header: "Name", value: (d: Doc) => d.name }];
+
+  it('`"select"` toggles the row\'s own checkbox from a click anywhere on the row', async () => {
+    const user = userEvent.setup();
+    render(<Demo options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, selection: "multiple" }} rowClick="select" />);
+
+    // The cell, not the checkbox — this is the whole point of the member.
+    await user.click(screen.getByText("Invoice"));
+    expect(docRow("Invoice")).toHaveAttribute("aria-selected", "true");
+    // The checkbox is the same state, not a second one.
+    expect(screen.getAllByRole("checkbox").at(-2)).toBeChecked();
+
+    await user.click(screen.getByText("Invoice"));
+    expect(docRow("Invoice")).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("commits ONCE when the click lands on the checkbox itself", async () => {
+    /* `rowClick="select"` is the one member where the selection CELL cannot swallow the click — the
+     * row is the target, so a dead strip of gutter padding would be wrong. The guard moves onto the
+     * control instead, and this is what it buys.
+     *
+     * Assert the number of COMMITS, not the resulting state: Base UI's checkbox is a `<button>`
+     * plus a hidden `<input>`, so one user click bubbles TWICE. Unguarded, that is three
+     * `onSelectionChange` calls for one click — and they all compute from the same stale
+     * `selection`, which is the only reason the final state happens to look right. A controlled
+     * `selectedRows` consumer sees all three. */
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    render(<Demo options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, selection: "multiple", onSelectionChange }} rowClick="select" />);
+
+    await user.click(screen.getAllByRole("checkbox").at(-2)!);
+    expect(onSelectionChange).toHaveBeenCalledTimes(1);
+    expect(docRow("Invoice")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it('`"select"` under `single` replaces, exactly as the row\'s radio does', async () => {
+    const user = userEvent.setup();
+    render(<Demo options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, selection: "single" }} rowClick="select" />);
+
+    await user.click(screen.getByText("Invoice"));
+    await user.click(screen.getByText("Receipt"));
+    expect(docRow("Invoice")).toHaveAttribute("aria-selected", "false");
+    expect(docRow("Receipt")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it('`"expand"` toggles the disclosure from a click anywhere on the row', async () => {
+    const user = userEvent.setup();
+    render(
+      <Demo
+        options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, expansion: (d: Doc) => ({ detail: <span>Detail for {d.name}</span> }) }}
+        rowClick="expand"
+      />
+    );
+
+    expect(screen.queryByText(/Detail for Invoice/)).toBeNull();
+    await user.click(screen.getByText("Invoice"));
+    expect(screen.getByText(/Detail for Invoice/)).toBeInTheDocument();
+    await user.click(screen.getByText("Invoice"));
+    expect(screen.queryByText(/Detail for Invoice/)).toBeNull();
+  });
+
+  it("`select`/`expand` add NO second tab stop — their control is already the keyboard path", () => {
+    // A focusable row beside a focusable checkbox is two tab stops per row doing one thing, on
+    // every row of the page. The function member is the one with no control of its own.
+    const { rerender } = render(<Demo options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, selection: "multiple" }} rowClick="select" />);
+    expect(docRow("Invoice")).not.toHaveAttribute("tabindex");
+
+    rerender(
+      <Demo
+        options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, expansion: (d: Doc) => ({ detail: <span>Detail for {d.name}</span> }) }}
+        rowClick="expand"
+      />
+    );
+    expect(docRow("Invoice")).not.toHaveAttribute("tabindex");
+  });
+
+  it('`"expand"` leaves a LEAF row inert — there is nothing to disclose', async () => {
+    const user = userEvent.setup();
+    render(
+      <Demo
+        options={{
+          rows: docs,
+          columns: docCols,
+          getRowId: (d) => d.id,
+          // Only the first row expands.
+          expansion: (d: Doc) => (d.id === "1" ? { detail: <span>Detail for {d.name}</span> } : null),
+        }}
+        rowClick="expand"
+      />
+    );
+
+    await user.click(screen.getByText("Receipt"));
+    expect(screen.queryByText(/Detail for/)).toBeNull();
+    expect(docRow("Receipt")).not.toHaveAttribute("aria-expanded");
+  });
+
+  /* Row actions and `rowClick` are the two things a row can do on a click, and they sit on top of
+   * each other: the actions cell is INSIDE the clickable row. Every variant is asserted because the
+   * three render different controls (icon button · link button · menu trigger), and the menu one
+   * would be the worst failure — opening the record behind its own popup. */
+  it.each(["icons", "links", "menu"] as const)("an action click never reaches a `%s` rowClick function", async (variant) => {
+    const user = userEvent.setup();
+    const rowClick = vi.fn();
+    const onClick = vi.fn();
+    render(
+      <Demo
+        options={{ rows: docs, columns: docCols, getRowId: (d) => d.id }}
+        rowClick={rowClick}
+        rowActions={{ variant, items: () => [{ label: "Edit", icon: <svg aria-hidden="true" />, onClick }] }}
+      />
+    );
+
+    if (variant === "menu") {
+      await user.click(screen.getAllByRole("button", { name: /row actions/i })[0]!);
+      await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    } else {
+      await user.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
+    }
+
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(rowClick).not.toHaveBeenCalled();
+  });
+
+  it('an action click selects nothing under `rowClick="select"`', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    render(
+      <Demo
+        options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, selection: "multiple", onSelectionChange }}
+        rowClick="select"
+        rowActions={{ items: () => [{ label: "Edit", icon: <svg aria-hidden="true" />, onClick: () => {} }] }}
+      />
+    );
+
+    await user.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(docRow("Invoice")).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("a disabled row ignores every member", async () => {
+    const user = userEvent.setup();
+    render(
+      <Demo
+        options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, selection: "multiple", disabledRows: (d: Doc) => d.id === "1" }}
+        rowClick="select"
+      />
+    );
+
+    await user.click(screen.getByText("Invoice"));
+    expect(docRow("Invoice")).toHaveAttribute("aria-selected", "false");
   });
 });
 
@@ -275,7 +453,7 @@ describe('Table — `selection="single"` is ONE radio group', () => {
     // With no shared `name` each radio is its own group of ONE: announced "radio button, 1 of 1" on
     // every row, arrow keys — a radio group's entire interaction model — inert, and one tab stop per
     // row instead of one for the whole choice.
-    render(<Table rows={plans} columns={planCols} getRowId={(p) => p.id} selection="single" />);
+    render(<Demo options={{ rows: plans, columns: planCols, getRowId: (p) => p.id, selection: "single" }} />);
     const radios = screen.getAllByRole("radio") as HTMLInputElement[];
     expect(radios).toHaveLength(3);
     const names = new Set(radios.map((r) => r.name));
@@ -284,10 +462,116 @@ describe('Table — `selection="single"` is ONE radio group', () => {
   });
 
   it("keeps selection mutually exclusive", () => {
-    render(<Table rows={plans} columns={planCols} getRowId={(p) => p.id} selection="single" />);
+    render(<Demo options={{ rows: plans, columns: planCols, getRowId: (p) => p.id, selection: "single" }} />);
     const radios = screen.getAllByRole("radio") as HTMLInputElement[];
     radios[1]!.click();
     expect(radios.filter((r) => r.checked).map((r) => r.value || "on")).toHaveLength(1);
+  });
+});
+
+describe("Table — the bulk bar tells the truth about an off-screen selection", () => {
+  interface Item {
+    id: string;
+    name: string;
+  }
+  const many: Item[] = Array.from({ length: 6 }, (_, i) => ({ id: String(i + 1), name: `Item ${i + 1}` }));
+  const cols = [{ key: "name", header: "Name", value: (i: Item) => i.name }];
+  const bulk = [{ label: "Delete", onClick: () => {} }];
+
+  it("splits the count once the selection outlives the page it was made on", async () => {
+    const user = userEvent.setup();
+    render(
+      <Demo
+        options={{ rows: many, columns: cols, getRowId: (i) => i.id, selection: "multiple", paginate: { defaultPageSize: 3 } }}
+        bulkActions={bulk}
+        pagination
+      />
+    );
+
+    // Tick both of page 1 — nothing off-screen yet, so no split.
+    await user.click(screen.getAllByRole("checkbox")[1]!);
+    await user.click(screen.getAllByRole("checkbox")[2]!);
+    expect(screen.getByText(/2 selected/)).toBeInTheDocument();
+    expect(screen.queryByText(/on this page/)).not.toBeInTheDocument();
+
+    // Page 2 keeps them (the page is a window), and now the bar has to say they are elsewhere:
+    // unsplit, "2 selected" over a page of untouched rows reads as a bug in the table.
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    expect(screen.getByText(/2 selected/)).toBeInTheDocument();
+    expect(screen.getByText(/0 on this page/)).toBeInTheDocument();
+  });
+
+  it("leaves the header box UNCHECKED on a page holding none of the selection", async () => {
+    // The box says "Select all rows on this page", so it has to describe this page. Driven off the
+    // global `selectionState === "some"` it sat indeterminate over a page with nothing ticked — a
+    // state only reachable once a selection outlived a page turn.
+    const user = userEvent.setup();
+    render(
+      <Demo
+        options={{ rows: many, columns: cols, getRowId: (i) => i.id, selection: "multiple", paginate: { defaultPageSize: 3 } }}
+        bulkActions={bulk}
+        pagination
+      />
+    );
+
+    const header = () => screen.getByRole("checkbox", { name: /select all rows on this page/i });
+    await user.click(screen.getAllByRole("checkbox")[1]!);
+    expect(header()).toHaveAttribute("aria-checked", "mixed");
+
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    expect(header()).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("offers 'Select all N' client-side but never under `manual`", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <Demo options={{ rows: many, columns: cols, getRowId: (i) => i.id, selection: "multiple", paginate: { defaultPageSize: 3 } }} bulkActions={bulk} />
+    );
+    await user.click(screen.getByRole("checkbox", { name: /select all rows on this page/i }));
+    expect(screen.getByRole("button", { name: "Select all 6" })).toBeInTheDocument();
+    unmount();
+
+    // Same shape server-side: the engine holds the 3 rows it was handed and cannot name the other 3,
+    // so the link would promise a selection it has no ids to make.
+    render(
+      <Demo
+        options={{
+          rows: many.slice(0, 3),
+          columns: cols,
+          getRowId: (i) => i.id,
+          selection: "multiple",
+          manual: true,
+          paginate: { rowCount: 6, defaultPageSize: 3 },
+        }}
+        bulkActions={bulk}
+      />
+    );
+    await user.click(screen.getByRole("checkbox", { name: /select all rows on this page/i }));
+    expect(screen.getByText(/3 selected/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /select all 6/i })).not.toBeInTheDocument();
+  });
+
+  it("clears a selection carried across pages from the bar's own Clear", async () => {
+    // Escape clears too, but only for a user whose focus is inside the table — and a selection that
+    // now outlives the page it was made on needs an exit that is visible from any page.
+    const user = userEvent.setup();
+    render(
+      <Demo
+        options={{ rows: many, columns: cols, getRowId: (i) => i.id, selection: "multiple", paginate: { defaultPageSize: 3 } }}
+        bulkActions={bulk}
+        pagination
+      />
+    );
+
+    await user.click(screen.getAllByRole("checkbox")[1]!);
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    expect(screen.getByText(/0 on this page/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    // The band is gone with the selection — `/selected/` alone would still match the live region,
+    // which announces "No rows selected" and is meant to stay mounted.
+    expect(screen.queryByText(/1 selected/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
   });
 });
 
@@ -307,7 +591,7 @@ describe("Table — Escape-to-clear belongs to THIS table", () => {
     render(
       <>
         <input aria-label="Unrelated search" />
-        <Table rows={items} columns={itemCols} getRowId={(i) => i.id} selection="multiple" bulkActions={bulk} />
+        <Demo options={{ rows: items, columns: itemCols, getRowId: (i) => i.id, selection: "multiple" }} bulkActions={bulk} />
       </>
     );
 
@@ -351,6 +635,11 @@ describe("Table — Escape-to-clear belongs to THIS table", () => {
   });
 });
 
+/** The `hover:bg-*` utilities on an element — a hover FILL, so the row's and the ghost's can be
+ *  compared directly. Token-split, not `toContain`: "hover:bg-bg-muted" is a substring of
+ *  "hover:bg-bg-muted-hover". */
+const hoverFills = (el: Element) => el.className.split(/\s+/).filter((c) => c.startsWith("hover:bg-"));
+
 describe("Table — zebra parity survives an expanded detail row", () => {
   interface Note {
     id: string;
@@ -365,12 +654,14 @@ describe("Table — zebra parity survives an expanded detail row", () => {
     // below it, and the panel took the next value in the sequence instead of its parent's, despite a
     // comment claiming it inherited it.
     const { container } = render(
-      <Table
-        rows={notes}
-        columns={noteCols}
-        getRowId={(n) => n.id}
+      <Demo
+        options={{
+          rows: notes,
+          columns: noteCols,
+          getRowId: (n) => n.id,
+          expansion: (row) => (row.id === "0" ? { detail: <p>Detail for {row.text}</p> } : null),
+        }}
         treatment="striped"
-        expansion={(row) => (row.id === "0" ? { detail: <p>Detail for {row.text}</p> } : null)}
       />
     );
     const bodyRows = [...container.querySelectorAll(":scope tbody tr")];
@@ -381,15 +672,54 @@ describe("Table — zebra parity survives an expanded detail row", () => {
   it("hovers to a colour that is not the stripe", () => {
     // `ROW_HOVER` is `hover:bg-bg-subtle`, which IS the stripe — so on a striped table half the rows
     // had no hover feedback whatsoever.
-    const { container } = render(<Table rows={notes} columns={noteCols} getRowId={(n) => n.id} treatment="striped" />);
+    const { container } = render(<Demo options={{ rows: notes, columns: noteCols, getRowId: (n) => n.id }} treatment="striped" />);
     const first = container.querySelector(":scope tbody tr")!;
     expect(first.className).toContain("hover:bg-bg-muted");
     expect(first.className).not.toContain("hover:bg-bg-subtle");
   });
 
   it("keeps the divided treatment hovering to subtle", () => {
-    const { container } = render(<Table rows={notes} columns={noteCols} getRowId={(n) => n.id} treatment="divided" />);
+    const { container } = render(<Demo options={{ rows: notes, columns: noteCols, getRowId: (n) => n.id }} treatment="divided" />);
     expect(container.querySelector(":scope tbody tr")!.className).toContain("hover:bg-bg-subtle");
+  });
+
+  /* The same collision as the two tests above, one level in: a row-action icon is a ghost, so ITS
+   * hover wash also has to differ from the fill of the row it sits on — and the button is inside the
+   * row, so whenever the button is hovered the row is hovered too, i.e. the wash it must beat is
+   * the row's HOVER fill, not its resting one. `ButtonUtility` `tertiary` washed to `bg-bg-muted`,
+   * which is exactly `ROW_HOVER_STRIPED` — on a striped table the icon painted the row's own colour
+   * and read as doing nothing. The fix is a translucent wash, which cannot equal any of them. */
+  it.each(["divided", "striped"] as const)("gives a row action a hover wash the %s row's own hover cannot match", (treatment) => {
+    const { container } = render(
+      <Demo
+        options={{ rows: notes, columns: noteCols, getRowId: (n) => n.id }}
+        treatment={treatment}
+        rowActions={{ items: () => [{ label: "Edit", icon: <svg aria-hidden="true" />, onClick: () => {} }] }}
+      />
+    );
+    const row = container.querySelector(":scope tbody tr")!;
+    const button = screen.getAllByRole("button", { name: "Edit" })[0]!;
+    expect(hoverFills(button)).toEqual(["hover:bg-bg-ghost-hover"]);
+    expect(hoverFills(row)).not.toContain("hover:bg-bg-ghost-hover");
+    // And it is genuinely disjoint from the row's, whichever treatment is in play.
+    expect(hoverFills(button).some((c) => hoverFills(row).includes(c))).toBe(false);
+  });
+
+  /* `rowHover` is orthogonal to `treatment` — the resting fill is one question, the pointer wash
+   * another, which is why they are two props and not one fused enum. */
+  it.each(["divided", "striped"] as const)('`rowHover="none"` drops the wash on a %s table without touching the resting fill', (treatment) => {
+    const { container } = render(<Demo options={{ rows: notes, columns: noteCols, getRowId: (n) => n.id }} treatment={treatment} rowHover="none" />);
+    const first = container.querySelector(":scope tbody tr")!;
+    expect(first.className).not.toContain("hover:bg-bg");
+    // The stripe (or the divider hairline) is untouched — only the hover went away.
+    expect(first.className).toContain(treatment === "striped" ? "bg-bg-subtle" : "[&>td]:after:bg-border");
+  });
+
+  it('still tints a SELECTED row under `rowHover="none"` — that wash is state, not feedback', () => {
+    const { container } = render(
+      <Demo options={{ rows: notes, columns: noteCols, getRowId: (n) => n.id, selection: "multiple", defaultSelectedRows: [notes[0]!.id] }} rowHover="none" />
+    );
+    expect(container.querySelector(":scope tbody tr")!.className).toContain("bg-bg-brand-soft");
   });
 });
 
@@ -404,7 +734,7 @@ describe("Table — the card stack renders the error and empty states", () => {
     // `responsive="cards"` rendered NEITHER state: both were inline branches of the desktop
     // `<tbody>`. A failed fetch on a phone was a blank region — no message, no way to retry.
     const onRetry = vi.fn();
-    render(<Table rows={[]} columns={noteCols} getRowId={(n: Note) => n.id} responsive="cards" error="Could not load notes" onRetry={onRetry} />);
+    render(<Demo options={{ rows: [], columns: noteCols, getRowId: (n: Note) => n.id }} responsive="cards" error="Could not load notes" onRetry={onRetry} />);
     // BOTH paths render — the responsive tiers are hidden by CSS, and jsdom has no layout. Two
     // copies is the assertion: before this, the cards path rendered none.
     const shown = screen.getAllByText("Could not load notes");
@@ -416,14 +746,14 @@ describe("Table — the card stack renders the error and empty states", () => {
   });
 
   it("shows the empty state on the cards path", () => {
-    render(<Table rows={[]} columns={noteCols} getRowId={(n: Note) => n.id} responsive="cards" />);
+    render(<Demo options={{ rows: [], columns: noteCols, getRowId: (n: Note) => n.id }} responsive="cards" />);
     expect(screen.getAllByText("Nothing here yet").length).toBe(2);
   });
 
   it("renders a ReactNode error as-is, and still honours retry on desktop", () => {
     // `onRetry` was read only inside the `typeof error === "string"` branch, so a node error killed
     // retry on desktop too.
-    render(<Table rows={[]} columns={noteCols} getRowId={(n: Note) => n.id} error={<p>Custom failure</p>} onRetry={() => {}} />);
+    render(<Demo options={{ rows: [], columns: noteCols, getRowId: (n: Note) => n.id }} error={<p>Custom failure</p>} onRetry={() => {}} />);
     expect(screen.getByText("Custom failure")).toBeInTheDocument();
   });
 });

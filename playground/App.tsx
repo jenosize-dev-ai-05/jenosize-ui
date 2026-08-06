@@ -10,8 +10,8 @@ import { useHashRoute } from "./router";
 import { ToastConfigProvider } from "./toast-config";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 
-function resolveRoute(route: string): { title: string; slug: string; element: React.ReactNode } {
-  if (route === "/") return { title: "Overview", slug: "/", element: <OverviewPage /> };
+function resolveRoute(route: string): { title: string; slug: string; wide: boolean; element: React.ReactNode } {
+  if (route === "/") return { title: "Overview", slug: "/", wide: false, element: <OverviewPage /> };
 
   const match = route.match(/^\/components\/(.+)$/);
   const slug = match?.[1];
@@ -24,6 +24,7 @@ function resolveRoute(route: string): { title: string; slug: string; element: Re
       return {
         title: entry.title,
         slug,
+        wide: entry.wide ?? false,
         element: (
           <ErrorBoundary resetKey={slug}>
             <React.Suspense fallback={<div className="text-sm text-fg-muted">Loading…</div>}>
@@ -35,12 +36,12 @@ function resolveRoute(route: string): { title: string; slug: string; element: Re
     }
   }
 
-  return { title: "Not found", slug: "__not-found__", element: <NotFoundPage /> };
+  return { title: "Not found", slug: "__not-found__", wide: false, element: <NotFoundPage /> };
 }
 
 export function App() {
   const route = useHashRoute();
-  const { title, element } = resolveRoute(route);
+  const { title, wide, element } = resolveRoute(route);
 
   return (
     // The single provider, but with its props held in state so the Toast page's
@@ -48,7 +49,9 @@ export function App() {
     <ToastConfigProvider>
       {(toastConfig) => (
         <>
-          <Shell title={title}>{element}</Shell>
+          <Shell title={title} wide={wide}>
+            {element}
+          </Shell>
           <ToastProvider {...toastConfig} />
         </>
       )}

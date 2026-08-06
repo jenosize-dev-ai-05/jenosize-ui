@@ -197,6 +197,10 @@ function ColumnFilterControl<Row, K extends string>({
         disabled={disabled}
         aria-label={label}
         placeholder={label}
+        // One sideways-scrolling pill line at bar height: uncapped, a third selected value wraps the
+        // row and the whole band gets taller as you filter. The chip band below names the full
+        // selection anyway, so the trigger only owes you what fits.
+        maxRows={1}
         value={selected as string[]}
         onValueChange={(values) => table.setFilter(column.key, { kind: "facet", values: values as string[] })}
         // Above 8 options a flat list stops being scannable, so search turns itself on.
@@ -205,7 +209,10 @@ function ColumnFilterControl<Row, K extends string>({
           label: option.label ?? option.value,
           trailing: counts.has(option.value) ? <span className="text-xs text-fg-quaternary tabular-nums">{counts.get(option.value)}</span> : undefined,
         }))}
-        className="w-auto min-w-40"
+        // The same 160px as the text filter below, so a band of mixed filters reads as one row of
+        // boxes. (`min-w-40` was here and did nothing: the trigger used to hug, so a floor on the
+        // column left the box at ~90–103px inside a 160px slot.)
+        className="w-40"
       />
     );
   }
@@ -304,6 +311,11 @@ function BulkBar<Row, K extends string>({
   onConfirm: (action: PendingConfirm) => void;
 }) {
   const count = table.selection.size;
+  // How much of that selection is actually on screen — from the engine, which derives it from the
+  // same page id set `togglePage` writes. Recomputing it here from `rows` would be a second channel
+  // that can disagree (disabled rows, expanded children) about the number the header checkbox and
+  // this bar must both read the same way.
+  const onPage = table.selectionOnPage;
 
   // Escape clears the selection — the bar is a mode, and every mode needs a way out that does not
   // require finding a button. But it is THIS TABLE's mode, and the listener is on the document, so
@@ -335,12 +347,21 @@ function BulkBar<Row, K extends string>({
   return (
     <div className={cn(BAND, "bg-bg-brand-soft")}>
       {/* Visible text only — announcing is `SelectionAnnouncer`'s job, and `aria-live` here would
-          both double-announce and, being mounted with its content, fail to announce at all. */}
-      <span className="text-sm font-medium text-fg">{count} selected</span>
+          both double-announce and, being mounted with its content, fail to announce at all.
+
+          The count splits because a selection SURVIVES a page turn and a sort (use-table.ts, the
+          invariant header), so the ids it holds are routinely not all on screen. Unsplit, "12
+          selected" over a page showing 3 ticked rows reads as a bug in the table rather than as the
+          9 rows waiting on page 2 — and it is those 12 that a bulk action receives. */}
+      <span className="text-sm font-medium text-fg">
+        {count} selected{onPage < count ? <span className="font-normal text-fg-muted"> · {onPage} on this page</span> : null}
+      </span>
 
       {/* Only offered when the page selection is a strict subset — "select all 240" on a table of
-          240 already-selected rows is noise. */}
-      {table.selectionState === "page" && table.totalRows > count ? (
+          240 already-selected rows is noise. Never under `manual`: the engine holds the page the
+          server sent and cannot name the other 230, so the link would promise a selection it has no
+          ids to make. */}
+      {!table.manual && table.selectionState === "page" && table.totalRows > count ? (
         <Button variant="link" size="sm" onClick={table.selectAll}>
           Select all {table.totalRows}
         </Button>

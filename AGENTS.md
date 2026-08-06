@@ -403,7 +403,26 @@ parts-namespace, no `options`).
   every other capability is a bounded prop (`toolbar`, `bulkActions`, `pagination`, `loading`,
   `empty`, `treatment`, `selection`, `responsive`). **`Pagination` and `Callout` are flat too** —
   plain prop-driven components with no parts. Banded headers nest ONE level
-  (`{ header, columns }`) and group-by is deliberately not offered.
+  (`{ header, columns }`) and group-by is deliberately not offered. **All three data channels reach
+  it through `useTable()`, never through `<Table>`** — see _one state owner_ below.
+- **One state owner — a hook instance is EXCLUSIVE, not additive.** Flat-only applied to state
+  instead of structure: a component that takes a hook instance (`useTable()`, `useForm()`) takes
+  **only** that, and the prop is **required**. `src/form/index.ts` has said it from the start
+  ("ONE shape: `const [form, Form] = useForm({…})` … there is no `<Form defaultValues onSubmit>`
+  mode"), and `<Table>` holds the same line: it takes **no** `rows`/`columns`/`getRowId`/`manual` of
+  its own, because a second channel means props that are silently dead and duplicates that can
+  disagree. A dev-warn is the wrong fix — it polices a state the type invented (§4). Instead the
+  instance echoes back whatever the view needs (`UseTableResult` carries
+  `columns`/`expansion`/`disabledRows`/`getRowId`/`isTree`) and there is nothing to reconcile.
+  **Applies inside a prop too:** a switch and its settings travel as ONE object, so
+  `useTable({ paginate: false })` cannot carry a `pageSize` nobody reads
+  (`paginate?: false | AtLeastOne<TablePaginateOptions>` — `src/lib/at-least-one.ts` is what makes
+  `{}` a type error, since an empty object is a second spelling of the default). Where engine and
+  view genuinely both have a say, keep the names **distinct and honest**: `paginate` (hook) slices
+  rows, `pagination` (view) styles the footer, and presence follows the engine — a table currently
+  hiding rows always shows its pager. The cost, paid deliberately: two statements instead of one, and
+  a child component to render tables in a `.map()`. Full doc: **`docs/api-policy.md`** § one state
+  owner. Enforced by `pnpm state:check`.
 - **Tier B · compound-first** (no `options`): **currently NONE.** Tabs was the last member and is now flat,
   so the `TIER_B` allowlist is empty. (Dialog / AlertDialog are FLAT too — `trigger`/`title`/`description`/
   `footer` props + a `close()` render-fn.)
