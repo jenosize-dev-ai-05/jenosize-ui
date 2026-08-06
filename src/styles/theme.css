@@ -390,6 +390,28 @@
    * `before:` overlay on the solid Button variants, not baked in here. */
   --shadow-skeuomorphic: 0 1px 2px 0 oklch(0 0 0 / 0.05), inset 0 0 0 1px oklch(0 0 0 / 0.18), inset 0 -2px 0 0 oklch(0 0 0 / 0.05);
 
+  /* ─────────────────────────── Motion (drawer / slideout) ─────────────────────── */
+  /* The drawer is the one overlay whose motion is worth retuning per app: it travels a whole
+   * panel width, so its timing is the most visible motion the library ships. There is no
+   * per-call `duration` prop — that would be an open `number` on an opinionated component
+   * (AGENTS §1, §4 Typing) — so the knob lives HERE, and an app overrides it by redeclaring
+   * these three in its own `:root` after the library's stylesheet. `src/components/overlay/motion.ts`
+   * is the only consumer.
+   *
+   * `--ease-*` is a Tailwind v4 theme namespace, so the curve is also the `ease-drawer` utility —
+   * and a token added to that namespace must ALSO be registered in `src/lib/cn.ts`, or
+   * tailwind-merge won't see `ease-drawer` as conflicting with `ease-out`, both survive the merge,
+   * and the composed override silently loses to whatever the stylesheet orders last.
+   * Why this curve and not `ease-out`/`ease-in`: both traced badly at panel-width distance — see
+   * the `DRAWER_EASE` doc comment. It front-loads (~50% of the travel in the first ~25% of the
+   * time), which is what lets a longer duration still read as crisp rather than sluggish. It is
+   * also why these durations sit ABOVE Untitled UI's 300ms enter: at the same 300ms this curve
+   * arrives perceptibly sooner than their near-symmetric `ease`, so matching their NUMBER
+   * undershot their FEEL. Out stays below in, per the house rule that the close is snappier. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --drawer-duration-in: 400ms;
+  --drawer-duration-out: 300ms;
+
   /* ─────────────────────────── Typography ─────────────────────────────────────── */
   /* Inter has no Thai coverage — "Noto Sans Thai" catches Thai codepoints before the OS default. */
   --font-sans:
@@ -446,45 +468,16 @@
 .dark {
   /* Surfaces */
   --color-bg: var(--color-gray-950);
+  /* One stop up from `bg` — the fill IS the elevation here; the drop shadow does nothing on dark. */
+  --color-bg-raised: var(--color-gray-900);
+  /* One stop DOWN from `bg`, which is why gray-975 had to exist: `bg` is already the ramp's floor,
+   * so before it a "sunken" surface could only borrow gray-900 and came out lighter than the page
+   * it was supposed to sink into. Note this is the opposite direction from `bg-subtle` below —
+   * deliberately, see the light-mode comment. */
+  --color-bg-sunken: var(--color-gray-975);
   --color-bg-subtle: var(--color-gray-900);
   --color-bg-muted: var(--color-gray-800);
   --color-bg-muted-hover: var(--color-gray-700);
-  --color-bg-brand: var(--color-brand-600);
-  /* DARKER on hover, like every other solid fill — see the light-mode note. brand-500 was measured
-   * at 3.33:1 against the white `fg-on-brand` label it carries (4.5 required); brand-700 is 6.62. */
-  --color-bg-brand-hover: var(--color-brand-700);
-  --color-bg-brand-soft: color-mix(in oklab, var(--color-brand-500) 24%, transparent);
-
-  /* Foreground */
-  --color-fg: var(--color-gray-50);
-  /* ─────────────────────────── Motion (drawer / slideout) ─────────────────────── */
-  /* The drawer is the one overlay whose motion is worth retuning per app: it travels a whole
-   * panel width, so its timing is the most visible motion the library ships. There is no
-   * per-call `duration` prop — that would be an open `number` on an opinionated component
-   * (AGENTS §1, §4 Typing) — so the knob lives HERE, and an app overrides it by redeclaring
-   * these three in its own `:root` after the library's stylesheet. `src/components/overlay/motion.ts`
-   * is the only consumer.
-   *
-   * `--ease-*` is a Tailwind v4 theme namespace, so the curve is also the `ease-drawer` utility —
-   * and a token added to that namespace must ALSO be registered in `src/lib/cn.ts`, or
-   * tailwind-merge won't see `ease-drawer` as conflicting with `ease-out`, both survive the merge,
-   * and the composed override silently loses to whatever the stylesheet orders last.
-   * Why this curve and not `ease-out`/`ease-in`: both traced badly at panel-width distance — see
-   * the `DRAWER_EASE` doc comment. It front-loads (~50% of the travel in the first ~25% of the
-   * time), which is what lets a longer duration still read as crisp rather than sluggish. It is
-   * also why these durations sit ABOVE Untitled UI's 300ms enter: at the same 300ms this curve
-   * arrives perceptibly sooner than their near-symmetric `ease`, so matching their NUMBER
-   * undershot their FEEL. Out stays below in, per the house rule that the close is snappier. */
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --drawer-duration-in: 400ms;
-  --drawer-duration-out: 300ms;
-
-  --color-fg-muted: var(--color-gray-400);
-  /* a11y deviation from UUI 1:1: neutral-500 subtle text is 3.79 on the dark page
-   * (fails AA). Bumped to -400 (7.32) to clear AA — narrows the subtle/muted gap in
-   * dark (both -400); light keeps -500. Enforced by `pnpm contrast`. */
-  --color-fg-subtle: var(--color-gray-400);
-  --color-fg-disabled: var(--color-gray-600);
   /* Same wash, re-tuned — NOT a mechanical copy. `--color-fg` flips to gray-50 here, so the mix
    * lightens (correct: a hover in dark goes UP, see the `bg-subtle` note above), but 6% of a
    * near-white over gray-950 is not the same perceptual step as 6% of near-black over white.
@@ -501,6 +494,20 @@
    * hex steps they are. */
   --color-bg-selected: color-mix(in oklab, var(--color-fg) 4%, transparent);
   --color-bg-selected-hover: color-mix(in oklab, var(--color-fg) 10%, transparent);
+  --color-bg-brand: var(--color-brand-600);
+  /* DARKER on hover, like every other solid fill — see the light-mode note. brand-500 was measured
+   * at 3.33:1 against the white `fg-on-brand` label it carries (4.5 required); brand-700 is 6.62. */
+  --color-bg-brand-hover: var(--color-brand-700);
+  --color-bg-brand-soft: color-mix(in oklab, var(--color-brand-500) 24%, transparent);
+
+  /* Foreground */
+  --color-fg: var(--color-gray-50);
+  --color-fg-muted: var(--color-gray-400);
+  /* a11y deviation from UUI 1:1: neutral-500 subtle text is 3.79 on the dark page
+   * (fails AA). Bumped to -400 (7.32) to clear AA — narrows the subtle/muted gap in
+   * dark (both -400); light keeps -500. Enforced by `pnpm contrast`. */
+  --color-fg-subtle: var(--color-gray-400);
+  --color-fg-disabled: var(--color-gray-600);
   --color-fg-brand: var(--color-brand-300);
   --color-fg-on-brand: #ffffff;
   --color-fg-secondary: var(--color-gray-300);
@@ -516,13 +523,6 @@
   /* Inverse surface stays lighter than the dark page so it reads as a raised chip
    * (UUI dark bg-primary-solid = bg-secondary = neutral-900). */
   --color-bg-inverse: var(--color-gray-900);
-  /* One stop up from `bg` — the fill IS the elevation here; the drop shadow does nothing on dark. */
-  --color-bg-raised: var(--color-gray-900);
-  /* One stop DOWN from `bg`, which is why gray-975 had to exist: `bg` is already the ramp's floor,
-   * so before it a "sunken" surface could only borrow gray-900 and came out lighter than the page
-   * it was supposed to sink into. Note this is the opposite direction from `bg-subtle` below —
-   * deliberately, see the light-mode comment. */
-  --color-bg-sunken: var(--color-gray-975);
   --color-fg-on-inverse: #ffffff;
   /* Supporting text on the inverse surface — matches UUI's constant tooltip-supporting-text. */
   --color-fg-on-inverse-muted: var(--color-gray-300);
@@ -530,6 +530,9 @@
   /* Borders */
   --color-border: var(--color-gray-800);
   --color-border-strong: var(--color-gray-700);
+  /* The subordinate rule steps DOWN in dark where light steps UP — both are one stop softer than
+   * `border` on their own side, which is what keeps the hierarchy from inverting across the flip. */
+  --color-border-subtle: var(--color-gray-900);
   /* UUI `border-secondary_alt` resolves to neutral-800 in dark (a solid gray, not
    * a translucent black) — matches our `--color-border` (gray-800) in dark. */
   --color-border-alt: var(--color-gray-800);
@@ -580,13 +583,6 @@
   --color-utility-warning-fg: var(--color-warning-300);
   --color-utility-warning-border: color-mix(in oklab, var(--color-warning-500) 40%, transparent);
   --color-utility-error-soft: color-mix(in oklab, var(--color-error-500) 24%, transparent);
-  /* One stop up from `bg` — the fill IS the elevation here; the drop shadow does nothing on dark. */
-  --color-bg-raised: var(--color-gray-900);
-  /* One stop DOWN from `bg`, which is why gray-975 had to exist: `bg` is already the ramp's floor,
-   * so before it a "sunken" surface could only borrow gray-900 and came out lighter than the page
-   * it was supposed to sink into. Note this is the opposite direction from `bg-subtle` below —
-   * deliberately, see the light-mode comment. */
-  --color-bg-sunken: var(--color-gray-975);
   --color-utility-error-fg: var(--color-error-300);
   --color-utility-error-border: color-mix(in oklab, var(--color-error-500) 40%, transparent);
   /* Dismiss-X parity dark flips: -accent-muted -400→-600; -soft-hover = -500@32%
@@ -610,6 +606,14 @@
   --color-utility-info-border: var(--color-utility-blue-border);
   --color-utility-info-accent-muted: var(--color-utility-blue-accent-muted);
   --color-utility-info-soft-hover: var(--color-utility-blue-soft-hover);
+
+  /* Illustration ramp — the inversion that lets ONE drawing read in both themes: 50/100/200/300
+   * becomes 900/800/700/600, straight by ramp stop, exactly as the source does. Opaque on purpose
+   * (see the `:root` block) — these fills overlap. Gray only: a drawing has no tone axis. */
+  --color-illustration-gray-1: var(--color-gray-900);
+  --color-illustration-gray-2: var(--color-gray-800);
+  --color-illustration-gray-3: var(--color-gray-700);
+  --color-illustration-gray-4: var(--color-gray-600);
 
   /* Textarea resize grip — gray-700 (#344054) in dark (tracks border-strong). */
   --textarea-resize-handle: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='18'%20height='18'%20viewBox='0%200%2018%2018'%20fill='none'%3E%3Cpath%20d='M10%202L2%2010'%20stroke='%23344054'%20stroke-linecap='round'/%3E%3Cpath%20d='M11%207L7%2011'%20stroke='%23344054'%20stroke-linecap='round'/%3E%3C/svg%3E");
@@ -645,5 +649,26 @@
     border-radius: 9999px;
     border: 2px solid transparent;
     background-clip: padding-box;
+  }
+}
+
+/* Toast's auto-dismiss countdown — the bar pinned to the card's bottom edge that shows how long
+ * is left before the toast leaves on its own.
+ *
+ * A keyframe rather than a transition because there is no state change to transition FROM: the bar
+ * has to run for exactly the toast's own `duration`, which arrives per-card as `--toast-countdown`
+ * (an inline style, since it is a runtime value). `scaleX` on a `transform-origin: left` fill, not a
+ * width, so it composites instead of laying out 60 times a second.
+ *
+ * Pausing is the load-bearing part. Base UI pauses a toast's dismiss timer while the viewport is
+ * hovered or keyboard-focused, and marks that state `data-expanded` on the root — so the animation
+ * is paused off the same signal. Without it the bar would empty while the card sat there waiting,
+ * which reads as broken rather than paused. */
+@keyframes jz-toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
   }
 }

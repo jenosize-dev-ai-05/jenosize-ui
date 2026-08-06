@@ -345,16 +345,6 @@ for (const file of walk(COMPONENTS_DIR)) {
   });
 }
 
-let ok = true;
-if (washViolations.length) {
-  ok = false;
-  console.error("✖ error text on a soft wash must use `text-utility-error-fg` (-700), not `text-fg-error` (-600 → 4.44 on the wash):");
-  for (const v of washViolations) console.error(`  ${v.file}:${v.line}`);
-  console.error("");
-}
-if (failures.length) {
-  ok = false;
-  console.error("✖ WCAG AA contrast failures:\n");
 /* ── guide-rule-vs-row-fill tripwire ─────────────────────────────────────────
  *
  * `Tree` draws its guide rules as children of the row, ON TOP of the row's own fill, so the rule and
@@ -379,13 +369,23 @@ for (const theme of themes) {
   }
 }
 
-  for (const f of failures)
+let ok = true;
 if (ruleCollisions.length) {
   ok = false;
   console.error(`✖ Tree's guide rule (--color-${RULE_ROLE}) is indistinguishable from a row fill it is drawn over:`);
   for (const c of ruleCollisions) console.error(`  [${c.theme}] vs --color-${c.fillName}: ${c.r.toFixed(3)} < ${RULE_MIN}`);
   console.error("");
 }
+if (washViolations.length) {
+  ok = false;
+  console.error("✖ error text on a soft wash must use `text-utility-error-fg` (-700), not `text-fg-error` (-600 → 4.44 on the wash):");
+  for (const v of washViolations) console.error(`  ${v.file}:${v.line}`);
+  console.error("");
+}
+if (failures.length) {
+  ok = false;
+  console.error("✖ WCAG AA contrast failures:\n");
+  for (const f of failures)
     console.error(
       `  [${f.theme}] ${f.label}: ${f.r.toFixed(2)} < ${f.min}${f.regressed ? " (REGRESSED below its frozen waiver floor)" : ""}  (${f.fgName} on ${f.bgName})`
     );
