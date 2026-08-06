@@ -110,15 +110,37 @@ describe("DropdownMenu", () => {
 
   /* ── key classes (UUI 1:1 contract) ───────────────────────────────────── */
 
-  it("popup shell: w-62 + rounded-md + shadow-lg + inset border-alt ring (no solid border)", async () => {
+  it("popup shell: content width (fit, floored, capped) + rounded-md + shadow-lg + inset border-alt ring (no solid border)", async () => {
     render(<BasicMenu />);
     await openMenu("Options");
     const popup = await screen.findByRole("menu");
-    for (const cls of ["w-62", "rounded-md", "shadow-lg", "ring-1", "ring-border-alt", "ring-inset"]) {
+    for (const cls of [
+      "w-fit",
+      "min-w-48",
+      "max-w-[min(var(--available-width),22rem)]",
+      "rounded-md",
+      "shadow-lg",
+      "ring-1",
+      "ring-border-alt",
+      "ring-inset",
+    ]) {
       expect(popup.className).toContain(cls);
     }
+    // The fixed 248px is gone — the rows are the width now. jsdom has no layout, so the class
+    // contract is the only thing assertable here; the shape itself is a browser check.
+    expect(popup.className).not.toContain("w-62");
     expect(popup.className).not.toContain("rounded-xl");
     expect(popup.className).not.toContain("border-border ");
+  });
+
+  it("lets a caller's width className win the merge", async () => {
+    // The documented escape hatch: `className` is layout-only, and tailwind-merge must drop `w-fit`
+    // for it — otherwise pinning a width would silently do nothing.
+    render(<DropdownMenu trigger={<button type="button">Options</button>} items={BASIC_ITEMS} className="w-80" />);
+    await openMenu("Options");
+    const popup = await screen.findByRole("menu");
+    expect(popup.className).toContain("w-80");
+    expect(popup.className).not.toContain("w-fit");
   });
 
   it("item md: UUI row geometry, wrapper margins, semibold secondary label, pinned motion", async () => {
@@ -411,6 +433,20 @@ describe('DropdownMenu — pinned chrome lives OUTSIDE `role="menu"`', () => {
     render(<DropdownMenu trigger={<button>Plain</button>} items={ROWS} />);
     await openMenu("Plain");
     const menu = await screen.findByRole("menu");
-    expect(menu.className).toContain("w-62");
+    expect(menu.className).toContain("w-fit");
+  });
+
+  it("puts the width contract on the box, not the menu, when framed", async () => {
+    // The branch that would regress silently: with the box moved out to a wrapper, a width left on
+    // `Menu.Popup` would size the item list inside a wrapper that had already shrink-wrapped it.
+    render(<DropdownMenu trigger={<button>Account</button>} items={ROWS} header={<div>Olivia Rhye</div>} />);
+    await openMenu("Account");
+    const menu = await screen.findByRole("menu");
+    const box = menu.parentElement;
+    expect(box).not.toBeNull();
+    for (const cls of ["w-fit", "min-w-48", "max-w-[min(var(--available-width),22rem)]"]) {
+      expect(box?.className).toContain(cls);
+    }
+    expect(menu.className).not.toContain("w-fit");
   });
 });

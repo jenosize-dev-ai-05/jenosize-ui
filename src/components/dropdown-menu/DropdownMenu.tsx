@@ -191,7 +191,7 @@ export interface DropdownMenuActionItem {
    * This row is where you already are — renders the brand current-destination mark and
    * `aria-current="page"`. It is NOT selection (`type: "checkbox"` / `"radio"`), which
    * answers "what did you pick": this answers "which one are you on", the state a menu
-   * used as navigation needs — a collapsed `<Sidebar>` branch flies out as one of these.
+   * used as navigation needs — a collapsed `<SidebarNavigation>` branch flies out as one of these.
    */
   active?: boolean;
   /** Disable the row. */
@@ -280,10 +280,10 @@ const ITEM_VARIANT: Record<DropdownMenuItemVariant, string> = {
   destructive: "text-fg-error data-[highlighted]:bg-bg-error-soft data-[highlighted]:text-utility-error-fg",
 };
 
-// The current-destination mark, for a menu doing navigation (a collapsed `<Sidebar>`
+// The current-destination mark, for a menu doing navigation (a collapsed `<SidebarNavigation>`
 // branch flies out as one of these). Applied AFTER `ITEM_VARIANT` so it wins the fill.
 //
-// Always BRAND, with no accent axis of its own — deliberately, even though Sidebar's
+// Always BRAND, with no accent axis of its own — deliberately, even though SidebarNavigation's
 // column has one: the menu's own hover/keyboard highlight already owns the neutral
 // `bg-bg-subtle` fill, so a neutral current row would be indistinguishable from the row
 // the pointer happens to be over. Weight can't carry it either — every menu row is
@@ -368,7 +368,7 @@ function ActionRow({ item, size }: { item: DropdownMenuActionItem; size: Dropdow
   return (
     <Menu.Item
       className={cn(ITEM_BASE, ITEM_VARIANT[variant], active && ITEM_ACTIVE, ITEM_SIZE[size], className)}
-      // The row is a destination, so it says so the same way a `<Sidebar>` row does —
+      // The row is a destination, so it says so the same way a `<SidebarNavigation>` row does —
       // rather than leaving the mark as colour only, which a screen reader never sees.
       aria-current={active ? "page" : undefined}
       disabled={disabled}
@@ -485,9 +485,31 @@ function SubmenuRow({ item, size }: { item: DropdownMenuSubmenuItem; size: Dropd
 
 /** The popup's visual box. ONE spelling, because it is now rendered by two branches — on
  *  `Menu.Popup` for a plain menu, and on a wrapper when pinned chrome means the box and the menu
- *  have to be different elements. UUI DropdownPopover: fixed 248px width, 8px corner + a
- *  translucent inset hairline (border-secondary_alt), not a solid gray border. */
-const POPUP_BOX = "w-62 rounded-md bg-bg shadow-lg ring-1 ring-border-alt ring-inset";
+ *  have to be different elements. UUI DropdownPopover: 8px corner + a translucent inset hairline
+ *  (border-secondary_alt), not a solid gray border.
+ *
+ *  WIDTH — content-driven, the same rule `Select`/`Combobox` already ship. It replaces UUI's fixed
+ *  248px, which was wrong in both directions at once: a three-row table row-actions menu had ~100px
+ *  of dead air, and a label the popup had room for was ellipsized anyway. A menu that looked right
+ *  at 248px was one carrying `shortcut`/`trailing` content — that is the DEMO being wide, not the
+ *  width being correct, so there is deliberately no branch on whether items have a trailing slot.
+ *    · `w-fit`     — shrink to the widest row. It survives the inner `PopupScrollViewport`: a scroll
+ *                    container still reports its content's max-content width, and `LABEL_SLOT`'s
+ *                    `flex-1 truncate` contributes the FULL single-line label through the
+ *                    max-content flex fraction (base 0 × grow 1). Every other slot is `shrink-0`
+ *                    already, so no row class changes — `Select.tsx` is the shipped proof.
+ *    · `min-w-48`  — a 192px floor, matching `AvatarGroup`'s reveal popup so the two are one family.
+ *                    `--anchor-width` (Select's floor) is useless here: a ⋮ `ButtonUtility` anchor
+ *                    is 28px and an avatar trigger 40px.
+ *    · `max-w-…`   — `--available-width` comes free from `Menu.Positioner`'s `size` middleware (same
+ *                    source as the `--available-height` cap below); the `min(var(…), Nrem)` clamp is
+ *                    `Combobox`'s height idiom applied to width, and it is what still makes a long
+ *                    label ellipsize. `max-width` beats `width`, so a caller who wants WIDER than
+ *                    22rem passes `className="w-96 max-w-none"`.
+ *  In a FRAMED popup the box is the wrapper, so `header`/`footer` now participate in the intrinsic
+ *  width too — a caller node with unbounded text (a long email in an `AvatarLabelGroup` title, which
+ *  truncates its subtitle but not its title) should pin a width, as the account-menu demo does. */
+const POPUP_BOX = "w-fit max-w-[min(var(--available-width),22rem)] min-w-48 rounded-md bg-bg shadow-lg ring-1 ring-border-alt ring-inset";
 
 function ItemList({ items, size }: { items: readonly DropdownMenuItem[]; size: DropdownMenuSize }) {
   return (

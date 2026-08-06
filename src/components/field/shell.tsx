@@ -128,6 +128,12 @@ export interface FieldShellProps extends useRender.ComponentProps<"div"> {
   children?: React.ReactNode;
   /** Layout/spacing only, merged via `cn()` — never restyles the box. */
   className?: string;
+  /** A ref to the shell BOX, for a host that must measure or anchor to it (the listbox family
+   *  anchors its popup here, so the panel aligns to the field's visible border instead of to the
+   *  trigger nested inside its padding). Deliberately NOT spelled `ref`: `ref` on a function
+   *  component only arrives as a prop under React 19, and the package's peer is `react >=18`.
+   *  Routed through `useRender`'s own `ref` param — `mergeProps` explicitly does not merge refs. */
+  boxRef?: React.Ref<HTMLDivElement>;
 }
 
 export function FieldShell(props: FieldShellProps) {
@@ -148,6 +154,7 @@ export function FieldShell(props: FieldShellProps) {
     children,
     className,
     render,
+    boxRef,
     ...rest
   } = props;
 
@@ -221,6 +228,7 @@ export function FieldShell(props: FieldShellProps) {
   return useRender({
     defaultTagName: "div",
     render,
+    ref: boxRef,
     props: mergeProps<"div">({ className: className_, children: content }, rest),
   });
 }

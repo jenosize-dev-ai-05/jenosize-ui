@@ -44,6 +44,12 @@ with pinned chrome is a container that HOLDS a menu, so that is what it renders.
 
 Without either slot nothing splits: `Menu.Popup` is the box, exactly as before.
 
+One width consequence: the box is the wrapper, so `header` / `footer` are block siblings of the menu
+and **participate in the popup's content width** alongside the rows. A slot node with unbounded text
+(an `<AvatarLabelGroup>` truncates its subtitle but not its title, so a long email is one line as
+wide as the string) will drive the whole popup out to the 22rem cap — bound your own node, or pin the
+width with `className`, as the account-menu example does.
+
 ## Usage
 
 ```tsx
@@ -117,9 +123,9 @@ For an icon-only ⋮ overflow menu, compose a `ButtonUtility` as the trigger —
 | `defaultOpen`  | `boolean`                                | `false`    | Uncontrolled initial open state.                                                                                                                          |
 | `onOpenChange` | `(open: boolean) => void`                | —          | Fires when the open state changes.                                                                                                                        |
 | `modal`        | `boolean`                                | `true`     | Trap focus + lock background scroll while open.                                                                                                           |
-| `header`       | `ReactNode`                              | —          | Pinned node above the item list (e.g. a profile card); renders with a bottom hairline.                                                                    |
+| `header`       | `ReactNode`                              | —          | Pinned node above the item list (e.g. a profile card); renders with a bottom hairline. Counts toward the popup's content width — bound your own node.     |
 | `footer`       | `ReactNode`                              | —          | Pinned node below the item list (e.g. an action button); renders with a top hairline. Rendered OUTSIDE `role="menu"` — see **Anatomy of a framed popup**. |
-| `className`    | `string`                                 | —          | **Layout/spacing only** for the popup (e.g. overriding the fixed `w-62` width), merged via `cn()`.                                                        |
+| `className`    | `string`                                 | —          | **Layout/spacing only** for the popup (e.g. pinning a width — the default is content-width), merged via `cn()`. Wider than 22rem also needs `max-w-none`. |
 
 ### The `items` union
 
@@ -178,7 +184,7 @@ items={all.filter(matchesQuery).map((c) => ({ type: "checkbox", id: c.key, label
   - `destructive` — label + icon `--color-fg-error`; highlight bg `--color-bg-error-soft`. (House extension — no Untitled UI counterpart.)
 - **checkbox `selectionIndicator`**: **`checkmark`** | `checkbox` — brand check glyph vs a real checkbox box (brand fill when checked).
 
-The popup surface itself has no visual variants: one fixed look (`--color-bg` surface, inset `--color-border-alt` translucent hairline ring, `--shadow-lg`, `--radius-md`, fixed `w-62` / 248px width).
+The popup surface itself has no visual variants: one fixed look (`--color-bg` surface, inset `--color-border-alt` translucent hairline ring, `--shadow-lg`, `--radius-md`) with a **content-driven width** — `w-fit` (the widest row is the width), floored at `min-w-48` / 192px so a three-row menu still reads as a panel, and capped at `min(var(--available-width), 22rem)`, where a long label ellipsizes. Every non-label slot (leading, shortcut, trailing, selection indicator, submenu chevron) is `shrink-0`, so the label is the only thing that gives.
 
 ## States
 
@@ -231,7 +237,7 @@ We add: the visible focus-ring + highlight styling, the leading-icon / shortcut 
 - No polymorphic `as` prop — a row renders as a link via its `href`.
 - No color/tone props beyond action `variant: "default" | "destructive"` — no arbitrary item colors.
 - No `xl` size — only `sm` | `md` | `lg`.
-- No popup style props (radius, shadow, padding, background, arrow toggle) — the surface look is fixed; `className` is for layout only (e.g. overriding the `w-62` width).
+- No popup style props (radius, shadow, padding, background, arrow toggle) — the surface look is fixed; `className` is for layout only (e.g. pinning the popup width, which is otherwise content-driven).
 - No `sideOffset`/`alignOffset` positioning knobs — the trigger-to-popup gap is fixed internally (8px root / −6px overlapping submenus, matching Untitled UI); only the `side`/`align` enums are exposed.
 - No built-in search/filter field inside the menu (use a Combobox/Command component for that).
 - No custom open/close animation knobs — one fixed transition.

@@ -56,6 +56,10 @@ interface ComboboxContextValue {
   query: string;
 }
 
+  /** The `FieldShell` box — the popup's anchor. Base UI would otherwise anchor to the INPUT, which
+   *  sits inside the shell's h-padding, so the panel aligned 12px in from the field's visible border
+   *  and `--anchor-width` measured the input rather than the field. Same fix as `Select`. */
+  anchorRef: React.RefObject<HTMLDivElement | null>;
 const ComboboxContext = React.createContext<ComboboxContextValue>({
   size: "md",
   multiple: false,
@@ -396,6 +400,7 @@ function ComboboxInput({
       // and a glyph nobody asked for is chrome the caller then has to fight. A search-styled one is
       // one prop away — `leading={<SearchIcon />}` from the caller's icon set — and that spelling is
       // also the only one that composes with the ordering rule. The chevron is the ONLY own glyph.
+      boxRef={anchorRef}
       leading={leading}
       trailing={trailing}
       leadingAddon={leadingAddon}
@@ -605,7 +610,16 @@ function ComboboxContent({ children, footer, className }: ComboboxContentProps) 
   const { maskImage } = useScrollFade(listRef, { axis: "vertical" });
   return (
     <BaseCombobox.Portal>
-      <BaseCombobox.Positioner side="bottom" align="start" sideOffset={4} className="z-50 w-[var(--anchor-width)] outline-none">
+      {/* The trigger is the FLOOR, not the width — same rule as Select's popup: a long option
+          grows the panel to its content, capped at the collision boundary. */}
+      <BaseCombobox.Positioner
+        // Anchor to the SHELL box, not the input nested inside its padding — see `anchorRef`.
+        anchor={anchorRef}
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        className="z-50 w-fit max-w-[var(--available-width)] min-w-[var(--anchor-width)] outline-none"
+      >
         <BaseCombobox.Popup className={cn(POPUP, className)}>
           <BaseCombobox.List
             ref={listRef}
