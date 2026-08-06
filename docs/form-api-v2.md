@@ -69,7 +69,7 @@
 ```
 const [form, Form] = useForm<Values>({…})   ← คืน 2 ช่อง เรียงแบบ useState
 
-form  ← state + API (RHF ทั้งก้อน + ของเรา)     Form  ← ตัวเรนเดอร์ + bound control ที่ผูก type แล้ว
+form  ← state + API (RHF ยกก้อน ยกเว้น register + ของเรา)  Form  ← ตัวเรนเดอร์ + bound control ที่ผูก type แล้ว
   ├ formState / watch / setValue / reset          ├ <Form> ......... <form noValidate id> · FormProvider
   ├ setFormError() · dirtyValues()                │                  · error banner · focus-on-error
   ├ submit() · validate(names?)                   ├ <Form.Input validate={…}/>  bound control + กฎของตัวเอง
@@ -447,6 +447,25 @@ onSubmit: (values, form) => api.patch(id, form.dirtyValues()),
 | `validate(names?)`  | trigger เฉพาะบางฟิลด์ — ใช้ทำ wizard เองได้    |
 
 `setError` · `reset` · `getValues` · `setValue` · `watch` · `trigger` · `formState` · `control` ของ RHF อยู่ครบเหมือนเดิม
+
+**ที่ตัดออกจาก type — `register` / `unregister`:** resolver อ่านแหล่งเดียวคือ `FieldRegistry`
+ที่ control ทุกตัวที่ mount แล้ว publish `validate` bag เข้ามา ([§6](#6-เบื้องหลัง--registry--resolver-เดียว))
+field ที่ `register()` เองด้วยมือจึงไม่เคยเข้า registry = **ไม่ถูก validate เลย** โดยไม่มี error
+ไม่มี warning — เป็นเคส "กลืนเงียบ" ที่ house rule ห้าม และ type คือที่เดียวที่ดักได้
+ต่อ control เข้าฟอร์มมี 2 ทางที่รองรับ: bound control (`<Form.Input>`) กับ `<Form.Field>`
+ทั้งคู่ register ให้ถูกต้องอยู่แล้ว
+
+ส่วน `watch` / `setFocus` / `resetField` / `subscribe` / `getFieldState` **ยังอยู่ครบ** —
+พวกนี้แค่ซ้ำซ้อนหรือช้ากว่าทางบ้าน (`useWatch` ดีกว่า `watch` เพราะไม่ re-render ทั้งฟอร์ม)
+ไม่ใช่ผิด → กำกับด้วยเอกสาร ไม่ใช่ด้วย type
+
+**Import จาก `jenosizeui/form` ได้ทุกอย่าง — ไม่ต้องแตะ `react-hook-form`:** type ของ path/value
+มีชื่อของเราให้แล้ว `FormPath` · `FormPathValue` · `FormPathByValue` · `FormControl` ·
+`FormArrayPath` · `FormArrayValue` · `FormErrorOption` (ที่มีของเราอยู่แล้วไม่ต้อง alias:
+`UseFormOptions` · `JzForm` · `FormFieldRenderArgs`) ทาง runtime เหลือ `useWatch` ตัวเดียว —
+`Controller` / `useController` / `useFormContext` / `useFormState` **ไม่ re-export แล้ว**
+(bind เองใช้ `<Form.Field render={…}>` ซึ่งเป็นเจ้าของ `<BlurScope>` — `Controller` เปล่า ๆ
+ไม่เรียก `field.onBlur` ให้ ทำให้ `mode: "onBlur"` เงียบสนิท)
 
 ### 4.2 `<Form>`
 

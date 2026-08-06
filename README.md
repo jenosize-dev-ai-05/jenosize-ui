@@ -27,7 +27,8 @@ never published to npm.
 pnpm add jenosizeui@"git+ssh://git@gitlab.example.com/group/jenosizeui.git#v0.1.0"
 pnpm add react react-dom @base-ui/react
 pnpm add -D tailwindcss @tailwindcss/postcss      # or @tailwindcss/vite
-# optional peer: react-hook-form (only for the jenosizeui/form subpath)
+# nothing else — the hidden engines (react-hook-form, @tanstack/react-table)
+# are real dependencies and come with the library
 ```
 
 ```css

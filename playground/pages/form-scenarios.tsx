@@ -9,11 +9,11 @@
  * Every one of them is: fields with a `validate` bag, `check` when a rule spans
  * fields, and `setFormError` when the verdict belongs to the whole form. */
 
-import { Trash2, Wand2 } from "lucide-react";
+import { RotateCcw, Trash2, Wand2 } from "lucide-react";
 import * as React from "react";
 
-import { Badge, Button, toast, type RadioOption } from "../../src";
-import { useForm, useWatch, type FieldOptions } from "../../src/form";
+import { Card, Badge, Button, Checkbox, toast, type RadioOption } from "../../src";
+import { useForm, useWatch, type BoundForm, type FieldOptions, type JzForm } from "../../src/form";
 import { CodeBlock } from "../ui/CodeBlock";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
@@ -103,7 +103,7 @@ function Panel({
     }
   };
   return (
-    <div className="flex w-full max-w-lg flex-col gap-4 rounded-xl border border-border bg-bg p-6 shadow-xs">
+    <Card padding="lg" className="flex w-full max-w-lg flex-col gap-4">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h4 className="text-sm font-semibold text-fg">{title}</h4>
@@ -121,7 +121,7 @@ function Panel({
         ) : null}
       </div>
       {children}
-    </div>
+    </Card>
   );
 }
 
@@ -129,7 +129,9 @@ function Panel({
 function Payload({ value }: { value: unknown }) {
   if (value === undefined) return null;
   return (
-    <pre className="overflow-x-auto rounded-lg border border-border bg-bg-subtle p-3 text-xs leading-relaxed text-fg">{JSON.stringify(value, null, 2)}</pre>
+    <Card variant="outlined" padding="none">
+      <pre className="overflow-x-auto rounded-[inherit] p-3 text-xs leading-relaxed text-fg">{JSON.stringify(value, null, 2)}</pre>
+    </Card>
   );
 }
 
@@ -197,15 +199,15 @@ React.useEffect(() => {
     <div className="grid grid-cols-2 gap-4">
       {/* an unmounted field has NO rules — so a branch field says \`required: true\`,
           never \`required: (v) => v.kind === "day"\` */}
-      <Form.DateInput name="fromDate" label="From Date" validate={{ required: true, min: "today" }} fullWidth />
-      <Form.DateInput name="toDate" label="To Date" validate={{ required: true, min: (v) => v.fromDate }} fullWidth />
+      <Form.DateInput name="fromDate" label="From Date" validate={{ required: true, min: "today" }} />
+      <Form.DateInput name="toDate" label="To Date" validate={{ required: true, min: (v) => v.fromDate }} />
     </div>
   ) : (
     <>
-      <Form.DateInput name="date" label="Date" validate={{ required: true, min: "today" }} fullWidth />
+      <Form.DateInput name="date" label="Date" validate={{ required: true, min: "today" }} />
       <div className="grid grid-cols-2 gap-4">
         {/* format="HH:mm" ⇒ the value IS a clock time, and the date rules compare it */}
-        <Form.DateInput name="startTime" format="HH:mm" label="Start Time" validate={{ required: true }} fullWidth />
+        <Form.DateInput name="startTime" format="HH:mm" label="Start Time" validate={{ required: true }} />
         <Form.DateInput
           name="endTime"
           format="HH:mm"
@@ -215,7 +217,6 @@ React.useEffect(() => {
             after: (v) => v.startTime,
             check: (value, v) => (minutes(value)! - minutes(v.startTime)! > 8 * 60 ? "One request can't exceed 8 hours" : false),
           }}
-          fullWidth
         />
       </div>
     </>
@@ -228,7 +229,6 @@ React.useEffect(() => {
     hint="Required for 3 days or more"
     rows={2}
     validate={{ required: (v) => daysBetween(v.fromDate, v.toDate) >= 3 }}
-    fullWidth
   />
 
   <Form.Submit fullWidth>Submit request</Form.Submit>
@@ -273,14 +273,14 @@ function BranchScenario({ mode, onModeChange }: ScenarioProps) {
         <Form.RadioGroup name="kind" label="Leave type" orientation="horizontal" options={LEAVE_KINDS} validate={{ required: true }} />
         {kind === "day" ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Form.DateInput name="fromDate" label="From Date" validate={{ required: true, min: "today" }} fullWidth />
-            <Form.DateInput name="toDate" label="To Date" validate={{ required: true, min: (v) => v.fromDate }} fullWidth />
+            <Form.DateInput name="fromDate" label="From Date" validate={{ required: true, min: "today" }} />
+            <Form.DateInput name="toDate" label="To Date" validate={{ required: true, min: (v) => v.fromDate }} />
           </div>
         ) : (
           <>
-            <Form.DateInput name="date" label="Date" validate={{ required: true, min: "today" }} fullWidth />
+            <Form.DateInput name="date" label="Date" validate={{ required: true, min: "today" }} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Form.DateInput name="startTime" format="HH:mm" label="Start Time" validate={{ required: true }} fullWidth />
+              <Form.DateInput name="startTime" format="HH:mm" label="Start Time" validate={{ required: true }} />
               <Form.DateInput
                 name="endTime"
                 format="HH:mm"
@@ -293,7 +293,6 @@ function BranchScenario({ mode, onModeChange }: ScenarioProps) {
                     return span > 8 * 60 ? "One request can't exceed 8 hours" : false;
                   },
                 }}
-                fullWidth
               />
             </div>
           </>
@@ -304,7 +303,6 @@ function BranchScenario({ mode, onModeChange }: ScenarioProps) {
           hint="Required for 3 days or more"
           rows={2}
           validate={{ required: (v) => daysBetween(v.fromDate, v.toDate) >= 3 }}
-          fullWidth
         />
         <Form.Submit fullWidth>Submit request</Form.Submit>
       </Form>
@@ -336,7 +334,7 @@ ${modeLine(mode)}  defaultValues: { date: null, slots: [{ startTime: "09:00", en
 });
 
 <Form>
-  <Form.DateInput name="date" label="Day" validate={{ required: true, min: "today" }} fullWidth />
+  <Form.DateInput name="date" label="Day" validate={{ required: true, min: "today" }} />
 
   <Form.Array name="slots" label="Time slots" min={1} max={4} empty={{ startTime: null, endTime: null }} addLabel="Add slot">
     {(row) => (
@@ -402,7 +400,7 @@ function CrossRowScenario({ mode, onModeChange }: ScenarioProps) {
   return (
     <Panel title="Book meeting-room slots" onFill={fill} mode={mode} onModeChange={onModeChange}>
       <Form>
-        <Form.DateInput name="date" label="Day" validate={{ required: true, min: "today" }} fullWidth />
+        <Form.DateInput name="date" label="Day" validate={{ required: true, min: "today" }} />
         <Form.Array
           name="slots"
           label="Time slots"
@@ -504,7 +502,7 @@ React.useEffect(() => {
 }, [province]);
 
 <Form>
-  <Form.Select name="country" label="Country" placeholder="Pick a country" options={COUNTRIES} validate={{ required: true }} fullWidth />
+  <Form.Select name="country" label="Country" placeholder="Pick a country" options={COUNTRIES} validate={{ required: true }} />
 
   {/* options derive from the parent — an empty list is a real state, not a bug */}
   <Form.Select
@@ -514,7 +512,6 @@ React.useEffect(() => {
     disabled={!country}
     options={country ? PROVINCES[country] : []}
     validate={{ required: true }}
-    fullWidth
   />
 
   <Form.Combobox
@@ -526,7 +523,6 @@ React.useEffect(() => {
     emptyMessage="No districts here"
     options={districts.map((d) => ({ value: d, label: d }))}
     validate={{ required: true }}
-    fullWidth
   />
 
   <Form.Submit fullWidth>Save address</Form.Submit>
@@ -587,7 +583,7 @@ function CascadeScenario({ mode, onModeChange }: ScenarioProps) {
   return (
     <Panel title="Delivery address" onFill={fill} mode={mode} onModeChange={onModeChange}>
       <Form>
-        <Form.Select name="country" label="Country" placeholder="Pick a country" options={COUNTRIES} validate={{ required: true }} fullWidth />
+        <Form.Select name="country" label="Country" placeholder="Pick a country" options={COUNTRIES} validate={{ required: true }} />
         <Form.Select
           name="province"
           label="Province"
@@ -595,7 +591,6 @@ function CascadeScenario({ mode, onModeChange }: ScenarioProps) {
           disabled={!country}
           options={country ? PROVINCES[country] : []}
           validate={{ required: true }}
-          fullWidth
         />
         <Form.Combobox
           name="district"
@@ -606,7 +601,6 @@ function CascadeScenario({ mode, onModeChange }: ScenarioProps) {
           emptyMessage="No districts here"
           options={districts.map((d) => ({ value: d, label: d }))}
           validate={{ required: true }}
-          fullWidth
         />
         <Form.Submit fullWidth>Save address</Form.Submit>
       </Form>
@@ -664,15 +658,15 @@ const next = async () => {
 <Form>
   {step === 0 && (
     <>
-      <Form.Input name="email" label="Work email" validate={{ required: true, email: true }} fullWidth />
-      <Form.Input name="password" type="password" label="Password" validate={{ required: true, minLength: 8 }} fullWidth />
+      <Form.Input name="email" label="Work email" validate={{ required: true, email: true }} />
+      <Form.Input name="password" type="password" label="Password" validate={{ required: true, minLength: 8 }} />
     </>
   )}
 
   {step === 1 && (
     <>
-      <Form.Input name="company" label="Company" validate={{ required: true, minLength: 2 }} fullWidth />
-      <Form.NumberInput name="seats" label="Seats" validate={{ required: true, integer: true, min: 1, max: 500 }} fullWidth />
+      <Form.Input name="company" label="Company" validate={{ required: true, minLength: 2 }} />
+      <Form.NumberInput name="seats" label="Seats" validate={{ required: true, integer: true, min: 1, max: 500 }} />
     </>
   )}
 
@@ -726,14 +720,14 @@ function WizardScenario({ mode, onModeChange }: ScenarioProps) {
       <Form>
         {step === 0 ? (
           <>
-            <Form.Input name="email" label="Work email" placeholder="taken@x.io rejects on submit" validate={{ required: true, email: true }} fullWidth />
-            <Form.Input name="password" type="password" label="Password" validate={{ required: true, minLength: 8 }} fullWidth />
+            <Form.Input name="email" label="Work email" placeholder="taken@x.io rejects on submit" validate={{ required: true, email: true }} />
+            <Form.Input name="password" type="password" label="Password" validate={{ required: true, minLength: 8 }} />
           </>
         ) : null}
         {step === 1 ? (
           <>
-            <Form.Input name="company" label="Company" validate={{ required: true, minLength: 2 }} fullWidth />
-            <Form.NumberInput name="seats" label="Seats" validate={{ required: true, integer: true, min: 1, max: 500 }} fullWidth />
+            <Form.Input name="company" label="Company" validate={{ required: true, minLength: 2 }} />
+            <Form.NumberInput name="seats" label="Seats" validate={{ required: true, integer: true, min: 1, max: 500 }} />
           </>
         ) : null}
         {step === 2 ? (
@@ -793,7 +787,7 @@ ${modeLine(mode)}  defaultValues: { budget: 50000, items: [{ sku: "", qty: 1, un
 const items = useWatch({ control: form.control, name: "items" });
 
 <Form>
-  <Form.NumberInput name="budget" label="Budget (฿)" validate={{ required: true, min: 0 }} fullWidth />
+  <Form.NumberInput name="budget" label="Budget (฿)" validate={{ required: true, min: 0 }} />
 
   <Form.Array name="items" label="Line items" min={1} max={5} unique="sku" empty={{ sku: "", qty: 1, unitPrice: null }}>
     {(row) => (
@@ -844,7 +838,7 @@ function OrderScenario({ mode, onModeChange }: ScenarioProps) {
   return (
     <Panel title="Purchase order" onFill={fill} mode={mode} onModeChange={onModeChange}>
       <Form>
-        <Form.NumberInput name="budget" label="Budget (฿)" validate={{ required: true, min: 0 }} fullWidth />
+        <Form.NumberInput name="budget" label="Budget (฿)" validate={{ required: true, min: 0 }} />
         <Form.Array name="items" label="Line items" min={1} max={5} unique="sku" empty={{ sku: "", qty: 1, unitPrice: null }} addLabel="Add line">
           {(row) => (
             <div className="flex items-start gap-3">
@@ -917,20 +911,18 @@ const channel = useWatch({ control: form.control, name: "channel" });
     label="Email"
     validate={{ email: true, required: (v) => !v.phone }}
     messages={{ required: "Give us an email or a phone number" }}
-    fullWidth
   />
   <Form.Input
     name="phone"
     label="Phone"
     validate={{ pattern: /^[0-9-+ ]{9,}$/, required: (v) => !v.email }}
     messages={{ required: "Give us an email or a phone number", pattern: "Digits, spaces, + and - only" }}
-    fullWidth
   />
 
-  <Form.Select name="channel" label="Preferred channel" placeholder="Pick one" options={CHANNELS} validate={{ required: true }} fullWidth />
+  <Form.Select name="channel" label="Preferred channel" placeholder="Pick one" options={CHANNELS} validate={{ required: true }} />
 
   {/* the reveal: the field only exists for one choice, so it needs no conditional rule */}
-  {channel === "other" ? <Form.Input name="otherChannel" label="Which one?" validate={{ required: true, minLength: 2 }} fullWidth /> : null}
+  {channel === "other" ? <Form.Input name="otherChannel" label="Which one?" validate={{ required: true, minLength: 2 }} /> : null}
 
   <Form.Submit fullWidth>Save preferences</Form.Submit>
 </Form>`;
@@ -960,21 +952,330 @@ function OneOfScenario({ mode, onModeChange }: ScenarioProps) {
           label="Email"
           validate={{ email: true, required: (v) => !v.phone }}
           messages={{ required: "Give us an email or a phone number" }}
-          fullWidth
         />
         <Form.Input
           name="phone"
           label="Phone"
           validate={{ pattern: /^[0-9-+ ]{9,}$/, required: (v) => !v.email }}
           messages={{ required: "Give us an email or a phone number", pattern: "Digits, spaces, + and - only" }}
-          fullWidth
         />
-        <Form.Select name="channel" label="Preferred channel" placeholder="Pick one" options={CHANNELS} validate={{ required: true }} fullWidth />
-        {channel === "other" ? <Form.Input name="otherChannel" label="Which one?" validate={{ required: true, minLength: 2 }} fullWidth /> : null}
+        <Form.Select name="channel" label="Preferred channel" placeholder="Pick one" options={CHANNELS} validate={{ required: true }} />
+        {channel === "other" ? <Form.Input name="otherChannel" label="Which one?" validate={{ required: true, minLength: 2 }} /> : null}
         <Form.Submit fullWidth>Save preferences</Form.Submit>
       </Form>
       <Payload value={sent} />
     </Panel>
+  );
+}
+
+/* ══════════════════════════ 7 · a record that arrives AFTER the form mounts ══ */
+
+/** Every EDIT screen has this race: the component mounts, the GET is still in flight, and the
+ *  values the form was supposed to start with do not exist yet. `defaultValues` alone cannot
+ *  answer it — RHF snapshots it on the FIRST render, so the record that lands 1.2s later is
+ *  ignored. The two spellings that DO work trade against each other, which is what this block
+ *  is for: `values` fills in front of the user (the blink), gating the mount removes the blink
+ *  by not mounting until there is something to mount. */
+
+type Role = "admin" | "editor" | "viewer";
+
+interface ProfileValues {
+  name: string;
+  email: string;
+  role: Role | null;
+  newsletter: boolean;
+}
+
+const ROLES: FieldOptions<Role> = [
+  { value: "admin", label: "Admin" },
+  { value: "editor", label: "Editor" },
+  { value: "viewer", label: "Viewer" },
+];
+
+/** The shape, with every key present — a form's type and its empty state are the same object (§5). */
+const EMPTY_PROFILE: ProfileValues = { name: "", email: "", role: null, newsletter: false };
+
+/** What the fake `GET /me` resolves with, well after the form is already on screen. */
+const SERVER_PROFILE: ProfileValues = { name: "Ada Lovelace", email: "ada@analytical.dev", role: "editor", newsletter: true };
+
+/** Long enough that the empty→filled flip is unmistakable, not a suspicion. */
+const FETCH_MS = 1200;
+
+/** How the fetched record is supposed to reach the form. */
+type LoadStrategy = "defaults" | "values" | "gate";
+
+const LOAD_STRATEGIES: ReadonlyArray<{ value: LoadStrategy; label: string }> = [
+  { value: "defaults", label: "defaultValues only" },
+  { value: "values", label: "values" },
+  { value: "gate", label: "gate the mount" },
+];
+
+/** A fake `GET /me`, re-run whenever `runKey` changes so the mount race can be replayed.
+ *
+ *  The result is stored WITH the key it belongs to, and read back only if that key is still
+ *  current — so a replay is null on the very render that starts it. Clearing in the effect
+ *  instead leaves one commit holding the PREVIOUS run's record, which the remount below
+ *  captures as its `defaultValues`: the broken strategy would then look like it worked. */
+function useProfileFetch(runKey: string): ProfileValues | null {
+  const [loaded, setLoaded] = React.useState<{ key: string; data: ProfileValues } | null>(null);
+  React.useEffect(() => {
+    let live = true;
+    void sleep(FETCH_MS).then(() => {
+      if (live) setLoaded({ key: runKey, data: SERVER_PROFILE });
+    });
+    return () => {
+      live = false;
+    };
+  }, [runKey]);
+  return loaded?.key === runKey ? loaded.data : null;
+}
+
+/** The same four fields for all three strategies — only the `useForm()` call above them differs.
+ *  The live readout is the answer to "did it actually work": it is the form's own state, not the
+ *  fetched object, so a strategy that never syncs shows an empty payload next to filled-in props. */
+function ProfileFields({
+  form,
+  Form,
+}: {
+  form: JzForm<ProfileValues>;
+  // The bound `<Form>` is a component, so it keeps its PascalCase name across the prop too.
+  // eslint-disable-next-line @typescript-eslint/naming-convention
+  Form: BoundForm<ProfileValues>;
+}) {
+  const values = useWatch({ control: form.control });
+  return (
+    <>
+      <Form>
+        <Form.Input name="name" label="Name" validate={{ required: true }} />
+        <Form.Input name="email" label="Email" validate={{ required: true, email: true }} />
+        <Form.Select name="role" label="Role" placeholder="Pick a role" options={ROLES} validate={{ required: true }} />
+        <Form.Switch name="newsletter" label="Product updates" />
+        <Form.Submit fullWidth>Save profile</Form.Submit>
+      </Form>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-xs font-medium text-fg-muted">What the FORM holds right now</span>
+        <Card variant="outlined" padding="none">
+          <pre className="overflow-x-auto rounded-[inherit] p-3 text-xs leading-relaxed text-fg">{JSON.stringify(values, null, 2)}</pre>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+/** ❌ The one that does not work. `defaultValues` is read on the first render and never again,
+ *  so the prop changing when the fetch lands moves nothing: the fields stay empty forever. */
+function DefaultsOnlyProfile({ data }: { data: ProfileValues | null }) {
+  const [form, Form] = useForm<ProfileValues>({
+    defaultValues: data ?? EMPTY_PROFILE,
+    onSubmit: (values) => {
+      toast.success(`Saved ${values.name || "(nothing)"}`);
+    },
+  });
+  return <ProfileFields form={form} Form={Form} />;
+}
+
+/** ✅ `values` is the async door — RHF re-syncs whenever that object changes. The cost is the
+ *  blink (the fields fill while the user is looking at them) and, by default, the re-sync also
+ *  discards whatever they typed during the wait: `keepDirtyValues` is what keeps it. */
+function ValuesProfile({ data, keepDirty }: { data: ProfileValues | null; keepDirty: boolean }) {
+  const [form, Form] = useForm<ProfileValues>({
+    defaultValues: EMPTY_PROFILE,
+    values: data ?? undefined,
+    resetOptions: keepDirty ? { keepDirtyValues: true } : undefined,
+    onSubmit: (values) => {
+      toast.success(`Saved ${values.name || "(nothing)"}`);
+    },
+  });
+  return <ProfileFields form={form} Form={Form} />;
+}
+
+/** ✅ No re-sync at all: this only mounts once the record exists, so `defaultValues` IS the
+ *  record. Nothing changes under the user — the wait was a skeleton instead. */
+function GatedProfile({ record }: { record: ProfileValues }) {
+  const [form, Form] = useForm<ProfileValues>({
+    defaultValues: record,
+    onSubmit: (values) => {
+      toast.success(`Saved ${values.name || "(nothing)"}`);
+    },
+  });
+  return <ProfileFields form={form} Form={Form} />;
+}
+
+/** The gated branch's wait. It occupies the same room the form will, so the card does not jump. */
+function ProfileSkeleton() {
+  return (
+    <div role="status" aria-label="Loading profile" className="flex animate-pulse flex-col gap-4">
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="flex flex-col gap-1.5">
+          <div className="h-3 w-20 rounded bg-bg-muted" />
+          <div className="h-10 w-full rounded-lg bg-bg-muted" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const ASYNC_LOAD_CODE = (strategy: LoadStrategy, keepDirty: boolean) => {
+  // The empty shape is only part of the story where a form has to exist BEFORE the record does.
+  // The gated branch never mounts one, so shipping the const there would be dead code in a
+  // snippet a reader is meant to paste.
+  const shape = `interface ProfileValues {
+  name: string;
+  email: string;
+  role: "admin" | "editor" | "viewer" | null;
+  newsletter: boolean;
+}${
+    strategy === "gate"
+      ? ""
+      : `
+
+// the shape (and the form's TYPE) — available immediately, unlike the record
+const EMPTY_PROFILE: ProfileValues = { name: "", email: "", role: null, newsletter: false };`
+  }`;
+
+  const fields = `<Form>
+  <Form.Input name="name" label="Name" validate={{ required: true }} />
+  <Form.Input name="email" label="Email" validate={{ required: true, email: true }} />
+  <Form.Select
+    name="role"
+    label="Role"
+    placeholder="Pick a role"
+    options={[
+      { value: "admin", label: "Admin" },
+      { value: "editor", label: "Editor" },
+      { value: "viewer", label: "Viewer" },
+    ]}
+    validate={{ required: true }}
+  />
+  <Form.Switch name="newsletter" label="Product updates" />
+  <Form.Submit fullWidth>Save profile</Form.Submit>
+</Form>`;
+
+  if (strategy === "defaults") {
+    return `${shape}
+
+function EditProfile() {
+  const { data } = useProfile(); // resolves ~1.2s after this mounts
+
+  // ❌ DOES NOT WORK. RHF reads \`defaultValues\` ONCE, on the first render — when
+  //    \`data\` is still null. The prop changes when the request lands; the form
+  //    never hears about it, so every field stays empty — for good.
+  const [form, Form] = useForm<ProfileValues>({
+    defaultValues: data ?? EMPTY_PROFILE,
+    onSubmit: (values) => save(values),
+  });
+
+  return (
+    ${fields.replaceAll("\n", "\n    ")}
+  );
+}`;
+  }
+
+  if (strategy === "values") {
+    return `${shape}
+
+function EditProfile() {
+  const { data } = useProfile(); // resolves ~1.2s after this mounts
+
+  // ✅ WORKS, and yes — it BLINKS: the fields are on screen empty first, then fill
+  //    in front of the user. \`values\` is RHF's async door; it re-syncs whenever
+  //    that object changes (which is also what makes a later refetch land).
+  const [form, Form] = useForm<ProfileValues>({
+    defaultValues: EMPTY_PROFILE,
+    values: data ?? undefined,${
+      keepDirty
+        ? `
+    // …and a re-sync overwrites the form. This keeps the fields the user already
+    // touched while the request was in flight, and syncs only the untouched ones.
+    resetOptions: { keepDirtyValues: true },`
+        : `
+    // NOTE: with no \`resetOptions\`, the arriving record overwrites ANYTHING typed
+    // during the wait. \`resetOptions: { keepDirtyValues: true }\` is what keeps it.`
+    }
+    onSubmit: (values) => save(values),
+  });
+
+  return (
+    ${fields.replaceAll("\n", "\n    ")}
+  );
+}`;
+  }
+
+  return `${shape}
+
+// ✅ WORKS AND DOES NOT BLINK. The form is only created once its data exists, so
+//    \`defaultValues\` IS the record and there is nothing to re-sync. The price is
+//    that the fields are not on screen during the wait — a skeleton is.
+function EditProfile() {
+  const { data } = useProfile();
+  if (!data) return <ProfileSkeleton />;
+
+  // a CHILD component, so the hook below runs once, with real values
+  return <ProfileForm record={data} />;
+}
+
+// it occupies the same room the form will, so nothing jumps when the record lands
+function ProfileSkeleton() {
+  return (
+    <div role="status" aria-label="Loading profile" className="flex animate-pulse flex-col gap-4">
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="flex flex-col gap-1.5">
+          <div className="h-3 w-20 rounded bg-bg-muted" />
+          <div className="h-10 w-full rounded-lg bg-bg-muted" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ProfileForm({ record }: { record: ProfileValues }) {
+  const [form, Form] = useForm<ProfileValues>({
+    defaultValues: record,
+    onSubmit: (values) => save(values),
+  });
+
+  return (
+    ${fields.replaceAll("\n", "\n    ")}
+  );
+}`;
+};
+
+/** The stage only. The strategy switch lives ABOVE the block (it selects which source is shown, so
+ *  it has to outlive the Preview tab); *Replay* stays here, because replaying a load you cannot see
+ *  is not a thing anyone wants. */
+function AsyncLoadScenario({ strategy, keepDirty }: { strategy: LoadStrategy; keepDirty: boolean }) {
+  const [runId, setRunId] = React.useState(0);
+  // Switching strategy replays the load too — otherwise the next strategy would start with the
+  // record already in hand, which is the one state none of this is about.
+  const data = useProfileFetch(`${strategy}:${keepDirty}:${runId}`);
+  const loading = data === null;
+
+  return (
+    <Card padding="lg" className="flex w-full max-w-lg flex-col gap-4">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h4 className="text-sm font-semibold text-fg">Edit profile</h4>
+          <Button variant="tertiary" size="sm" leading={<RotateCcw />} onClick={() => setRunId((n) => n + 1)}>
+            Replay the load
+          </Button>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge color={loading ? "warning" : "success"} size="sm" dot>
+            {loading ? `GET /me — ${FETCH_MS}ms` : "200 OK"}
+          </Badge>
+          {/* What the wait LOOKS like is the whole difference between the branches: two of them
+              already have the form on screen (which is why they can blink), the gated one does
+              not. Saying "already on screen" under a skeleton would describe the wrong branch. */}
+          <span className="text-xs text-fg-muted">
+            {loading ? (strategy === "gate" ? "no form yet — a skeleton holds the room" : "the form is already on screen") : "record delivered"}
+          </span>
+        </div>
+      </div>
+
+      {strategy === "defaults" ? <DefaultsOnlyProfile key={`defaults-${runId}`} data={data} /> : null}
+      {strategy === "values" ? <ValuesProfile key={`values-${keepDirty}-${runId}`} data={data} keepDirty={keepDirty} /> : null}
+      {strategy === "gate" ? data ? <GatedProfile key={`gate-${runId}`} record={data} /> : <ProfileSkeleton /> : null}
+    </Card>
   );
 }
 
@@ -998,6 +1299,42 @@ function Scenario({
   return (
     <ExampleBlock title={title} description={description} code={code(mode)} align="center">
       {children({ mode, onModeChange: setMode })}
+    </ExampleBlock>
+  );
+}
+
+/** Scenario 7 owns two switches instead of the timing one, and for the same reason: the shown
+ *  snippet is generated from the very config the preview runs — there is ONE strategy on screen at
+ *  a time, and the Code tab shows that strategy's source. Both switches go in `controls` rather
+ *  than in the stage: they choose which of the three answers you are reading, so they have to stay
+ *  reachable while you are reading it. */
+function AsyncLoadBlock() {
+  const [strategy, setStrategy] = React.useState<LoadStrategy>("defaults");
+  const [keepDirty, setKeepDirty] = React.useState(false);
+  return (
+    <ExampleBlock
+      title="A record that arrives AFTER the form mounts"
+      description="Every edit screen races its own GET. `defaultValues` alone does NOT work: RHF snapshots it on the first render, so the record landing 1.2s later is ignored and the fields stay empty — the live payload proves it. `values` does work, and yes, it blinks: empty fields fill in front of the user, and by default the arriving record also wipes whatever they typed while waiting (`resetOptions: { keepDirtyValues: true }` is what keeps it). Gating the mount removes the blink instead of managing it — the form is created once, with real values, and the wait is a skeleton. Same three answers apply to a refetch: only `values` (or a hand-rolled `form.reset(data)`, which is the same move spelled longer) keeps a live form in sync."
+      code={ASYNC_LOAD_CODE(strategy, keepDirty)}
+      align="center"
+      controls={
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-fg-muted">The record reaches the form via</span>
+            <SegmentedControl value={strategy} options={LOAD_STRATEGIES} onChange={setStrategy} aria-label="How the fetched record reaches the form" />
+          </div>
+          {strategy === "values" ? (
+            <Checkbox
+              checked={keepDirty}
+              onCheckedChange={setKeepDirty}
+              label="resetOptions: { keepDirtyValues: true }"
+              hint="Type in Name during the wait, then watch what the arriving record does to it."
+            />
+          ) : null}
+        </>
+      }
+    >
+      <AsyncLoadScenario strategy={strategy} keepDirty={keepDirty} />
     </ExampleBlock>
   );
 }
@@ -1053,6 +1390,8 @@ export function FormScenarios() {
         {(props) => <OneOfScenario {...props} />}
       </Scenario>
 
+      <AsyncLoadBlock />
+
       <section className="flex flex-col gap-3">
         <h3 className="text-lg font-semibold text-fg">The whole vocabulary these six used</h3>
         <p className="text-sm text-fg-muted">
@@ -1085,6 +1424,9 @@ onSubmit: (values, form) => {
 // 6 · WHEN all of the above run — RHF's \`mode\`, straight through, one per FORM (the
 //     switch above each panel). It is deliberately not a per-rule option: a field that
 //     validates on a different beat than its siblings is a bug report waiting to happen.
+//     It reaches EVERY control, not just text inputs: the form layer marks a field
+//     blurred when focus leaves the whole control — hopping between a DateInput's
+//     segments, or opening a Select's own listbox, is not leaving it.
 useForm<Values>({ mode: "onSubmit", defaultValues, onSubmit })  // "onBlur" | "onChange" | the default "onSubmit"
 
 //     …and after the first FAILED submit, \`reValidateMode\` takes over — its default is

@@ -47,8 +47,25 @@ export interface UseFormOptions<TFieldValues extends FieldValues>
 }
 
 /** RHF's form object plus the actions we own. `handleSubmit` is intentionally not
- *  in the type — `<Form>` calls it, and `submit()` is the programmatic door. */
-export interface JzForm<TFieldValues extends FieldValues = FieldValues> extends Omit<UseFormReturn<TFieldValues>, "handleSubmit" | "setError" | "reset"> {
+ *  in the type — `<Form>` calls it, and `submit()` is the programmatic door.
+ *
+ *  `register` / `unregister` are omitted for a different reason: they are not
+ *  redundant, they are WRONG here. The resolver reads exactly one source — the
+ *  `FieldRegistry` that every mounted control publishes its `validate` bag into
+ *  (see the resolver below) — so a hand-`register`ed input never enters it and
+ *  is validated by nothing at all, with no error and no warning. That is the
+ *  silently-absorbed case the house rules forbid, and a type is the only place
+ *  it can be caught. Bound controls (`<Form.Input>`) and `<Form.Field>` are the
+ *  two supported ways to attach a control, and both register properly.
+ *
+ *  Everything else RHF returns stays: `watch`, `setFocus`, `resetField`,
+ *  `subscribe`, `getFieldState` are merely redundant or slower than the house
+ *  pattern (`useWatch` over `watch`), not incorrect — and docs/form-api-v2.md
+ *  §4 promises them. Steer with docs; reserve the type for what breaks. */
+export interface JzForm<TFieldValues extends FieldValues = FieldValues> extends Omit<
+  UseFormReturn<TFieldValues>,
+  "handleSubmit" | "setError" | "reset" | "register" | "unregister"
+> {
   /** A message string is enough — no `{ type, message }` ceremony. */
   setError: (name: FieldPath<TFieldValues> | "root", error: string | ErrorOption) => void;
   /** Form-level error → the banner `<Form>` renders for you. */

@@ -111,6 +111,14 @@ works with any bundler.
     "tailwindcss": ">=4",
     "@base-ui/react": ">=1",
   },
+  // the hidden engines: real deps (so consumers install nothing) AND optional
+  // peers (so an app pinning its own copy wins and dedupes to one).
+  "dependencies": {
+    "@tanstack/react-table": "^8.21.3",
+    "clsx": "^2.1.1",
+    "react-hook-form": "^7.80.0",
+    "tailwind-merge": "^3.0.0",
+  },
   "peerDependenciesMeta": { "react-hook-form": { "optional": true }, "@tanstack/react-table": { "optional": true } },
 }
 ```
@@ -166,20 +174,22 @@ pnpm add -D tailwindcss @tailwindcss/postcss       # or @tailwindcss/vite
 pnpm add @base-ui/react@>=1    # headless behavior/a11y
 ```
 
-| Peer                    | Required?                                                                                                                                    | Why                                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `react`, `react-dom`    | yes (>=18)                                                                                                                                   | runtime                                                                                       |
-| `tailwindcss` (v4)      | yes                                                                                                                                          | generates the utilities from our classes + tokens                                             |
-| `@base-ui/react`        | yes (>=1)                                                                                                                                    | headless primitive behind every interactive component                                         |
-| `react-hook-form`       | **optional** (>=7.71 <8)                                                                                                                     | only for `jenosizeui/form` — see [§g](#g-forms-optional-subpath-and-the-template-bridge)      |
-| `@tanstack/react-table` | shipped as a real `dependency`, so you get it automatically; also declared an optional peer so an app pinning its own v8 dedupes to one copy | the engine behind `Table`/`useTable` (fully hidden — no TanStack type reaches our public API) |
+| Peer                    | Required?                                                                                                                                    | Why                                                                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `react`, `react-dom`    | yes (>=18)                                                                                                                                   | runtime                                                                                                                                    |
+| `tailwindcss` (v4)      | yes                                                                                                                                          | generates the utilities from our classes + tokens                                                                                          |
+| `@base-ui/react`        | yes (>=1)                                                                                                                                    | headless primitive behind every interactive component                                                                                      |
+| `react-hook-form`       | shipped as a real `dependency`, so you get it automatically; also declared an optional peer so an app pinning its own v7 dedupes to one copy | the engine behind `jenosizeui/form` (fully hidden — you never import from it; see [§g](#g-forms-optional-subpath-and-the-template-bridge)) |
+| `@tanstack/react-table` | shipped as a real `dependency`, so you get it automatically; also declared an optional peer so an app pinning its own v8 dedupes to one copy | the engine behind `Table`/`useTable` (fully hidden — no TanStack type reaches our public API)                                              |
 
 > **Per-component subpaths.** Import from `jenosizeui` (the barrel) **or** from a per-component
 > subpath — `import { Input } from "jenosizeui/input"`, `"jenosizeui/select"`, …, plus
 > `"jenosizeui/form"` (RHF) and `"jenosizeui/theme"` (ThemeProvider). One package, one
 > `@import "jenosizeui/theme.css"` + one `@source` cover every subpath — you do **not** re-import
-> per subpath. Optional peers stay isolated: only `jenosizeui/form` needs
-> `react-hook-form` — and nothing else (no resolver package, no schema library).
+> per subpath. **Nothing to install per subpath either** — both engines
+> (`react-hook-form`, `@tanstack/react-table`) are real `dependencies`, so
+> `pnpm add jenosizeui @base-ui/react` is the whole story. `jenosizeui/form` needs no
+> resolver package and no schema library on top.
 
 ---
 
@@ -256,8 +266,13 @@ That's it: install by tag, import `theme.css`, add `@source`, render a `<Button/
 ## g) Forms (optional subpath) and the template bridge
 
 - **`jenosizeui/form`** — a React Hook Form adapter for the Field-based controls.
-  `react-hook-form` is its ONE **optional peer** (install it only if you import from
-  `jenosizeui/form`); the main `jenosizeui` entry never pulls it in. There is no
+  `react-hook-form` is a real **`dependency`**, so it arrives with the library and there is
+  **nothing extra to install** — the tanstack shape (also an optional peer, so an app pinning
+  its own v7 dedupes to one copy). The main `jenosizeui` entry still never pulls it in: only
+  `dist/form.js` imports it, so a consumer who skips this subpath ships zero bytes of it.
+  You never import from `react-hook-form` either — every type has a house name
+  (`FormPath`, `FormControl`, …) and the one runtime helper is re-exported as `useWatch`.
+  There is no
   schema library in the contract: every rule is a `validate={{…}}` bag on the control,
   evaluated by our own resolver — we do **not** depend on `zod` or `@hookform/resolvers`,
   and neither does anything you install because of us. (Using zod as a predicate _inside_

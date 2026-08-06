@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Controller, useFormContext } from "react-hook-form";
 
+import { BlurScope } from "./blur-scope";
 import { useFieldName } from "./context";
 
 import type { Control, ControllerFieldState, ControllerRenderProps, FieldPath, FieldValues } from "react-hook-form";
@@ -31,6 +32,11 @@ export interface FormFieldProps<TFieldValues extends FieldValues = FieldValues, 
  * Note it registers NO rules — the registry only knows about `validate` bags, so
  * a hand-wired control is validated by whatever bound field it sits next to, or
  * not at all. Reach for a bound control unless the control itself is bespoke.
+ *
+ * It DOES own the field's blur: every control it renders sits in a `<BlurScope>`,
+ * so `mode: "onBlur"` / `"onTouched"` work the same on a Select, a DateInput or a
+ * radio group as they do on a text input — a control does not have to forward an
+ * `onBlur` prop (most of ours don't have one) to take part.
  */
 export function FormField<TFieldValues extends FieldValues = FieldValues, TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>>(
   props: FormFieldProps<TFieldValues, TName>
@@ -44,7 +50,9 @@ export function FormField<TFieldValues extends FieldValues = FieldValues, TName 
     <Controller<TFieldValues, TName>
       name={resolvedName}
       control={resolvedControl}
-      render={({ field, fieldState }) => render({ field, fieldState, invalid: fieldState.invalid, error: fieldState.error?.message })}
+      render={({ field, fieldState }) => (
+        <BlurScope onBlur={field.onBlur}>{render({ field, fieldState, invalid: fieldState.invalid, error: fieldState.error?.message })}</BlurScope>
+      )}
     />
   );
 }

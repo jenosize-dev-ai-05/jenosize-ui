@@ -2,21 +2,19 @@ import { Trash2 } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
 
-import { Badge, Button, Dialog, toast, type RadioOption, type SelectOption } from "../../src";
-import { FormMessages, useForm, useWatch, type FieldOptions, type FormMessagesValue, type JzForm } from "../../src/form";
+import { Card, cn, Badge, Button, Dialog, toast, type RadioOption, type SelectOption } from "../../src";
+import { FormMessages, useForm, useWatch, type FieldOptions, type FieldValues, type FormMessagesValue, type JzForm } from "../../src/form";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
-import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
 import { FormScenarios } from "./form-scenarios";
-
-import type { FieldValues } from "react-hook-form";
 
 /* ================================================================= shared data */
 
@@ -63,34 +61,6 @@ const VISIBILITY_OPTIONS: FieldOptions<Visibility, RadioOption> = [
 /** Shared shell so every story reads as ONE thing: a live preview + the controls that
  *  drive it (+ a code footer). Takes `controls` as a prop, so `pnpm play:check` treats
  *  it as a scaffold — the concrete playground that USES it supplies the code. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] items-start justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** Live JSON of a form's values — proves the *typed* output: strings render with quotes,
  *  numbers/booleans without, empty number/date as `null`, arrays as lists.
  *  Generic over the form's shape and subscribed through its control: reading form state
@@ -115,13 +85,11 @@ function LiveValues<TFieldValues extends FieldValues>({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <span className="text-xs font-medium text-fg-muted">{label}</span>
-      <pre className="overflow-x-auto rounded-lg border border-border bg-bg-subtle p-4 text-xs leading-relaxed text-fg">{json}</pre>
+      <Card variant="outlined" padding="none">
+        <pre className="overflow-x-auto rounded-[inherit] p-4 text-xs leading-relaxed text-fg">{json}</pre>
+      </Card>
     </div>
   );
-}
-
-function Card({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={`w-full max-w-md rounded-xl border border-border bg-bg p-6 shadow-xs ${className ?? ""}`}>{children}</div>;
 }
 
 /* ============================================================== kitchen sink */
@@ -195,7 +163,7 @@ function buildKsCode(cfg: KsCfg): string {
     ``,
     `<Form${cfg.errorSummary ? "" : " errorSummary={false}"}>`,
     `  {/* string — the control's maxLength limits TYPING, validate limits PASSING */}`,
-    `  <Form.Input name="title" label="Event name" maxLength={80} validate={{ required: true, minLength: 3 }} fullWidth />`,
+    `  <Form.Input name="title" label="Event name" maxLength={80} validate={{ required: true, minLength: 3 }} />`,
     ``,
     `  {/* enum — every option value must be a Venue, and the valid set needs no oneOf */}`,
     `  <Form.Select`,
@@ -208,7 +176,6 @@ function buildKsCode(cfg: KsCfg): string {
     `      { value: "online", label: "Online" },`,
     `    ]}`,
     `    validate={{ required: true }}`,
-    `    fullWidth`,
     `  />`,
     ``,
     `  {/* number — 0 is a value, empty is null */}`,
@@ -218,19 +185,18 @@ function buildKsCode(cfg: KsCfg): string {
     `    min={0}`,
     `    max={500}`,
     `    validate={{ required: true, integer: true, min: 1${cfg.crossField ? `, max: (v) => (v.venue === "hall-b" ? 80 : 500)` : `, max: 500`} }}`,
-    `    fullWidth`,
     `  />`,
     ``,
     `  {/* date — cross-field bounds are functions of the (typed) values */}`,
-    `  <Form.DateInput name="startsAt" label="Starts" validate={{ required: true, min: "today" }} fullWidth />`,
-    `  <Form.DateInput name="endsAt" label="Ends" validate={{ required: true${cfg.crossField ? `, after: (v) => v.startsAt` : ""} }} fullWidth />`,
+    `  <Form.DateInput name="startsAt" label="Starts" validate={{ required: true, min: "today" }} />`,
+    `  <Form.DateInput name="endsAt" label="Ends" validate={{ required: true${cfg.crossField ? `, after: (v) => v.startsAt` : ""} }} />`,
     ``
   );
   const contactRule = cfg.conditional ? `required: (v) => v.venue === "online", email: true` : `required: true, email: true`;
   const contactCheck = cfg.asyncCheck ? `,\n      check: async (value) => ((await isTaken(value)) ? "Already an organiser" : false)` : "";
   lines.push(
     `  {/* ${cfg.conditional ? "conditional required — one prop, no superRefine" : "string + format"} */}`,
-    `  <Form.Input name="contact" label="Organiser email" validate={{ ${contactRule}${contactCheck} }} fullWidth />`,
+    `  <Form.Input name="contact" label="Organiser email" validate={{ ${contactRule}${contactCheck} }} />`,
     ``,
     `  <Form.Submit fullWidth>Create event</Form.Submit>`,
     `</Form>`
@@ -266,8 +232,8 @@ function KitchenSinkForm({ cfg }: { cfg: KsCfg }) {
   return (
     <div className="flex w-full min-w-0 flex-col gap-6">
       <Form errorSummary={cfg.errorSummary} className="min-w-0">
-        <Form.Input name="title" label="Event name" placeholder="Tech Talk #12" maxLength={80} validate={{ required: true, minLength: 3 }} fullWidth />
-        <Form.Select name="venue" label="Venue" placeholder="Pick a room" options={VENUE_OPTIONS} validate={{ required: true }} fullWidth />
+        <Form.Input name="title" label="Event name" placeholder="Tech Talk #12" maxLength={80} validate={{ required: true, minLength: 3 }} />
+        <Form.Select name="venue" label="Venue" placeholder="Pick a room" options={VENUE_OPTIONS} validate={{ required: true }} />
         <Form.NumberInput
           name="seats"
           label="Seats"
@@ -279,10 +245,9 @@ function KitchenSinkForm({ cfg }: { cfg: KsCfg }) {
             min: 1,
             max: cfg.crossField ? (v) => (v.venue === "hall-b" ? 80 : 500) : 500,
           }}
-          fullWidth
         />
-        <Form.DateInput name="startsAt" label="Starts" validate={{ required: true, min: "today" }} fullWidth />
-        <Form.DateInput name="endsAt" label="Ends" validate={{ required: true, ...(cfg.crossField && { after: (v) => v.startsAt }) }} fullWidth />
+        <Form.DateInput name="startsAt" label="Starts" validate={{ required: true, min: "today" }} />
+        <Form.DateInput name="endsAt" label="Ends" validate={{ required: true, ...(cfg.crossField && { after: (v) => v.startsAt }) }} />
         <Form.Input
           name="contact"
           label="Organiser email"
@@ -298,7 +263,6 @@ function KitchenSinkForm({ cfg }: { cfg: KsCfg }) {
             }),
           }}
           hint={cfg.asyncCheck ? `Async check runs on submit — try ${TAKEN_EMAIL}` : undefined}
-          fullWidth
         />
         <Form.Submit fullWidth>Create event</Form.Submit>
       </Form>
@@ -382,9 +346,9 @@ const [, Form] = useForm<SignUpValues>({
 });
 
 <Form>
-  <Form.Input name="email" label="Email" validate={{ required: true, email: true }} fullWidth />
+  <Form.Input name="email" label="Email" validate={{ required: true, email: true }} />
 
-  <Form.Input name="password" type="password" label="Password" validate={{ required: true, minLength: 8 }} fullWidth />
+  <Form.Input name="password" type="password" label="Password" validate={{ required: true, minLength: 8 }} />
 
   {/* confirm re-checks itself whenever password changes — and \`v\` is SignUpValues, so \`v.password\` is typed */}
   <Form.Input
@@ -393,7 +357,6 @@ const [, Form] = useForm<SignUpValues>({
     label="Confirm password"
     validate={{ required: true, equals: (v) => v.password }}
     messages={{ equals: "Passwords do not match" }}
-    fullWidth
   />
 
   {/* a boolean's \`required\` means "must be checked" */}
@@ -422,17 +385,16 @@ function SignUpStory() {
       align="center"
       hero
     >
-      <Card>
+      <Card padding="lg" className="w-full max-w-md">
         <Form>
-          <Form.Input name="email" label="Email" placeholder={TAKEN_EMAIL} validate={{ required: true, email: true }} fullWidth />
-          <Form.Input name="password" type="password" label="Password" validate={{ required: true, minLength: 8 }} fullWidth />
+          <Form.Input name="email" label="Email" placeholder={TAKEN_EMAIL} validate={{ required: true, email: true }} />
+          <Form.Input name="password" type="password" label="Password" validate={{ required: true, minLength: 8 }} />
           <Form.Input
             name="confirm"
             type="password"
             label="Confirm password"
             validate={{ required: true, equals: (v) => v.password }}
             messages={{ equals: "Passwords do not match" }}
-            fullWidth
           />
           <Form.Checkbox name="terms" label="I agree to the terms" validate={{ required: true }} messages={{ required: "Please accept the terms" }} />
           <Form.Submit fullWidth>Create account</Form.Submit>
@@ -480,9 +442,9 @@ const [form, Form] = useForm<LeaveValues>({
   />
 
   {/* required only for the hourly variant — the conditional that needed superRefine */}
-  <Form.DateInput name="date" label="Date" validate={{ required: (v) => v.leaveType === "hourly" }} fullWidth />
+  <Form.DateInput name="date" label="Date" validate={{ required: (v) => v.leaveType === "hourly" }} />
 
-  <Form.DateInput name="startAt" label="From" validate={{ required: true }} fullWidth />
+  <Form.DateInput name="startAt" label="From" validate={{ required: true }} />
 
   {/* cross-field bound as a function of the values — and the 8-hour cap that used to
       live in a form-level rules array is just a \`check\` that reads the sibling */}
@@ -494,13 +456,12 @@ const [form, Form] = useForm<LeaveValues>({
       after: (v) => v.startAt,
       check: (value, v) => hoursBetween(v.startAt, value) > 8 && "A single request can't exceed 8 hours",
     }}
-    fullWidth
   />
 
-  <Form.Textarea name="reason" label="Reason" rows={3} validate={{ required: true, maxLength: 120 }} fullWidth />
+  <Form.Textarea name="reason" label="Reason" rows={3} validate={{ required: true, maxLength: 120 }} />
 
   {/* a runtime flag becomes a prop — no more schema factory */}
-  <Form.FileInput name="docs" label="Attachments" multiple validate={{ required: requireDocument, maxFiles: 3 }} fullWidth />
+  <Form.FileInput name="docs" label="Attachments" multiple validate={{ required: requireDocument, maxFiles: 3 }} />
 
   <Form.Submit fullWidth>Submit request</Form.Submit>
 </Form>`;
@@ -533,8 +494,8 @@ function LeaveStory() {
               ]}
               validate={{ required: true }}
             />
-            <Form.DateInput name="date" label="Date" validate={{ required: (v) => v.leaveType === "hourly" }} fullWidth />
-            <Form.DateInput name="startAt" label="From" validate={{ required: true }} fullWidth />
+            <Form.DateInput name="date" label="Date" validate={{ required: (v) => v.leaveType === "hourly" }} />
+            <Form.DateInput name="startAt" label="From" validate={{ required: true }} />
             <Form.DateInput
               name="endAt"
               label="To"
@@ -543,10 +504,9 @@ function LeaveStory() {
                 after: (v) => v.startAt,
                 check: (value, v) => hoursBetween(v.startAt, value) > 8 && "A single request can't exceed 8 hours",
               }}
-              fullWidth
             />
-            <Form.Textarea name="reason" label="Reason" rows={3} validate={{ required: true, maxLength: 120 }} fullWidth />
-            <Form.FileInput name="docs" label="Attachments" multiple validate={{ required: requireDocument, maxFiles: 3 }} fullWidth />
+            <Form.Textarea name="reason" label="Reason" rows={3} validate={{ required: true, maxLength: 120 }} />
+            <Form.FileInput name="docs" label="Attachments" multiple validate={{ required: requireDocument, maxFiles: 3 }} />
             <Form.Submit fullWidth>Submit request</Form.Submit>
           </Form>
         </div>
@@ -612,7 +572,6 @@ const [, Form] = useForm<InviteValues>({
         label={row.first ? "Email" : undefined}
         validate={{ required: true, email: true }}
         className="min-w-0 flex-1"
-        fullWidth
       />
 
       <row.Select
@@ -658,7 +617,6 @@ function InvitesStory() {
                   placeholder="name@company.com"
                   validate={{ required: true, email: true }}
                   className="min-w-0 flex-1"
-                  fullWidth
                 />
                 <row.Select name="role" label={row.first ? "Role" : undefined} options={ROLE_OPTIONS} validate={{ required: true }} />
                 <row.Remove leading={<Trash2 />} aria-label="Remove invite" className={row.first ? "mt-7" : undefined} />
@@ -698,7 +656,7 @@ const [, Form] = useForm<{ email: string; role: Role }>({
   )}
 >
   <Form>
-    <Form.Input name="email" label="Email" validate={{ required: true, email: true }} fullWidth />
+    <Form.Input name="email" label="Email" validate={{ required: true, email: true }} />
 
     <Form.Select
       name="role"
@@ -709,7 +667,6 @@ const [, Form] = useForm<{ email: string; role: Role }>({
         { value: "product", label: "Product" },
       ]}
       validate={{ required: true }}
-      fullWidth
     />
   </Form>
 </Dialog>`;
@@ -748,8 +705,8 @@ function DialogStory() {
         )}
       >
         <Form>
-          <Form.Input name="email" label="Email" validate={{ required: true, email: true }} fullWidth />
-          <Form.Select name="role" label="Role" options={ROLE_OPTIONS} validate={{ required: true }} fullWidth />
+          <Form.Input name="email" label="Email" validate={{ required: true, email: true }} />
+          <Form.Select name="role" label="Role" options={ROLE_OPTIONS} validate={{ required: true }} />
         </Form>
       </Dialog>
     </ExampleBlock>
@@ -787,9 +744,9 @@ function DirtyStory() {
             {dirty ? <Badge color="warning">Unsaved changes</Badge> : <Badge color="success">Saved</Badge>}
           </div>
           <Form>
-            <Form.Input name="name" label="Name" validate={{ required: true }} fullWidth />
-            <Form.Input name="title" label="Title" fullWidth />
-            <Form.Input name="email" label="Email" validate={{ required: true, email: true }} fullWidth />
+            <Form.Input name="name" label="Name" validate={{ required: true }} />
+            <Form.Input name="title" label="Title" />
+            <Form.Input name="email" label="Email" validate={{ required: true, email: true }} />
             <div className="flex gap-3">
               <Form.Submit disabled={guard && !dirty}>Save changes</Form.Submit>
               <Button variant="secondary" onClick={() => form.reset()} disabled={!dirty}>
@@ -823,7 +780,7 @@ const [form, Form] = useForm<ProfileValues>({
 {form.formState.isDirty ? <Badge color="warning">Unsaved changes</Badge> : <Badge color="success">Saved</Badge>}
 
 <Form>
-  <Form.Input name="name" label="Name" validate={{ required: true }} fullWidth />
+  <Form.Input name="name" label="Name" validate={{ required: true }} />
 
   <Form.Submit disabled={!form.formState.isDirty}>Save changes</Form.Submit>
 </Form>`}
@@ -870,9 +827,9 @@ const FAMILY_CODE = `interface FamilyValues {
 const [form, Form] = useForm<FamilyValues>({ defaultValues: { …every key… } });
 
 <Form>
-  <Form.Input name="fullName" label="Full name" validate={{ required: true, minLength: 2 }} fullWidth />
+  <Form.Input name="fullName" label="Full name" validate={{ required: true, minLength: 2 }} />
 
-  <Form.Textarea name="bio" label="Bio" rows={3} validate={{ maxLength: 160 }} fullWidth />
+  <Form.Textarea name="bio" label="Bio" rows={3} validate={{ maxLength: 160 }} />
 
   <Form.Select
     name="role"
@@ -884,7 +841,6 @@ const [form, Form] = useForm<FamilyValues>({ defaultValues: { …every key… } 
       { value: "product", label: "Product" },
     ]}
     validate={{ required: true }}
-    fullWidth
   />
 
   <Form.Combobox
@@ -895,7 +851,6 @@ const [form, Form] = useForm<FamilyValues>({ defaultValues: { …every key… } 
       { value: "sg", label: "Singapore" },
     ]}
     validate={{ required: true }}
-    fullWidth
   />
 
   <Form.RadioGroup
@@ -919,15 +874,15 @@ const [form, Form] = useForm<FamilyValues>({ defaultValues: { …every key… } 
     validate={{ minItems: 1 }}
   />
 
-  <Form.NumberInput name="quantity" label="Seats" min={0} validate={{ required: true, integer: true, min: 1 }} fullWidth />
+  <Form.NumberInput name="quantity" label="Seats" min={0} validate={{ required: true, integer: true, min: 1 }} />
 
-  <Form.DateInput name="startsAt" label="Starts" validate={{ required: true, min: "today" }} fullWidth />
+  <Form.DateInput name="startsAt" label="Starts" validate={{ required: true, min: "today" }} />
 
-  <Form.TagInput name="skills" label="Skills" validate={{ minItems: 1, maxItems: 5, unique: true }} fullWidth />
+  <Form.TagInput name="skills" label="Skills" validate={{ minItems: 1, maxItems: 5, unique: true }} />
 
-  <Form.PaymentInput name="card" label="Card number" validate={{ minLength: 15 }} fullWidth />
+  <Form.PaymentInput name="card" label="Card number" validate={{ minLength: 15 }} />
 
-  <Form.FileInput name="files" label="Attachments" multiple validate={{ maxFiles: 2, maxSize: 2 * 1024 * 1024 }} fullWidth />
+  <Form.FileInput name="files" label="Attachments" multiple validate={{ maxFiles: 2, maxSize: 2 * 1024 * 1024 }} />
 
   <Form.Checkbox name="agree" label="I agree to the terms" validate={{ required: true }} />
 
@@ -963,9 +918,9 @@ function FamilyForm() {
   return (
     <div className="flex w-full min-w-0 flex-col gap-6 lg:flex-row lg:items-start">
       <Form className="min-w-0 flex-1">
-        <Form.Input name="fullName" label="Full name" validate={{ required: true, minLength: 2 }} fullWidth />
-        <Form.Textarea name="bio" label="Bio" rows={3} validate={{ maxLength: 160 }} fullWidth />
-        <Form.Select name="role" label="Role" placeholder="Pick a role" options={ROLE_OPTIONS} validate={{ required: true }} fullWidth />
+        <Form.Input name="fullName" label="Full name" validate={{ required: true, minLength: 2 }} />
+        <Form.Textarea name="bio" label="Bio" rows={3} validate={{ maxLength: 160 }} />
+        <Form.Select name="role" label="Role" placeholder="Pick a role" options={ROLE_OPTIONS} validate={{ required: true }} />
         <Form.Combobox
           name="country"
           label="Country"
@@ -974,7 +929,6 @@ function FamilyForm() {
             { value: "sg", label: "Singapore" },
           ]}
           validate={{ required: true }}
-          fullWidth
         />
         <Form.RadioGroup name="visibility" label="Visibility" options={VISIBILITY_OPTIONS} validate={{ required: true }} />
         <Form.CheckboxGroup
@@ -986,11 +940,11 @@ function FamilyForm() {
           ]}
           validate={{ minItems: 1 }}
         />
-        <Form.NumberInput name="quantity" label="Seats" min={0} validate={{ required: true, integer: true, min: 1 }} fullWidth />
-        <Form.DateInput name="startsAt" label="Starts" validate={{ required: true, min: "today" }} fullWidth />
-        <Form.TagInput name="skills" label="Skills" validate={{ minItems: 1, maxItems: 5, unique: true }} fullWidth />
-        <Form.PaymentInput name="card" label="Card number" validate={{ minLength: 15 }} fullWidth />
-        <Form.FileInput name="files" label="Attachments" multiple validate={{ maxFiles: 2, maxSize: 2 * 1024 * 1024 }} fullWidth />
+        <Form.NumberInput name="quantity" label="Seats" min={0} validate={{ required: true, integer: true, min: 1 }} />
+        <Form.DateInput name="startsAt" label="Starts" validate={{ required: true, min: "today" }} />
+        <Form.TagInput name="skills" label="Skills" validate={{ minItems: 1, maxItems: 5, unique: true }} />
+        <Form.PaymentInput name="card" label="Card number" validate={{ minLength: 15 }} />
+        <Form.FileInput name="files" label="Attachments" multiple validate={{ maxFiles: 2, maxSize: 2 * 1024 * 1024 }} />
         <Form.Checkbox name="agree" label="I agree to the terms" validate={{ required: true }} />
         <Form.Switch name="notify" label="Email me about updates" />
         <Form.Submit fullWidth>Submit</Form.Submit>
@@ -1049,7 +1003,7 @@ function RuleTable() {
     ["File[]", "FileInput", "minFiles · maxFiles · maxSize · accept"],
   ];
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <Card variant="outlined" padding="none" className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead className="bg-bg-subtle text-fg-muted">
           <tr>
@@ -1068,7 +1022,7 @@ function RuleTable() {
           ))}
         </tbody>
       </table>
-    </div>
+    </Card>
   );
 }
 
@@ -1082,7 +1036,7 @@ function EmptyTable() {
     ["union (enum)", "null", "there is no empty member — declare `Venue | null`"],
   ];
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <Card variant="outlined" padding="none" className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-left text-sm">
         <thead className="bg-bg-subtle text-fg-muted">
           <tr>
@@ -1101,7 +1055,7 @@ function EmptyTable() {
           ))}
         </tbody>
       </table>
-    </div>
+    </Card>
   );
 }
 
@@ -1128,13 +1082,13 @@ const [, Form] = useForm<{ startAt: string | null; endAt: string | null; email: 
 });
 
 {/* async — one round trip, only after the sync rules pass */}
-<Form.Input name="email" validate={{ check: async (v) => ((await isTaken(v)) ? "Already taken" : false) }} fullWidth />
+<Form.Input name="email" validate={{ check: async (v) => ((await isTaken(v)) ? "Already taken" : false) }} />
 
 {/* cross-field — \`values\` is the whole (typed) form */}
-<Form.DateInput name="endAt" validate={{ check: (v, values) => hoursBetween(values.startAt, v) > 8 && "Max 8 hours" }} fullWidth />
+<Form.DateInput name="endAt" validate={{ check: (v, values) => hoursBetween(values.startAt, v) > 8 && "Max 8 hours" }} />
 
 {/* a schema library is not a config channel — it is a predicate you call in here */}
-<Form.Input name="slug" validate={{ check: (v) => !SLUG.safeParse(v).success && "Lowercase, digits and dashes only" }} fullWidth />`;
+<Form.Input name="slug" validate={{ check: (v) => !SLUG.safeParse(v).success && "Lowercase, digits and dashes only" }} />`;
 
 interface ShiftValues {
   startAt: string | null;
@@ -1157,7 +1111,7 @@ const [, Form] = useForm<{ startAt: string | null; endAt: string | null; submitB
 });
 
 <Form>
-  <Form.DateInput name="startAt" label="Shift starts" fullWidth />
+  <Form.DateInput name="startAt" label="Shift starts" />
 
   {/* bound = another field */}
   <Form.DateInput
@@ -1165,7 +1119,6 @@ const [, Form] = useForm<{ startAt: string | null; endAt: string | null; submitB
     label="Shift ends"
     validate={{ after: (v) => v.startAt }}
     messages={{ after: ({ min }) => \`The shift can't end before it starts (\${min})\` }}
-    fullWidth
   />
 
   {/* bound = COMPUTED from another field — only the message ctx knows the answer */}
@@ -1174,7 +1127,6 @@ const [, Form] = useForm<{ startAt: string | null; endAt: string | null; submitB
     label="File request by"
     validate={{ before: (v) => minusHours(v.startAt, 8) }}
     messages={{ before: ({ max }) => \`Requests close 8h before the shift — file it by \${max}\` }}
-    fullWidth
   />
 
   <Form.Submit>Validate</Form.Submit>
@@ -1194,20 +1146,18 @@ function PerFieldMessagesDemo() {
   return (
     <div className="w-full max-w-md">
       <Form>
-        <Form.DateInput name="startAt" label="Shift starts" fullWidth />
+        <Form.DateInput name="startAt" label="Shift starts" />
         <Form.DateInput
           name="endAt"
           label="Shift ends"
           validate={{ after: (v) => v.startAt }}
           messages={{ after: ({ min }) => `The shift can't end before it starts (${min})` }}
-          fullWidth
         />
         <Form.DateInput
           name="submitBy"
           label="File request by"
           validate={{ before: (v) => minusHours(v.startAt, 8) }}
           messages={{ before: ({ max }) => `Requests close 8h before the shift — file it by ${max}` }}
-          fullWidth
         />
         <Form.Submit>Validate</Form.Submit>
       </Form>
@@ -1227,7 +1177,7 @@ const MESSAGES_CODE = `// app root — the i18n seam. One table, keyed by rule n
 </FormMessages>
 
 // one field wants its own wording — same keys, narrower scope
-<Form.Input name="confirm" validate={{ equals: (v) => v.password }} messages={{ equals: "Passwords do not match" }} fullWidth />`;
+<Form.Input name="confirm" validate={{ equals: (v) => v.password }} messages={{ equals: "Passwords do not match" }} />`;
 
 /** A Zod schema for ONE field — proof that a schema library is still welcome as a
  *  predicate inside `check`, it just isn't a second place to configure the form. */
@@ -1245,13 +1195,12 @@ function EscapeDemo() {
   return (
     <div className="w-full max-w-md">
       <Form>
-        <Form.Input name="title" label="Title" hint='Try "untitled" — a whole-form verdict goes to the banner' validate={{ required: true }} fullWidth />
+        <Form.Input name="title" label="Title" hint='Try "untitled" — a whole-form verdict goes to the banner' validate={{ required: true }} />
         <Form.Input
           name="slug"
           label="Slug"
           hint="Checked by a Zod schema called inside `check`"
           validate={{ check: (value) => !SLUG.safeParse(value).success && "Lowercase, digits and dashes only" }}
-          fullWidth
         />
         <Form.Submit>Save</Form.Submit>
       </Form>
@@ -1365,17 +1314,16 @@ function MessagesDemo() {
   return (
     <div className="w-full max-w-md">
       <Form>
-        <Form.Input name="name" label="ชื่อ" validate={{ required: true }} fullWidth />
-        <Form.Input name="email" label="อีเมล" validate={{ required: true, email: true }} fullWidth />
-        <Form.Input
-          name="confirm"
-          label="ยืนยันอีเมล"
-          validate={{ required: true, equals: (v) => v.email }}
-          messages={{ equals: "อีเมลไม่ตรงกัน" }}
-          fullWidth
-        />
+        <Form.Input name="name" label="ชื่อ" validate={{ required: true }} />
+        <Form.Input name="email" label="อีเมล" validate={{ required: true, email: true }} />
+        <Form.Input name="confirm" label="ยืนยันอีเมล" validate={{ required: true, equals: (v) => v.email }} messages={{ equals: "อีเมลไม่ตรงกัน" }} />
         <Form.Submit>ส่ง</Form.Submit>
       </Form>
     </div>
   );
+}
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase splitAt="lg" stageClassName={cn("min-h-[220px] items-start", stageClassName)} {...props} />;
 }

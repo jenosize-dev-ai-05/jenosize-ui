@@ -1041,3 +1041,87 @@ describe("audit regressions — a11y + visibility", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(add));
   });
 });
+
+/* `mode` is RHF's, passed straight through — but it only works if the binding tells RHF the
+ * field was blurred, and `Controller` never does that on its own. For a long while exactly one
+ * control did (`Form.Input`, which wired an `onBlur` for trimming), so `mode: "onBlur"` looked
+ * like it worked while every Select / NumberInput / DateInput / group silently waited for
+ * submit. `FormField` now owns it for all of them — see `blur-scope.tsx`. */
+describe("validation timing — `mode` reaches every control, not just text inputs", () => {
+  const CHANNELS = [
+    { value: "email", label: "Email" },
+    { value: "phone", label: "Phone" },
+  ];
+
+  function Timing({ mode }: { mode: "onSubmit" | "onBlur" | "onChange" }) {
+    const [, Form] = useForm({
+      defaultValues: { channel: null as string | null, qty: null as number | null, day: null as string | null, agree: false },
+      mode,
+    });
+    return (
+      <Form>
+        <Form.Select name="channel" label="Channel" placeholder="Pick one" options={CHANNELS} validate={{ required: true }} />
+        <Form.NumberInput name="qty" label="Qty" validate={{ required: true }} />
+        <Form.DateInput name="day" label="Day" validate={{ required: true }} />
+        <Form.Checkbox name="agree" label="Agree" validate={{ required: true }} />
+        <button type="button">Elsewhere</button>
+      </Form>
+    );
+  }
+
+  const leave = () => (screen.getByRole("button", { name: "Elsewhere" }) as HTMLElement).focus();
+
+  it("a Select validates when focus leaves it", async () => {
+    render(<Timing mode="onBlur" />);
+    screen.getByRole("combobox", { name: /Channel/ }).focus();
+    leave();
+    expect(await screen.findByText("Channel is required")).toBeInTheDocument();
+  });
+
+  it("a NumberInput validates when focus leaves it", async () => {
+    render(<Timing mode="onBlur" />);
+    screen.getByLabelText(/Qty/).focus();
+    leave();
+    expect(await screen.findByText("Qty is required")).toBeInTheDocument();
+  });
+
+  it("a Checkbox validates when focus leaves it", async () => {
+    render(<Timing mode="onBlur" />);
+    screen.getByRole("checkbox", { name: /Agree/ }).focus();
+    leave();
+    expect(await screen.findByText("Agree is required")).toBeInTheDocument();
+  });
+
+  it("opening a Select's own popup is NOT leaving it (the popup is a portal)", async () => {
+    const user = userEvent.setup();
+    render(<Timing mode="onBlur" />);
+    await user.click(screen.getByRole("combobox", { name: /Channel/ }));
+
+    // Focus really did move out of the trigger's subtree — into the popup Base UI portals
+    // to <body> — which is exactly the case a naive `contains(relatedTarget)` gets wrong.
+    expect(await screen.findByRole("listbox")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Channel is required")).not.toBeInTheDocument());
+  });
+
+  it("moving between a DateInput's segments is NOT leaving it", async () => {
+    const user = userEvent.setup();
+    render(<Timing mode="onBlur" />);
+    const segments = screen.getAllByRole("spinbutton");
+    expect(segments.length).toBeGreaterThan(1);
+
+    segments[0]!.focus();
+    await user.tab();
+    expect(document.activeElement).toBe(segments[1]);
+    await waitFor(() => expect(screen.queryByText("Day is required")).not.toBeInTheDocument());
+
+    leave();
+    expect(await screen.findByText("Day is required")).toBeInTheDocument();
+  });
+
+  it("`onSubmit` (the default) stays quiet until submit", async () => {
+    render(<Timing mode="onSubmit" />);
+    screen.getByRole("combobox", { name: /Channel/ }).focus();
+    leave();
+    await waitFor(() => expect(screen.queryByText("Channel is required")).not.toBeInTheDocument());
+  });
+});

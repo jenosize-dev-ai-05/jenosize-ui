@@ -134,11 +134,15 @@ function useBound<TFieldValues extends FieldValues>(args: {
  * ("  ada  ") and the payload that left the form ("ada") would disagree, and
  * `dirtyValues()` / `reset(values)` would disagree with both. Trimming here makes
  * the normalisation VISIBLE and single-sourced.
+ *
+ * It does NOT call `field.onBlur()`: telling RHF the field was blurred belongs to the
+ * `<BlurScope>` in `FormField`, which is the one place that knows the difference between
+ * leaving the control and moving around inside it. Doing it here as well would validate
+ * this one control twice, and only this one — the other twelve have no `onBlur` prop.
  */
-function trimOnBlur(field: { value: unknown; onChange: (value: unknown) => void; onBlur: () => void }) {
+function trimOnBlur(field: { value: unknown; onChange: (value: unknown) => void }) {
   return () => {
     if (typeof field.value === "string" && field.value !== field.value.trim()) field.onChange(field.value.trim());
-    field.onBlur();
   };
 }
 

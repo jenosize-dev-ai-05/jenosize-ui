@@ -13,8 +13,8 @@ matrix (auth, packaging), see [`install.md`](./install.md).
 ```bash
 pnpm add jenosizeui@"git+ssh://git@github.com/<owner>/jenosizeui.git#v0.1.0"
 pnpm add @base-ui/react@>=1
-# optional peers, only if you use them:
-pnpm add react-hook-form                            # jenosizeui/form
+# that's it — the engines behind jenosizeui/form and <Table> (react-hook-form,
+# @tanstack/react-table) are real dependencies and arrive with the library.
 ```
 
 React + Tailwind v4 are already present in the template.
@@ -166,6 +166,9 @@ bound to it. Reaching a control through that `Form` is what checks `name` — an
 whose `check` receives `(value, values)` — so a cross-field rule reads a sibling, and an
 existing Zod schema is called _inside_ a `check` rather than handed to the form.
 
-Keep `react-hook-form` installed (it is an optional peer; the main `jenosizeui` entry
-never imports it). No resolver package and no schema library are needed — a rule is a
+`react-hook-form` needs no install of its own — it is a real dependency of the library
+(the main `jenosizeui` entry still never imports it, so you ship none of it unless you
+import `jenosizeui/form`). You never import from it either: every type has a house name
+(`FormPath`, `FormControl`, `FormPathValue`, …) and the one runtime helper is re-exported
+as `useWatch`. No resolver package and no schema library are needed — a rule is a
 `validate={{…}}` bag on the control, and `check` is the one escape.
