@@ -14,6 +14,11 @@ import { Drawer, type DrawerSide, type DrawerSize } from "./Drawer";
  *  markup it is meant to reject. */
 const classesOf = (el: Element) => new Set(el.className.split(/\s+/));
 
+/* The header ROW — `PanelChrome` nests the title in a text COLUMN so `leading`/`trailing` have a
+ * row to sit in, so the row that carries the divider and the close gutter is two levels up from the
+ * title text. See `src/lib/panel.tsx`. */
+const headerRow = (titleText: string) => screen.getByText(titleText).parentElement!.parentElement as HTMLElement;
+
 /** A drawer scoped to a panel. The container element does not exist on the first
  *  render, so the ref must be STATE — a plain `useRef` would hand the drawer
  *  `null` and it would quietly portal to the body instead. */
@@ -128,7 +133,7 @@ describe("Drawer", () => {
 
   // `fit` inverts the sizing rule: a fixed step GROWS the panel to a cap (`w-full`
   // + `max-w-*`), so a child that declares its own width gets stretched past it —
-  // that is what forced a 280px `<Sidebar>` to `w-full` inside a 400px panel. `fit`
+  // that is what forced a 280px `<SidebarNavigation>` to `w-full` inside a 400px panel. `fit`
   // must therefore drop the fill entirely, not merely raise the cap; asserting the
   // ABSENCE of `w-full` is the whole point, since re-adding it would silently
   // restore the stretch while `max-w-full` still looked correct.
@@ -216,6 +221,27 @@ describe("Drawer", () => {
     expect(screen.getByText("persisted-body")).toBeInTheDocument();
   });
 
+  it("keepMounted: the closed scrim goes transparent + click-through, and still owns an exit fade", () => {
+    render(persistedDrawer(false, true));
+    const backdrop = document.querySelector(".bg-bg-overlay") as HTMLElement;
+    expect(backdrop).not.toBeNull();
+    // The resting-closed scrim must not blanket (or click-block) the page. That was once a
+    // `data-[closed]:hidden`, but `display: none` CANCELS a running transition and Base UI stamps
+    // `data-closed` on the same frame as `data-ending-style` — so the scrim was hidden from frame 1
+    // of every dismissal and the exit fade never played. Opacity says the same thing without
+    // killing the transition. Token-matched: a substring check for `opacity-0` also passes on the
+    // `data-[ending-style]:opacity-0` right beside it.
+    const tokens = backdrop.className.split(/\s+/);
+    expect(tokens).toContain("data-[closed]:opacity-0");
+    expect(tokens).toContain("data-[closed]:pointer-events-none");
+    expect(tokens).not.toContain("data-[closed]:hidden");
+    // Scrim and panel share one clock, so the darkening can't finish while the panel still moves —
+    // and it is the SAME clock the theme exposes for retuning, not a copy of its current value.
+    expect(tokens).toContain("duration-[var(--drawer-duration-in)]");
+    expect(tokens).toContain("data-[ending-style]:duration-[var(--drawer-duration-out)]");
+    expect(tokens).toContain("ease-drawer");
+  });
+
   it("unmounts the body on close when keepMounted=false", async () => {
     const { rerender } = render(persistedDrawer(true, false));
     expect(screen.getByText("persisted-body")).toBeInTheDocument();
@@ -228,11 +254,11 @@ describe("Drawer", () => {
 
   it("drops the header/footer hairlines when dividers=false", () => {
     const { unmount } = renderDrawer({ dividers: true });
-    expect(screen.getByText("Filters").parentElement?.className).toContain("border-b");
+    expect(headerRow("Filters").className).toContain("border-b");
     unmount();
 
     renderDrawer({ dividers: false });
-    expect(screen.getByText("Filters").parentElement?.className).not.toContain("border-b");
+    expect(headerRow("Filters").className).not.toContain("border-b");
   });
 
   it("renders no header block when neither title nor description is given", () => {

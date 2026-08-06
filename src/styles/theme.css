@@ -390,6 +390,28 @@
 
   /* Foreground */
   --color-fg: var(--color-gray-50);
+  /* ─────────────────────────── Motion (drawer / slideout) ─────────────────────── */
+  /* The drawer is the one overlay whose motion is worth retuning per app: it travels a whole
+   * panel width, so its timing is the most visible motion the library ships. There is no
+   * per-call `duration` prop — that would be an open `number` on an opinionated component
+   * (AGENTS §1, §4 Typing) — so the knob lives HERE, and an app overrides it by redeclaring
+   * these three in its own `:root` after the library's stylesheet. `src/components/overlay/motion.ts`
+   * is the only consumer.
+   *
+   * `--ease-*` is a Tailwind v4 theme namespace, so the curve is also the `ease-drawer` utility —
+   * and a token added to that namespace must ALSO be registered in `src/lib/cn.ts`, or
+   * tailwind-merge won't see `ease-drawer` as conflicting with `ease-out`, both survive the merge,
+   * and the composed override silently loses to whatever the stylesheet orders last.
+   * Why this curve and not `ease-out`/`ease-in`: both traced badly at panel-width distance — see
+   * the `DRAWER_EASE` doc comment. It front-loads (~50% of the travel in the first ~25% of the
+   * time), which is what lets a longer duration still read as crisp rather than sluggish. It is
+   * also why these durations sit ABOVE Untitled UI's 300ms enter: at the same 300ms this curve
+   * arrives perceptibly sooner than their near-symmetric `ease`, so matching their NUMBER
+   * undershot their FEEL. Out stays below in, per the house rule that the close is snappier. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --drawer-duration-in: 400ms;
+  --drawer-duration-out: 300ms;
+
   --color-fg-muted: var(--color-gray-400);
   /* a11y deviation from UUI 1:1: neutral-500 subtle text is 3.79 on the dark page
    * (fails AA). Bumped to -400 (7.32) to clear AA — narrows the subtle/muted gap in

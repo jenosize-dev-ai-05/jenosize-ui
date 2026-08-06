@@ -57,10 +57,10 @@ export function FiltersDrawer() {
 }
 ```
 
-The mobile navigation pattern — a left drawer holding a `Sidebar`, shown only below the desktop breakpoint. The drawer owns the overlay; the sidebar owns the nav:
+The mobile navigation pattern — a left drawer holding a `SidebarNavigation`, shown only below the desktop breakpoint. The drawer owns the overlay; the sidebar owns the nav:
 
 ```tsx
-import { Drawer, Sidebar, ButtonUtility } from "jenosizeui";
+import { Drawer, SidebarNavigation, ButtonUtility } from "jenosizeui";
 import { Menu } from "lucide-react";
 
 export function MobileNav({ items, activeHref }) {
@@ -73,7 +73,7 @@ export function MobileNav({ items, activeHref }) {
       trigger={<ButtonUtility icon={<Menu />} tooltip="Open navigation" className="lg:hidden" />}
       className="p-0 md:p-0"
     >
-      <Sidebar items={items} activeHref={activeHref} aria-label="Main" />
+      <SidebarNavigation items={items} activeHref={activeHref} aria-label="Main" />
     </Drawer>
   );
 }
@@ -96,6 +96,8 @@ export function MobileNav({ items, activeHref }) {
 | `container`    | `HTMLElement \| RefObject<HTMLElement> \| null`   | —         | Render inside this element instead of the viewport. See [Contained](#contained--a-drawer-over-one-panel).                                                                                                                                                                                                                                                                                    |
 | `title`        | `ReactNode`                                       | —         | Title text (wired to `aria-labelledby`). Provide this or `aria-label`.                                                                                                                                                                                                                                                                                                                       |
 | `description`  | `ReactNode`                                       | —         | Supporting description (wired to `aria-describedby`).                                                                                                                                                                                                                                                                                                                                        |
+| `leading`      | `ReactNode`                                       | —         | Leading header node — an `<Avatar>`, a feature icon. The node keeps its own a11y semantics.                                                                                                                                                                                                                                                                                                  |
+| `trailing`     | `ReactNode`                                       | —         | Trailing header node — a `<Badge>`, a menu trigger. Sits left of the close icon when both show.                                                                                                                                                                                                                                                                                              |
 | `footer`       | `ReactNode \| ((close: () => void) => ReactNode)` | —         | Action row. A render-fn receives a `close()` helper that dismisses in both controlled and uncontrolled modes.                                                                                                                                                                                                                                                                                |
 | `aria-label`   | `string`                                          | —         | Accessible name when no `title` is rendered.                                                                                                                                                                                                                                                                                                                                                 |
 | `className`    | `string`                                          | —         | Layout/spacing overrides for the panel only (merged via `cn()`). Cannot recolor the surface or scrim.                                                                                                                                                                                                                                                                                        |
@@ -105,25 +107,25 @@ export function MobileNav({ items, activeHref }) {
 
 **`side`** — which viewport edge the panel is pinned to. The panel always spans that edge fully; `size` bounds the other axis.
 
-| Value                 | Fills       | Bounded by       | Use                                         |
-| --------------------- | ----------- | ---------------- | ------------------------------------------- |
-| `left`                | Full height | `size` as width  | Navigation (the mobile `Sidebar` host).     |
-| **`right`** (default) | Full height | `size` as width  | Filters, detail panels, contextual editing. |
-| `top`                 | Full width  | `size` as height | Announcements, command surfaces.            |
-| `bottom`              | Full width  | `size` as height | Mobile action sheets.                       |
+| Value                 | Fills       | Bounded by       | Use                                               |
+| --------------------- | ----------- | ---------------- | ------------------------------------------------- |
+| `left`                | Full height | `size` as width  | Navigation (the mobile `SidebarNavigation` host). |
+| **`right`** (default) | Full height | `size` as width  | Filters, detail panels, contextual editing.       |
+| `top`                 | Full width  | `size` as height | Announcements, command surfaces.                  |
+| `bottom`              | Full width  | `size` as height | Mobile action sheets.                             |
 
 **`size`** — one number per step, swapped between axes so `md` reads the same thickness on any edge. Padding (`p-4 md:p-6`) and elevation (`--shadow-xl`) are fixed across sizes.
 
-| Value              | Thickness       | Use                                               |
-| ------------------ | --------------- | ------------------------------------------------- |
-| `sm`               | 320px           | Compact nav, a short action list.                 |
-| **`md`** (default) | 400px           | Standard — Untitled UI's slideout width.          |
-| `lg`               | 512px           | Denser content, multi-field forms.                |
-| `fit`              | the child's own | Content that already declares a size (`Sidebar`). |
+| Value              | Thickness       | Use                                                         |
+| ------------------ | --------------- | ----------------------------------------------------------- |
+| `sm`               | 320px           | Compact nav, a short action list.                           |
+| **`md`** (default) | 400px           | Standard — Untitled UI's slideout width.                    |
+| `lg`               | 512px           | Denser content, multi-field forms.                          |
+| `fit`              | the child's own | Content that already declares a size (`SidebarNavigation`). |
 
 **`fit` inverts the rule.** The three fixed steps make the panel _grow_ to a cap; `fit` makes it
 _shrink_ to its child. That is the right answer whenever the child already declares a width —
-mounting a `<Sidebar>` (which is `w-70` = 280px) inside a `size="md"` panel means picking a second
+mounting a `<SidebarNavigation>` (which is `w-70` = 280px) inside a `size="md"` panel means picking a second
 number for the same thing and letting the two drift, and it is why the mobile-nav example above
 reads `size="fit"` rather than forcing the sidebar to `w-full`. The panel still clamps to the
 viewport (or container) edge, so an oversized child can't push it off screen.
@@ -163,8 +165,10 @@ Same asymmetric gutters as `Dialog`: 24px above/below the **body** (the panel's 
 
 ## States
 
-- **open** — On enter: the backdrop fades in (`BACKDROP_MOTION`, 200ms ease-out) and the panel slides in from its anchored edge (`DRAWER_POPUP_MOTION` + `DRAWER_SLIDE` from `src/components/overlay/motion.ts` — the overlay-motion source of truth), driven by Base UI `data-[starting-style]` / `data-[ending-style]`. No fade and no zoom on the panel: it is opaque and travels its own width, so cross-fading would read as a second competing effect.
-- **enter/exit timing** — 300ms ease-out in, 200ms ease-in out. This is a **deliberate half-deviation** from Untitled UI's slideout (300ms in / **500ms** out): a half-second dismissal fights the house rule that the close is snappier than the open, and would be worst exactly where this component lives — a mobile nav drawer you close constantly. Recorded in `motion.ts` so an audit doesn't "correct" it.
+- **open** — On enter: the backdrop fades in (`DRAWER_BACKDROP_MOTION` — the shared `BACKDROP_MOTION` put on the panel's clock and curve, because the shared 200ms finished ~100ms early against a 300ms panel and the two halves of one gesture read as separate effects) and the panel slides in from its anchored edge (`DRAWER_POPUP_MOTION` + `DRAWER_SLIDE` from `src/components/overlay/motion.ts` — the overlay-motion source of truth), driven by Base UI `data-[starting-style]` / `data-[ending-style]`. No fade and no zoom on the panel: it is opaque and travels its own width, so cross-fading would read as a second competing effect.
+- **enter/exit timing** — 400ms in, 300ms out, both on `cubic-bezier(0.32, 0.72, 0, 1)`, scrim and panel sharing that pair. Both halves deviate from Untitled UI's slideout (300ms in / **500ms** out) on purpose. The enter goes **past** their 300ms because the curve front-loads the travel, so an equal number arrived perceptibly sooner than their near-symmetric `ease` — matching the number undershot the feel. The exit stays well under their 500ms because a half-second dismissal fights the house rule that the close is snappier than the open, and would be worst exactly where this component lives — a mobile nav drawer you close constantly. Recorded in `motion.ts` so an audit doesn't "correct" it.
+- **retuning it** — there is deliberately **no `duration` prop** (an opinionated component doesn't take an open `number`; AGENTS §1, §4 _Typing_). The three values are theme variables — `--drawer-duration-in`, `--drawer-duration-out`, `--ease-drawer` in `src/styles/theme.css` — so an app redeclares them in its own `:root` after the library stylesheet and every drawer follows. A new `--ease-*` token must also be registered in `src/lib/cn.ts`, or tailwind-merge won't treat it as conflicting with `ease-out` and the class will silently lose (that is a measured bug, not a hypothetical — it is how the scrim ended up on a different curve from the panel it moves with).
+- **the curve is load-bearing, and it is not `ease-*`** — the panel travels its full width, and at that distance the easing is what the eye reads. The pair this replaced both traced badly on a 400px panel: `ease-out` is `cubic-bezier(0, 0, 0.2, 1)`, whose `p1x = 0` gives **infinite initial velocity** (measured: 88px in the first painted frame, then the last 5% crawling for ~90ms), and `ease-in` on the exit moved only 27px in the first 40ms after the keypress, which reads as the panel hesitating after your input. The house curve keeps a fast-but-finite start and lands flat; on the exit its slow tail plays out past the viewport edge where nothing can see it.
 - **swiping** — Base UI stamps `data-swiping` and applies the drag as an inline `transform`. That is a **different CSS property** from the `translate` longhand our slide classes compile to, so drag and enter/exit compose instead of clobbering each other. Releasing past the threshold dismisses; releasing short springs back.
 - **close icon — hover / focus-visible** — inherited from `CloseButton`: icon `--color-fg-quaternary` → `--color-fg-quaternary-hover` on `--color-bg-subtle`; focus is the locked outset 2px `--color-ring` outline at 2px offset. No pressed/active restyle.
 - **body — scroll** — When content overflows, the body scrolls internally (with a scroll-fade mask) while header/footer stay pinned; page scroll is locked by the primitive.
@@ -200,7 +204,7 @@ Provided for free by Base UI Drawer:
 What we add:
 
 - `aria-label="Close"` on the auto close icon button (it is icon-only), via `CloseButton`.
-- Always give the drawer an accessible name: a `title`, or `aria-label` for a chromeless panel (the navigation case, where the `Sidebar` inside carries its own `<nav>` landmark).
+- Always give the drawer an accessible name: a `title`, or `aria-label` for a chromeless panel (the navigation case, where the `SidebarNavigation` inside carries its own `<nav>` landmark).
 
 ## Fixed by design (what we deliberately do NOT expose)
 
@@ -219,7 +223,7 @@ What we add:
 ## Do / Don't
 
 - ✅ Always give the drawer an accessible name (`title`, or `aria-label`).
-- ✅ Use `side="left"` + a `Sidebar` child for mobile navigation — that is the pattern the component exists for.
+- ✅ Use `side="left"` + a `SidebarNavigation` child for mobile navigation — that is the pattern the component exists for.
 - ✅ Put actions in `footer`, using the `(close) => …` render-fn so buttons can dismiss in any mode.
 - ✅ Reach for `trigger` for simple sync cases; control `open` for async / open-from-anywhere.
 - ❌ Don't use a Drawer where a centered `Dialog` belongs — a short confirmation shouldn't take over an edge.

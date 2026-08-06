@@ -80,8 +80,22 @@ export const TOOLTIP_MOTION = cn(
 
 /**
  * Modal scrim (Dialog) — plain opacity fade, 200ms ease-out both ways.
+ *
+ * **`data-[closed]:opacity-0` is load-bearing, and it is what replaced a `data-[closed]:hidden`
+ * on the two call sites.** The reason that class existed is real — a `keepMounted` scrim carries
+ * no opacity-0 once it has SETTLED closed (the two rules below key off the transition frames,
+ * not the resting state), so without something it would sit at full opacity and blanket the
+ * page. But `display: none` also **cancels a running transition**, and Base UI stamps
+ * `data-closed` and `data-ending-style` on the SAME frame — so the scrim was `display: none`
+ * from frame 1 of every dismissal and the exit fade never played once, in Dialog or Drawer. It
+ * blinked off while the panel was still moving. Resting transparency is the actual requirement,
+ * so state it as opacity; `pointer-events-none` covers the click-blocking half.
  */
-export const BACKDROP_MOTION = cn("transition-opacity duration-200 ease-out", "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0");
+export const BACKDROP_MOTION = cn(
+  "transition-opacity duration-200 ease-out",
+  "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
+  "data-[closed]:pointer-events-none data-[closed]:opacity-0"
+);
 
 /**
  * Modal popup (Dialog) — fade + 8px rise + `zoom-95`, 200ms ease-out both ways,
@@ -96,16 +110,53 @@ export const DIALOG_POPUP_MOTION = cn(
 );
 
 /**
+ * The drawer's curve, in BOTH directions — the panel travels its whole width, and at that
+ * distance the easing is what the eye reads, not the duration.
+ *
+ * It replaced an `ease-out` enter ＋ `ease-in` exit, both of which traced badly on a 400px panel:
+ *
+ * - **enter** — `ease-out` is `cubic-bezier(0, 0, 0.2, 1)`, and `p1x = 0` means **infinite initial
+ *   velocity**. Measured: 88px moved in the first painted frame, then the last 5% crawled for
+ *   ~90ms (`4.0 → 3.0 → 2.2 → 1.5 → 0.9 → 0.5 → 0.2%`). A hard launch with a long tail that
+ *   never appears to settle.
+ * - **exit** — `ease-in` starts near-motionless: 27px of travel in the first 40ms after the key,
+ *   then it whipped away. That reads as the panel HESITATING after your input; the perceived lag
+ *   was the curve, not the 200ms.
+ *
+ * This one keeps a fast-but-finite start and lands flat. It serves the exit too, unreversed: its
+ * slow tail plays out past the viewport edge, where there is nothing left to look at — so the
+ * dismissal still feels immediate without `ease-in`'s dead first frames.
+ *
+ * It lives in `theme.css` as `--ease-drawer` (a Tailwind v4 theme namespace, hence the utility
+ * name below) alongside the two durations, so an app can retune the drawer's motion without a
+ * per-call prop. See that block for why the durations sit above UUI's 300ms.
+ */
+const DRAWER_EASE = "ease-drawer";
+
+/** Enter / exit durations, from `theme.css` — see {@link DRAWER_EASE}. */
+const DRAWER_DURATION_IN = "duration-[var(--drawer-duration-in)]";
+const DRAWER_DURATION_OUT = "data-[ending-style]:duration-[var(--drawer-duration-out)]";
+
+/**
  * Drawer panel — a full-bleed slide off the anchored edge. No fade and no zoom:
  * the panel is opaque and travels its own width/height, so cross-fading it would
  * read as a second, competing effect (UUI's slideout is a pure `slide-in-from-*`).
  *
  * Timing is a **deliberate half-deviation from UUI**, recorded here so an audit
  * doesn't "correct" it: UUI's `slideout-menu.tsx` is 300ms in / **500ms out**. We
- * keep the 300ms enter but land the exit at 200ms, because a half-second dismissal
- * fights the house rule stated at the top of this file (the close is snappier than
- * the open) and would be worst exactly where this component lives — a mobile nav
- * drawer you close constantly. 200ms also matches `DIALOG_POPUP_MOTION`.
+ * land at 400 / 300 (`--drawer-duration-in` / `-out` in `theme.css`) — slower than
+ * UUI on the enter, faster on the exit. Both halves are on purpose. The enter goes
+ * PAST their 300ms because {@link DRAWER_EASE} front-loads the travel, so an equal
+ * number arrived perceptibly sooner than their near-symmetric `ease` — matching the
+ * number undershot the feel. The exit stays well under their 500ms because a
+ * half-second dismissal fights the house rule stated at the top of this file (the
+ * close is snappier than the open) and would be worst exactly where this component
+ * lives — a mobile nav drawer you close constantly.
+ *
+ * `will-change-transform` matches the three popup recipes above. The panel is large
+ * and carries `shadow-xl`, so the promoted layer is worth more here than anywhere
+ * else in this file — without it the blurred shadow region is a candidate for
+ * per-frame repaint on weaker hardware.
  *
  * `translate` MUST be in the transition list (see the TW4 gotcha above). Note that
  * Base UI applies swipe-drag as an inline `transform`, a DIFFERENT CSS property
@@ -113,9 +164,22 @@ export const DIALOG_POPUP_MOTION = cn(
  * enter/exit slide compose instead of clobbering one another.
  */
 export const DRAWER_POPUP_MOTION = cn(
-  "translate-x-0 translate-y-0 transition-[translate] duration-300 ease-out",
-  "data-[ending-style]:duration-200 data-[ending-style]:ease-in"
+  "translate-x-0 translate-y-0 will-change-transform",
+  "transition-[translate]",
+  DRAWER_DURATION_IN,
+  DRAWER_EASE,
+  DRAWER_DURATION_OUT
 );
+
+/**
+ * Drawer scrim — {@link BACKDROP_MOTION} put on the PANEL's clock and curve.
+ *
+ * The shared 200ms fade is right for a Dialog, whose popup is also 200ms, but against a
+ * 300ms drawer it finished ~100ms early: the page had gone fully dark while the panel was
+ * still visibly travelling, so the two halves of one gesture ran on visibly different clocks.
+ * UUI's slideout drives scrim and panel off a single pair of durations for exactly this reason.
+ */
+export const DRAWER_BACKDROP_MOTION = cn(BACKDROP_MOTION, DRAWER_DURATION_IN, DRAWER_EASE, DRAWER_DURATION_OUT);
 
 /**
  * Per-side closed offset for `DRAWER_POPUP_MOTION`. The key union is spelled out

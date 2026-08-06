@@ -2,11 +2,12 @@ import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { PanelChrome } from "../../lib/panel";
 import { useScrollFade } from "../../lib/scroll-fade";
 import { CloseButton } from "../button/CloseButton";
 import { useControllableOpen, type DialogFooter } from "../dialog/shared";
 import { EXPLICIT_CLOSE } from "../overlay/close-reasons";
-import { BACKDROP_MOTION, DRAWER_POPUP_MOTION, DRAWER_SLIDE } from "../overlay/motion";
+import { DRAWER_BACKDROP_MOTION, DRAWER_POPUP_MOTION, DRAWER_SLIDE } from "../overlay/motion";
 
 /* -------------------------------------------------------------------------- */
 /*  Drawer — a flat, edge-anchored, focus-trapping overlay on Base UI Drawer.  */
@@ -41,7 +42,7 @@ export type DrawerFooter = DialogFooter;
 //
 // `fit` is the odd one out and deliberately so: instead of growing to a cap it
 // SHRINKS TO ITS CHILD, which is the only correct answer when the child already
-// declares a width (a `<Sidebar>` is `w-70`). Picking a fixed step there would
+// declares a width (a `<SidebarNavigation>` is `w-70`). Picking a fixed step there would
 // copy that number into a second place and let the two drift; `fit` keeps the
 // child the single source. It still clamps to the viewport/container edge, since
 // a child wider than the screen must not push the panel off it.
@@ -104,7 +105,7 @@ export interface DrawerProps {
   side?: DrawerSide;
   /** Panel thickness along the axis it does NOT fill — width for `left`/`right`, height for
    *  `top`/`bottom`. `sm`/`md`/`lg` are 320/400/512px; **`fit` shrinks to the child instead**,
-   *  for content that already declares its own size (e.g. a `<Sidebar>`, which is `w-70`).
+   *  for content that already declares its own size (e.g. a `<SidebarNavigation>`, which is `w-70`).
    *  `fit` needs a child that HAS an intrinsic size — text-only content collapses to its
    *  longest line. @default "md" */
   size?: DrawerSize;
@@ -132,6 +133,10 @@ export interface DrawerProps {
   title?: React.ReactNode;
   /** Supporting description (wired to `aria-describedby`). */
   description?: React.ReactNode;
+  /** Leading header node — an `<Avatar>`, a feature icon. The node keeps its own a11y semantics. */
+  leading?: React.ReactNode;
+  /** Trailing header node — a `<Badge>`, a menu trigger. Sits left of the close icon when both show. */
+  trailing?: React.ReactNode;
   /** Action row; a render-fn receives a `close()` helper. */
   footer?: DrawerFooter;
   /** Accessible name when no `title` is rendered. */
@@ -161,6 +166,8 @@ export function Drawer(props: DrawerProps) {
     container,
     title,
     description,
+    leading,
+    trailing,
     footer,
     className,
     children,
@@ -174,7 +181,6 @@ export function Drawer(props: DrawerProps) {
   const bodyRef = React.useRef<HTMLDivElement | null>(null);
   const { maskImage } = useScrollFade(bodyRef, { axis: "vertical" });
 
-  const hasHeader = title != null || description != null;
   const horizontal = isHorizontal(side);
   const contained = container != null;
   // A viewport drawer owns the screen, so it is fully modal. A CONTAINED one owns
@@ -209,10 +215,14 @@ export function Drawer(props: DrawerProps) {
       {trigger ? <BaseDrawer.Trigger render={trigger} /> : null}
 
       <BaseDrawer.Portal keepMounted={keepMounted} container={container}>
-        {/* Scrim: the semantic --color-bg-overlay role. `data-[closed]:hidden` so a
-            `keepMounted` scrim doesn't blanket (and click-block) the page while closed —
-            Base UI stamps `data-closed` only once settled, after any exit transition. */}
-        <BaseDrawer.Backdrop className={cn(anchor, "inset-0 z-50 bg-bg-overlay data-[closed]:hidden", BACKDROP_MOTION)} />
+        {/* Scrim: the semantic --color-bg-overlay role. A `keepMounted` scrim must not blanket
+            (or click-block) the page while closed; that used to be a `data-[closed]:hidden` here,
+            on the belief that Base UI stamps `data-closed` only once settled, AFTER the exit
+            transition. It does not — `data-closed` and `data-ending-style` arrive on the same
+            frame, so `display: none` cancelled the fade and the scrim blinked off while the panel
+            was still sliding. The resting state is now spelled as opacity + pointer-events inside
+            `BACKDROP_MOTION`, which the drawer's clock/curve override extends. */}
+        <BaseDrawer.Backdrop className={cn(anchor, "inset-0 z-50 bg-bg-overlay", DRAWER_BACKDROP_MOTION)} />
 
         {/* Viewport is the positioning layer AND where Base UI hangs swipe handling +
             touch scroll locking — omitting it dev-warns and silently disables both.
@@ -221,19 +231,19 @@ export function Drawer(props: DrawerProps) {
             Critical with `keepMounted`, where the wrapper stays mounted while closed and
             would otherwise swallow every click on the page. */}
         <BaseDrawer.Viewport className={cn("pointer-events-none z-50", anchor, "inset-0")}>
-          <BaseDrawer.Popup
-            aria-label={ariaLabel}
+          {/* The Popup owns the BOX (anchoring, size, edge, motion); `PanelChrome` owns the
+              [header][body][footer] stack inside it — the same scaffold `Card` and `Dialog` render,
+              so the rhythm, the divider bleed and the close-icon gutter cannot drift between them.
+              `padding`/`paddingMd` is the one place Drawer differs: it is a step tighter than a
+              Dialog on mobile, where the panel is nearly the full screen. See `src/lib/panel.tsx`. */}
+          <PanelChrome
+            render={<BaseDrawer.Popup aria-label={ariaLabel} />}
             className={cn(
-              // gap-6 is the BODY's gutter and is deliberately WIDER than the chrome's
-              // own gutters to its hairline (header `pb-4` / footer `pt-4`). Proximity is
-              // the only cue for what a rule belongs to — at equal gutters each hairline
-              // reads as a fence between three co-equal rows instead of the header's
-              // bottom edge and the footer's top edge. Same 24:16 ratio as `Dialog`.
-              "pointer-events-auto absolute flex flex-col gap-6 outline-none",
+              "pointer-events-auto absolute outline-none",
               // Floating-surface edge: an alpha hairline (border-alt) on the ONE side
               // facing the page (`SIDE_EDGE`) — the other three are flush to the viewport,
               // so a ring there draws a stray rule along the screen edge. No radius, same reason.
-              "border-border-alt bg-bg p-4 shadow-xl md:p-6",
+              "border-border-alt bg-bg shadow-xl",
               "font-sans text-fg",
               SIDE_POSITION[side],
               SIDE_EDGE[side],
@@ -242,44 +252,25 @@ export function Drawer(props: DrawerProps) {
               DRAWER_SLIDE[side],
               className
             )}
+            padding="md"
+            paddingMd="lg"
+            titleScale="lg"
+            footerAlign="end"
+            scrollBody
+            bodyRef={bodyRef}
+            bodyMask={maskImage}
+            dividers={dividers}
+            title={title}
+            description={description}
+            leading={leading}
+            trailing={trailing}
+            footer={footer != null ? (typeof footer === "function" ? footer(close) : footer) : null}
+            renderTitle={(p) => <BaseDrawer.Title {...p} />}
+            renderDescription={(p) => <BaseDrawer.Description {...p} />}
+            closeSlot={showClose ? (cls) => <BaseDrawer.Close render={<CloseButton size="sm" />} className={cls} /> : undefined}
           >
-            {showClose ? <BaseDrawer.Close render={<CloseButton size="sm" />} className="absolute top-3 right-3 shrink-0" /> : null}
-
-            {hasHeader ? (
-              // Close-icon gutter: the icon is `absolute top-3 right-3 size-9`, so its box
-              // starts 48px from the panel edge. Without dividers the header box starts at
-              // the padded content edge, so pr-10 leaves slack; WITH dividers the box is
-              // full-bleed (starts at the panel edge), so the same slack needs pr-14.
-              <div
-                className={cn(
-                  "flex shrink-0 flex-col gap-1.5",
-                  dividers && "-mx-4 border-b border-border px-4 pb-4 md:-mx-6 md:px-6",
-                  showClose && (dividers ? "pr-14" : "pr-10")
-                )}
-              >
-                {title != null ? <BaseDrawer.Title className="text-lg font-semibold text-fg">{title}</BaseDrawer.Title> : null}
-                {description != null ? <BaseDrawer.Description className="text-sm font-normal text-fg-muted">{description}</BaseDrawer.Description> : null}
-              </div>
-            ) : null}
-
-            {children != null ? (
-              <div
-                ref={bodyRef}
-                className="min-h-0 flex-1 overflow-y-auto text-sm font-normal text-fg-muted"
-                style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
-              >
-                {children}
-              </div>
-            ) : null}
-
-            {footer != null ? (
-              <div
-                className={cn("flex shrink-0 flex-wrap items-center justify-end gap-3", dividers && "-mx-4 border-t border-border px-4 pt-4 md:-mx-6 md:px-6")}
-              >
-                {typeof footer === "function" ? footer(close) : footer}
-              </div>
-            ) : null}
-          </BaseDrawer.Popup>
+            {children}
+          </PanelChrome>
         </BaseDrawer.Viewport>
       </BaseDrawer.Portal>
     </BaseDrawer.Root>

@@ -9,6 +9,11 @@ import { EXPLICIT_CLOSE, ALL_CLOSE_REASONS } from "../overlay/close-reasons";
 import { AlertDialog } from "./AlertDialog";
 import { Dialog } from "./Dialog";
 
+/* The header ROW — `PanelChrome` nests the title in a text COLUMN so `leading`/`trailing` have a
+ * row to sit in, so the row that carries the divider and the close gutter is two levels up from the
+ * title text. See `src/lib/panel.tsx`. */
+const headerRow = (titleText: string) => screen.getByText(titleText).parentElement!.parentElement as HTMLElement;
+
 function renderDialog(ui?: {
   size?: "sm" | "md" | "lg";
   showClose?: boolean;
@@ -97,7 +102,7 @@ describe("Dialog", () => {
     expect((backdrop as HTMLElement).className).toContain("inset-0");
   });
 
-  it("close icon: UUI CloseButton recipe (36px hit, quaternary rest, subtle hover, outset outline focus, no active restyle)", () => {
+  it("close icon: renders the real <CloseButton> (36px hit, quaternary rest+hover, outset outline focus, no active restyle)", () => {
     renderDialog();
     const close = screen.getByRole("button", { name: "Close" });
     for (const cls of [
@@ -106,7 +111,7 @@ describe("Dialog", () => {
       "cursor-pointer",
       "text-fg-quaternary",
       "hover:bg-bg-subtle",
-      "hover:text-fg-subtle",
+      "hover:text-fg-quaternary-hover",
       "duration-100",
       "ease-linear",
       "outline-ring",
@@ -129,7 +134,7 @@ describe("Dialog", () => {
   it("showClose={false} removes the icon and the header drops its reserved padding", () => {
     renderDialog({ showClose: false });
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
-    const header = screen.getByText("Edit profile").parentElement as HTMLElement;
+    const header = headerRow("Edit profile");
     expect(header.className).not.toContain("pr-10");
     expect(header.className).not.toContain("pr-16");
   });
@@ -142,7 +147,7 @@ describe("Dialog", () => {
     [false, "pr-10", "pr-16"],
   ] as const)("dividers=%s reserves %s for the close icon (not %s)", (dividers, expected, notExpected) => {
     renderDialog({ dividers });
-    const header = screen.getByText("Edit profile").parentElement as HTMLElement;
+    const header = headerRow("Edit profile");
     expect(header.className).toContain(expected);
     expect(header.className).not.toContain(notExpected);
   });
@@ -153,7 +158,7 @@ describe("Dialog", () => {
         <p>Body content</p>
       </Dialog>
     );
-    const header = screen.getByText("Edit profile").parentElement as HTMLElement;
+    const header = headerRow("Edit profile");
     expect(header.className).toContain("border-b");
     const footer = screen.getByRole("button", { name: "Save" }).parentElement as HTMLElement;
     expect(footer.className).toContain("border-t");
@@ -165,7 +170,7 @@ describe("Dialog", () => {
         <p>Body content</p>
       </Dialog>
     );
-    const header = screen.getByText("Edit profile").parentElement as HTMLElement;
+    const header = headerRow("Edit profile");
     for (const cls of ["border-b", "-mx-6", "px-6"]) expect(header.className).not.toContain(cls);
     const footer = screen.getByRole("button", { name: "Save" }).parentElement as HTMLElement;
     for (const cls of ["border-t", "-mx-6", "px-6"]) expect(footer.className).not.toContain(cls);
@@ -179,11 +184,18 @@ describe("Dialog", () => {
     expect(screen.getByText("persisted-body")).toBeInTheDocument();
   });
 
-  it("keepMounted: the closed overlay never blankets the page (hidden scrim + click-through layer)", () => {
+  it("keepMounted: the closed overlay never blankets the page (transparent scrim + click-through layer)", () => {
     render(persistedDialog(false, true));
     const backdrop = document.querySelector(".bg-bg-overlay") as HTMLElement;
     expect(backdrop).not.toBeNull();
-    expect(backdrop.className).toContain("data-[closed]:hidden");
+    // Resting transparency + click-through, NOT `data-[closed]:hidden`: `display: none` cancels a
+    // running transition, and Base UI stamps `data-closed` on the same frame as
+    // `data-ending-style`, so the `hidden` this replaced killed every exit fade. Token-matched —
+    // a substring check for `opacity-0` also passes on `data-[ending-style]:opacity-0`.
+    const tokens = backdrop.className.split(/\s+/);
+    expect(tokens).toContain("data-[closed]:opacity-0");
+    expect(tokens).toContain("data-[closed]:pointer-events-none");
+    expect(tokens).not.toContain("data-[closed]:hidden");
     const popup = screen.getByText("persisted-body").closest(".rounded-2xl") as HTMLElement;
     const centering = popup.parentElement as HTMLElement;
     expect(centering.className).toContain("pointer-events-none");
@@ -235,11 +247,17 @@ describe("Dialog", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("layout slots: header column, scrollable body, right-aligned footer", () => {
+  it("layout slots: header row + text column, scrollable body, right-aligned footer", () => {
     renderDialog();
-    const header = screen.getByText("Edit profile").parentElement as HTMLElement;
-    expect(header.className).toContain("flex-col");
-    expect(header.className).toContain("gap-1.5");
+    // The header is a ROW (leading · text column · trailing); the title/description stack is the
+    // COLUMN inside it. Before `PanelChrome` the row and the column were the same element, which is
+    // why the overlays could not host a `leading`/`trailing` node at all.
+    const header = headerRow("Edit profile");
+    expect(header.className).toContain("gap-3");
+    expect(header.className).not.toContain("flex-col");
+    const column = screen.getByText("Edit profile").parentElement as HTMLElement;
+    expect(column.className).toContain("flex-col");
+    expect(column.className).toContain("gap-1.5");
     const body = screen.getByText("Body content").parentElement as HTMLElement;
     for (const cls of ["min-h-0", "flex-1", "overflow-y-auto"]) expect(body.className).toContain(cls);
     const footer = screen.getByRole("button", { name: "Save" }).parentElement as HTMLElement;
