@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 // Point git at the committed .githooks/ dir so pre-commit / pre-push are active for
-// anyone with a checkout. Idempotent; wired to the package.json `prepare` script so
-// `pnpm install` activates it. No-ops safely when there is no checkout of these hooks
-// (e.g. installed as a git dependency — .githooks/ is not in the published `files`).
+// anyone with a checkout. Idempotent; run once per fresh clone via `pnpm hooks:install`.
+//
+// It is deliberately NOT the `prepare` script: npm/pnpm run `prepare` when a package is
+// installed as a GIT DEPENDENCY, which made every consumer install pull our whole
+// devDependency tree and build the library — for nothing, since a release tag already
+// carries a prebuilt dist/. No `prepare` key means no consumer-side build.
+//
+// No-ops safely when there is no checkout of these hooks.
 import { execSync } from "node:child_process";
 import { chmodSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";

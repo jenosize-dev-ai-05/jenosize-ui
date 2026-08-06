@@ -198,7 +198,7 @@
     "./styles.css": "./dist/styles.css"
   },
   "scripts": {
-    "build": "tsup && pnpm build:css",
+    "build": "node scripts/clean-dist.mjs && tsup && pnpm build:css",
     "build:css": "tailwindcss -i src/styles/styles.css -o dist/styles.css --minify",
     "typecheck": "tsc --noEmit",
     "dev": "vite",
@@ -249,6 +249,8 @@
     "styles:audit": "node scripts/check-styles.mjs",
     "styles:check": "node scripts/check-styles.mjs --check",
     "boundary:check": "node scripts/check-client-boundary.mjs",
+    "pack:audit": "node scripts/check-package.mjs",
+    "pack:check": "node scripts/check-package.mjs --check",
     "field:audit": "node scripts/check-field-parity.mjs",
     "field:check": "node scripts/check-field-parity.mjs --check",
     "gen:icons": "node scripts/gen-icons.mjs",
@@ -256,7 +258,6 @@
     "icons:audit": "node scripts/check-icons.mjs",
     "icons:check": "node scripts/check-icons.mjs --check",
     "release": "node scripts/release.mjs",
-    "prepare": "node scripts/setup-hooks.mjs",
     "hooks:install": "node scripts/setup-hooks.mjs",
     "gallery": "node scripts/capture-gallery.mjs",
     "mcp": "node scripts/mcp-server.mjs"
@@ -272,29 +273,17 @@
   },
   "peerDependencies": {
     "@base-ui/react": ">=1",
-    "@date-fns/tz": ">=1 <2",
-    "@tanstack/react-table": ">=8 <9",
-    "date-fns": ">=4 <5",
+    "@untitledui/file-icons": ">=0.0.9",
+    "@untitledui/icons": ">=0.0.22",
     "react": ">=18",
-    "react-day-picker": ">=10 <11",
     "react-dom": ">=18",
-    "react-hook-form": ">=7.71 <8",
     "tailwindcss": ">=4"
   },
   "peerDependenciesMeta": {
-    "react-hook-form": {
+    "@untitledui/icons": {
       "optional": true
     },
-    "react-day-picker": {
-      "optional": true
-    },
-    "@tanstack/react-table": {
-      "optional": true
-    },
-    "date-fns": {
-      "optional": true
-    },
-    "@date-fns/tz": {
+    "@untitledui/file-icons": {
       "optional": true
     }
   },

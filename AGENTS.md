@@ -33,29 +33,31 @@ Distributed as a **git dependency pinned by tag** — never published to npm.
 
 ## 3. Commands
 
-| Command                                     | What                                                                              |
-| ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `pnpm dev`                                  | Vite playground (http://localhost:5173)                                           |
-| `pnpm typecheck`                            | `tsc --noEmit`                                                                    |
-| `pnpm build`                                | `tsup` + `build:css` → `dist/`                                                    |
-| `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                                                           |
-| `pnpm test:run`                             | Vitest (unit + a11y)                                                              |
-| `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill)                              |
-| `pnpm check:component <name>`               | the deterministic component gate                                                  |
-| `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)                            |
-| `pnpm play:check`                           | playground "always show the code" gate                                            |
-| `pnpm snippet:check`                        | playground "code is self-contained" gate (no opaque refs shown)                   |
-| `pnpm surface:check`                        | playground "no hand-rolled card surface" gate (every in-flow panel is `<Card>`)   |
-| `pnpm compound:check`                       | opinionated-compound-API gate (flat default + dotted displayName)                 |
-| `pnpm slots:check`                          | slot-naming gate (`leading`/`trailing`, never `*Icon`)                            |
-| `pnpm seamless:check`                       | seamless-affordance gate (boxless `seamless` prop; bans the hack)                 |
-| `pnpm field:check`                          | Field-family parity gate (every Field control ships the whole frame chrome)       |
-| `pnpm props:check`                          | prop type-safety gate (no open `string`/`number` prop without a written reason)   |
-| `pnpm state:check`                          | one-state-owner gate (a `Use*Result` prop is required, and excludes its options)  |
-| `pnpm gen:icons`                            | regenerate the Tier-2 icon catalogue (see the `icons` rule below)                 |
-| `pnpm icons:check`                          | icon naming + generation-freshness + no-stray-glyph gate                          |
-| `pnpm tokens` / `pnpm tokens:check`         | regenerate `docs/theme.md` §1–§2 from `theme.css` (never hand-edit it) + its gate |
-| `pnpm treeshake:check`                      | proves one icon imports one icon (FULL-only — reads `dist/`)                      |
+| Command                                     | What                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `pnpm dev`                                  | Vite playground (http://localhost:5173)                                                    |
+| `pnpm typecheck`                            | `tsc --noEmit`                                                                             |
+| `pnpm build`                                | `tsup` + `build:css` → `dist/`                                                             |
+| `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                                                                    |
+| `pnpm test:run`                             | Vitest (unit + a11y)                                                                       |
+| `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill)                                       |
+| `pnpm check:component <name>`               | the deterministic component gate                                                           |
+| `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)                                     |
+| `pnpm play:check`                           | playground "always show the code" gate                                                     |
+| `pnpm snippet:check`                        | playground "code is self-contained" gate (no opaque refs shown)                            |
+| `pnpm surface:check`                        | playground "no hand-rolled card surface" gate (every in-flow panel is `<Card>`)            |
+| `pnpm compound:check`                       | opinionated-compound-API gate (flat default + dotted displayName)                          |
+| `pnpm slots:check`                          | slot-naming gate (`leading`/`trailing`, never `*Icon`)                                     |
+| `pnpm seamless:check`                       | seamless-affordance gate (boxless `seamless` prop; bans the hack)                          |
+| `pnpm field:check`                          | Field-family parity gate (every Field control ships the whole frame chrome)                |
+| `pnpm props:check`                          | prop type-safety gate (no open `string`/`number` prop without a written reason)            |
+| `pnpm state:check`                          | one-state-owner gate (a `Use*Result` prop is required, and excludes its options)           |
+| `pnpm gen:icons`                            | regenerate the Tier-2 icon catalogue (see the `icons` rule below)                          |
+| `pnpm icons:check`                          | icon naming + generation-freshness + no-stray-glyph gate                                   |
+| `pnpm tokens` / `pnpm tokens:check`         | regenerate `docs/theme.md` §1–§2 from `theme.css` (never hand-edit it) + its gate          |
+| `pnpm treeshake:check`                      | proves one icon imports one icon (FULL-only — reads `dist/`)                               |
+| `pnpm pack:check`                           | packaging gate: every `exports` target exists ＋ every dist import is declared (FULL-only) |
+| `pnpm release <patch\|minor\|major> --push` | cut + PUBLISH a tag (gates → bump → dist committed on the tag → push). No CI does this.    |
 
 ## 4. LOCKED conventions (verbatim from `docs/IMPLEMENTATION-PLAN.md`)
 

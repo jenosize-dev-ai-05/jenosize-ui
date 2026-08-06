@@ -47,7 +47,9 @@ export const FAST = [
 // because what it verifies is a `build` post-step.
 // `treeshake:check` bundles `dist/` with esbuild, so it is FULL-only for the same reason as
 // `styles:check`/`boundary:check` — it measures the BUILT artefact, not the source.
-export const FULL = [...FAST, "test:run", "build", "styles:check", "boundary:check", "treeshake:check"];
+// `pack:check` reads `exports` against the built dist/ + the dist import graph: same FULL-only
+// reason, and it is the LAST gate because it judges the exact artefact a consumer installs.
+export const FULL = [...FAST, "test:run", "build", "styles:check", "boundary:check", "treeshake:check", "pack:check"];
 
 /**
  * Gate scripts that exist in package.json but are deliberately NOT in FAST, each with its reason.

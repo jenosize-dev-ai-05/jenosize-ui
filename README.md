@@ -23,12 +23,14 @@ never published to npm.
 ## Quick start
 
 ```bash
-# install (tag-pinned git dependency) + peers
-pnpm add jenosizeui@"git+ssh://git@gitlab.example.com/group/jenosizeui.git#v0.1.0"
+# install (tag-pinned git dependency) + peers.  Pin v1.0.0 or later — v0.1.0 carries a
+# stale 5-file dist/ and does not resolve.
+pnpm add jenosizeui@"git+ssh://git@gitlab.jenosize.io/package/jenosize-ui.git#v1.0.0"
 pnpm add react react-dom @base-ui/react
 pnpm add -D tailwindcss @tailwindcss/postcss      # or @tailwindcss/vite
-# nothing else — the hidden engines (react-hook-form, @tanstack/react-table)
-# are real dependencies and come with the library
+# nothing else — the hidden engines (react-hook-form, @tanstack/react-table, date-fns,
+# @date-fns/tz, react-day-picker) are real dependencies and come with the library.
+# Only `jenosizeui/icons` asks for more: pnpm add @untitledui/icons @untitledui/file-icons
 ```
 
 ```css
@@ -57,10 +59,16 @@ Toggle dark mode by putting `class="dark"` on `<html>`.
 
 ```bash
 pnpm install
-pnpm dev          # Vite playground at http://localhost:5173
-pnpm typecheck    # tsc --noEmit
-pnpm build        # ESM .js + .d.ts + theme.css + styles.css → dist/
+pnpm hooks:install  # once per clone — activates the pre-commit/pre-push gates
+pnpm dev            # Vite playground at http://localhost:5173
+pnpm typecheck      # tsc --noEmit
+pnpm build          # ESM .js + .d.ts + theme.css + styles.css → dist/
 ```
+
+Releasing (maintainer): `pnpm release <patch|minor|major> --push` runs the full gate suite, bumps +
+changelogs, commits the built `dist/` onto the tag (never onto `main`), and pushes branch + tag.
+That local step **is** the publisher — there is no CI in the loop; see
+[`docs/install.md` §c](./docs/install.md).
 
 ## License
 

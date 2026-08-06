@@ -78,7 +78,13 @@ const CLIENT = {
   entry: CLIENT_ENTRY,
   format: ["esm"],
   dts: true,
-  clean: true,
+  // NOT `clean` — `pnpm build` empties dist/ itself first (scripts/clean-dist.mjs).
+  // The three configs below run CONCURRENTLY, not in sequence: tsup's dts step honours
+  // `clean` by deleting every *.d.ts in outDir, so this build's declaration pass wiped
+  // `dist/theme-script.d.ts` (emitted at ~600ms by SERVER) a few seconds later. The ONE
+  // entry that must be importable from a server component shipped with no types for
+  // months, and only its `.js` survived, so nothing else noticed.
+  clean: false,
   treeshake: true,
   // Explicit (ESM default) — required so the per-component entries share one chunk.
   splitting: true,
@@ -87,9 +93,11 @@ const CLIENT = {
   // carry their own state. For react-hook-form that means a `useWatch` reading a different
   // context than the `FormProvider` our `<Form>` renders (silently empty); for
   // @tanstack/react-table, two sets of row models.
-  // BOTH are declared the same way: a real `dependency` (so a consumer installs nothing)
-  // AND an optional peer (so an app pinning its own copy wins and pnpm dedupes to one).
-  // rhf joined that shape on 2026-08-05; nothing here is peer-only optional any more.
+  // Every engine here is a plain `dependency` — and ONLY that. It used to be a real dependency
+  // AND an optional peer, on the theory that an app pinning its own copy would win and dedupe;
+  // what actually happens is that pnpm resolves a name listed in both AS THE PEER, and an unmet
+  // optional peer installs nothing. So `import { Button } from "jenosizeui"` threw
+  // `Cannot find package 'date-fns'` on a clean consumer install. Declare it once, as a dep.
   // No schema library on purpose: `src/` never imports zod or a resolver package —
   // every rule is a `validate={{…}}` bag evaluated by our own resolver (src/form/rules.ts).
   external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz"],
@@ -110,7 +118,7 @@ const SERVER = {
   entry: { "theme-script": "src/entries/theme-script.ts" },
   format: ["esm"],
   dts: true,
-  // NOT `clean`: this build runs after the client one and must not delete its output.
+  // NOT `clean`: the three builds run concurrently and share one outDir — see CLIENT.
   clean: false,
   treeshake: true,
   splitting: false,
@@ -147,7 +155,7 @@ const ICONS = {
   },
   format: ["esm"],
   dts: true,
-  // NOT `clean`: runs after the client build and must not delete its output.
+  // NOT `clean`: the three builds run concurrently and share one outDir — see CLIENT.
   clean: false,
   treeshake: true,
   splitting: true,

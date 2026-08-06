@@ -7,6 +7,19 @@ tag, across projects. This guide covers: (a) install forms, (b) private-repo aut
 The repo's `package.json` `name` is **`jenosizeui`** — that is the name you import from, regardless of
 the dependency key you use.
 
+**This repo lives at `git@gitlab.jenosize.io:package/jenosize-ui.git`.** Copy-paste line, from a machine
+whose SSH key can read it:
+
+```bash
+pnpm add jenosizeui@"git+ssh://git@gitlab.jenosize.io/package/jenosize-ui.git#v1.0.0"
+```
+
+> **Pin `v1.0.0` or later.** `v0.1.0` is the one tag you must not install: it carries a 5-file `dist/`
+> built in June against a 4-entry `exports` map, so every subpath — and most of the barrel — fails to
+> resolve. It was never rebuilt because the publisher was a **GitHub Actions** workflow on a **GitLab**
+> repo, and so never ran once. The publisher is now `pnpm release` on the maintainer's machine
+> (§c), which is why v1.0.0 is the first tag that installs.
+
 ---
 
 ## a) Install via git (pin by tag)
@@ -16,6 +29,7 @@ Add to the consumer's `package.json` `dependencies`. The fragment after `#` is t
 
 | Source                          | `package.json` value                                                                |
 | ------------------------------- | ----------------------------------------------------------------------------------- |
+| **This repo** (git+ssh)         | `"jenosizeui": "git+ssh://git@gitlab.jenosize.io/package/jenosize-ui.git#v1.0.0"`   |
 | **GitLab** shorthand            | `"jenosizeui": "gitlab:group/jenosizeui#v1.0.0"`                                    |
 | **GitHub** shorthand            | `"jenosizeui": "github:owner/jenosizeui#v1.0.0"`                                    |
 | **Bitbucket** shorthand         | `"jenosizeui": "bitbucket:owner/jenosizeui#v1.0.0"`                                 |
@@ -30,7 +44,7 @@ Or from the CLI (writes the same entry):
 
 ```bash
 # tag-pinned (recommended)
-pnpm add jenosizeui@"git+ssh://git@gitlab.example.com/group/jenosizeui.git#v1.0.0"
+pnpm add jenosizeui@"git+ssh://git@gitlab.jenosize.io/package/jenosize-ui.git#v1.0.0"
 npm  i   github:owner/jenosizeui#v1.0.0
 yarn add jenosizeui@github:owner/jenosizeui#v1.0.0
 
@@ -87,9 +101,23 @@ committed files): `git+https://oauth2:TOKEN@gitlab.example.com/group/jenosizeui.
 
 ### Default — prebuilt `dist/` committed at each release tag (recommended)
 
-The release pipeline builds **ESM `.js` + `.d.ts` (+ precompiled `styles.css`)** into `dist/` and that
-`dist/` is present at the tagged commit. Consumers get a **zero-build, reproducible** install that
-works with any bundler.
+The release builds **ESM `.js` + `.d.ts` (+ precompiled `styles.css`)** into `dist/` and that `dist/` is
+present at the tagged commit. Consumers get a **zero-build, reproducible** install that works with any
+bundler.
+
+**Who builds it:** `pnpm release <patch|minor|major> [--push]`, run by the maintainer. It runs the full
+gate suite (which ends in `build`), bumps + changelogs, then force-adds the gitignored `dist/` onto a
+commit that the **tag alone** reaches, and pushes branch + tag separately. `main` never carries `dist/`,
+and the tag always does. There is no CI in this loop **on purpose** — the previous publisher was a
+GitHub Actions workflow that could not fire on a GitLab remote, and nothing noticed for months.
+
+Two consequences worth knowing as a consumer:
+
+- **`git push --follow-tags` does not publish a release** — the tag commit is not an ancestor of the
+  branch, so the tag needs its own push. `pnpm release --push` does both.
+- **There is no `prepare` script, deliberately.** npm/pnpm run `prepare` for a package installed from
+  git — which would drag this repo's entire devDependency tree into your install and rebuild a `dist/`
+  the tag already has. Your install fetches, unpacks `files: ["dist"]`, and stops.
 
 `jenosizeui`'s `package.json`:
 
@@ -111,17 +139,27 @@ works with any bundler.
     "tailwindcss": ">=4",
     "@base-ui/react": ">=1",
   },
-  // the hidden engines: real deps (so consumers install nothing) AND optional
-  // peers (so an app pinning its own copy wins and dedupes to one).
+  // the hidden engines — real deps and ONLY that, so a bare `pnpm add jenosizeui` resolves.
   "dependencies": {
+    "@date-fns/tz": "^1.5.0",
     "@tanstack/react-table": "^8.21.3",
     "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
+    "react-day-picker": "^10.0.1",
     "react-hook-form": "^7.80.0",
     "tailwind-merge": "^3.0.0",
   },
-  "peerDependenciesMeta": { "react-hook-form": { "optional": true }, "@tanstack/react-table": { "optional": true } },
+  // the ONLY optional peers: the upstream icon packages `jenosizeui/icons` re-exports.
+  "peerDependenciesMeta": { "@untitledui/icons": { "optional": true }, "@untitledui/file-icons": { "optional": true } },
 }
 ```
+
+> **An engine is a dependency, never also a peer.** These five used to be declared **both** ways, on the
+> theory that an app pinning its own copy would win and dedupe. pnpm resolves a name listed in both **as
+> the peer**, and an unmet _optional_ peer installs nothing — so a clean consumer install of the root
+> barrel died on `Cannot find package 'date-fns'` while `date-fns` sat right there in `dependencies`.
+> `pnpm pack:check` now walks the built `dist/` import graph and fails on any specifier that only an
+> optional peer declares.
 
 Pros: nothing to transpile, fastest, deterministic. Cons: release step must build before tagging.
 
@@ -221,20 +259,33 @@ pnpm add -D tailwindcss @tailwindcss/postcss       # or @tailwindcss/vite
 pnpm add @base-ui/react@>=1    # headless behavior/a11y
 ```
 
-| Peer                    | Required?                                                                                                                                    | Why                                                                                                                                        |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `react`, `react-dom`    | yes (>=18)                                                                                                                                   | runtime                                                                                                                                    |
-| `tailwindcss` (v4)      | yes                                                                                                                                          | generates the utilities from our classes + tokens                                                                                          |
-| `@base-ui/react`        | yes (>=1)                                                                                                                                    | headless primitive behind every interactive component                                                                                      |
-| `react-hook-form`       | shipped as a real `dependency`, so you get it automatically; also declared an optional peer so an app pinning its own v7 dedupes to one copy | the engine behind `jenosizeui/form` (fully hidden — you never import from it; see [§g](#g-forms-optional-subpath-and-the-template-bridge)) |
-| `@tanstack/react-table` | shipped as a real `dependency`, so you get it automatically; also declared an optional peer so an app pinning its own v8 dedupes to one copy | the engine behind `Table`/`useTable` (fully hidden — no TanStack type reaches our public API)                                              |
+| Package                                        | You install it?                                 | Why                                                                                                       |
+| ---------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `react`, `react-dom`                           | **yes** (>=18) — peer                           | runtime                                                                                                   |
+| `tailwindcss` (v4)                             | **yes** — peer (dev)                            | generates the utilities from our classes + tokens                                                         |
+| `@base-ui/react`                               | **yes** (>=1) — peer                            | headless primitive behind every interactive component                                                     |
+| `react-hook-form`                              | no — our `dependency`                           | the engine behind `jenosizeui/form` (hidden; see [§g](#g-forms-optional-subpath-and-the-template-bridge)) |
+| `@tanstack/react-table`                        | no — our `dependency`                           | the engine behind `Table`/`useTable` (hidden — no TanStack type reaches our public API)                   |
+| `date-fns`, `@date-fns/tz`, `react-day-picker` | no — our `dependency`                           | the engines behind `Calendar` / the date family                                                           |
+| `@untitledui/icons`, `@untitledui/file-icons`  | **only for `jenosizeui/icons`** — optional peer | the Tier-2 catalogue is **re-exported, never vendored** (licence — see `docs/icon-policy.md`)             |
+
+> **The four peers are the whole install.** Everything else the library needs at runtime is a plain
+> `dependency` and arrives with it. The two icon packages are the single exception: they are optional
+> peers, so nothing is installed for them, and a consumer who never imports `jenosizeui/icons` (or
+> `/icons/file`) never pays for them. If you DO import that subpath, add them yourself:
+>
+> ```bash
+> pnpm add @untitledui/icons @untitledui/file-icons
+> ```
+>
+> The library's own chrome (`<Select>`'s chevron, `<Checkbox>`'s tick, the toast marks) draws from a
+> zero-dependency internal set, so skipping them never leaves a control glyph-less.
 
 > **Per-component subpaths.** Import from `jenosizeui` (the barrel) **or** from a per-component
 > subpath — `import { Input } from "jenosizeui/input"`, `"jenosizeui/select"`, …, plus
 > `"jenosizeui/form"` (RHF) and `"jenosizeui/theme"` (ThemeProvider). One package, one
 > `@import "jenosizeui/theme.css"` + one `@source` cover every subpath — you do **not** re-import
-> per subpath. **Nothing to install per subpath either** — both engines
-> (`react-hook-form`, `@tanstack/react-table`) are real `dependencies`, so
+> per subpath. **Nothing to install per subpath either** (bar the icon catalogue above), so
 > `pnpm add jenosizeui @base-ui/react` is the whole story. `jenosizeui/form` needs no
 > resolver package and no schema library on top.
 
@@ -244,7 +295,7 @@ pnpm add @base-ui/react@>=1    # headless behavior/a11y
 
 ```bash
 # 1. install the library (tag-pinned) + peers
-pnpm add jenosizeui@"git+ssh://git@gitlab.example.com/group/jenosizeui.git#v1.0.0"
+pnpm add jenosizeui@"git+ssh://git@gitlab.jenosize.io/package/jenosize-ui.git#v1.0.0"
 pnpm add react react-dom @base-ui/react@>=1
 pnpm add -D tailwindcss @tailwindcss/postcss
 ```
