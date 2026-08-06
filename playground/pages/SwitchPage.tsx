@@ -1,10 +1,9 @@
 import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
 import * as React from "react";
 
-import { Button, cn, Switch, type SwitchSize } from "../../src";
+import { Card, Button, cn, Switch, type SwitchSize } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
-import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlTextInput } from "../ui/controls/ControlTextInput";
 import { ControlToggle } from "../ui/controls/ControlToggle";
@@ -12,6 +11,7 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground } from "../ui/StoryPlayground";
 
 /* ================================================================= shared data */
 
@@ -26,34 +26,6 @@ const SIZE_OPTIONS = [
  *  controls that drive it (+ a note/code footer). Takes `controls` as a prop, so `pnpm play:check`
  *  treats it as a scaffold — the concrete playground that USES it supplies its own code footer.
  *  Same shape as the Field-family pattern-setter (`InputPage`). */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /* ============================================================ 1 · KITCHEN-SINK */
 
 type Cfg = {
@@ -179,7 +151,7 @@ function NotificationSettings() {
 
   return (
     <div className="flex w-full max-w-lg flex-col gap-4">
-      <div className="rounded-xl border border-border bg-bg px-4">
+      <Card variant="outlined" padding="none" className="px-4">
         {/* Master switch — one step up (lg) from the default-md rows, and it disables them all when off. */}
         <div className="flex items-start justify-between gap-6 border-b border-border py-4">
           <div className="flex flex-col gap-0.5">
@@ -213,7 +185,7 @@ function NotificationSettings() {
           />
           <SettingRow title="Security alerts" description="Required by your organization — always on." checked onCheckedChange={() => {}} disabled />
         </div>
-      </div>
+      </Card>
 
       {/* A bordered switch reads as an opt-in card, not a list row — its border turns brand when checked. */}
       <Switch bordered label="Early access features" hint="Try new features before everyone else. Opt out anytime." />
@@ -287,7 +259,7 @@ function BillingPlayground() {
       title="Billing period"
       description="The other real shape a Switch takes: a single decision that changes what the reader sees. `label` + `hint` are one clickable target (the OptionRow), so the supporting text toggles the switch too — try clicking “Save 20%”."
       preview={
-        <div className="flex w-full max-w-sm flex-col gap-4 rounded-xl border border-border bg-bg p-5">
+        <Card variant="outlined" padding="none" className="flex w-full max-w-sm flex-col gap-4 p-5">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-md font-semibold text-fg">Pro plan</span>
             <span className="text-sm text-fg-muted">
@@ -302,7 +274,7 @@ function BillingPlayground() {
             checked={annual}
             onCheckedChange={setAnnual}
           />
-        </div>
+        </Card>
       }
       controls={
         <>
@@ -679,9 +651,9 @@ function FormPlayground() {
               Save preferences
             </Button>
           </div>
-          <output className="rounded-lg border border-border bg-bg-subtle px-3 py-2 font-mono text-xs text-fg-secondary">
-            FormData: {entries ?? "— submit to inspect —"}
-          </output>
+          <Card variant="outlined" padding="none">
+            <output className="block rounded-[inherit] px-3 py-2 font-mono text-xs text-fg-secondary">FormData: {entries ?? "— submit to inspect —"}</output>
+          </Card>
         </form>
       }
       controls={

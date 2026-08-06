@@ -2,6 +2,7 @@ import { Lock } from "lucide-react";
 import * as React from "react";
 
 import {
+  Card,
   Button,
   CARD_ICON,
   cn,
@@ -25,6 +26,7 @@ import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { SLOT_OPTIONS, slotCode, slotProps, type SlotChoice } from "../ui/controls/slotControls";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground } from "../ui/StoryPlayground";
 
 /* ================================================================= shared data */
 
@@ -122,34 +124,6 @@ function metaFor(raw: string, gated: boolean): PaymentInputChangeMeta {
  *  controls that drive it (+ an optional note/code footer). Takes `controls` as a prop, so
  *  `pnpm play:check` treats it as a scaffold (the concrete playground that USES it supplies its
  *  own code footer). Same shape as the Input page — the Field-family pattern. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** The 34×24 brand mark at its natural size — the same box the field paints it in. The mark
  *  fills its box (`block h-full w-full`), so the box must be block-level: an inline <span>
  *  would drop h-6/w-8.5 and let the svg stretch to the container. */
@@ -207,7 +181,7 @@ function buildCode(c: Cfg): string {
   if (c.disabled) p.push("disabled");
   const slot = slotCode(c.affix, PI_SLOT_DEMO);
   if (slot) p.push(slot);
-  if (c.fullWidth) p.push("fullWidth");
+  if (!c.fullWidth) p.push("fullWidth={false}");
   return `<PaymentInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -245,12 +219,15 @@ function PaymentInputPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[160px] items-center justify-center">
           {/* Remount on prefill/cap so the uncontrolled field picks up the new defaultValue. The
               fade only EXISTS while the value overflows, so narrow the box when it's switched on —
               otherwise the control silently does nothing in a roomy preview. */}
-          <div className={cn("w-full", cfg.scrollFade && "max-w-[13rem]")} key={`${cfg.prefill}-${cfg.cap16}`}>
+          {/* flex-col + items-start, not a plain block: a block wrapper makes the `fullWidth`
+              control DEAD, because a `w-auto` field column fills a block parent exactly like
+              `w-full` does. */}
+          <div className={cn("flex w-full flex-col items-start", cfg.scrollFade && "max-w-[13rem]")} key={`${cfg.prefill}-${cfg.cap16}`}>
             <PaymentInput
               size={cfg.size}
               label="Card number"
@@ -278,7 +255,7 @@ function PaymentInputPlayground() {
               </p>
             ) : null}
           </div>
-        </div>
+        </Card>
 
         <ControlPanel>
           <ControlSelect label="Prefill" value={cfg.prefill} options={PREFILL_OPTIONS} onChange={(v) => set("prefill", v)} />
@@ -304,7 +281,7 @@ function PaymentInputPlayground() {
           <ControlSelect label="Affix / add-on" value={cfg.affix} options={SLOT_OPTIONS} onChange={(v) => set("affix", v)} />
           <ControlToggle label="Full width" checked={cfg.fullWidth} onChange={(v) => set("fullWidth", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildCode(cfg)} />
     </section>
@@ -359,15 +336,14 @@ function Checkout() {
           setMeta(m);
         }}
         error={error}
-        fullWidth
       />
 
       <div className="grid grid-cols-2 gap-4">
-        <Input label="Expiry" required placeholder="MM / YY" inputMode="numeric" autoComplete="cc-exp" fullWidth />
-        <Input label="CVC" required placeholder="123" inputMode="numeric" autoComplete="cc-csc" fullWidth />
+        <Input label="Expiry" required placeholder="MM / YY" inputMode="numeric" autoComplete="cc-exp" />
+        <Input label="CVC" required placeholder="123" inputMode="numeric" autoComplete="cc-csc" />
       </div>
 
-      <Input label="Name on card" required placeholder="Olivia Rhye" autoComplete="cc-name" fullWidth />
+      <Input label="Name on card" required placeholder="Olivia Rhye" autoComplete="cc-name" />
 
       <Button type="submit" fullWidth>
         Pay $148.00
@@ -396,52 +372,53 @@ function CheckoutForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex w-full max-w-md flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs">
-      <div className="flex flex-col gap-1">
-        <h4 className="text-lg font-semibold text-fg">Payment details</h4>
-        <p className="text-sm text-fg-muted">Pro plan · $148.00 billed monthly</p>
-      </div>
+    <Card padding="lg" className="w-full max-w-md">
+      <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1">
+          <h4 className="text-lg font-semibold text-fg">Payment details</h4>
+          <p className="text-sm text-fg-muted">Pro plan · $148.00 billed monthly</p>
+        </div>
 
-      <PaymentInput
-        label="Card number"
-        required
-        acceptedBrands={MAJOR}
-        brandError="We can't take that card — try a Visa, Mastercard or Amex."
-        hint="We accept Visa, Mastercard and American Express."
-        tooltip="Your card details are encrypted"
-        value={card}
-        onValueChange={(v, m) => {
-          setCard(v);
-          setMeta(m);
-          if (error) setError(undefined);
-          setPaid(false);
-        }}
-        error={error}
-        fullWidth
-      />
+        <PaymentInput
+          label="Card number"
+          required
+          acceptedBrands={MAJOR}
+          brandError="We can't take that card — try a Visa, Mastercard or Amex."
+          hint="We accept Visa, Mastercard and American Express."
+          tooltip="Your card details are encrypted"
+          value={card}
+          onValueChange={(v, m) => {
+            setCard(v);
+            setMeta(m);
+            if (error) setError(undefined);
+            setPaid(false);
+          }}
+          error={error}
+        />
 
-      <div className="grid grid-cols-2 gap-4">
-        <Input label="Expiry" required placeholder="MM / YY" inputMode="numeric" autoComplete="cc-exp" fullWidth />
-        <Input label="CVC" required placeholder="123" inputMode="numeric" autoComplete="cc-csc" fullWidth />
-      </div>
+        <div className="grid grid-cols-2 gap-4">
+          <Input label="Expiry" required placeholder="MM / YY" inputMode="numeric" autoComplete="cc-exp" />
+          <Input label="CVC" required placeholder="123" inputMode="numeric" autoComplete="cc-csc" />
+        </div>
 
-      <Input label="Name on card" required placeholder="Olivia Rhye" autoComplete="cc-name" fullWidth />
+        <Input label="Name on card" required placeholder="Olivia Rhye" autoComplete="cc-name" />
 
-      <Button type="submit" fullWidth>
-        Pay $148.00
-      </Button>
+        <Button type="submit" fullWidth>
+          Pay $148.00
+        </Button>
 
-      <p className="flex items-center justify-center gap-1.5 text-xs text-fg-muted">
-        <Lock className="size-3.5 shrink-0" />
-        Encrypted end-to-end — we never store the full number.
-      </p>
-
-      {paid ? (
-        <p className="text-center text-sm text-fg-success">
-          Approved — {BRAND_NAME[meta.cardType]} ending {meta.digits.slice(-4)}.
+        <p className="flex items-center justify-center gap-1.5 text-xs text-fg-muted">
+          <Lock className="size-3.5 shrink-0" />
+          Encrypted end-to-end — we never store the full number.
         </p>
-      ) : null}
-    </form>
+
+        {paid ? (
+          <p className="text-center text-sm text-fg-success">
+            Approved — {BRAND_NAME[meta.cardType]} ending {meta.digits.slice(-4)}.
+          </p>
+        ) : null}
+      </form>
+    </Card>
   );
 }
 
@@ -451,7 +428,6 @@ function buildGateCode(accepted: Accepted, custom: boolean, card: string): strin
   const p = ['label="Card number"', `defaultValue="${card}"`];
   if (accepted !== "any") p.push(acceptedCode(accepted));
   if (accepted !== "any" && custom) p.push('brandError="Sorry — that network isn\'t supported at checkout."');
-  p.push("fullWidth");
   return `<PaymentInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -473,7 +449,6 @@ function BrandGatePlayground() {
             defaultValue={card}
             acceptedBrands={acceptedList(accepted)}
             brandError={accepted !== "any" && custom ? "Sorry — that network isn't supported at checkout." : undefined}
-            fullWidth
           />
         </div>
       }
@@ -524,7 +499,7 @@ const cards = [
   ))}
 
   {/* add a new one with the field itself */}
-  <PaymentInput label="Add a card" placeholder="1234 1234 1234 1234" acceptedBrands={["visa", "mastercard", "amex"]} fullWidth />
+  <PaymentInput label="Add a card" placeholder="1234 1234 1234 1234" acceptedBrands={["visa", "mastercard", "amex"]} />
 
   <Button variant="secondary">Save card</Button>
 </div>`;
@@ -536,26 +511,26 @@ function SavedCards() {
   ] as const;
 
   return (
-    <div className="flex w-full max-w-md flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs">
+    <Card padding="lg" className="flex w-full max-w-md flex-col gap-5">
       <h4 className="text-md font-semibold text-fg">Payment methods</h4>
 
       <div className="flex flex-col gap-3">
         {cards.map((c) => (
-          <div key={c.last4} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5">
+          <Card key={c.last4} variant="outlined" padding="none" className="flex items-center gap-3 px-3 py-2.5">
             <BrandMark brand={c.brand} />
             <span className="text-sm font-medium text-fg">•••• {c.last4}</span>
             <span className="text-sm text-fg-muted">Expires {c.exp}</span>
             {c.primary ? <span className="ml-auto rounded-full bg-bg-brand-soft px-2 py-0.5 text-xs font-medium text-fg-brand">Default</span> : null}
-          </div>
+          </Card>
         ))}
       </div>
 
-      <PaymentInput label="Add a card" placeholder="1234 1234 1234 1234" acceptedBrands={MAJOR} fullWidth />
+      <PaymentInput label="Add a card" placeholder="1234 1234 1234 1234" acceptedBrands={MAJOR} />
 
       <Button variant="secondary" className="self-start">
         Save card
       </Button>
-    </div>
+    </Card>
   );
 }
 
@@ -580,7 +555,6 @@ const target = meta.cardType === "amex" ? 15 : 16;
 function buildDetectCode(gated: boolean): string {
   const p = ['label="Card number"', "value={value}", "onValueChange={(v, m) => { setValue(v); setMeta(m); }}"];
   if (gated) p.push('acceptedBrands={["visa", "mastercard", "amex"]}');
-  p.push("fullWidth");
   return `${DETECT_CODE_HEAD}
 <PaymentInput
 ${p.map((s) => `  ${s}`).join("\n")}
@@ -628,27 +602,28 @@ function DetectionPlayground() {
               setMeta(m);
             }}
             acceptedBrands={gated ? MAJOR : undefined}
-            fullWidth
           />
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 rounded-lg border border-border bg-bg-subtle px-4 py-3 font-mono text-xs">
-            <dt className="text-fg-muted">mark</dt>
-            <dd>
-              <BrandMark brand={meta.cardType} />
-            </dd>
-            <dt className="text-fg-muted">cardType</dt>
-            <dd className="text-fg">
-              {meta.cardType} <span className="text-fg-muted">({BRAND_NAME[meta.cardType]})</span>
-            </dd>
-            <dt className="text-fg-muted">digits</dt>
-            <dd className="text-fg">
-              {meta.digits === "" ? "—" : meta.digits}{" "}
-              <span className="text-fg-muted">
-                ({meta.digits.length} / {target})
-              </span>
-            </dd>
-            <dt className="text-fg-muted">accepted</dt>
-            <dd className={meta.accepted ? "text-fg-success" : "text-fg-error"}>{String(meta.accepted)}</dd>
-          </dl>
+          <Card variant="outlined" padding="none">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 px-4 py-3 font-mono text-xs">
+              <dt className="text-fg-muted">mark</dt>
+              <dd>
+                <BrandMark brand={meta.cardType} />
+              </dd>
+              <dt className="text-fg-muted">cardType</dt>
+              <dd className="text-fg">
+                {meta.cardType} <span className="text-fg-muted">({BRAND_NAME[meta.cardType]})</span>
+              </dd>
+              <dt className="text-fg-muted">digits</dt>
+              <dd className="text-fg">
+                {meta.digits === "" ? "—" : meta.digits}{" "}
+                <span className="text-fg-muted">
+                  ({meta.digits.length} / {target})
+                </span>
+              </dd>
+              <dt className="text-fg-muted">accepted</dt>
+              <dd className={meta.accepted ? "text-fg-success" : "text-fg-error"}>{String(meta.accepted)}</dd>
+            </dl>
+          </Card>
         </div>
       }
       controls={
@@ -739,7 +714,6 @@ function buildFormErrorCode(source: ErrorSource, required: boolean, gated: boole
       break;
     }
   }
-  p.push("fullWidth");
   return `<PaymentInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -772,7 +746,6 @@ function FormErrorPlayground() {
             hint="We accept Visa, Mastercard and American Express."
             defaultValue={card}
             error={error}
-            fullWidth
           />
           <Button type="submit" fullWidth>
             Pay $148.00
@@ -807,7 +780,6 @@ function buildEmptyCode(defaultBrand: CardType, placeholder: string, hint: boole
   if (placeholder.trim() !== "") p.push(`placeholder="${placeholder.trim()}"`);
   if (hint) p.push('hint="Visa, Mastercard or Amex."');
   if (required) p.push("required");
-  p.push("fullWidth");
   return `<PaymentInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -829,7 +801,6 @@ function EmptyPlayground() {
             placeholder={placeholder.trim() || undefined}
             hint={hint ? "Visa, Mastercard or Amex." : undefined}
             required={required}
-            fullWidth
           />
         </div>
       }
@@ -880,7 +851,6 @@ function buildMaskCode(c: PasteCase, cap16: boolean, scrollFade: boolean): strin
   const p = ['label="Card number"', `defaultValue="${PASTE_RAW[c]}"`];
   if (cap16) p.push("maxDigits={16}  // default is 19 — enough for the longest UnionPay PANs");
   if (scrollFade) p.push("scrollFade");
-  p.push("fullWidth");
   return `<PaymentInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -899,14 +869,16 @@ function MaskPlayground() {
       preview={
         <div className={cn("flex w-full flex-col gap-3", narrow ? "max-w-[13rem]" : "max-w-sm")} key={`${c}-${String(cap16)}-${String(scrollFade)}`}>
           <div>
-            <PaymentInput label="Card number" defaultValue={raw} maxDigits={cap16 ? 16 : undefined} scrollFade={scrollFade} fullWidth />
+            <PaymentInput label="Card number" defaultValue={raw} maxDigits={cap16 ? 16 : undefined} scrollFade={scrollFade} />
           </div>
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg border border-border bg-bg-subtle px-4 py-3 font-mono text-xs">
-            <dt className="text-fg-muted">in</dt>
-            <dd className="truncate text-fg">{raw}</dd>
-            <dt className="text-fg-muted">out</dt>
-            <dd className="truncate text-fg">{masked}</dd>
-          </dl>
+          <Card variant="outlined" padding="none">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 px-4 py-3 font-mono text-xs">
+              <dt className="text-fg-muted">in</dt>
+              <dd className="truncate text-fg">{raw}</dd>
+              <dt className="text-fg-muted">out</dt>
+              <dd className="truncate text-fg">{masked}</dd>
+            </dl>
+          </Card>
         </div>
       }
       controls={
@@ -956,29 +928,29 @@ function MaskPlayground() {
  * (AGENTS §9). Examples are blank-line separated and named by a short JSX comment (a uniform
  * one-prop grid gets the blank line only). */
 
-const REF_SIZES_CODE = `<PaymentInput size="sm" label="Size sm" defaultValue="4242424242424242" fullWidth />
+const REF_SIZES_CODE = `<PaymentInput size="sm" label="Size sm" defaultValue="4242424242424242" />
 
-<PaymentInput label="Size md" defaultValue="4242424242424242" fullWidth />
+<PaymentInput label="Size md" defaultValue="4242424242424242" />
 
-<PaymentInput size="lg" label="Size lg" defaultValue="4242424242424242" fullWidth />`;
+<PaymentInput size="lg" label="Size lg" defaultValue="4242424242424242" />`;
 
 const REF_BRANDS_CODE = `{/* Visa — 16 digits */}
-<PaymentInput label="Visa" defaultValue="4242424242424242" fullWidth />
+<PaymentInput label="Visa" defaultValue="4242424242424242" />
 
 {/* Mastercard */}
-<PaymentInput label="Mastercard" defaultValue="5555555555554444" fullWidth />
+<PaymentInput label="Mastercard" defaultValue="5555555555554444" />
 
 {/* Amex — 15 digits, so the last block is a 3 */}
-<PaymentInput label="Amex (15 digits)" defaultValue="378282246310005" fullWidth />
+<PaymentInput label="Amex (15 digits)" defaultValue="378282246310005" />
 
 {/* UnionPay — up to 19 digits */}
-<PaymentInput label="UnionPay (19 digits)" defaultValue="6212345678901234567" fullWidth />
+<PaymentInput label="UnionPay (19 digits)" defaultValue="6212345678901234567" />
 
 {/* JCB — ours, not Untitled UI's */}
-<PaymentInput label="JCB" defaultValue="3566002020360505" fullWidth />
+<PaymentInput label="JCB" defaultValue="3566002020360505" />
 
 {/* unrecognized — the brandless generic mark, never another network's logo */}
-<PaymentInput label="Unrecognized" defaultValue="9111222233334444" fullWidth />`;
+<PaymentInput label="Unrecognized" defaultValue="9111222233334444" />`;
 
 const REF_MARKS_CODE = `{/* CARD_ICON is a public export — the same 34×24 marks the field paints, for
     "card on file" rows, receipts and order summaries. */}
@@ -995,32 +967,31 @@ const REF_MARKS_CODE = `{/* CARD_ICON is a public export — the same 34×24 mar
 <span aria-hidden="true" className="inline-block h-6 w-8.5 text-fg-quaternary">{CARD_ICON.unknown}</span>`;
 
 const REF_DEFAULT_BRAND_CODE = `{/* no defaultBrand — the resting "unknown" mark */}
-<PaymentInput label="unknown (default)" fullWidth />
+<PaymentInput label="unknown (default)" />
 
 {/* Visa resting logo */}
-<PaymentInput label='defaultBrand="visa"' defaultBrand="visa" fullWidth />
+<PaymentInput label='defaultBrand="visa"' defaultBrand="visa" />
 
 {/* Mastercard resting logo */}
-<PaymentInput label='defaultBrand="mastercard"' defaultBrand="mastercard" fullWidth />
+<PaymentInput label='defaultBrand="mastercard"' defaultBrand="mastercard" />
 
 {/* Amex resting logo */}
-<PaymentInput label='defaultBrand="amex"' defaultBrand="amex" fullWidth />
+<PaymentInput label='defaultBrand="amex"' defaultBrand="amex" />
 
 {/* display only — detection still wins once a pattern matches */}
-<PaymentInput label='defaultBrand="visa" + an Amex number' defaultBrand="visa" defaultValue="378282246310005" fullWidth />`;
+<PaymentInput label='defaultBrand="visa" + an Amex number' defaultBrand="visa" defaultValue="378282246310005" />`;
 
 const REF_RESTRICTED_CODE = `{/* accepted — a Visa number matches the Visa-only set */}
-<PaymentInput label="Visa only — accepted" acceptedBrands={["visa"]} defaultValue="4242424242424242" fullWidth />
+<PaymentInput label="Visa only — accepted" acceptedBrands={["visa"]} defaultValue="4242424242424242" />
 
 {/* rejected — a Mastercard number fails the Visa-only set (default message) */}
-<PaymentInput label="Visa only — rejected (Mastercard number)" acceptedBrands={["visa"]} defaultValue="5555555555554444" fullWidth />
+<PaymentInput label="Visa only — rejected (Mastercard number)" acceptedBrands={["visa"]} defaultValue="5555555555554444" />
 
 {/* multi-brand set — a JCB number falls outside visa/mastercard/amex */}
 <PaymentInput
   label="Visa / Mastercard / Amex — rejected (JCB number)"
   acceptedBrands={["visa", "mastercard", "amex"]}
   defaultValue="3566002020360505"
-  fullWidth
 />
 
 {/* custom rejection copy via brandError */}
@@ -1029,7 +1000,6 @@ const REF_RESTRICTED_CODE = `{/* accepted — a Visa number matches the Visa-onl
   acceptedBrands={["visa"]}
   brandError="We only accept Visa cards."
   defaultValue="378282246310005"
-  fullWidth
 />
 
 {/* a parent-supplied error always wins over the brand error */}
@@ -1038,49 +1008,47 @@ const REF_RESTRICTED_CODE = `{/* accepted — a Visa number matches the Visa-onl
   acceptedBrands={["visa"]}
   error="Your bank declined this card."
   defaultValue="5555555555554444"
-  fullWidth
 />`;
 
 const REF_CHECKSUM_CODE = `{/* complete + valid checksum — no error */}
-<PaymentInput label="Valid Visa" defaultValue="4242424242424242" fullWidth />
+<PaymentInput label="Valid Visa" defaultValue="4242424242424242" />
 
 {/* complete + WRONG checksum (last digit bumped) — the field flags it on its own */}
-<PaymentInput label="Mistyped digit" defaultValue="4242424242424243" fullWidth />
+<PaymentInput label="Mistyped digit" defaultValue="4242424242424243" />
 
 {/* custom copy via luhnError */}
-<PaymentInput label="Mistyped digit — custom message" luhnError="Double-check those digits." defaultValue="4242424242424243" fullWidth />
+<PaymentInput label="Mistyped digit — custom message" luhnError="Double-check those digits." defaultValue="4242424242424243" />
 
 {/* incomplete — a checksum verdict would be noise, so there is none yet */}
-<PaymentInput label="Still typing (10 of 16)" defaultValue="4242424242" fullWidth />
+<PaymentInput label="Still typing (10 of 16)" defaultValue="4242424242" />
 
 {/* UnionPay is checksum-EXEMPT: this PAN fails Luhn and is still not flagged */}
-<PaymentInput label="UnionPay (exempt)" defaultValue="6212345678901234567" fullWidth />
+<PaymentInput label="UnionPay (exempt)" defaultValue="6212345678901234567" />
 
 {/* an unrecognized brand has no known length, so it is never checksummed either */}
-<PaymentInput label="Unrecognized (never checksummed)" defaultValue="9111222233334444" fullWidth />`;
+<PaymentInput label="Unrecognized (never checksummed)" defaultValue="9111222233334444" />`;
 
 const REF_DIGITS_CODE = `{/* default cap — 19 digits, enough for the longest UnionPay PANs */}
-<PaymentInput label="maxDigits default (19)" defaultValue="6212345678901234567" fullWidth />
+<PaymentInput label="maxDigits default (19)" defaultValue="6212345678901234567" />
 
 {/* a stricter cap truncates as you type */}
-<PaymentInput label="maxDigits={16}" maxDigits={16} defaultValue="6212345678901234567" fullWidth />`;
+<PaymentInput label="maxDigits={16}" maxDigits={16} defaultValue="6212345678901234567" />`;
 
 const REF_LABEL_CODE = `{/* hint — renders under the field, hidden while an error shows */}
-<PaymentInput label="Card number" hint="We accept Visa, Mastercard and Amex." fullWidth />
+<PaymentInput label="Card number" hint="We accept Visa, Mastercard and Amex." />
 
 {/* tooltip — a help-circle after the label; tooltipDescription adds a second line */}
 <PaymentInput
   label="Card number"
   tooltip="Your card details are encrypted"
   tooltipDescription="We never store the full number."
-  fullWidth
 />
 
 {/* required — a brand-tertiary asterisk after the label */}
-<PaymentInput label="Card number (required)" required fullWidth />
+<PaymentInput label="Card number (required)" required />
 
 {/* required + error — the asterisk turns red with the ring */}
-<PaymentInput label="Card number (required, invalid)" required error="Enter a valid card number." defaultValue="4242" fullWidth />
+<PaymentInput label="Card number (required, invalid)" required error="Enter a valid card number." defaultValue="4242" />
 
 {/* hideRequiredIndicator — required semantics, no visible asterisk */}
 <PaymentInput
@@ -1088,45 +1056,46 @@ const REF_LABEL_CODE = `{/* hint — renders under the field, hidden while an er
   required
   hideRequiredIndicator
   hint="Still required — the asterisk is just hidden."
-  fullWidth
 />`;
 
 const REF_STATES_CODE = `{/* resting — a 1px inset ring */}
-<PaymentInput label="Default" fullWidth />
+<PaymentInput label="Default" />
 
 {/* focus-within — click the field to widen the ring to 2px brand */}
-<PaymentInput label="Focus — click me (2px brand ring)" fullWidth />
+<PaymentInput label="Focus — click me (2px brand ring)" />
 
 {/* focus-within + invalid — the same 2px, recoloured to the error ring */}
-<PaymentInput label="Focus + invalid — click me (2px error ring)" invalid defaultValue="4242" fullWidth />
+<PaymentInput label="Focus + invalid — click me (2px error ring)" invalid defaultValue="4242" />
 
 {/* disabled — the whole control fades (opacity-50, not-allowed cursor) */}
-<PaymentInput label="Disabled" defaultValue="4242424242424242" disabled fullWidth />
+<PaymentInput label="Disabled" defaultValue="4242424242424242" disabled />
 
 {/* invalid with no message — red ring + aria-invalid only */}
-<PaymentInput label="Invalid (no message)" defaultValue="4242424242424242" invalid fullWidth />
+<PaymentInput label="Invalid (no message)" defaultValue="4242424242424242" invalid />
 
 {/* a non-empty error implies invalid AND renders the message */}
-<PaymentInput label="Error (with message)" required error="Enter a valid card number." defaultValue="4242" fullWidth />`;
+<PaymentInput label="Error (with message)" required error="Enter a valid card number." defaultValue="4242" />`;
 
 const REF_SCROLL_FADE_CODE = `{/* default — the overflowing number clips hard at the edge */}
-<PaymentInput label="Without scroll fade" defaultValue="4242424242424242" fullWidth />
+<PaymentInput label="Without scroll fade" defaultValue="4242424242424242" />
 
 {/* scrollFade — the clipped edge softens into a gradient scroll hint */}
-<PaymentInput label="With scroll fade" scrollFade defaultValue="4242424242424242" fullWidth />`;
+<PaymentInput label="With scroll fade" scrollFade defaultValue="4242424242424242" />`;
 
 const REF_EDGE_CODE = `{/* a long label wraps; the field + hint stay aligned */}
 <PaymentInput
   label="A deliberately long field label that wraps onto a second line to prove the control and hint stay aligned"
   hint="The label above wraps; the field below stays put."
-  fullWidth
 />
 
-{/* no fullWidth — the field hugs its content box */}
-<PaymentInput label="Auto width (no fullWidth)" defaultValue="4242424242424242" />
+{/* fullWidth={false} — the opt-out, visible only where a parent lets the column shrink */}
+<div className="flex items-end gap-3">
+  <PaymentInput label="Hugs" defaultValue="4242424242424242" fullWidth={false} />
+  <PaymentInput label="Takes the rest" defaultValue="4242424242424242" />
+</div>
 
 {/* no label — the placeholder becomes the accessible name */}
-<PaymentInput placeholder="Card number (no label — placeholder is the accessible name)" fullWidth />
+<PaymentInput placeholder="Card number (no label — placeholder is the accessible name)" />
 
 {/* className is layout only — it never restyles the control */}
 <PaymentInput label="className (layout only)" defaultValue="4242424242424242" className="max-w-[16rem]" />`;
@@ -1134,17 +1103,16 @@ const REF_EDGE_CODE = `{/* a long label wraps; the field + hint stay aligned */}
 /* ---------------------------------------------------------------- slots story */
 
 const SLOTS_CODE = `{/* leading — the caller's node sits LEFT of the brand plate, which slides right */}
-<PaymentInput label="Secure card number" leading={<Lock />} defaultValue="4242424242424242" fullWidth />
+<PaymentInput label="Secure card number" leading={<Lock />} defaultValue="4242424242424242" />
 
 {/* trailing — an affix rides the end edge, outside the field's own content */}
-<PaymentInput label="Charged in" trailing="USD" defaultValue="4242424242424242" fullWidth />
+<PaymentInput label="Charged in" trailing="USD" defaultValue="4242424242424242" />
 
 {/* trailingAddon — a bordered, full-height segment flush to the edge */}
 <PaymentInput
   label="Card number"
   trailingAddon={<InputAddon>CVC 123</InputAddon>}
   defaultValue="4242424242424242"
-  fullWidth
 />`;
 
 function SlotsStory() {
@@ -1155,9 +1123,9 @@ function SlotsStory() {
       code={SLOTS_CODE}
     >
       <div className="flex w-full max-w-md flex-col gap-4">
-        <PaymentInput label="Secure card number" leading={<Lock />} defaultValue="4242424242424242" fullWidth />
-        <PaymentInput label="Charged in" trailing="USD" defaultValue="4242424242424242" fullWidth />
-        <PaymentInput label="Card number" trailingAddon={<InputAddon>CVC 123</InputAddon>} defaultValue="4242424242424242" fullWidth />
+        <PaymentInput label="Secure card number" leading={<Lock />} defaultValue="4242424242424242" />
+        <PaymentInput label="Charged in" trailing="USD" defaultValue="4242424242424242" />
+        <PaymentInput label="Card number" trailingAddon={<InputAddon>CVC 123</InputAddon>} defaultValue="4242424242424242" />
       </div>
     </ExampleBlock>
   );
@@ -1229,7 +1197,7 @@ export function PaymentInputPage() {
         <div className="flex w-full max-w-md flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
             <div key={s}>
-              <PaymentInput size={s} label={`Size ${s}`} defaultValue="4242424242424242" fullWidth />
+              <PaymentInput size={s} label={`Size ${s}`} defaultValue="4242424242424242" />
             </div>
           ))}
         </div>
@@ -1242,7 +1210,7 @@ export function PaymentInputPage() {
       >
         <div className="grid w-full gap-4 sm:grid-cols-2">
           {(["visa", "mastercard", "amex", "unionpay", "jcb", "unknown"] as const).map((b) => (
-            <PaymentInput key={b} label={b === "unknown" ? "Unrecognized" : BRAND_NAME[b]} defaultValue={PAN[b]} fullWidth />
+            <PaymentInput key={b} label={b === "unknown" ? "Unrecognized" : BRAND_NAME[b]} defaultValue={PAN[b]} />
           ))}
         </div>
       </ExampleBlock>
@@ -1268,11 +1236,11 @@ export function PaymentInputPage() {
         code={REF_DEFAULT_BRAND_CODE}
       >
         <div className="grid w-full gap-4 sm:grid-cols-2">
-          <PaymentInput label="unknown (default)" fullWidth />
-          <PaymentInput label='defaultBrand="visa"' defaultBrand="visa" fullWidth />
-          <PaymentInput label='defaultBrand="mastercard"' defaultBrand="mastercard" fullWidth />
-          <PaymentInput label='defaultBrand="amex"' defaultBrand="amex" fullWidth />
-          <PaymentInput label='defaultBrand="visa" + an Amex number' defaultBrand="visa" defaultValue="378282246310005" fullWidth />
+          <PaymentInput label="unknown (default)" />
+          <PaymentInput label='defaultBrand="visa"' defaultBrand="visa" />
+          <PaymentInput label='defaultBrand="mastercard"' defaultBrand="mastercard" />
+          <PaymentInput label='defaultBrand="amex"' defaultBrand="amex" />
+          <PaymentInput label='defaultBrand="visa" + an Amex number' defaultBrand="visa" defaultValue="378282246310005" />
         </div>
       </ExampleBlock>
 
@@ -1282,28 +1250,15 @@ export function PaymentInputPage() {
         code={REF_RESTRICTED_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <PaymentInput label="Visa only — accepted" acceptedBrands={["visa"]} defaultValue="4242424242424242" fullWidth />
-          <PaymentInput label="Visa only — rejected (Mastercard number)" acceptedBrands={["visa"]} defaultValue="5555555555554444" fullWidth />
+          <PaymentInput label="Visa only — accepted" acceptedBrands={["visa"]} defaultValue="4242424242424242" />
+          <PaymentInput label="Visa only — rejected (Mastercard number)" acceptedBrands={["visa"]} defaultValue="5555555555554444" />
           <PaymentInput
             label="Visa / Mastercard / Amex — rejected (JCB number)"
             acceptedBrands={["visa", "mastercard", "amex"]}
             defaultValue="3566002020360505"
-            fullWidth
           />
-          <PaymentInput
-            label="Visa only — custom message"
-            acceptedBrands={["visa"]}
-            brandError="We only accept Visa cards."
-            defaultValue="378282246310005"
-            fullWidth
-          />
-          <PaymentInput
-            label="Visa only — parent error wins"
-            acceptedBrands={["visa"]}
-            error="Your bank declined this card."
-            defaultValue="5555555555554444"
-            fullWidth
-          />
+          <PaymentInput label="Visa only — custom message" acceptedBrands={["visa"]} brandError="We only accept Visa cards." defaultValue="378282246310005" />
+          <PaymentInput label="Visa only — parent error wins" acceptedBrands={["visa"]} error="Your bank declined this card." defaultValue="5555555555554444" />
         </div>
       </ExampleBlock>
 
@@ -1313,14 +1268,14 @@ export function PaymentInputPage() {
         code={REF_CHECKSUM_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <PaymentInput label="Valid Visa" defaultValue="4242424242424242" fullWidth />
+          <PaymentInput label="Valid Visa" defaultValue="4242424242424242" />
           <div>
-            <PaymentInput label="Mistyped digit" defaultValue="4242424242424243" fullWidth />
+            <PaymentInput label="Mistyped digit" defaultValue="4242424242424243" />
           </div>
-          <PaymentInput label="Mistyped digit — custom message" luhnError="Double-check those digits." defaultValue="4242424242424243" fullWidth />
-          <PaymentInput label="Still typing (10 of 16)" defaultValue="4242424242" fullWidth />
-          <PaymentInput label="UnionPay (exempt)" defaultValue="6212345678901234567" fullWidth />
-          <PaymentInput label="Unrecognized (never checksummed)" defaultValue="9111222233334444" fullWidth />
+          <PaymentInput label="Mistyped digit — custom message" luhnError="Double-check those digits." defaultValue="4242424242424243" />
+          <PaymentInput label="Still typing (10 of 16)" defaultValue="4242424242" />
+          <PaymentInput label="UnionPay (exempt)" defaultValue="6212345678901234567" />
+          <PaymentInput label="Unrecognized (never checksummed)" defaultValue="9111222233334444" />
         </div>
       </ExampleBlock>
 
@@ -1330,8 +1285,8 @@ export function PaymentInputPage() {
         code={REF_DIGITS_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <PaymentInput label="maxDigits default (19)" defaultValue="6212345678901234567" fullWidth />
-          <PaymentInput label="maxDigits={16}" maxDigits={16} defaultValue="6212345678901234567" fullWidth />
+          <PaymentInput label="maxDigits default (19)" defaultValue="6212345678901234567" />
+          <PaymentInput label="maxDigits={16}" maxDigits={16} defaultValue="6212345678901234567" />
         </div>
       </ExampleBlock>
 
@@ -1341,19 +1296,13 @@ export function PaymentInputPage() {
         code={REF_LABEL_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <PaymentInput label="Card number" hint="We accept Visa, Mastercard and Amex." fullWidth />
-          <PaymentInput label="Card number" tooltip="Your card details are encrypted" tooltipDescription="We never store the full number." fullWidth />
-          <PaymentInput label="Card number (required)" required fullWidth />
+          <PaymentInput label="Card number" hint="We accept Visa, Mastercard and Amex." />
+          <PaymentInput label="Card number" tooltip="Your card details are encrypted" tooltipDescription="We never store the full number." />
+          <PaymentInput label="Card number (required)" required />
           <div>
-            <PaymentInput label="Card number (required, invalid)" required error="Enter a valid card number." defaultValue="4242" fullWidth />
+            <PaymentInput label="Card number (required, invalid)" required error="Enter a valid card number." defaultValue="4242" />
           </div>
-          <PaymentInput
-            label="Card number (required, asterisk hidden)"
-            required
-            hideRequiredIndicator
-            hint="Still required — the asterisk is just hidden."
-            fullWidth
-          />
+          <PaymentInput label="Card number (required, asterisk hidden)" required hideRequiredIndicator hint="Still required — the asterisk is just hidden." />
         </div>
       </ExampleBlock>
 
@@ -1363,16 +1312,16 @@ export function PaymentInputPage() {
         code={REF_STATES_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <PaymentInput label="Default" fullWidth />
+          <PaymentInput label="Default" />
           <div>
-            <PaymentInput label="Focus — click me (2px brand ring)" fullWidth />
+            <PaymentInput label="Focus — click me (2px brand ring)" />
           </div>
           <div>
-            <PaymentInput label="Focus + invalid — click me (2px error ring)" invalid defaultValue="4242" fullWidth />
+            <PaymentInput label="Focus + invalid — click me (2px error ring)" invalid defaultValue="4242" />
           </div>
-          <PaymentInput label="Disabled" defaultValue="4242424242424242" disabled fullWidth />
-          <PaymentInput label="Invalid (no message)" defaultValue="4242424242424242" invalid fullWidth />
-          <PaymentInput label="Error (with message)" required error="Enter a valid card number." defaultValue="4242" fullWidth />
+          <PaymentInput label="Disabled" defaultValue="4242424242424242" disabled />
+          <PaymentInput label="Invalid (no message)" defaultValue="4242424242424242" invalid />
+          <PaymentInput label="Error (with message)" required error="Enter a valid card number." defaultValue="4242" />
         </div>
       </ExampleBlock>
 
@@ -1382,26 +1331,28 @@ export function PaymentInputPage() {
         code={REF_SCROLL_FADE_CODE}
       >
         <div className="flex w-full max-w-[12rem] flex-col gap-4">
-          <PaymentInput label="Without scroll fade" defaultValue="4242424242424242" fullWidth />
+          <PaymentInput label="Without scroll fade" defaultValue="4242424242424242" />
           <div>
-            <PaymentInput label="With scroll fade" scrollFade defaultValue="4242424242424242" fullWidth />
+            <PaymentInput label="With scroll fade" scrollFade defaultValue="4242424242424242" />
           </div>
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Edge cases"
-        description="A long label wraps and keeps the field aligned; without fullWidth the field hugs its content box; without a label the input takes its accessible name from the placeholder (Untitled UI parity); className is layout/spacing only."
+        description="A long label wraps and keeps the field aligned; fullWidth={false} lets a field hug where a parent would otherwise let the column shrink (a flex row); without a label the input takes its accessible name from the placeholder (Untitled UI parity); className is layout/spacing only, so it is what BOUNDS a field."
         code={REF_EDGE_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
           <PaymentInput
             label="A deliberately long field label that wraps onto a second line to prove the control and hint stay aligned"
             hint="The label above wraps; the field below stays put."
-            fullWidth
           />
-          <PaymentInput label="Auto width (no fullWidth)" defaultValue="4242424242424242" />
-          <PaymentInput placeholder="Card number (no label — placeholder is the accessible name)" fullWidth />
+          <div className="flex items-end gap-3">
+            <PaymentInput label="Hugs" defaultValue="4242424242424242" fullWidth={false} />
+            <PaymentInput label="Takes the rest" defaultValue="4242424242424242" />
+          </div>
+          <PaymentInput placeholder="Card number (no label — placeholder is the accessible name)" />
           <PaymentInput label="className (layout only)" defaultValue="4242424242424242" className="max-w-[16rem]" />
         </div>
       </ExampleBlock>

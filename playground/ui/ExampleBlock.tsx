@@ -1,7 +1,7 @@
 import { Moon, Sun, Copy, Check } from "lucide-react";
 import * as React from "react";
 
-import { Button, cn } from "../../src";
+import { Button, Card, cn } from "../../src";
 
 import { renderChildrenToCode } from "./childrenToCode";
 
@@ -12,6 +12,13 @@ export interface ExampleBlockProps {
   code?: string;
   /** Horizontal alignment of the preview content. @default "start" */
   align?: "start" | "center";
+  /** Controls that select WHICH example this block is showing — rendered between the header and
+   *  the stage, and kept mounted across both tabs. The stage unmounts on the Code tab, so a switch
+   *  living in `children` disappears exactly when the reader wants to point it somewhere else and
+   *  re-read the source. A control that is part of the demo ITSELF (replay, a field to type into)
+   *  still belongs in `children` — it has nothing to say while the source is up. Rendered as a
+   *  column, so a caller composes its own rows. */
+  controls?: React.ReactNode;
   /** Layout/spacing only. */
   className?: string;
   /** Mark this block's preview as the component's gallery hero (captured by `pnpm gallery`
@@ -30,7 +37,7 @@ const VIEWS: ReadonlyArray<{ value: View; label: string }> = [
 
 /** A titled docs example: heading + per-block toolbar (theme · copy · Preview/Code)
  *  + a framed preview card that flips to source. Replaces the old inline `Section`. */
-export function ExampleBlock({ title, description, code, align = "start", className, hero, children }: ExampleBlockProps) {
+export function ExampleBlock({ title, description, code, align = "start", className, hero, controls, children }: ExampleBlockProps) {
   const [view, setView] = React.useState<View>("preview");
   const [dark, setDark] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
@@ -111,22 +118,31 @@ export function ExampleBlock({ title, description, code, align = "start", classN
         </div>
       </div>
 
+      {controls ? <div className="flex flex-col gap-2">{controls}</div> : null}
+
       {view === "preview" ? (
-        <div
+        // `outlined`, not `elevated`: the stage is the page's own surface, so a lift would make the
+        // demo read as a floating object rather than as the backdrop the component sits on. Same
+        // call StoryPlayground makes for its stage.
+        <Card
+          variant="outlined"
+          padding="lg"
           data-hero={hero ? "" : undefined}
           className={cn(
-            "flex flex-wrap items-end gap-4 rounded-lg border border-border bg-bg p-6",
+            "flex flex-wrap items-end gap-4",
             dark && "dark",
             snapTheme && "[&_*]:!animate-none [&_*]:!transition-none",
             align === "center" && "justify-center"
           )}
         >
           {children}
-        </div>
+        </Card>
       ) : (
-        <pre className="overflow-x-auto rounded-lg border border-border bg-bg-subtle p-4 font-mono text-sm leading-relaxed text-fg">
-          <code>{source}</code>
-        </pre>
+        <Card variant="outlined" padding="none">
+          <pre className="overflow-x-auto rounded-[inherit] p-4 font-mono text-sm leading-relaxed text-fg">
+            <code>{source}</code>
+          </pre>
+        </Card>
       )}
     </section>
   );

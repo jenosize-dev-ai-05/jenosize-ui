@@ -1,7 +1,7 @@
 import { Check, Copy, Send } from "lucide-react";
 import * as React from "react";
 
-import { Button, Input, TagInput, TagInputOuter, type TagInputSeparator, type TagInputSize, Textarea } from "../../src";
+import { Card, Button, Input, TagInput, TagInputOuter, type TagInputSeparator, type TagInputSize, Textarea } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -13,6 +13,7 @@ import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { SLOT_OPTIONS, slotCode, slotProps, type SlotChoice } from "../ui/controls/slotControls";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground } from "../ui/StoryPlayground";
 
 /* ================================================================= shared data */
 
@@ -100,34 +101,6 @@ function num(s: string): number | undefined {
 /** Shared shell so every behavioral/story playground reads as ONE thing: a live preview + the
  *  controls that drive it (+ a note/code footer). Takes `controls` as a prop, so `pnpm play:check`
  *  treats it as a scaffold — the concrete playground that USES it supplies its own code footer. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** A small "copy this to your clipboard, then paste it into the field" affordance — the only
  *  honest way to demo paste-splitting (we can't paste on the reader's behalf). */
 function CopySampleButton({ sample }: { sample: string }) {
@@ -225,7 +198,7 @@ function buildCode(layout: Layout, c: Cfg, tags: string[]): string {
   if (c.disabled) p.push("disabled");
   const slot = slotCode(c.affix, TI_SLOT_DEMO);
   if (slot) p.push(slot);
-  if (c.fullWidth) p.push("fullWidth");
+  if (!c.fullWidth) p.push("fullWidth={false}");
   return `<${name}\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -248,8 +221,8 @@ function FullPlayground({ layout, title, description }: { layout: Layout; title:
         <p className="text-sm text-fg-muted">{description}</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-start justify-center rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[160px] items-start justify-center">
           <Component
             size={cfg.size}
             label="Skills"
@@ -271,7 +244,7 @@ function FullPlayground({ layout, title, description }: { layout: Layout; title:
             {...slotProps(cfg.affix, TI_SLOT_DEMO)}
             fullWidth={cfg.fullWidth}
           />
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -293,7 +266,7 @@ function FullPlayground({ layout, title, description }: { layout: Layout; title:
           <ControlSelect label="Affix / add-on" value={cfg.affix} options={SLOT_OPTIONS} onChange={(v) => set("affix", v)} />
           <ControlToggle label="Full width" checked={cfg.fullWidth} onChange={(v) => set("fullWidth", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildCode(layout, cfg, tags)} />
     </section>
@@ -326,12 +299,11 @@ const COMPOSE_CODE = String.raw`const isEmail = (t: string) => /^\S+@\S+\.\S+$/.
     maxRows={2}
     hint="Paste a comma-separated list — we'll split it."
     defaultValue={["olivia@acme.com", "phoenix@acme.com"]}
-    fullWidth
   />
 
-  <Input label="Subject" name="subject" defaultValue="Q3 roadmap review" fullWidth />
+  <Input label="Subject" name="subject" defaultValue="Q3 roadmap review" />
 
-  <Textarea label="Message" name="body" placeholder="Write your message…" rows={3} fullWidth />
+  <Textarea label="Message" name="body" placeholder="Write your message…" rows={3} />
 
   <Button type="submit" leading={<Send />}>Send</Button>
 </form>`;
@@ -340,42 +312,43 @@ function ComposeStory() {
   const [sent, setSent] = React.useState<string | null>(null);
 
   return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        const to = new FormData(e.currentTarget).getAll("to").map(String);
-        setSent(to.length > 0 ? to.join(", ") : "(no recipients)");
-      }}
-      className="flex w-full max-w-lg flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs"
-    >
-      <h4 className="text-lg font-semibold text-fg">New message</h4>
+    <Card padding="lg" className="w-full max-w-lg">
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          const to = new FormData(e.currentTarget).getAll("to").map(String);
+          setSent(to.length > 0 ? to.join(", ") : "(no recipients)");
+        }}
+        className="flex flex-col gap-5"
+      >
+        <h4 className="text-lg font-semibold text-fg">New message</h4>
 
-      <TagInput
-        label="To"
-        name="to"
-        required
-        placeholder="Add recipient…"
-        separators={["enter", "comma", "space"]}
-        accept={isEmail}
-        max={10}
-        maxRows={2}
-        hint="Paste a comma-separated list — we'll split it."
-        defaultValue={["olivia@acme.com", "phoenix@acme.com"]}
-        fullWidth
-      />
+        <TagInput
+          label="To"
+          name="to"
+          required
+          placeholder="Add recipient…"
+          separators={["enter", "comma", "space"]}
+          accept={isEmail}
+          max={10}
+          maxRows={2}
+          hint="Paste a comma-separated list — we'll split it."
+          defaultValue={["olivia@acme.com", "phoenix@acme.com"]}
+        />
 
-      <Input label="Subject" name="subject" defaultValue="Q3 roadmap review" fullWidth />
+        <Input label="Subject" name="subject" defaultValue="Q3 roadmap review" />
 
-      <Textarea label="Message" name="body" placeholder="Write your message…" rows={3} fullWidth />
+        <Textarea label="Message" name="body" placeholder="Write your message…" rows={3} />
 
-      <div className="flex items-center justify-between gap-4">
-        <Button type="submit" leading={<Send />}>
-          Send
-        </Button>
-        {sent ? <p className="truncate font-mono text-xs text-fg-success">to: {sent}</p> : null}
-      </div>
-    </form>
+        <div className="flex items-center justify-between gap-4">
+          <Button type="submit" leading={<Send />}>
+            Send
+          </Button>
+          {sent ? <p className="truncate font-mono text-xs text-fg-success">to: {sent}</p> : null}
+        </div>
+      </form>
+    </Card>
   );
 }
 
@@ -390,8 +363,7 @@ function buildKeywordsCode(size: TagInputSize, max: number, keywords: string[]):
     "value={keywords}",
     "onValueChange={setKeywords}",
     `max={${max}}`,
-    `hint={\`\${keywords.length} of ${max} keywords used\`}`,
-    "fullWidth"
+    `hint={\`\${keywords.length} of ${max} keywords used\`}`
   );
   return `const [keywords, setKeywords] = React.useState(${JSON.stringify(keywords)});\n\n<TagInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
@@ -407,7 +379,7 @@ function KeywordsPlayground() {
       title="Article keywords"
       description="The other job this control does: a bounded taxonomy field in a publishing sidebar. max caps the list, and the hint doubles as a live counter — once the cap is hit, new entries are simply ignored."
       preview={
-        <div className="flex w-full max-w-sm flex-col gap-4 rounded-xl border border-border bg-bg p-5 shadow-xs">
+        <Card padding="none" className="flex w-full max-w-sm flex-col gap-4 p-5">
           <h4 className="text-md font-semibold text-fg">Article settings</h4>
           <TagInput
             label="Keywords"
@@ -418,9 +390,8 @@ function KeywordsPlayground() {
             onValueChange={setKeywords}
             max={max}
             hint={`${keywords.length} of ${max} keywords used`}
-            fullWidth
           />
-        </div>
+        </Card>
       }
       controls={
         <>
@@ -466,7 +437,6 @@ function buildAddRemoveCode(sep: SepPreset, allowDuplicates: boolean, tags: stri
   if (sepSrc) p.push(`separators={${sepSrc}}`);
   p.push("onTagAdded={(t) => setLog((l) => [`added “${t}”`, ...l])}", "onTagRemoved={(t) => setLog((l) => [`removed “${t}”`, ...l])}");
   if (allowDuplicates) p.push("allowDuplicates");
-  p.push("fullWidth");
   return [
     `const [tags, setTags] = React.useState(${JSON.stringify(tags)});`,
     "const [log, setLog] = React.useState<string[]>([]);",
@@ -495,7 +465,6 @@ function AddRemovePlayground() {
             allowDuplicates={allowDuplicates}
             onTagAdded={(t) => setLog((l) => [`added “${t}”`, ...l].slice(0, 4))}
             onTagRemoved={(t) => setLog((l) => [`removed “${t}”`, ...l].slice(0, 4))}
-            fullWidth
           />
           <ul className="flex flex-col gap-1 font-mono text-xs text-fg-muted">
             {log.length === 0 ? <li>— no events yet, add or remove a tag —</li> : log.map((line, i) => <li key={`${line}-${i}`}>{line}</li>)}
@@ -565,7 +534,7 @@ function buildPasteCode(sep: SepPreset, sample: PasteSample): string {
   const p = ['label="Recipients"', 'placeholder="Paste a list…"'];
   const sepSrc = SEPARATORS_SRC[sep];
   if (sepSrc) p.push(`separators={${sepSrc}}`);
-  p.push(`hint="Paste ${PASTE_SAMPLES[sample].replaceAll("\n", " ⏎ ").replaceAll("\t", " ⇥ ")}"`, "fullWidth");
+  p.push(`hint="Paste ${PASTE_SAMPLES[sample].replaceAll("\n", " ⏎ ").replaceAll("\t", " ⇥ ")}"`);
   return `{/* a paste splits on the character each separator owns — enter is the newline */}\n<TagInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -586,7 +555,6 @@ function PastePlayground() {
             placeholder="Paste a list…"
             separators={SEPARATORS[sep]}
             hint={`Paste ${PASTE_SAMPLES[sample].replaceAll("\n", " ⏎ ").replaceAll("\t", " ⇥ ")}`}
-            fullWidth
           />
           <CopySampleButton sample={PASTE_SAMPLES[sample]} />
         </div>
@@ -651,7 +619,6 @@ function buildOverflowCode(layout: Layout, count: number, maxRows: number): stri
   const name = layout === "inner" ? "TagInput" : "TagInputOuter";
   const p = ['label="Labels"', `defaultValue={${serializeTags(TAG_POOL.slice(0, count), "  ")}}`];
   if (maxRows > 0) p.push(`maxRows={${maxRows}}`);
-  p.push("fullWidth");
   return `<${name}\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -668,7 +635,7 @@ function OverflowPlayground() {
       description="A tag field has no natural height: uncapped, 20 pills wrap and push the form apart. maxRows is a CAP, so leaving it off means exactly that — no cap, grow to fit. Set it to 1 for a fixed bar whose pills scroll SIDEWAYS, or to N for at most N wrapped rows that then scroll VERTICALLY — the row height is measured from the rendered pill, so the cap holds at any size and font, and either way the excess sits behind a soft edge fade."
       preview={
         <div className="w-full max-w-sm" key={`${layout}-${count}-${maxRows}`}>
-          <Component label="Labels" defaultValue={TAG_POOL.slice(0, count)} maxRows={capped ? maxRows : undefined} fullWidth />
+          <Component label="Labels" defaultValue={TAG_POOL.slice(0, count)} maxRows={capped ? maxRows : undefined} />
         </div>
       }
       controls={
@@ -708,7 +675,6 @@ function buildEmptyCode(layout: Layout, hasTags: boolean, placeholder: string, s
   if (hasTags) p.push('defaultValue={["olivia@acme.com"]}');
   if (placeholder !== "") p.push(`placeholder="${placeholder}"`);
   if (showHint) p.push('hint="Add at least one recipient."');
-  p.push("fullWidth");
   return `<${name}\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -730,7 +696,6 @@ function EmptyPlayground() {
             defaultValue={hasTags ? ["olivia@acme.com"] : undefined}
             placeholder={placeholder === "" ? undefined : placeholder}
             hint={showHint ? "Add at least one recipient." : undefined}
-            fullWidth
           />
         </div>
       }
@@ -768,7 +733,6 @@ function buildErrorCode(required: boolean, showHint: boolean, hasError: boolean)
   p.push('placeholder="Add teammate…"', "accept={isEmail}");
   if (showHint) p.push('hint="They get an email with a link to this doc."');
   if (hasError) p.push('error="Add at least one recipient."  // truthy ⇒ invalid; the hint is hidden');
-  p.push("fullWidth");
   return [
     String.raw`const isEmail = (t: string) => /^\S+@\S+\.\S+$/.test(t);`,
     "const [recipients, setRecipients] = React.useState<string[]>([]);",
@@ -813,7 +777,6 @@ function ErrorFormPlayground() {
             accept={isEmail}
             hint={showHint ? "They get an email with a link to this doc." : undefined}
             error={error}
-            fullWidth
           />
           <Button type="submit" fullWidth>
             Share
@@ -867,7 +830,7 @@ function FormReferenceDemo() {
       }}
       className="flex w-full max-w-md flex-col gap-4"
     >
-      <TagInput id="skills-field" label="Skills" name="skills" defaultValue={["react", "typescript"]} fullWidth />
+      <TagInput id="skills-field" label="Skills" name="skills" defaultValue={["react", "typescript"]} />
       <div>
         <Button type="submit" size="sm">
           Submit
@@ -887,57 +850,57 @@ function FormReferenceDemo() {
  * short JSX comment (a uniform one-prop grid gets the blank line only, no per-item comment). */
 
 const REF_LAYOUTS_CODE = `{/* inner — pills wrap INSIDE the field, which grows as they wrap */}
-<TagInput label="Skills (inner)" defaultValue={["react", "typescript", "css"]} fullWidth />
+<TagInput label="Skills (inner)" defaultValue={["react", "typescript", "css"]} />
 
 {/* outer — single-line field, pills render in a block underneath */}
-<TagInputOuter label="Recipients (outer)" defaultValue={["olivia@acme.com", "phoenix@acme.com"]} placeholder="Add email…" fullWidth />`;
+<TagInputOuter label="Recipients (outer)" defaultValue={["olivia@acme.com", "phoenix@acme.com"]} placeholder="Add email…" />`;
 
-const REF_SIZES_CODE = `<TagInput size="sm" label="Inner sm" defaultValue={["one", "two"]} fullWidth />
+const REF_SIZES_CODE = `<TagInput size="sm" label="Inner sm" defaultValue={["one", "two"]} />
 
-<TagInput label="Inner md" defaultValue={["one", "two"]} fullWidth />
+<TagInput label="Inner md" defaultValue={["one", "two"]} />
 
-<TagInput size="lg" label="Inner lg" defaultValue={["one", "two"]} fullWidth />
+<TagInput size="lg" label="Inner lg" defaultValue={["one", "two"]} />
 
-<TagInputOuter size="sm" label="Outer sm" defaultValue={["one", "two"]} fullWidth />
+<TagInputOuter size="sm" label="Outer sm" defaultValue={["one", "two"]} />
 
-<TagInputOuter label="Outer md" defaultValue={["one", "two"]} fullWidth />
+<TagInputOuter label="Outer md" defaultValue={["one", "two"]} />
 
-<TagInputOuter size="lg" label="Outer lg" defaultValue={["one", "two"]} fullWidth />`;
+<TagInputOuter size="lg" label="Outer lg" defaultValue={["one", "two"]} />`;
 
 const REF_LIMITS_CODE = String.raw`const isEmail = (t: string) => /^\S+@\S+\.\S+$/.test(t);
 
 {/* max — caps the tag count; further commits are ignored */}
-<TagInput label="Up to 3" defaultValue={["a", "b", "c"]} max={3} hint="Max reached — new tags are ignored." fullWidth />
+<TagInput label="Up to 3" defaultValue={["a", "b", "c"]} max={3} hint="Max reached — new tags are ignored." />
 
 {/* max, not yet reached — the cap only bites at the limit */}
-<TagInput label="Up to 3 (one used)" defaultValue={["a"]} max={3} hint="Two slots left." fullWidth />
+<TagInput label="Up to 3 (one used)" defaultValue={["a"]} max={3} hint="Two slots left." />
 
 {/* duplicates are rejected by default … */}
-<TagInput label="Duplicates rejected" defaultValue={["dup"]} hint="Re-adding “dup” is ignored." fullWidth />
+<TagInput label="Duplicates rejected" defaultValue={["dup"]} hint="Re-adding “dup” is ignored." />
 
 {/* … unless allowDuplicates */}
-<TagInput label="Allow duplicates" defaultValue={["dup", "dup"]} allowDuplicates fullWidth />
+<TagInput label="Allow duplicates" defaultValue={["dup", "dup"]} allowDuplicates />
 
 {/* accept — rejects non-matching input, which stays in the draft */}
-<TagInput label="Emails only" accept={isEmail} placeholder="name@acme.com" hint="Invalid entries are rejected and stay in the draft." fullWidth />`;
+<TagInput label="Emails only" accept={isEmail} placeholder="name@acme.com" hint="Invalid entries are rejected and stay in the draft." />`;
 
 const REF_SEPARATORS_CODE = `{/* default — enter and comma commit */}
-<TagInput label="Default separators" placeholder="Type “alpha,” …" fullWidth />
+<TagInput label="Default separators" placeholder="Type “alpha,” …" />
 
 {/* space also commits — each word becomes a tag */}
-<TagInput label="Space also commits" separators={["enter", "comma", "space"]} hint="Try typing two words." fullWidth />
+<TagInput label="Space also commits" separators={["enter", "comma", "space"]} hint="Try typing two words." />
 
 {/* semicolon commits; comma types literally */}
-<TagInput label="Semicolon commits" separators={["enter", "semicolon"]} hint="A comma is just a character here." fullWidth />
+<TagInput label="Semicolon commits" separators={["enter", "semicolon"]} hint="A comma is just a character here." />
 
 {/* tab commits — and only swallows the focus move when a tag was actually added */}
-<TagInput label="Tab commits" separators={["enter", "comma", "tab"]} hint="Tab on an empty draft still leaves the field." fullWidth />`;
+<TagInput label="Tab commits" separators={["enter", "comma", "tab"]} hint="Tab on an empty draft still leaves the field." />`;
 
 const REF_LABEL_CODE = `{/* hint — helper text under the field */}
-<TagInput label="Skills" hint="Type and press Enter or comma." fullWidth />
+<TagInput label="Skills" hint="Type and press Enter or comma." />
 
 {/* required — brand asterisk after the label */}
-<TagInput label="Skills" required hint="Brand asterisk until invalid." fullWidth />
+<TagInput label="Skills" required hint="Brand asterisk until invalid." />
 
 {/* tooltip (+ tooltipDescription) — help-circle after the label */}
 <TagInput
@@ -945,48 +908,46 @@ const REF_LABEL_CODE = `{/* hint — helper text under the field */}
   tooltip="Topics group related posts."
   tooltipDescription="Shown on the post header and in search."
   defaultValue={["release"]}
-  fullWidth
 />
 
 {/* outer, empty — the hint shows while there are no pills */}
-<TagInputOuter label="Outer, empty — hint shows" hint="Add at least one recipient." placeholder="Add email…" fullWidth />
+<TagInputOuter label="Outer, empty — hint shows" hint="Add at least one recipient." placeholder="Add email…" />
 
 {/* outer, with pills — the pill block replaces the hint line */}
-<TagInputOuter label="Outer, with pills — hint hides" hint="Add at least one recipient." defaultValue={["olivia@acme.com"]} fullWidth />`;
+<TagInputOuter label="Outer, with pills — hint hides" hint="Add at least one recipient." defaultValue={["olivia@acme.com"]} />`;
 
 const REF_STATES_CODE = `{/* inner — resting */}
-<TagInput label="Default" defaultValue={["hello"]} fullWidth />
+<TagInput label="Default" defaultValue={["hello"]} />
 
 {/* inner — focus-within widens the ring to 2px brand; Backspace then roves onto the last pill */}
-<TagInput label="Focus me" defaultValue={["press", "backspace"]} hint="Click in, then press Backspace." fullWidth />
+<TagInput label="Focus me" defaultValue={["press", "backspace"]} hint="Click in, then press Backspace." />
 
 {/* inner — invalid alone keeps the hint */}
-<TagInput label="Invalid (no message)" invalid defaultValue={["oops"]} hint="The hint stays visible with invalid alone." fullWidth />
+<TagInput label="Invalid (no message)" invalid defaultValue={["oops"]} hint="The hint stays visible with invalid alone." />
 
 {/* inner — required + error swaps the hint for the message */}
-<TagInput label="Required + error" required error="Add at least one tag." fullWidth />
+<TagInput label="Required + error" required error="Add at least one tag." />
 
 {/* inner — disabled (fades the field AND the pill remove buttons) */}
-<TagInput label="Disabled" defaultValue={["locked", "tags"]} disabled fullWidth />
+<TagInput label="Disabled" defaultValue={["locked", "tags"]} disabled />
 
 {/* outer — resting */}
-<TagInputOuter label="Outer default" defaultValue={["hello"]} fullWidth />
+<TagInputOuter label="Outer default" defaultValue={["hello"]} />
 
 {/* outer — invalid */}
-<TagInputOuter label="Outer invalid" invalid defaultValue={["oops"]} fullWidth />
+<TagInputOuter label="Outer invalid" invalid defaultValue={["oops"]} />
 
 {/* outer — required + error */}
-<TagInputOuter label="Outer required + error" required error="Add at least one recipient." defaultValue={["x@acme.com"]} fullWidth />
+<TagInputOuter label="Outer required + error" required error="Add at least one recipient." defaultValue={["x@acme.com"]} />
 
 {/* outer — disabled */}
-<TagInputOuter label="Outer disabled" defaultValue={["locked"]} disabled fullWidth />`;
+<TagInputOuter label="Outer disabled" defaultValue={["locked"]} disabled />`;
 
 const REF_MAX_ROWS_CODE = `{/* inner — capped to 2 rows; the field scrolls */}
 <TagInput
   label="Inner — max 2 rows"
   defaultValue={["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "kilo", "lima"]}
   maxRows={2}
-  fullWidth
 />
 
 {/* outer — capped to 2 rows; the pill block scrolls */}
@@ -994,11 +955,10 @@ const REF_MAX_ROWS_CODE = `{/* inner — capped to 2 rows; the field scrolls */}
   label="Outer — max 2 rows"
   defaultValue={["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "kilo", "lima"]}
   maxRows={2}
-  fullWidth
 />
 
 {/* no cap — the pills just wrap */}
-<TagInput label="No cap — wraps freely" defaultValue={["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"]} fullWidth />`;
+<TagInput label="No cap — wraps freely" defaultValue={["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"]} />`;
 
 const REF_FORM_CODE = `{/* name — one hidden <input name="skills"> per tag, so FormData.getAll("skills") returns the list */}
 <form
@@ -1008,33 +968,35 @@ const REF_FORM_CODE = `{/* name — one hidden <input name="skills"> per tag, so
     console.log(new FormData(e.currentTarget).getAll("skills"));
   }}
 >
-  <TagInput id="skills-field" label="Skills" name="skills" defaultValue={["react", "typescript"]} fullWidth />
+  <TagInput id="skills-field" label="Skills" name="skills" defaultValue={["react", "typescript"]} />
   <Button type="submit" size="sm">Submit</Button>
 </form>`;
 
 const REF_EDGE_CODE = `{/* a long tag keeps its pill on one line and pushes the caret onto the next row */}
-<TagInput label="Long tag" defaultValue={["supercalifragilisticexpialidocious-tag-name"]} fullWidth />
+<TagInput label="Long tag" defaultValue={["supercalifragilisticexpialidocious-tag-name"]} />
 
 {/* an unbroken token WIDER than the field is CLIPPED by the row's scroll region (edge fade),
     so nothing escapes the border — the pill never shrinks or truncates, you scroll to it */}
 <TagInput
   label="Longer than the field"
   defaultValue={["pneumonoultramicroscopicsilicovolcanoconiosis-an-absurdly-long-single-word-tag"]}
-  fullWidth
 />
 
-{/* no fullWidth — the field hugs its content */}
-<TagInput label="Auto width (no fullWidth)" defaultValue={["compact"]} />
+{/* fullWidth={false} — the opt-out, visible only where a parent lets the column shrink */}
+<div className="flex items-end gap-3">
+  <TagInput label="Hugs" defaultValue={["compact"]} fullWidth={false} />
+  <TagInput label="Takes the rest" defaultValue={["stretch"]} />
+</div>
 
 {/* a draft that is only whitespace — trimmed away, so an empty tag can never be committed */}
-<TagInput label="Whitespace is trimmed" placeholder="Press Enter on spaces — nothing happens" fullWidth />`;
+<TagInput label="Whitespace is trimmed" placeholder="Press Enter on spaces — nothing happens" />`;
 
 /* ================================================================= page */
 
 /* ---------------------------------------------------------------- slots reference */
 
 const TI_SLOTS_CODE = `{/* leading — a glyph before the pill row */}
-<TagInput label="Skills" leading={<Check />} defaultValue={["react", "typescript"]} fullWidth />
+<TagInput label="Skills" leading={<Check />} defaultValue={["react", "typescript"]} />
 
 {/* trailingAddon — a bordered "Clear all" butted against the edge */}
 <TagInput
@@ -1045,7 +1007,6 @@ const TI_SLOTS_CODE = `{/* leading — a glyph before the pill row */}
     </Button>
   }
   defaultValue={["ada@example.com"]}
-  fullWidth
 />`;
 
 function TagInputSlotsStory() {
@@ -1056,7 +1017,7 @@ function TagInputSlotsStory() {
       code={TI_SLOTS_CODE}
     >
       <div className="flex w-full max-w-md flex-col gap-4">
-        <TagInput label="Skills" leading={<Check />} defaultValue={["react", "typescript"]} fullWidth />
+        <TagInput label="Skills" leading={<Check />} defaultValue={["react", "typescript"]} />
         <TagInput
           label="Recipients"
           trailingAddon={
@@ -1065,7 +1026,6 @@ function TagInputSlotsStory() {
             </Button>
           }
           defaultValue={["ada@example.com"]}
-          fullWidth
         />
       </div>
     </ExampleBlock>
@@ -1147,8 +1107,8 @@ export function TagInputPage() {
         code={REF_LAYOUTS_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-6">
-          <TagInput label="Skills (inner)" defaultValue={["react", "typescript", "css"]} fullWidth />
-          <TagInputOuter label="Recipients (outer)" defaultValue={["olivia@acme.com", "phoenix@acme.com"]} placeholder="Add email…" fullWidth />
+          <TagInput label="Skills (inner)" defaultValue={["react", "typescript", "css"]} />
+          <TagInputOuter label="Recipients (outer)" defaultValue={["olivia@acme.com", "phoenix@acme.com"]} placeholder="Add email…" />
         </div>
       </ExampleBlock>
 
@@ -1160,12 +1120,12 @@ export function TagInputPage() {
         <div className="grid w-full max-w-3xl gap-8 sm:grid-cols-2">
           <div className="flex flex-col gap-4">
             {(["sm", "md", "lg"] as const).map((s) => (
-              <TagInput key={s} size={s} label={`Inner ${s}`} defaultValue={["one", "two"]} fullWidth />
+              <TagInput key={s} size={s} label={`Inner ${s}`} defaultValue={["one", "two"]} />
             ))}
           </div>
           <div className="flex flex-col gap-4">
             {(["sm", "md", "lg"] as const).map((s) => (
-              <TagInputOuter key={s} size={s} label={`Outer ${s}`} defaultValue={["one", "two"]} fullWidth />
+              <TagInputOuter key={s} size={s} label={`Outer ${s}`} defaultValue={["one", "two"]} />
             ))}
           </div>
         </div>
@@ -1177,11 +1137,11 @@ export function TagInputPage() {
         code={REF_LIMITS_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <TagInput label="Up to 3" defaultValue={["a", "b", "c"]} max={3} hint="Max reached — new tags are ignored." fullWidth />
-          <TagInput label="Up to 3 (one used)" defaultValue={["a"]} max={3} hint="Two slots left." fullWidth />
-          <TagInput label="Duplicates rejected" defaultValue={["dup"]} hint="Re-adding “dup” is ignored." fullWidth />
-          <TagInput label="Allow duplicates" defaultValue={["dup", "dup"]} allowDuplicates fullWidth />
-          <TagInput label="Emails only" accept={isEmail} placeholder="name@acme.com" hint="Invalid entries are rejected and stay in the draft." fullWidth />
+          <TagInput label="Up to 3" defaultValue={["a", "b", "c"]} max={3} hint="Max reached — new tags are ignored." />
+          <TagInput label="Up to 3 (one used)" defaultValue={["a"]} max={3} hint="Two slots left." />
+          <TagInput label="Duplicates rejected" defaultValue={["dup"]} hint="Re-adding “dup” is ignored." />
+          <TagInput label="Allow duplicates" defaultValue={["dup", "dup"]} allowDuplicates />
+          <TagInput label="Emails only" accept={isEmail} placeholder="name@acme.com" hint="Invalid entries are rejected and stay in the draft." />
         </div>
       </ExampleBlock>
 
@@ -1198,10 +1158,10 @@ export function TagInputPage() {
         code={REF_SEPARATORS_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <TagInput label="Default separators" placeholder="Type “alpha,” …" fullWidth />
-          <TagInput label="Space also commits" separators={["enter", "comma", "space"]} hint="Try typing two words." fullWidth />
-          <TagInput label="Semicolon commits" separators={["enter", "semicolon"]} hint="A comma is just a character here." fullWidth />
-          <TagInput label="Tab commits" separators={["enter", "comma", "tab"]} hint="Tab on an empty draft still leaves the field." fullWidth />
+          <TagInput label="Default separators" placeholder="Type “alpha,” …" />
+          <TagInput label="Space also commits" separators={["enter", "comma", "space"]} hint="Try typing two words." />
+          <TagInput label="Semicolon commits" separators={["enter", "semicolon"]} hint="A comma is just a character here." />
+          <TagInput label="Tab commits" separators={["enter", "comma", "tab"]} hint="Tab on an empty draft still leaves the field." />
         </div>
       </ExampleBlock>
 
@@ -1211,17 +1171,16 @@ export function TagInputPage() {
         code={REF_LABEL_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <TagInput label="Skills" hint="Type and press Enter or comma." fullWidth />
-          <TagInput label="Skills" required hint="Brand asterisk until invalid." fullWidth />
+          <TagInput label="Skills" hint="Type and press Enter or comma." />
+          <TagInput label="Skills" required hint="Brand asterisk until invalid." />
           <TagInput
             label="Topics"
             tooltip="Topics group related posts."
             tooltipDescription="Shown on the post header and in search."
             defaultValue={["release"]}
-            fullWidth
           />
-          <TagInputOuter label="Outer, empty — hint shows" hint="Add at least one recipient." placeholder="Add email…" fullWidth />
-          <TagInputOuter label="Outer, with pills — hint hides" hint="Add at least one recipient." defaultValue={["olivia@acme.com"]} fullWidth />
+          <TagInputOuter label="Outer, empty — hint shows" hint="Add at least one recipient." placeholder="Add email…" />
+          <TagInputOuter label="Outer, with pills — hint hides" hint="Add at least one recipient." defaultValue={["olivia@acme.com"]} />
         </div>
       </ExampleBlock>
 
@@ -1232,19 +1191,19 @@ export function TagInputPage() {
       >
         <div className="grid w-full max-w-3xl gap-8 sm:grid-cols-2">
           <div className="flex flex-col gap-4">
-            <TagInput label="Default" defaultValue={["hello"]} fullWidth />
+            <TagInput label="Default" defaultValue={["hello"]} />
             <div>
-              <TagInput label="Focus me" defaultValue={["press", "backspace"]} hint="Click in, then press Backspace." fullWidth />
+              <TagInput label="Focus me" defaultValue={["press", "backspace"]} hint="Click in, then press Backspace." />
             </div>
-            <TagInput label="Invalid (no message)" invalid defaultValue={["oops"]} hint="The hint stays visible with invalid alone." fullWidth />
-            <TagInput label="Required + error" required error="Add at least one tag." fullWidth />
-            <TagInput label="Disabled" defaultValue={["locked", "tags"]} disabled fullWidth />
+            <TagInput label="Invalid (no message)" invalid defaultValue={["oops"]} hint="The hint stays visible with invalid alone." />
+            <TagInput label="Required + error" required error="Add at least one tag." />
+            <TagInput label="Disabled" defaultValue={["locked", "tags"]} disabled />
           </div>
           <div className="flex flex-col gap-4">
-            <TagInputOuter label="Outer default" defaultValue={["hello"]} fullWidth />
-            <TagInputOuter label="Outer invalid" invalid defaultValue={["oops"]} fullWidth />
-            <TagInputOuter label="Outer required + error" required error="Add at least one recipient." defaultValue={["x@acme.com"]} fullWidth />
-            <TagInputOuter label="Outer disabled" defaultValue={["locked"]} disabled fullWidth />
+            <TagInputOuter label="Outer default" defaultValue={["hello"]} />
+            <TagInputOuter label="Outer invalid" invalid defaultValue={["oops"]} />
+            <TagInputOuter label="Outer required + error" required error="Add at least one recipient." defaultValue={["x@acme.com"]} />
+            <TagInputOuter label="Outer disabled" defaultValue={["locked"]} disabled />
           </div>
         </div>
       </ExampleBlock>
@@ -1255,9 +1214,9 @@ export function TagInputPage() {
         code={REF_MAX_ROWS_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-6">
-          <TagInput label="Inner — max 2 rows" defaultValue={TAG_POOL.slice(0, 12)} maxRows={2} fullWidth />
-          <TagInputOuter label="Outer — max 2 rows" defaultValue={TAG_POOL.slice(0, 12)} maxRows={2} fullWidth />
-          <TagInput label="No cap — wraps freely" defaultValue={TAG_POOL.slice(0, 8)} fullWidth />
+          <TagInput label="Inner — max 2 rows" defaultValue={TAG_POOL.slice(0, 12)} maxRows={2} />
+          <TagInputOuter label="Outer — max 2 rows" defaultValue={TAG_POOL.slice(0, 12)} maxRows={2} />
+          <TagInput label="No cap — wraps freely" defaultValue={TAG_POOL.slice(0, 8)} />
         </div>
       </ExampleBlock>
 
@@ -1271,14 +1230,17 @@ export function TagInputPage() {
 
       <ExampleBlock
         title="Edge cases"
-        description="A long tag keeps its pill on one line and pushes the caret onto the next row; an unbroken token WIDER than the field is clipped by the row's scroll region (edge fade) instead of escaping the border — the pill never shrinks, wraps, or ellipses, you scroll to it. Uncapped the field grows to fit its rows; maxRows={1} pins it to one sideways-scrolling line. Without fullWidth the field hugs its content, and a draft that is only whitespace is trimmed away, so an empty tag can never be committed."
+        description="A long tag keeps its pill on one line and pushes the caret onto the next row; an unbroken token WIDER than the field is clipped by the row's scroll region (edge fade) instead of escaping the border — the pill never shrinks, wraps, or ellipses, you scroll to it. Uncapped the field grows to fit its rows; maxRows={1} pins it to one sideways-scrolling line. fullWidth={false} lets a field hug its content where a parent would otherwise let the column shrink (a flex row), and a draft that is only whitespace is trimmed away, so an empty tag can never be committed."
         code={REF_EDGE_CODE}
       >
         <div className="flex w-full max-w-md flex-col items-start gap-4">
-          <TagInput label="Long tag" defaultValue={["supercalifragilisticexpialidocious-tag-name"]} fullWidth />
-          <TagInput label="Longer than the field" defaultValue={["pneumonoultramicroscopicsilicovolcanoconiosis-an-absurdly-long-single-word-tag"]} fullWidth />
-          <TagInput label="Auto width (no fullWidth)" defaultValue={["compact"]} />
-          <TagInput label="Whitespace is trimmed" placeholder="Press Enter on spaces — nothing happens" fullWidth />
+          <TagInput label="Long tag" defaultValue={["supercalifragilisticexpialidocious-tag-name"]} />
+          <TagInput label="Longer than the field" defaultValue={["pneumonoultramicroscopicsilicovolcanoconiosis-an-absurdly-long-single-word-tag"]} />
+          <div className="flex w-full items-end gap-3">
+            <TagInput label="Hugs" defaultValue={["compact"]} fullWidth={false} />
+            <TagInput label="Takes the rest" defaultValue={["stretch"]} />
+          </div>
+          <TagInput label="Whitespace is trimmed" placeholder="Press Enter on spaces — nothing happens" />
         </div>
       </ExampleBlock>
       <TagInputSlotsStory />

@@ -1,7 +1,7 @@
 import { Armchair, Headphones, Trash2 } from "lucide-react";
 import * as React from "react";
 
-import { Button, InputAddon, NumberInput, type NumberInputSize, type NumberInputVariant } from "../../src";
+import { Card, Button, InputAddon, NumberInput, type NumberInputSize, type NumberInputVariant } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -13,6 +13,7 @@ import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { SLOT_OPTIONS, slotCode, slotProps, type SlotChoice } from "../ui/controls/slotControls";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground } from "../ui/StoryPlayground";
 
 /* ================================================================= shared data */
 
@@ -50,34 +51,6 @@ function num(s: string): number | undefined {
  *  controls that drive it (+ an optional note/code footer). Takes `controls` as a prop, so
  *  `pnpm play:check` treats it as a scaffold (the concrete playground that USES it supplies its
  *  own code footer). Same shell as InputPage — the Field-family pattern. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** Keycap for the keyboard-stepping legend (page chrome — never part of a shown snippet). */
 function Kbd({ children }: { children: React.ReactNode }) {
   return <kbd className="rounded-md border border-border bg-bg px-1.5 py-0.5 font-sans text-xs font-medium text-fg-secondary">{children}</kbd>;
@@ -132,7 +105,7 @@ function buildCode(c: Cfg): string {
   const slot = slotCode(c.affix, NI_SLOT_DEMO);
   if (slot) p.push(slot);
   if (c.scrollFade) p.push("scrollFade");
-  if (c.fullWidth) p.push("fullWidth");
+  if (!c.fullWidth) p.push("fullWidth={false}");
   if (c.required) p.push("required");
   if (c.required && c.hideRequiredIndicator) p.push("hideRequiredIndicator");
   if (c.invalid && !c.error) p.push("invalid");
@@ -180,8 +153,8 @@ function NumberInputPlayground() {
         <p className="text-sm text-fg-muted">Configure one number input and copy the code — every prop is a control.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[160px] items-center justify-center">
           <NumberInput
             key={`${cfg.format}-${hasPlaceholder}`}
             size={cfg.size}
@@ -208,7 +181,7 @@ function NumberInputPlayground() {
             readOnly={cfg.readOnly}
             fullWidth={cfg.fullWidth}
           />
-        </div>
+        </Card>
 
         <ControlPanel>
           <ControlTextInput label="Label" value={cfg.label} onChange={(v) => set("label", v)} placeholder="Quantity" />
@@ -240,7 +213,7 @@ function NumberInputPlayground() {
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
           <ControlToggle label="Read-only" checked={cfg.readOnly} onChange={(v) => set("readOnly", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildCode(cfg)} />
     </section>
@@ -325,7 +298,7 @@ function CartRows() {
   const subtotal = visible.reduce((sum, l) => sum + (qty[l.id] ?? 0) * l.price, 0);
 
   return (
-    <div className="flex w-full max-w-xl flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs">
+    <Card padding="lg" className="flex w-full max-w-xl flex-col gap-5">
       <h4 className="text-md font-semibold text-fg">Your cart</h4>
 
       {visible.map((line) => (
@@ -367,7 +340,7 @@ function CartRows() {
         </Button>
         <Button disabled={visible.length === 0}>Checkout</Button>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -400,7 +373,6 @@ const total = qty != null && price != null ? qty * price * (1 + (tax ?? 0)) : nu
   max={99}
   value={qty}
   onValueChange={(v) => setQty(v)}
-  fullWidth
 />
 
 {/* an amount — currency formatting, cent-sized steps */}
@@ -411,7 +383,6 @@ const total = qty != null && price != null ? qty * price * (1 + (tax ?? 0)) : nu
   value={price}
   onValueChange={(v) => setPrice(v)}
   format={{ style: "currency", currency: "${c.currency}" }}
-  fullWidth
 />
 
 {/* a rate — percent formatting: the stored value is 0.07, the field shows 7% */}
@@ -424,7 +395,6 @@ const total = qty != null && price != null ? qty * price * (1 + (tax ?? 0)) : nu
   onValueChange={(v) => setTax(v)}
   format={{ style: "percent" }}
   hint="Stored as 0.07 — displayed as 7%."
-  fullWidth
 />`;
 }
 
@@ -452,7 +422,6 @@ function InvoicePlayground() {
             max={99}
             value={qty}
             onValueChange={(v) => setQty(v)}
-            fullWidth
           />
           <NumberInput
             key={`price-${cfg.currency}-${cfg.variant}`}
@@ -464,7 +433,6 @@ function InvoicePlayground() {
             value={price}
             onValueChange={(v) => setPrice(v)}
             format={{ style: "currency", currency: cfg.currency }}
-            fullWidth
           />
           <NumberInput
             key={`tax-${cfg.variant}`}
@@ -478,7 +446,6 @@ function InvoicePlayground() {
             onValueChange={(v) => setTax(v)}
             format={{ style: "percent" }}
             hint="Stored as 0.07 — displayed as 7%."
-            fullWidth
           />
           <div className="flex items-center justify-between border-t border-border pt-4">
             <span className="font-sans text-sm font-medium text-fg-secondary">Line total</span>
@@ -519,7 +486,7 @@ function buildClampCode(min: string, max: string, variant: NumberInputVariant): 
   if (variant !== "vertical") p.push(`variant="${variant}"`);
   if (num(min) !== undefined) p.push(`min={${num(min)}}`);
   if (num(max) !== undefined) p.push(`max={${num(max)}}`);
-  p.push("value={qty}", "onValueChange={(v) => setQty(v)}", 'hint="Stepping stops at the bounds — the stepper at the limit disables itself."', "fullWidth");
+  p.push("value={qty}", "onValueChange={(v) => setQty(v)}", 'hint="Stepping stops at the bounds — the stepper at the limit disables itself."');
   return `const [qty, setQty] = React.useState<number | null>(10);\n\n<NumberInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -548,7 +515,6 @@ function ClampPlayground() {
             value={qty}
             onValueChange={(v) => setQty(v)}
             hint="Stepping stops at the bounds — the stepper at the limit disables itself."
-            fullWidth
           />
           <p className="font-sans text-sm text-fg-muted">
             value: <span className="font-medium text-fg">{qty === null ? "null" : qty}</span>
@@ -611,7 +577,6 @@ function buildValidationCode(hasError: boolean, required: boolean, showHint: boo
   p.push("min={1}", "value={seats}", "onValueChange={(v) => setSeats(v)}");
   if (showHint) p.push('hint="25 seats are available on your plan."');
   if (hasError) p.push('error="Only 25 seats are available on your plan"  // truthy ⇒ invalid; the hint is hidden');
-  p.push("fullWidth");
   return `<NumberInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -644,7 +609,6 @@ function ValidationPlayground() {
             onValueChange={(v) => setSeats(v)}
             hint={showHint ? "25 seats are available on your plan." : undefined}
             error={error}
-            fullWidth
           />
           <Button type="submit" fullWidth>
             Add seats
@@ -714,7 +678,6 @@ function buildStateCode(state: FieldState, variant: NumberInputVariant, hasValue
   else p.push('placeholder="0"');
   if (state === "disabled") p.push("disabled");
   else if (state === "readonly") p.push("readOnly");
-  p.push("fullWidth");
   return `<NumberInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -736,7 +699,6 @@ function StatePlayground() {
             placeholder={hasValue ? undefined : "0"}
             disabled={state === "disabled"}
             readOnly={state === "readonly"}
-            fullWidth
           />
         </div>
       }
@@ -768,7 +730,7 @@ function buildKeyboardCode(step: string, smallStep: string, largeStep: string, v
   if (num(step) !== undefined) p.push(`step={${num(step)}}`);
   if (num(smallStep) !== undefined) p.push(`smallStep={${num(smallStep)}}`);
   if (num(largeStep) !== undefined) p.push(`largeStep={${num(largeStep)}}`);
-  p.push("value={amount}", "onValueChange={(v) => setAmount(v)}", "fullWidth");
+  p.push("value={amount}", "onValueChange={(v) => setAmount(v)}");
   return `// ↑/↓ = step · Shift+↑/↓ = largeStep · Alt+↑/↓ = smallStep · Home/End = min/max.
 // The same modifiers apply to a stepper CLICK, so pointer and keyboard stay in sync.
 const [amount, setAmount] = React.useState<number | null>(100);
@@ -799,7 +761,6 @@ function KeyboardPlayground() {
             largeStep={num(largeStep)}
             value={amount}
             onValueChange={(v) => setAmount(v)}
-            fullWidth
           />
           <p className="font-sans text-sm text-fg-muted">
             value: <span className="font-medium text-fg">{amount === null ? "null" : amount}</span>
@@ -877,7 +838,6 @@ function buildOverflowCode(c: OverflowCase, scrollFade: boolean): string {
     }
   }
   if (scrollFade && c === "value") p.push("scrollFade");
-  p.push("fullWidth");
   return `<NumberInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -898,7 +858,6 @@ function OverflowPlayground() {
             max={c === "error" ? 10 : undefined}
             error={c === "error" ? LONG_ERROR : undefined}
             scrollFade={scrollFade && fadeApplies}
-            fullWidth
           />
         </div>
       }
@@ -930,25 +889,25 @@ function OverflowPlayground() {
  * a short JSX comment (a uniform one-prop grid gets the blank line only, no per-item comment). */
 
 const REF_VARIANTS_CODE = `{/* vertical (default) — a stacked chevron column at the trailing edge */}
-<NumberInput label="Vertical (default)" defaultValue={8} min={0} fullWidth />
+<NumberInput label="Vertical (default)" defaultValue={8} min={0} />
 
 {/* horizontal — Minus/Plus buttons flanking the field */}
-<NumberInput variant="horizontal" label="Horizontal" defaultValue={8} min={0} fullWidth />`;
+<NumberInput variant="horizontal" label="Horizontal" defaultValue={8} min={0} />`;
 
-const REF_SIZES_CODE = `<NumberInput size="sm" label="Vertical sm" defaultValue={4} fullWidth />
+const REF_SIZES_CODE = `<NumberInput size="sm" label="Vertical sm" defaultValue={4} />
 
-<NumberInput label="Vertical md" defaultValue={4} fullWidth />
+<NumberInput label="Vertical md" defaultValue={4} />
 
-<NumberInput size="lg" label="Vertical lg" defaultValue={4} fullWidth />
+<NumberInput size="lg" label="Vertical lg" defaultValue={4} />
 
-<NumberInput size="sm" variant="horizontal" label="Horizontal sm" defaultValue={4} fullWidth />
+<NumberInput size="sm" variant="horizontal" label="Horizontal sm" defaultValue={4} />
 
-<NumberInput variant="horizontal" label="Horizontal md" defaultValue={4} fullWidth />
+<NumberInput variant="horizontal" label="Horizontal md" defaultValue={4} />
 
-<NumberInput size="lg" variant="horizontal" label="Horizontal lg" defaultValue={4} fullWidth />`;
+<NumberInput size="lg" variant="horizontal" label="Horizontal lg" defaultValue={4} />`;
 
 const REF_LABEL_CODE = `{/* label + hint */}
-<NumberInput label="Seats" hint="Between 1 and 100." defaultValue={4} fullWidth />
+<NumberInput label="Seats" hint="Between 1 and 100." defaultValue={4} />
 
 {/* tooltip — a help-circle after the label; tooltipDescription adds a second line */}
 <NumberInput
@@ -956,53 +915,52 @@ const REF_LABEL_CODE = `{/* label + hint */}
   tooltip="Monthly budget"
   tooltipDescription="The cap applied to this campaign each month."
   defaultValue={500}
-  fullWidth
 />
 
 {/* required — a brand asterisk after the label */}
-<NumberInput label="Required" required defaultValue={1} fullWidth />
+<NumberInput label="Required" required defaultValue={1} />
 
 {/* required + error — the asterisk turns red along with the outline */}
-<NumberInput label="Required, invalid" required error="Enter a value greater than 0." defaultValue={0} fullWidth />
+<NumberInput label="Required, invalid" required error="Enter a value greater than 0." defaultValue={0} />
 
 {/* hideRequiredIndicator — required semantics, no visible asterisk */}
-<NumberInput label="Required, indicator hidden" required hideRequiredIndicator defaultValue={1} hint="Still required on submit." fullWidth />
+<NumberInput label="Required, indicator hidden" required hideRequiredIndicator defaultValue={1} hint="Still required on submit." />
 
 {/* no visible label — name the control with aria-label instead */}
-<NumberInput aria-label="Label-less quantity" defaultValue={2} fullWidth />`;
+<NumberInput aria-label="Label-less quantity" defaultValue={2} />`;
 
 const REF_STATES_CODE = `{/* resting — a 1px inset outline */}
-<NumberInput label="Default" defaultValue={3} fullWidth />
+<NumberInput label="Default" defaultValue={3} />
 
 {/* empty — the placeholder shows until a value is typed or stepped */}
-<NumberInput label="Empty (placeholder)" placeholder="Enter amount" fullWidth />
+<NumberInput label="Empty (placeholder)" placeholder="Enter amount" />
 
 {/* focus-within — click the field to widen the outline to 2px brand */}
-<NumberInput label="Focus — click me (2px brand outline)" defaultValue={3} fullWidth />
+<NumberInput label="Focus — click me (2px brand outline)" defaultValue={3} />
 
 {/* disabled — the whole control fades and both steppers go inert */}
-<NumberInput label="Disabled" defaultValue={3} disabled fullWidth />
+<NumberInput label="Disabled" defaultValue={3} disabled />
 
 {/* read-only — full contrast, selectable, but not steppable */}
-<NumberInput label="Read-only" defaultValue={3} readOnly fullWidth />
+<NumberInput label="Read-only" defaultValue={3} readOnly />
 
 {/* invalid with no message — red outline + aria-invalid only */}
-<NumberInput label="Invalid (no message)" defaultValue={0} invalid fullWidth />
+<NumberInput label="Invalid (no message)" defaultValue={0} invalid />
 
 {/* a non-empty error implies invalid AND renders the message */}
-<NumberInput label="Error (with message)" required error="Enter a value greater than 0." defaultValue={0} fullWidth />`;
+<NumberInput label="Error (with message)" required error="Enter a value greater than 0." defaultValue={0} />`;
 
 const REF_CLAMP_CODE = `{/* clamp 0–10 — the increment stepper disables at 10 */}
-<NumberInput label="0 – 10" defaultValue={10} min={0} max={10} hint="Try incrementing past 10." fullWidth />
+<NumberInput label="0 – 10" defaultValue={10} min={0} max={10} hint="Try incrementing past 10." />
 
 {/* horizontal, clamp 1–5 — the decrement stepper disables at 1 */}
-<NumberInput variant="horizontal" label="Horizontal, 1 – 5" defaultValue={1} min={1} max={5} hint="Try decrementing past 1." fullWidth />
+<NumberInput variant="horizontal" label="Horizontal, 1 – 5" defaultValue={1} min={1} max={5} hint="Try decrementing past 1." />
 
 {/* a range crossing zero — the minus sign parses fine */}
-<NumberInput label="Temperature (−20 – 40 °C)" defaultValue={-5} min={-20} max={40} hint="Decrement into negatives." fullWidth />`;
+<NumberInput label="Temperature (−20 – 40 °C)" defaultValue={-5} min={-20} max={40} hint="Decrement into negatives." />`;
 
 const REF_STEP_CODE = `{/* step 5 — each increment adds 5 */}
-<NumberInput label="Step 5" defaultValue={0} step={5} fullWidth />
+<NumberInput label="Step 5" defaultValue={0} step={5} />
 
 {/* modifier overrides — Shift = largeStep 25, Alt = smallStep 0.25 */}
 <NumberInput
@@ -1012,27 +970,26 @@ const REF_STEP_CODE = `{/* step 5 — each increment adds 5 */}
   largeStep={25}
   smallStep={0.25}
   hint="Click a stepper (or press ↑) while holding Shift or Alt."
-  fullWidth
 />
 
 {/* step="any" — free decimals, no step validation */}
-<NumberInput label="Weight (kg)" defaultValue={1.234} step="any" hint='step="any" — accepts free decimals like 1.234.' fullWidth />`;
+<NumberInput label="Weight (kg)" defaultValue={1.234} step="any" hint='step="any" — accepts free decimals like 1.234.' />`;
 
 const REF_FORMAT_CODE = `{/* currency — USD */}
-<NumberInput label="Price (USD)" defaultValue={19.99} step={0.01} format={{ style: "currency", currency: "USD" }} fullWidth />
+<NumberInput label="Price (USD)" defaultValue={19.99} step={0.01} format={{ style: "currency", currency: "USD" }} />
 
 {/* percent — the value is 0.25, the display is 25% */}
-<NumberInput label="Rate" defaultValue={0.25} step={0.05} format={{ style: "percent" }} fullWidth />
+<NumberInput label="Rate" defaultValue={0.25} step={0.05} format={{ style: "percent" }} />
 
 {/* unit — kilogram */}
-<NumberInput label="Weight" defaultValue={2.5} step={0.5} format={{ style: "unit", unit: "kilogram" }} fullWidth />`;
+<NumberInput label="Weight" defaultValue={2.5} step={0.5} format={{ style: "unit", unit: "kilogram" }} />`;
 
 const REF_CONTROLLED_CODE = `// controlled — value + onValueChange, external buttons drive it (null = empty)
 function ControlledDemo() {
   const [seats, setSeats] = React.useState<number | null>(4);
   return (
     <div className="flex w-full max-w-sm flex-col gap-3">
-      <NumberInput label="Seats (controlled)" value={seats} onValueChange={(v) => setSeats(v)} min={0} max={16} fullWidth />
+      <NumberInput label="Seats (controlled)" value={seats} onValueChange={(v) => setSeats(v)} min={0} max={16} />
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" onClick={() => setSeats((s) => Math.max(0, (s ?? 0) - 1))}>−1 seat</Button>
         <Button variant="secondary" size="sm" onClick={() => setSeats((s) => Math.min(16, (s ?? 0) + 1))}>+1 seat</Button>
@@ -1047,29 +1004,31 @@ function ControlledDemo() {
 function InAFormDemo() {
   return (
     <form className="flex w-full max-w-sm flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
-      <NumberInput label="Tickets" name="tickets" required defaultValue={2} min={1} max={8} hint="Submitted via a hidden native input." fullWidth />
+      <NumberInput label="Tickets" name="tickets" required defaultValue={2} min={1} max={8} hint="Submitted via a hidden native input." />
       <Button type="submit" variant="secondary" size="sm">Submit</Button>
     </form>
   );
 }`;
 
 const REF_SCROLL_FADE_CODE = `{/* default — the overflowing value clips hard at the stepper edge */}
-<NumberInput aria-label="Without scroll fade" defaultValue={123456789012345} fullWidth />
+<NumberInput aria-label="Without scroll fade" defaultValue={123456789012345} />
 
 {/* scrollFade — the clipped edge softens into a gradient scroll hint */}
-<NumberInput aria-label="With scroll fade" scrollFade defaultValue={123456789012345} fullWidth />`;
+<NumberInput aria-label="With scroll fade" scrollFade defaultValue={123456789012345} />`;
 
-const REF_EDGE_CODE = `{/* no fullWidth — auto-width (w-auto) */}
-<NumberInput label="Auto width" defaultValue={2} />
+const REF_EDGE_CODE = `{/* fullWidth={false} — the opt-out, visible only where a parent lets the column shrink */}
+<div className="flex items-end gap-3">
+  <NumberInput label="Hugs" defaultValue={2} fullWidth={false} />
+  <NumberInput label="Takes the rest" defaultValue={2} />
+</div>
 
 {/* a long label wraps above the control without breaking the alignment underneath */}
 <NumberInput
   label="A very long label that wraps onto multiple lines without breaking the control alignment underneath it"
   defaultValue={7}
-  fullWidth
 />
 
-{/* className is layout only — width/placement, never internals */}
+{/* className is what BOUNDS a field — layout only: width/placement, never internals */}
 <NumberInput aria-label="Narrow" defaultValue={2} className="w-28" />`;
 
 /** Controlled demo — external buttons + a readout driving `value` / `onValueChange`. */
@@ -1077,7 +1036,7 @@ function ControlledDemo() {
   const [seats, setSeats] = React.useState<number | null>(4);
   return (
     <div className="flex w-full max-w-sm flex-col gap-3">
-      <NumberInput label="Seats (controlled)" value={seats} onValueChange={(v) => setSeats(v)} min={0} max={16} fullWidth />
+      <NumberInput label="Seats (controlled)" value={seats} onValueChange={(v) => setSeats(v)} min={0} max={16} />
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" onClick={() => setSeats((s) => Math.max(0, (s ?? 0) - 1))}>
           −1 seat
@@ -1106,11 +1065,15 @@ function InAFormDemo() {
         setSubmitted(JSON.stringify(data));
       }}
     >
-      <NumberInput label="Tickets" name="tickets" required defaultValue={2} min={1} max={8} hint="Submitted via a hidden native input." fullWidth />
+      <NumberInput label="Tickets" name="tickets" required defaultValue={2} min={1} max={8} hint="Submitted via a hidden native input." />
       <Button type="submit" variant="secondary" size="sm" className="self-start">
         Submit
       </Button>
-      {submitted ? <pre className="overflow-x-auto rounded-lg border border-border bg-bg-subtle p-3 font-mono text-xs text-fg">{submitted}</pre> : null}
+      {submitted ? (
+        <Card variant="outlined" padding="none">
+          <pre className="overflow-x-auto rounded-[inherit] p-3 font-mono text-xs text-fg">{submitted}</pre>
+        </Card>
+      ) : null}
     </form>
   );
 }
@@ -1118,14 +1081,14 @@ function InAFormDemo() {
 /* ---------------------------------------------------------------- slots reference */
 
 const NI_SLOTS_CODE = `{/* leading / trailing text affixes — a unit reads better than a label suffix */}
-<NumberInput label="Weight" trailing="kg" defaultValue={72} fullWidth />
-<NumberInput label="Budget" leading="$" defaultValue={1500} fullWidth />
+<NumberInput label="Weight" trailing="kg" defaultValue={72} />
+<NumberInput label="Budget" leading="$" defaultValue={1500} />
 
 {/* a caller add-on nests INSIDE the stepper, which keeps the edge — note the square inner corner */}
-<NumberInput label="Duration" trailingAddon={<InputAddon>min</InputAddon>} defaultValue={30} fullWidth />
+<NumberInput label="Duration" trailingAddon={<InputAddon>min</InputAddon>} defaultValue={30} />
 
 {/* the horizontal variant puts a stepper on BOTH edges; affixes sit inside them */}
-<NumberInput label="Quantity" variant="horizontal" trailing="pcs" defaultValue={3} fullWidth />`;
+<NumberInput label="Quantity" variant="horizontal" trailing="pcs" defaultValue={3} />`;
 
 function NumberInputSlotsStory() {
   return (
@@ -1135,10 +1098,10 @@ function NumberInputSlotsStory() {
       code={NI_SLOTS_CODE}
     >
       <div className="flex w-full max-w-md flex-col gap-4">
-        <NumberInput label="Weight" trailing="kg" defaultValue={72} fullWidth />
-        <NumberInput label="Budget" leading="$" defaultValue={1500} fullWidth />
-        <NumberInput label="Duration" trailingAddon={<InputAddon>min</InputAddon>} defaultValue={30} fullWidth />
-        <NumberInput label="Quantity" variant="horizontal" trailing="pcs" defaultValue={3} fullWidth />
+        <NumberInput label="Weight" trailing="kg" defaultValue={72} />
+        <NumberInput label="Budget" leading="$" defaultValue={1500} />
+        <NumberInput label="Duration" trailingAddon={<InputAddon>min</InputAddon>} defaultValue={30} />
+        <NumberInput label="Quantity" variant="horizontal" trailing="pcs" defaultValue={3} />
       </div>
     </ExampleBlock>
   );
@@ -1197,8 +1160,8 @@ export function NumberInputPage() {
         code={REF_VARIANTS_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <NumberInput label="Vertical (default)" defaultValue={8} min={0} fullWidth />
-          <NumberInput variant="horizontal" label="Horizontal" defaultValue={8} min={0} fullWidth />
+          <NumberInput label="Vertical (default)" defaultValue={8} min={0} />
+          <NumberInput variant="horizontal" label="Horizontal" defaultValue={8} min={0} />
         </div>
       </ExampleBlock>
 
@@ -1210,12 +1173,12 @@ export function NumberInputPage() {
         <div className="flex w-full flex-wrap gap-8">
           <div className="flex w-full max-w-xs flex-col gap-4">
             {(["sm", "md", "lg"] as const).map((s) => (
-              <NumberInput key={s} size={s} label={`Vertical ${s}`} defaultValue={4} fullWidth />
+              <NumberInput key={s} size={s} label={`Vertical ${s}`} defaultValue={4} />
             ))}
           </div>
           <div className="flex w-full max-w-xs flex-col gap-4">
             {(["sm", "md", "lg"] as const).map((s) => (
-              <NumberInput key={s} size={s} variant="horizontal" label={`Horizontal ${s}`} defaultValue={4} fullWidth />
+              <NumberInput key={s} size={s} variant="horizontal" label={`Horizontal ${s}`} defaultValue={4} />
             ))}
           </div>
         </div>
@@ -1227,12 +1190,12 @@ export function NumberInputPage() {
         code={REF_LABEL_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <NumberInput label="Seats" hint="Between 1 and 100." defaultValue={4} fullWidth />
-          <NumberInput label="Budget" tooltip="Monthly budget" tooltipDescription="The cap applied to this campaign each month." defaultValue={500} fullWidth />
-          <NumberInput label="Required" required defaultValue={1} fullWidth />
-          <NumberInput label="Required, invalid" required error="Enter a value greater than 0." defaultValue={0} fullWidth />
-          <NumberInput label="Required, indicator hidden" required hideRequiredIndicator defaultValue={1} hint="Still required on submit." fullWidth />
-          <NumberInput aria-label="Label-less quantity" defaultValue={2} fullWidth />
+          <NumberInput label="Seats" hint="Between 1 and 100." defaultValue={4} />
+          <NumberInput label="Budget" tooltip="Monthly budget" tooltipDescription="The cap applied to this campaign each month." defaultValue={500} />
+          <NumberInput label="Required" required defaultValue={1} />
+          <NumberInput label="Required, invalid" required error="Enter a value greater than 0." defaultValue={0} />
+          <NumberInput label="Required, indicator hidden" required hideRequiredIndicator defaultValue={1} hint="Still required on submit." />
+          <NumberInput aria-label="Label-less quantity" defaultValue={2} />
         </div>
       </ExampleBlock>
 
@@ -1242,15 +1205,15 @@ export function NumberInputPage() {
         code={REF_STATES_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <NumberInput label="Default" defaultValue={3} fullWidth />
-          <NumberInput label="Empty (placeholder)" placeholder="Enter amount" fullWidth />
+          <NumberInput label="Default" defaultValue={3} />
+          <NumberInput label="Empty (placeholder)" placeholder="Enter amount" />
           <div>
-            <NumberInput label="Focus — click me (2px brand outline)" defaultValue={3} fullWidth />
+            <NumberInput label="Focus — click me (2px brand outline)" defaultValue={3} />
           </div>
-          <NumberInput label="Disabled" defaultValue={3} disabled fullWidth />
-          <NumberInput label="Read-only" defaultValue={3} readOnly fullWidth />
-          <NumberInput label="Invalid (no message)" defaultValue={0} invalid fullWidth />
-          <NumberInput label="Error (with message)" required error="Enter a value greater than 0." defaultValue={0} fullWidth />
+          <NumberInput label="Disabled" defaultValue={3} disabled />
+          <NumberInput label="Read-only" defaultValue={3} readOnly />
+          <NumberInput label="Invalid (no message)" defaultValue={0} invalid />
+          <NumberInput label="Error (with message)" required error="Enter a value greater than 0." defaultValue={0} />
         </div>
       </ExampleBlock>
 
@@ -1260,9 +1223,9 @@ export function NumberInputPage() {
         code={REF_CLAMP_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <NumberInput label="0 – 10" defaultValue={10} min={0} max={10} hint="Try incrementing past 10." fullWidth />
-          <NumberInput variant="horizontal" label="Horizontal, 1 – 5" defaultValue={1} min={1} max={5} hint="Try decrementing past 1." fullWidth />
-          <NumberInput label="Temperature (−20 – 40 °C)" defaultValue={-5} min={-20} max={40} hint="Decrement into negatives." fullWidth />
+          <NumberInput label="0 – 10" defaultValue={10} min={0} max={10} hint="Try incrementing past 10." />
+          <NumberInput variant="horizontal" label="Horizontal, 1 – 5" defaultValue={1} min={1} max={5} hint="Try decrementing past 1." />
+          <NumberInput label="Temperature (−20 – 40 °C)" defaultValue={-5} min={-20} max={40} hint="Decrement into negatives." />
         </div>
       </ExampleBlock>
 
@@ -1272,7 +1235,7 @@ export function NumberInputPage() {
         code={REF_STEP_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <NumberInput label="Step 5" defaultValue={0} step={5} fullWidth />
+          <NumberInput label="Step 5" defaultValue={0} step={5} />
           <NumberInput
             label="Step 1 · Shift 25 · Alt 0.25"
             defaultValue={50}
@@ -1280,9 +1243,8 @@ export function NumberInputPage() {
             largeStep={25}
             smallStep={0.25}
             hint="Click a stepper (or press ↑) while holding Shift or Alt."
-            fullWidth
           />
-          <NumberInput label="Weight (kg)" defaultValue={1.234} step="any" hint='step="any" — accepts free decimals like 1.234.' fullWidth />
+          <NumberInput label="Weight (kg)" defaultValue={1.234} step="any" hint='step="any" — accepts free decimals like 1.234.' />
         </div>
       </ExampleBlock>
 
@@ -1292,9 +1254,9 @@ export function NumberInputPage() {
         code={REF_FORMAT_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <NumberInput label="Price (USD)" defaultValue={19.99} step={0.01} format={{ style: "currency", currency: "USD" }} fullWidth />
-          <NumberInput label="Rate" defaultValue={0.25} step={0.05} format={{ style: "percent" }} fullWidth />
-          <NumberInput label="Weight" defaultValue={2.5} step={0.5} format={{ style: "unit", unit: "kilogram" }} fullWidth />
+          <NumberInput label="Price (USD)" defaultValue={19.99} step={0.01} format={{ style: "currency", currency: "USD" }} />
+          <NumberInput label="Rate" defaultValue={0.25} step={0.05} format={{ style: "percent" }} />
+          <NumberInput label="Weight" defaultValue={2.5} step={0.5} format={{ style: "unit", unit: "kilogram" }} />
         </div>
       </ExampleBlock>
 
@@ -1315,25 +1277,24 @@ export function NumberInputPage() {
         code={REF_SCROLL_FADE_CODE}
       >
         <div className="flex w-full max-w-[220px] flex-col gap-4">
-          <NumberInput aria-label="Without scroll fade" defaultValue={123_456_789_012_345} fullWidth />
+          <NumberInput aria-label="Without scroll fade" defaultValue={123_456_789_012_345} />
           <div>
-            <NumberInput aria-label="With scroll fade" scrollFade defaultValue={123_456_789_012_345} fullWidth />
+            <NumberInput aria-label="With scroll fade" scrollFade defaultValue={123_456_789_012_345} />
           </div>
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Edge cases"
-        description="Without fullWidth the field is auto-width (w-auto); a long label wraps above the control; className is layout-only, so it sets width/placement and never restyles internals."
+        description="fullWidth={false} releases the column to w-auto — visible in a flex row, identical to the default in a plain column; a long label wraps above the control; className is layout-only, so it is what BOUNDS the field and never restyles internals."
         code={REF_EDGE_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <NumberInput label="Auto width" defaultValue={2} />
-          <NumberInput
-            label="A very long label that wraps onto multiple lines without breaking the control alignment underneath it"
-            defaultValue={7}
-            fullWidth
-          />
+          <div className="flex items-end gap-3">
+            <NumberInput label="Hugs" defaultValue={2} fullWidth={false} />
+            <NumberInput label="Takes the rest" defaultValue={2} />
+          </div>
+          <NumberInput label="A very long label that wraps onto multiple lines without breaking the control alignment underneath it" defaultValue={7} />
           <NumberInput aria-label="Narrow" defaultValue={2} className="w-28" />
         </div>
       </ExampleBlock>

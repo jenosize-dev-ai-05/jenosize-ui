@@ -1,7 +1,7 @@
 import { Bell, Building2, Check, Inbox, MessageSquare, Star } from "lucide-react";
 import * as React from "react";
 
-import { Avatar, Indicator, Tabs, type IndicatorShape, type IndicatorSize, type IndicatorTone, type TabItem } from "../../src";
+import { Card, cn, Avatar, Indicator, Tabs, type IndicatorShape, type IndicatorSize, type IndicatorTone, type TabItem } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -11,36 +11,14 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("p-0", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared shells */
-
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
 
 /* tone now includes `info` (the verified blue) — the sixth, universal tone. */
 const TONE_OPTIONS = [
@@ -162,11 +140,11 @@ function IndicatorPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[180px] items-center justify-center">
           {/* True size — an indicator is a small marker; no artificial zoom (it would lie about its scale). */}
           {previewOf(cfg)}
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Content">
@@ -191,7 +169,7 @@ function IndicatorPlayground() {
           {cfg.content === "dot" ? <ControlToggle label="Pulse (live ring)" checked={cfg.pulse} onChange={(v) => set("pulse", v)} /> : null}
           <ControlToggle label="Bordered (contrast ring)" checked={cfg.bordered} onChange={(v) => set("bordered", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildIndicatorCode(cfg)} />
     </section>

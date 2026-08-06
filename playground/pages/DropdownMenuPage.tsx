@@ -34,6 +34,8 @@ import {
 import * as React from "react";
 
 import {
+  Card,
+  cn,
   Avatar,
   AvatarLabelGroup,
   Badge,
@@ -55,6 +57,12 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[220px]", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared data */
 
@@ -178,34 +186,6 @@ function deepMenu(level: number, max: number): DropdownMenuItem[] {
 /* ---------------------------------------------------------------- shared shells */
 
 /** One behavioral story = a live preview + the controls that drive it (+ note/code footer). */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** Live-state readout under a preview — what the menu's stateful rows currently hold. */
 function StateLine({ children }: { children: React.ReactNode }) {
   return <span className="font-mono text-xs text-fg-muted">{children}</span>;
@@ -470,8 +450,8 @@ function DropdownMenuPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[240px] flex-col items-center justify-center gap-3">
           <div className="flex items-center gap-3">
             {cfg.controlled ? (
               <Button variant="secondary" onClick={() => setOpen((o) => !o)}>
@@ -499,7 +479,7 @@ function DropdownMenuPlayground() {
               {cfg.radio ? `density: ${density}` : null}
             </StateLine>
           ) : null}
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -522,7 +502,7 @@ function DropdownMenuPlayground() {
           <ControlToggle label="Controlled (open + onOpenChange)" checked={cfg.controlled} onChange={(v) => set("controlled", v)} />
           <ControlToggle label="Modal (focus trap + scroll lock)" checked={cfg.modal} onChange={(v) => set("modal", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildMenuCode(cfg, rows)} />
     </section>
@@ -606,7 +586,7 @@ function AccountMenu() {
 /** The app-bar the account menu actually lives in — so the avatar trigger reads as a trigger. */
 function AppBar() {
   return (
-    <div className="flex w-full max-w-2xl items-center justify-between rounded-xl border border-border bg-bg px-5 py-3 shadow-sm">
+    <Card padding="none" className="flex w-full max-w-2xl items-center justify-between px-5 py-3">
       <div className="flex items-center gap-2">
         <span className="flex size-8 items-center justify-center rounded-md bg-bg-brand text-fg-on-brand">
           <Box className="size-4" />
@@ -619,7 +599,7 @@ function AppBar() {
         </Button>
         <AccountMenu />
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -708,7 +688,7 @@ function RowActionsPlayground() {
         </>
       }
       preview={
-        <div className="w-full max-w-xl overflow-hidden rounded-xl border border-border bg-bg">
+        <Card variant="outlined" padding="none" className="w-full max-w-xl overflow-hidden">
           <table className="w-full text-left text-sm">
             <thead className="bg-bg-subtle text-xs font-semibold text-fg-muted">
               <tr>
@@ -755,7 +735,7 @@ function RowActionsPlayground() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Card>
       }
       controls={
         <>
@@ -839,7 +819,7 @@ const DOC_ACTION_ITEMS: DropdownMenuItem[] = [
 
 function DocumentCard() {
   return (
-    <div className="flex w-full max-w-md items-center gap-3 rounded-xl border border-border bg-bg p-4 shadow-sm">
+    <Card className="flex w-full max-w-md items-center gap-3">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-bg-brand-soft text-fg-brand">
         <FileText className="size-5" />
       </span>
@@ -852,7 +832,7 @@ function DocumentCard() {
         trigger={<ButtonUtility variant="tertiary" icon={<EllipsisVertical />} aria-label="Document actions" />}
         items={DOC_ACTION_ITEMS}
       />
-    </div>
+    </Card>
   );
 }
 
@@ -1023,7 +1003,7 @@ function buildOverflowCode(cfg: OverflowCfg): string {
       '  trigger={<Button variant="secondary" trailing={<ChevronDown />}>Export</Button>}',
       ...width,
       "  items={[",
-      "    {/* the label truncates with an ellipsis; the shortcut stays pinned right */}",
+      "    {/* the popup grows to the longest row, then the label ellipsizes at the 22rem cap */}",
       '    { label: "Download quarterly financial report (PDF, 4.2 MB)", leading: <Download />, shortcut: "⌘⇧E" },',
       '    { label: "Copy shareable link with view-only permissions", leading: <Link2 />, shortcut: "⌘L" },',
       '    { label: "Short one", leading: <Copy /> },',
@@ -1069,8 +1049,10 @@ function OverflowPlayground() {
         <>
           Two directions of overflow. <strong>Vertically</strong>, the popup caps at Base UI's{" "}
           <code className="rounded bg-bg-muted px-1 text-xs">--available-height</code> and the rows scroll inside an inner viewport, with a soft edge-fade
-          masking whichever edge is clipped — the surface never grows past the viewport. <strong>Horizontally</strong>, the popup keeps its fixed 248px{" "}
-          <code className="rounded bg-bg-muted px-1 text-xs">w-62</code>, so a long label truncates with an ellipsis while its shortcut stays pinned right.
+          masking whichever edge is clipped — the surface never grows past the viewport. <strong>Horizontally</strong>, the popup is content-width (
+          <code className="rounded bg-bg-muted px-1 text-xs">w-fit</code>): the widest row is the width, floored at 192px so a three-row menu still reads as a
+          panel, and capped at <code className="rounded bg-bg-muted px-1 text-xs">min(--available-width, 22rem)</code> — where a long label finally truncates
+          with an ellipsis while its shortcut stays pinned right.
         </>
       }
       preview={
@@ -1083,7 +1065,7 @@ function OverflowPlayground() {
       controls={
         <>
           <ControlSelect label="Items" value={String(cfg.count)} options={COUNT_OPTIONS} onChange={(v) => set("count", Number(v))} />
-          <ControlToggle label="Long labels (truncation)" checked={cfg.longLabels} onChange={(v) => set("longLabels", v)} />
+          <ControlToggle label="Long labels (grow, then truncate)" checked={cfg.longLabels} onChange={(v) => set("longLabels", v)} />
           <ControlToggle label='Wide popup (className="w-80")' checked={cfg.wide} onChange={(v) => set("wide", v)} />
         </>
       }
@@ -1091,7 +1073,7 @@ function OverflowPlayground() {
         <div className="flex flex-col gap-3">
           <p className="text-sm text-fg-muted">
             {cfg.longLabels
-              ? "Long labels: each row truncates to one line at the popup width; the shortcut never gets pushed out. Widen the popup to give the label more room."
+              ? "Long labels: the popup grows to the longest row until the 22rem cap, then each row truncates to one line — the shortcut never gets pushed out. Pin a narrower width to force the ellipsis sooner."
               : cfg.count === 0
                 ? "Zero rows renders a bare surface — DropdownMenu has no emptyMessage prop, so compose an empty state as a single disabled row."
                 : scrolls
@@ -1534,7 +1516,7 @@ const PLACEMENT_CODE = `${SIMPLE_ITEMS_CODE}
 <DropdownMenu side="right" align="start" trigger={<Button variant="secondary" trailing={<ChevronDown />}>right · start</Button>} items={items} />
 <DropdownMenu side="top" align="center" trigger={<Button variant="secondary" trailing={<ChevronDown />}>top · center</Button>} items={items} />
 
-{/* width — override the fixed w-62 through the layout-only className */}
+{/* width — the popup is content-width; pin or widen it through the layout-only className */}
 <DropdownMenu className="w-80" trigger={<Button variant="secondary" trailing={<ChevronDown />}>Wide (w-80)</Button>} items={items} />`;
 
 /* ---------------------------------------------------------------- page */
@@ -1692,7 +1674,7 @@ export function DropdownMenuPage() {
 
       <ExampleBlock
         title="The current destination (active)"
-        description='active marks the row you are already on — brand fill, brand label and icon, plus aria-current="page". It survives hover and keyboard highlight (the fill steps up instead of falling back to the neutral one), and a submenu carrying it keeps the mark the whole time it is open, so the path to the current row stays readable a level down. This is where you are, not what you picked — for the latter use a checkbox or radio row. It is what a collapsed <Sidebar> branch uses when its children fly out as this menu.'
+        description='active marks the row you are already on — brand fill, brand label and icon, plus aria-current="page". It survives hover and keyboard highlight (the fill steps up instead of falling back to the neutral one), and a submenu carrying it keeps the mark the whole time it is open, so the path to the current row stays readable a level down. This is where you are, not what you picked — for the latter use a checkbox or radio row. It is what a collapsed <SidebarNavigation> branch uses when its children fly out as this menu.'
         code={ACTIVE_CODE}
       >
         <DropdownMenu
@@ -1898,7 +1880,7 @@ export function DropdownMenuPage() {
 
       <ExampleBlock
         title="Placement & width"
-        description="side picks the edge the popup grows from (8px offset from the trigger); align positions it along that edge. Placement is collision-aware and flips when there is no room. The popup is a fixed 248px (w-62) by default; override the width through the layout-only className."
+        description="side picks the edge the popup grows from (8px offset from the trigger); align positions it along that edge. Placement is collision-aware and flips when there is no room. The popup is content-width by default (w-fit, floored at 192px, capped at min(--available-width, 22rem)); pin or widen it through the layout-only className."
         code={PLACEMENT_CODE}
       >
         {SIDE_ALIGN_DEMOS.map((d) => (

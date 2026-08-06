@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Bell, Check, Globe, Inbox, LayoutDashboard, MessageSquare, Plus, Sparkles, Star, Users, Zap } from "lucide-react";
 import * as React from "react";
 
-import { Badge, BadgeGroup, Button, cn, SEMANTIC_COLORS, Tabs, Tag } from "../../src";
+import { Card, Badge, BadgeGroup, Button, cn, SEMANTIC_COLORS, Tabs, Tag } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -12,8 +12,14 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
 import type { BadgeColor, BadgeGroupColor, BadgeShape, BadgeSize, BadgeVariant, OverflowMode, SemanticColor } from "../../src";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[200px] p-0", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared data */
 
@@ -140,8 +146,10 @@ function BadgePlayground() {
         <p className="text-sm text-fg-muted">Configure one badge and copy the code.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[160px] items-center justify-center">
+          {preview}
+        </Card>
 
         <ControlPanel>
           <ControlSelect label="Color" value={cfg.color} options={SEMANTIC_COLORS} onChange={(v) => set("color", v)} />
@@ -164,7 +172,7 @@ function BadgePlayground() {
           </Field>
           <ControlToggle label="Dismissible" checked={cfg.dismiss} onChange={(v) => set("dismiss", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildBadgeCode(cfg)} />
       <p className="text-xs text-fg-muted">
@@ -262,7 +270,7 @@ const STATUS_TABLE_CODE = `<table>
 
 function StatusTable() {
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-border bg-bg">
+    <Card variant="outlined" padding="none" className="w-full overflow-x-auto">
       <table className="w-full border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-border text-xs font-medium text-fg-muted">
@@ -299,7 +307,7 @@ function StatusTable() {
           ))}
         </tbody>
       </table>
-    </div>
+    </Card>
   );
 }
 
@@ -307,34 +315,6 @@ function StatusTable() {
 
 /* Shared shell so a focused story playground reads as ONE thing: a live preview + the controls
  * that drive it + the code generated from that SAME state. (Exemplar: AvatarPage.) */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /* ---------------------------------------------------------------- STORY: count badges on nav */
 
 /** `iconCode` is the icon's source form, so the generated snippet serializes from the SAME list the preview renders. */
@@ -382,29 +362,31 @@ const active = "${active}";
 
 function NavWithCounts({ items, active }: { items: NavItem[]; active: string }) {
   return (
-    <nav className="flex w-full max-w-xs flex-col gap-1 rounded-xl border border-border bg-bg p-2">
-      {items.map((item) => {
-        const isActive = item.label === active;
-        return (
-          <button
-            key={item.label}
-            type="button"
-            className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              isActive ? "bg-bg-muted text-fg" : "text-fg-secondary hover:bg-bg-subtle hover:text-fg"
-            )}
-          >
-            <span className={cn("[&_svg]:size-5", isActive ? "text-fg-brand" : "text-fg-quaternary")}>{item.icon}</span>
-            <span className="flex-1 text-left">{item.label}</span>
-            {item.count > 0 ? (
-              <Badge color={isActive ? "brand" : "neutral"} shape="pill" size="sm">
-                {item.count > 99 ? "99+" : item.count}
-              </Badge>
-            ) : null}
-          </button>
-        );
-      })}
-    </nav>
+    <Card variant="outlined" padding="none" className="w-full max-w-xs p-2">
+      <nav className="flex flex-col gap-1">
+        {items.map((item) => {
+          const isActive = item.label === active;
+          return (
+            <button
+              key={item.label}
+              type="button"
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                isActive ? "bg-bg-muted text-fg" : "text-fg-secondary hover:bg-bg-subtle hover:text-fg"
+              )}
+            >
+              <span className={cn("[&_svg]:size-5", isActive ? "text-fg-brand" : "text-fg-quaternary")}>{item.icon}</span>
+              <span className="flex-1 text-left">{item.label}</span>
+              {item.count > 0 ? (
+                <Badge color={isActive ? "brand" : "neutral"} shape="pill" size="sm">
+                  {item.count > 99 ? "99+" : item.count}
+                </Badge>
+              ) : null}
+            </button>
+          );
+        })}
+      </nav>
+    </Card>
   );
 }
 
@@ -611,8 +593,10 @@ function BadgeGroupPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[160px] items-center justify-center">
+          {preview}
+        </Card>
 
         <ControlPanel>
           <ControlSelect label="Color" value={cfg.color} options={SEMANTIC_COLORS} onChange={(v) => set("color", v)} />
@@ -627,7 +611,7 @@ function BadgeGroupPlayground() {
           <ControlToggle label="Leading icon (in addon)" checked={cfg.leading} onChange={(v) => set("leading", v)} />
           <ControlToggle label="Trailing arrow" checked={cfg.icon} onChange={(v) => set("icon", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildGroupCode(cfg)} />
     </section>

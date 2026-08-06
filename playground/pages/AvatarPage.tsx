@@ -1,7 +1,7 @@
 import { Box, Camera, Building2, Bot, User, Settings, LogOut } from "lucide-react";
 import * as React from "react";
 
-import { Avatar, AvatarAddButton, AvatarGroup, AvatarLabelGroup, AvatarProfilePhoto, DropdownMenu } from "../../src";
+import { Card, cn, Avatar, AvatarAddButton, AvatarGroup, AvatarLabelGroup, AvatarProfilePhoto, DropdownMenu } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -11,8 +11,14 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
 import type { AvatarSize } from "../../src";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[200px] p-0", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared data */
 
@@ -186,8 +192,10 @@ function AvatarPlayground() {
         <p className="text-sm text-fg-muted">Configure one avatar and copy the code.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[200px] items-center justify-center">
+          {preview}
+        </Card>
 
         <ControlPanel>
           <ControlSelect label="Size" value={cfg.size} options={SIZES_ALL} onChange={(v) => set("size", v)} />
@@ -213,7 +221,7 @@ function AvatarPlayground() {
           {cfg.type !== "icon" ? <ControlTextInput label="Name" value={cfg.name} onChange={(v) => set("name", v)} /> : null}
           {cfg.type === "image" ? <ControlTextInput label="Image URL" value={cfg.src} onChange={(v) => set("src", v)} /> : null}
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildAvatarCode(cfg)} />
     </section>
@@ -295,8 +303,10 @@ function GroupPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[160px] items-center justify-center">
+          {preview}
+        </Card>
 
         <ControlPanel>
           <ControlSelect label="Size" value={cfg.size} options={SIZES_ALL} onChange={(v) => set("size", v)} />
@@ -310,7 +320,7 @@ function GroupPlayground() {
           <ControlSelect label="Max visible" value={String(cfg.max)} options={NUMS} onChange={(v) => set("max", Number(v))} />
           <ControlSelect label="Total represented" value={cfg.total} options={TOTAL_OPTIONS} onChange={(v) => set("total", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildGroupCode(cfg)} />
     </section>
@@ -389,8 +399,10 @@ function LabelPlayground() {
         <p className="text-sm text-fg-muted">A profile block: avatar + title + subtitle. Clear the Image URL to see the initials fallback.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[160px] items-center justify-center">
+          {preview}
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -404,7 +416,7 @@ function LabelPlayground() {
           <ControlSelect label="Indicator" value={cfg.indicator} options={LABEL_INDICATOR_OPTIONS} onChange={(v) => set("indicator", v)} />
           <ControlTextInput label="Image URL" value={cfg.src} onChange={(v) => set("src", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildLabelCode(cfg)} />
     </section>
@@ -500,8 +512,10 @@ function ProfilePlayground() {
         <p className="text-sm text-fg-muted">The larger profile treatment (72 / 96 / 160px) — white frame ring + inner photo circle, same indicator slot.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[220px] items-center justify-center">
+          {preview}
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -518,7 +532,7 @@ function ProfilePlayground() {
           {cfg.type !== "icon" ? <ControlTextInput label="Name" value={cfg.name} onChange={(v) => set("name", v)} /> : null}
           {cfg.type === "image" ? <ControlTextInput label="Image URL" value={cfg.src} onChange={(v) => set("src", v)} /> : null}
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildProfileCode(cfg)} />
     </section>
@@ -550,7 +564,7 @@ const CUSTOM_ICON_CYCLE = [<Building2 key="b" />, <Camera key="c" />, <Bot key="
 
 function ProjectMembersCard() {
   return (
-    <div className="w-full max-w-2xl rounded-xl border border-border bg-bg p-6 shadow-sm">
+    <Card padding="lg" className="w-full max-w-2xl">
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div className="flex flex-col gap-5">
           <AvatarLabelGroup size="lg" src={photo(1)} title="Olivia Rhye" subtitle="olivia@untitledui.com" verified />
@@ -575,7 +589,7 @@ function ProjectMembersCard() {
         <AvatarLabelGroup size="sm" src={photo(5)} title="Lana Steiner" subtitle="Online now" status="online" />
         <AvatarLabelGroup size="sm" src={photo(9)} title="Demi Wilkinson" subtitle="Online now" status="online" />
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -603,7 +617,7 @@ const GLANCE_CODE = `{/* photo */}
   <Avatar src="https://i.pravatar.cc/150?img=10" name="Kate Morrison" />
 </AvatarGroup>`;
 
-const PROJECT_MEMBERS_CODE = `<div className="rounded-xl border border-border bg-bg p-6 shadow-sm">
+const PROJECT_MEMBERS_CODE = `<Card padding="lg" className="w-full max-w-2xl">
   {/* owner */}
   <AvatarLabelGroup size="lg" src={olivia} title="Olivia Rhye" subtitle="olivia@untitledui.com" verified />
 
@@ -642,34 +656,6 @@ const TALL_SRC =
 
 /* Shared shell so every behavioral story reads as ONE thing: a live preview + the controls
  * that drive it (+ an optional note/code). Keeps the story playgrounds visually consistent. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /* -------- Loading playground: pick the load scenario, see + read what each means -------- */
 
 type LoadScenario = "normal" | "lazy" | "broken";
@@ -974,12 +960,14 @@ function FallbackPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">{fallbackAvatar(state)}</div>
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[200px] items-center justify-center">
+          {fallbackAvatar(state)}
+        </Card>
         <ControlPanel>
           <ControlSelect label="Scenario" value={state} options={FALLBACK_OPTIONS} onChange={(v) => setState(v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={FALLBACK_CODE[state]} />
     </section>

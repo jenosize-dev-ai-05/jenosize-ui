@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Button, Checkbox, CheckboxGroup, type CheckboxGroupOption, type CheckboxSize, cn } from "../../src";
+import { Card, Button, Checkbox, CheckboxGroup, type CheckboxGroupOption, type CheckboxSize, cn } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -11,6 +11,7 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground } from "../ui/StoryPlayground";
 
 /* ================================================================= shared data */
 
@@ -38,34 +39,6 @@ const TOPIC_OPTIONS: CheckboxGroupOption[] = [
  *  controls that drive it (+ an optional note/code footer). Takes `controls` as a prop, so
  *  `pnpm play:check` treats it as a scaffold (the concrete playground that USES it supplies its
  *  own code footer) — the Field-family pattern set by `InputPage`. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** `{ value, label, hint? }[]` → the literal source of that array, for the code-gen builders
  *  (every snippet defines its own data inline, so it stays copy-pasteable). */
 function serializeOptions(options: CheckboxGroupOption[], name: string): string {
@@ -164,8 +137,10 @@ function CheckboxPlayground() {
         <p className="text-sm text-fg-muted">Configure one checkbox and copy the code — every prop is a control. Click the box in the preview to toggle it.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[160px] items-center justify-center">
+          {preview}
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -185,7 +160,7 @@ function CheckboxPlayground() {
           <ControlToggle label="Error" checked={cfg.error} onChange={(v) => setCfg((s) => ({ ...s, error: v, checked: v ? false : s.checked }))} />
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildCheckboxCode(cfg)} />
     </section>
@@ -287,42 +262,44 @@ function CreateAccountForm() {
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex w-full max-w-sm flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs">
-      <div className="flex flex-col gap-1">
-        <h4 className="text-lg font-semibold text-fg">Create your account</h4>
-        <p className="text-sm text-fg-muted">One last thing before we set you up.</p>
-      </div>
+    <Card padding="lg" className="w-full max-w-sm">
+      <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1">
+          <h4 className="text-lg font-semibold text-fg">Create your account</h4>
+          <p className="text-sm text-fg-muted">One last thing before we set you up.</p>
+        </div>
 
-      <Checkbox
-        name="terms"
-        required
-        checked={accepted}
-        onCheckedChange={(next) => {
-          setAccepted(next);
-          if (next) setError(undefined);
-        }}
-        error={error}
-        label={
-          <>
-            I agree to the{" "}
-            <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-fg-brand hover:underline">
-              Terms of Service
-            </a>{" "}
-            and{" "}
-            <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-fg-brand hover:underline">
-              Privacy Policy
-            </a>
-          </>
-        }
-      />
+        <Checkbox
+          name="terms"
+          required
+          checked={accepted}
+          onCheckedChange={(next) => {
+            setAccepted(next);
+            if (next) setError(undefined);
+          }}
+          error={error}
+          label={
+            <>
+              I agree to the{" "}
+              <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-fg-brand hover:underline">
+                Terms of Service
+              </a>{" "}
+              and{" "}
+              <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-fg-brand hover:underline">
+                Privacy Policy
+              </a>
+            </>
+          }
+        />
 
-      <Checkbox name="marketing" defaultChecked label="Send me product news" hint="Roughly one email a month. Unsubscribe any time." />
+        <Checkbox name="marketing" defaultChecked label="Send me product news" hint="Roughly one email a month. Unsubscribe any time." />
 
-      <Button type="submit" fullWidth>
-        Create account
-      </Button>
-      {done ? <p className="text-center text-sm text-fg-success">Account created — welcome aboard.</p> : null}
-    </form>
+        <Button type="submit" fullWidth>
+          Create account
+        </Button>
+        {done ? <p className="text-center text-sm text-fg-success">Account created — welcome aboard.</p> : null}
+      </form>
+    </Card>
   );
 }
 
@@ -359,7 +336,7 @@ ${serializeOptions(PUSH_TOPICS, "pushTopics")}
 
 function NotificationSettings() {
   return (
-    <div className="flex w-full max-w-md flex-col gap-6 rounded-xl border border-border bg-bg p-6 shadow-xs">
+    <Card padding="lg" className="flex w-full max-w-md flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h4 className="text-md font-semibold text-fg">Notifications</h4>
         <p className="text-sm text-fg-muted">Choose what we send you, and where.</p>
@@ -367,7 +344,7 @@ function NotificationSettings() {
       <CheckboxGroup label="Email" size="lg" hint="Sent to olivia@acme.com." options={EMAIL_TOPICS} defaultValue={["mentions", "security"]} />
       <div className="h-px bg-border" />
       <CheckboxGroup label="Push" options={PUSH_TOPICS} defaultValue={["mentions", "assigned"]} />
-    </div>
+    </Card>
   );
 }
 
@@ -483,7 +460,7 @@ function BulkSelectionTable() {
 
   return (
     <CheckboxGroup aria-label="Team members" value={selected} onValueChange={setSelected} allValues={selectable} className="w-full max-w-xl">
-      <div className="w-full overflow-x-auto rounded-xl border border-border bg-bg">
+      <Card variant="outlined" padding="none" className="w-full overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-border bg-bg-subtle">
@@ -515,7 +492,7 @@ function BulkSelectionTable() {
             ))}
           </tbody>
         </table>
-      </div>
+      </Card>
 
       <div className="flex items-center justify-between">
         <span className="text-sm text-fg-muted">
@@ -1055,10 +1032,10 @@ function InFormDemo() {
           </Button>
         </div>
       </form>
-      <div className="rounded-lg border border-border bg-bg-subtle p-3 font-mono text-xs text-fg-muted">
+      <Card variant="outlined" padding="sm" className="font-mono text-xs text-fg-muted">
         <span className="mb-1 block font-sans font-medium text-fg-secondary">FormData</span>
         <pre className="whitespace-pre-wrap">{submitted ?? "— submit the form to see the entries —"}</pre>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -1464,20 +1441,20 @@ export function CheckboxPage() {
         title="Overflow & edge cases"
         description="Long label text wraps to multiple lines while the box stays pinned to the first line (items-start); a long hint wraps beneath the label; a width-constrained bordered card grows with its wrapping text, box pinned top. className stays layout-only (width/margin/grid placement — e.g. the max-w wrappers here)."
         code={`{/* long label wraps; the box stays pinned to the first line (items-start) */}
-<div className="max-w-xs rounded-lg border border-border bg-bg p-4">
+<Card variant="outlined" className="max-w-xs">
   <Checkbox
     defaultChecked
     label="I agree to receive marketing communications, product announcements, and occasional survey invitations from the team"
   />
-</div>
+</Card>
 
 {/* long hint wraps beneath the label */}
-<div className="max-w-xs rounded-lg border border-border bg-bg p-4">
+<Card variant="outlined" className="max-w-xs">
   <Checkbox
     label="Background sync"
     hint="Keep your data up to date by allowing the app to refresh content in the background even when it is not actively open on your screen."
   />
-</div>
+</Card>
 
 {/* width-constrained bordered card grows with its wrapping text */}
 <div className="max-w-xs">
@@ -1490,18 +1467,18 @@ export function CheckboxPage() {
 </div>`}
       >
         <div className="flex flex-wrap items-start gap-6">
-          <div className="max-w-xs rounded-lg border border-border bg-bg p-4">
+          <Card variant="outlined" className="max-w-xs">
             <Checkbox
               defaultChecked
               label="I agree to receive marketing communications, product announcements, and occasional survey invitations from the team"
             />
-          </div>
-          <div className="max-w-xs rounded-lg border border-border bg-bg p-4">
+          </Card>
+          <Card variant="outlined" className="max-w-xs">
             <Checkbox
               label="Background sync"
               hint="Keep your data up to date by allowing the app to refresh content in the background even when it is not actively open on your screen."
             />
-          </div>
+          </Card>
           <div className="max-w-xs">
             <Checkbox
               bordered

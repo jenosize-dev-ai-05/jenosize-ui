@@ -102,6 +102,8 @@ filtering to.
 - [tooltip](./components/tooltip.md)
 - [breadcrumb](./components/breadcrumb.md)
 - [dialog](./components/dialog.md)
+- [popover](./components/popover.md)
+- [calendar](./components/calendar.md)
 - [dropdown-menu](./components/dropdown-menu.md)
 - [tabs](./components/tabs.md)
 - [toast](./components/toast.md)

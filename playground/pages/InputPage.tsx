@@ -1,7 +1,7 @@
 import { AtSign, Check, Copy, Lock, LoaderCircle, Mail, Search, X } from "lucide-react";
 import * as React from "react";
 
-import { Badge, Button, cn, Input, InputAddon, type InputSize, NativeSelect } from "../../src";
+import { Card, Badge, Button, cn, Input, InputAddon, type InputSize, NativeSelect } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -11,6 +11,7 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground } from "../ui/StoryPlayground";
 
 /* ================================================================= shared data */
 
@@ -71,34 +72,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  *  controls that drive it (+ an optional note/code footer). Takes `controls` as a prop, so
  *  `pnpm play:check` treats it as a scaffold (the concrete playground that USES it supplies its
  *  own code footer). This is the pattern the whole Field family copies. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** Password-strength checklist — proves `hint` accepts rich ReactNode (rendered in a
  *  `<div>`, so block content is valid) like Untitled UI's password input. */
 function PasswordChecklist() {
@@ -169,7 +142,7 @@ function buildCode(c: Cfg): string {
   if (c.error) p.push('error="Enter a valid email"');
   if (c.disabled) p.push("disabled");
   if (c.readOnly) p.push("readOnly");
-  if (c.fullWidth) p.push("fullWidth");
+  if (!c.fullWidth) p.push("fullWidth={false}");
   return `<Input\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -202,8 +175,8 @@ function InputPlayground() {
         <p className="text-sm text-fg-muted">Configure one input and copy the code — every prop is a control.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[160px] items-center justify-center">
           <Input
             size={cfg.size}
             type={cfg.type}
@@ -231,7 +204,7 @@ function InputPlayground() {
             readOnly={cfg.readOnly}
             fullWidth={cfg.fullWidth}
           />
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -254,7 +227,7 @@ function InputPlayground() {
           <ControlToggle label="Read-only" checked={cfg.readOnly} onChange={(v) => set("readOnly", v)} />
           <ControlToggle label="Full width" checked={cfg.fullWidth} onChange={(v) => set("fullWidth", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildCode(cfg)} />
     </section>
@@ -294,11 +267,10 @@ const SIGN_IN_CODE = String.raw`function SignIn() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         error={error}
-        fullWidth
       />
 
       <div>
-        <Input type="password" label="Password" required leading={<Lock />} placeholder="••••••••" autoComplete="current-password" fullWidth />
+        <Input type="password" label="Password" required leading={<Lock />} placeholder="••••••••" autoComplete="current-password" />
         <a href="#">Forgot password?</a>
       </div>
 
@@ -324,45 +296,46 @@ function SignInForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex w-full max-w-sm flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs">
-      <div className="flex flex-col gap-1">
-        <h4 className="text-lg font-semibold text-fg">Sign in</h4>
-        <p className="text-sm text-fg-muted">Welcome back — enter your details.</p>
-      </div>
+    <Card padding="lg" className="w-full max-w-sm">
+      <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1">
+          <h4 className="text-lg font-semibold text-fg">Sign in</h4>
+          <p className="text-sm text-fg-muted">Welcome back — enter your details.</p>
+        </div>
 
-      <Input
-        type="email"
-        label="Email"
-        required
-        leading={<Mail />}
-        placeholder="you@company.com"
-        value={email}
-        onChange={(e) => {
-          setEmail(e.target.value);
-          if (error && EMAIL_RE.test(e.target.value)) setError(undefined);
-        }}
-        error={error}
-        fullWidth
-      />
+        <Input
+          type="email"
+          label="Email"
+          required
+          leading={<Mail />}
+          placeholder="you@company.com"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (error && EMAIL_RE.test(e.target.value)) setError(undefined);
+          }}
+          error={error}
+        />
 
-      <div className="flex flex-col gap-1.5">
-        <Input type="password" label="Password" required leading={<Lock />} placeholder="••••••••" autoComplete="current-password" fullWidth />
-        <a href="#" onClick={(e) => e.preventDefault()} className="self-end text-sm font-semibold text-fg-brand hover:underline">
-          Forgot password?
-        </a>
-      </div>
+        <div className="flex flex-col gap-1.5">
+          <Input type="password" label="Password" required leading={<Lock />} placeholder="••••••••" autoComplete="current-password" />
+          <a href="#" onClick={(e) => e.preventDefault()} className="self-end text-sm font-semibold text-fg-brand hover:underline">
+            Forgot password?
+          </a>
+        </div>
 
-      <Button type="submit" fullWidth>
-        Sign in
-      </Button>
-      {done ? <p className="text-center text-sm text-fg-success">Signed in — welcome back, {email}.</p> : null}
-      <p className="text-center text-sm text-fg-muted">
-        Don’t have an account?{" "}
-        <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-fg-brand hover:underline">
-          Sign up
-        </a>
-      </p>
-    </form>
+        <Button type="submit" fullWidth>
+          Sign in
+        </Button>
+        {done ? <p className="text-center text-sm text-fg-success">Signed in — welcome back, {email}.</p> : null}
+        <p className="text-center text-sm text-fg-muted">
+          Don’t have an account?{" "}
+          <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-fg-brand hover:underline">
+            Sign up
+          </a>
+        </p>
+      </form>
+    </Card>
   );
 }
 
@@ -386,8 +359,7 @@ function buildSearchCode(c: SearchCfg): string {
         <X />
       </button>
     ) : undefined
-  }`,
-    "fullWidth"
+  }`
   );
   return `<Input\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
@@ -419,7 +391,6 @@ function SearchPlayground() {
               </Badge>
             ) : undefined
           }
-          fullWidth
         />
       }
       controls={
@@ -451,37 +422,33 @@ const ADDONS_CODE = `<Input
   defaultValue="acme"
   leadingAddon={<NativeSelect seamless aria-label="Protocol" options={[{ value: "https://", label: "https://" }, { value: "http://", label: "http://" }]} defaultValue="https://" />}
   trailing=".jenosize.app"
-  fullWidth
 />
 
-<Input label="Price per seat" leading="$" trailing="/mo" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
+<Input label="Price per seat" leading="$" trailing="/mo" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} />
 
 <Input
   label="Invite link"
   defaultValue="https://acme.jenosize.app/i/abc123"
   trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
-  fullWidth
 />`;
 
 function AddonsComposition() {
   return (
-    <div className="flex w-full max-w-md flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs">
+    <Card padding="lg" className="flex w-full max-w-md flex-col gap-5">
       <h4 className="text-md font-semibold text-fg">Workspace settings</h4>
       <Input
         label="Workspace URL"
         defaultValue="acme"
         leadingAddon={<NativeSelect seamless aria-label="Protocol" options={PROTOCOLS} defaultValue="https://" />}
         trailing=".jenosize.app"
-        fullWidth
       />
-      <Input label="Price per seat" leading="$" trailing="/mo" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
+      <Input label="Price per seat" leading="$" trailing="/mo" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} />
       <Input
         label="Invite link"
         defaultValue="https://acme.jenosize.app/i/abc123"
         trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
-        fullWidth
       />
-    </div>
+    </Card>
   );
 }
 
@@ -495,7 +462,6 @@ function buildValidationCode(hasError: boolean, required: boolean, showHint: boo
   p.push("leading={<Mail />}", 'placeholder="you@company.com"', "value={email}", "onChange={(e) => setEmail(e.target.value)}");
   if (showHint) p.push('hint="We\'ll send a reset link here."');
   if (hasError) p.push('error="Enter a valid email address"  // truthy ⇒ invalid; hint is hidden');
-  p.push("fullWidth");
   return `<Input\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -531,7 +497,6 @@ function ValidationPlayground() {
             onChange={(e) => setEmail(e.target.value)}
             hint={showHint ? "We'll send a reset link here." : undefined}
             error={error}
-            fullWidth
           />
           <Button type="submit" fullWidth>
             Send reset link
@@ -593,7 +558,6 @@ function buildStateCode(state: FieldState, hasValue: boolean): string {
   p.push("leading={<Lock />}");
   if (state === "disabled") p.push("disabled");
   else if (state === "readonly") p.push("readOnly");
-  p.push("fullWidth");
   return `<Input\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -615,7 +579,6 @@ function StatePlayground() {
             leading={<Lock />}
             disabled={state === "disabled"}
             readOnly={state === "readonly"}
-            fullWidth
           />
         </div>
       }
@@ -679,7 +642,6 @@ function buildOverflowCode(c: OverflowCase, scrollFade: boolean): string {
       break;
     }
   }
-  p.push("fullWidth");
   return `<Input\n${p.map((s) => `  ${s}`).join("\n")}${fade}\n/>`;
 }
 
@@ -700,7 +662,6 @@ function OverflowPlayground() {
             placeholder={c === "placeholder" ? "A very long placeholder that runs past the visible width of the control" : c === "label" ? "…" : undefined}
             error={c === "error" ? LONG_ERROR : undefined}
             scrollFade={scrollFade && fadeApplies}
-            fullWidth
           />
         </div>
       }
@@ -760,7 +721,6 @@ React.useEffect(() => {
   }
   hint={status === "available" ? "Nice — that one’s free." : "3–20 characters, letters and numbers."}
   error={status === "taken" ? "That username is taken — try another." : undefined}
-  fullWidth
 />`;
 
 function LoadingPlayground() {
@@ -810,7 +770,6 @@ function LoadingPlayground() {
             trailing={trailing}
             hint={status === "available" ? "Nice — that one’s free." : "3–20 characters, letters and numbers."}
             error={status === "taken" ? "That username is taken — try another." : undefined}
-            fullWidth
           />
         </div>
       }
@@ -886,7 +845,7 @@ function buildAddonCode(content: AddonContent, side: AddonSide, size: InputSize)
         : '<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy" />';
   const attrs = ['label="Workspace URL"'];
   if (size !== "md") attrs.push(`size="${size}"`);
-  attrs.push('defaultValue="acme"', `${prop}={${node}}`, "fullWidth");
+  attrs.push('defaultValue="acme"', `${prop}={${node}}`);
   return `<Input\n${attrs.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -908,7 +867,6 @@ function AddonPlayground() {
             defaultValue="acme"
             leadingAddon={side === "leading" ? node : undefined}
             trailingAddon={side === "trailing" ? node : undefined}
-            fullWidth
           />
         </div>
       }
@@ -945,36 +903,36 @@ function AddonPlayground() {
  * (AGENTS §9). These strings show the examples themselves, blank-line separated, each named by
  * a short JSX comment (a uniform one-prop grid gets the blank line only, no per-item comment). */
 
-const REF_SIZES_CODE = `<Input size="sm" label="Size sm" placeholder="Placeholder" fullWidth />
+const REF_SIZES_CODE = `<Input size="sm" label="Size sm" placeholder="Placeholder" />
 
-<Input label="Size md" placeholder="Placeholder" fullWidth />
+<Input label="Size md" placeholder="Placeholder" />
 
-<Input size="lg" label="Size lg" placeholder="Placeholder" fullWidth />`;
+<Input size="lg" label="Size lg" placeholder="Placeholder" />`;
 
-const REF_TYPES_CODE = `<Input type="text" label="Text" placeholder="Olivia Rhye" fullWidth />
+const REF_TYPES_CODE = `<Input type="text" label="Text" placeholder="Olivia Rhye" />
 
-<Input type="email" label="Email" placeholder="jane@acme.com" fullWidth />
+<Input type="email" label="Email" placeholder="jane@acme.com" />
 
 {/* password auto-renders the reveal toggle in the trailing slot */}
-<Input type="password" label="Password" placeholder="••••••••" fullWidth />`;
+<Input type="password" label="Password" placeholder="••••••••" />`;
 
 const REF_LABEL_CODE = `{/* label + hint */}
-<Input label="Email" hint="We'll never share it." placeholder="jane@acme.com" fullWidth />
+<Input label="Email" hint="We'll never share it." placeholder="jane@acme.com" />
 
 {/* no visible label — name the control with aria-label instead */}
-<Input aria-label="Search" leading={<Search />} placeholder="Label-less (aria-label)" fullWidth />
+<Input aria-label="Search" leading={<Search />} placeholder="Label-less (aria-label)" />
 
 {/* required — a brand-tertiary asterisk after the label */}
-<Input label="Workspace name" required placeholder="acme" fullWidth />
+<Input label="Workspace name" required placeholder="acme" />
 
 {/* required + invalid — the asterisk turns red along with the outline */}
-<Input label="Workspace name" required error="Only letters, numbers, and dashes are allowed." defaultValue="acme!" fullWidth />
+<Input label="Workspace name" required error="Only letters, numbers, and dashes are allowed." defaultValue="acme!" />
 
 {/* hideRequiredIndicator — required semantics, no visible asterisk */}
-<Input label="Company" required hideRequiredIndicator placeholder="Acme Inc." hint="Still required — the asterisk is just hidden." fullWidth />`;
+<Input label="Company" required hideRequiredIndicator placeholder="Acme Inc." hint="Still required — the asterisk is just hidden." />`;
 
 const REF_TOOLTIP_CODE = `{/* tooltip — a help-circle after the label */}
-<Input label="Email" tooltip="We only use this to send receipts." placeholder="jane@acme.com" fullWidth />
+<Input label="Email" tooltip="We only use this to send receipts." placeholder="jane@acme.com" />
 
 {/* tooltipDescription — a second line under the title */}
 <Input
@@ -983,11 +941,10 @@ const REF_TOOLTIP_CODE = `{/* tooltip — a help-circle after the label */}
   tooltip="Business tax identifier"
   tooltipDescription="Found on your registration certificate."
   placeholder="00-0000000"
-  fullWidth
 />
 
 {/* the help-circle stays reachable even when the field itself is disabled */}
-<Input label="Legacy code" tooltip="Kept for older integrations." placeholder="ABC-123" disabled fullWidth />`;
+<Input label="Legacy code" tooltip="Kept for older integrations." placeholder="ABC-123" disabled />`;
 
 const REF_RICH_HINT_CODE = `<Input
   type="password"
@@ -1009,81 +966,78 @@ const REF_RICH_HINT_CODE = `<Input
       </li>
     </ul>
   }
-  fullWidth
 />`;
 
 const REF_AFFIX_CODE = `{/* icon node — 16px at sm (2.25 stroke) … */}
-<Input size="sm" label="Search (sm — 16px icon)" leading={<Search />} placeholder="Search…" fullWidth />
+<Input size="sm" label="Search (sm — 16px icon)" leading={<Search />} placeholder="Search…" />
 
 {/* … 20px at md … */}
-<Input label="Search (md — 20px icon)" leading={<Search />} placeholder="Search…" fullWidth />
+<Input label="Search (md — 20px icon)" leading={<Search />} placeholder="Search…" />
 
 {/* … and still 20px at lg — icons never grow past md */}
-<Input size="lg" label="Search (lg — still 20px icon)" leading={<Search />} placeholder="Search…" fullWidth />
+<Input size="lg" label="Search (lg — still 20px icon)" leading={<Search />} placeholder="Search…" />
 
 {/* the same slot on the other side */}
-<Input label="Email" trailing={<Mail />} placeholder="jane@acme.com" fullWidth />
+<Input label="Email" trailing={<Mail />} placeholder="jane@acme.com" />
 
 {/* a STRING on either slot renders as a muted, aria-hidden text affix */}
-<Input label="Price" leading="$" trailing="USD" placeholder="0.00" fullWidth />`;
+<Input label="Price" leading="$" trailing="USD" placeholder="0.00" />`;
 
 const REF_ADDONS_CODE = `{/* leading add-on — a real <NativeSelect seamless> protocol picker */}
 <Input
   label="Website"
   placeholder="acme.com"
   leadingAddon={<NativeSelect seamless aria-label="Protocol" options={[{ value: "https://", label: "https://" }, { value: "http://", label: "http://" }]} defaultValue="https://" />}
-  fullWidth
 />
 
 {/* trailing add-on — a static unit, alongside a leading text affix */}
-<Input label="Amount" placeholder="0.00" leading="$" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
+<Input label="Amount" placeholder="0.00" leading="$" trailingAddon={<InputAddon>USD</InputAddon>} />
 
 {/* trailing add-on — an icon <Button seamless> */}
 <Input
   label="Share link"
   defaultValue="https://acme.com/i/abc123"
   trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy link" />}
-  fullWidth
 />
 
 {/* the add-on reads the host slot, so it tracks the field size — sm bleeds px-3 … */}
-<Input size="sm" label="Amount (sm addon)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
+<Input size="sm" label="Amount (sm addon)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} />
 
 {/* … and lg bleeds px-3.5, with no size prop on the add-on */}
-<Input size="lg" label="Amount (lg addon — px-3.5 bleed)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
+<Input size="lg" label="Amount (lg addon — px-3.5 bleed)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} />
 
 {/* NOT an add-on — a separate submit action pairs a standalone Button beside the field */}
 <div className="flex w-full items-end gap-3">
-  <Input aria-label="Search" leading={<Search />} placeholder="Inline pairing…" fullWidth className="min-w-0 flex-1" />
+  <Input aria-label="Search" leading={<Search />} placeholder="Inline pairing…" className="min-w-0 flex-1" />
   <Button>Search</Button>
 </div>`;
 
 const REF_SHORTCUT_CODE = `{/* the default ⌘K glyph */}
-<Input aria-label="Search" leading={<Search />} placeholder="Search…" trailing={<Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">⌘K</Badge>} fullWidth />
+<Input aria-label="Search" leading={<Search />} placeholder="Search…" trailing={<Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">⌘K</Badge>} />
 
 {/* any string/node works */}
-<Input aria-label="Search" leading={<Search />} placeholder="Search…" trailing={<Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">Ctrl K</Badge>} fullWidth />`;
+<Input aria-label="Search" leading={<Search />} placeholder="Search…" trailing={<Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">Ctrl K</Badge>} />`;
 
 const REF_STATES_CODE = `{/* resting — a 1px inset outline */}
-<Input label="Default" placeholder="Click to focus" fullWidth />
+<Input label="Default" placeholder="Click to focus" />
 
 {/* focus-within — the outline widens to 2px brand (click the live field to see it) */}
-<Input label="Focus — click me (2px brand outline)" placeholder="jane@acme.com" fullWidth />
+<Input label="Focus — click me (2px brand outline)" placeholder="jane@acme.com" />
 
 {/* focus-within + invalid — the same 2px, recoloured to the error ring */}
-<Input label="Focus + invalid — click me (2px error outline)" invalid defaultValue="bad value" fullWidth />
+<Input label="Focus + invalid — click me (2px error outline)" invalid defaultValue="bad value" />
 
 {/* disabled — the whole control fades (opacity-50, not-allowed cursor) */}
-<Input label="Disabled" placeholder="jane@acme.com" disabled fullWidth />
+<Input label="Disabled" placeholder="jane@acme.com" disabled />
 
 {/* read-only — full contrast, selectable, but not editable */}
-<Input label="Read-only" defaultValue="read-only-value" readOnly fullWidth />
+<Input label="Read-only" defaultValue="read-only-value" readOnly />
 
 {/* invalid with no message — red outline + aria-invalid only */}
-<Input label="Invalid (no message)" defaultValue="bad value" invalid fullWidth />
+<Input label="Invalid (no message)" defaultValue="bad value" invalid />
 
 {/* a non-empty error implies invalid AND renders the message */}
-<Input label="Error (with message)" error="Enter a valid email" defaultValue="not-an-email" fullWidth />`;
+<Input label="Error (with message)" error="Enter a valid email" defaultValue="not-an-email" />`;
 
 const REF_SCROLL_FADE_CODE = `{/* default — overflowing text clips hard at the edge */}
 <Input aria-label="Without scroll fade" defaultValue="A pre-filled value long enough to overflow the field and clip hard at the edge." />
@@ -1156,7 +1110,7 @@ export function InputPage() {
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
-            <Input key={s} size={s} label={`Size ${s}`} placeholder="Placeholder" fullWidth />
+            <Input key={s} size={s} label={`Size ${s}`} placeholder="Placeholder" />
           ))}
         </div>
       </ExampleBlock>
@@ -1167,9 +1121,9 @@ export function InputPage() {
         code={REF_TYPES_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Input type="text" label="Text" placeholder="Olivia Rhye" fullWidth />
-          <Input type="email" label="Email" placeholder="jane@acme.com" fullWidth />
-          <Input type="password" label="Password" placeholder="••••••••" fullWidth />
+          <Input type="text" label="Text" placeholder="Olivia Rhye" />
+          <Input type="email" label="Email" placeholder="jane@acme.com" />
+          <Input type="password" label="Password" placeholder="••••••••" />
         </div>
       </ExampleBlock>
 
@@ -1179,11 +1133,11 @@ export function InputPage() {
         code={REF_LABEL_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Input label="Email" hint="We'll never share it." placeholder="jane@acme.com" fullWidth />
-          <Input aria-label="Search" leading={<Search />} placeholder="Label-less (aria-label)" fullWidth />
-          <Input label="Workspace name" required placeholder="acme" fullWidth />
-          <Input label="Workspace name" required error="Only letters, numbers, and dashes are allowed." defaultValue="acme!" fullWidth />
-          <Input label="Company" required hideRequiredIndicator placeholder="Acme Inc." hint="Still required — the asterisk is just hidden." fullWidth />
+          <Input label="Email" hint="We'll never share it." placeholder="jane@acme.com" />
+          <Input aria-label="Search" leading={<Search />} placeholder="Label-less (aria-label)" />
+          <Input label="Workspace name" required placeholder="acme" />
+          <Input label="Workspace name" required error="Only letters, numbers, and dashes are allowed." defaultValue="acme!" />
+          <Input label="Company" required hideRequiredIndicator placeholder="Acme Inc." hint="Still required — the asterisk is just hidden." />
         </div>
       </ExampleBlock>
 
@@ -1193,16 +1147,15 @@ export function InputPage() {
         code={REF_TOOLTIP_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Input label="Email" tooltip="We only use this to send receipts." placeholder="jane@acme.com" fullWidth />
+          <Input label="Email" tooltip="We only use this to send receipts." placeholder="jane@acme.com" />
           <Input
             label="Tax ID"
             required
             tooltip="Business tax identifier"
             tooltipDescription="Found on your registration certificate."
             placeholder="00-0000000"
-            fullWidth
           />
-          <Input label="Legacy code" tooltip="Kept for older integrations." placeholder="ABC-123" disabled fullWidth />
+          <Input label="Legacy code" tooltip="Kept for older integrations." placeholder="ABC-123" disabled />
         </div>
       </ExampleBlock>
 
@@ -1212,7 +1165,7 @@ export function InputPage() {
         code={REF_RICH_HINT_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Input type="password" label="Password" placeholder="••••••••" hint={<PasswordChecklist />} fullWidth />
+          <Input type="password" label="Password" placeholder="••••••••" hint={<PasswordChecklist />} />
         </div>
       </ExampleBlock>
 
@@ -1222,11 +1175,11 @@ export function InputPage() {
         code={REF_AFFIX_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Input size="sm" label="Search (sm — 16px icon)" leading={<Search />} placeholder="Search…" fullWidth />
-          <Input label="Search (md — 20px icon)" leading={<Search />} placeholder="Search…" fullWidth />
-          <Input size="lg" label="Search (lg — still 20px icon)" leading={<Search />} placeholder="Search…" fullWidth />
-          <Input label="Email" trailing={<Mail />} placeholder="jane@acme.com" fullWidth />
-          <Input label="Price" leading="$" trailing="USD" placeholder="0.00" fullWidth />
+          <Input size="sm" label="Search (sm — 16px icon)" leading={<Search />} placeholder="Search…" />
+          <Input label="Search (md — 20px icon)" leading={<Search />} placeholder="Search…" />
+          <Input size="lg" label="Search (lg — still 20px icon)" leading={<Search />} placeholder="Search…" />
+          <Input label="Email" trailing={<Mail />} placeholder="jane@acme.com" />
+          <Input label="Price" leading="$" trailing="USD" placeholder="0.00" />
         </div>
       </ExampleBlock>
 
@@ -1240,19 +1193,17 @@ export function InputPage() {
             label="Website"
             placeholder="acme.com"
             leadingAddon={<NativeSelect seamless aria-label="Protocol" options={PROTOCOLS} defaultValue="https://" />}
-            fullWidth
           />
-          <Input label="Amount" placeholder="0.00" leading="$" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
+          <Input label="Amount" placeholder="0.00" leading="$" trailingAddon={<InputAddon>USD</InputAddon>} />
           <Input
             label="Share link"
             defaultValue="https://acme.com/i/abc123"
             trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy link" />}
-            fullWidth
           />
-          <Input size="sm" label="Amount (sm addon)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
-          <Input size="lg" label="Amount (lg addon — px-3.5 bleed)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} fullWidth />
+          <Input size="sm" label="Amount (sm addon)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} />
+          <Input size="lg" label="Amount (lg addon — px-3.5 bleed)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} />
           <div className="flex w-full items-end gap-3">
-            <Input aria-label="Search" leading={<Search />} placeholder="Inline pairing…" fullWidth className="min-w-0 flex-1" />
+            <Input aria-label="Search" leading={<Search />} placeholder="Inline pairing…" className="min-w-0 flex-1" />
             <Button>Search</Button>
           </div>
         </div>
@@ -1273,7 +1224,6 @@ export function InputPage() {
                 ⌘K
               </Badge>
             }
-            fullWidth
           />
           <Input
             aria-label="Search"
@@ -1284,7 +1234,6 @@ export function InputPage() {
                 Ctrl K
               </Badge>
             }
-            fullWidth
           />
         </div>
       </ExampleBlock>
@@ -1295,17 +1244,17 @@ export function InputPage() {
         code={REF_STATES_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Input label="Default" placeholder="Click to focus" fullWidth />
+          <Input label="Default" placeholder="Click to focus" />
           <div>
-            <Input label="Focus — click me (2px brand outline)" placeholder="jane@acme.com" fullWidth />
+            <Input label="Focus — click me (2px brand outline)" placeholder="jane@acme.com" />
           </div>
           <div>
-            <Input label="Focus + invalid — click me (2px error outline)" invalid defaultValue="bad value" fullWidth />
+            <Input label="Focus + invalid — click me (2px error outline)" invalid defaultValue="bad value" />
           </div>
-          <Input label="Disabled" placeholder="jane@acme.com" disabled fullWidth />
-          <Input label="Read-only" defaultValue="read-only-value" readOnly fullWidth />
-          <Input label="Invalid (no message)" defaultValue="bad value" invalid fullWidth />
-          <Input label="Error (with message)" error="Enter a valid email" defaultValue="not-an-email" fullWidth />
+          <Input label="Disabled" placeholder="jane@acme.com" disabled />
+          <Input label="Read-only" defaultValue="read-only-value" readOnly />
+          <Input label="Invalid (no message)" defaultValue="bad value" invalid />
+          <Input label="Error (with message)" error="Enter a valid email" defaultValue="not-an-email" />
         </div>
       </ExampleBlock>
 

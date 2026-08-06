@@ -1,7 +1,7 @@
 import { Calendar, Check, Clock, Copy } from "lucide-react";
 import * as React from "react";
 
-import { Button, DateInput, NativeSelect, type DateInputSize, type Era } from "../../src";
+import { Card, Button, DateInput, NativeSelect, type DateInputSize, type Era } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -12,6 +12,7 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground } from "../ui/StoryPlayground";
 
 /* ================================================================= shared data */
 
@@ -36,11 +37,32 @@ const hasTime = (format: string) => /[Hh]{2}/.test(format);
 
 /* ================================================================= date helpers */
 
-/** The booking story's "today". A LITERAL, not `new Date()`: the hero renders its seeded dates,
- *  so deriving them from the real clock would re-render differently every day and drift this
- *  page's visual baseline. It is also exactly what the shown snippet declares, so the preview
- *  and the code can't diverge. */
-const BOOKING_TODAY = "2024-03-15";
+/**
+ * Local `YYYY-MM-DD`, `days` from today — read at module load, so a story's seed is stable per session.
+ *
+ * **Local fields, never `toISOString()`.** A local midnight serialized as UTC is the PREVIOUS day
+ * everywhere east of UTC, which is the exact bug this page's "the display is localised, the value never
+ * is" story exists to warn about — it would be embarrassing for the demo data to ship it.
+ */
+function isoDay(days = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** The current year, for the stories whose window is "this year" rather than a span of days. */
+const YEAR = new Date().getFullYear();
+
+/**
+ * The booking story's "today" — the REAL today.
+ *
+ * It was a `2024-03-15` literal, which made a form whose whole point is *"`min` = today, so the past is
+ * unreachable"* advertise a past year as bookable. The visual baseline gets its determinism from
+ * `page.clock.setFixedTime` in `tests/visual/pages.spec.ts` instead, so the data does not have to lie.
+ * Every shown snippet interpolates these same two constants, so preview and code cannot diverge.
+ */
+const BOOKING_TODAY = isoDay(0);
+const BOOKING_CHECKOUT = `${isoDay(3)}T12:00`;
 
 /** Whole days from `a` to `b` (date parts only, so a time component can't skew it). */
 function daysBetween(a: string, b: string): number {
@@ -53,47 +75,19 @@ function daysBetween(a: string, b: string): number {
  *  controls that drive it (+ a note/code footer). Takes `controls` as a prop, so `pnpm play:check`
  *  treats it as a scaffold — the concrete playground that USES it supplies its own code footer.
  *  Same shape as the Input/Field-family pages. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** Monospace readout of what the field currently EMITS — the point every story makes:
  *  the display is localised, the value never is. Labels render `whitespace-pre` so a
  *  hand-padded label column actually lines up instead of collapsing. */
 function ValueReadout({ rows }: { rows: ReadonlyArray<{ label: string; value: string | null; empty?: string; tone?: "default" | "success" }> }) {
   return (
-    <div className="flex w-full flex-col gap-0.5 rounded-lg border border-border bg-bg-subtle px-3 py-2 font-mono text-xs text-fg-muted">
+    <Card variant="outlined" padding="none" className="flex w-full flex-col gap-0.5 px-3 py-2 font-mono text-xs text-fg-muted">
       {rows.map((r) => (
         <div key={r.label}>
           <span className="whitespace-pre">{r.label} = </span>
           <span className={r.tone === "success" ? "text-fg-success" : "text-fg"}>{r.value ?? r.empty ?? "null (incomplete)"}</span>
         </div>
       ))}
-    </div>
+    </Card>
   );
 }
 
@@ -135,7 +129,7 @@ function buildCode(c: Cfg): string {
   if (c.invalid && !c.error) p.push("invalid");
   if (c.error) p.push('error="Enter a valid date"');
   if (c.disabled) p.push("disabled");
-  if (c.fullWidth) p.push("fullWidth");
+  if (!c.fullWidth) p.push("fullWidth={false}");
   return `<DateInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -170,8 +164,8 @@ function DateInputPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[160px] items-center justify-center">
           <DateInput
             size={cfg.size}
             label="Date"
@@ -191,7 +185,7 @@ function DateInputPlayground() {
             disabled={cfg.disabled}
             fullWidth={cfg.fullWidth}
           />
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -216,7 +210,7 @@ function DateInputPlayground() {
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
           <ControlToggle label="Full width" checked={cfg.fullWidth} onChange={(v) => set("fullWidth", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildCode(cfg)} />
     </section>
@@ -228,10 +222,10 @@ function DateInputPlayground() {
 /* ---- Booking form (the hero) — the clearest picture of what DateInput is for ---- */
 
 const BOOKING_CODE = `function BookingForm() {
-  // In a real app: today's local YYYY-MM-DD (not UTC-shifted). Fixed here so the demo is stable.
-  const today = "2024-03-15";
+  // Today's LOCAL YYYY-MM-DD — never toISOString(), which is yesterday east of UTC.
+  const today = "${BOOKING_TODAY}";
   const [checkIn, setCheckIn] = React.useState<string | null>(today + "T15:00");
-  const [checkOut, setCheckOut] = React.useState<string | null>("2024-03-18T12:00");
+  const [checkOut, setCheckOut] = React.useState<string | null>("${BOOKING_CHECKOUT}");
   const [submitted, setSubmitted] = React.useState(false);
 
   // DateInput emits null until EVERY segment is filled, so "incomplete" is just a null check.
@@ -276,7 +270,6 @@ const BOOKING_CODE = `function BookingForm() {
         hint="เข้าพักได้ตั้งแต่ 14:00 น."
         error={errors.checkIn}
         required
-        fullWidth
       />
 
       {/* min follows the chosen check-in — controlled cross-field composition */}
@@ -292,7 +285,6 @@ const BOOKING_CODE = `function BookingForm() {
         hint="ต้องคืนห้องก่อน 12:00 น."
         error={errors.checkOut}
         required
-        fullWidth
       />
 
       {/* …nights summary + the emitted ISO readout… */}
@@ -304,7 +296,7 @@ const BOOKING_CODE = `function BookingForm() {
 function BookingForm() {
   const today = BOOKING_TODAY;
   const [checkIn, setCheckIn] = React.useState<string | null>(`${today}T15:00`);
-  const [checkOut, setCheckOut] = React.useState<string | null>("2024-03-18T12:00");
+  const [checkOut, setCheckOut] = React.useState<string | null>(BOOKING_CHECKOUT);
   const [submitted, setSubmitted] = React.useState(false);
   const [booked, setBooked] = React.useState<string | null>(null);
 
@@ -320,69 +312,69 @@ function BookingForm() {
   const nights = checkIn && checkOut ? daysBetween(checkIn, checkOut) : 0;
 
   return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        setSubmitted(true);
-        const data = new FormData(e.currentTarget);
-        const ok = checkIn && checkOut && daysBetween(checkIn, checkOut) >= 1;
-        setBooked(ok ? `${String(data.get("checkIn"))} → ${String(data.get("checkOut"))}` : null);
-      }}
-      className="flex w-full max-w-md flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs"
-    >
-      <div className="flex flex-col gap-1">
-        <h4 className="text-lg font-semibold text-fg">Riverside Suite · Bangkok</h4>
-        <p className="text-sm text-fg-muted">฿4,200 / คืน · ยกเลิกฟรีภายใน 24 ชม.</p>
-      </div>
+    <Card padding="lg" className="w-full max-w-md">
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSubmitted(true);
+          const data = new FormData(e.currentTarget);
+          const ok = checkIn && checkOut && daysBetween(checkIn, checkOut) >= 1;
+          setBooked(ok ? `${String(data.get("checkIn"))} → ${String(data.get("checkOut"))}` : null);
+        }}
+        className="flex flex-col gap-5"
+      >
+        <div className="flex flex-col gap-1">
+          <h4 className="text-lg font-semibold text-fg">Riverside Suite · Bangkok</h4>
+          <p className="text-sm text-fg-muted">฿4,200 / คืน · ยกเลิกฟรีภายใน 24 ชม.</p>
+        </div>
 
-      <DateInput
-        label="เช็คอิน (Check-in)"
-        name="checkIn"
-        leading={<Calendar />}
-        era="be"
-        format="dd/MM/yyyy hh:mm a"
-        min={today}
-        value={checkIn}
-        onValueChange={setCheckIn}
-        hint="เข้าพักได้ตั้งแต่ 14:00 น."
-        error={checkInError}
-        required
-        fullWidth
-      />
+        <DateInput
+          label="เช็คอิน (Check-in)"
+          name="checkIn"
+          leading={<Calendar />}
+          era="be"
+          format="dd/MM/yyyy hh:mm a"
+          min={today}
+          value={checkIn}
+          onValueChange={setCheckIn}
+          hint="เข้าพักได้ตั้งแต่ 14:00 น."
+          error={checkInError}
+          required
+        />
 
-      <DateInput
-        label="เช็คเอาต์ (Check-out)"
-        name="checkOut"
-        leading={<Calendar />}
-        era="be"
-        format="dd/MM/yyyy hh:mm a"
-        min={(checkIn ?? today).slice(0, 10)}
-        value={checkOut}
-        onValueChange={setCheckOut}
-        hint="ต้องคืนห้องก่อน 12:00 น."
-        error={checkOutError}
-        required
-        fullWidth
-      />
+        <DateInput
+          label="เช็คเอาต์ (Check-out)"
+          name="checkOut"
+          leading={<Calendar />}
+          era="be"
+          format="dd/MM/yyyy hh:mm a"
+          min={(checkIn ?? today).slice(0, 10)}
+          value={checkOut}
+          onValueChange={setCheckOut}
+          hint="ต้องคืนห้องก่อน 12:00 น."
+          error={checkOutError}
+          required
+        />
 
-      <div className="flex items-baseline justify-between text-sm">
-        <span className="text-fg-muted">รวม</span>
-        <span className="font-semibold text-fg">{nights >= 1 ? `${nights} คืน · ฿${(nights * 4200).toLocaleString("en-US")}` : "—"}</span>
-      </div>
+        <div className="flex items-baseline justify-between text-sm">
+          <span className="text-fg-muted">รวม</span>
+          <span className="font-semibold text-fg">{nights >= 1 ? `${nights} คืน · ฿${(nights * 4200).toLocaleString("en-US")}` : "—"}</span>
+        </div>
 
-      <ValueReadout
-        rows={[
-          { label: "checkIn ", value: checkIn },
-          { label: "checkOut", value: checkOut },
-          ...(booked ? [{ label: "FormData", value: booked, tone: "success" as const }] : []),
-        ]}
-      />
+        <ValueReadout
+          rows={[
+            { label: "checkIn ", value: checkIn },
+            { label: "checkOut", value: checkOut },
+            ...(booked ? [{ label: "FormData", value: booked, tone: "success" as const }] : []),
+          ]}
+        />
 
-      <Button type="submit" fullWidth>
-        จองเลย
-      </Button>
-    </form>
+        <Button type="submit" fullWidth>
+          จองเลย
+        </Button>
+      </form>
+    </Card>
   );
 }
 
@@ -390,8 +382,9 @@ function BookingForm() {
 
 type RangeCfg = { size: DateInputSize; era: Era; format: string };
 
-const WINDOW_MIN = "2024-01-01";
-const WINDOW_MAX = "2024-12-31";
+/** The window the report data covers: THIS year, so the story is never querying a closed one. */
+const WINDOW_MIN = `${YEAR}-01-01`;
+const WINDOW_MAX = `${YEAR}-12-31`;
 
 function buildRangeCode(c: RangeCfg, from: string | null, to: string | null): string {
   const shared = [
@@ -403,9 +396,10 @@ function buildRangeCode(c: RangeCfg, from: string | null, to: string | null): st
     ...(c.format === DEFAULT_FORMAT ? [] : [`format="${c.format}"`]),
   ];
   const field = (label: string, state: string, setter: string, value: string | null) =>
-    `  <DateInput\n    label="${label}"\n${shared.map((s) => `    ${s}`).join("\n")}\n    value={${state}} // ${value ?? "null"}\n    onValueChange={${setter}}\n  />`;
+    `  <DateInput\n    label="${label}"\n${shared.map((s) => `    ${s}`).join("\n")}\n    value={${state}} // ${value ?? "null"}\n    onValueChange={${setter}}\n    fullWidth={false}\n  />`;
   return [
-    "// No fullWidth — each field hugs its own segments, so the row stays a toolbar.",
+    "// fullWidth={false} — the opt-out. Each field hugs its own segments, so the row stays a",
+    "// toolbar instead of three stacked full-width rows.",
     '<div className="flex flex-wrap items-end gap-3">',
     field("From", "from", "setFrom", from),
     field("To", "to", "setTo", to),
@@ -416,8 +410,9 @@ function buildRangeCode(c: RangeCfg, from: string | null, to: string | null): st
 
 function ReportRangePlayground() {
   const [cfg, setCfg] = React.useState<RangeCfg>({ size: "sm", era: "ce", format: DEFAULT_FORMAT });
-  const [from, setFrom] = React.useState<string | null>("2024-04-01");
-  const [to, setTo] = React.useState<string | null>("2024-06-30");
+  // Q2 of the window — a range inside it, not the whole of it, so `span` reads as a real query.
+  const [from, setFrom] = React.useState<string | null>(`${YEAR}-04-01`);
+  const [to, setTo] = React.useState<string | null>(`${YEAR}-06-30`);
   function set<K extends keyof RangeCfg>(key: K, value: RangeCfg[K]) {
     setCfg((c) => ({ ...c, [key]: value }));
   }
@@ -427,7 +422,7 @@ function ReportRangePlayground() {
   return (
     <StoryPlayground
       title="Report range toolbar"
-      description="The other shape DateInput ships in: no fullWidth, so each field hugs its segments and a From/To pair sits inline beside its action. min/max pin the row to the window the data actually covers, which is what stops a report query from asking for months that do not exist."
+      description="The other shape DateInput ships in, and the one case that needs fullWidth={false}: in a flex row the opt-out lets each field hug its segments so a From/To pair sits inline beside its action, instead of three stacked full-width rows. min/max pin the row to the window the data actually covers, which is what stops a report query from asking for months that do not exist."
       preview={
         <div className="flex w-full flex-col gap-4">
           <div className="flex flex-wrap items-end gap-3">
@@ -441,6 +436,7 @@ function ReportRangePlayground() {
               format={cfg.format}
               value={from}
               onValueChange={setFrom}
+              fullWidth={false}
             />
             <DateInput
               label="To"
@@ -452,6 +448,7 @@ function ReportRangePlayground() {
               format={cfg.format}
               value={to}
               onValueChange={setTo}
+              fullWidth={false}
             />
             <Button size={cfg.size}>Apply</Button>
           </div>
@@ -492,24 +489,27 @@ function ReportRangePlayground() {
 
 /* ---- Invalid date / error in a real form — the Field validity contract ---- */
 
-const BOOK_MIN = "2024-01-01";
-const BOOK_MAX = "2030-12-31";
+/** Bookings open this year and run five more. Relative, so the window always CONTAINS today —
+ *  a fixed `2024-01-01 – 2030-12-31` would eventually advertise a window that had closed. */
+const BOOK_MIN = `${YEAR}-01-01`;
+const BOOK_MAX = `${YEAR + 5}-12-31`;
+
+/** Two presets outside the window and one inside — derived from the same year, so they stay that way. */
+const PRESET_VALUE = {
+  empty: null,
+  early: `${YEAR - 5}-05-01`,
+  late: `${YEAR + 7}-02-10`,
+  valid: `${YEAR + 1}-09-01`,
+} as const satisfies Record<string, string | null>;
 
 const VALIDATION_PRESETS = [
   { value: "empty", label: "Empty (nothing typed)" },
-  { value: "early", label: "Before the window (2019)" },
-  { value: "late", label: "After the window (2031)" },
-  { value: "valid", label: "Inside the window (2026)" },
+  { value: "early", label: `Before the window (${YEAR - 5})` },
+  { value: "late", label: `After the window (${YEAR + 7})` },
+  { value: "valid", label: `Inside the window (${YEAR + 1})` },
 ] as const;
 
 type ValidationPreset = (typeof VALIDATION_PRESETS)[number]["value"];
-
-const PRESET_VALUE: Record<ValidationPreset, string | null> = {
-  empty: null,
-  early: "2019-05-01",
-  late: "2031-02-10",
-  valid: "2026-09-01",
-};
 
 function validateBooking(date: string | null): string | undefined {
   if (!date) return "Enter a complete date — every segment is required.";
@@ -523,9 +523,9 @@ function buildValidationCode(required: boolean, showHint: boolean): string {
   if (required) p.push("required");
   p.push("leading={<Calendar />}", `min="${BOOK_MIN}"`, `max="${BOOK_MAX}"`, "value={date}", "onValueChange={setDate}");
   if (showHint) p.push(`hint="Bookings open ${BOOK_MIN} – ${BOOK_MAX}."`);
-  p.push("error={error} // non-empty ⇒ invalid; the hint is replaced by the message", "fullWidth");
+  p.push("error={error} // non-empty ⇒ invalid; the hint is replaced by the message");
   return `function AppointmentForm() {
-  const [date, setDate] = React.useState<string | null>("2019-05-01");
+  const [date, setDate] = React.useState<string | null>("${PRESET_VALUE.early}");
   const [error, setError] = React.useState<string>();
 
   function submit(e: React.FormEvent) {
@@ -590,7 +590,6 @@ function ValidationPlayground() {
             }}
             hint={showHint ? `Bookings open ${BOOK_MIN} – ${BOOK_MAX}.` : undefined}
             error={error}
-            fullWidth
           />
           <Button type="submit" fullWidth>
             Book appointment
@@ -637,7 +636,7 @@ function buildEmptyCode(c: EmptyCfg, value: string | null): string {
   const p = ['label="Departure"', "leading={<Calendar />}"];
   if (c.era !== "ce") p.push(`era="${c.era}"`);
   if (c.format !== DEFAULT_FORMAT) p.push(`format="${c.format}"`);
-  p.push("value={value}", "onValueChange={setValue}", "fullWidth");
+  p.push("value={value}", "onValueChange={setValue}");
   return `// value is null until EVERY segment is filled — never a half-formed string.
 const [value, setValue] = React.useState<string | null>(null); // now: ${value ?? "null"}
 
@@ -662,7 +661,7 @@ function EmptyPlayground() {
       description="There is no placeholder prop: an empty field renders its own uppercase format hint (MM/DD/YYYY) in fg-subtle, one placeholder per segment, and it follows the era/order/time controls. Type ONE segment and watch the readout — a partially-filled date still emits null, so a half-typed value can never reach your form."
       preview={
         <div className="flex w-full max-w-xs flex-col gap-3">
-          <DateInput label="Departure" leading={<Calendar />} era={cfg.era} format={cfg.format} value={value} onValueChange={setValue} fullWidth />
+          <DateInput label="Departure" leading={<Calendar />} era={cfg.era} format={cfg.format} value={value} onValueChange={setValue} />
           <ValueReadout rows={[{ label: "value", value }]} />
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" onClick={() => setValue(null)}>
@@ -729,7 +728,7 @@ function buildKeyboardCode(c: KeyCfg): string {
   if (c.format !== DEFAULT_FORMAT) p.push(`format="${c.format}"`);
   if (c.era !== "ce") p.push(`era="${c.era}"`);
   if (c.clamp) p.push(`min="${KEY_MIN}"`, `max="${KEY_MAX}"`);
-  p.push("value={value}", "onValueChange={setValue}", "fullWidth");
+  p.push("value={value}", "onValueChange={setValue}");
   return `{/* Each segment is a role="spinbutton" with its own aria-label + aria-valuenow, so a
     screen reader announces "Month, 3" — and the capture-phase listeners below are pure doc
     instrumentation reading that same aria-label. They are NOT part of DateInput. */}
@@ -774,7 +773,6 @@ function KeyboardPlayground() {
               max={cfg.clamp ? KEY_MAX : undefined}
               value={value}
               onValueChange={setValue}
-              fullWidth
             />
           </div>
           <ValueReadout
@@ -868,7 +866,7 @@ function buildPasteCode(c: PasteCfg): string {
   if (c.format !== DEFAULT_FORMAT) p.push(`format="${c.format}"`);
   if (c.era !== "ce") p.push(`era="${c.era}"`);
   if (c.clamp) p.push(`min="${KEY_MIN}"`, `max="${KEY_MAX}"`);
-  p.push("value={value}", "onValueChange={setValue}", "fullWidth");
+  p.push("value={value}", "onValueChange={setValue}");
   return `{/* Paste and copy are built in — there is no prop to enable them. These props are
     what the field resolves a pasted string AGAINST: the order it reads a numeric
     triple in, the era it reads the year in, and whether a time can land at all. */}
@@ -915,7 +913,6 @@ function PastePlayground() {
                 setValue(v);
                 setEmits((n) => n + 1);
               }}
-              fullWidth
             />
           </div>
           <ValueReadout
@@ -973,7 +970,6 @@ function buildDisabledCode(c: DisabledCfg): string {
   if (c.tooltip) p.push('tooltip="Set by your plan"', 'tooltipDescription="Contact support to move the start date."');
   p.push('hint="Locked while the contract is active."');
   if (c.disabled) p.push("disabled");
-  p.push("fullWidth");
   return `<DateInput\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -998,7 +994,6 @@ function DisabledPlayground() {
             tooltipDescription={cfg.tooltip ? "Contact support to move the start date." : undefined}
             hint="Locked while the contract is active."
             disabled={cfg.disabled}
-            fullWidth
           />
         </div>
       }
@@ -1037,20 +1032,20 @@ function DisabledPlayground() {
  * (AGENTS §9). These strings show the examples themselves, blank-line separated, each named by
  * a short JSX comment (a uniform one-prop grid gets the blank line only, no per-item comment). */
 
-const REF_SIZES_CODE = `<DateInput size="sm" label="Size sm" leading={<Calendar />} fullWidth />
+const REF_SIZES_CODE = `<DateInput size="sm" label="Size sm" leading={<Calendar />} />
 
-<DateInput label="Size md" leading={<Calendar />} fullWidth />
+<DateInput label="Size md" leading={<Calendar />} />
 
-<DateInput size="lg" label="Size lg" leading={<Calendar />} fullWidth />`;
+<DateInput size="lg" label="Size lg" leading={<Calendar />} />`;
 
 const REF_SEGMENTS_CODE = `{/* date only — "MM/dd/yyyy", the default */}
-<DateInput label="Date (mdy)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" fullWidth />
+<DateInput label="Date (mdy)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" />
 
 {/* swap the pair — the separator is written, not chosen */}
-<DateInput label="Date (dmy)" leading={<Calendar />} format="dd/MM/yyyy" defaultValue="2024-03-15" hint="แสดง 15/03/2024 · value = 2024-03-15" fullWidth />
+<DateInput label="Date (dmy)" leading={<Calendar />} format="dd/MM/yyyy" defaultValue="2024-03-15" hint="แสดง 15/03/2024 · value = 2024-03-15" />
 
 {/* add HH:mm — two more segments, 24-hour */}
-<DateInput label="+ time (24h)" leading={<Calendar />} format="MM/dd/yyyy, HH:mm" defaultValue="2024-03-15T13:30" hint="value = 2024-03-15T13:30" fullWidth />
+<DateInput label="+ time (24h)" leading={<Calendar />} format="MM/dd/yyyy, HH:mm" defaultValue="2024-03-15T13:30" hint="value = 2024-03-15T13:30" />
 
 {/* hh + a — a 12-hour clock with the AM/PM segment */}
 <DateInput
@@ -1059,7 +1054,6 @@ const REF_SEGMENTS_CODE = `{/* date only — "MM/dd/yyyy", the default */}
   format="MM/dd/yyyy, hh:mm a"
   defaultValue="2024-03-15T13:30"
   hint="แสดง 01:30 PM"
-  fullWidth
 />
 
 {/* ss — a seconds segment */}
@@ -1069,17 +1063,16 @@ const REF_SEGMENTS_CODE = `{/* date only — "MM/dd/yyyy", the default */}
   format="MM/dd/yyyy, HH:mm:ss"
   defaultValue="2024-03-15T13:30:45"
   hint="value = 2024-03-15T13:30:45"
-  fullWidth
 />
 
 {/* no date tokens at all — a TIME-ONLY field, value = "09:30" */}
-<DateInput label="Start time" leading={<Clock />} format="HH:mm" defaultValue="09:30" hint="value = 09:30" fullWidth />`;
+<DateInput label="Start time" leading={<Clock />} format="HH:mm" defaultValue="09:30" hint="value = 09:30" />`;
 
 const REF_ERA_CODE = `{/* Christian era (ค.ศ.) — the default */}
-<DateInput label="Christian era (ค.ศ.)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" fullWidth />
+<DateInput label="Christian era (ค.ศ.)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" />
 
 {/* Buddhist era (พ.ศ.) — displays 2567, the value stays Gregorian */}
-<DateInput label="Buddhist era (พ.ศ.)" leading={<Calendar />} era="be" defaultValue="2024-03-15" hint="แสดง 2567 · value = 2024-03-15" fullWidth />
+<DateInput label="Buddhist era (พ.ศ.)" leading={<Calendar />} era="be" defaultValue="2024-03-15" hint="แสดง 2567 · value = 2024-03-15" />
 
 {/* the conventional Thai pairing — DD/MM/YYYY + พ.ศ. */}
 <DateInput
@@ -1089,32 +1082,31 @@ const REF_ERA_CODE = `{/* Christian era (ค.ศ.) — the default */}
   format="dd/MM/yyyy"
   defaultValue="2024-03-15"
   hint="แสดง 15/03/2567 · value = 2024-03-15"
-  fullWidth
 />`;
 
 const REF_SLOTS_CODE = `{/* leading calendar icon */}
-<DateInput label="Leading icon" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
+<DateInput label="Leading icon" leading={<Calendar />} defaultValue="2024-03-15" />
 
 {/* trailing calendar icon */}
-<DateInput label="Trailing icon" trailing={<Calendar />} defaultValue="2024-03-15" fullWidth />
+<DateInput label="Trailing icon" trailing={<Calendar />} defaultValue="2024-03-15" />
 
 {/* both ends */}
-<DateInput label="Both" leading={<Calendar />} trailing={<Calendar />} defaultValue="2024-03-15" fullWidth />
+<DateInput label="Both" leading={<Calendar />} trailing={<Calendar />} defaultValue="2024-03-15" />
 
 {/* no slot at all — still a typed segmented field */}
-<DateInput label="No icon" defaultValue="2024-03-15" fullWidth />`;
+<DateInput label="No icon" defaultValue="2024-03-15" />`;
 
 const REF_LABEL_CODE = `{/* label + hint */}
-<DateInput label="Start date" leading={<Calendar />} hint="You can reschedule anytime." fullWidth />
+<DateInput label="Start date" leading={<Calendar />} hint="You can reschedule anytime." />
 
 {/* required — a brand-tertiary asterisk after the label */}
-<DateInput label="Appointment" leading={<Calendar />} required fullWidth />
+<DateInput label="Appointment" leading={<Calendar />} required />
 
 {/* required + error — the asterisk turns red with the ring */}
-<DateInput label="Appointment" leading={<Calendar />} required error="Enter a valid date." fullWidth />
+<DateInput label="Appointment" leading={<Calendar />} required error="Enter a valid date." />
 
 {/* hideRequiredIndicator — required semantics, no visible * */}
-<DateInput label="Required, asterisk hidden" leading={<Calendar />} required hideRequiredIndicator hint="Still required — no * noise." fullWidth />
+<DateInput label="Required, asterisk hidden" leading={<Calendar />} required hideRequiredIndicator hint="Still required — no * noise." />
 
 {/* tooltip + tooltipDescription — a help-circle after the label */}
 <DateInput
@@ -1122,42 +1114,41 @@ const REF_LABEL_CODE = `{/* label + hint */}
   leading={<Calendar />}
   tooltip="Why we ask"
   tooltipDescription="Used to schedule your appointment."
-  fullWidth
 />`;
 
 const REF_MINMAX_CODE = `{/* max — the year segment clamps to ≤ 2020 */}
-<DateInput label="Birthday (max 2020)" leading={<Calendar />} max="2020-12-31" hint="Year clamps to ≤ 2020." fullWidth />
+<DateInput label="Birthday (max 2020)" leading={<Calendar />} max="2020-12-31" hint="Year clamps to ≤ 2020." />
 
 {/* min — the year segment clamps to ≥ 2020 */}
-<DateInput label="Since launch (min 2020)" leading={<Calendar />} min="2020-01-01" hint="Year clamps to ≥ 2020." fullWidth />
+<DateInput label="Since launch (min 2020)" leading={<Calendar />} min="2020-01-01" hint="Year clamps to ≥ 2020." />
 
 {/* both — clamped to the range */}
-<DateInput label="Within range (2020–2030)" leading={<Calendar />} min="2020-01-01" max="2030-12-31" hint="Year clamps to 2020–2030." fullWidth />`;
+<DateInput label="Within range (2020–2030)" leading={<Calendar />} min="2020-01-01" max="2030-12-31" hint="Year clamps to 2020–2030." />`;
 
 const REF_STATES_CODE = `{/* default — empty, showing the per-segment format placeholders */}
-<DateInput label="Default" leading={<Calendar />} fullWidth />
+<DateInput label="Default" leading={<Calendar />} />
 
 {/* focus — click or Tab into a segment: brand box + font-medium, shell ring widens to 2px */}
-<DateInput label="Focus — click a segment" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
+<DateInput label="Focus — click a segment" leading={<Calendar />} defaultValue="2024-03-15" />
 
 {/* prefilled */}
-<DateInput label="Prefilled" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
+<DateInput label="Prefilled" leading={<Calendar />} defaultValue="2024-03-15" />
 
 {/* disabled — opacity-50, not-allowed, segments unreachable */}
-<DateInput label="Disabled" leading={<Calendar />} defaultValue="2024-03-15" disabled fullWidth />
+<DateInput label="Disabled" leading={<Calendar />} defaultValue="2024-03-15" disabled />
 
 {/* invalid — red ring + aria-invalid, no message */}
-<DateInput label="Invalid (no message)" leading={<Calendar />} defaultValue="2024-03-15" invalid fullWidth />
+<DateInput label="Invalid (no message)" leading={<Calendar />} defaultValue="2024-03-15" invalid />
 
 {/* error — a non-empty error implies invalid AND renders the message */}
-<DateInput label="Error (with message)" leading={<Calendar />} required error="Enter a valid date." fullWidth />`;
+<DateInput label="Error (with message)" leading={<Calendar />} required error="Enter a valid date." />`;
 
 const REF_FORM_CODE = `{/* Controlled — value + onValueChange; null while any segment is empty */}
 function Controlled() {
   const [value, setValue] = React.useState<string | null>(null);
   return (
     <>
-      <DateInput label="Controlled" leading={<Calendar />} value={value} onValueChange={setValue} fullWidth />
+      <DateInput label="Controlled" leading={<Calendar />} value={value} onValueChange={setValue} />
       {/* value is null (incomplete) or a Gregorian ISO string */}
       <Button size="sm" variant="secondary" onClick={() => setValue("2024-03-15")}>
         Reset to 15 Mar 2024
@@ -1175,7 +1166,7 @@ function DateForm() {
         new FormData(e.currentTarget).get("startDate"); // "2024-03-15"
       }}
     >
-      <DateInput id="start-date" name="startDate" label="Start date" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
+      <DateInput id="start-date" name="startDate" label="Start date" leading={<Calendar />} defaultValue="2024-03-15" />
       <Button type="submit" size="sm" variant="secondary">Submit</Button>
     </form>
   );
@@ -1186,13 +1177,15 @@ const REF_EDGE_CODE = `{/* long label wraps; the control and hint stay aligned *
   label="A deliberately long field label that wraps onto a second line to prove the control and hint stay aligned"
   leading={<Calendar />}
   hint="The label above wraps; the field below stays put."
-  fullWidth
 />
 
-{/* no fullWidth — the field hugs its content box */}
-<DateInput label="Auto width (no fullWidth)" leading={<Calendar />} defaultValue="2024-03-15" />
+{/* fullWidth={false} — the opt-out, and it only shows where a parent lets a column shrink */}
+<div className="flex items-end gap-3">
+  <DateInput label="Hugs its segments" leading={<Calendar />} defaultValue="2024-03-15" fullWidth={false} />
+  <DateInput label="Takes the rest" leading={<Calendar />} defaultValue="2024-03-15" />
+</div>
 
-{/* className is layout only — here it just places the field in a grid cell */}
+{/* className is the way to BOUND a field — layout only, never a restyle */}
 <DateInput label="className = layout only" leading={<Calendar />} defaultValue="2024-03-15" className="max-w-[200px]" />
 
 {/* day clamp — stepping the month re-clamps an out-of-range day */}
@@ -1201,7 +1194,6 @@ const REF_EDGE_CODE = `{/* long label wraps; the control and hint stay aligned *
   leading={<Calendar />}
   defaultValue="2024-01-31"
   hint="Focus the month and press ↑ — Jan 31 becomes Feb 29 (the day clamps to the new month's length)."
-  fullWidth
 />`;
 
 /** Controlled field: emits `null` while incomplete, always Gregorian ISO once
@@ -1210,7 +1202,7 @@ function ControlledDateInput() {
   const [value, setValue] = React.useState<string | null>(null);
   return (
     <div className="flex w-full max-w-xs flex-col gap-2">
-      <DateInput label="Controlled" leading={<Calendar />} value={value} onValueChange={setValue} fullWidth />
+      <DateInput label="Controlled" leading={<Calendar />} value={value} onValueChange={setValue} />
       <p className="font-sans text-sm text-fg-muted">
         value: <code className="text-fg">{value ?? "null (incomplete)"}</code>
       </p>
@@ -1235,7 +1227,7 @@ function DateFormDemo() {
         setSubmitted(String(new FormData(e.currentTarget).get("startDate") || "(empty)"));
       }}
     >
-      <DateInput id="start-date" name="startDate" label="Start date" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
+      <DateInput id="start-date" name="startDate" label="Start date" leading={<Calendar />} defaultValue="2024-03-15" />
       <Button type="submit" size="sm" variant="secondary">
         Submit
       </Button>
@@ -1249,16 +1241,15 @@ function DateFormDemo() {
 /* ---------------------------------------------------------------- slots reference */
 
 const DI_SLOTS_CODE = `{/* leading — the usual calendar glyph */}
-<DateInput label="Starts" leading={<Calendar />} fullWidth />
+<DateInput label="Starts" leading={<Calendar />} />
 
 {/* trailing text affix — the timezone the value is read in */}
-<DateInput label="Published" trailing="UTC" fullWidth />
+<DateInput label="Published" trailing="UTC" />
 
 {/* trailingAddon — a bordered timezone picker flush to the edge */}
 <DateInput
   label="Meeting"
   trailingAddon={<NativeSelect seamless aria-label="Timezone" options={[{ value: "ict", label: "ICT" }, { value: "utc", label: "UTC" }]} />}
-  fullWidth
 />`;
 
 function DateInputSlotsStory() {
@@ -1269,8 +1260,8 @@ function DateInputSlotsStory() {
       code={DI_SLOTS_CODE}
     >
       <div className="flex w-full max-w-md flex-col gap-4">
-        <DateInput label="Starts" leading={<Calendar />} fullWidth />
-        <DateInput label="Published" trailing="UTC" fullWidth />
+        <DateInput label="Starts" leading={<Calendar />} />
+        <DateInput label="Published" trailing="UTC" />
         <DateInput
           label="Meeting"
           trailingAddon={
@@ -1283,7 +1274,6 @@ function DateInputSlotsStory() {
               ]}
             />
           }
-          fullWidth
         />
       </div>
     </ExampleBlock>
@@ -1340,7 +1330,7 @@ export function DateInputPage() {
       <ExampleBlock title="Sizes" description="sm (h-9) · md (h-10, default) · lg (h-11). All corners rounded-md." code={REF_SIZES_CODE}>
         <div className="flex w-full max-w-md flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
-            <DateInput key={s} size={s} label={`Size ${s}`} leading={<Calendar />} fullWidth />
+            <DateInput key={s} size={s} label={`Size ${s}`} leading={<Calendar />} />
           ))}
         </div>
       </ExampleBlock>
@@ -1351,40 +1341,18 @@ export function DateInputPage() {
         code={REF_SEGMENTS_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <DateInput label="Date (mdy)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" fullWidth />
-          <DateInput
-            label="Date (dmy)"
-            leading={<Calendar />}
-            format="dd/MM/yyyy"
-            defaultValue="2024-03-15"
-            hint="แสดง 15/03/2024 · value = 2024-03-15"
-            fullWidth
-          />
-          <DateInput
-            label="+ time (24h)"
-            leading={<Calendar />}
-            format="MM/dd/yyyy, HH:mm"
-            defaultValue="2024-03-15T13:30"
-            hint="value = 2024-03-15T13:30"
-            fullWidth
-          />
-          <DateInput
-            label="+ time (12h + AM/PM)"
-            leading={<Calendar />}
-            format="MM/dd/yyyy, hh:mm a"
-            defaultValue="2024-03-15T13:30"
-            hint="แสดง 01:30 PM"
-            fullWidth
-          />
+          <DateInput label="Date (mdy)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" />
+          <DateInput label="Date (dmy)" leading={<Calendar />} format="dd/MM/yyyy" defaultValue="2024-03-15" hint="แสดง 15/03/2024 · value = 2024-03-15" />
+          <DateInput label="+ time (24h)" leading={<Calendar />} format="MM/dd/yyyy, HH:mm" defaultValue="2024-03-15T13:30" hint="value = 2024-03-15T13:30" />
+          <DateInput label="+ time (12h + AM/PM)" leading={<Calendar />} format="MM/dd/yyyy, hh:mm a" defaultValue="2024-03-15T13:30" hint="แสดง 01:30 PM" />
           <DateInput
             label="+ seconds"
             leading={<Calendar />}
             format="MM/dd/yyyy, HH:mm:ss"
             defaultValue="2024-03-15T13:30:45"
             hint="value = 2024-03-15T13:30:45"
-            fullWidth
           />
-          <DateInput label="Start time" leading={<Clock />} format="HH:mm" defaultValue="09:30" hint="time-only · value = 09:30" fullWidth />
+          <DateInput label="Start time" leading={<Clock />} format="HH:mm" defaultValue="09:30" hint="time-only · value = 09:30" />
         </div>
       </ExampleBlock>
 
@@ -1394,8 +1362,8 @@ export function DateInputPage() {
         code={REF_ERA_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <DateInput label="Christian era (ค.ศ.)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" fullWidth />
-          <DateInput label="Buddhist era (พ.ศ.)" leading={<Calendar />} era="be" defaultValue="2024-03-15" hint="แสดง 2567 · value = 2024-03-15" fullWidth />
+          <DateInput label="Christian era (ค.ศ.)" leading={<Calendar />} defaultValue="2024-03-15" hint="value = 2024-03-15" />
+          <DateInput label="Buddhist era (พ.ศ.)" leading={<Calendar />} era="be" defaultValue="2024-03-15" hint="แสดง 2567 · value = 2024-03-15" />
           <DateInput
             label="Thai format — DD/MM/YYYY พ.ศ."
             leading={<Calendar />}
@@ -1403,7 +1371,6 @@ export function DateInputPage() {
             format="dd/MM/yyyy"
             defaultValue="2024-03-15"
             hint="แสดง 15/03/2567 · value = 2024-03-15"
-            fullWidth
           />
         </div>
       </ExampleBlock>
@@ -1414,10 +1381,10 @@ export function DateInputPage() {
         code={REF_SLOTS_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <DateInput label="Leading icon" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
-          <DateInput label="Trailing icon" trailing={<Calendar />} defaultValue="2024-03-15" fullWidth />
-          <DateInput label="Both" leading={<Calendar />} trailing={<Calendar />} defaultValue="2024-03-15" fullWidth />
-          <DateInput label="No icon" defaultValue="2024-03-15" fullWidth />
+          <DateInput label="Leading icon" leading={<Calendar />} defaultValue="2024-03-15" />
+          <DateInput label="Trailing icon" trailing={<Calendar />} defaultValue="2024-03-15" />
+          <DateInput label="Both" leading={<Calendar />} trailing={<Calendar />} defaultValue="2024-03-15" />
+          <DateInput label="No icon" defaultValue="2024-03-15" />
         </div>
       </ExampleBlock>
 
@@ -1427,11 +1394,11 @@ export function DateInputPage() {
         code={REF_LABEL_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <DateInput label="Start date" leading={<Calendar />} hint="You can reschedule anytime." fullWidth />
-          <DateInput label="Appointment" leading={<Calendar />} required fullWidth />
-          <DateInput label="Appointment" leading={<Calendar />} required error="Enter a valid date." fullWidth />
-          <DateInput label="Required, asterisk hidden" leading={<Calendar />} required hideRequiredIndicator hint="Still required — no * noise." fullWidth />
-          <DateInput label="Appointment" leading={<Calendar />} tooltip="Why we ask" tooltipDescription="Used to schedule your appointment." fullWidth />
+          <DateInput label="Start date" leading={<Calendar />} hint="You can reschedule anytime." />
+          <DateInput label="Appointment" leading={<Calendar />} required />
+          <DateInput label="Appointment" leading={<Calendar />} required error="Enter a valid date." />
+          <DateInput label="Required, asterisk hidden" leading={<Calendar />} required hideRequiredIndicator hint="Still required — no * noise." />
+          <DateInput label="Appointment" leading={<Calendar />} tooltip="Why we ask" tooltipDescription="Used to schedule your appointment." />
         </div>
       </ExampleBlock>
 
@@ -1441,9 +1408,9 @@ export function DateInputPage() {
         code={REF_MINMAX_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <DateInput label="Birthday (max 2020)" leading={<Calendar />} max="2020-12-31" hint="Year clamps to ≤ 2020." fullWidth />
-          <DateInput label="Since launch (min 2020)" leading={<Calendar />} min="2020-01-01" hint="Year clamps to ≥ 2020." fullWidth />
-          <DateInput label="Within range (2020–2030)" leading={<Calendar />} min="2020-01-01" max="2030-12-31" hint="Year clamps to 2020–2030." fullWidth />
+          <DateInput label="Birthday (max 2020)" leading={<Calendar />} max="2020-12-31" hint="Year clamps to ≤ 2020." />
+          <DateInput label="Since launch (min 2020)" leading={<Calendar />} min="2020-01-01" hint="Year clamps to ≥ 2020." />
+          <DateInput label="Within range (2020–2030)" leading={<Calendar />} min="2020-01-01" max="2030-12-31" hint="Year clamps to 2020–2030." />
         </div>
       </ExampleBlock>
 
@@ -1453,14 +1420,14 @@ export function DateInputPage() {
         code={REF_STATES_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <DateInput label="Default" leading={<Calendar />} fullWidth />
+          <DateInput label="Default" leading={<Calendar />} />
           <div>
-            <DateInput label="Focus — click a segment" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
+            <DateInput label="Focus — click a segment" leading={<Calendar />} defaultValue="2024-03-15" />
           </div>
-          <DateInput label="Prefilled" leading={<Calendar />} defaultValue="2024-03-15" fullWidth />
-          <DateInput label="Disabled" leading={<Calendar />} defaultValue="2024-03-15" disabled fullWidth />
-          <DateInput label="Invalid (no message)" leading={<Calendar />} defaultValue="2024-03-15" invalid fullWidth />
-          <DateInput label="Error (with message)" leading={<Calendar />} required error="Enter a valid date." fullWidth />
+          <DateInput label="Prefilled" leading={<Calendar />} defaultValue="2024-03-15" />
+          <DateInput label="Disabled" leading={<Calendar />} defaultValue="2024-03-15" disabled />
+          <DateInput label="Invalid (no message)" leading={<Calendar />} defaultValue="2024-03-15" invalid />
+          <DateInput label="Error (with message)" leading={<Calendar />} required error="Enter a valid date." />
         </div>
       </ExampleBlock>
 
@@ -1480,13 +1447,13 @@ export function DateInputPage() {
         description="A long format (date + time + seconds + AM/PM) can exceed the field width. The segment row always scrolls horizontally with an edge fade instead of spilling past the border — focus a segment and arrow left/right to scroll; the fade follows. Shown in a deliberately narrow field."
       >
         <div className="flex w-full max-w-[220px] flex-col gap-4">
-          <DateInput label="Date + time + seconds" leading={<Calendar />} format="MM/dd/yyyy, hh:mm:ss a" defaultValue="2024-03-15T13:30:45" fullWidth />
+          <DateInput label="Date + time + seconds" leading={<Calendar />} format="MM/dd/yyyy, hh:mm:ss a" defaultValue="2024-03-15T13:30:45" />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Edge cases"
-        description="A long label wraps and keeps the field aligned; without fullWidth the field hugs its content box; className carries layout only; and stepping the month re-clamps an out-of-range day."
+        description="A long label wraps and keeps the field aligned; fullWidth={false} lets a field hug its segments where the parent would otherwise let the column shrink (a flex row — in a plain column both look identical); className carries layout only, so it is what BOUNDS a field; and stepping the month re-clamps an out-of-range day."
         code={REF_EDGE_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
@@ -1494,16 +1461,17 @@ export function DateInputPage() {
             label="A deliberately long field label that wraps onto a second line to prove the control and hint stay aligned"
             leading={<Calendar />}
             hint="The label above wraps; the field below stays put."
-            fullWidth
           />
-          <DateInput label="Auto width (no fullWidth)" leading={<Calendar />} defaultValue="2024-03-15" />
+          <div className="flex items-end gap-3">
+            <DateInput label="Hugs its segments" leading={<Calendar />} defaultValue="2024-03-15" fullWidth={false} />
+            <DateInput label="Takes the rest" leading={<Calendar />} defaultValue="2024-03-15" />
+          </div>
           <DateInput label="className = layout only" leading={<Calendar />} defaultValue="2024-03-15" className="max-w-[200px]" />
           <DateInput
             label="Day clamp (Jan 31 → Feb)"
             leading={<Calendar />}
             defaultValue="2024-01-31"
             hint="Focus the month and press ↑ — Jan 31 becomes Feb 29 (the day clamps to the new month's length)."
-            fullWidth
           />
         </div>
       </ExampleBlock>

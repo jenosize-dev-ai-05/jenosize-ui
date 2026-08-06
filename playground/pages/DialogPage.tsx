@@ -1,7 +1,7 @@
 import { Mail, Trash2, UserPlus } from "lucide-react";
 import * as React from "react";
 
-import { AlertDialog, Button, Checkbox, Dialog, Input, Select, Textarea, type DialogFooter, type DialogSize, type SelectOption } from "../../src";
+import { Card, cn, AlertDialog, Button, Checkbox, Dialog, Input, Select, Textarea, type DialogFooter, type DialogSize, type SelectOption } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -10,6 +10,12 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[200px] p-0", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared data */
 
@@ -74,34 +80,6 @@ const confirmFooter =
 /* ---------------------------------------------------------------- shared shells */
 
 /** One behavioral story = a live preview + the controls that drive it (+ note/code footer). */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /* ---------------------------------------------------------------- demo helper */
 
 interface DemoDialogProps {
@@ -184,8 +162,8 @@ function buildDialogCode(c: Cfg): string {
     : [
         "  {/* p-1 keeps the controls' focus rings clear of the scroll clip. */}",
         '  <div className="flex flex-col gap-4 p-1">',
-        '    <Input label="Name" defaultValue="Olivia Rhye" fullWidth />',
-        '    <Input label="Email address" type="email" defaultValue="olivia@untitledui.com" leading={<Mail />} fullWidth />',
+        '    <Input label="Name" defaultValue="Olivia Rhye" />',
+        '    <Input label="Email address" type="email" defaultValue="olivia@untitledui.com" leading={<Mail />} />',
         "  </div>",
       ].join("\n");
   return ["<Dialog", ...attrs, ">", body, "</Dialog>"].join("\n");
@@ -216,8 +194,8 @@ function DialogPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[200px] items-center justify-center">
           <Dialog
             trigger={<Button>Open dialog</Button>}
             size={cfg.size}
@@ -239,12 +217,12 @@ function DialogPlayground() {
             ) : (
               /* p-1 keeps the controls' focus rings clear of the scroll clip. */
               <div className="flex flex-col gap-4 p-1">
-                <Input label="Name" defaultValue="Olivia Rhye" fullWidth />
-                <Input label="Email address" type="email" defaultValue="olivia@untitledui.com" leading={<Mail />} fullWidth />
+                <Input label="Name" defaultValue="Olivia Rhye" />
+                <Input label="Email address" type="email" defaultValue="olivia@untitledui.com" leading={<Mail />} />
               </div>
             )}
           </Dialog>
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -257,7 +235,7 @@ function DialogPlayground() {
           <ControlToggle label="Dismissible (Esc / backdrop)" checked={cfg.dismissible} onChange={(v) => set("dismissible", v)} />
           <ControlToggle label="Long, scrolling body" checked={cfg.longBody} onChange={(v) => set("longBody", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildDialogCode(cfg)} />
     </section>
@@ -296,9 +274,9 @@ function sendInvite(close: () => void) {
 >
   <div className="flex flex-col gap-4 p-1">
     <Input label="Email address" placeholder="olivia@untitledui.com" leading={<Mail />}
-           value={email} onChange={(e) => setEmail(e.target.value)} error={error} fullWidth />
-    <Select label="Role" options={roles} defaultValue="viewer" fullWidth />
-    <Textarea label="Add a note (optional)" placeholder="Welcome to the team!" rows={2} fullWidth />
+           value={email} onChange={(e) => setEmail(e.target.value)} error={error} />
+    <Select label="Role" options={roles} defaultValue="viewer" />
+    <Textarea label="Add a note (optional)" placeholder="Welcome to the team!" rows={2} />
     <Checkbox label="Send me a copy of the invitation" />
   </div>
 </Dialog>`;
@@ -349,10 +327,9 @@ function InviteTeamDemo() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           error={error}
-          fullWidth
         />
-        <Select label="Role" options={ROLE_OPTIONS} defaultValue="viewer" fullWidth />
-        <Textarea label="Add a note (optional)" placeholder="Welcome to the team!" rows={2} fullWidth />
+        <Select label="Role" options={ROLE_OPTIONS} defaultValue="viewer" />
+        <Textarea label="Add a note (optional)" placeholder="Welcome to the team!" rows={2} />
         <Checkbox label="Send me a copy of the invitation" />
       </div>
     </Dialog>
@@ -773,7 +750,7 @@ function buildKeepMountedCode(on: boolean): string {
     "  footer={(close) => <Button onClick={close}>Done</Button>}",
     ">",
     "  {/* uncontrolled input — its value lives in the DOM, not React state */}",
-    '  <Input label="Note (uncontrolled)" placeholder="Type something, then close & reopen…" fullWidth />',
+    '  <Input label="Note (uncontrolled)" placeholder="Type something, then close & reopen…" />',
     "</Dialog>",
   ].join("\n");
 }
@@ -795,7 +772,7 @@ function KeepMountedPlayground() {
           footer={(close) => <Button onClick={close}>Done</Button>}
         >
           <div className="p-1">
-            <Input label="Note (uncontrolled)" placeholder="Type something, then close & reopen…" fullWidth />
+            <Input label="Note (uncontrolled)" placeholder="Type something, then close & reopen…" />
           </div>
         </Dialog>
       }

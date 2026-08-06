@@ -1,7 +1,7 @@
 import { Camera, Check, CircleAlert, FolderUp, Paperclip, Trash2, UploadCloud } from "lucide-react";
 import * as React from "react";
 
-import { Avatar, Button, cn, FileTrigger, Input, type InputSize } from "../../src";
+import { Card, Avatar, Button, cn, FileTrigger, Input, type InputSize } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -12,6 +12,7 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground } from "../ui/StoryPlayground";
 
 /* ================================================================= shared data */
 
@@ -53,34 +54,6 @@ function displayValue(files: readonly Attachment[]): string {
 /** Shared shell so every behavioral/story playground reads as ONE thing: a live preview + the
  *  controls that drive it (+ a note/code footer). Takes `controls` as a prop, so `pnpm play:check`
  *  treats it as a scaffold — the concrete playground that USES it supplies its own code footer. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /**
  * THE PICKER FIELD — the composition this page is really about, wrapped once so the previews
  * below stay short. Every snippet spells it out in full, because it is only four moving parts:
@@ -142,7 +115,6 @@ function PickerField({
               {buttonLabel}
             </Button>
           }
-          fullWidth
         />
       )}
     </FileTrigger>
@@ -156,11 +128,17 @@ function AttachmentRows({ files, onRemove }: { files: readonly Attachment[]; onR
   return (
     <ul className="flex flex-col gap-2">
       {files.map((f) => (
-        <li key={f.name} className="flex items-center gap-3 rounded-lg border border-border bg-bg px-3 py-2">
-          <Paperclip className="size-4 shrink-0 text-fg-quaternary" />
-          <span className="min-w-0 flex-1 truncate text-sm text-fg">{f.name}</span>
-          <span className="shrink-0 text-sm text-fg-muted tabular-nums">{fmtSize(f.size)}</span>
-          {onRemove ? <Button variant="tertiary" size="sm" iconOnly aria-label={`Remove ${f.name}`} leading={<Trash2 />} onClick={() => onRemove(f)} /> : null}
+        // The Card sits INSIDE the <li>, not as it: a <ul> may only contain <li>, and Card is a
+        // <div>. The <li> stays the semantic row, the Card is its surface.
+        <li key={f.name}>
+          <Card variant="outlined" padding="none" className="flex items-center gap-3 px-3 py-2">
+            <Paperclip className="size-4 shrink-0 text-fg-quaternary" />
+            <span className="min-w-0 flex-1 truncate text-sm text-fg">{f.name}</span>
+            <span className="shrink-0 text-sm text-fg-muted tabular-nums">{fmtSize(f.size)}</span>
+            {onRemove ? (
+              <Button variant="tertiary" size="sm" iconOnly aria-label={`Remove ${f.name}`} leading={<Trash2 />} onClick={() => onRemove(f)} />
+            ) : null}
+          </Card>
         </li>
       ))}
     </ul>
@@ -280,8 +258,8 @@ function TriggerPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] flex-col items-center justify-center gap-4 rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[160px] flex-col items-center justify-center gap-4">
           <FileTrigger
             accept={ACCEPT_VALUE[cfg.accept]}
             multiple={cfg.multiple}
@@ -296,7 +274,7 @@ function TriggerPlayground() {
             <AttachmentRows files={files.slice(0, 3)} />
             {files.length > 3 ? <p className="mt-2 text-sm text-fg-muted">+{files.length - 3} more</p> : null}
           </div>
-        </div>
+        </Card>
 
         <ControlPanel>
           <ControlSelect label="Button variant" value={cfg.variant} options={VARIANT_OPTIONS} onChange={(v) => set("variant", v)} />
@@ -312,7 +290,7 @@ function TriggerPlayground() {
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
           <ControlButton label="Clear picks" onClick={() => setFiles([])} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildTriggerCode(cfg)} />
     </section>
@@ -370,7 +348,6 @@ ${inputProps.map((s) => `      ${s}`).join("\n")}
           ${c.buttonLabel}
         </Button>
       }
-      fullWidth
     />
   )}
 </FileTrigger>`;
@@ -466,49 +443,50 @@ const PROFILE_CODE = `function ProfileSettings() {
   }
 
   return (
-    <form className="flex w-full max-w-md flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs">
-      <h4 className="text-md font-semibold text-fg">Personal info</h4>
-
-      {/* an avatar upload needs no field at all — the Avatar IS the preview and the empty state */}
-      <div className="flex items-center gap-4">
-        <Avatar size="xl" src={photo} name="Olivia Rhye" />
-        <FileTrigger accept="image/*" onFilesChange={pickPhoto} render={<Button variant="secondary" leading={<UploadCloud />} />}>
-          {photo ? "Replace photo" : "Upload photo"}
+    <Card padding="lg" className="w-full max-w-md">
+      <form className="flex flex-col gap-5">
+        <h4 className="text-md font-semibold text-fg">Personal info</h4>
+  
+        {/* an avatar upload needs no field at all — the Avatar IS the preview and the empty state */}
+        <div className="flex items-center gap-4">
+          <Avatar size="xl" src={photo} name="Olivia Rhye" />
+          <FileTrigger accept="image/*" onFilesChange={pickPhoto} render={<Button variant="secondary" leading={<UploadCloud />} />}>
+            {photo ? "Replace photo" : "Upload photo"}
+          </FileTrigger>
+          {photo ? (
+            <Button variant="tertiary" onClick={() => setPhoto(undefined)}>
+              Remove
+            </Button>
+          ) : null}
+        </div>
+  
+        {/* a document, where the filename has to be visible — the picker field */}
+        <FileTrigger accept=".pdf,.png,.jpg" onFilesChange={setProof}>
+          {({ open }) => (
+            <Input
+              label="Proof of address"
+              required
+              tooltip="A recent utility bill or bank statement"
+              tooltipDescription="Issued within the last 3 months and showing your full name."
+              hint="PDF or a photo of the document — max 10 MB."
+              readOnly
+              value={proof[0]?.name ?? ""}
+              placeholder="Choose a file"
+              onClick={open}
+              trailingAddon={
+                <Button variant="secondary" seamless onClick={open}>
+                  Upload
+                </Button>
+              }
+            />
+          )}
         </FileTrigger>
-        {photo ? (
-          <Button variant="tertiary" onClick={() => setPhoto(undefined)}>
-            Remove
-          </Button>
-        ) : null}
-      </div>
-
-      {/* a document, where the filename has to be visible — the picker field */}
-      <FileTrigger accept=".pdf,.png,.jpg" onFilesChange={setProof}>
-        {({ open }) => (
-          <Input
-            label="Proof of address"
-            required
-            tooltip="A recent utility bill or bank statement"
-            tooltipDescription="Issued within the last 3 months and showing your full name."
-            hint="PDF or a photo of the document — max 10 MB."
-            readOnly
-            value={proof[0]?.name ?? ""}
-            placeholder="Choose a file"
-            onClick={open}
-            trailingAddon={
-              <Button variant="secondary" seamless onClick={open}>
-                Upload
-              </Button>
-            }
-            fullWidth
-          />
-        )}
-      </FileTrigger>
-
-      <Button type="submit" className="self-start">
-        Save changes
-      </Button>
-    </form>
+  
+        <Button type="submit" className="self-start">
+          Save changes
+        </Button>
+      </form>
+    </Card>
   );
 }`;
 
@@ -532,36 +510,38 @@ function ProfileSettingsStory() {
   }
 
   return (
-    <form onSubmit={(e) => e.preventDefault()} className="flex w-full max-w-md flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs">
-      <h4 className="text-md font-semibold text-fg">Personal info</h4>
+    <Card padding="lg" className="w-full max-w-md">
+      <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
+        <h4 className="text-md font-semibold text-fg">Personal info</h4>
 
-      <div className="flex items-center gap-4">
-        <Avatar size="xl" src={photo} name="Olivia Rhye" />
-        <FileTrigger accept="image/*" onFilesChange={pickPhoto} render={<Button variant="secondary" leading={<UploadCloud />} />}>
-          {photo ? "Replace photo" : "Upload photo"}
-        </FileTrigger>
-        {photo ? (
-          <Button variant="tertiary" onClick={() => setPhoto(undefined)}>
-            Remove
-          </Button>
-        ) : null}
-      </div>
+        <div className="flex items-center gap-4">
+          <Avatar size="xl" src={photo} name="Olivia Rhye" />
+          <FileTrigger accept="image/*" onFilesChange={pickPhoto} render={<Button variant="secondary" leading={<UploadCloud />} />}>
+            {photo ? "Replace photo" : "Upload photo"}
+          </FileTrigger>
+          {photo ? (
+            <Button variant="tertiary" onClick={() => setPhoto(undefined)}>
+              Remove
+            </Button>
+          ) : null}
+        </div>
 
-      <PickerField
-        files={proof}
-        onFiles={setProof}
-        label="Proof of address"
-        required
-        accept=".pdf,.png,.jpg"
-        tooltip="A recent utility bill or bank statement"
-        tooltipDescription="Issued within the last 3 months and showing your full name."
-        hint="PDF or a photo of the document — max 10 MB."
-      />
+        <PickerField
+          files={proof}
+          onFiles={setProof}
+          label="Proof of address"
+          required
+          accept=".pdf,.png,.jpg"
+          tooltip="A recent utility bill or bank statement"
+          tooltipDescription="Issued within the last 3 months and showing your full name."
+          hint="PDF or a photo of the document — max 10 MB."
+        />
 
-      <Button type="submit" className="self-start">
-        Save changes
-      </Button>
-    </form>
+        <Button type="submit" className="self-start">
+          Save changes
+        </Button>
+      </form>
+    </Card>
   );
 }
 
@@ -605,7 +585,6 @@ ${triggerProps.map((s) => `  ${s}`).join("\n")}
           Attach
         </Button>
       }
-      fullWidth
     />
   )}
 </FileTrigger>`
@@ -630,11 +609,13 @@ ${picker}
 {/* your list is the source of truth — which is what makes a per-row Remove possible */}
 <ul className="flex flex-col gap-2">
   {files.map((f) => (
-    <li key={f.name} className="flex items-center gap-3 rounded-lg border border-border bg-bg px-3 py-2">
-      <Paperclip className="size-4 shrink-0 text-fg-quaternary" />
-      <span className="min-w-0 flex-1 truncate text-sm text-fg">{f.name}</span>
-      <span className="shrink-0 text-sm tabular-nums text-fg-muted">{Math.round(f.size / 1024)} KB</span>
-      <Button variant="tertiary" size="sm" iconOnly aria-label={\`Remove \${f.name}\`} leading={<Trash2 />} onClick={() => setFiles((prev) => prev.filter((p) => p !== f))} />
+    <li key={f.name}>
+      <Card variant="outlined" padding="none" className="flex items-center gap-3 px-3 py-2">
+        <Paperclip className="size-4 shrink-0 text-fg-quaternary" />
+        <span className="min-w-0 flex-1 truncate text-sm text-fg">{f.name}</span>
+        <span className="shrink-0 text-sm tabular-nums text-fg-muted">{Math.round(f.size / 1024)} KB</span>
+        <Button variant="tertiary" size="sm" iconOnly aria-label={\`Remove \${f.name}\`} leading={<Trash2 />} onClick={() => setFiles((prev) => prev.filter((p) => p !== f))} />
+      </Card>
     </li>
   ))}
 </ul>`;
@@ -653,7 +634,7 @@ function AttachmentsPlayground() {
       title="Attachments panel"
       description="What a real uploader looks like: the trigger PICKS, and the list you render from onFilesChange is the state. Because your array is the source of truth, a per-row Remove works — and the picker itself can be a full field or just a button, depending on whether a filename needs its own line."
       preview={
-        <div className="flex w-full max-w-md flex-col gap-4 rounded-xl border border-border bg-bg p-5 shadow-xs">
+        <Card padding="none" className="flex w-full max-w-md flex-col gap-4 p-5">
           <h4 className="text-md font-semibold text-fg">New message</h4>
           {cfg.shape === "field" ? (
             <PickerField
@@ -677,7 +658,7 @@ function AttachmentsPlayground() {
             </FileTrigger>
           )}
           <AttachmentRows files={files} onRemove={(file) => setFiles((prev) => prev.filter((p) => p !== file))} />
-        </div>
+        </Card>
       }
       controls={
         <>
@@ -770,6 +751,9 @@ function DropzonePlayground() {
               setDragOver(false);
               setFiles([...e.dataTransfer.files]);
             }}
+            /* surface-ok: this story's POINT is that the library ships no Dropzone — the reader is
+               meant to see a surface composed by hand. It also swaps to a brand-tinted edge + fill
+               on drag-over, which is a state Card has no variant for. */
             className={cn(
               "flex flex-col items-center gap-3 rounded-xl border px-6 py-5 text-center transition-colors",
               over ? "border-border-brand bg-bg-brand-soft" : "border-border bg-bg"
@@ -836,7 +820,6 @@ ${display}
           Upload
         </Button>
       }
-      fullWidth
     />
   )}
 </FileTrigger>
@@ -958,7 +941,6 @@ React.useEffect(() => {
           {phase === "uploading" ? "Replace" : "Upload"}
         </Button>
       }
-      fullWidth
     />
   )}
 </FileTrigger>`;
@@ -1128,7 +1110,6 @@ const [error, setError] = React.useState<string | undefined>(${message ? `"${mes
           Upload
         </Button>
       }
-      fullWidth
     />
   )}
 </FileTrigger>`;
@@ -1262,7 +1243,6 @@ ${inputProps.map((s) => `      ${s}`).join("\n")}
           Upload
         </Button>
       }
-      fullWidth
     />
   )}
 </FileTrigger>`;
@@ -1284,10 +1264,12 @@ ${fieldSnippet(['label="Attachments"', 'placeholder="6 files selected"'], " mult
     { name: "kickoff-deck.key", size: 18874368 },
     { name: "logo-mark.svg", size: 12288 },
   ].map((f) => (
-    <li key={f.name} className="flex items-center gap-3 rounded-lg border border-border bg-bg px-3 py-2">
-      <Paperclip className="size-4 shrink-0 text-fg-quaternary" />
-      <span className="min-w-0 flex-1 truncate text-sm text-fg">{f.name}</span>
-      <span className="shrink-0 text-sm tabular-nums text-fg-muted">{Math.round(f.size / 1024)} KB</span>
+    <li key={f.name}>
+      <Card variant="outlined" padding="none" className="flex items-center gap-3 px-3 py-2">
+        <Paperclip className="size-4 shrink-0 text-fg-quaternary" />
+        <span className="min-w-0 flex-1 truncate text-sm text-fg">{f.name}</span>
+        <span className="shrink-0 text-sm tabular-nums text-fg-muted">{Math.round(f.size / 1024)} KB</span>
+      </Card>
     </li>
   ))}
 </ul>`;
@@ -1385,7 +1367,6 @@ function buildDisabledCode(shape: "field" | "button", disabled: boolean): string
           Upload
         </Button>
       }
-      fullWidth
     />
   )}
 </FileTrigger>`;
@@ -1474,7 +1455,7 @@ const REF_SIZES_CODE = `{/* sm — the seamless add-on reads the host Input's si
 <FileTrigger>
   {({ open }) => (
     <Input size="sm" label="Size sm" readOnly value="" placeholder="Choose a file" onClick={open}
-      trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} fullWidth />
+      trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} />
   )}
 </FileTrigger>
 
@@ -1482,7 +1463,7 @@ const REF_SIZES_CODE = `{/* sm — the seamless add-on reads the host Input's si
 <FileTrigger>
   {({ open }) => (
     <Input label="Size md" readOnly value="" placeholder="Choose a file" onClick={open}
-      trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} fullWidth />
+      trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} />
   )}
 </FileTrigger>
 
@@ -1490,7 +1471,7 @@ const REF_SIZES_CODE = `{/* sm — the seamless add-on reads the host Input's si
 <FileTrigger>
   {({ open }) => (
     <Input size="lg" label="Size lg" readOnly value="" placeholder="Choose a file" onClick={open}
-      trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} fullWidth />
+      trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} />
   )}
 </FileTrigger>`;
 
@@ -1500,24 +1481,24 @@ const REF_STATES_CODE = `{/* every state is the Input's own — FileTrigger only
     <>
       {/* default — empty, placeholder in fg-subtle */}
       <Input label="Default" readOnly value="" placeholder="Choose a file" onClick={open}
-        trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} fullWidth />
+        trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} />
 
       {/* filled — the picked filename in full-contrast fg */}
       <Input label="Filled" readOnly value="brand-guidelines.pdf" onClick={open}
-        trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} fullWidth />
+        trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} />
 
       {/* invalid without a message — red ring, the hint stays */}
       <Input label="Invalid (no message)" required invalid hint="The hint stays visible without an error message."
         readOnly value="" placeholder="Choose a file" onClick={open}
-        trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} fullWidth />
+        trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} />
 
       {/* error — the message replaces the hint and the asterisk turns red */}
       <Input label="Required" required error="Please choose a file." readOnly value="" placeholder="Choose a file" onClick={open}
-        trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} fullWidth />
+        trailingAddon={<Button variant="secondary" seamless onClick={open}>Upload</Button>} />
 
       {/* disabled — the shell fades once, add-on included, and the onClick is dropped */}
       <Input label="Disabled" disabled readOnly value="" placeholder="Choose a file"
-        trailingAddon={<Button variant="secondary" seamless disabled onClick={open}>Upload</Button>} fullWidth />
+        trailingAddon={<Button variant="secondary" seamless disabled onClick={open}>Upload</Button>} />
     </>
   )}
 </FileTrigger>`;

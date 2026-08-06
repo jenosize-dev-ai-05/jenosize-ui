@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Button, Textarea, type TextareaResize, type TextareaSize } from "../../src";
+import { Card, cn, Button, Textarea, type TextareaResize, type TextareaSize } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -11,6 +11,7 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
 /* ================================================================= shared data */
 
@@ -45,34 +46,6 @@ const LONG_WORD = "Supercalifragilisticexpialidocious-pneumonoultramicroscopicsi
  *  controls that drive it (+ an optional note/code footer). Takes `controls` as a prop, so
  *  `pnpm play:check` treats it as a scaffold (the concrete playground that USES it supplies its
  *  own code footer). Copied verbatim from `InputPage` — the Field-family pattern-setter. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /* ============================================================ 1 · KITCHEN-SINK */
 
 type Cfg = {
@@ -117,7 +90,7 @@ function buildTextareaCode(c: Cfg): string {
   if (c.autoResize) p.push("autoResize");
   else if (c.resize !== "vertical") p.push(`resize="${c.resize}"`);
   if (c.scrollFade) p.push("scrollFade");
-  if (c.fullWidth) p.push("fullWidth");
+  if (!c.fullWidth) p.push("fullWidth={false}");
   if (c.required) p.push("required");
   if (c.disabled) p.push("disabled");
   if (c.readOnly) p.push("readOnly");
@@ -156,9 +129,12 @@ function TextareaPlayground() {
         <p className="text-sm text-fg-muted">Configure one textarea and copy the code — every prop is a control.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-border bg-bg p-6">
-          <div className="w-full max-w-md">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[220px] items-center justify-center">
+          {/* flex-col + items-start, not a plain block: a block wrapper makes the `fullWidth`
+              control DEAD, because a `w-auto` field column fills a block parent exactly like
+              `w-full` does. */}
+          <div className="flex w-full max-w-md flex-col items-start">
             <Textarea
               size={cfg.size}
               label={cfg.label || undefined}
@@ -179,7 +155,7 @@ function TextareaPlayground() {
               required={cfg.required}
             />
           </div>
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -208,7 +184,7 @@ function TextareaPlayground() {
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
           <ControlToggle label="Read-only" checked={cfg.readOnly} onChange={(v) => set("readOnly", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildTextareaCode(cfg)} />
     </section>
@@ -216,6 +192,11 @@ function TextareaPlayground() {
 }
 
 /* ============================================================ 2 · STORIES — real context */
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[220px]", stageClassName)} {...props} />;
+}
 
 /* ---- Support reply composer (the hero) — the clearest "what a Textarea is for" ---- */
 
@@ -241,7 +222,6 @@ const COMPOSER_CODE =
         tooltipDescription="Replies are sent by email immediately."
         required
         autoResize
-        fullWidth
         value={reply}
         onChange={(e) => setReply(e.target.value)}
         hint={` +
@@ -271,40 +251,41 @@ function SupportReplyComposer() {
   const over = reply.length > LIMIT;
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        setSent(true);
-      }}
-      className="flex w-full max-w-md flex-col gap-4 rounded-xl border border-border bg-bg p-5 shadow-xs"
-    >
-      <div className="flex flex-col gap-0.5">
-        <span className="text-sm font-semibold text-fg">Ticket #4821 — CSV export fails</span>
-        <span className="text-xs text-fg-muted">Olivia Rhye · olivia@acme.com</span>
-      </div>
-      <Textarea
-        label="Reply"
-        tooltip="Visible to the customer"
-        tooltipDescription="Replies are sent by email immediately."
-        required
-        autoResize
-        fullWidth
-        value={reply}
-        onChange={(e) => {
-          setReply(e.target.value);
-          setSent(false);
+    <Card padding="none" className="w-full max-w-md p-5">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSent(true);
         }}
-        hint={`${reply.length} / ${LIMIT} characters`}
-        error={over ? `Reply is over the ${LIMIT}-character limit.` : undefined}
-      />
-      <div className="flex justify-end gap-3">
-        <Button variant="secondary">Save draft</Button>
-        <Button type="submit" disabled={over}>
-          Send reply
-        </Button>
-      </div>
-      {sent ? <p className="text-right text-sm text-fg-success">Reply sent to olivia@acme.com.</p> : null}
-    </form>
+        className="flex flex-col gap-4"
+      >
+        <div className="flex flex-col gap-0.5">
+          <span className="text-sm font-semibold text-fg">Ticket #4821 — CSV export fails</span>
+          <span className="text-xs text-fg-muted">Olivia Rhye · olivia@acme.com</span>
+        </div>
+        <Textarea
+          label="Reply"
+          tooltip="Visible to the customer"
+          tooltipDescription="Replies are sent by email immediately."
+          required
+          autoResize
+          value={reply}
+          onChange={(e) => {
+            setReply(e.target.value);
+            setSent(false);
+          }}
+          hint={`${reply.length} / ${LIMIT} characters`}
+          error={over ? `Reply is over the ${LIMIT}-character limit.` : undefined}
+        />
+        <div className="flex justify-end gap-3">
+          <Button variant="secondary">Save draft</Button>
+          <Button type="submit" disabled={over}>
+            Send reply
+          </Button>
+        </div>
+        {sent ? <p className="text-right text-sm text-fg-success">Reply sent to olivia@acme.com.</p> : null}
+      </form>
+    </Card>
   );
 }
 
@@ -327,7 +308,7 @@ function buildCommentCode(c: CommentCfg, draft: string): string {
   const rows = parseRows(c.rows);
   if (rows !== undefined) p.push(`rows={${rows}}`);
   if (c.autoResize) p.push("autoResize");
-  p.push("value={draft}", "onChange={(e) => setDraft(e.target.value)}", "fullWidth");
+  p.push("value={draft}", "onChange={(e) => setDraft(e.target.value)}");
   return `const [draft, setDraft] = React.useState(${JSON.stringify(draft)});
 
 {/* the composer box — ${c.autoResize ? "grows with the draft" : "a fixed-height box; longer drafts scroll"} */}
@@ -351,7 +332,7 @@ function CommentComposerPlayground() {
       title="Comment composer"
       description="The other half of what a textarea does: a chat-style box that starts small and grows with the draft. Type into it — with auto-grow on, rows sets the FLOOR (start at one line) and the box expands to fit; turn auto-grow off and rows becomes a hard height that longer drafts scroll inside."
       preview={
-        <div className="flex w-full max-w-md flex-col gap-4 rounded-xl border border-border bg-bg p-5 shadow-xs">
+        <Card padding="none" className="flex w-full max-w-md flex-col gap-4 p-5">
           <div className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-fg">Design review — Homepage hero</span>
             <span className="text-xs text-fg-muted">3 comments</span>
@@ -368,7 +349,6 @@ function CommentComposerPlayground() {
             placeholder="Write a comment…"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            fullWidth
           />
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs text-fg-muted">Markdown supported</span>
@@ -376,7 +356,7 @@ function CommentComposerPlayground() {
               Post comment
             </Button>
           </div>
-        </div>
+        </Card>
       }
       controls={
         <>
@@ -422,7 +402,6 @@ const [headline, setHeadline] = React.useState("Native maxLength stops the keybo
   "`${bio.length} / 200 characters`" +
   `}
   error={bio.length > 200 ? "Bio is over the 200-character limit." : undefined}
-  fullWidth
 />
 
 {/* hard cap — the native maxLength passes straight through, so typing stops at 80 */}
@@ -435,7 +414,6 @@ const [headline, setHeadline] = React.useState("Native maxLength stops the keybo
   hint={` +
   "`${headline.length} / 80 characters — typing stops at the cap`" +
   `}
-  fullWidth
 />`;
 
 function ProfileBioSettings() {
@@ -448,7 +426,7 @@ function ProfileBioSettings() {
   const over = bio.length > SOFT_LIMIT;
 
   return (
-    <div className="flex w-full max-w-md flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs">
+    <Card padding="lg" className="flex w-full max-w-md flex-col gap-5">
       <h4 className="text-md font-semibold text-fg">Public profile</h4>
       <Textarea
         label="Bio"
@@ -459,7 +437,6 @@ function ProfileBioSettings() {
         onChange={(e) => setBio(e.target.value)}
         hint={`${bio.length} / ${SOFT_LIMIT} characters`}
         error={over ? `Bio is over the ${SOFT_LIMIT}-character limit.` : undefined}
-        fullWidth
       />
       <Textarea
         label="Headline"
@@ -468,9 +445,8 @@ function ProfileBioSettings() {
         value={headline}
         onChange={(e) => setHeadline(e.target.value)}
         hint={`${headline.length} / ${HARD_LIMIT} characters — typing stops at the cap`}
-        fullWidth
       />
-    </div>
+    </Card>
   );
 }
 
@@ -528,7 +504,6 @@ function buildGrowthCode(mode: GrowthMode, content: ContentPreset, rows: number,
   const p = ['label="Release notes"', "value={text}", "onChange={(e) => setText(e.target.value)}", `rows={${rows}}`];
   if (mode === "auto") p.push("autoResize");
   if (scrollFade) p.push("scrollFade");
-  p.push("fullWidth");
   return `const [text, setText] = React.useState(${JSON.stringify(CONTENT_TEXT[content])});
 
 <Textarea
@@ -557,7 +532,6 @@ function GrowthPlayground() {
             rows={rows}
             autoResize={mode === "auto"}
             scrollFade={scrollFade}
-            fullWidth
           />
         </div>
       }
@@ -600,7 +574,6 @@ function buildReasonCode(hasError: boolean, required: boolean, showHint: boolean
   p.push('placeholder="The more detail, the better…"', "value={reason}", "onChange={(e) => setReason(e.target.value)}");
   if (showHint) p.push('hint="This goes straight to the product team."');
   if (hasError) p.push(`error="${REASON_ERROR}"  // truthy ⇒ invalid; the hint is hidden`);
-  p.push("fullWidth");
   return `<Textarea\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -634,7 +607,6 @@ function ValidationPlayground() {
             onChange={(e) => setReason(e.target.value)}
             hint={showHint ? "This goes straight to the product team." : undefined}
             error={error}
-            fullWidth
           />
           <Button type="submit" fullWidth>
             Cancel my subscription
@@ -697,7 +669,6 @@ function buildStateCode(state: FieldState, hasValue: boolean): string {
   else p.push('placeholder="What changed in this release?"');
   if (state === "disabled") p.push("disabled");
   else if (state === "readonly") p.push("readOnly");
-  p.push("fullWidth");
   return `<Textarea\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -717,7 +688,6 @@ function StatePlayground() {
             placeholder={hasValue ? undefined : "What changed in this release?"}
             disabled={state === "disabled"}
             readOnly={state === "readonly"}
-            fullWidth
           />
         </div>
       }
@@ -762,7 +732,6 @@ function buildResizeCode(resize: TextareaResize, autoResize: boolean, size: Text
   if (rows !== undefined) p.push(`rows={${rows}}`);
   if (autoResize) p.push("autoResize");
   else if (resize !== "vertical") p.push(`resize="${resize}"`);
-  p.push("fullWidth");
   return `<Textarea\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
 }
 
@@ -787,7 +756,6 @@ function ResizePlayground() {
             resize={resize}
             autoResize={autoResize}
             defaultValue="Drag the grip in the bottom-right corner to grow or shrink this box."
-            fullWidth
           />
         </div>
       }
@@ -822,16 +790,16 @@ function ResizePlayground() {
  * a short JSX comment (a uniform one-prop grid gets the blank line only, no per-item comment). */
 
 const REF_SIZES_CODE = `{/* sm · md (default) · lg — the fixed visible row count steps 3 · 4 · 5 */}
-<Textarea size="sm" label="Small (3 rows)" placeholder="Placeholder" fullWidth />
-<Textarea size="md" label="Medium (4 rows)" placeholder="Placeholder" fullWidth />
-<Textarea size="lg" label="Large (5 rows)" placeholder="Placeholder" fullWidth />
+<Textarea size="sm" label="Small (3 rows)" placeholder="Placeholder" />
+<Textarea size="md" label="Medium (4 rows)" placeholder="Placeholder" />
+<Textarea size="lg" label="Large (5 rows)" placeholder="Placeholder" />
 
 {/* rows overrides the fixed count — a taller/shorter box at the same density */}
-<Textarea size="md" rows={2} label="rows={2} (compact md)" placeholder="Two visible rows" fullWidth />
-<Textarea size="md" rows={8} label="rows={8} (tall md)" placeholder="Eight visible rows" fullWidth />`;
+<Textarea size="md" rows={2} label="rows={2} (compact md)" placeholder="Two visible rows" />
+<Textarea size="md" rows={8} label="rows={8} (tall md)" placeholder="Eight visible rows" />`;
 
 const REF_LABEL_CODE = `{/* label + hint — auto-associated with the control */}
-<Textarea label="Description" hint="Markdown is supported." placeholder="Tell us what happened…" fullWidth />
+<Textarea label="Description" hint="Markdown is supported." placeholder="Tell us what happened…" />
 
 {/* required (brand asterisk) + tooltip help-circle with a secondary line */}
 <Textarea
@@ -840,19 +808,18 @@ const REF_LABEL_CODE = `{/* label + hint — auto-associated with the control */
   tooltip="Shown on your public profile"
   tooltipDescription="Markdown is rendered on your profile page."
   placeholder="A short introduction"
-  fullWidth
 />
 
 {/* no label — name the field with aria-label instead */}
-<Textarea aria-label="Notes" placeholder="Label-less field (aria-label)" fullWidth />`;
+<Textarea aria-label="Notes" placeholder="Label-less field (aria-label)" />`;
 
 const REF_STATES_CODE = `{/* default — click to focus and see the 2px brand ring. focus is a live
     interaction, so it is not a prop; the preview above pins the focus /
     focus-error rows for the visual harness. */}
-<Textarea label="Default" placeholder="Click to focus" fullWidth />
+<Textarea label="Default" placeholder="Click to focus" />
 
 {/* invalid — 2px error ring, no message */}
-<Textarea label="Invalid (no message)" defaultValue="short" invalid fullWidth />
+<Textarea label="Invalid (no message)" defaultValue="short" invalid />
 
 {/* error — a non-empty string drives both the message and the error styling
     (the hint is hidden while an error shows) */}
@@ -861,14 +828,13 @@ const REF_STATES_CODE = `{/* default — click to focus and see the 2px brand ri
   error="Bio must be at least 20 characters."
   hint="This hint is hidden while the error shows."
   defaultValue="short"
-  fullWidth
 />
 
 {/* disabled — the whole control fades, resize grip included */}
-<Textarea label="Disabled" defaultValue="This control is locked and faded — the grip fades with it." disabled fullWidth />
+<Textarea label="Disabled" defaultValue="This control is locked and faded — the grip fades with it." disabled />
 
 {/* read-only — selectable and readable, but locked */}
-<Textarea label="Read-only" defaultValue="You can select and copy this text, but not edit it." readOnly fullWidth />`;
+<Textarea label="Read-only" defaultValue="You can select and copy this text, but not edit it." readOnly />`;
 
 const REF_RESIZE_CODE = String.raw`const long =
   "Untitled UI is a design system and component library. This pre-filled value deliberately runs well past the visible height of the control so the textarea overflows and a vertical scrollbar appears. " +
@@ -880,25 +846,23 @@ const REF_RESIZE_CODE = String.raw`const long =
   aria-label="Vertical resize"
   resize="vertical"
   defaultValue="Drag the handle in the bottom-right corner to grow or shrink me."
-  fullWidth
 />
 
 {/* none — height locked, no grip */}
-<Textarea aria-label="No resize" resize="none" defaultValue="My height is locked — no drag handle is shown." fullWidth />
+<Textarea aria-label="No resize" resize="none" defaultValue="My height is locked — no drag handle is shown." />
 
 {/* none + rows — locked at a custom height; a longer value scrolls inside instead of growing */}
-<Textarea aria-label="Locked at eight rows" resize="none" rows={8} defaultValue={long} fullWidth />
+<Textarea aria-label="Locked at eight rows" resize="none" rows={8} defaultValue={long} />
 
 {/* autoResize (seeded) — grows to fit content, grip removed */}
 <Textarea
   aria-label="Auto resize"
   autoResize
   defaultValue={"Line one — type more and the box grows to fit.\nLine two keeps the field tall.\nLine three.\nLine four.\nLine five."}
-  fullWidth
 />
 
 {/* autoResize (empty) — starts one row tall, grows as you type */}
-<Textarea aria-label="Auto resize from empty" autoResize placeholder="Starts one row tall — type to grow" fullWidth />`;
+<Textarea aria-label="Auto resize from empty" autoResize placeholder="Starts one row tall — type to grow" />`;
 
 const REF_SCROLL_CODE = `const long =
   "Untitled UI is a design system and component library. This pre-filled value deliberately runs well past the visible height of the control so the textarea overflows and a vertical scrollbar appears. " +
@@ -906,26 +870,31 @@ const REF_SCROLL_CODE = `const long =
   "We repeat to be sure it overflows: lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
 
 {/* default — a value past the fixed row count hard-clips and scrolls (the box never grows) */}
-<Textarea aria-label="Without scroll fade" defaultValue={long} fullWidth />
+<Textarea aria-label="Without scroll fade" defaultValue={long} />
 
 {/* scrollFade — the top/bottom edge of overflowing text fades as a scroll hint,
     following the scroll position (the border moves to a wrapper so it stays crisp) */}
-<Textarea aria-label="With scroll fade" defaultValue={long} scrollFade fullWidth />`;
+<Textarea aria-label="With scroll fade" defaultValue={long} scrollFade />`;
 
-const REF_WIDTH_CODE = `{/* default — hugs its container (native textarea sizing) */}
-<Textarea label="Default width (hugs content)" placeholder="Native textarea sizing" />
+const REF_WIDTH_CODE = `{/* default — the field column fills its container */}
+<Textarea label="Default (fills the container)" placeholder="Stretches edge to edge" />
 
-{/* fullWidth — stretches to fill the available width */}
-<Textarea label="fullWidth (fills the container)" placeholder="Stretches edge to edge" fullWidth />`;
+{/* className is what BOUNDS it — layout only */}
+<Textarea label="Bounded by className" placeholder="max-w-xs" className="max-w-xs" />
+
+{/* fullWidth={false} — the opt-out, visible only where a parent lets the column shrink */}
+<div className="flex items-end gap-3">
+  <Textarea label="Hugs" placeholder="w-auto" fullWidth={false} />
+  <Textarea label="Takes the rest" placeholder="fills what is left" />
+</div>`;
 
 const REF_EDGE_CODE = `{/* empty placeholder */}
-<Textarea label="Empty with placeholder" placeholder="Start typing…" fullWidth />
+<Textarea label="Empty with placeholder" placeholder="Start typing…" />
 
 {/* long unbroken word — wraps inside the box instead of overflowing horizontally */}
 <Textarea
   label="Long single word (wraps)"
   defaultValue="Supercalifragilisticexpialidocious-pneumonoultramicroscopicsilicovolcanoconiosis-antidisestablishmentarianism"
-  fullWidth
 />`;
 
 /* ---------------------------------------------------------------- page */
@@ -993,15 +962,15 @@ export function TextareaPage() {
       >
         <div className="flex w-full flex-col gap-4">
           <div className="grid w-full gap-4 sm:grid-cols-3">
-            <Textarea size="sm" label="Small (3 rows)" placeholder="Placeholder" fullWidth />
+            <Textarea size="sm" label="Small (3 rows)" placeholder="Placeholder" />
             <div>
-              <Textarea size="md" label="Medium (4 rows)" placeholder="Placeholder" fullWidth />
+              <Textarea size="md" label="Medium (4 rows)" placeholder="Placeholder" />
             </div>
-            <Textarea size="lg" label="Large (5 rows)" placeholder="Placeholder" fullWidth />
+            <Textarea size="lg" label="Large (5 rows)" placeholder="Placeholder" />
           </div>
           <div className="grid w-full gap-4 sm:grid-cols-2">
-            <Textarea size="md" rows={2} label="rows={2} (compact md)" placeholder="Two visible rows" fullWidth />
-            <Textarea size="md" rows={8} label="rows={8} (tall md)" placeholder="Eight visible rows" fullWidth />
+            <Textarea size="md" rows={2} label="rows={2} (compact md)" placeholder="Two visible rows" />
+            <Textarea size="md" rows={8} label="rows={8} (tall md)" placeholder="Eight visible rows" />
           </div>
         </div>
       </ExampleBlock>
@@ -1012,9 +981,9 @@ export function TextareaPage() {
         code={REF_LABEL_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <Textarea label="Description" hint="Markdown is supported." placeholder="Tell us what happened…" fullWidth />
-          <Textarea label="Bio" required tooltip={TOOLTIP_TITLE} tooltipDescription={TOOLTIP_DESCRIPTION} placeholder="A short introduction" fullWidth />
-          <Textarea aria-label="Notes" placeholder="Label-less field (aria-label)" fullWidth />
+          <Textarea label="Description" hint="Markdown is supported." placeholder="Tell us what happened…" />
+          <Textarea label="Bio" required tooltip={TOOLTIP_TITLE} tooltipDescription={TOOLTIP_DESCRIPTION} placeholder="A short introduction" />
+          <Textarea aria-label="Notes" placeholder="Label-less field (aria-label)" />
         </div>
       </ExampleBlock>
 
@@ -1024,24 +993,24 @@ export function TextareaPage() {
         code={REF_STATES_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <Textarea label="Default" placeholder="Click to focus" fullWidth />
+          <Textarea label="Default" placeholder="Click to focus" />
           <div>
-            <Textarea label="Focus (2px brand ring)" placeholder="Tell us what happened…" fullWidth />
+            <Textarea label="Focus (2px brand ring)" placeholder="Tell us what happened…" />
           </div>
           <div>
-            <Textarea label="Focus + invalid (2px error ring)" invalid defaultValue="short" fullWidth />
+            <Textarea label="Focus + invalid (2px error ring)" invalid defaultValue="short" />
           </div>
           <div>
-            <Textarea label="Disabled" defaultValue="This control is locked and faded — the grip fades with it." disabled fullWidth />
+            <Textarea label="Disabled" defaultValue="This control is locked and faded — the grip fades with it." disabled />
           </div>
           <div>
-            <Textarea label="Read-only" defaultValue="You can select and copy this text, but not edit it." readOnly fullWidth />
+            <Textarea label="Read-only" defaultValue="You can select and copy this text, but not edit it." readOnly />
           </div>
           <div>
-            <Textarea label="Invalid (no message)" defaultValue="short" invalid fullWidth />
+            <Textarea label="Invalid (no message)" defaultValue="short" invalid />
           </div>
           <div>
-            <Textarea label="Error (with message)" error={ERROR_MESSAGE} hint="This hint is hidden while the error shows." defaultValue="short" fullWidth />
+            <Textarea label="Error (with message)" error={ERROR_MESSAGE} hint="This hint is hidden while the error shows." defaultValue="short" />
           </div>
         </div>
       </ExampleBlock>
@@ -1054,28 +1023,23 @@ export function TextareaPage() {
         <div className="grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-fg-muted">resize=&quot;vertical&quot;</span>
-            <Textarea
-              aria-label="Vertical resize"
-              resize="vertical"
-              defaultValue="Drag the handle in the bottom-right corner to grow or shrink me."
-              fullWidth
-            />
+            <Textarea aria-label="Vertical resize" resize="vertical" defaultValue="Drag the handle in the bottom-right corner to grow or shrink me." />
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-fg-muted">resize=&quot;none&quot;</span>
-            <Textarea aria-label="No resize" resize="none" defaultValue="My height is locked — no drag handle is shown." fullWidth />
+            <Textarea aria-label="No resize" resize="none" defaultValue="My height is locked — no drag handle is shown." />
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-fg-muted">{'resize="none" + rows={8}'}</span>
-            <Textarea aria-label="Locked at eight rows" resize="none" rows={8} defaultValue={LONG_TEXT} fullWidth />
+            <Textarea aria-label="Locked at eight rows" resize="none" rows={8} defaultValue={LONG_TEXT} />
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-fg-muted">autoResize (seeded)</span>
-            <Textarea aria-label="Auto resize" autoResize defaultValue={MULTILINE} fullWidth />
+            <Textarea aria-label="Auto resize" autoResize defaultValue={MULTILINE} />
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-fg-muted">autoResize (empty)</span>
-            <Textarea aria-label="Auto resize from empty" autoResize placeholder="Starts one row tall — type to grow" fullWidth />
+            <Textarea aria-label="Auto resize from empty" autoResize placeholder="Starts one row tall — type to grow" />
           </div>
         </div>
       </ExampleBlock>
@@ -1088,24 +1052,28 @@ export function TextareaPage() {
         <div className="grid w-full gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-fg-muted">default (hard clip)</span>
-            <Textarea aria-label="Without scroll fade" defaultValue={LONG_TEXT} fullWidth />
+            <Textarea aria-label="Without scroll fade" defaultValue={LONG_TEXT} />
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-fg-muted">scrollFade</span>
-            <Textarea aria-label="With scroll fade" defaultValue={LONG_TEXT} scrollFade fullWidth />
+            <Textarea aria-label="With scroll fade" defaultValue={LONG_TEXT} scrollFade />
           </div>
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Width"
-        description="By default the textarea hugs its container; fullWidth stretches it to fill the available width (here a constrained card)."
+        description="The field column fills its container by default, so className is what BOUNDS it. fullWidth={false} releases the column back to w-auto — which only shows where the parent would otherwise let it shrink, like the flex row at the bottom."
         code={REF_WIDTH_CODE}
       >
-        <div className="flex w-full max-w-xl flex-col gap-4 rounded-lg border border-border bg-bg-subtle p-4">
-          <Textarea label="Default width (hugs content)" placeholder="Native textarea sizing" />
-          <Textarea label="fullWidth (fills the container)" placeholder="Stretches edge to edge" fullWidth />
-        </div>
+        <Card variant="outlined" className="flex w-full max-w-xl flex-col gap-4">
+          <Textarea label="Default (fills the container)" placeholder="Stretches edge to edge" />
+          <Textarea label="Bounded by className" placeholder="max-w-xs" className="max-w-xs" />
+          <div className="flex items-end gap-3">
+            <Textarea label="Hugs" placeholder="w-auto" fullWidth={false} />
+            <Textarea label="Takes the rest" placeholder="fills what is left" />
+          </div>
+        </Card>
       </ExampleBlock>
 
       <ExampleBlock
@@ -1114,8 +1082,8 @@ export function TextareaPage() {
         code={REF_EDGE_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <Textarea label="Empty with placeholder" placeholder="Start typing…" fullWidth />
-          <Textarea label="Long single word (wraps)" defaultValue={LONG_WORD} fullWidth />
+          <Textarea label="Empty with placeholder" placeholder="Start typing…" />
+          <Textarea label="Long single word (wraps)" defaultValue={LONG_WORD} />
         </div>
       </ExampleBlock>
     </div>

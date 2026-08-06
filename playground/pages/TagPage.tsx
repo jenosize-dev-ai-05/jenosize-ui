@@ -1,7 +1,7 @@
 import { FilterX } from "lucide-react";
 import * as React from "react";
 
-import { Avatar, Badge, Indicator, Tag, TagGroup, cn, type IndicatorColor, type OverflowMode, type TagSize } from "../../src";
+import { Card, Avatar, Badge, Indicator, Tag, TagGroup, cn, type IndicatorColor, type OverflowMode, type TagSize } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -12,6 +12,12 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[200px]", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared data */
 
@@ -47,34 +53,6 @@ type Leading = (typeof LEADING_OPTIONS)[number]["value"];
 
 /* Shared shell so every story reads as ONE thing: a live preview + the controls that
  * drive it (+ an optional note/code). Mirrors AvatarPage's StoryPlayground. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /* ---------------------------------------------------------------- kitchen-sink: Tag */
 
 const MODE_OPTIONS = [
@@ -143,12 +121,12 @@ function TagPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[160px] items-center justify-center">
           <Tag size={cfg.size} leading={leadingNode} trailing={trailingNode} disabled={cfg.disabled} onRemove={cfg.mode === "removable" ? () => {} : undefined}>
             {cfg.label}
           </Tag>
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Mode">
@@ -165,7 +143,7 @@ function TagPlayground() {
           <ControlToggle label="Count" checked={cfg.count} onChange={(v) => set("count", v)} />
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildCode(cfg)} />
     </section>
@@ -186,6 +164,9 @@ function RecipientsField() {
   return (
     <div className="flex w-full max-w-lg flex-col gap-2">
       <span className="text-sm font-medium text-fg">To</span>
+      {/* surface-ok: NOT a <Card> — this mimics a FIELD SHELL, which layers a resting `border`
+          UNDER a transparent ring that turns brand on focus. Card's edge is itself a `ring`, so the
+          two collapse and tailwind-merge drops the resting edge entirely. */}
       <div className="flex min-h-11 flex-wrap items-center gap-2 rounded-lg border border-border bg-bg px-2.5 py-2 ring-1 ring-transparent focus-within:ring-border-brand">
         {to.map((r) => (
           <Tag
@@ -862,8 +843,8 @@ function GroupPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[160px] items-center justify-center">
           <TagGroup
             aria-label="Filters"
             size={cfg.size}
@@ -876,7 +857,7 @@ function GroupPlayground() {
             onValueChange={setSelected}
             options={groupOptions(cfg.size)}
           />
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -890,7 +871,7 @@ function GroupPlayground() {
           <ControlToggle label="Loop focus" checked={cfg.loopFocus} onChange={(v) => set("loopFocus", v)} />
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildGroupCode(cfg)} />
     </section>

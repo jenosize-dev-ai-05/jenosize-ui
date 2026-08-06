@@ -3,12 +3,12 @@ import * as React from "react";
 
 import { Badge, Button, ButtonUtility, Checkbox, Drawer, Input, Switch, type DrawerSide, type DrawerSize } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
-import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground } from "../ui/StoryPlayground";
 
 const SIDES: ReadonlyArray<{ value: DrawerSide; label: string }> = [
   { value: "left", label: "left" },
@@ -23,34 +23,6 @@ const SIZES: ReadonlyArray<{ value: DrawerSize; label: string }> = [
   { value: "lg", label: "lg" },
   { value: "fit", label: "fit" },
 ];
-
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[180px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
 
 /* ------------------------------------------------------------ kitchen sink */
 
@@ -231,7 +203,7 @@ function FiltersStory() {
 }
 
 const MOBILE_NAV_CODE = `{/* The mobile navigation pattern: the Drawer owns the overlay,
-    the Sidebar owns the nav. \`className="p-0 md:p-0"\` hands the
+    the SidebarNavigation owns the nav. \`className="p-0 md:p-0"\` hands the
     panel's padding to the sidebar so its rows stay full-bleed. */}
 <Drawer
   side="left"
@@ -258,7 +230,7 @@ function MobileNavStory() {
   return (
     <ExampleBlock
       title="Left drawer — mobile navigation"
-      description="What the component exists for. Pair it with a Sidebar for the real thing; here it holds a bare nav so the snippet stays self-contained. Note showClose={false} — the backdrop, Esc, and the swipe gesture are enough, and a nav shouldn't spend a row on chrome."
+      description="What the component exists for. Pair it with a SidebarNavigation for the real thing; here it holds a bare nav so the snippet stays self-contained. Note showClose={false} — the backdrop, Esc, and the swipe gesture are enough, and a nav shouldn't spend a row on chrome."
       code={MOBILE_NAV_CODE}
     >
       <Drawer
@@ -376,6 +348,9 @@ function ContainedStory() {
       code={CONTAINED_CODE}
     >
       <div className="flex w-full flex-col gap-3">
+        {/* surface-ok: NOT a <Card> — this is the drawer's containment host. `relative` +
+            `overflow-hidden` + the fixed height must sit on the very element `setPanel` measures,
+            so the surface cannot move out to a wrapper. */}
         <section ref={setPanel} className="relative h-[320px] overflow-hidden rounded-lg border border-border bg-bg">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <p className="text-sm font-semibold text-fg">Orders</p>
@@ -506,7 +481,7 @@ const SIZES_CODE = `{/* sm — compact */}
 </Drawer>
 
 {/* fit — the CHILD sets the width, so give it one that declares its own.
-    Here a 280px column; with a <Sidebar> it would be that component's w-70. */}
+    Here a 280px column; with a <SidebarNavigation> it would be that component's w-70. */}
 <Drawer size="fit" title="Fit" trigger={<Button variant="secondary">fit — the child's width</Button>}>
   <div className="w-70">
     <p>This column is w-70, so the panel is 280px.</p>

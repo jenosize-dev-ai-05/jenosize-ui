@@ -1,7 +1,7 @@
 import { House, Plus } from "lucide-react";
 import * as React from "react";
 
-import { Avatar, Badge, Breadcrumb, Button } from "../../src";
+import { Card, Avatar, Badge, Breadcrumb, Button } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -91,8 +91,8 @@ function BreadcrumbPlayground() {
 
       {/* Two columns only from `lg`: a 5-crumb trail needs real width, and at the `sm` breakpoint
           the preview column was narrow enough that the trail overran its card. */}
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center overflow-x-auto rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[160px] items-center justify-center overflow-x-auto">
           <Breadcrumb
             variant={cfg.variant}
             divider={cfg.divider}
@@ -100,7 +100,7 @@ function BreadcrumbPlayground() {
             maxItems={cfg.collapse === "off" ? undefined : Number(cfg.collapse)}
             items={playgroundItems(cfg)}
           />
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Variant">
@@ -115,7 +115,7 @@ function BreadcrumbPlayground() {
           <ControlToggle label="Bordered" checked={cfg.bordered} onChange={(v) => set("bordered", v)} />
           <ControlToggle label="Home as icon" checked={cfg.homeIcon} onChange={(v) => set("homeIcon", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildBreadcrumbCode(cfg)} />
     </section>

@@ -1,7 +1,7 @@
 import { Bold, CircleHelp, Info, Italic, Link2, Redo2, Settings, Trash2, Underline, Undo2 } from "lucide-react";
 import * as React from "react";
 
-import { Button, Input, Tooltip, type TooltipAlign, type TooltipSide } from "../../src";
+import { Card, cn, Button, Input, Tooltip, type TooltipAlign, type TooltipSide, type TooltipSize } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -12,11 +12,18 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[220px] p-0", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared data */
 
 const SIDES = ["top", "right", "bottom", "left"] as const;
 const ALIGNS = ["start", "center", "end"] as const;
+const SIZES = ["md", "lg"] as const;
 
 /** Open-delay presets. `"default"` emits no `delay` prop — our Trigger defaults
  *  to UUI's 300ms (Base UI's own 600ms is overridden). */
@@ -53,39 +60,10 @@ const placementLabel = (p: { side: TooltipSide; align: TooltipAlign }) => (p.ali
 
 /* Shared shell so every behavioral story reads as ONE thing: a live preview + the controls
  * that drive it (+ an optional note/code). Mirrors AvatarPage's StoryPlayground. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-  previewClassName,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-  previewClassName?: string;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className={`flex min-h-[220px] items-center justify-center rounded-lg border border-border bg-bg ${previewClassName ?? ""}`}>{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /* ---------------------------------------------------------------- kitchen-sink playground */
 
 type Cfg = {
+  size: TooltipSize;
   side: TooltipSide;
   align: TooltipAlign;
   showArrow: boolean;
@@ -108,6 +86,7 @@ function buildTooltipCode(c: Cfg): string {
   // Mirror the preview's `open={openProp}` (see TooltipPlayground): pinning drives the
   // CONTROLLED `open` prop, so the snippet has to carry it or it renders nothing.
   if (c.pin && !c.disabled) props.push("open");
+  if (c.size !== "md") props.push(`size="${c.size}"`);
   if (c.side !== "top") props.push(`side="${c.side}"`);
   if (c.align !== "center") props.push(`align="${c.align}"`);
   if (c.description) props.push(jsxStringAttr("description", c.description));
@@ -122,6 +101,7 @@ function buildTooltipCode(c: Cfg): string {
 
 function TooltipPlayground() {
   const [cfg, setCfg] = React.useState<Cfg>({
+    size: "md",
     side: "top",
     align: "center",
     showArrow: false,
@@ -149,8 +129,9 @@ function TooltipPlayground() {
   const openProp = cfg.disabled ? undefined : cfg.pin ? true : undefined;
   const preview = (
     <Tooltip
-      key={`${cfg.side}|${cfg.align}|${cfg.showArrow}|${cfg.disabled}|${cfg.pin}|${cfg.delay}|${cfg.closeDelay}`}
+      key={`${cfg.size}|${cfg.side}|${cfg.align}|${cfg.showArrow}|${cfg.disabled}|${cfg.pin}|${cfg.delay}|${cfg.closeDelay}`}
       open={openProp}
+      size={cfg.size}
       disabled={cfg.disabled}
       delay={delayMs}
       closeDelay={closeDelayMs}
@@ -174,11 +155,14 @@ function TooltipPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-border bg-bg">{preview}</div>
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[220px] items-center justify-center">
+          {preview}
+        </Card>
 
         <ControlPanel>
           <ControlToggle label="Always show (pin open)" checked={cfg.pin} onChange={(v) => set("pin", v)} />
+          <ControlSelect label="Size" value={cfg.size} options={SIZES} onChange={(v) => set("size", v)} />
           <ControlSelect label="Side" value={cfg.side} options={SIDES} onChange={(v) => set("side", v)} />
           <ControlSelect label="Align" value={cfg.align} options={ALIGNS} onChange={(v) => set("align", v)} />
           <ControlTextInput label="Title" value={cfg.content} onChange={(v) => set("content", v)} />
@@ -188,7 +172,7 @@ function TooltipPlayground() {
           <ControlToggle label="Show arrow" checked={cfg.showArrow} onChange={(v) => set("showArrow", v)} />
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildTooltipCode(cfg)} />
     </section>
@@ -201,14 +185,14 @@ const TRUNCATE_NAMES = ["Untitled UI Design System — Foundations", "Q3 Growth 
 
 function buildTruncatedLabelCode(name: string, width: "narrow" | "wide"): string {
   return [
-    `<div className="flex ${width === "narrow" ? "w-56" : "w-full"} items-center gap-3 rounded-lg border border-border bg-bg px-3 py-2">`,
+    `<Card variant="outlined" padding="none" className="flex ${width === "narrow" ? "w-56" : "w-full"} items-center gap-3 px-3 py-2">`,
     `  <Tooltip side="top" ${jsxStringAttr("content", name)}>`,
     `    <button type="button" className="min-w-0 flex-1 truncate text-left text-sm font-medium text-fg">`,
     `      ${name}`,
     `    </button>`,
     `  </Tooltip>`,
     `  <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<Trash2 />} />`,
-    `</div>`,
+    `</Card>`,
   ].join("\n");
 }
 
@@ -219,7 +203,7 @@ function TruncatedLabelStory() {
   const [width, setWidth] = React.useState<"narrow" | "wide">("narrow");
 
   const row = (
-    <div className={`flex items-center gap-3 rounded-lg border border-border bg-bg px-3 py-2 ${width === "narrow" ? "w-56" : "w-full"}`}>
+    <Card variant="outlined" padding="none" className={`flex items-center gap-3 px-3 py-2 ${width === "narrow" ? "w-56" : "w-full"}`}>
       <Tooltip side="top" content={name}>
         <button
           type="button"
@@ -229,7 +213,7 @@ function TruncatedLabelStory() {
         </button>
       </Tooltip>
       <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<Trash2 />} />
-    </div>
+    </Card>
   );
 
   return (
@@ -279,7 +263,7 @@ const EDITOR_TOOLBAR = [
 ] as const;
 
 const EDITOR_TOOLBAR_CODE = `<Tooltip.Provider delay={300} closeDelay={100} timeout={400}>
-  <div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1">
+  <Card variant="outlined" padding="none" className="flex items-center gap-1 p-1">
     <Tooltip content="Bold" description="⌘B">
       <Button variant="tertiary" iconOnly aria-label="Bold" leading={<Bold />} />
     </Tooltip>
@@ -290,7 +274,7 @@ const EDITOR_TOOLBAR_CODE = `<Tooltip.Provider delay={300} closeDelay={100} time
         <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<Redo2 />} />
       </span>
     </Tooltip>
-  </div>
+  </Card>
 </Tooltip.Provider>`;
 
 /* ---------------------------------------------------------------- page */
@@ -320,7 +304,7 @@ export function TooltipPage() {
         code={EDITOR_TOOLBAR_CODE}
       >
         <Tooltip.Provider delay={300} closeDelay={100} timeout={400}>
-          <div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1">
+          <Card variant="outlined" padding="none" className="flex items-center gap-1 p-1">
             {EDITOR_TOOLBAR.map((t) => (
               <Tooltip key={t.label} content={t.label} description={t.shortcut}>
                 <Button variant="tertiary" iconOnly aria-label={t.label} leading={t.icon} />
@@ -331,7 +315,7 @@ export function TooltipPage() {
                 <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<Redo2 />} />
               </span>
             </Tooltip>
-          </div>
+          </Card>
         </Tooltip.Provider>
       </ExampleBlock>
 
@@ -473,8 +457,56 @@ export function TooltipPage() {
       </ExampleBlock>
 
       <ExampleBlock
+        title="Size"
+        description="size is a geometry ladder — padding only. md (default) is px-2.5 / py-1.5, giving a 30px-tall title-only tooltip; lg is px-3 / py-2 for 34px. Text stays text-xs and the corner stays rounded-md at both, so lg is a roomier box rather than a second look. Adding a description bumps the vertical padding by 4px at either step. There is no sm — that would need a type token below --text-xs, the smallest one in theme.css."
+        align="center"
+        code={`{/* md — the default: 30px tall, the compact label chip every call site gets */}
+<Tooltip open side="top" content="Tooltip title">
+  <Button variant="secondary">md</Button>
+</Tooltip>
+
+{/* lg — 2px more padding on each axis, for a tooltip carrying real weight */}
+<Tooltip open side="top" size="lg" content="Tooltip title">
+  <Button variant="secondary">lg</Button>
+</Tooltip>
+
+{/* md + description — the two-line form, +4px vertical */}
+<Tooltip open side="top" description="Supporting line at the md step." content="Tooltip title">
+  <Button variant="secondary">md + description</Button>
+</Tooltip>
+
+{/* lg + description — same +4px bump from the roomier base */}
+<Tooltip open side="top" size="lg" description="Supporting line at the lg step." content="Tooltip title">
+  <Button variant="secondary">lg + description</Button>
+</Tooltip>`}
+      >
+        <div className="grid w-full grid-cols-1 gap-x-8 gap-y-4 py-16 sm:grid-cols-2">
+          <div className="flex items-center justify-center py-10">
+            <Tooltip open side="top" content="Tooltip title">
+              <Button variant="secondary">md</Button>
+            </Tooltip>
+          </div>
+          <div className="flex items-center justify-center py-10">
+            <Tooltip open side="top" size="lg" content="Tooltip title">
+              <Button variant="secondary">lg</Button>
+            </Tooltip>
+          </div>
+          <div className="flex items-center justify-center py-10">
+            <Tooltip open side="top" description="Supporting line at the md step." content="Tooltip title">
+              <Button variant="secondary">md + description</Button>
+            </Tooltip>
+          </div>
+          <div className="flex items-center justify-center py-10">
+            <Tooltip open side="top" size="lg" description="Supporting line at the lg step." content="Tooltip title">
+              <Button variant="secondary">lg + description</Button>
+            </Tooltip>
+          </div>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
         title="With supporting text"
-        description="Pass description for UUI's two-line tooltip — a semibold title over a muted supporting line, with taller padding (py-3 instead of py-2)."
+        description="Pass description for the two-line tooltip — a semibold title over a muted supporting line, with 4px more vertical padding than the same size's title-only form (py-2.5 at md, py-3 at lg)."
         align="center"
         code={`<Tooltip open side="top" content="Tooltip title" description="This is a supporting text that explains the title in a little more detail.">
   <Button variant="secondary">Title + description</Button>
@@ -686,7 +718,7 @@ function OverflowStory() {
     <StoryPlayground
       title="Overflow & long content"
       description="A tooltip is text-only and caps at max-w-xs. Pick how the content stresses that width and watch it wrap — or, for an unbroken token, break-all."
-      previewClassName="pt-24 pb-6"
+      stageClassName="pt-24 pb-6"
       preview={
         <Tooltip key={scenario} open side="bottom" description={body.description} className={body.className} content={body.title}>
           <Button variant="secondary">Trigger</Button>
@@ -962,7 +994,7 @@ function buildProviderCode(c: ProviderCfg): string {
   const tools = PROVIDER_TOOLS.map((t) =>
     [`<Tooltip content="${t.label}">`, `  <Button variant="tertiary" iconOnly aria-label="${t.label}" leading={<${t.iconName} />} />`, `</Tooltip>`].join("\n")
   ).join("\n\n");
-  const row = [`<div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1">`, indentBlock(tools, 2), `</div>`].join("\n");
+  const row = [`<Card variant="outlined" padding="none" className="flex items-center gap-1 p-1">`, indentBlock(tools, 2), `</Card>`].join("\n");
 
   if (!c.enabled) {
     return [`{/* No provider — every trigger waits out its own 300ms delay, every time */}`, row].join("\n");
@@ -984,13 +1016,13 @@ function ProviderStory() {
   }
 
   const row = (
-    <div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1">
+    <Card variant="outlined" padding="none" className="flex items-center gap-1 p-1">
       {PROVIDER_TOOLS.map((t) => (
         <Tooltip key={t.label} content={t.label}>
           <Button variant="tertiary" iconOnly aria-label={t.label} leading={t.icon} />
         </Tooltip>
       ))}
-    </div>
+    </Card>
   );
 
   return (

@@ -2,6 +2,7 @@ import { ShieldCheck, User, Pencil, Eye, CreditCard, Globe, Plus, Archive, UserP
 import * as React from "react";
 
 import {
+  Card,
   Badge,
   Select,
   NativeSelect,
@@ -31,6 +32,12 @@ import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { SLOT_OPTIONS, slotCode, slotProps, type SlotChoice } from "../ui/controls/slotControls";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[200px] items-start", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared data */
 
@@ -282,34 +289,6 @@ const REVIEWER_GROUPS = [
 
 /** Story shell: one live preview + the controls that drive it (+ optional footer).
  *  Keeps every behavioral playground visually consistent (matches AvatarPage). */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] items-start justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** Skeleton shown (as the `emptyMessage`) while an async `options` fetch is in flight.
  *  Purely presentational (aria-hidden) — it stands in for the not-yet-loaded rows. */
 function SkeletonRows({ rows = 3 }: { rows?: number }) {
@@ -383,7 +362,7 @@ function buildSelectCode(c: Cfg): string {
   if (c.multiple && c.display === "tags" && c.maxRows > 0) attrs.push(`maxRows={${c.maxRows}}`);
   const slot = slotCode(c.affix, SEL_SLOT_DEMO);
   if (slot) attrs.push(slot);
-  if (c.fullWidth) attrs.push("fullWidth");
+  if (!c.fullWidth) attrs.push("fullWidth={false}");
 
   return [optionsBlock, "", "<Select", ...attrs.map((a) => `  ${a}`), "/>"].join("\n");
 }
@@ -464,10 +443,13 @@ function SelectPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg p-6">
-          <div className="w-full max-w-xs">{preview}</div>
-        </div>
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[160px] items-center justify-center">
+          {/* flex-col + items-start, not a plain block: a block wrapper makes the `fullWidth`
+              control DEAD, because a `w-auto` field column fills a block parent exactly like
+              `w-full` does. */}
+          <div className="flex w-full max-w-xs flex-col items-start">{preview}</div>
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -504,7 +486,7 @@ function SelectPlayground() {
           <ControlSelect label="Affix / add-on" value={cfg.affix} options={SLOT_OPTIONS} onChange={(v) => set("affix", v)} />
           <ControlToggle label="Full width" checked={cfg.fullWidth} onChange={(v) => set("fullWidth", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildSelectCode(cfg)} />
     </section>
@@ -524,11 +506,11 @@ function AssigneeStory() {
       title="Assignee picker — rich rows (avatar + supporting text)"
       description="The everyday people-picker: each row's leading node is an <Avatar> and supporting is an @handle, and the pick mirrors both onto the trigger. Change the assignee and watch the task card update."
       preview={
-        <div className="w-full max-w-sm rounded-xl border border-border bg-bg p-5 shadow-sm">
+        <Card padding="none" className="w-full max-w-sm p-5">
           <p className="text-xs font-medium tracking-wide text-fg-muted uppercase">Task</p>
           <h4 className="mt-1 text-md font-semibold text-fg">Design review — checkout flow</h4>
           <div className="mt-4">
-            <Select label="Assignee" value={assignee} onValueChange={(v) => setAssignee(v)} options={PEOPLE} placeholder="Assign to…" fullWidth />
+            <Select label="Assignee" value={assignee} onValueChange={(v) => setAssignee(v)} options={PEOPLE} placeholder="Assign to…" />
           </div>
           <p className="mt-3 text-sm text-fg-muted">
             {selected ? (
@@ -539,7 +521,7 @@ function AssigneeStory() {
               "Unassigned — pick a teammate above."
             )}
           </p>
-        </div>
+        </Card>
       }
       controls={
         <>
@@ -571,7 +553,6 @@ const people = [
   onValueChange={setAssignee}
   options={people}
   placeholder="Assign to…"
-  fullWidth
 />`}
         />
       }
@@ -584,7 +565,7 @@ const people = [
   { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   // …
 ];
-<Select options={people} defaultValue="olivia" placeholder="Assign to…" fullWidth />
+<Select options={people} defaultValue="olivia" placeholder="Assign to…" />
 
 {/* multi-select — each pick mirrored as a view-only pill (display="tags" is the default) */}
 const roles = [
@@ -592,17 +573,17 @@ const roles = [
   { value: "editor", label: "Editor" },
   // …
 ];
-<Select multiple options={roles} defaultValue={["admin", "editor"]} placeholder="Select roles" fullWidth />
+<Select multiple options={roles} defaultValue={["admin", "editor"]} placeholder="Select roles" />
 
 {/* grouped listbox — nested { label, options }[] draws a section divider */}
 const countries = [
   { label: "Asia", options: [{ value: "jp", label: "Japan", leading: <Globe /> }, /* … */] },
   // …
 ];
-<Select options={countries} defaultValue="jp" placeholder="Select a country" fullWidth />
+<Select options={countries} defaultValue="jp" placeholder="Select a country" />
 
 {/* checkbox indicator — the multi-select marker, even in single-select */}
-<Select selectionIndicator="checkbox" options={roles} defaultValue="editor" placeholder="Select a role" fullWidth />`;
+<Select selectionIndicator="checkbox" options={roles} defaultValue="editor" placeholder="Select a role" />`;
 
 const REVIEWERS_CODE = `const groups = [
   { label: "Design", options: [{ value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={…} name="Olivia Rhye" alt="" /> }, /* … */] },
@@ -618,7 +599,6 @@ const REVIEWERS_CODE = `const groups = [
   placeholder="Choose reviewers…"
   defaultValue={["olivia", "phoenix"]}
   options={groups}
-  fullWidth
   actions={[
     { label: "Invite teammate", icon: <UserPlus />, onClick: inviteTeammate },
     { label: "See all teammates", onClick: seeAll },
@@ -631,7 +611,7 @@ const ADDRESS_CODE = `const countries = [
   { label: "Americas", options: [/* … */] },
 ];
 
-<Select label="Country / region" options={countries} defaultValue="th" placeholder="Select a country" fullWidth />`;
+<Select label="Country / region" options={countries} defaultValue="th" placeholder="Select a country" />`;
 
 /* ================================================================ 3 · BEHAVIORAL (the rubric) */
 
@@ -677,12 +657,10 @@ function buildEmptyCode(scenario: EmptyScenario): string {
       <button className="font-medium text-fg-brand hover:underline">Invite by email →</button>
     </div>
   }
-  fullWidth
 />`;
-  if (scenario === "message")
-    return `<Select label="Role" options={[]} placeholder="No roles yet" emptyMessage="No roles yet — create the first one" fullWidth />`;
+  if (scenario === "message") return `<Select label="Role" options={[]} placeholder="No roles yet" emptyMessage="No roles yet — create the first one" />`;
   return `// A valid but blank listbox.
-<Select label="Role" options={[]} placeholder="No roles available" fullWidth />`;
+<Select label="Role" options={[]} placeholder="No roles available" />`;
 }
 
 function EmptyPlayground() {
@@ -699,7 +677,6 @@ function EmptyPlayground() {
             options={[]}
             placeholder={scenario === "bare" ? "No roles available" : scenario === "cta" ? "Search teammates…" : "No roles yet"}
             emptyMessage={emptyMessageFor(scenario)}
-            fullWidth
           />
         </div>
       }
@@ -763,7 +740,6 @@ function buildAsyncCode(result: AsyncResult): string {
     '    status === "loading" ? <SkeletonRows /> :',
     '    status === "loaded" ? "No teammates found" : undefined',
     "  }",
-    "  fullWidth",
     "/>",
   ].join("\n");
 }
@@ -807,7 +783,6 @@ function AsyncPlayground() {
               if (open) startFetch();
             }}
             placeholder="Search teammates…"
-            fullWidth
           />
         </div>
       }
@@ -1026,7 +1001,6 @@ function FooterPlayground() {
             meta={meta}
             actions={actions}
             emptyMessage={config === "emptyCta" ? EMPTY_CTA : undefined}
-            fullWidth
           />
         </div>
       }
@@ -1125,7 +1099,7 @@ function buildValueOverflowCode(count: number, display: SelectDisplay, maxRows: 
     picked.map((o) => o.value),
     "  "
   );
-  attrs.push(`defaultValue={${serialized}}`, "fullWidth");
+  attrs.push(`defaultValue={${serialized}}`);
 
   const note =
     display === "count"
@@ -1163,7 +1137,6 @@ function ValueOverflowPlayground() {
             maxRows={capped ? maxRows : undefined}
             options={picked}
             defaultValue={picked.map((o) => o.value)}
-            fullWidth
           />
         </div>
       }
@@ -1201,7 +1174,7 @@ function ValueOverflowPlayground() {
   );
 }
 
-/* -------- Overflow: many options → the max-height cap scrolls; long labels truncate -------- */
+/* -------- Overflow: many options → the max-height cap scrolls; a narrow trigger widens -------- */
 
 const LENGTH_OPTIONS = [
   { value: "short", label: "5 options" },
@@ -1211,36 +1184,48 @@ const LABEL_OPTIONS = [
   { value: "short", label: "Short labels" },
   { value: "long", label: "Long labels" },
 ] as const;
+const WIDTH_OPTIONS = [
+  { value: "narrow", label: "Narrow field" },
+  { value: "roomy", label: "Roomy field" },
+] as const;
+
+type OverflowWidth = (typeof WIDTH_OPTIONS)[number]["value"];
+
+// The field's own width — the popup's FLOOR, not its ceiling. `max-w-40` (160px) is
+// deliberately too narrow for the rows, so the panel visibly outgrows its trigger.
+const OVERFLOW_WIDTH: Record<OverflowWidth, string> = { narrow: "max-w-40", roomy: "max-w-72" };
 
 function overflowData(length: "short" | "long", labels: "short" | "long"): SelectOption[] {
   const source = length === "long" ? COUNTRIES : COUNTRIES.slice(0, 5);
   return source.map((c) => ({ value: slugify(c), label: labels === "long" ? `${c} — regional data-residency & billing zone (${slugify(c)})` : c }));
 }
 
-function buildOverflowCode(length: "short" | "long", labels: "short" | "long", size: SelectSize): string {
-  const attrs = [size !== "md" ? `size="${size}"` : "", "options={countries}", 'defaultValue="argentina"', 'placeholder="Select a country"', "fullWidth"]
+function buildOverflowCode(length: "short" | "long", labels: "short" | "long", size: SelectSize, width: OverflowWidth): string {
+  const attrs = [size !== "md" ? `size="${size}"` : "", "options={countries}", 'defaultValue="argentina"', 'placeholder="Select a country"']
     .filter(Boolean)
-    .map((a) => `  ${a}`);
+    .map((a) => `    ${a}`);
   const note =
     length === "long"
       ? "// 32 rows > the per-size cap (14/16/20rem) → the popup scrolls with an edge fade."
       : "// A short list sizes to its content — no scroll.";
-  const labelNote = labels === "long" ? "\n// Long labels truncate in the trigger AND in each row." : "";
-  return `${note}${labelNote}\n<Select\n${attrs.join("\n")}\n/>`;
+  const labelNote = labels === "long" ? "\n// Long labels: the TRIGGER truncates; the popup widens to fit the row instead." : "";
+  // The wrapper is the point of this snippet — the popup is NOT bound by it.
+  return `${note}${labelNote}\n<div className="${OVERFLOW_WIDTH[width]}">\n  <Select\n${attrs.join("\n")}\n  />\n</div>`;
 }
 
 function OverflowPlayground() {
   const [length, setLength] = React.useState<"short" | "long">("long");
   const [labels, setLabels] = React.useState<"short" | "long">("short");
   const [size, setSize] = React.useState<SelectSize>("md");
+  const [width, setWidth] = React.useState<OverflowWidth>("narrow");
   const data = overflowData(length, labels);
   return (
     <StoryPlayground
       title="Overflow & truncation"
-      description="A long list never becomes a floor-to-ceiling menu: the popup caps at its per-size max-height (14/16/20rem) and scrolls with an edge fade. Over-long labels truncate in the trigger and in each row rather than wrapping."
+      description="Two different axes. HEIGHT: a long list never becomes a floor-to-ceiling menu — the popup caps at its per-size max-height (14/16/20rem) and scrolls behind an edge fade. WIDTH runs the other way: the trigger is the popup's FLOOR, not its width, so a narrow field still gets a panel wide enough to read — it grows to the longest row and only ellipsizes at the viewport edge. The trigger itself always truncates; it has one bar height to work with."
       preview={
-        <div className="w-full max-w-72">
-          <Select key={`${length}-${labels}-${size}`} size={size} options={data} defaultValue={data[0]?.value} placeholder="Select a country" fullWidth />
+        <div className={`w-full ${OVERFLOW_WIDTH[width]}`}>
+          <Select key={`${length}-${labels}-${size}`} size={size} options={data} defaultValue={data[0]?.value} placeholder="Select a country" />
         </div>
       }
       controls={
@@ -1251,12 +1236,15 @@ function OverflowPlayground() {
           <Field label="Label length">
             <SegmentedControl aria-label="Label length" value={labels} options={LABEL_OPTIONS} onChange={(v) => setLabels(v)} />
           </Field>
+          <Field label="Field width">
+            <SegmentedControl aria-label="Field width" value={width} options={WIDTH_OPTIONS} onChange={(v) => setWidth(v)} />
+          </Field>
           <Field label="Size">
             <SegmentedControl aria-label="Size" value={size} options={SIZE_OPTIONS} onChange={(v) => setSize(v)} />
           </Field>
         </>
       }
-      footer={<CodeBlock code={buildOverflowCode(length, labels, size)} />}
+      footer={<CodeBlock code={buildOverflowCode(length, labels, size, width)} />}
     />
   );
 }
@@ -1281,7 +1269,6 @@ const [error, setError] = useState<string>();
     hint="Decides what this teammate can see and edit"
     error={error}                 // non-empty error ⇒ invalid + hint hidden
     placeholder="Select a role"
-    fullWidth
   />
   <Button type="submit">Add teammate</Button>
 </form>`;
@@ -1322,7 +1309,6 @@ function ErrorFormPlayground() {
             hint="Decides what this teammate can see and edit"
             error={error}
             placeholder="Select a role"
-            fullWidth
           />
           <button
             type="submit"
@@ -1359,7 +1345,6 @@ const [value, setValue] = useState<string | null>("editor");
   onValueChange={setValue}
   options={roles}
   placeholder="Select a role"
-  fullWidth
 />`;
 
 function InteractionPlayground() {
@@ -1379,7 +1364,6 @@ function InteractionPlayground() {
             onValueChange={(v) => setValue(v)}
             options={ROLE_OPTS}
             placeholder="Select a role"
-            fullWidth
           />
           <dl className="flex gap-4 font-mono text-xs text-fg-muted">
             <div className="flex gap-1">
@@ -1439,7 +1423,7 @@ function buildNativeCode(c: NativeCfg): string {
   if (c.required) attrs.push("required");
   if (c.required && c.hideAsterisk) attrs.push("hideRequiredIndicator");
   attrs.push('defaultValue="editor"');
-  if (c.fullWidth) attrs.push("fullWidth");
+  if (!c.fullWidth) attrs.push("fullWidth={false}");
   const optionsBlock = `const options = [\n${NATIVE_ROLE_OPTIONS.map((o) => `  { value: "${o.value}", label: "${o.label}" },`).join("\n")}\n];`;
   return [optionsBlock, "", "<NativeSelect", ...attrs.map((a) => `  ${a}`), "/>"].join("\n");
 }
@@ -1526,7 +1510,6 @@ const SEAMLESS_CODE = `const currencies = [
   leading="$"
   placeholder="0.00"
   trailingAddon={<Select seamless aria-label="Currency" options={currencies} defaultValue="usd" />}
-  fullWidth
 />
 
 {/* standalone — still boxless, but it keeps its own inset focus ring */}
@@ -1544,10 +1527,10 @@ const ALIGN_CODE = `const options = [
 ];
 
 {/* leading checkbox — the default align="left" */}
-<Select selectionIndicator="checkbox" selectionIndicatorAlign="left" options={options} defaultValue="editor" placeholder="Select a role" fullWidth />
+<Select selectionIndicator="checkbox" selectionIndicatorAlign="left" options={options} defaultValue="editor" placeholder="Select a role" />
 
 {/* trailing checkbox — one root prop moves the marker on EVERY row */}
-<Select selectionIndicator="checkbox" selectionIndicatorAlign="right" options={options} defaultValue="editor" placeholder="Select a role" fullWidth />`;
+<Select selectionIndicator="checkbox" selectionIndicatorAlign="right" options={options} defaultValue="editor" placeholder="Select a role" />`;
 
 /** The alignment axis exists ONLY on popup rows, so a closed trigger demonstrates nothing.
  *  Pin the popup open (non-modal, with reserved room below) and flip the axis in place. */
@@ -1580,7 +1563,6 @@ function AlignReference() {
           open={open}
           onOpenChange={setOpen}
           modal={false}
-          fullWidth
         />
       </div>
     </div>
@@ -1608,7 +1590,7 @@ function GroupsReference() {
     <div className="flex w-full flex-col items-start gap-4 pb-72">
       <OpenToggle open={open} onToggle={() => setOpen((o) => !o)} />
       <div className="w-64">
-        <Select options={COUNTRY_OPTIONS} defaultValue="jp" placeholder="Select a country" open={open} onOpenChange={setOpen} modal={false} fullWidth />
+        <Select options={COUNTRY_OPTIONS} defaultValue="jp" placeholder="Select a country" open={open} onOpenChange={setOpen} modal={false} />
       </div>
     </div>
   );
@@ -1619,13 +1601,13 @@ function GroupsReference() {
 /* ---------------------------------------------------------------- slots story */
 
 const SELECT_SLOTS_CODE = `{/* leading — a caller node before the value */}
-<Select label="Timezone" leading={<Globe />} options={zones} defaultValue="bkk" fullWidth />
+<Select label="Timezone" leading={<Globe />} options={zones} defaultValue="bkk" />
 
 {/* trailing — sits OUTSIDE the chevron, which shifts inward. Both stay. */}
-<Select label="Sort by" trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘S</Badge>} options={sorts} defaultValue="recent" fullWidth />
+<Select label="Sort by" trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘S</Badge>} options={sorts} defaultValue="recent" />
 
 {/* leadingAddon — a bordered, full-height segment flush to the edge */}
-<Select label="Amount" leadingAddon={<InputAddon>$</InputAddon>} options={amounts} defaultValue="100" fullWidth />
+<Select label="Amount" leadingAddon={<InputAddon>$</InputAddon>} options={amounts} defaultValue="100" />
 
 {/* trailingAddon — a second control butted against the field */}
 <Select
@@ -1633,7 +1615,6 @@ const SELECT_SLOTS_CODE = `{/* leading — a caller node before the value */}
   trailingAddon={<Button variant="secondary" seamless>Go</Button>}
   options={envs}
   defaultValue="prod"
-  fullWidth
 />`;
 
 const ZONES: SelectOption[] = [
@@ -1661,7 +1642,7 @@ function SelectSlotsStory() {
       code={SELECT_SLOTS_CODE}
     >
       <div className="flex w-full max-w-md flex-col gap-4">
-        <Select label="Timezone" leading={<Globe />} options={ZONES} defaultValue="bkk" fullWidth />
+        <Select label="Timezone" leading={<Globe />} options={ZONES} defaultValue="bkk" />
         <Select
           label="Sort by"
           trailing={
@@ -1671,9 +1652,8 @@ function SelectSlotsStory() {
           }
           options={SORTS}
           defaultValue="recent"
-          fullWidth
         />
-        <Select label="Amount" leadingAddon={<InputAddon>$</InputAddon>} options={AMOUNTS} defaultValue="100" fullWidth />
+        <Select label="Amount" leadingAddon={<InputAddon>$</InputAddon>} options={AMOUNTS} defaultValue="100" />
         <Select
           label="Deploy to"
           trailingAddon={
@@ -1683,7 +1663,6 @@ function SelectSlotsStory() {
           }
           options={ENVS}
           defaultValue="prod"
-          fullWidth
         />
       </div>
     </ExampleBlock>
@@ -1715,16 +1694,16 @@ export function SelectPage() {
         code={GLANCE_CODE}
       >
         <div className="w-56">
-          <Select options={PEOPLE} defaultValue="olivia" placeholder="Assign to…" fullWidth />
+          <Select options={PEOPLE} defaultValue="olivia" placeholder="Assign to…" />
         </div>
         <div className="w-72">
-          <Select multiple defaultValue={["admin", "editor"]} options={ROLE_OPTS} placeholder="Select roles" fullWidth />
+          <Select multiple defaultValue={["admin", "editor"]} options={ROLE_OPTS} placeholder="Select roles" />
         </div>
         <div className="w-56">
-          <Select options={COUNTRY_OPTIONS} defaultValue="jp" placeholder="Select a country" fullWidth />
+          <Select options={COUNTRY_OPTIONS} defaultValue="jp" placeholder="Select a country" />
         </div>
         <div className="w-56">
-          <Select selectionIndicator="checkbox" defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" fullWidth />
+          <Select selectionIndicator="checkbox" defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" />
         </div>
       </ExampleBlock>
 
@@ -1745,7 +1724,6 @@ export function SelectPage() {
             placeholder="Choose reviewers…"
             defaultValue={["olivia", "phoenix"]}
             options={REVIEWER_GROUPS}
-            fullWidth
             actions={[
               { label: "Invite teammate", icon: <UserPlus className="size-4" />, onClick: () => {} },
               { label: "See all teammates", onClick: () => {} },
@@ -1761,7 +1739,7 @@ export function SelectPage() {
       >
         <form className="grid w-full max-w-md grid-cols-2 gap-4">
           <div className="col-span-2">
-            <Select label="Country / region" options={COUNTRY_OPTIONS} defaultValue="th" placeholder="Select a country" fullWidth />
+            <Select label="Country / region" options={COUNTRY_OPTIONS} defaultValue="th" placeholder="Select a country" />
           </div>
           <div className="col-span-2">
             <ControlTextInput label="Address line" value="121/1 Rama IX Rd" onChange={() => {}} />
@@ -1807,15 +1785,15 @@ export function SelectPage() {
   // …
 ];
 
-<Select size="sm" options={options} defaultValue="editor" placeholder="Select a role" fullWidth />
+<Select size="sm" options={options} defaultValue="editor" placeholder="Select a role" />
 
-<Select size="md" options={options} defaultValue="editor" placeholder="Select a role" fullWidth />
+<Select size="md" options={options} defaultValue="editor" placeholder="Select a role" />
 
-<Select size="lg" options={options} defaultValue="editor" placeholder="Select a role" fullWidth />`}
+<Select size="lg" options={options} defaultValue="editor" placeholder="Select a role" />`}
       >
         {(["sm", "md", "lg"] as const).map((s) => (
           <div key={s} className="w-48">
-            <Select size={s} defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" fullWidth />
+            <Select size={s} defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" />
           </div>
         ))}
       </ExampleBlock>
@@ -1829,14 +1807,14 @@ const iconRoles = [
   { value: "admin", label: "Admin", leading: <User /> },
   // …
 ];
-<Select options={iconRoles} defaultValue="admin" placeholder="Pick a role" fullWidth />
+<Select options={iconRoles} defaultValue="admin" placeholder="Pick a role" />
 
 {/* avatar rows — an <Avatar> in \`leading\` + an @handle in \`supporting\` */}
 const people = [
   { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   // …
 ];
-<Select options={people} defaultValue="olivia" placeholder="Assign to…" fullWidth />
+<Select options={people} defaultValue="olivia" placeholder="Assign to…" />
 
 {/* status-dot rows — a status-toned Indicator dot in \`leading\` */}
 const statuses = [
@@ -1844,7 +1822,7 @@ const statuses = [
   { value: "away", label: "Away", leading: <Indicator color="warning" /> },
   // …
 ];
-<Select options={statuses} defaultValue="online" placeholder="Set status" fullWidth />
+<Select options={statuses} defaultValue="online" placeholder="Set status" />
 
 {/* supporting text — a one-line description under each label */}
 const roles = [
@@ -1852,19 +1830,19 @@ const roles = [
   { value: "admin", label: "Admin", supporting: "Manage the team & billing" },
   // …
 ];
-<Select options={roles} defaultValue="admin" placeholder="Select a role" fullWidth />`}
+<Select options={roles} defaultValue="admin" placeholder="Select a role" />`}
       >
         <div className="w-56">
-          <Select defaultValue="admin" options={ICON_OPTS} placeholder="Pick a role" fullWidth />
+          <Select defaultValue="admin" options={ICON_OPTS} placeholder="Pick a role" />
         </div>
         <div className="w-64">
-          <Select options={PEOPLE} defaultValue="olivia" placeholder="Assign to…" fullWidth />
+          <Select options={PEOPLE} defaultValue="olivia" placeholder="Assign to…" />
         </div>
         <div className="w-56">
-          <Select options={STATUSES} defaultValue="online" placeholder="Set status" fullWidth />
+          <Select options={STATUSES} defaultValue="online" placeholder="Set status" />
         </div>
         <div className="w-72">
-          <Select options={ROLE_DESCRIPTIONS} defaultValue="admin" placeholder="Select a role" fullWidth />
+          <Select options={ROLE_DESCRIPTIONS} defaultValue="admin" placeholder="Select a role" />
         </div>
       </ExampleBlock>
 
@@ -1880,16 +1858,16 @@ const roles = [
 ];
 
 {/* tags trigger (default) — each pick mirrored as a view-only pill */}
-<Select multiple options={roles} defaultValue={["admin", "editor", "viewer"]} placeholder="Select roles" fullWidth />
+<Select multiple options={roles} defaultValue={["admin", "editor", "viewer"]} placeholder="Select roles" />
 
 {/* count trigger — "N selected"; name the noun with supportingText */}
-<Select multiple display="count" options={roles} defaultValue={["admin", "editor"]} supportingText="roles" placeholder="Select roles" fullWidth />`}
+<Select multiple display="count" options={roles} defaultValue={["admin", "editor"]} supportingText="roles" placeholder="Select roles" />`}
       >
         <div className="w-72">
-          <Select multiple options={ROLE_OPTS} defaultValue={["admin", "editor", "viewer"]} placeholder="Select roles" fullWidth />
+          <Select multiple options={ROLE_OPTS} defaultValue={["admin", "editor", "viewer"]} placeholder="Select roles" />
         </div>
         <div className="w-64">
-          <Select multiple display="count" defaultValue={["admin", "editor"]} options={ROLE_OPTS} placeholder="Select roles" supportingText="roles" fullWidth />
+          <Select multiple display="count" defaultValue={["admin", "editor"]} options={ROLE_OPTS} placeholder="Select roles" supportingText="roles" />
         </div>
       </ExampleBlock>
 
@@ -1904,22 +1882,22 @@ const roles = [
 const all = skills.map((s) => s.value);
 
 {/* no cap — pills wrap, the trigger grows */}
-<Select multiple options={skills} defaultValue={all} label="Skills" fullWidth />
+<Select multiple options={skills} defaultValue={all} label="Skills" />
 
 {/* one row — fixed bar height, scrolls sideways */}
-<Select multiple maxRows={1} options={skills} defaultValue={all} label="Skills" fullWidth />
+<Select multiple maxRows={1} options={skills} defaultValue={all} label="Skills" />
 
 {/* two rows — wraps, then scrolls vertically */}
-<Select multiple maxRows={2} options={skills} defaultValue={all} label="Skills" fullWidth />`}
+<Select multiple maxRows={2} options={skills} defaultValue={all} label="Skills" />`}
       >
         <div className="w-72">
-          <Select multiple options={SKILLS} defaultValue={SKILLS.map((s) => s.value)} label="Skills" fullWidth />
+          <Select multiple options={SKILLS} defaultValue={SKILLS.map((s) => s.value)} label="Skills" />
         </div>
         <div className="w-72">
-          <Select multiple maxRows={1} options={SKILLS} defaultValue={SKILLS.map((s) => s.value)} label="Skills" fullWidth />
+          <Select multiple maxRows={1} options={SKILLS} defaultValue={SKILLS.map((s) => s.value)} label="Skills" />
         </div>
         <div className="w-72">
-          <Select multiple maxRows={2} options={SKILLS} defaultValue={SKILLS.map((s) => s.value)} label="Skills" fullWidth />
+          <Select multiple maxRows={2} options={SKILLS} defaultValue={SKILLS.map((s) => s.value)} label="Skills" />
         </div>
       </ExampleBlock>
 
@@ -1933,22 +1911,22 @@ const all = skills.map((s) => s.value);
 ];
 
 {/* small multi-select */}
-<Select multiple size="sm" options={roles} defaultValue={["admin"]} placeholder="Select roles" fullWidth />
+<Select multiple size="sm" options={roles} defaultValue={["admin"]} placeholder="Select roles" />
 
 {/* large multi-select */}
-<Select multiple size="lg" options={roles} defaultValue={["admin"]} placeholder="Select roles" fullWidth />
+<Select multiple size="lg" options={roles} defaultValue={["admin"]} placeholder="Select roles" />
 
 {/* invalid — the error ring works the same in multiple mode */}
-<Select multiple error="Pick at least one role" options={roles} defaultValue={[]} placeholder="Select roles" fullWidth />`}
+<Select multiple error="Pick at least one role" options={roles} defaultValue={[]} placeholder="Select roles" />`}
       >
         <div className="w-56">
-          <Select multiple size="sm" defaultValue={["admin"]} options={ROLE_OPTS} placeholder="Select roles" fullWidth />
+          <Select multiple size="sm" defaultValue={["admin"]} options={ROLE_OPTS} placeholder="Select roles" />
         </div>
         <div className="w-56">
-          <Select multiple size="lg" defaultValue={["admin"]} options={ROLE_OPTS} placeholder="Select roles" fullWidth />
+          <Select multiple size="lg" defaultValue={["admin"]} options={ROLE_OPTS} placeholder="Select roles" />
         </div>
         <div className="w-56">
-          <Select multiple error="Pick at least one role" defaultValue={[]} options={ROLE_OPTS} placeholder="Select roles" fullWidth />
+          <Select multiple error="Pick at least one role" defaultValue={[]} options={ROLE_OPTS} placeholder="Select roles" />
         </div>
       </ExampleBlock>
 
@@ -1971,7 +1949,7 @@ const all = skills.map((s) => s.value);
   { label: "Americas", options: [/* … */] },
 ];
 
-<Select options={countries} defaultValue="jp" placeholder="Select a country" fullWidth />`}
+<Select options={countries} defaultValue="jp" placeholder="Select a country" />`}
       >
         <GroupsReference />
       </ExampleBlock>
@@ -1987,28 +1965,27 @@ const all = skills.map((s) => s.value);
 ];
 
 {/* default — placeholder, nothing selected */}
-<Select options={roles} placeholder="Select a role" fullWidth />
+<Select options={roles} placeholder="Select a role" />
 
 {/* selected value */}
-<Select options={roles} defaultValue="editor" placeholder="Select a role" fullWidth />
+<Select options={roles} defaultValue="editor" placeholder="Select a role" />
 
 {/* focus — the 2px brand ring fires on any focus, not just focus-visible */}
-<Select label="Focus me (Tab)" options={roles} defaultValue="editor" placeholder="Select a role" fullWidth />
+<Select label="Focus me (Tab)" options={roles} defaultValue="editor" placeholder="Select a role" />
 
 {/* invalid — red ring, no message */}
-<Select invalid options={roles} placeholder="Select a role" fullWidth />
+<Select invalid options={roles} placeholder="Select a role" />
 
 {/* error — invalid + a message (the hint is hidden while it shows) */}
-<Select error="Please select a role" options={roles} placeholder="Select a role" fullWidth />
+<Select error="Please select a role" options={roles} placeholder="Select a role" />
 
 {/* disabled control */}
-<Select disabled options={roles} defaultValue="admin" placeholder="Select a role" fullWidth />
+<Select disabled options={roles} defaultValue="admin" placeholder="Select a role" />
 
 {/* a single disabled option — dimmed + unselectable via \`disabled\` on the option */}
 <Select
   defaultValue="owner"
   placeholder="Select a role"
-  fullWidth
   options={[
     { value: "owner", label: "Owner" },
     { value: "editor", label: "Editor (locked)", disabled: true },
@@ -2019,26 +1996,26 @@ const all = skills.map((s) => s.value);
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-start gap-4">
             <div className="w-56">
-              <Select options={ROLE_OPTS} placeholder="Select a role" fullWidth />
+              <Select options={ROLE_OPTS} placeholder="Select a role" />
             </div>
             <div className="w-56">
-              <Select defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" fullWidth />
+              <Select defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" />
             </div>
             <div className="w-56">
               {/* Tab to it: focus:ring-2 fires on any focus, not just focus-visible. */}
-              <Select label="Focus me (Tab)" defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" fullWidth />
+              <Select label="Focus me (Tab)" defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" />
             </div>
           </div>
 
           <div className="flex flex-wrap items-start gap-4">
             <div className="w-56">
-              <Select invalid options={ROLE_OPTS} placeholder="Select a role" fullWidth />
+              <Select invalid options={ROLE_OPTS} placeholder="Select a role" />
             </div>
             <div className="w-56">
-              <Select error="Please select a role" options={ROLE_OPTS} placeholder="Select a role" fullWidth />
+              <Select error="Please select a role" options={ROLE_OPTS} placeholder="Select a role" />
             </div>
             <div className="w-56">
-              <Select disabled defaultValue="admin" options={ROLE_OPTS} placeholder="Select a role" fullWidth />
+              <Select disabled defaultValue="admin" options={ROLE_OPTS} placeholder="Select a role" />
             </div>
           </div>
 
@@ -2048,7 +2025,6 @@ const all = skills.map((s) => s.value);
               <Select
                 defaultValue="owner"
                 placeholder="Select a role"
-                fullWidth
                 options={[
                   { value: "owner", label: "Owner" },
                   { value: "admin", label: "Admin" },
@@ -2062,28 +2038,30 @@ const all = skills.map((s) => s.value);
       </ExampleBlock>
 
       <ExampleBlock
-        title="Width — auto · full · capped"
-        description="Auto width hugs content; fullWidth fills the row; className stays layout-only (e.g. max-w-56 to cap it — one class hook, same as every Field control). A ~90-char label truncates in the trigger and in the popup rows."
+        title="Width — fills its column · pinned · in a flex row"
+        description="Select sizes from its field column, exactly like Input and Combobox: the column fills its container by default, and className (the ONE class hook, layout-only) is what BOUNDS it — w-56 pins it, max-w-56 caps it, min-w-56 floors it. fullWidth={false} is the opt-out, and it shows only where the parent would otherwise let the column shrink: in the flex row below, the released Select takes just the width of its value while its default sibling claims the rest. A ~90-char label truncates in the trigger; the popup widens past it to fit the row (capped at the viewport)."
         code={`const roles = [
   { value: "owner", label: "Owner" },
   { value: "admin", label: "Admin" },
   // …
 ];
 
-{/* auto width — hugs its content (no fullWidth) */}
-<Select options={roles} defaultValue="owner" placeholder="Auto width (hugs content)" />
+{/* default — the field column fills its container */}
+<Select options={roles} defaultValue="owner" placeholder="Fills its container" />
 
-{/* full width — fills the row */}
-<Select options={roles} defaultValue="owner" placeholder="Full width (fills the row)" fullWidth />
+{/* pinned — className stays layout-only (w-56) */}
+<Select options={roles} defaultValue="owner" placeholder="w-56 pins the width" className="w-56" />
 
-{/* capped — className stays layout-only (max-w-56) */}
-<Select options={roles} defaultValue="owner" placeholder="className caps width" fullWidth className="max-w-56" />
+{/* in a flex row: fullWidth={false} shrinks to fit, the default sibling takes the rest */}
+<div className="flex items-center gap-3">
+  <Select options={roles} defaultValue="owner" placeholder="Shrinks to fit" fullWidth={false} />
+  <Select options={roles} defaultValue="admin" placeholder="Takes the rest" />
+</div>
 
-{/* long label — truncates in the trigger and in each row */}
+{/* long label — truncates in the trigger; the popup widens to fit the row */}
 <Select
   defaultValue="long"
   placeholder="Select a role"
-  fullWidth
   options={[
     { value: "short", label: "Viewer" },
     { value: "long", label: "Editor with publishing rights, analytics access, billing visibility and quarterly review sign-off" },
@@ -2092,15 +2070,17 @@ const all = skills.map((s) => s.value);
       >
         <div className="flex w-full flex-col gap-4">
           <div className="flex w-full max-w-sm flex-col gap-4">
-            <Select defaultValue="owner" options={ROLE_OPTS} placeholder="Auto width (hugs content)" />
-            <Select defaultValue="owner" options={ROLE_OPTS} placeholder="Full width (fills the row)" fullWidth />
-            <Select defaultValue="owner" options={ROLE_OPTS} placeholder="className caps width" fullWidth className="max-w-56" />
+            <Select defaultValue="owner" options={ROLE_OPTS} placeholder="Fills its container" />
+            <Select defaultValue="owner" options={ROLE_OPTS} placeholder="w-56 pins the width" className="w-56" />
+          </div>
+          <div className="flex w-full max-w-sm items-center gap-3">
+            <Select defaultValue="owner" options={ROLE_OPTS} placeholder="Shrinks to fit" fullWidth={false} />
+            <Select defaultValue="admin" options={ROLE_OPTS} placeholder="Takes the rest" />
           </div>
           <div className="w-56">
             <Select
               defaultValue="long"
               placeholder="Select a role"
-              fullWidth
               options={[
                 { value: "short", label: "Viewer" },
                 { value: "long", label: LONG_LABEL },
@@ -2114,7 +2094,7 @@ const all = skills.map((s) => s.value);
         title="Controlled & in a form"
         description="value + onValueChange make the selection controlled; Base UI also renders a hidden native input, so name + required participate in normal form submission. tooltip adds a help-circle; hideRequiredIndicator suppresses the asterisk while keeping required semantics."
         code={`{/* controlled + native form participation — name + required submit like any input */}
-<Select name="role" required label="Role" defaultValue="editor" options={roles} placeholder="Select a role" fullWidth />
+<Select name="role" required label="Role" defaultValue="editor" options={roles} placeholder="Select a role" />
 
 {/* tooltip help-circle + hideRequiredIndicator (keeps required semantics, drops the *) */}
 <Select
@@ -2125,11 +2105,10 @@ const all = skills.map((s) => s.value);
   tooltipDescription="Roles decide what teammates can see and edit."
   options={roles}
   placeholder="Required, * hidden"
-  fullWidth
 />`}
       >
         <div className="w-64">
-          <Select name="role" required label="Role" defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" fullWidth />
+          <Select name="role" required label="Role" defaultValue="editor" options={ROLE_OPTS} placeholder="Select a role" />
         </div>
         <div className="w-64">
           <Select
@@ -2140,7 +2119,6 @@ const all = skills.map((s) => s.value);
             tooltipDescription="Roles decide what teammates can see and edit."
             options={ROLE_OPTS}
             placeholder="Required, * hidden"
-            fullWidth
           />
         </div>
       </ExampleBlock>
@@ -2154,14 +2132,13 @@ const items = [
   { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   { value: "archive", label: "Archive", leading: <Archive />, trailing: <kbd>⌘A</kbd> },
 ];
-<Select label="Quick action" options={items} placeholder="Choose an action" fullWidth />
+<Select label="Quick action" options={items} placeholder="Choose an action" />
 
 {/* actions — bounded, brand-styled footer rows pinned under the options */}
 <Select
   defaultValue="editor"
   options={roles}
   placeholder="Select a role"
-  fullWidth
   actions={[{ label: "Create new role", icon: <Plus />, onClick: createRole }]}
 />`}
       >
@@ -2169,7 +2146,6 @@ const items = [
           <Select
             label="Quick action"
             placeholder="Choose an action"
-            fullWidth
             options={[
               { value: "assign", label: "Assign", leading: <User />, supporting: "Pick a teammate" },
               { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={photo(5)} name="Olivia Rhye" alt="" /> },
@@ -2187,7 +2163,6 @@ const items = [
             defaultValue="editor"
             options={ROLE_OPTS}
             placeholder="Select a role"
-            fullWidth
             actions={[{ label: "Create new role", icon: <Plus className="size-4" />, onClick: () => {} }]}
           />
         </div>
@@ -2204,7 +2179,6 @@ const items = [
             leading="$"
             placeholder="0.00"
             trailingAddon={<Select seamless aria-label="Currency" options={CURRENCIES} defaultValue="usd" />}
-            fullWidth
           />
         </div>
         <div className="w-24">

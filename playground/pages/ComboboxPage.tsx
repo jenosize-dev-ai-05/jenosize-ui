@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 
-import { Badge, Avatar, Button, Combobox, Indicator, InputAddon, cn } from "../../src";
+import { Card, Badge, Avatar, Button, Combobox, Indicator, InputAddon, cn } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -28,8 +28,14 @@ import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { SLOT_OPTIONS, slotCode, slotProps, type SlotChoice } from "../ui/controls/slotControls";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
 import type { ComboboxDisplay, ComboboxIndicatorAlign, ComboboxIndicator, ComboboxOption, ComboboxSize, OptionOrGroup } from "../../src";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[220px] items-start", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared data */
 
@@ -261,34 +267,6 @@ const NOOP = () => {};
 
 /** Story shell: one live preview + the controls that drive it (+ optional footer).
  *  Keeps every behavioral playground visually consistent (matches AvatarPage / SelectPage). */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] items-start justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** Reference toggle for the blocks whose subject lives INSIDE the popup. */
 function OpenToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
@@ -446,7 +424,7 @@ function buildComboboxCode(c: Cfg): string {
   if (!c.multiple && c.readOnly) attrs.push("readOnly");
   const slot = slotCode(c.affix, CB_SLOT_DEMO);
   if (slot) attrs.push(slot);
-  if (c.fullWidth) attrs.push("fullWidth");
+  if (!c.fullWidth) attrs.push("fullWidth={false}");
 
   return [optionsBlock, "", "<Combobox", ...attrs.map((a) => `  ${a}`), "/>"].join("\n");
 }
@@ -530,10 +508,13 @@ function ComboboxPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] items-start justify-center rounded-lg border border-border bg-bg p-6">
-          <div className={cn("w-full", cfg.multiple ? "max-w-sm" : "max-w-xs")}>{preview}</div>
-        </div>
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[220px] items-start justify-center">
+          {/* flex-col + items-start, not a plain block: a block wrapper makes the `fullWidth`
+              control DEAD, because a `w-auto` field column fills a block parent exactly like
+              `w-full` does. */}
+          <div className={cn("flex w-full flex-col items-start", cfg.multiple ? "max-w-sm" : "max-w-xs")}>{preview}</div>
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -577,7 +558,7 @@ function ComboboxPlayground() {
           <ControlSelect label="Affix / add-on" value={cfg.affix} options={SLOT_OPTIONS} onChange={(v) => set("affix", v)} />
           <ControlToggle label="Full width" checked={cfg.fullWidth} onChange={(v) => set("fullWidth", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildComboboxCode(cfg)} />
     </section>
@@ -592,14 +573,14 @@ const countries = [
   { value: "th", label: "Thailand" },
   // …
 ];
-<Combobox options={countries} defaultValue="th" placeholder="Search countries…" clearable fullWidth />
+<Combobox options={countries} defaultValue="th" placeholder="Search countries…" clearable />
 
 {/* people search — avatar + email rows; the field shows the LABEL, not the raw value */}
 const people = [
   { value: "olivia", label: "Olivia Rhye", supporting: "olivia@untitledui.com", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   // …
 ];
-<Combobox options={people} defaultValue="olivia" placeholder="Search teammates…" clearable fullWidth />
+<Combobox options={people} defaultValue="olivia" placeholder="Search teammates…" clearable />
 
 {/* multiple — every pick becomes a removable chip before the caret */}
 const topics = [
@@ -607,7 +588,7 @@ const topics = [
   { value: "eng", label: "Engineering", leading: <Code2 /> },
   // …
 ];
-<Combobox multiple options={topics} defaultValue={["design", "eng"]} placeholder="Add topics…" clearable fullWidth />
+<Combobox multiple options={topics} defaultValue={["design", "eng"]} placeholder="Add topics…" clearable />
 
 {/* command palette — leading glyph + trailing ⌘-hint + the ⌘K chip */}
 const commands = [
@@ -615,7 +596,7 @@ const commands = [
   { value: "search", label: "Search everything", leading: <Globe />, trailing: <kbd>⌘K</kbd> },
   // …
 ];
-<Combobox options={commands} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} placeholder="Type a command…" fullWidth />`;
+<Combobox options={commands} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} placeholder="Type a command…" />`;
 
 /* -------- Story A: async user search — a reviewer picker over a server directory -------- */
 
@@ -633,22 +614,37 @@ const LATENCY_OPTIONS = [
 
 const latencyMs = (l: Latency) => (l === "fast" ? 350 : 1200);
 
-function buildReviewerCode(directory: Directory, latency: Latency): string {
+type Debounce = "off" | "on";
+const DEBOUNCE_MS = 300;
+const DEBOUNCE_OPTIONS = [
+  { value: "off", label: "Off" },
+  { value: "on", label: `${DEBOUNCE_MS} ms` },
+] as const;
+
+function buildReviewerCode(directory: Directory, latency: Latency, debounce: Debounce): string {
+  const ms = debounce === "on" ? DEBOUNCE_MS : 0;
   return `const [reviewer, setReviewer] = useState<string | null>(null);
 const [query, setQuery] = useState("");
 const [pending, setPending] = useState(false);
 const [results, setResults] = useState<ComboboxOption[]>([]);
 
-// Debounced server search. \`filter={null}\` hands filtering to the server, so whatever
-// comes back IS the list — never filtered a second time on the client.
+${
+  debounce === "on"
+    ? `// One request per settled query — and no re-arming timer here, because searchDebounce
+// below already holds onInputChange. This effect only owns the round-trip.`
+    : `// One request per KEYSTROKE, because searchDebounce is 0. Every letter re-enters this
+// effect, so a ten-letter name is ten round-trips the last one supersedes.`
+}
 useEffect(() => {
   if (query.trim() === "") return setResults([]);
   setPending(true);
-  const id = setTimeout(async () => {
-    setResults(await api.searchDirectory(query));   // ~${latencyMs(latency)} ms${directory === "empty" ? " → []" : " → avatar + email rows"}
+  let live = true;
+  api.searchDirectory(query).then((rows) => {   // ~${latencyMs(latency)} ms${directory === "empty" ? " → []" : " → avatar + email rows"}
+    if (!live) return;                          // a superseded response must not land
+    setResults(rows);
     setPending(false);
-  }, ${latencyMs(latency)});
-  return () => clearTimeout(id);
+  });
+  return () => { live = false; };
 }, [query]);
 
 <Combobox
@@ -656,6 +652,12 @@ useEffect(() => {
   options={results}
   filter={null}                       // the server already filtered
   onInputChange={setQuery}
+  searchDebounce={${ms}}${
+    debounce === "on"
+      ? `              // typing stays instant; the CALLBACK waits ${DEBOUNCE_MS}ms
+                                      // clearing the field is exempt — results reset at once`
+      : `                  // 0 = the default: every keystroke is a request`
+  }
   loading={pending}
   loadingMessage="Searching the directory…"
   emptyMessage={query.trim() === "" ? "Type a name or email to search" : "No teammates match that search"}
@@ -663,22 +665,26 @@ useEffect(() => {
   onValueChange={setReviewer}
   placeholder="Search teammates…"
   clearable
-  fullWidth
 />`;
 }
 
 function ReviewerSearchStory() {
   const [directory, setDirectory] = React.useState<Directory>("full");
   const [latency, setLatency] = React.useState<Latency>("fast");
+  const [debounce, setDebounce] = React.useState<Debounce>("on");
   const [query, setQuery] = React.useState("");
   const [pending, setPending] = React.useState(false);
   const [results, setResults] = React.useState<ComboboxOption[]>([]);
   const [reviewer, setReviewer] = React.useState<string | null>(null);
+  // The number that makes the prop visible: one request per settled query with the debounce on,
+  // one per letter with it off.
+  const [requests, setRequests] = React.useState(0);
+  const lastRequest = React.useRef<string | null>(null);
 
   const ms = latencyMs(latency);
 
-  // Mock the debounced round-trip: every keystroke re-arms a timer, and only the
-  // settled query hits the "server". The popup shows the loading row meanwhile.
+  // The round-trip ONLY. There is no re-arming timer here any more — `searchDebounce` on the
+  // Combobox holds `onInputChange`, so by the time `query` moves it is already the settled one.
   React.useEffect(() => {
     const q = query.trim().toLowerCase();
     if (q === "") {
@@ -687,6 +693,12 @@ function ReviewerSearchStory() {
       return;
     }
     setPending(true);
+    // Counted off the query itself, not off the effect firing: React's dev-mode double-invoke
+    // replays this with identical deps, and a counter that reads 2 for one letter proves nothing.
+    if (lastRequest.current !== q) {
+      lastRequest.current = q;
+      setRequests((n) => n + 1);
+    }
     const id = globalThis.setTimeout(() => {
       setResults(directory === "empty" ? [] : PEOPLE.filter((p) => `${txt(p.label)} ${txt(p.supporting)}`.toLowerCase().includes(q)));
       setPending(false);
@@ -694,14 +706,20 @@ function ReviewerSearchStory() {
     return () => globalThis.clearTimeout(id);
   }, [query, directory, ms]);
 
+  // Switching the delay mid-session would leave a count that measures two different settings.
+  React.useEffect(() => {
+    setRequests(0);
+    lastRequest.current = null;
+  }, [debounce]);
+
   const picked = PEOPLE_RAW.find((p) => p.value === reviewer);
 
   return (
     <StoryPlayground
       title="Request a review — async search over a server directory"
-      description="The job Combobox exists for: a list too large to ship to the client. filter={null} hands filtering to the server, onInputChange drives the debounced request, loading holds the popup with a spinner row, and emptyMessage covers both “haven't typed yet” and “nothing matched”. Type a name (try “o”, “wu”, or “untitledui”)."
+      description="The job Combobox exists for: a list too large to ship to the client. filter={null} hands filtering to the server, onInputChange drives the request, loading holds the popup with a spinner row, and emptyMessage covers both “haven't typed yet” and “nothing matched”. searchDebounce is what keeps that request off every keystroke: the input and the popup stay instant, only the callback waits. Flip it Off and type “untitledui” — the request counter climbs once per letter. Back On, the same word costs one. Clearing the field is exempt either way, so the results reset the moment the box is empty."
       preview={
-        <div className="w-full max-w-sm rounded-xl border border-border bg-bg p-5 shadow-sm">
+        <Card padding="none" className="w-full max-w-sm p-5">
           <p className="text-xs font-medium tracking-wide text-fg-muted uppercase">Pull request #482</p>
           <h4 className="mt-1 text-md font-semibold text-fg">Checkout — split the payment step in two</h4>
           <div className="mt-4">
@@ -710,6 +728,7 @@ function ReviewerSearchStory() {
               options={results}
               filter={null}
               onInputChange={(v) => setQuery(v)}
+              searchDebounce={debounce === "on" ? DEBOUNCE_MS : 0}
               loading={pending}
               loadingMessage="Searching the directory…"
               emptyMessage={query.trim() === "" ? "Type a name or email to search" : "No teammates match that search"}
@@ -717,7 +736,6 @@ function ReviewerSearchStory() {
               onValueChange={(v) => setReviewer(v)}
               placeholder="Search teammates…"
               clearable
-              fullWidth
             />
           </div>
           <p className="mt-3 text-sm text-fg-muted">
@@ -729,7 +747,7 @@ function ReviewerSearchStory() {
               "No reviewer yet — this PR can't merge."
             )}
           </p>
-        </div>
+        </Card>
       }
       controls={
         <>
@@ -739,16 +757,23 @@ function ReviewerSearchStory() {
           <Field label="Round-trip latency">
             <SegmentedControl aria-label="Round-trip latency" value={latency} options={LATENCY_OPTIONS} onChange={(v) => setLatency(v)} />
           </Field>
+          <Field label="searchDebounce" hint="Off = one request per keystroke.">
+            <SegmentedControl aria-label="searchDebounce" value={debounce} options={DEBOUNCE_OPTIONS} onChange={(v) => setDebounce(v)} />
+          </Field>
           <p className="text-xs text-fg-muted">
+            <span className="font-medium text-fg tabular-nums">
+              {requests} request{requests === 1 ? "" : "s"}
+            </span>{" "}
+            fired this run ·{" "}
             {pending
-              ? "Request in flight — the popup shows the loading row."
+              ? "one in flight — the popup shows the loading row."
               : query.trim() === ""
-                ? "Idle — nothing has been searched yet."
-                : `Returned ${results.length} ${results.length === 1 ? "match" : "matches"} for “${query.trim()}”.`}
+                ? "idle, nothing searched yet."
+                : `returned ${results.length} ${results.length === 1 ? "match" : "matches"} for “${query.trim()}”.`}
           </p>
         </>
       }
-      footer={<CodeBlock code={buildReviewerCode(directory, latency)} />}
+      footer={<CodeBlock code={buildReviewerCode(directory, latency, debounce)} />}
     />
   );
 }
@@ -773,7 +798,6 @@ function buildTopicsCode(size: ComboboxSize, chipLabel: ChipLabel, clearable: bo
     'placeholder="Add a topic…"',
     'hint="Topics decide where the article surfaces."',
     ...(clearable ? ["clearable"] : []),
-    "fullWidth",
   ];
   const codeMap =
     chipLabel === "code"
@@ -809,7 +833,7 @@ function TopicTagsStory() {
       title="Topics — multi-select with removable tags"
       description="multiple turns the field into a tag input: each pick becomes a chip before the caret with its own ✕, rows switch to checkbox markers, the popup stays open so you can keep picking, and Backspace on an empty caret drops the last chip. renderChip rewrites only the pill content — the rows keep their options display."
       preview={
-        <div className="w-full max-w-sm rounded-xl border border-border bg-bg p-5 shadow-sm">
+        <Card padding="none" className="w-full max-w-sm p-5">
           <p className="text-xs font-medium tracking-wide text-fg-muted uppercase">Draft</p>
           <h4 className="mt-1 text-md font-semibold text-fg">Shipping a design system in 90 days</h4>
           <div className="mt-4">
@@ -826,13 +850,12 @@ function TopicTagsStory() {
               placeholder="Add a topic…"
               hint="Topics decide where the article surfaces."
               clearable={clearable}
-              fullWidth
             />
           </div>
           <p className="mt-3 text-sm text-fg-muted">
             {chosen.length === 0 ? "Untagged — it won't show up in any topic feed." : `Publishing to ${chosen.map((t) => t.label).join(", ")}.`}
           </p>
-        </div>
+        </Card>
       }
       controls={
         <>
@@ -872,7 +895,6 @@ const COMMAND_PALETTE_CODE = `const commands = [
   placeholder="Type a command or search…"
   emptyMessage="No command matches."
   onValueChange={(command) => run(command)}
-  fullWidth
 />`;
 
 /* ================================================================ 3 · BEHAVIORAL (the rubric) */
@@ -925,7 +947,6 @@ const [query, setQuery] = useState("zzz");
   emptyMessage={\`No country matches “\${query}”\`}
   placeholder="Search countries…"
   clearable
-  fullWidth
 />`;
     }
     case "cta": {
@@ -940,7 +961,6 @@ const [query, setQuery] = useState("zzz");
       <button className="font-medium text-fg-brand hover:underline">Invite by email →</button>
     </div>
   }
-  fullWidth
 />`;
     }
     case "create": {
@@ -951,12 +971,11 @@ const [query, setQuery] = useState("zzz");
   placeholder="Search or create a tag…"
   emptyMessage="No tags yet."
   actions={[{ label: "Create a new tag", icon: <Plus />, onClick: createTag }]}
-  fullWidth
 />`;
     }
     default: {
       return `{/* the data never arrived — emptyMessage is what stops a blank panel reading as broken */}
-<Combobox label="Country" options={[]} placeholder="Search countries…" emptyMessage="No countries available yet." fullWidth />`;
+<Combobox label="Country" options={[]} placeholder="Search countries…" emptyMessage="No countries available yet." />`;
     }
   }
 }
@@ -1001,7 +1020,6 @@ function EmptyPlayground() {
             open={open}
             onOpenChange={setOpen}
             clearable
-            fullWidth
           />
         </div>
       }
@@ -1061,7 +1079,6 @@ async function search(q: string) {
   emptyMessage={query.trim() === "" ? "Type to search teammates" : "No teammates found"}
   placeholder="Search teammates…"
   clearable
-  fullWidth
 />`;
 }
 
@@ -1108,7 +1125,6 @@ function AsyncPlayground() {
             open={open}
             onOpenChange={setOpen}
             clearable
-            fullWidth
           />
         </div>
       }
@@ -1181,7 +1197,6 @@ function buildGhostCode(query: string, multiple: boolean, searchGlyph: boolean, 
     ...(kbd ? [`trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>}`] : []),
     'placeholder="Search countries…"',
     "clearable",
-    "fullWidth",
   ];
   const note = multiple
     ? "// multiple uses a plain input — no ghost-text (its reference is UUI TagSelect)."
@@ -1281,6 +1296,17 @@ const MODE_OPTIONS = [
   { value: "multiple", label: "Multiple" },
 ] as const;
 
+const WIDTH_OPTIONS = [
+  { value: "narrow", label: "Narrow field" },
+  { value: "roomy", label: "Roomy field" },
+] as const;
+
+type OverflowWidth = (typeof WIDTH_OPTIONS)[number]["value"];
+
+// The field's own width — the popup's FLOOR, not its ceiling. `max-w-40` (160px) is
+// deliberately too narrow for the rows, so the panel visibly outgrows its field.
+const OVERFLOW_WIDTH: Record<OverflowWidth, string> = { narrow: "max-w-40", roomy: "max-w-72" };
+
 function overflowData(length: "short" | "long", labels: "short" | "long"): ComboboxOption[] {
   const source = length === "long" ? MANY_COUNTRY_NAMES : MANY_COUNTRY_NAMES.slice(0, 10);
   return source.map((c) => ({
@@ -1337,6 +1363,7 @@ interface OverflowCfg {
   chipCount: number;
   display: ComboboxDisplay;
   maxRows: number;
+  width: OverflowWidth;
 }
 
 function buildOverflowCode(c: OverflowCfg, values: string[]): string {
@@ -1344,7 +1371,7 @@ function buildOverflowCode(c: OverflowCfg, values: string[]): string {
     c.length === "long"
       ? "// 32 rows > the per-size cap (14/16/20rem) → the popup scrolls instead of growing."
       : "// A short list sizes to its content — no scroll.",
-    c.labels === "long" ? "// Over-long labels truncate with an ellipsis in the rows (and in a single-select field)." : "",
+    c.labels === "long" ? "// Over-long labels: the FIELD truncates; the popup widens past it to fit the row." : "",
     c.mode === "multiple"
       ? c.display === "count"
         ? '// count — "N selected" is one line at any selection size; maxRows does not apply.'
@@ -1361,20 +1388,23 @@ function buildOverflowCode(c: OverflowCfg, values: string[]): string {
     ...(c.mode === "multiple" ? ["multiple"] : []),
     ...(c.size === "md" ? [] : [`size="${c.size}"`]),
     "options={countries}",
-    c.mode === "multiple" ? `defaultValue={${serializeValues(values, "  ")}}` : 'defaultValue="argentina"',
+    // 4-space indent: the snippet nests the control inside its width wrapper.
+    c.mode === "multiple" ? `defaultValue={${serializeValues(values, " ".repeat(4))}}` : 'defaultValue="argentina"',
     // `display` defaults to "tags" (the shared contract with Select), so only "count" is emitted.
     ...(c.mode === "multiple" && c.display === "count" ? ['display="count"', 'supportingText="of 32"'] : []),
     ...(c.mode === "multiple" && c.display === "tags" && c.maxRows > 0 ? [`maxRows={${c.maxRows}}`] : []),
     ...(c.mode === "single" && c.scrollFade ? ["scrollFade"] : []),
     'placeholder="Search countries…"',
     "clearable",
-    "fullWidth",
   ];
 
+  // The wrapper is part of the story — the popup is NOT bound by it.
   return `${notes.join("\n")}
-<Combobox
-${attrs.map((a) => `  ${a}`).join("\n")}
-/>`;
+<div className="${OVERFLOW_WIDTH[c.width]}">
+  <Combobox
+${attrs.map((a) => `    ${a}`).join("\n")}
+  />
+</div>`;
 }
 
 function OverflowPlayground() {
@@ -1386,20 +1416,21 @@ function OverflowPlayground() {
   const [chipCount, setChipCount] = React.useState(8);
   const [display, setDisplay] = React.useState<ComboboxDisplay>("tags");
   const [maxRows, setMaxRows] = React.useState(2);
+  const [width, setWidth] = React.useState<OverflowWidth>("narrow");
 
   const data = overflowData(length, labels);
   const manyValues = data.slice(0, chipCount).map((o) => o.value);
   const capped = display === "tags" && maxRows > 0;
 
   const shared = { size, options: data, placeholder: "Search countries…", clearable: true, fullWidth: true };
-  const cfg: OverflowCfg = { length, labels, mode, size, scrollFade, chipCount, display, maxRows };
+  const cfg: OverflowCfg = { length, labels, mode, size, scrollFade, chipCount, display, maxRows, width };
 
   return (
     <StoryPlayground
       title="Overflow & truncation"
-      description="Quantity is the interesting axis for a listbox. A long list never becomes a floor-to-ceiling menu — the popup caps at its per-size max-height (14/16/20rem) and scrolls. In the rows (and in a single-select field) an over-long label truncates with an ellipsis. In multiple mode the SELECTION has its own overflow story, and it is the same contract as TagInput and Select: display picks chips vs a count, and maxRows caps the chip rows — off, they wrap and the field grows; 1 holds one sideways-scrolling line; N wraps into N rows then scrolls vertically."
+      description="Quantity is the interesting axis for a listbox. A long list never becomes a floor-to-ceiling menu — the popup caps at its per-size max-height (14/16/20rem) and scrolls. Width goes the other way: the field is the popup's FLOOR, not its width, so a narrow field still gets a panel wide enough to read — it grows to the longest row and only ellipsizes at the viewport edge. The field itself truncates, since it holds one bar height. In multiple mode the SELECTION has its own overflow story, and it is the same contract as TagInput and Select: display picks chips vs a count, and maxRows caps the chip rows — off, they wrap and the field grows; 1 holds one sideways-scrolling line; N wraps into N rows then scrolls vertically."
       preview={
-        <div className="w-full max-w-72">
+        <div className={`w-full ${OVERFLOW_WIDTH[width]}`}>
           {mode === "multiple" ? (
             <Combobox
               key={`multi-${length}-${labels}-${size}-${chipCount}-${display}-${maxRows}`}
@@ -1425,6 +1456,9 @@ function OverflowPlayground() {
           </Field>
           <Field label="Label length">
             <SegmentedControl aria-label="Label length" value={labels} options={LABEL_OPTIONS} onChange={(v) => setLabels(v)} />
+          </Field>
+          <Field label="Field width">
+            <SegmentedControl aria-label="Field width" value={width} options={WIDTH_OPTIONS} onChange={(v) => setWidth(v)} />
           </Field>
           {mode === "multiple" ? (
             <>
@@ -1495,7 +1529,6 @@ const [error, setError] = useState<string>();
     error={error}              // non-empty error ⇒ invalid + the hint is hidden
     placeholder="Add a topic…"
     clearable
-    fullWidth
   />
   <Button type="submit">Publish</Button>
 </form>`
@@ -1525,7 +1558,6 @@ const [error, setError] = useState<string>();
     error={error}              // non-empty error ⇒ invalid + the hint is hidden
     placeholder="Search countries…"
     clearable
-    fullWidth
   />
   <Button type="submit">Save</Button>
 </form>`;
@@ -1573,7 +1605,6 @@ function ErrorFormPlayground() {
               error={error}
               placeholder="Add a topic…"
               clearable
-              fullWidth
             />
           ) : (
             <Combobox
@@ -1591,7 +1622,6 @@ function ErrorFormPlayground() {
               error={error}
               placeholder="Search countries…"
               clearable
-              fullWidth
             />
           )}
           <Button type="submit" size="sm">
@@ -1636,7 +1666,7 @@ function buildCreatableCode(creatable: boolean, gated: boolean): string {
     );
     if (gated) p.push(String.raw`validateCreate={(q) => /^\S+@\S+\.\S+$/.test(q)}`);
   }
-  p.push('emptyMessage="No teammates found."', "fullWidth");
+  p.push('emptyMessage="No teammates found."');
   const directory = [
     "const [people, setPeople] = React.useState([",
     '  { value: "olivia", label: "Olivia Rhye", supporting: "olivia@untitledui.com", leading: <Avatar size="xs" src="/olivia.jpg" name="Olivia Rhye" alt="" /> },',
@@ -1682,7 +1712,6 @@ function CreatablePlayground() {
             createLabel={(q) => `Invite “${q}”`}
             validateCreate={gated ? isEmail : undefined}
             emptyMessage="No teammates found."
-            fullWidth
           />
           <p className="font-mono text-xs text-fg-muted">
             onCreate → <span className="text-fg-success">{coined.length > 0 ? coined.join(", ") : "—"}</span>
@@ -1768,7 +1797,6 @@ function IndicatorReference() {
           placeholder="Search countries…"
           open={open}
           onOpenChange={setOpen}
-          fullWidth
         />
       </div>
     </div>
@@ -1790,7 +1818,6 @@ function GroupsReference() {
             open={open}
             onOpenChange={setOpen}
             clearable
-            fullWidth
           />
         </div>
         <div className="w-72">
@@ -1801,7 +1828,6 @@ function GroupsReference() {
             placeholder="Pick your stack…"
             emptyMessage="No frameworks found."
             clearable
-            fullWidth
           />
         </div>
       </div>
@@ -1835,7 +1861,6 @@ function FooterReference() {
           actions={remaining > 0 ? [{ label: `Load ${Math.min(5, remaining)} more`, onClick: () => setLoaded((n) => Math.min(total, n + 5)) }] : undefined}
           open={open}
           onOpenChange={setOpen}
-          fullWidth
         />
       </div>
     </div>
@@ -1873,7 +1898,6 @@ function AsyncReference() {
       onInputChange={(v) => setQuery(v)}
       placeholder="Search teammates…"
       clearable
-      fullWidth
     />
   );
 }
@@ -1905,7 +1929,6 @@ function CreatableReference() {
         emptyMessage="No topics found — create one below."
         actions={[{ label: trimmed === "" ? "Create a new topic" : `Create “${trimmed}”`, icon: <Plus />, onClick: create }]}
         clearable
-        fullWidth
       />
     </div>
   );
@@ -1929,7 +1952,6 @@ const REF_CREATABLE_CODE = [
   "  creatable",
   "  onCreate={(v) => setTopics((prev) => [...prev, { value: v, label: v }])}",
   "  clearable",
-  "  fullWidth",
   "/>",
   "",
   "{/* createLabel + validateCreate — custom copy, and only a real email may be coined */}",
@@ -1942,7 +1964,6 @@ const REF_CREATABLE_CODE = [
   "  createLabel={(q) => `Invite “${q}”`}",
   String.raw`  validateCreate={(q) => /^\S+@\S+\.\S+$/.test(q)}`,
   '  hint="Type “guest” (no row) then “guest@acme.com” (row appears)."',
-  "  fullWidth",
   "/>",
 ].join("\n");
 
@@ -1962,7 +1983,6 @@ function CreatableRowReference() {
         creatable
         onCreate={(v) => setTopics((prev) => [...prev, { value: v, label: v }])}
         clearable
-        fullWidth
       />
     </div>
   );
@@ -1984,7 +2004,6 @@ function CreatableGatedReference() {
         createLabel={(q) => `Invite “${q}”`}
         validateCreate={isEmail}
         hint="Type “guest” (no row) then “guest@acme.com” (row appears)."
-        fullWidth
       />
     </div>
   );
@@ -1995,7 +2014,7 @@ function ControlledReference() {
   const [value, setValue] = React.useState<string | null>("jp");
   return (
     <div className="flex w-full max-w-xs flex-col gap-2">
-      <Combobox label="Controlled" options={COUNTRIES} value={value} onValueChange={(v) => setValue(v)} placeholder="Search countries…" clearable fullWidth />
+      <Combobox label="Controlled" options={COUNTRIES} value={value} onValueChange={(v) => setValue(v)} placeholder="Search countries…" clearable />
       <p className="font-sans text-sm text-fg-muted">
         value: <code className="text-fg">{value ?? "null"}</code>
       </p>
@@ -2008,16 +2027,16 @@ function ControlledReference() {
 /* ---------------------------------------------------------------- slots reference */
 
 const CB_SLOTS_CODE = `{/* no leading glyph by default — a combobox is not inherently a search field */}
-<Combobox label="Command" options={commands} fullWidth />
+<Combobox label="Command" options={commands} />
 
 {/* opt into one, magnifier or otherwise — it is just a node */}
-<Combobox label="Search" leading={<Search />} options={commands} fullWidth />
+<Combobox label="Search" leading={<Search />} options={commands} />
 
 {/* trailing sits OUTSIDE the chevron + clear, which shift inward */}
-<Combobox label="Search" trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} options={commands} fullWidth />
+<Combobox label="Search" trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} options={commands} />
 
 {/* leadingAddon — a bordered scope picker flush to the edge */}
-<Combobox label="Scope" leadingAddon={<InputAddon>in:</InputAddon>} options={commands} fullWidth />`;
+<Combobox label="Scope" leadingAddon={<InputAddon>in:</InputAddon>} options={commands} />`;
 
 const CB_SLOT_OPTIONS: ComboboxOption[] = [
   { value: "new", label: "New document" },
@@ -2032,8 +2051,8 @@ function ComboboxSlotsStory() {
       code={CB_SLOTS_CODE}
     >
       <div className="flex w-full max-w-md flex-col gap-4">
-        <Combobox label="Command" options={CB_SLOT_OPTIONS} fullWidth />
-        <Combobox label="Search" leading={<Search />} options={CB_SLOT_OPTIONS} fullWidth />
+        <Combobox label="Command" options={CB_SLOT_OPTIONS} />
+        <Combobox label="Search" leading={<Search />} options={CB_SLOT_OPTIONS} />
         <Combobox
           label="Search"
           trailing={
@@ -2042,9 +2061,8 @@ function ComboboxSlotsStory() {
             </Badge>
           }
           options={CB_SLOT_OPTIONS}
-          fullWidth
         />
-        <Combobox label="Scope" leadingAddon={<InputAddon>in:</InputAddon>} options={CB_SLOT_OPTIONS} fullWidth />
+        <Combobox label="Scope" leadingAddon={<InputAddon>in:</InputAddon>} options={CB_SLOT_OPTIONS} />
       </div>
     </ExampleBlock>
   );
@@ -2074,21 +2092,13 @@ export function ComboboxPage() {
         code={GLANCE_CODE}
       >
         <div className="w-56">
-          <Combobox options={COUNTRIES} defaultValue="th" placeholder="Search countries…" emptyMessage="No countries found." clearable fullWidth />
+          <Combobox options={COUNTRIES} defaultValue="th" placeholder="Search countries…" emptyMessage="No countries found." clearable />
         </div>
         <div className="w-64">
-          <Combobox options={PEOPLE} defaultValue="olivia" placeholder="Search teammates…" emptyMessage="No teammates found." clearable fullWidth />
+          <Combobox options={PEOPLE} defaultValue="olivia" placeholder="Search teammates…" emptyMessage="No teammates found." clearable />
         </div>
         <div className="w-72">
-          <Combobox
-            multiple
-            options={TOPICS_ICON}
-            defaultValue={["design", "eng"]}
-            placeholder="Add topics…"
-            emptyMessage="No topics found."
-            clearable
-            fullWidth
-          />
+          <Combobox multiple options={TOPICS_ICON} defaultValue={["design", "eng"]} placeholder="Add topics…" emptyMessage="No topics found." clearable />
         </div>
         <div className="w-64">
           <Combobox
@@ -2100,7 +2110,6 @@ export function ComboboxPage() {
             }
             placeholder="Type a command…"
             emptyMessage="No command matches."
-            fullWidth
           />
         </div>
       </ExampleBlock>
@@ -2123,7 +2132,6 @@ export function ComboboxPage() {
             }
             placeholder="Type a command or search…"
             emptyMessage="No command matches."
-            fullWidth
           />
         </div>
       </ExampleBlock>
@@ -2156,16 +2164,16 @@ export function ComboboxPage() {
   // …
 ];
 
-<Combobox size="sm" options={countries} placeholder="Size sm…" clearable fullWidth />
+<Combobox size="sm" options={countries} placeholder="Size sm…" clearable />
 
-<Combobox size="md" options={countries} placeholder="Size md…" clearable fullWidth />
+<Combobox size="md" options={countries} placeholder="Size md…" clearable />
 
-<Combobox size="lg" options={countries} placeholder="Size lg…" clearable fullWidth />`}
+<Combobox size="lg" options={countries} placeholder="Size lg…" clearable />`}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
             <div key={s}>
-              <Combobox size={s} options={COUNTRIES} placeholder={`Size ${s}…`} emptyMessage="No countries found." clearable fullWidth />
+              <Combobox size={s} options={COUNTRIES} placeholder={`Size ${s}…`} emptyMessage="No countries found." clearable />
             </div>
           ))}
         </div>
@@ -2187,26 +2195,26 @@ const topics = [
 ];
 
 {/* single — the picked label fills the field */}
-<Combobox options={countries} defaultValue="th" placeholder="Search countries…" clearable fullWidth />
+<Combobox options={countries} defaultValue="th" placeholder="Search countries…" clearable />
 
 {/* multiple — picks become removable chips */}
-<Combobox multiple options={topics} defaultValue={["design"]} placeholder="Add topics…" clearable fullWidth />
+<Combobox multiple options={topics} defaultValue={["design"]} placeholder="Add topics…" clearable />
 
 {/* multiple · sm and lg — chips and rows step with the size */}
-<Combobox multiple size="sm" options={topics} defaultValue={["design", "eng"]} placeholder="sm…" fullWidth />
+<Combobox multiple size="sm" options={topics} defaultValue={["design", "eng"]} placeholder="sm…" />
 
-<Combobox multiple size="lg" options={topics} defaultValue={["marketing"]} placeholder="lg…" fullWidth />
+<Combobox multiple size="lg" options={topics} defaultValue={["marketing"]} placeholder="lg…" />
 
 {/* multiple · error — the red ring works the same with chips in the field */}
-<Combobox multiple options={topics} defaultValue={["design"]} error="Please add at least two topics." placeholder="Add topics…" fullWidth />`}
+<Combobox multiple options={topics} defaultValue={["design"]} error="Please add at least two topics." placeholder="Add topics…" />`}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Combobox options={COUNTRIES} defaultValue="th" placeholder="Search countries…" emptyMessage="No countries found." clearable fullWidth />
+          <Combobox options={COUNTRIES} defaultValue="th" placeholder="Search countries…" emptyMessage="No countries found." clearable />
           <div>
-            <Combobox multiple options={TOPICS_ICON} defaultValue={["design"]} placeholder="Add topics…" emptyMessage="No topics found." clearable fullWidth />
+            <Combobox multiple options={TOPICS_ICON} defaultValue={["design"]} placeholder="Add topics…" emptyMessage="No topics found." clearable />
           </div>
-          <Combobox multiple size="sm" options={TOPICS_ICON} defaultValue={["design", "eng"]} placeholder="sm…" emptyMessage="No topics found." fullWidth />
-          <Combobox multiple size="lg" options={TOPICS_ICON} defaultValue={["marketing"]} placeholder="lg…" emptyMessage="No topics found." fullWidth />
+          <Combobox multiple size="sm" options={TOPICS_ICON} defaultValue={["design", "eng"]} placeholder="sm…" emptyMessage="No topics found." />
+          <Combobox multiple size="lg" options={TOPICS_ICON} defaultValue={["marketing"]} placeholder="lg…" emptyMessage="No topics found." />
           <Combobox
             multiple
             options={TOPICS_ICON}
@@ -2214,7 +2222,6 @@ const topics = [
             error="Please add at least two topics."
             placeholder="Add topics…"
             emptyMessage="No topics found."
-            fullWidth
           />
         </div>
       </ExampleBlock>
@@ -2229,28 +2236,28 @@ const topics = [
 ];
 
 {/* opt into a search glyph — nothing renders there unless you ask */}
-<Combobox options={countries} leading={<Search />} placeholder="Search countries…" fullWidth />
+<Combobox options={countries} leading={<Search />} placeholder="Search countries…" />
 
 {/* ghost-text autocomplete — typing “un” completes “United States” */}
-<Combobox options={countries} defaultInputValue="un" placeholder="Type “un”…" clearable fullWidth />
+<Combobox options={countries} defaultInputValue="un" placeholder="Type “un”…" clearable />
 
 {/* trailing ⌘K chip */}
-<Combobox options={countries} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} placeholder="Search… ⌘K" fullWidth />
+<Combobox options={countries} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} placeholder="Search… ⌘K" />
 
 {/* a custom hotkey chip node — same slot, any content */}
-<Combobox options={countries} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">/</Badge>} placeholder="Custom hotkey chip…" fullWidth />
+<Combobox options={countries} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">/</Badge>} placeholder="Custom hotkey chip…" />
 
 {/* hard clip (default) vs scrollFade on an overflowing query */}
-<Combobox options={countries} defaultInputValue="A very long query that overflows the field" placeholder="Long query…" fullWidth />
+<Combobox options={countries} defaultInputValue="A very long query that overflows the field" placeholder="Long query…" />
 
-<Combobox options={countries} defaultInputValue="A very long query that overflows the field" scrollFade placeholder="Long query…" fullWidth />`}
+<Combobox options={countries} defaultInputValue="A very long query that overflows the field" scrollFade placeholder="Long query…" />`}
       >
         <div className="flex w-full max-w-3xl flex-wrap items-start gap-4">
           <div className="w-full max-w-3xs">
-            <Combobox options={COUNTRIES} leading={<Search />} placeholder="Search countries…" emptyMessage="No countries found." fullWidth />
+            <Combobox options={COUNTRIES} leading={<Search />} placeholder="Search countries…" emptyMessage="No countries found." />
           </div>
           <div className="w-full max-w-3xs">
-            <Combobox options={COUNTRIES} defaultInputValue="un" placeholder="Type “un”…" emptyMessage="No countries found." clearable fullWidth />
+            <Combobox options={COUNTRIES} defaultInputValue="un" placeholder="Type “un”…" emptyMessage="No countries found." clearable />
           </div>
           <div className="flex w-full max-w-3xs flex-col gap-4">
             <Combobox
@@ -2262,7 +2269,6 @@ const topics = [
               }
               placeholder="Search… ⌘K"
               emptyMessage="No countries found."
-              fullWidth
             />
             <Combobox
               options={COUNTRIES}
@@ -2273,13 +2279,12 @@ const topics = [
               }
               placeholder="Custom hotkey chip…"
               emptyMessage="No countries found."
-              fullWidth
             />
           </div>
           <div className="flex w-full max-w-3xs flex-col gap-4">
-            <Combobox options={LONG_OPTIONS} defaultInputValue={LONG_QUERY} placeholder="Long query…" emptyMessage="No matches." fullWidth />
+            <Combobox options={LONG_OPTIONS} defaultInputValue={LONG_QUERY} placeholder="Long query…" emptyMessage="No matches." />
             <div>
-              <Combobox options={LONG_OPTIONS} defaultInputValue={LONG_QUERY} scrollFade placeholder="Long query…" emptyMessage="No matches." fullWidth />
+              <Combobox options={LONG_OPTIONS} defaultInputValue={LONG_QUERY} scrollFade placeholder="Long query…" emptyMessage="No matches." />
             </div>
           </div>
         </div>
@@ -2295,13 +2300,13 @@ const topics = [
 ];
 
 {/* checkmark — the single-select default (always trailing) */}
-<Combobox options={countries} defaultValue="th" placeholder="Search countries…" fullWidth />
+<Combobox options={countries} defaultValue="th" placeholder="Search countries…" />
 
 {/* checkbox marker, leading (the default edge) */}
-<Combobox options={countries} defaultValue="th" selectionIndicator="checkbox" placeholder="Search countries…" fullWidth />
+<Combobox options={countries} defaultValue="th" selectionIndicator="checkbox" placeholder="Search countries…" />
 
 {/* checkbox marker moved to the row's trailing edge */}
-<Combobox options={countries} defaultValue="th" selectionIndicator="checkbox" selectionIndicatorAlign="right" placeholder="Search countries…" fullWidth />`}
+<Combobox options={countries} defaultValue="th" selectionIndicator="checkbox" selectionIndicatorAlign="right" placeholder="Search countries…" />`}
       >
         <IndicatorReference />
       </ExampleBlock>
@@ -2314,7 +2319,7 @@ const people = [
   { value: "olivia", label: "Olivia Rhye", supporting: "olivia@untitledui.com", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   // …
 ];
-<Combobox options={people} defaultValue="olivia" placeholder="Search teammates…" clearable fullWidth />
+<Combobox options={people} defaultValue="olivia" placeholder="Search teammates…" clearable />
 
 {/* status — a status-toned Indicator dot in leading */}
 const statuses = [
@@ -2322,7 +2327,7 @@ const statuses = [
   { value: "away", label: "Away", leading: <Indicator color="warning" /> },
   // …
 ];
-<Combobox options={statuses} defaultValue="online" placeholder="Set your status…" fullWidth />
+<Combobox options={statuses} defaultValue="online" placeholder="Set your status…" />
 
 {/* icons — a bare glyph in leading (auto-sized by the slot); one row disabled */}
 const languages = [
@@ -2330,7 +2335,7 @@ const languages = [
   { value: "es", label: "Spanish", leading: <Languages />, disabled: true },
   // …
 ];
-<Combobox options={languages} placeholder="Pick a language…" clearable fullWidth />
+<Combobox options={languages} placeholder="Pick a language…" clearable />
 
 {/* supporting text — a one-line description after each label */}
 const roles = [
@@ -2338,23 +2343,23 @@ const roles = [
   { value: "admin", label: "Admin", supporting: "Manage the team & billing" },
   // …
 ];
-<Combobox options={roles} defaultValue="admin" placeholder="Search roles…" fullWidth />
+<Combobox options={roles} defaultValue="admin" placeholder="Search roles…" />
 
 {/* leading glyph + trailing ⌘-hint, both plain nodes on the option */}
 const commands = [
   { value: "new-doc", label: "New document", leading: <Plus />, trailing: <kbd>⌘N</kbd> },
   // …
 ];
-<Combobox options={commands} placeholder="Run a command…" clearable fullWidth />`}
+<Combobox options={commands} placeholder="Run a command…" clearable />`}
       >
         <div className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">
           <div>
-            <Combobox options={PEOPLE} defaultValue="olivia" placeholder="Search teammates…" emptyMessage="No teammates found." clearable fullWidth />
+            <Combobox options={PEOPLE} defaultValue="olivia" placeholder="Search teammates…" emptyMessage="No teammates found." clearable />
           </div>
-          <Combobox options={STATUSES} defaultValue="online" placeholder="Set your status…" emptyMessage="No statuses found." fullWidth />
-          <Combobox options={LANGUAGES} placeholder="Pick a language…" emptyMessage="No languages found." clearable fullWidth />
-          <Combobox options={ROLE_DESCRIPTIONS} defaultValue="admin" placeholder="Search roles…" emptyMessage="No roles found." fullWidth />
-          <Combobox options={COMMANDS} placeholder="Run a command…" emptyMessage="No commands found." clearable fullWidth />
+          <Combobox options={STATUSES} defaultValue="online" placeholder="Set your status…" emptyMessage="No statuses found." />
+          <Combobox options={LANGUAGES} placeholder="Pick a language…" emptyMessage="No languages found." clearable />
+          <Combobox options={ROLE_DESCRIPTIONS} defaultValue="admin" placeholder="Search roles…" emptyMessage="No roles found." />
+          <Combobox options={COMMANDS} placeholder="Run a command…" emptyMessage="No commands found." clearable />
         </div>
       </ExampleBlock>
 
@@ -2368,7 +2373,7 @@ const commands = [
 ];
 
 {/* chips read label + leading from options */}
-<Combobox multiple options={people} defaultValue={["olivia", "lana"]} placeholder="Add teammates…" clearable fullWidth />
+<Combobox multiple options={people} defaultValue={["olivia", "lana"]} placeholder="Add teammates…" clearable />
 
 {/* renderChip overrides the pill content per value — the rows are untouched */}
 <Combobox
@@ -2380,20 +2385,11 @@ const commands = [
     return { label: p?.supporting ?? v, leading: p?.leading };
   }}
   placeholder="Add teammates…"
-  fullWidth
 />`}
       >
         <div className="flex w-full max-w-3xl flex-wrap items-start gap-4">
           <div className="w-full max-w-sm">
-            <Combobox
-              multiple
-              options={PEOPLE}
-              defaultValue={["olivia", "lana"]}
-              placeholder="Add teammates…"
-              emptyMessage="No teammates found."
-              clearable
-              fullWidth
-            />
+            <Combobox multiple options={PEOPLE} defaultValue={["olivia", "lana"]} placeholder="Add teammates…" emptyMessage="No teammates found." clearable />
           </div>
           <div className="w-full max-w-sm">
             <Combobox
@@ -2406,7 +2402,6 @@ const commands = [
               }}
               placeholder="Add teammates…"
               emptyMessage="No teammates found."
-              fullWidth
             />
           </div>
         </div>
@@ -2423,21 +2418,21 @@ const commands = [
 const all = topics.map((t) => t.value);
 
 {/* tags (default) — no cap: chips wrap and the field grows */}
-<Combobox multiple options={topics} defaultValue={all} placeholder="Add topics…" fullWidth />
+<Combobox multiple options={topics} defaultValue={all} placeholder="Add topics…" />
 
 {/* tags, maxRows={1} — one line, scrolling sideways at a fixed bar height */}
-<Combobox multiple maxRows={1} options={topics} defaultValue={all} placeholder="Add topics…" fullWidth />
+<Combobox multiple maxRows={1} options={topics} defaultValue={all} placeholder="Add topics…" />
 
 {/* tags, maxRows={2} — wraps into two rows, then scrolls vertically */}
-<Combobox multiple maxRows={2} options={topics} defaultValue={all} placeholder="Add topics…" fullWidth />
+<Combobox multiple maxRows={2} options={topics} defaultValue={all} placeholder="Add topics…" />
 
 {/* count — one fixed bar at any selection size; removal moves to the popup rows */}
-<Combobox multiple display="count" supportingText="of 6" options={topics} defaultValue={all} placeholder="Search topics…" fullWidth />`}
+<Combobox multiple display="count" supportingText="of 6" options={topics} defaultValue={all} placeholder="Search topics…" />`}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Combobox multiple options={TOPICS_ICON} defaultValue={TOPICS_ICON.map((t) => t.value)} placeholder="Add topics…" fullWidth />
-          <Combobox multiple maxRows={1} options={TOPICS_ICON} defaultValue={TOPICS_ICON.map((t) => t.value)} placeholder="Add topics…" fullWidth />
-          <Combobox multiple maxRows={2} options={TOPICS_ICON} defaultValue={TOPICS_ICON.map((t) => t.value)} placeholder="Add topics…" fullWidth />
+          <Combobox multiple options={TOPICS_ICON} defaultValue={TOPICS_ICON.map((t) => t.value)} placeholder="Add topics…" />
+          <Combobox multiple maxRows={1} options={TOPICS_ICON} defaultValue={TOPICS_ICON.map((t) => t.value)} placeholder="Add topics…" />
+          <Combobox multiple maxRows={2} options={TOPICS_ICON} defaultValue={TOPICS_ICON.map((t) => t.value)} placeholder="Add topics…" />
           <Combobox
             multiple
             display="count"
@@ -2445,7 +2440,6 @@ const all = topics.map((t) => t.value);
             options={TOPICS_ICON}
             defaultValue={TOPICS_ICON.map((t) => t.value)}
             placeholder="Search topics…"
-            fullWidth
           />
         </div>
       </ExampleBlock>
@@ -2459,10 +2453,10 @@ const all = topics.map((t) => t.value);
 ];
 
 {/* single — filtering narrows within each group; empty groups disappear */}
-<Combobox options={frameworks} placeholder="Search frameworks…" emptyMessage="No frameworks found." clearable fullWidth />
+<Combobox options={frameworks} placeholder="Search frameworks…" emptyMessage="No frameworks found." clearable />
 
 {/* multiple — the same groups with checkbox rows + chips */}
-<Combobox multiple options={frameworks} defaultValue={["react", "express"]} placeholder="Pick your stack…" clearable fullWidth />`}
+<Combobox multiple options={frameworks} defaultValue={["react", "express"]} placeholder="Pick your stack…" clearable />`}
       >
         <GroupsReference />
       </ExampleBlock>
@@ -2477,7 +2471,7 @@ const all = topics.map((t) => t.value);
 ];
 
 {/* built-in contains (the default) */}
-<Combobox options={countries} placeholder="contains (default)…" emptyMessage="No countries found." fullWidth />
+<Combobox options={countries} placeholder="contains (default)…" emptyMessage="No countries found." />
 
 {/* a custom predicate — startsWith */}
 <Combobox
@@ -2485,7 +2479,6 @@ const all = topics.map((t) => t.value);
   filter={(option, query) => String(option.label).toLowerCase().startsWith(query.trim().toLowerCase())}
   placeholder="startsWith (custom filter)…"
   emptyMessage="No countries found."
-  fullWidth
 />
 
 {/* server search — filter={null} opts out; onInputChange drives the request */}
@@ -2502,24 +2495,22 @@ const [results, setResults] = useState<ComboboxOption[]>([]);
   onInputChange={setQuery}
   placeholder="Search teammates…"
   clearable
-  fullWidth
 />
 
 {/* the loading row in isolation */}
-<Combobox options={[]} filter={null} loading loadingMessage="Loading options…" placeholder="Search…" fullWidth />`}
+<Combobox options={[]} filter={null} loading loadingMessage="Loading options…" placeholder="Search…" />`}
       >
         <div className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">
-          <Combobox options={COUNTRIES} placeholder="contains (default)…" emptyMessage="No countries found." fullWidth />
+          <Combobox options={COUNTRIES} placeholder="contains (default)…" emptyMessage="No countries found." />
           <Combobox
             options={COUNTRIES}
             filter={(option, query) => txt(option.label).toLowerCase().startsWith(query.trim().toLowerCase())}
             placeholder="startsWith (custom filter)…"
             emptyMessage="No countries found."
-            fullWidth
           />
           <AsyncReference />
           <div>
-            <Combobox options={[]} filter={null} loading loadingMessage="Loading options…" placeholder="Search…" fullWidth />
+            <Combobox options={[]} filter={null} loading loadingMessage="Loading options…" placeholder="Search…" />
           </div>
         </div>
       </ExampleBlock>
@@ -2535,7 +2526,6 @@ const options = countries.slice(0, loaded);
   placeholder="Search countries…"
   meta={\`Showing \${loaded} of 32\`}
   actions={[{ label: "Load 5 more", onClick: () => setLoaded((n) => n + 5) }]}
-  fullWidth
 />`}
       >
         <FooterReference />
@@ -2580,7 +2570,6 @@ function create() {
   emptyMessage="No topics found — create one below."
   actions={[{ label: query.trim() ? \`Create “\${query.trim()}”\` : "Create a new topic", icon: <Plus />, onClick: create }]}
   clearable
-  fullWidth
 />`}
       >
         <CreatableReference />
@@ -2596,27 +2585,26 @@ function create() {
 ];
 
 {/* default */}
-<Combobox options={countries} placeholder="Default" fullWidth />
+<Combobox options={countries} placeholder="Default" />
 
 {/* focus — the inset ring widens to 2px and recolors to brand */}
-<Combobox options={countries} placeholder="Click or Tab to focus" fullWidth />
+<Combobox options={countries} placeholder="Click or Tab to focus" />
 
 {/* invalid — red ring, no message */}
-<Combobox options={countries} invalid placeholder="Invalid" fullWidth />
+<Combobox options={countries} invalid placeholder="Invalid" />
 
 {/* error — red ring + message via Field */}
-<Combobox options={countries} error="Please select a country." placeholder="Error" fullWidth />
+<Combobox options={countries} error="Please select a country." placeholder="Error" />
 
 {/* disabled — opacity-50 fade, won't open */}
-<Combobox options={countries} disabled placeholder="Disabled" fullWidth />
+<Combobox options={countries} disabled placeholder="Disabled" />
 
 {/* read-only — shows a value, blocks typing/opening */}
-<Combobox options={countries} defaultValue="th" readOnly fullWidth />
+<Combobox options={countries} defaultValue="th" readOnly />
 
 {/* a single disabled option — dimmed and skipped by keyboard nav */}
 <Combobox
   placeholder="One row is locked"
-  fullWidth
   options={[
     { value: "en", label: "English" },
     { value: "th", label: "Thai" },
@@ -2626,25 +2614,24 @@ function create() {
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <div>
-            <Combobox options={COUNTRIES} placeholder="Default" emptyMessage="No countries found." fullWidth />
+            <Combobox options={COUNTRIES} placeholder="Default" emptyMessage="No countries found." />
           </div>
           <div>
-            <Combobox options={COUNTRIES} placeholder="Click or Tab to focus" emptyMessage="No countries found." fullWidth />
+            <Combobox options={COUNTRIES} placeholder="Click or Tab to focus" emptyMessage="No countries found." />
           </div>
           <div>
-            <Combobox options={COUNTRIES} invalid placeholder="Invalid" emptyMessage="No countries found." fullWidth />
+            <Combobox options={COUNTRIES} invalid placeholder="Invalid" emptyMessage="No countries found." />
           </div>
           <div>
-            <Combobox options={COUNTRIES} error="Please select a country." placeholder="Error" emptyMessage="No countries found." fullWidth />
+            <Combobox options={COUNTRIES} error="Please select a country." placeholder="Error" emptyMessage="No countries found." />
           </div>
           <div>
-            <Combobox options={COUNTRIES} disabled placeholder="Disabled" emptyMessage="No countries found." fullWidth />
+            <Combobox options={COUNTRIES} disabled placeholder="Disabled" emptyMessage="No countries found." />
           </div>
-          <Combobox options={COUNTRIES} defaultValue="th" readOnly emptyMessage="No countries found." fullWidth />
+          <Combobox options={COUNTRIES} defaultValue="th" readOnly emptyMessage="No countries found." />
           <Combobox
             placeholder="One row is locked"
             emptyMessage="No languages found."
-            fullWidth
             options={[
               { value: "en", label: "English" },
               { value: "th", label: "Thai" },
@@ -2672,7 +2659,6 @@ function create() {
   required
   options={countries}
   placeholder="Search countries…"
-  fullWidth
 />
 
 {/* the same field, with the error replacing the hint */}
@@ -2683,7 +2669,6 @@ function create() {
   error="Please select a country."
   options={countries}
   placeholder="Search countries…"
-  fullWidth
 />`}
       >
         <div className="flex w-full max-w-3xl flex-wrap items-start gap-4">
@@ -2697,7 +2682,6 @@ function create() {
               options={COUNTRIES}
               placeholder="Search countries…"
               emptyMessage="No countries found."
-              fullWidth
             />
           </div>
           <div className="w-full max-w-xs">
@@ -2709,7 +2693,6 @@ function create() {
               options={COUNTRIES}
               placeholder="Search countries…"
               emptyMessage="No countries found."
-              fullWidth
             />
           </div>
         </div>
@@ -2717,7 +2700,7 @@ function create() {
 
       <ExampleBlock
         title="Controlled, uncontrolled & width"
-        description="Seed the selection with defaultValue and let the component own it, or drive value + onValueChange yourself. name + required participate in normal form submission via the hidden native input. fullWidth stretches the field; without it the field hugs its content."
+        description="Seed the selection with defaultValue and let the component own it, or drive value + onValueChange yourself. name + required participate in normal form submission via the hidden native input. The field stretches by default; fullWidth={false} releases it to hug, which only shows where a parent would otherwise let the column shrink (a flex row)."
         code={`const countries = [
   { value: "us", label: "United States" },
   { value: "th", label: "Thailand" },
@@ -2726,29 +2709,35 @@ function create() {
 ];
 
 {/* uncontrolled — seed with defaultValue */}
-<Combobox label="Uncontrolled" options={countries} defaultValue="th" placeholder="Search countries…" clearable fullWidth />
+<Combobox label="Uncontrolled" options={countries} defaultValue="th" placeholder="Search countries…" clearable />
 
 {/* controlled — value + onValueChange, echo the value below */}
 const [value, setValue] = useState<string | null>("jp");
-<Combobox label="Controlled" options={countries} value={value} onValueChange={setValue} placeholder="Search countries…" clearable fullWidth />
+<Combobox label="Controlled" options={countries} value={value} onValueChange={setValue} placeholder="Search countries…" clearable />
 
 {/* form participation — name + required on the hidden native input */}
-<Combobox label="Country" name="country" required options={countries} placeholder="Search countries…" fullWidth />
+<Combobox label="Country" name="country" required options={countries} placeholder="Search countries…" />
 
-{/* auto width — the field hugs its content without fullWidth */}
-<Combobox options={countries} placeholder="Auto width" />`}
+{/* fullWidth={false} — the opt-out, visible only where a parent lets the column shrink */}
+<div className="flex items-end gap-3">
+  <Combobox options={countries} placeholder="Hugs" fullWidth={false} />
+  <Combobox options={countries} placeholder="Takes the rest" />
+</div>`}
       >
         <div className="flex w-full flex-col gap-4">
           <div className="flex w-full max-w-3xl flex-wrap items-start gap-4">
             <div className="w-full max-w-xs">
-              <Combobox label="Uncontrolled" options={COUNTRIES} defaultValue="th" placeholder="Search countries…" clearable fullWidth />
+              <Combobox label="Uncontrolled" options={COUNTRIES} defaultValue="th" placeholder="Search countries…" clearable />
             </div>
             <ControlledReference />
             <div className="w-full max-w-xs">
-              <Combobox label="Country" name="country" required options={COUNTRIES} placeholder="Search countries…" fullWidth />
+              <Combobox label="Country" name="country" required options={COUNTRIES} placeholder="Search countries…" />
             </div>
           </div>
-          <Combobox options={COUNTRIES} placeholder="Auto width" emptyMessage="No countries found." />
+          <div className="flex max-w-3xl items-end gap-3">
+            <Combobox options={COUNTRIES} placeholder="Hugs" emptyMessage="No countries found." fullWidth={false} />
+            <Combobox options={COUNTRIES} placeholder="Takes the rest" emptyMessage="No countries found." />
+          </div>
         </div>
       </ExampleBlock>
       <ComboboxSlotsStory />

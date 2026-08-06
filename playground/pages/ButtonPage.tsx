@@ -2,6 +2,8 @@ import { AlignLeft, ArrowRight, Bold, Check, Copy, Italic, Link2, ListOrdered, P
 import * as React from "react";
 
 import {
+  Card,
+  cn,
   Button,
   ButtonUtility,
   CloseButton,
@@ -27,6 +29,12 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[200px] p-4", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared data */
 
@@ -58,34 +66,6 @@ const titleCase = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 
 /** Story shell: one live preview + the controls that drive it (+ optional footer).
  *  Keeps every behavioral playground visually consistent (matches AvatarPage). */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg p-4">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /* ---------------------------------------------------------------- 1 · KITCHEN-SINK PLAYGROUND */
 
 type Cfg = {
@@ -147,8 +127,8 @@ function ButtonPlayground() {
         <p className="text-sm text-fg-muted">Configure one button and copy the code.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[160px] items-center justify-center">
           <Button
             variant={cfg.variant}
             color={cfg.color}
@@ -165,7 +145,7 @@ function ButtonPlayground() {
           >
             Button
           </Button>
-        </div>
+        </Card>
 
         <ControlPanel>
           <ControlSelect label="Variant" value={cfg.variant} options={EMPHASES} onChange={(v) => set("variant", v)} />
@@ -182,7 +162,7 @@ function ButtonPlayground() {
           <ControlToggle label="Full width" checked={cfg.fullWidth} onChange={(v) => set("fullWidth", v)} />
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildCode(cfg)} />
     </section>
@@ -194,7 +174,7 @@ function ButtonPlayground() {
 /* -------- Hero: a form's action row with an async submit -------- */
 
 const ACTION_ROW_CODE = `<form onSubmit={(e) => { e.preventDefault(); save(); }}>
-  <Input label="Workspace name" defaultValue="Untitled workspace" fullWidth />
+  <Input label="Workspace name" defaultValue="Untitled workspace" />
   {/* the canonical action row: destructive left, cancel + submit right */}
   <div className="flex items-center justify-between">
     <Button variant="secondary" color="error" type="button" leading={<Trash2 />} disabled={saving}>Delete</Button>
@@ -228,7 +208,7 @@ function ActionRowCard() {
   }
 
   return (
-    <div className="flex w-full max-w-md flex-col gap-5 rounded-xl border border-border bg-bg p-5 shadow-sm">
+    <Card padding="none" className="flex w-full max-w-md flex-col gap-5 p-5">
       <div className="flex flex-col gap-0.5">
         <h4 className="text-md font-semibold text-fg">Workspace settings</h4>
         <p className="text-sm text-fg-muted">Rename or remove this workspace. Saving is simulated (~1.8s).</p>
@@ -241,7 +221,7 @@ function ActionRowCard() {
           save();
         }}
       >
-        <Input label="Workspace name" defaultValue="Untitled workspace" fullWidth />
+        <Input label="Workspace name" defaultValue="Untitled workspace" />
 
         <div className="flex items-center justify-between gap-3">
           <Button variant="secondary" color="error" type="button" leading={<Trash2 />} disabled={saving}>
@@ -268,13 +248,13 @@ function ActionRowCard() {
           <SegmentedControl aria-label="Simulated outcome" value={outcome} options={OUTCOME_OPTIONS} onChange={(v) => setOutcome(v)} />
         </Field>
       </div>
-    </div>
+    </Card>
   );
 }
 
 /* -------- Toolbar of ButtonUtility icon buttons -------- */
 
-const TOOLBAR_CODE = `<div role="toolbar" aria-label="Text formatting" className="flex items-center gap-1 …">
+const TOOLBAR_CODE = `<Card variant="outlined" padding="none" role="toolbar" aria-label="Text formatting" className="flex items-center gap-1 p-1">
   <ButtonUtility variant="tertiary" icon={<Undo2 />} tooltip="Undo" />
   <ButtonUtility variant="tertiary" icon={<Redo2 />} tooltip="Redo" />
   <span className="mx-1 h-5 w-px bg-border" />
@@ -285,13 +265,13 @@ const TOOLBAR_CODE = `<div role="toolbar" aria-label="Text formatting" className
   <ButtonUtility variant="tertiary" icon={<Link2 />} tooltip="Insert link" />
   <ButtonUtility variant="tertiary" icon={<ListOrdered />} tooltip="Numbered list" />
   <ButtonUtility variant="tertiary" icon={<AlignLeft />} tooltip="Align left" />
-</div>`;
+</Card>`;
 
 const Divider = () => <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />;
 
 function EditorToolbar() {
   return (
-    <div role="toolbar" aria-label="Text formatting" className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1 shadow-xs">
+    <Card variant="outlined" padding="none" role="toolbar" aria-label="Text formatting" className="flex items-center gap-1 p-1">
       <ButtonUtility variant="tertiary" icon={<Undo2 />} tooltip="Undo" />
       <ButtonUtility variant="tertiary" icon={<Redo2 />} tooltip="Redo" />
       <Divider />
@@ -302,19 +282,19 @@ function EditorToolbar() {
       <ButtonUtility variant="tertiary" icon={<Link2 />} tooltip="Insert link" />
       <ButtonUtility variant="tertiary" icon={<ListOrdered />} tooltip="Numbered list" />
       <ButtonUtility variant="tertiary" icon={<AlignLeft />} tooltip="Align left" />
-    </div>
+    </Card>
   );
 }
 
 /* -------- CloseButton on a banner/card -------- */
 
 const BANNER_CODE = `{/* light announcement banner */}
-<div className="flex items-center gap-3 rounded-xl border border-border bg-bg p-4 shadow-sm">
+<Card className="flex items-center gap-3">
   <Sparkles className="text-fg-brand" />
   <p className="flex-1 text-sm text-fg-secondary">We’ve shipped a redesigned dashboard.</p>
   <Button variant="link" size="sm" trailing={<ArrowRight />}>See what’s new</Button>
   <CloseButton size="sm" label="Dismiss announcement" onClick={dismiss} />
-</div>
+</Card>
 
 {/* dark promo banner — CloseButton theme="dark" for a constant-dark surface */}
 <div className="flex items-center gap-3 rounded-xl bg-bg-inverse p-4">
@@ -347,14 +327,14 @@ function DismissibleBanners() {
   return (
     <div className="flex w-full max-w-lg flex-col gap-3">
       {light ? (
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-bg p-4 shadow-sm">
+        <Card className="flex items-center gap-3">
           <Sparkles className="size-5 shrink-0 text-fg-brand" />
           <p className="flex-1 text-sm text-fg-secondary">We’ve shipped a redesigned dashboard.</p>
           <Button variant="link" size="sm" trailing={<ArrowRight />} className="shrink-0">
             See what’s new
           </Button>
           <CloseButton size="sm" label="Dismiss announcement" onClick={() => setLight(false)} />
-        </div>
+        </Card>
       ) : null}
       {dark ? (
         <div className="flex items-center gap-3 rounded-xl bg-bg-inverse p-4">
@@ -454,7 +434,7 @@ const DISABLED_CODE = String.raw`const [email, setEmail] = React.useState("");
 const valid = /.+@.+\..+/.test(email.trim());
 
 <form onSubmit={(e) => { e.preventDefault(); setEmail(""); }}>
-  <Input label="Email address" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} fullWidth />
+  <Input label="Email address" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
   <Button type="submit" fullWidth disabled={!valid} trailing={<ArrowRight />}>
     Continue
   </Button>
@@ -476,7 +456,7 @@ function DisabledPlayground() {
             setEmail("");
           }}
         >
-          <Input label="Email address" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} fullWidth />
+          <Input label="Email address" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
           <Button type="submit" fullWidth disabled={!valid} trailing={<ArrowRight />}>
             Continue
           </Button>
@@ -732,8 +712,8 @@ function UtilityPlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[160px] items-center justify-center rounded-lg border border-border bg-bg">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="none" className="flex min-h-[160px] items-center justify-center">
           <ButtonUtility
             variant={cfg.variant}
             size={cfg.size}
@@ -743,7 +723,7 @@ function UtilityPlayground() {
             disabled={cfg.disabled}
             aria-label={cfg.tooltip ? undefined : "Utility action"}
           />
-        </div>
+        </Card>
 
         <ControlPanel>
           <ControlSelect label="Variant" value={cfg.variant} options={UTILITY_VARIANT_OPTIONS} onChange={(v) => set("variant", v)} />
@@ -755,7 +735,7 @@ function UtilityPlayground() {
           <ControlSelect label="Tooltip side" value={cfg.tooltipSide} options={TOOLTIP_SIDE_OPTIONS} onChange={(v) => set("tooltipSide", v)} />
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildUtilityCode(cfg)} />
     </section>
@@ -810,7 +790,10 @@ function ClosePlayground() {
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        {/* surface-ok: the dark branch is `bg-bg-inverse`, an always-dark stage Card has no variant
+            for. Splitting this into a Card for light and a bare div for dark would swap the element
+            under CloseButton on every toggle, remounting the very control being demoed. */}
         <div
           className={`flex min-h-[160px] items-center justify-center rounded-lg border ${isDark ? "border-transparent bg-bg-inverse" : "border-border bg-bg"}`}
         >
@@ -825,7 +808,7 @@ function ClosePlayground() {
           <ControlTextInput label="Label (aria-label)" value={cfg.label} onChange={(v) => set("label", v)} />
           <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildCloseCode(cfg)} />
     </section>
@@ -1176,7 +1159,6 @@ export function ButtonPage() {
   label="Invite link"
   defaultValue="https://acme.jenosize.app/i/abc123"
   trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
-  fullWidth
 />
 
 {/* sm field — the same add-on adopts the field size from the slot */}
@@ -1185,7 +1167,6 @@ export function ButtonPage() {
   label="Invite link (sm field)"
   defaultValue="https://acme.jenosize.app/i/abc123"
   trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
-  fullWidth
 />`}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
@@ -1193,14 +1174,12 @@ export function ButtonPage() {
             label="Invite link"
             defaultValue="https://acme.jenosize.app/i/abc123"
             trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
-            fullWidth
           />
           <Input
             size="sm"
             label="Invite link (sm field)"
             defaultValue="https://acme.jenosize.app/i/abc123"
             trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
-            fullWidth
           />
         </div>
       </ExampleBlock>

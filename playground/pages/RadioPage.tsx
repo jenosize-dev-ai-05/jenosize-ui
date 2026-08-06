@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Button, RadioGroup, type OptionGroup, type RadioGroupOrientation, type RadioGroupSize, type RadioOption } from "../../src";
+import { Card, cn, Button, RadioGroup, type OptionGroup, type RadioGroupOrientation, type RadioGroupSize, type RadioOption } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -10,6 +10,7 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
 /* ================================================================= shared data */
 
@@ -129,34 +130,6 @@ function radioGroupSource(props: string[]): string {
 /** Shared shell so every behavioral/story playground reads as ONE thing: a live preview + the
  *  controls that drive it (+ a note/code footer). Takes `controls` as a prop, so `pnpm play:check`
  *  treats it as a scaffold — the concrete playground supplies its own code footer. */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** A small column label above a reference example group. */
 function ColLabel({ children }: { children: React.ReactNode }) {
   return <span className="font-sans text-sm font-medium text-fg-muted">{children}</span>;
@@ -234,8 +207,8 @@ function RadioPlayground() {
         <p className="text-sm text-fg-muted">Configure one group, click an option to select it, and copy the code — every prop is a control.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[220px] items-center justify-center">
           <RadioGroup
             label={cfg.showLabel ? "Subscription plan" : undefined}
             aria-label={cfg.showLabel ? undefined : "Subscription plan"}
@@ -255,7 +228,7 @@ function RadioPlayground() {
             options={cfg.grouped ? GROUPED_PLANS : PLANS}
             className="w-full max-w-sm"
           />
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Size">
@@ -278,7 +251,7 @@ function RadioPlayground() {
           <ControlToggle label="Error message" checked={cfg.error} onChange={(v) => set("error", v)} />
           <ControlToggle label="Disabled (whole group)" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildRadioCode(cfg)} />
     </section>
@@ -286,6 +259,11 @@ function RadioPlayground() {
 }
 
 /* ============================================================ 2 · STORIES — real context */
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[220px]", stageClassName)} {...props} />;
+}
 
 /* ---- Plan picker (the hero) — bordered cards doing their actual job ---- */
 
@@ -333,43 +311,45 @@ function UpgradePanel() {
   const selected = BILLING_PLANS.find((o) => o.value === plan);
 
   return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        setSubmitted(true);
-        setConfirmed(Boolean(plan));
-      }}
-      className="flex w-full max-w-md flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs"
-    >
-      <div className="flex flex-col gap-1">
-        <h4 className="text-lg font-semibold text-fg">Upgrade your workspace</h4>
-        <p className="text-sm text-fg-muted">Pick the plan that fits your team. Change or cancel anytime.</p>
-      </div>
-
-      <RadioGroup
-        label="Plan"
-        required
-        bordered
-        name="plan"
-        options={BILLING_PLANS}
-        value={plan}
-        onValueChange={(v) => {
-          setPlan(v);
-          setSubmitted(false);
-          setConfirmed(false);
+    <Card padding="lg" className="w-full max-w-md">
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSubmitted(true);
+          setConfirmed(Boolean(plan));
         }}
-        error={submitted && !plan ? "Select a plan to continue" : undefined}
-      />
+        className="flex flex-col gap-5"
+      >
+        <div className="flex flex-col gap-1">
+          <h4 className="text-lg font-semibold text-fg">Upgrade your workspace</h4>
+          <p className="text-sm text-fg-muted">Pick the plan that fits your team. Change or cancel anytime.</p>
+        </div>
 
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-fg-muted">{selected ? `${selected.label} · billed monthly` : "No plan selected yet"}</p>
-        <Button type="submit" size="sm">
-          Continue
-        </Button>
-      </div>
-      {confirmed && selected ? <p className="text-sm text-fg-success">Plan updated — you’re on {selected.label}.</p> : null}
-    </form>
+        <RadioGroup
+          label="Plan"
+          required
+          bordered
+          name="plan"
+          options={BILLING_PLANS}
+          value={plan}
+          onValueChange={(v) => {
+            setPlan(v);
+            setSubmitted(false);
+            setConfirmed(false);
+          }}
+          error={submitted && !plan ? "Select a plan to continue" : undefined}
+        />
+
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm text-fg-muted">{selected ? `${selected.label} · billed monthly` : "No plan selected yet"}</p>
+          <Button type="submit" size="sm">
+            Continue
+          </Button>
+        </div>
+        {confirmed && selected ? <p className="text-sm text-fg-success">Plan updated — you’re on {selected.label}.</p> : null}
+      </form>
+    </Card>
   );
 }
 
@@ -396,13 +376,13 @@ function SettingsPlayground() {
       title="Settings choice"
       description="The other half of what a radio group is for: a mutually-exclusive setting. Same one-line data-first call — only the presentation changes. Per-option hints carry the explanation, so the setting needs no surrounding prose."
       preview={
-        <div className="flex w-full max-w-md flex-col gap-5 rounded-xl border border-border bg-bg p-6 shadow-xs">
+        <Card padding="lg" className="flex w-full max-w-md flex-col gap-5">
           <div className="flex flex-col gap-1">
             <h4 className="text-md font-semibold text-fg">Notifications</h4>
             <p className="text-sm text-fg-muted">Choose how often we email you about workspace activity.</p>
           </div>
           <RadioGroup label="Email frequency" size={cfg.size} bordered={cfg.bordered} options={options} value={value} onValueChange={setValue} />
-        </div>
+        </Card>
       }
       controls={
         <>
