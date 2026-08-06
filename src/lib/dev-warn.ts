@@ -9,8 +9,26 @@
  * wording; one helper keeps the `[jenosizeui]` prefix and the production strip identical everywhere.
  */
 
-/** True only in a dev build. Guarded for non-Node bundlers where `process` may be absent. */
-const isDev = () => typeof process !== "undefined" && process.env.NODE_ENV !== "production";
+import { nearestScrollport, scrollportScrolls } from "./scrollport";
+
+/** True only in a dev build.
+ *
+ * **Two probes, because the library runs in two worlds and each is blind to the other's flag.**
+ * Node and bundlers that inline `process.env.NODE_ENV` answer through `process`; Vite leaves
+ * `process` undefined in the browser entirely and exposes `import.meta.env.DEV` instead. With the
+ * `process` probe alone, `typeof process` evaluated to `"undefined"` in any Vite app — so every
+ * warning in this file was silently off in the playground, which is the one place they exist to be
+ * read. Vitest runs in Node, where `process` exists, so the whole test suite kept passing over it.
+ *
+ * `import.meta.env` is checked FIRST and trusted when present: it is the flag of the tool that is
+ * actually running the code, and a Vite production build sets `DEV: false` while `NODE_ENV` may
+ * still be absent.
+ */
+const isDev = () => {
+  const env = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env;
+  if (typeof env?.DEV === "boolean") return env.DEV;
+  return typeof process !== "undefined" && process.env.NODE_ENV !== "production";
+};
 
 /** Emit a `[jenosizeui]`-prefixed dev warning. No-op in production. */
 export function devWarn(message: string): void {
