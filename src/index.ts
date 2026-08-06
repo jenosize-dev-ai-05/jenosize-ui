@@ -97,6 +97,9 @@ export * from "./components/date-picker/presets";
 export * from "./components/date-picker/types";
 export * from "./components/pagination/Pagination";
 export * from "./components/callout/Callout";
+// The artwork a Callout can show instead of a glyph. Public in its own right — a 404 body or a
+// first-run screen wants the drawing without the block around it.
+export * from "./components/illustration/Illustration";
 
 // Layout — the in-flow panel surface. Flat like Dialog (`title`/`description`/
 // `footer` props + a `children` body, no public parts); it is the ONE place the

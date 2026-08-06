@@ -232,6 +232,16 @@ const PAIRS = [
   // `utility-*-soft`. Never measured before, which is how it shipped: the gate only had the -700
   // `utility-*-fg` LABEL pair on the same wash, and a label and a 12px ✕ are different requirements.
   ...UTIL.map((c) => [`utility-${c}-accent-muted`, `utility-${c}-soft`, UI, `${c} badge dismiss glyph`]),
+  // Callout's featured icon — a non-text glyph (WCAG 1.4.11 → 3:1) on the RAISED box, which is the
+  // one treatment every tone now takes. `bg-raised` is `bg` in light, so these only differ from the
+  // `fg-*`/`bg` pairs above in DARK, where the box sits one stop up from the page. Neutral rides
+  // `fg-secondary`, the five colours the shared `FG` axis in `src/lib/color.ts`.
+  ["fg-secondary", "bg-raised", UI, "callout neutral glyph"],
+  ["fg-brand", "bg-raised", UI, "callout brand glyph"],
+  ["fg-success", "bg-raised", UI, "callout success glyph"],
+  ["fg-warning", "bg-raised", UI, "callout warning glyph"],
+  ["fg-error", "bg-raised", UI, "callout error glyph"],
+  ["fg-info", "bg-raised", UI, "callout info glyph"],
 ];
 
 // ─────────────────────────── run ────────────────────────────────────────────

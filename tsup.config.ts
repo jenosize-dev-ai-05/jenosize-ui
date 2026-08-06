@@ -41,6 +41,7 @@ const CLIENT_ENTRY = {
   "date-picker": "src/entries/date-picker.ts",
   pagination: "src/entries/pagination.ts",
   callout: "src/entries/callout.ts",
+  illustration: "src/entries/illustration.ts",
   card: "src/entries/card.ts",
 } as const;
 

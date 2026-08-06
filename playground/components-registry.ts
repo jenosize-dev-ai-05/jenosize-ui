@@ -28,6 +28,7 @@ const HeaderNavigationPage = page(() => import("./pages/HeaderNavigationPage"), 
 const DropdownMenuPage = page(() => import("./pages/DropdownMenuPage"), "DropdownMenuPage");
 const FileTriggerPage = page(() => import("./pages/FileTriggerPage"), "FileTriggerPage");
 const FormPage = page(() => import("./pages/FormPage"), "FormPage");
+const IllustrationPage = page(() => import("./pages/IllustrationPage"), "IllustrationPage");
 const IndicatorPage = page(() => import("./pages/IndicatorPage"), "IndicatorPage");
 const InputPage = page(() => import("./pages/InputPage"), "InputPage");
 const NumberInputPage = page(() => import("./pages/NumberInputPage"), "NumberInputPage");
@@ -125,6 +126,7 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "calendar", title: "Calendar", page: CalendarPage, status: "ready", wide: true },
       { slug: "pagination", title: "Pagination", page: PaginationPage, status: "ready" },
       { slug: "callout", title: "Callout", page: CalloutPage, status: "ready" },
+      { slug: "illustration", title: "Illustration", page: IllustrationPage, status: "ready" },
     ],
   },
   {

@@ -158,6 +158,10 @@
       "types": "./dist/pagination.d.ts",
       "import": "./dist/pagination.js"
     },
+    "./illustration": {
+      "types": "./dist/illustration.d.ts",
+      "import": "./dist/illustration.js"
+    },
     "./callout": {
       "types": "./dist/callout.d.ts",
       "import": "./dist/callout.js"

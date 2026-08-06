@@ -14,6 +14,15 @@ function Glyph() {
   );
 }
 
+/** The first rendered button's classes — the size ladder shows up as the bar height. */
+const cls = (c: HTMLElement) => c.querySelector("button")?.className ?? "";
+
+/** The icon container's classes. It is the one `aria-hidden` node the component renders. */
+function iconBox(props: React.ComponentProps<typeof Callout>) {
+  const { container } = render(<Callout {...props} />);
+  return container.querySelector("[aria-hidden='true']")?.className ?? "";
+}
+
 describe("Callout", () => {
   it("renders the title and description", () => {
     render(<Callout title="Nothing here yet" description="Rows will appear once there is data." />);
@@ -48,9 +57,77 @@ describe("Callout", () => {
     expect(screen.getByText("Something went wrong").className).toMatch(/text-fg\b/);
   });
 
+  it("gives every tone the SAME raised box — one silhouette, never a circle for some tones", () => {
+    for (const tone of ["neutral", "brand", "success", "warning", "error", "info"] as const) {
+      const className = iconBox({ tone, title: "Nothing here yet", icon: <Glyph /> });
+      expect(className).toMatch(/\bbg-bg-raised\b/);
+      expect(className).toMatch(/\bshadow-skeuomorphic\b/);
+      // The box is a rounded SQUARE and takes none of the soft wash — that split is gone.
+      expect(className).not.toMatch(/\brounded-full\b/);
+      expect(className).not.toMatch(/utility-\w+-soft\b/);
+    }
+  });
+
+  it("puts the tone in the GLYPH only — the container is one treatment", () => {
+    expect(iconBox({ title: "Nothing here yet", icon: <Glyph /> })).toMatch(/\btext-fg-secondary\b/);
+    expect(iconBox({ tone: "success", title: "All caught up", icon: <Glyph /> })).toMatch(/\btext-fg-success\b/);
+  });
+
+  it("steps the radius with the box size — 8 / 10 / 12px at 40 / 48 / 56px", () => {
+    expect(iconBox({ size: "sm", title: "t", icon: <Glyph /> })).toMatch(/\brounded-md\b/);
+    expect(iconBox({ size: "md", title: "t", icon: <Glyph /> })).toMatch(/\brounded-lg\b/);
+    expect(iconBox({ size: "lg", title: "t", icon: <Glyph /> })).toMatch(/\brounded-xl\b/);
+  });
+
+  it("places an action's leading node — the caller owns it, so it is not hidden", () => {
+    render(<Callout title="Add your first vendor" actions={[{ label: "Add vendor", onClick: () => {}, leading: <span data-testid="plus">+</span> }]} />);
+    const node = screen.getByTestId("plus");
+    expect(node).toBeInTheDocument();
+    expect(node.closest("[aria-hidden='true']")).toBeNull();
+  });
+
+  it("scales the action buttons with the block — a lg Callout must not hand back sm buttons", () => {
+    const { container: sm } = render(<Callout size="sm" title="a" actions={[{ label: "Go", onClick: () => {} }]} />);
+    const { container: lg } = render(<Callout size="lg" title="a" actions={[{ label: "Go", onClick: () => {} }]} />);
+    expect(cls(sm)).toMatch(/\bh-9\b/);
+    expect(cls(lg)).toMatch(/\bh-11\b/);
+    expect(cls(sm)).not.toBe(cls(lg));
+  });
+
   it("uses semantic tokens only", () => {
     const { container } = render(<Callout tone="success" title="Done" icon={<Glyph />} />);
     expect(container.innerHTML).not.toMatch(/-(gray|brand|success|warning|error)-\d{2,3}\b/);
+  });
+
+  it("shows an illustration instead of the icon box — one slot, one occupant", () => {
+    const { container } = render(<Callout illustration="cloud" title="No results" />);
+    const visual = container.querySelector("[aria-hidden='true']");
+    expect(visual?.querySelector("svg")).toBeInTheDocument();
+    // The raised glyph container is not rendered at all — the drawing IS the visual.
+    expect(visual?.className).not.toMatch(/\bbg-bg-raised\b/);
+    expect(container.querySelectorAll("[aria-hidden='true']")).toHaveLength(1);
+  });
+
+  it("hands the illustration the block's own size — and nothing else", () => {
+    const lg = render(<Callout illustration="box" size="lg" title="t" />).container.querySelector("[aria-hidden='true']");
+    const sm = render(<Callout illustration="box" size="sm" title="t" />).container.querySelector("[aria-hidden='true']");
+    // `lg`/`sm` are separately drawn, so the viewBox differs — proof the size crossed over.
+    expect(lg?.querySelector("svg")?.getAttribute("viewBox")).not.toBe(sm?.querySelector("svg")?.getAttribute("viewBox"));
+    // The drawing has no tone axis, so nothing but the gray palette may reach it. `tone` is a type
+    // error on this branch (see Callout.test-d.tsx); this guards the runtime side of that.
+    expect(lg?.className).not.toMatch(/illustration-(brand|success|warning|error|info)-\d/);
+  });
+
+  it("has no axe violations with an illustration", async () => {
+    const { container } = render(
+      <Callout
+        illustration="documents"
+        title="No files yet"
+        description="Upload one to get started."
+        actions={[{ label: "Upload", onClick: () => {}, variant: "primary" }]}
+      />
+    );
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("has no axe violations", async () => {
