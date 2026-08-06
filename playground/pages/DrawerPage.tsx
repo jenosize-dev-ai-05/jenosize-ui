@@ -1,7 +1,7 @@
-import { Filter, Menu, ShoppingCart, SlidersHorizontal, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Badge, Button, ButtonUtility, Checkbox, Drawer, Input, Switch, type DrawerSide, type DrawerSize } from "../../src";
+import { FilterFunnel01Icon, Menu01Icon, ShoppingCart01Icon, Sliders02Icon, Trash01Icon } from "../../src/entries/icons";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
@@ -130,7 +130,7 @@ function KitchenSink() {
 /* ---------------------------------------------------------------- stories */
 
 const FILTERS_CODE = `<Drawer
-  trigger={<Button variant="secondary" leading={<SlidersHorizontal />}>Filters</Button>}
+  trigger={<Button variant="secondary" leading={<Sliders02Icon />}>Filters</Button>}
   side="right"
   title="Filters"
   description="42 results match your current selection."
@@ -171,7 +171,7 @@ function FiltersStory() {
           // data-hero-open: the gallery clicks this, waits for the portal, and shoots
           // the panel — an overlay's only meaningful visual is its OPEN state, so a
           // screenshot of the closed trigger would be a useless gallery image.
-          <Button data-hero-open="[role=dialog]" variant="secondary" leading={<SlidersHorizontal />}>
+          <Button data-hero-open="[role=dialog]" variant="secondary" leading={<Sliders02Icon />}>
             Filters
           </Button>
         }
@@ -210,7 +210,7 @@ const MOBILE_NAV_CODE = `{/* The mobile navigation pattern: the Drawer owns the 
   size="md"
   showClose={false}
   aria-label="Navigation"
-  trigger={<ButtonUtility icon={<Menu />} tooltip="Open navigation" />}
+  trigger={<ButtonUtility icon={<Menu01Icon />} tooltip="Open navigation" />}
   className="p-0 md:p-0"
 >
   <nav className="flex flex-col gap-1 p-4">
@@ -238,7 +238,7 @@ function MobileNavStory() {
         size="md"
         showClose={false}
         aria-label="Navigation"
-        trigger={<ButtonUtility icon={<Menu />} tooltip="Open navigation" />}
+        trigger={<ButtonUtility icon={<Menu01Icon />} tooltip="Open navigation" />}
         className="p-0 md:p-0"
       >
         <nav className="flex flex-col gap-1 p-4">
@@ -260,7 +260,7 @@ function MobileNavStory() {
 const OVERFLOW_CODE = `{/* Long body — header and footer stay pinned while only the
     body scrolls, and the scroll-fade mask marks the cut edge. */}
 <Drawer
-  trigger={<Button variant="secondary" leading={<ShoppingCart />}>Cart (24)</Button>}
+  trigger={<Button variant="secondary" leading={<ShoppingCart01Icon />}>Cart (24)</Button>}
   title="Your cart"
   description="24 items"
   footer={(close) => <Button onClick={close}>Checkout</Button>}
@@ -284,7 +284,7 @@ function OverflowStory() {
     >
       <Drawer
         trigger={
-          <Button variant="secondary" leading={<ShoppingCart />}>
+          <Button variant="secondary" leading={<ShoppingCart01Icon />}>
             Cart (24)
           </Button>
         }
@@ -325,7 +325,7 @@ function InspectorPanel() {
           size="sm"
           title="Order #4021"
           description="Placed 2 hours ago by Olivia Rhye."
-          trigger={<Button variant="secondary" leading={<SlidersHorizontal />}>Inspect</Button>}
+          trigger={<Button variant="secondary" leading={<Sliders02Icon />}>Inspect</Button>}
         >
           <p>Line items, payment, and fulfilment for this order.</p>
         </Drawer>
@@ -361,7 +361,7 @@ function ContainedStory() {
               title="Order #4021"
               description="Placed 2 hours ago by Olivia Rhye."
               trigger={
-                <Button variant="secondary" size="sm" leading={<SlidersHorizontal />}>
+                <Button variant="secondary" size="sm" leading={<Sliders02Icon />}>
                   Inspect
                 </Button>
               }
@@ -392,7 +392,7 @@ const NON_DISMISSIBLE_CODE = `{/* dismissible={false} — backdrop, swipe, and E
     so the panel can only be answered. The close icon and the footer's
     close() still work; they are the deliberate exits. */}
 <Drawer
-  trigger={<Button variant="secondary" color="error" leading={<Trash2 />}>Delete workspace</Button>}
+  trigger={<Button variant="secondary" color="error" leading={<Trash01Icon />}>Delete workspace</Button>}
   side="bottom"
   size="sm"
   dismissible={false}
@@ -419,7 +419,7 @@ function NonDismissibleStory() {
     >
       <Drawer
         trigger={
-          <Button variant="secondary" color="error" leading={<Trash2 />}>
+          <Button variant="secondary" color="error" leading={<Trash01Icon />}>
             Delete workspace
           </Button>
         }
@@ -601,7 +601,7 @@ export function DrawerPage() {
           title="Composition"
           description="The panel is a plain surface — anything composes inside it. A Badge in the title row, a Filter icon in the trigger."
           code={`<Drawer
-  trigger={<Button variant="secondary" leading={<Filter />}>Segments</Button>}
+  trigger={<Button variant="secondary" leading={<FilterFunnel01Icon />}>Segments</Button>}
   title={
     <span className="flex items-center gap-2">
       Segments <Badge color="brand" size="sm">3 active</Badge>
@@ -613,7 +613,7 @@ export function DrawerPage() {
         >
           <Drawer
             trigger={
-              <Button variant="secondary" leading={<Filter />}>
+              <Button variant="secondary" leading={<FilterFunnel01Icon />}>
                 Segments
               </Button>
             }

@@ -1,4 +1,3 @@
-import { Check, Download, MessageSquare, RefreshCw, Rocket, Sparkles, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -15,6 +14,7 @@ import {
   type ToastPosition,
   type ToastType,
 } from "../../src";
+import { CheckIcon, Download01Icon, MessageSquare01Icon, RefreshCw01Icon, Rocket01Icon, Stars01Icon, Trash01Icon } from "../../src/entries/icons";
 import { TOAST_PROVIDER_DEFAULTS, useToastConfig, type ToastProviderConfig } from "../toast-config";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -153,7 +153,7 @@ function toastActions(c: ToastCfg): ToastActionConfig[] {
 /** The `leading` node for the current config. */
 function toastLeading(c: ToastCfg): React.ReactNode {
   if (c.leading === "avatar") return <Avatar size="sm" src={DEMO_PHOTO} name="Katherine Moss" />;
-  if (c.leading === "icon") return <Sparkles />;
+  if (c.leading === "icon") return <Stars01Icon />;
   return undefined;
 }
 
@@ -168,7 +168,7 @@ function buildToastCode(c: ToastCfg): string {
   const opts: string[] = [];
   if (c.description) opts.push(`  description: ${JSON.stringify(c.description)},`);
   if (c.leading === "avatar") opts.push(`  leading: <Avatar size="sm" src={photo} name="Katherine Moss" />,`);
-  else if (c.leading === "icon") opts.push(`  leading: <Sparkles />,`);
+  else if (c.leading === "icon") opts.push(`  leading: <Stars01Icon />,`);
   if (c.withTrailing) opts.push(`  trailing: <Badge seamless size="sm">3</Badge>,`);
   if (c.meta.trim()) opts.push(`  meta: ${JSON.stringify(c.meta.trim())},`);
   // The caller owns the intrinsic size (`aspect-video`) and the label — see ToastOptions.addOn.
@@ -329,7 +329,7 @@ async function save() {
 
 <form onSubmit={(e) => { e.preventDefault(); void save(); }} className="flex flex-col gap-4">
   <Input label="Display name" value={name} onChange={(e) => setName(e.target.value)} />
-  <Button type="submit" loading={saving} showTextWhileLoading leading={<Check />}>
+  <Button type="submit" loading={saving} showTextWhileLoading leading={<CheckIcon />}>
     Save changes
   </Button>
 </form>`;
@@ -372,7 +372,7 @@ function ProfileSettingsCard() {
           <Input label="Display name" value={name} onChange={(e) => setName(e.target.value)} />
           {/* data-hero-open: the gallery clicks this, waits for the portal, and shoots the
            *  live toast card — a toast's only meaningful visual. */}
-          <Button data-hero-open="[data-slot=toast]" type="submit" loading={saving} showTextWhileLoading leading={<Check />}>
+          <Button data-hero-open="[data-slot=toast]" type="submit" loading={saving} showTextWhileLoading leading={<CheckIcon />}>
             Save changes
           </Button>
         </div>
@@ -406,7 +406,7 @@ function exportCsv() {
   });
 }
 
-<Button variant="secondary" leading={<Download />} onClick={exportCsv}>
+<Button variant="secondary" leading={<Download01Icon />} onClick={exportCsv}>
   Export CSV
 </Button>`;
 
@@ -439,7 +439,7 @@ function ExportRowCard() {
         <h4 className="text-sm font-semibold text-fg">Transactions</h4>
         <p className="mt-1 text-sm text-fg-muted">Q3 2026 · 8,412 rows</p>
       </div>
-      <Button variant="secondary" leading={<Download />} onClick={exportCsv}>
+      <Button variant="secondary" leading={<Download01Icon />} onClick={exportCsv}>
         Export CSV
       </Button>
     </Card>
@@ -519,7 +519,7 @@ function PromiseToastPlayground() {
       title="Promise toast — loading → success | error"
       description="The pattern behind every async action: fire a persistent pending toast, keep its id, then resolve it IN PLACE. One card, one position in the stack, no flicker."
       preview={
-        <Button loading={running} showTextWhileLoading leading={<Rocket />} onClick={() => void deploy()}>
+        <Button loading={running} showTextWhileLoading leading={<Rocket01Icon />} onClick={() => void deploy()}>
           Deploy to production
         </Button>
       }
@@ -594,7 +594,7 @@ function TrailingStory() {
       align="center"
     >
       <div className={ROW}>
-        <Button variant="secondary" leading={<MessageSquare />} onClick={showTrailingCount}>
+        <Button variant="secondary" leading={<MessageSquare01Icon />} onClick={showTrailingCount}>
           A count chip
         </Button>
         <Button variant="secondary" onClick={showTrailingDot}>
@@ -636,7 +636,7 @@ function MentionStory() {
       code={MENTION_CODE}
       align="center"
     >
-      <Button variant="secondary" leading={<MessageSquare />} onClick={showMention}>
+      <Button variant="secondary" leading={<MessageSquare01Icon />} onClick={showMention}>
         Show the mention
       </Button>
     </ExampleBlock>
@@ -684,7 +684,7 @@ function UpdateOfferStory() {
       align="center"
     >
       <div className="flex flex-col items-center gap-3">
-        <Button variant="secondary" leading={<Rocket />} onClick={fire}>
+        <Button variant="secondary" leading={<Rocket01Icon />} onClick={fire}>
           Offer the update
         </Button>
         {installed ? <p className="text-sm text-fg-muted">Installed — fire it again to reset.</p> : null}
@@ -728,7 +728,7 @@ function ReleaseImageStory() {
       code={RELEASE_CODE}
       align="center"
     >
-      <Button variant="secondary" leading={<Sparkles />} onClick={showRelease}>
+      <Button variant="secondary" leading={<Stars01Icon />} onClick={showRelease}>
         Announce the release
       </Button>
     </ExampleBlock>
@@ -1553,7 +1553,7 @@ function DismissDemo() {
       <Button variant="secondary" onClick={dismissFirst}>
         Dismiss first only
       </Button>
-      <Button color="error" leading={<Trash2 />} onClick={() => toast.dismiss()}>
+      <Button color="error" leading={<Trash01Icon />} onClick={() => toast.dismiss()}>
         Dismiss all
       </Button>
     </div>
@@ -1587,7 +1587,7 @@ function OnCloseDemo() {
 
   return (
     <div className={ROW}>
-      <Button variant="secondary" leading={<RefreshCw />} onClick={fire}>
+      <Button variant="secondary" leading={<RefreshCw01Icon />} onClick={fire}>
         Fire with onClose
       </Button>
       <span className="text-sm text-fg-muted">

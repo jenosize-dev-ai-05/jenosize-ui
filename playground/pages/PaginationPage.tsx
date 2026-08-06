@@ -1,7 +1,7 @@
-import { Check, Minus, RefreshCw } from "lucide-react";
 import * as React from "react";
 
 import { Card, cn, Avatar, Button, Indicator, Pagination, type PaginationAlign, type PaginationColor, type PaginationVariant } from "../../src";
+import { CheckIcon, MinusIcon, RefreshCw01Icon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -365,7 +365,7 @@ function ResponsiveTiersStory() {
               const label = tier.min === 0 && variant === "minimal" ? "Arrows only" : tier.label;
               return (
                 <li key={tier.query} className="flex items-start gap-2 text-sm">
-                  {live ? <Check className="mt-0.5 size-4 shrink-0 text-fg-success" /> : <Minus className="mt-0.5 size-4 shrink-0 text-fg-subtle" />}
+                  {live ? <CheckIcon className="mt-0.5 size-4 shrink-0 text-fg-success" /> : <MinusIcon className="mt-0.5 size-4 shrink-0 text-fg-subtle" />}
                   <span className={live ? "text-fg" : "text-fg-subtle"}>
                     <span className="font-medium">{label}</span> <span className="font-mono text-xs">{tier.query}</span> — {tier.note}
                   </span>
@@ -528,7 +528,7 @@ function DisabledStory() {
 />`}
     >
       <div className="flex w-full flex-col gap-3">
-        <Button variant="secondary" size="sm" leading={<RefreshCw />} onClick={refetch} disabled={pending}>
+        <Button variant="secondary" size="sm" leading={<RefreshCw01Icon />} onClick={refetch} disabled={pending}>
           {pending ? "Fetching…" : "Simulate a fetch"}
         </Button>
         <Card variant="outlined" padding="sm">

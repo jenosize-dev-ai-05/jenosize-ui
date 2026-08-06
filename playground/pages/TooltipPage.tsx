@@ -1,7 +1,18 @@
-import { Bold, CircleHelp, Info, Italic, Link2, Redo2, Settings, Trash2, Underline, Undo2 } from "lucide-react";
 import * as React from "react";
 
 import { Card, cn, Button, Input, Tooltip, type TooltipAlign, type TooltipSide, type TooltipSize } from "../../src";
+import {
+  Bold01Icon,
+  HelpCircleIcon,
+  InfoCircleIcon,
+  Italic01Icon,
+  Link01Icon,
+  ReverseLeftIcon,
+  ReverseRightIcon,
+  Settings01Icon,
+  Trash01Icon,
+  Underline01Icon,
+} from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -191,7 +202,7 @@ function buildTruncatedLabelCode(name: string, width: "narrow" | "wide"): string
     `      ${name}`,
     `    </button>`,
     `  </Tooltip>`,
-    `  <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<Trash2 />} />`,
+    `  <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<Trash01Icon />} />`,
     `</Card>`,
   ].join("\n");
 }
@@ -212,7 +223,7 @@ function TruncatedLabelStory() {
           {name}
         </button>
       </Tooltip>
-      <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<Trash2 />} />
+      <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<Trash01Icon />} />
     </Card>
   );
 
@@ -255,23 +266,23 @@ function TruncatedLabelStory() {
 /* ---------------------------------------------------------------- STORY · icon-button toolbar */
 
 const EDITOR_TOOLBAR = [
-  { label: "Bold", shortcut: "⌘B", icon: <Bold /> },
-  { label: "Italic", shortcut: "⌘I", icon: <Italic /> },
-  { label: "Underline", shortcut: "⌘U", icon: <Underline /> },
-  { label: "Insert link", shortcut: "⌘K", icon: <Link2 /> },
-  { label: "Undo", shortcut: "⌘Z", icon: <Undo2 /> },
+  { label: "Bold", shortcut: "⌘B", icon: <Bold01Icon /> },
+  { label: "Italic", shortcut: "⌘I", icon: <Italic01Icon /> },
+  { label: "Underline", shortcut: "⌘U", icon: <Underline01Icon /> },
+  { label: "Insert link", shortcut: "⌘K", icon: <Link01Icon /> },
+  { label: "Undo", shortcut: "⌘Z", icon: <ReverseLeftIcon /> },
 ] as const;
 
 const EDITOR_TOOLBAR_CODE = `<Tooltip.Provider delay={300} closeDelay={100} timeout={400}>
   <Card variant="outlined" padding="none" className="flex items-center gap-1 p-1">
     <Tooltip content="Bold" description="⌘B">
-      <Button variant="tertiary" iconOnly aria-label="Bold" leading={<Bold />} />
+      <Button variant="tertiary" iconOnly aria-label="Bold" leading={<Bold01Icon />} />
     </Tooltip>
     {/* … Italic ⌘I · Underline ⌘U · Insert link ⌘K · Undo ⌘Z … */}
     {/* Disabled buttons swallow pointer events — wrap in a focusable span. */}
     <Tooltip content="Nothing to redo">
       <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
-        <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<Redo2 />} />
+        <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<ReverseRightIcon />} />
       </span>
     </Tooltip>
   </Card>
@@ -312,7 +323,7 @@ export function TooltipPage() {
             ))}
             <Tooltip content="Nothing to redo">
               <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
-                <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<Redo2 />} />
+                <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<ReverseRightIcon />} />
               </span>
             </Tooltip>
           </Card>
@@ -583,20 +594,20 @@ const [nonce, setNonce] = React.useState(0);
     aria-label="Help"
     className="flex cursor-pointer rounded-full text-fg-quaternary outline-ring transition duration-100 ease-linear hover:text-fg-quaternary-hover focus-visible:outline-2 focus-visible:outline-offset-2"
   >
-    <CircleHelp className="size-4 stroke-[2.25px]" aria-hidden="true" />
+    <HelpCircleIcon className="size-4 stroke-[2.25px]" aria-hidden="true" />
   </button>
 </Tooltip>
 
 {/* labeled secondary button */}
 <Tooltip content="Open settings">
-  <Button variant="secondary" leading={<Settings />}>
+  <Button variant="secondary" leading={<Settings01Icon />}>
     Settings
   </Button>
 </Tooltip>
 
 {/* icon-only tertiary button */}
 <Tooltip content="More information">
-  <Button variant="tertiary" iconOnly aria-label="More information" leading={<Info />} />
+  <Button variant="tertiary" iconOnly aria-label="More information" leading={<InfoCircleIcon />} />
 </Tooltip>
 
 {/* inline dotted-underline term */}
@@ -621,19 +632,19 @@ const [nonce, setNonce] = React.useState(0);
                 aria-label="Help"
                 className="flex cursor-pointer rounded-full text-fg-quaternary outline-ring transition duration-100 ease-linear hover:text-fg-quaternary-hover focus-visible:outline-2 focus-visible:outline-offset-2"
               >
-                <CircleHelp className="size-4 stroke-[2.25px]" aria-hidden="true" />
+                <HelpCircleIcon className="size-4 stroke-[2.25px]" aria-hidden="true" />
               </button>
             </Tooltip>
           </div>
 
           <Tooltip content="Open settings">
-            <Button variant="secondary" leading={<Settings />}>
+            <Button variant="secondary" leading={<Settings01Icon />}>
               Settings
             </Button>
           </Tooltip>
 
           <Tooltip content="More information">
-            <Button variant="tertiary" iconOnly aria-label="More information" leading={<Info />} />
+            <Button variant="tertiary" iconOnly aria-label="More information" leading={<InfoCircleIcon />} />
           </Tooltip>
 
           <p className="text-sm text-fg-muted">
@@ -953,12 +964,12 @@ function DisabledTriggerStory() {
 /* ---------------------------------------------------------------- FAMILY · Tooltip.Provider */
 
 /** The triggers the Provider playground renders. `icon` drives the live preview, `iconName`
- *  lets the generated snippet inline the very same lucide element (no page-local refs). */
+ *  lets the generated snippet inline the very same icon element (no page-local refs). */
 const PROVIDER_TOOLS = [
-  { label: "Bold", iconName: "Bold", icon: <Bold /> },
-  { label: "Italic", iconName: "Italic", icon: <Italic /> },
-  { label: "Underline", iconName: "Underline", icon: <Underline /> },
-  { label: "Insert link", iconName: "Link2", icon: <Link2 /> },
+  { label: "Bold", iconName: "Bold01Icon", icon: <Bold01Icon /> },
+  { label: "Italic", iconName: "Italic01Icon", icon: <Italic01Icon /> },
+  { label: "Underline", iconName: "Underline01Icon", icon: <Underline01Icon /> },
+  { label: "Insert link", iconName: "Link01Icon", icon: <Link01Icon /> },
 ] as const;
 
 /** Grouped open delay — the wait before the FIRST tooltip of the region opens. */

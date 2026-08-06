@@ -1,7 +1,7 @@
-import { Check, Download, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import * as React from "react";
 
 import { Button, cn, Input, Table, useTable, type TableColumns, type TableFilters } from "../../src";
+import { CheckIcon, Download01Icon, Loading01Icon, Pencil01Icon, PlusIcon, Trash01Icon, XCloseIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -112,8 +112,8 @@ const table = useTable({ rows, columns, getRowId: (r) => r.id, selection: "multi
   description="Manage who has access to this workspace."
   headerActions={
     <div className="flex gap-2">
-      <Button size="sm" variant="secondary" leading={<Download />}>Export</Button>
-      <Button size="sm" leading={<Plus />}>Invite</Button>
+      <Button size="sm" variant="secondary" leading={<Download01Icon />}>Export</Button>
+      <Button size="sm" leading={<PlusIcon />}>Invite</Button>
     </div>
   }
   toolbar={{ search: { placeholder: "Search members" }, columnVisibility: true }}
@@ -125,8 +125,8 @@ const table = useTable({ rows, columns, getRowId: (r) => r.id, selection: "multi
   rowActions={{
     variant: "${state.variant}",
     items: (r) => [
-      { label: "Edit", icon: <Pencil />, onClick: () => edit(r) },
-      { label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => remove(r),
+      { label: "Edit", icon: <Pencil01Icon />, onClick: () => edit(r) },
+      { label: "Delete", icon: <Trash01Icon />, tone: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
     ],
@@ -163,10 +163,10 @@ function TeamRosterScene() {
           caption="Team members"
           headerActions={
             <div className="flex gap-2">
-              <Button size="sm" variant="secondary" leading={<Download />}>
+              <Button size="sm" variant="secondary" leading={<Download01Icon />}>
                 Export
               </Button>
-              <Button size="sm" leading={<Plus />}>
+              <Button size="sm" leading={<PlusIcon />}>
                 Invite
               </Button>
             </div>
@@ -184,10 +184,10 @@ function TeamRosterScene() {
           rowActions={{
             variant,
             items: (row) => [
-              { label: "Edit", icon: <Pencil />, onClick: () => {} },
+              { label: "Edit", icon: <Pencil01Icon />, onClick: () => {} },
               {
                 label: "Delete",
-                icon: <Trash2 />,
+                icon: <Trash01Icon />,
                 tone: "error",
                 onClick: () => {},
                 confirm: { title: `Delete ${row.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
@@ -240,8 +240,8 @@ const table = useTable({
   rowActions={{
     variant: "icons",
     items: (r) => [
-      { label: "Approve", icon: <Check />, tone: "success", onClick: () => decide(r.id) },
-      { label: "Reject", icon: <X />, tone: "error", onClick: () => decide(r.id),
+      { label: "Approve", icon: <CheckIcon />, tone: "success", onClick: () => decide(r.id) },
+      { label: "Reject", icon: <XCloseIcon />, tone: "error", onClick: () => decide(r.id),
         confirm: { title: "Reject request?", description: "The requester will be notified.",
                    confirmLabel: "Reject" } },
     ],
@@ -257,10 +257,10 @@ const table = useTable({
           rowActions={{
             variant: "icons",
             items: (r) => [
-              { label: "Approve", icon: <Check />, tone: "success", onClick: () => decide(r.id) },
+              { label: "Approve", icon: <CheckIcon />, tone: "success", onClick: () => decide(r.id) },
               {
                 label: "Reject",
-                icon: <X />,
+                icon: <XCloseIcon />,
                 tone: "error",
                 onClick: () => decide(r.id),
                 confirm: { title: "Reject request?", description: "The requester will be notified.", confirmLabel: "Reject" },
@@ -626,7 +626,7 @@ function EditableCell({ rowId, field, value, label, align }: { rowId: string; fi
       disabled={draft.state === "saving"}
       inputMode={field === "seats" ? "numeric" : undefined}
       className={field === "seats" ? "w-24" : "w-full"}
-      trailing={draft.state === "saving" ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : undefined}
+      trailing={draft.state === "saving" ? <Loading01Icon aria-hidden="true" className="size-4 animate-spin" /> : undefined}
       onChange={(event) => editor.change(rowId, field, event.target.value)}
       onBlur={settle}
       onKeyDown={(event) => {
@@ -1034,7 +1034,7 @@ function LazyTreeScene() {
         cell: (node) =>
           node.placeholder === "loading" ? (
             <span className="flex items-center gap-2 text-fg-muted">
-              <Loader2 aria-hidden="true" className="size-4 animate-spin" /> Loading…
+              <Loading01Icon aria-hidden="true" className="size-4 animate-spin" /> Loading…
             </span>
           ) : node.placeholder === "error" ? (
             <span className="flex items-center gap-1 text-fg-error">

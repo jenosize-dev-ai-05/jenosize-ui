@@ -1,5 +1,4 @@
 import { enGB, th } from "date-fns/locale";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -20,6 +19,7 @@ import {
   type TabItem,
   type WeekStart,
 } from "../../src";
+import { ChevronLeftIcon, ChevronRightIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlToggle } from "../ui/controls/ControlToggle";
@@ -448,8 +448,8 @@ function DemoToolbar({ instance }: { instance: ReturnType<typeof useCalendar<Cal
           right-aligns instead of springing apart. */}
       <div className="ml-auto flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
-          <Button variant="secondary" size="sm" iconOnly onClick={instance.prev} aria-label="Previous period" leading={<ChevronLeft />} />
-          <Button variant="secondary" size="sm" iconOnly onClick={instance.next} aria-label="Next period" leading={<ChevronRight />} />
+          <Button variant="secondary" size="sm" iconOnly onClick={instance.prev} aria-label="Previous period" leading={<ChevronLeftIcon />} />
+          <Button variant="secondary" size="sm" iconOnly onClick={instance.next} aria-label="Next period" leading={<ChevronRightIcon />} />
         </div>
         <Button variant="secondary" size="sm" onClick={instance.today}>
           Today
@@ -508,8 +508,8 @@ const cal = useCalendar({ events });
   {/* everything that ACTS flushes to the end: step, reset, switch view */}
   <div className="ml-auto flex flex-wrap items-center gap-2">
     <div className="flex items-center gap-1">
-      <Button variant="secondary" size="sm" iconOnly onClick={cal.prev} aria-label="Previous period" leading={<ChevronLeft />} />
-      <Button variant="secondary" size="sm" iconOnly onClick={cal.next} aria-label="Next period" leading={<ChevronRight />} />
+      <Button variant="secondary" size="sm" iconOnly onClick={cal.prev} aria-label="Previous period" leading={<ChevronLeftIcon />} />
+      <Button variant="secondary" size="sm" iconOnly onClick={cal.next} aria-label="Next period" leading={<ChevronRightIcon />} />
     </div>
     <Button variant="secondary" size="sm" onClick={cal.today}>Today</Button>
     <Tabs

@@ -1,7 +1,7 @@
-import { Check, Copy, Send } from "lucide-react";
 import * as React from "react";
 
 import { Card, Button, Input, TagInput, TagInputOuter, type TagInputSeparator, type TagInputSize, Textarea } from "../../src";
+import { CheckIcon, Copy01Icon, Send01Icon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -117,7 +117,7 @@ function CopySampleButton({ sample }: { sample: string }) {
       type="button"
       variant="secondary"
       size="sm"
-      leading={copied ? <Check /> : <Copy />}
+      leading={copied ? <CheckIcon /> : <Copy01Icon />}
       onClick={() => {
         void navigator.clipboard?.writeText(sample);
         setCopied(true);
@@ -175,7 +175,7 @@ const ERROR_TEXT = "Add at least one tag.";
 
 /** Serializes from the SAME config the preview renders from, so code and preview can't drift. */
 /** An email/skills field: a `to:` affix and a Clear-all add-on are the realistic pair. */
-const TI_SLOT_DEMO = { icon: <Check />, iconCode: "<Check />", leadingText: "to:", trailingText: "max 5", addonText: "to:", buttonLabel: "Clear all" };
+const TI_SLOT_DEMO = { icon: <CheckIcon />, iconCode: "<CheckIcon />", leadingText: "to:", trailingText: "max 5", addonText: "to:", buttonLabel: "Clear all" };
 
 function buildCode(layout: Layout, c: Cfg, tags: string[]): string {
   const name = layout === "inner" ? "TagInput" : "TagInputOuter";
@@ -305,7 +305,7 @@ const COMPOSE_CODE = String.raw`const isEmail = (t: string) => /^\S+@\S+\.\S+$/.
 
   <Textarea label="Message" name="body" placeholder="Write your message…" rows={3} />
 
-  <Button type="submit" leading={<Send />}>Send</Button>
+  <Button type="submit" leading={<Send01Icon />}>Send</Button>
 </form>`;
 
 function ComposeStory() {
@@ -342,7 +342,7 @@ function ComposeStory() {
         <Textarea label="Message" name="body" placeholder="Write your message…" rows={3} />
 
         <div className="flex items-center justify-between gap-4">
-          <Button type="submit" leading={<Send />}>
+          <Button type="submit" leading={<Send01Icon />}>
             Send
           </Button>
           {sent ? <p className="truncate font-mono text-xs text-fg-success">to: {sent}</p> : null}
@@ -996,7 +996,7 @@ const REF_EDGE_CODE = `{/* a long tag keeps its pill on one line and pushes the 
 /* ---------------------------------------------------------------- slots reference */
 
 const TI_SLOTS_CODE = `{/* leading — a glyph before the pill row */}
-<TagInput label="Skills" leading={<Check />} defaultValue={["react", "typescript"]} />
+<TagInput label="Skills" leading={<CheckIcon />} defaultValue={["react", "typescript"]} />
 
 {/* trailingAddon — a bordered "Clear all" butted against the edge */}
 <TagInput
@@ -1017,7 +1017,7 @@ function TagInputSlotsStory() {
       code={TI_SLOTS_CODE}
     >
       <div className="flex w-full max-w-md flex-col gap-4">
-        <TagInput label="Skills" leading={<Check />} defaultValue={["react", "typescript"]} />
+        <TagInput label="Skills" leading={<CheckIcon />} defaultValue={["react", "typescript"]} />
         <TagInput
           label="Recipients"
           trailingAddon={

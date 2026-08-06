@@ -1,8 +1,8 @@
-import { Trash2 } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
 
 import { Card, cn, Badge, Button, Dialog, toast, type RadioOption, type SelectOption } from "../../src";
+import { Trash01Icon } from "../../src/entries/icons";
 import { FormMessages, useForm, useWatch, type FieldOptions, type FieldValues, type FormMessagesValue, type JzForm } from "../../src/form";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -586,7 +586,7 @@ const [, Form] = useForm<InviteValues>({
       />
 
       {/* disabled automatically at \`min\` */}
-      <row.Remove leading={<Trash2 />} aria-label="Remove invite" className={row.first ? "mt-7" : undefined} />
+      <row.Remove leading={<Trash01Icon />} aria-label="Remove invite" className={row.first ? "mt-7" : undefined} />
     </div>
   )}
 </Form.Array>`;
@@ -619,7 +619,7 @@ function InvitesStory() {
                   className="min-w-0 flex-1"
                 />
                 <row.Select name="role" label={row.first ? "Role" : undefined} options={ROLE_OPTIONS} validate={{ required: true }} />
-                <row.Remove leading={<Trash2 />} aria-label="Remove invite" className={row.first ? "mt-7" : undefined} />
+                <row.Remove leading={<Trash01Icon />} aria-label="Remove invite" className={row.first ? "mt-7" : undefined} />
               </div>
             )}
           </Form.Array>

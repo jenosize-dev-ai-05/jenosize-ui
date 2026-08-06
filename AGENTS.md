@@ -52,6 +52,9 @@ Distributed as a **git dependency pinned by tag** — never published to npm.
 | `pnpm field:check`                          | Field-family parity gate (every Field control ships the whole frame chrome)      |
 | `pnpm props:check`                          | prop type-safety gate (no open `string`/`number` prop without a written reason)  |
 | `pnpm state:check`                          | one-state-owner gate (a `Use*Result` prop is required, and excludes its options) |
+| `pnpm gen:icons`                            | regenerate the Tier-2 icon catalogue (see the `icons` rule below)                |
+| `pnpm icons:check`                          | icon naming + generation-freshness + no-stray-glyph gate                         |
+| `pnpm treeshake:check`                      | proves one icon imports one icon (FULL-only — reads `dist/`)                     |
 
 ## 4. LOCKED conventions (verbatim from `docs/IMPLEMENTATION-PLAN.md`)
 
@@ -118,6 +121,25 @@ size="sm">8</Badge>` is the tab chip, `<Badge seamless size="sm">` the tag one).
   **Badge** (color-inherit). **Both recipes live in `src/lib/seamless.tsx`** (`SEAMLESS_COLOR`/`SEAMLESS_CHIP` ·
   `SEAMLESS_CONTROL`/`SEAMLESS_BOX`/`addonSlotClasses`) — never inline a third one; the gate requires the
   import. Full doc: **`docs/seamless-policy.md`**. Enforced by `pnpm seamless:check`.
+- **Icons: TWO tiers, and never mix them.** **Tier 1** is `src/components/icons/house.tsx` — every
+  fixed glyph the LIBRARY'S OWN CHROME draws (chevrons, checks, spinners, the password eye, the toast
+  type marks). Inline SVG, **zero dependencies**, internal. **Tier 2** is the generated public
+  catalogue an APP author imports: `jenosizeui/icons` (1,179 core) ＋ `/payment` `/app` `/integration`
+  `/flag` `/file`. The chrome must never draw from Tier 2 — its upstream packages are OPTIONAL peers,
+  so a consumer who installed only `jenosizeui` would get a chevron-less `<Select>`. The two tiers
+  deliberately overlap (both ship a `ChevronDownIcon`, slightly different geometry): documented,
+  not a bug. **Naming:** `-Icon` suffix ALWAYS (a bare noun collides — `Input` vs `InputIcon`); the
+  **family is a name prefix** (`PaymentVisaIcon`, `FlagThRectIcon`) because Untitled UI ships `Figma`
+  and `GitHub` in BOTH its social and integration sets; the **source is a subpath, never an
+  identifier prefix**, so a second source later is `jenosizeui/icons/lucide` and nothing is renamed.
+  **Props are the narrow `IconProps`** (`className` ＋ `strokeWidth`) — no `size` number and no
+  `color` string, though upstream ships both, because §4/§7 forbid them. **One definition per glyph,
+  even with one consumer:** the old "single-consumer variants stay local" rule let 15 glyphs
+  re-accumulate, including the 14×14 check defined SIX times. **Licence:** `@untitledui/icons` says
+  MIT on npm but its shipped LICENSE forbids "distributing the icons in modified form" and
+  "derivative icon libraries" — so core ＋ file are **re-exported, never vendored**; payment/app/
+  integration come from `.refs` (genuinely MIT) and flags from `flag-icons` (MIT), and those ARE
+  vendored. Full doc: **`docs/icon-policy.md`**. Enforced by `pnpm icons:check` ＋ `pnpm treeshake:check`.
 - **Typing:** **a prop must not be looser than the thing it describes** — `string` is for text a human
   wrote, never for a vocabulary we own. Four cases: a **closed** set is a **named union** (and the
   member owns EVERY behaviour derived from it, in ONE table — never re-derive a second behaviour from
@@ -490,6 +512,8 @@ in `TIER_B` **fails**.
 src/components/<name>/<Name>.tsx   components (barrel: src/index.ts)
 src/components/field/              internal Field scaffold: useFieldValidity + FieldFrame + control-size tokens
 src/entries/<name>.ts              per-component subpath entry barrels (import { X } from "jenosizeui/<name>")
+src/components/icons/house.tsx     Tier 1 — the internal house glyphs the library's own chrome draws
+src/components/icons/{core,payment,app,integration,flag,file}/   Tier 2 — GENERATED, do not hand-edit
 src/styles/theme.css               @theme tokens — source of truth for color/radius/shadow/type
 src/lib/cn.ts                      cn() = clsx + tailwind-merge
 src/theme/                         ThemeProvider / useTheme (shipped theming)
@@ -498,5 +522,6 @@ playground/                        Vite dev app (registry-driven)
 docs/components/_TEMPLATE.md       spec contract shape
 .claude/skills/new-component/      authoring skill (dynamic context)
 scripts/gen-component.mjs          scaffold generator
+scripts/gen-icons.mjs              icon catalogue generator (pnpm gen:icons)
 scripts/check-component.mjs        deterministic component gate
 ```

@@ -1,7 +1,7 @@
-import { Moon, Sun, Copy, Check } from "lucide-react";
 import * as React from "react";
 
 import { Button, Card, cn } from "../../src";
+import { CheckIcon, Copy01Icon, Moon01Icon, SunIcon } from "../../src/entries/icons";
 
 import { renderChildrenToCode } from "./childrenToCode";
 
@@ -88,11 +88,18 @@ export function ExampleBlock({ title, description, code, align = "start", classN
             iconOnly
             aria-label={dark ? "Preview in light theme" : "Preview in dark theme"}
             onClick={toggleDark}
-            leading={dark ? <Sun /> : <Moon />}
+            leading={dark ? <SunIcon /> : <Moon01Icon />}
           >
             Toggle preview theme
           </Button>
-          <Button variant="tertiary" size="sm" iconOnly aria-label={copied ? "Copied" : "Copy code"} onClick={onCopy} leading={copied ? <Check /> : <Copy />}>
+          <Button
+            variant="tertiary"
+            size="sm"
+            iconOnly
+            aria-label={copied ? "Copied" : "Copy code"}
+            onClick={onCopy}
+            leading={copied ? <CheckIcon /> : <Copy01Icon />}
+          >
             Copy code
           </Button>
           <div role="group" aria-label="View" className="inline-flex gap-0.5 rounded-lg border border-border p-0.5">

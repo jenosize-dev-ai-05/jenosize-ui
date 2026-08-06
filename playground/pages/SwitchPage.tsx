@@ -1,7 +1,7 @@
-import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
 import * as React from "react";
 
 import { Card, Button, cn, Switch, type SwitchSize } from "../../src";
+import { AlertTriangleIcon, CheckIcon, Loading02Icon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -487,19 +487,19 @@ function OptimisticPlayground() {
           <p className="flex items-center gap-2 text-sm">
             {status === "saving" ? (
               <>
-                <LoaderCircle className="size-4 shrink-0 animate-spin text-fg-muted" />
+                <Loading02Icon className="size-4 shrink-0 animate-spin text-fg-muted" />
                 <span className="text-fg-muted">Saving…</span>
               </>
             ) : null}
             {status === "saved" ? (
               <>
-                <Check className="size-4 shrink-0 text-fg-success" />
+                <CheckIcon className="size-4 shrink-0 text-fg-success" />
                 <span className="text-fg-muted">Saved.</span>
               </>
             ) : null}
             {status === "error" ? (
               <>
-                <TriangleAlert className="size-4 shrink-0 text-fg-error" />
+                <AlertTriangleIcon className="size-4 shrink-0 text-fg-error" />
                 <span className="text-fg-error">Couldn’t save — reverted.</span>
               </>
             ) : null}

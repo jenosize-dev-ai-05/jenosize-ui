@@ -1,4 +1,3 @@
-import { AlignLeft, ArrowRight, Bold, Check, Copy, Italic, Link2, ListOrdered, PenLine, Plus, Redo2, Sparkles, Trash2, Underline, Undo2 } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -19,6 +18,23 @@ import {
   type SemanticColor,
   type TooltipSide,
 } from "../../src";
+import {
+  AlignLeftIcon,
+  ArrowRightIcon,
+  Bold01Icon,
+  CheckIcon,
+  Copy01Icon,
+  Dotpoints01Icon,
+  Edit02Icon,
+  Italic01Icon,
+  Link01Icon,
+  PlusIcon,
+  ReverseLeftIcon,
+  ReverseRightIcon,
+  Stars01Icon,
+  Trash01Icon,
+  Underline01Icon,
+} from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -88,10 +104,10 @@ function buildCode(c: Cfg): string {
   // `color`'s default is variant-aware — omit it only when it equals that default.
   if (c.color !== DEFAULT_COLOR[c.variant]) p.push(`color="${c.color}"`);
   if (c.size !== "md") p.push(`size="${c.size}"`);
-  if (c.iconOnly) p.push("iconOnly", 'aria-label="Add"', "leading={<Plus />}");
+  if (c.iconOnly) p.push("iconOnly", 'aria-label="Add"', "leading={<PlusIcon />}");
   else {
-    if (c.leading) p.push("leading={<Plus />}");
-    if (c.trailing) p.push("trailing={<ArrowRight />}");
+    if (c.leading) p.push("leading={<PlusIcon />}");
+    if (c.trailing) p.push("trailing={<ArrowRightIcon />}");
   }
   if (c.loading) p.push("loading");
   if (c.loading && c.showTextWhileLoading) p.push("showTextWhileLoading");
@@ -140,8 +156,8 @@ function ButtonPlayground() {
             fullWidth={cfg.fullWidth}
             disabled={cfg.disabled}
             aria-label={cfg.iconOnly ? "Add" : undefined}
-            leading={cfg.iconOnly || cfg.leading ? <Plus /> : undefined}
-            trailing={!cfg.iconOnly && cfg.trailing ? <ArrowRight /> : undefined}
+            leading={cfg.iconOnly || cfg.leading ? <PlusIcon /> : undefined}
+            trailing={!cfg.iconOnly && cfg.trailing ? <ArrowRightIcon /> : undefined}
           >
             Button
           </Button>
@@ -177,10 +193,10 @@ const ACTION_ROW_CODE = `<form onSubmit={(e) => { e.preventDefault(); save(); }}
   <Input label="Workspace name" defaultValue="Untitled workspace" />
   {/* the canonical action row: destructive left, cancel + submit right */}
   <div className="flex items-center justify-between">
-    <Button variant="secondary" color="error" type="button" leading={<Trash2 />} disabled={saving}>Delete</Button>
+    <Button variant="secondary" color="error" type="button" leading={<Trash01Icon />} disabled={saving}>Delete</Button>
     <div className="flex gap-3">
       <Button variant="tertiary" type="button" disabled={saving}>Cancel</Button>
-      <Button type="submit" loading={saving} leading={<Check />}>Save changes</Button>
+      <Button type="submit" loading={saving} leading={<CheckIcon />}>Save changes</Button>
     </div>
   </div>
 </form>`;
@@ -224,14 +240,14 @@ function ActionRowCard() {
         <Input label="Workspace name" defaultValue="Untitled workspace" />
 
         <div className="flex items-center justify-between gap-3">
-          <Button variant="secondary" color="error" type="button" leading={<Trash2 />} disabled={saving}>
+          <Button variant="secondary" color="error" type="button" leading={<Trash01Icon />} disabled={saving}>
             Delete
           </Button>
           <div className="flex items-center gap-3">
             <Button variant="tertiary" type="button" disabled={saving} onClick={() => setResult("idle")}>
               Cancel
             </Button>
-            <Button type="submit" loading={saving} leading={<Check />}>
+            <Button type="submit" loading={saving} leading={<CheckIcon />}>
               Save changes
             </Button>
           </div>
@@ -255,16 +271,16 @@ function ActionRowCard() {
 /* -------- Toolbar of ButtonUtility icon buttons -------- */
 
 const TOOLBAR_CODE = `<Card variant="outlined" padding="none" role="toolbar" aria-label="Text formatting" className="flex items-center gap-1 p-1">
-  <ButtonUtility variant="tertiary" icon={<Undo2 />} tooltip="Undo" />
-  <ButtonUtility variant="tertiary" icon={<Redo2 />} tooltip="Redo" />
+  <ButtonUtility variant="tertiary" icon={<ReverseLeftIcon />} tooltip="Undo" />
+  <ButtonUtility variant="tertiary" icon={<ReverseRightIcon />} tooltip="Redo" />
   <span className="mx-1 h-5 w-px bg-border" />
-  <ButtonUtility variant="tertiary" icon={<Bold />} tooltip="Bold" />
-  <ButtonUtility variant="tertiary" icon={<Italic />} tooltip="Italic" />
-  <ButtonUtility variant="tertiary" icon={<Underline />} tooltip="Underline" />
+  <ButtonUtility variant="tertiary" icon={<Bold01Icon />} tooltip="Bold" />
+  <ButtonUtility variant="tertiary" icon={<Italic01Icon />} tooltip="Italic" />
+  <ButtonUtility variant="tertiary" icon={<Underline01Icon />} tooltip="Underline" />
   <span className="mx-1 h-5 w-px bg-border" />
-  <ButtonUtility variant="tertiary" icon={<Link2 />} tooltip="Insert link" />
-  <ButtonUtility variant="tertiary" icon={<ListOrdered />} tooltip="Numbered list" />
-  <ButtonUtility variant="tertiary" icon={<AlignLeft />} tooltip="Align left" />
+  <ButtonUtility variant="tertiary" icon={<Link01Icon />} tooltip="Insert link" />
+  <ButtonUtility variant="tertiary" icon={<Dotpoints01Icon />} tooltip="Numbered list" />
+  <ButtonUtility variant="tertiary" icon={<AlignLeftIcon />} tooltip="Align left" />
 </Card>`;
 
 const Divider = () => <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />;
@@ -272,16 +288,16 @@ const Divider = () => <span aria-hidden="true" className="mx-1 h-5 w-px bg-borde
 function EditorToolbar() {
   return (
     <Card variant="outlined" padding="none" role="toolbar" aria-label="Text formatting" className="flex items-center gap-1 p-1">
-      <ButtonUtility variant="tertiary" icon={<Undo2 />} tooltip="Undo" />
-      <ButtonUtility variant="tertiary" icon={<Redo2 />} tooltip="Redo" />
+      <ButtonUtility variant="tertiary" icon={<ReverseLeftIcon />} tooltip="Undo" />
+      <ButtonUtility variant="tertiary" icon={<ReverseRightIcon />} tooltip="Redo" />
       <Divider />
-      <ButtonUtility variant="tertiary" icon={<Bold />} tooltip="Bold" />
-      <ButtonUtility variant="tertiary" icon={<Italic />} tooltip="Italic" />
-      <ButtonUtility variant="tertiary" icon={<Underline />} tooltip="Underline" />
+      <ButtonUtility variant="tertiary" icon={<Bold01Icon />} tooltip="Bold" />
+      <ButtonUtility variant="tertiary" icon={<Italic01Icon />} tooltip="Italic" />
+      <ButtonUtility variant="tertiary" icon={<Underline01Icon />} tooltip="Underline" />
       <Divider />
-      <ButtonUtility variant="tertiary" icon={<Link2 />} tooltip="Insert link" />
-      <ButtonUtility variant="tertiary" icon={<ListOrdered />} tooltip="Numbered list" />
-      <ButtonUtility variant="tertiary" icon={<AlignLeft />} tooltip="Align left" />
+      <ButtonUtility variant="tertiary" icon={<Link01Icon />} tooltip="Insert link" />
+      <ButtonUtility variant="tertiary" icon={<Dotpoints01Icon />} tooltip="Numbered list" />
+      <ButtonUtility variant="tertiary" icon={<AlignLeftIcon />} tooltip="Align left" />
     </Card>
   );
 }
@@ -290,9 +306,9 @@ function EditorToolbar() {
 
 const BANNER_CODE = `{/* light announcement banner */}
 <Card className="flex items-center gap-3">
-  <Sparkles className="text-fg-brand" />
+  <Stars01Icon className="text-fg-brand" />
   <p className="flex-1 text-sm text-fg-secondary">We’ve shipped a redesigned dashboard.</p>
-  <Button variant="link" size="sm" trailing={<ArrowRight />}>See what’s new</Button>
+  <Button variant="link" size="sm" trailing={<ArrowRightIcon />}>See what’s new</Button>
   <CloseButton size="sm" label="Dismiss announcement" onClick={dismiss} />
 </Card>
 
@@ -328,9 +344,9 @@ function DismissibleBanners() {
     <div className="flex w-full max-w-lg flex-col gap-3">
       {light ? (
         <Card className="flex items-center gap-3">
-          <Sparkles className="size-5 shrink-0 text-fg-brand" />
+          <Stars01Icon className="size-5 shrink-0 text-fg-brand" />
           <p className="flex-1 text-sm text-fg-secondary">We’ve shipped a redesigned dashboard.</p>
-          <Button variant="link" size="sm" trailing={<ArrowRight />} className="shrink-0">
+          <Button variant="link" size="sm" trailing={<ArrowRightIcon />} className="shrink-0">
             See what’s new
           </Button>
           <CloseButton size="sm" label="Dismiss announcement" onClick={() => setLight(false)} />
@@ -369,7 +385,7 @@ function buildLoadingCode(mode: LoadingMode): string {
   {saving ? "Saving…" : "Save changes"}
 </Button>`;
   }
-  return `<Button loading={saving} onClick={save} leading={<Check />} trailing={<ArrowRight />}>
+  return `<Button loading={saving} onClick={save} leading={<CheckIcon />} trailing={<ArrowRightIcon />}>
   Save changes
 </Button>`;
 }
@@ -397,8 +413,8 @@ function LoadingPlayground() {
           loading={loading}
           showTextWhileLoading={inline}
           onClick={start}
-          leading={inline ? undefined : <Check />}
-          trailing={inline ? undefined : <ArrowRight />}
+          leading={inline ? undefined : <CheckIcon />}
+          trailing={inline ? undefined : <ArrowRightIcon />}
         >
           {inline && loading ? "Saving…" : "Save changes"}
         </Button>
@@ -435,7 +451,7 @@ const valid = /.+@.+\..+/.test(email.trim());
 
 <form onSubmit={(e) => { e.preventDefault(); setEmail(""); }}>
   <Input label="Email address" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-  <Button type="submit" fullWidth disabled={!valid} trailing={<ArrowRight />}>
+  <Button type="submit" fullWidth disabled={!valid} trailing={<ArrowRightIcon />}>
     Continue
   </Button>
 </form>`;
@@ -457,7 +473,7 @@ function DisabledPlayground() {
           }}
         >
           <Input label="Email address" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Button type="submit" fullWidth disabled={!valid} trailing={<ArrowRight />}>
+          <Button type="submit" fullWidth disabled={!valid} trailing={<ArrowRightIcon />}>
             Continue
           </Button>
         </form>
@@ -512,7 +528,7 @@ function buildOverflowCode(width: WidthKey, fullWidth: boolean, longLabel: boole
   // `truncate` is the default, so a faithful snippet omits it — the reader should not
   // learn a prop spelling the library doesn't require.
   if (overflow !== "truncate") p.push(`overflow="${overflow}"`);
-  p.push("trailing={<ArrowRight />}");
+  p.push("trailing={<ArrowRightIcon />}");
   return `<div style={{ width: ${WIDTH_PX[width]} }}>
   <Button ${p.join(" ")}>
     ${longLabel ? LONG_LABEL : SHORT_LABEL}
@@ -555,7 +571,7 @@ function OverflowPlayground() {
         /* The dashed box IS the container — without a visible boundary "it overflows" is
            invisible, which is exactly how the old version of this story read as a bug. */
         <div className="rounded-lg border border-dashed border-border-strong p-2" style={{ width: WIDTH_PX[width] }}>
-          <Button fullWidth={fullWidth} overflow={overflow} trailing={<ArrowRight />}>
+          <Button fullWidth={fullWidth} overflow={overflow} trailing={<ArrowRightIcon />}>
             {longLabel ? LONG_LABEL : SHORT_LABEL}
           </Button>
         </div>
@@ -590,7 +606,7 @@ function buildIconOnlyCode(variant: (typeof ICONONLY_VARIANTS)[number], size: Bu
   if (size !== "md") p.push(`size="${size}"`);
   p.push("iconOnly");
   if (labelled) p.push('aria-label="Add item"');
-  p.push("leading={<Plus />}");
+  p.push("leading={<PlusIcon />}");
   return `<Button ${p.join(" ")} />`;
 }
 
@@ -607,7 +623,7 @@ function IconOnlyPlayground() {
         <div className="flex flex-col items-center gap-3">
           {/* No children: `aria-label` is the ONLY labelling channel an iconOnly button has —
               matching buildIconOnlyCode's self-closing `<Button … />` exactly. */}
-          <Button variant={variant} size={size} iconOnly leading={<Plus />} aria-label={labelled ? "Add item" : undefined} />
+          <Button variant={variant} size={size} iconOnly leading={<PlusIcon />} aria-label={labelled ? "Add item" : undefined} />
           <p className="text-xs text-fg-muted">
             Accessible name:{" "}
             {labelled ? (
@@ -659,8 +675,8 @@ const UTILITY_ICON_OPTIONS = [
   { value: "delete", label: "Delete" },
 ] as const;
 type UtilityIconKey = (typeof UTILITY_ICON_OPTIONS)[number]["value"];
-const UTILITY_ICON: Record<UtilityIconKey, React.ReactNode> = { copy: <Copy />, edit: <PenLine />, delete: <Trash2 /> };
-const UTILITY_ICON_NAME: Record<UtilityIconKey, string> = { copy: "Copy", edit: "PenLine", delete: "Trash2" };
+const UTILITY_ICON: Record<UtilityIconKey, React.ReactNode> = { copy: <Copy01Icon />, edit: <Edit02Icon />, delete: <Trash01Icon /> };
+const UTILITY_ICON_NAME: Record<UtilityIconKey, string> = { copy: "Copy01Icon", edit: "Edit02Icon", delete: "Trash01Icon" };
 const TOOLTIP_SIDE_OPTIONS = [
   { value: "top", label: "top" },
   { value: "right", label: "right" },
@@ -951,30 +967,30 @@ export function ButtonPage() {
         title="With icons"
         description="Leading and trailing icons, auto-sized to the control. Hover: icons rest LIGHTER than the label (gray-400 on secondary/tertiary, white/60 on solids) and darken one step separately."
         code={`{/* leading icons */}
-<Button leading={<Check />}>Save changes</Button>
-<Button variant="secondary" leading={<PenLine />}>Edit</Button>
-<Button color="error" leading={<Trash2 />}>Delete</Button>
+<Button leading={<CheckIcon />}>Save changes</Button>
+<Button variant="secondary" leading={<Edit02Icon />}>Edit</Button>
+<Button color="error" leading={<Trash01Icon />}>Delete</Button>
 
 {/* trailing icons */}
-<Button trailing={<ArrowRight />}>Continue</Button>
-<Button variant="secondary" trailing={<ArrowRight />}>Next step</Button>
-<Button variant="secondary" color="error" trailing={<Trash2 />}>Remove</Button>`}
+<Button trailing={<ArrowRightIcon />}>Continue</Button>
+<Button variant="secondary" trailing={<ArrowRightIcon />}>Next step</Button>
+<Button variant="secondary" color="error" trailing={<Trash01Icon />}>Remove</Button>`}
       >
         <div className="flex w-full flex-wrap items-center gap-4">
-          <Button leading={<Check />}>Save changes</Button>
-          <Button variant="secondary" leading={<PenLine />}>
+          <Button leading={<CheckIcon />}>Save changes</Button>
+          <Button variant="secondary" leading={<Edit02Icon />}>
             Edit
           </Button>
-          <Button color="error" leading={<Trash2 />}>
+          <Button color="error" leading={<Trash01Icon />}>
             Delete
           </Button>
         </div>
         <div className="flex w-full flex-wrap items-center gap-4">
-          <Button trailing={<ArrowRight />}>Continue</Button>
-          <Button variant="secondary" trailing={<ArrowRight />}>
+          <Button trailing={<ArrowRightIcon />}>Continue</Button>
+          <Button variant="secondary" trailing={<ArrowRightIcon />}>
             Next step
           </Button>
-          <Button variant="secondary" color="error" trailing={<Trash2 />}>
+          <Button variant="secondary" color="error" trailing={<Trash01Icon />}>
             Remove
           </Button>
         </div>
@@ -986,14 +1002,14 @@ export function ButtonPage() {
       >
         <div className="flex w-full flex-wrap items-center gap-4">
           {SIZES.map((s) => (
-            <Button key={s} size={s} iconOnly aria-label="Add" leading={<Plus />} />
+            <Button key={s} size={s} iconOnly aria-label="Add" leading={<PlusIcon />} />
           ))}
         </div>
         <div className="flex w-full flex-wrap items-center gap-4">
-          <Button variant="secondary" iconOnly aria-label="Copy" leading={<Copy />} />
-          <Button variant="tertiary" iconOnly aria-label="Edit" leading={<PenLine />} />
-          <Button color="error" iconOnly aria-label="Delete" leading={<Trash2 />} />
-          <Button variant="tertiary" color="error" iconOnly aria-label="Delete" leading={<Trash2 />} />
+          <Button variant="secondary" iconOnly aria-label="Copy" leading={<Copy01Icon />} />
+          <Button variant="tertiary" iconOnly aria-label="Edit" leading={<Edit02Icon />} />
+          <Button color="error" iconOnly aria-label="Delete" leading={<Trash01Icon />} />
+          <Button variant="tertiary" color="error" iconOnly aria-label="Delete" leading={<Trash01Icon />} />
         </div>
       </ExampleBlock>
 
@@ -1008,10 +1024,10 @@ export function ButtonPage() {
 <Button variant="link" size="xl">Link xl</Button>
 
 {/* icons + link colors — brand · neutral · error */}
-<Button variant="link" leading={<Plus />}>With icon</Button>
-<Button variant="link" trailing={<ArrowRight />}>Continue</Button>
-<Button variant="link" color="neutral" trailing={<ArrowRight />}>Learn more</Button>
-<Button variant="link" color="error" leading={<Trash2 />}>Delete account</Button>`}
+<Button variant="link" leading={<PlusIcon />}>With icon</Button>
+<Button variant="link" trailing={<ArrowRightIcon />}>Continue</Button>
+<Button variant="link" color="neutral" trailing={<ArrowRightIcon />}>Learn more</Button>
+<Button variant="link" color="error" leading={<Trash01Icon />}>Delete account</Button>`}
       >
         <div className="flex w-full flex-wrap items-center gap-4">
           {SIZES.map((s) => (
@@ -1021,16 +1037,16 @@ export function ButtonPage() {
           ))}
         </div>
         <div className="flex w-full flex-wrap items-center gap-4">
-          <Button variant="link" leading={<Plus />}>
+          <Button variant="link" leading={<PlusIcon />}>
             With icon
           </Button>
-          <Button variant="link" trailing={<ArrowRight />}>
+          <Button variant="link" trailing={<ArrowRightIcon />}>
             Continue
           </Button>
-          <Button variant="link" color="neutral" trailing={<ArrowRight />}>
+          <Button variant="link" color="neutral" trailing={<ArrowRightIcon />}>
             Learn more
           </Button>
-          <Button variant="link" color="error" leading={<Trash2 />}>
+          <Button variant="link" color="error" leading={<Trash01Icon />}>
             Delete account
           </Button>
         </div>
@@ -1046,7 +1062,7 @@ export function ButtonPage() {
 <Button color="error" loading>Saving</Button>
 <Button variant="secondary" color="error" loading>Saving</Button>
 <Button variant="link" loading>Saving</Button>
-<Button iconOnly loading aria-label="Saving" leading={<Plus />} />
+<Button iconOnly loading aria-label="Saving" leading={<PlusIcon />} />
 
 {/* showTextWhileLoading — label stays, spinner sits inline in the leading slot */}
 <Button loading showTextWhileLoading>Saving…</Button>
@@ -1071,7 +1087,7 @@ export function ButtonPage() {
           <Button variant="link" loading>
             Saving
           </Button>
-          <Button iconOnly loading aria-label="Saving" leading={<Plus />} />
+          <Button iconOnly loading aria-label="Saving" leading={<PlusIcon />} />
         </div>
         <div className="flex w-full flex-wrap items-center gap-4">
           <Button loading showTextWhileLoading>
@@ -1100,7 +1116,7 @@ export function ButtonPage() {
               {titleCase(v)} error
             </Button>
           ))}
-          <Button iconOnly disabled aria-label="Add" leading={<Plus />} />
+          <Button iconOnly disabled aria-label="Add" leading={<PlusIcon />} />
         </div>
       </ExampleBlock>
 
@@ -1128,10 +1144,10 @@ export function ButtonPage() {
   <Button fullWidth>Continue</Button>
 
   {/* full width with a leading icon */}
-  <Button variant="secondary" fullWidth leading={<Plus />}>Add item</Button>
+  <Button variant="secondary" fullWidth leading={<PlusIcon />}>Add item</Button>
 
   {/* a long label never wraps — it stays on one line */}
-  <Button fullWidth trailing={<ArrowRight />}>A deliberately very long call-to-action label</Button>
+  <Button fullWidth trailing={<ArrowRightIcon />}>A deliberately very long call-to-action label</Button>
 
   {/* className is layout-only: self-start, never restyling internals */}
   <Button variant="secondary" className="self-start">self-start via className</Button>
@@ -1139,10 +1155,10 @@ export function ButtonPage() {
       >
         <div className="flex w-full max-w-xs flex-col gap-3">
           <Button fullWidth>Continue</Button>
-          <Button variant="secondary" fullWidth leading={<Plus />}>
+          <Button variant="secondary" fullWidth leading={<PlusIcon />}>
             Add item
           </Button>
-          <Button fullWidth trailing={<ArrowRight />}>
+          <Button fullWidth trailing={<ArrowRightIcon />}>
             A deliberately very long call-to-action label
           </Button>
           <Button variant="secondary" className="self-start">
@@ -1158,7 +1174,7 @@ export function ButtonPage() {
 <Input
   label="Invite link"
   defaultValue="https://acme.jenosize.app/i/abc123"
-  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
+  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy invite link" />}
 />
 
 {/* sm field — the same add-on adopts the field size from the slot */}
@@ -1166,20 +1182,20 @@ export function ButtonPage() {
   size="sm"
   label="Invite link (sm field)"
   defaultValue="https://acme.jenosize.app/i/abc123"
-  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
+  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy invite link" />}
 />`}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input
             label="Invite link"
             defaultValue="https://acme.jenosize.app/i/abc123"
-            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
+            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy invite link" />}
           />
           <Input
             size="sm"
             label="Invite link (sm field)"
             defaultValue="https://acme.jenosize.app/i/abc123"
-            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
+            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy invite link" />}
           />
         </div>
       </ExampleBlock>
@@ -1191,10 +1207,10 @@ export function ButtonPage() {
 <Button render={<a href="#/components/button" />}>Link button</Button>
 
 {/* link variant rendered as an anchor */}
-<Button variant="link" render={<a href="#/components/button" />} trailing={<ArrowRight />}>Anchor link button</Button>`}
+<Button variant="link" render={<a href="#/components/button" />} trailing={<ArrowRightIcon />}>Anchor link button</Button>`}
       >
         <Button render={<a href="#/components/button" />}>Link button</Button>
-        <Button variant="link" render={<a href="#/components/button" />} trailing={<ArrowRight />}>
+        <Button variant="link" render={<a href="#/components/button" />} trailing={<ArrowRightIcon />}>
           Anchor link button
         </Button>
       </ExampleBlock>
@@ -1203,22 +1219,22 @@ export function ButtonPage() {
         title="ButtonUtility — variants × sizes"
         description="Compact icon-only utility: secondary (white fill + ring) · tertiary (ghost), in xs (16px icon) and sm (20px icon), plus disabled."
         code={`{/* secondary — white fill + ring (sm 20px · xs 16px) */}
-<ButtonUtility icon={<Copy />} tooltip="Copy (secondary sm)" />
-<ButtonUtility size="xs" icon={<Copy />} tooltip="Copy (secondary xs)" />
+<ButtonUtility icon={<Copy01Icon />} tooltip="Copy (secondary sm)" />
+<ButtonUtility size="xs" icon={<Copy01Icon />} tooltip="Copy (secondary xs)" />
 
 {/* tertiary — ghost (sm · xs) */}
-<ButtonUtility variant="tertiary" icon={<PenLine />} tooltip="Edit (tertiary sm)" />
-<ButtonUtility variant="tertiary" size="xs" icon={<Trash2 />} tooltip="Delete (tertiary xs)" />
+<ButtonUtility variant="tertiary" icon={<Edit02Icon />} tooltip="Edit (tertiary sm)" />
+<ButtonUtility variant="tertiary" size="xs" icon={<Trash01Icon />} tooltip="Delete (tertiary xs)" />
 
 {/* disabled */}
-<ButtonUtility icon={<Copy />} tooltip="Disabled" disabled />`}
+<ButtonUtility icon={<Copy01Icon />} tooltip="Disabled" disabled />`}
       >
         <div className="flex w-full flex-wrap items-center gap-4">
-          <ButtonUtility icon={<Copy />} tooltip="Copy (secondary sm)" />
-          <ButtonUtility size="xs" icon={<Copy />} tooltip="Copy (secondary xs)" />
-          <ButtonUtility variant="tertiary" icon={<PenLine />} tooltip="Edit (tertiary sm)" />
-          <ButtonUtility variant="tertiary" size="xs" icon={<Trash2 />} tooltip="Delete (tertiary xs)" />
-          <ButtonUtility icon={<Copy />} tooltip="Disabled" disabled />
+          <ButtonUtility icon={<Copy01Icon />} tooltip="Copy (secondary sm)" />
+          <ButtonUtility size="xs" icon={<Copy01Icon />} tooltip="Copy (secondary xs)" />
+          <ButtonUtility variant="tertiary" icon={<Edit02Icon />} tooltip="Edit (tertiary sm)" />
+          <ButtonUtility variant="tertiary" size="xs" icon={<Trash01Icon />} tooltip="Delete (tertiary xs)" />
+          <ButtonUtility icon={<Copy01Icon />} tooltip="Disabled" disabled />
         </div>
       </ExampleBlock>
 

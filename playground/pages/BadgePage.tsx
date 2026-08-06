@@ -1,7 +1,21 @@
-import { ArrowDown, ArrowUp, Bell, Check, Globe, Inbox, LayoutDashboard, MessageSquare, Plus, Sparkles, Star, Users, Zap } from "lucide-react";
 import * as React from "react";
 
 import { Card, Badge, BadgeGroup, Button, cn, SEMANTIC_COLORS, Tabs, Tag } from "../../src";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  Bell01Icon,
+  CheckIcon,
+  Globe01Icon,
+  Inbox01Icon,
+  LayoutAlt01Icon,
+  MessageSquare01Icon,
+  PlusIcon,
+  Star01Icon,
+  Stars01Icon,
+  Users01Icon,
+  ZapIcon,
+} from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -88,10 +102,10 @@ function buildBadgeCode(c: Cfg): string {
   if (c.variant !== "subtle") p.push(`variant="${c.variant}"`);
   if (c.shape !== "badge") p.push(`shape="${c.shape}"`);
   if (c.size !== "md") p.push(`size="${c.size}"`);
-  if (c.leading) p.push("leading={<Check />}");
+  if (c.leading) p.push("leading={<CheckIcon />}");
   else if (c.image) p.push('imageSrc="/avatar.jpg"');
   else if (c.dot) p.push("dot");
-  if (c.trailing) p.push("trailing={<ArrowUp />}");
+  if (c.trailing) p.push("trailing={<ArrowUpIcon />}");
   if (c.overflow !== "visible") p.push(`overflow="${c.overflow}" className="max-w-40"`);
   if (c.dismiss) p.push('onDismiss={() => {}} dismissLabel="Remove badge"');
   const attrs = p.length > 0 ? ` ${p.join(" ")}` : "";
@@ -127,9 +141,9 @@ function BadgePlayground() {
       shape={cfg.shape}
       size={cfg.size}
       dot={cfg.dot}
-      leading={cfg.leading ? <Check /> : undefined}
+      leading={cfg.leading ? <CheckIcon /> : undefined}
       imageSrc={cfg.image && !cfg.leading ? photo(1) : undefined}
-      trailing={cfg.trailing ? <ArrowUp /> : undefined}
+      trailing={cfg.trailing ? <ArrowUpIcon /> : undefined}
       overflow={cfg.overflow}
       className={cfg.overflow === "visible" ? undefined : "max-w-40"}
       onDismiss={cfg.dismiss ? () => set("dismiss", false) : undefined}
@@ -235,13 +249,13 @@ const GLANCE_CODE = `{/* subtle chip — the default fill */}
 <Badge variant="outline" shape="pill" color="warning" dot>Pending</Badge>
 
 {/* leading icon */}
-<Badge color="brand" leading={<Sparkles />}>New</Badge>
+<Badge color="brand" leading={<Stars01Icon />}>New</Badge>
 
 {/* avatar-in-badge (16px image) */}
 <Badge shape="pill" imageSrc="https://i.pravatar.cc/150?img=1">Olivia Rhye</Badge>
 
 {/* trailing trend icon */}
-<Badge color="success" shape="pill" trailing={<ArrowUp />}>12%</Badge>
+<Badge color="success" shape="pill" trailing={<ArrowUpIcon />}>12%</Badge>
 
 {/* dismissible filter */}
 <Badge color="neutral" shape="pill" onDismiss={() => {}} dismissLabel="Remove filter">Filter</Badge>
@@ -259,7 +273,7 @@ const STATUS_TABLE_CODE = `<table>
         <td><Badge variant="outline" shape="pill" color={r.status.color} dot>{r.status.label}</Badge></td>
         <td>{r.version}</td>
         <td>
-          <Badge color={r.trend.up ? "success" : "error"} shape="pill" trailing={r.trend.up ? <ArrowUp /> : <ArrowDown />}>
+          <Badge color={r.trend.up ? "success" : "error"} shape="pill" trailing={r.trend.up ? <ArrowUpIcon /> : <ArrowDownIcon />}>
             {r.trend.value}
           </Badge>
         </td>
@@ -299,7 +313,7 @@ function StatusTable() {
               </td>
               <td className="px-4 py-3 text-fg-muted">{r.version}</td>
               <td className="px-4 py-3 text-right">
-                <Badge color={r.trend.up ? "success" : "error"} shape="pill" trailing={r.trend.up ? <ArrowUp /> : <ArrowDown />}>
+                <Badge color={r.trend.up ? "success" : "error"} shape="pill" trailing={r.trend.up ? <ArrowUpIcon /> : <ArrowDownIcon />}>
                   {r.trend.value}
                 </Badge>
               </td>
@@ -321,11 +335,11 @@ function StatusTable() {
 type NavItem = { icon: React.ReactNode; iconCode: string; label: string; count: number };
 
 const NAV: NavItem[] = [
-  { icon: <LayoutDashboard />, iconCode: "<LayoutDashboard />", label: "Dashboard", count: 0 },
-  { icon: <Inbox />, iconCode: "<Inbox />", label: "Inbox", count: 12 },
-  { icon: <MessageSquare />, iconCode: "<MessageSquare />", label: "Messages", count: 4 },
-  { icon: <Users />, iconCode: "<Users />", label: "Team", count: 0 },
-  { icon: <Bell />, iconCode: "<Bell />", label: "Notifications", count: 128 },
+  { icon: <LayoutAlt01Icon />, iconCode: "<LayoutAlt01Icon />", label: "Dashboard", count: 0 },
+  { icon: <Inbox01Icon />, iconCode: "<Inbox01Icon />", label: "Inbox", count: 12 },
+  { icon: <MessageSquare01Icon />, iconCode: "<MessageSquare01Icon />", label: "Messages", count: 4 },
+  { icon: <Users01Icon />, iconCode: "<Users01Icon />", label: "Team", count: 0 },
+  { icon: <Bell01Icon />, iconCode: "<Bell01Icon />", label: "Notifications", count: 128 },
 ];
 
 const UNREAD_OPTIONS = [
@@ -547,7 +561,7 @@ function buildGroupCode(c: GroupCfg): string {
   if (c.color !== "brand") p.push(`color="${c.color}"`);
   if (c.size !== "md") p.push(`size="${c.size}"`);
   if (c.align !== "leading") p.push(`align="${c.align}"`);
-  if (c.leading) p.push("leading={<Sparkles />}");
+  if (c.leading) p.push("leading={<Stars01Icon />}");
   if (!c.icon) p.push("trailing={null}");
   const attrs = p.join(" ");
   if (!c.message) return `<BadgeGroup ${attrs} />`;
@@ -575,7 +589,7 @@ function BadgeGroupPlayground() {
       size={cfg.size}
       align={cfg.align}
       addonText={cfg.addonText || "Addon"}
-      leading={cfg.leading ? <Sparkles /> : undefined}
+      leading={cfg.leading ? <Stars01Icon /> : undefined}
       trailing={cfg.icon ? undefined : null}
     >
       {cfg.message || undefined}
@@ -632,10 +646,10 @@ const EMPTY_MINIMAL_CODE = `{/* empty — no label and no slot: a bare chip (avo
 <Badge color="info" shape="pill" dot aria-label="Info" />
 
 {/* icon only — the square chip, one per size */}
-<Badge size="sm" color="brand" shape="pill" leading={<Plus />} aria-label="Add" />
-<Badge size="md" color="brand" shape="pill" leading={<Plus />} aria-label="Add" />
-<Badge size="lg" color="brand" shape="pill" leading={<Plus />} aria-label="Add" />
-<Badge color="success" leading={<Check />} aria-label="Done" />`;
+<Badge size="sm" color="brand" shape="pill" leading={<PlusIcon />} aria-label="Add" />
+<Badge size="md" color="brand" shape="pill" leading={<PlusIcon />} aria-label="Add" />
+<Badge size="lg" color="brand" shape="pill" leading={<PlusIcon />} aria-label="Add" />
+<Badge color="success" leading={<CheckIcon />} aria-label="Done" />`;
 
 const SHAPES_CODE = `{/* badge — the default 6px chip */}
 <Badge color="brand">Label</Badge>
@@ -648,24 +662,24 @@ const SHAPES_CODE = `{/* badge — the default 6px chip */}
 <Badge color="neutral" variant="outline" shape="pill">Tag</Badge>`;
 
 const ICONS_CODE = `{/* leading — tinted to the -500 accent on soft variants */}
-<Badge color="brand" leading={<Sparkles />}>New</Badge>
-<Badge color="success" leading={<Check />}>Verified</Badge>
-<Badge color="warning" leading={<Zap />}>Beta</Badge>
-<Badge color="neutral" leading={<Globe />}>Global</Badge>
-<Badge color="error" variant="solid" shape="pill" leading={<Star />}>Featured</Badge>
+<Badge color="brand" leading={<Stars01Icon />}>New</Badge>
+<Badge color="success" leading={<CheckIcon />}>Verified</Badge>
+<Badge color="warning" leading={<ZapIcon />}>Beta</Badge>
+<Badge color="neutral" leading={<Globe01Icon />}>Global</Badge>
+<Badge color="error" variant="solid" shape="pill" leading={<Star01Icon />}>Featured</Badge>
 
 {/* trailing — the same slot on the right (metric trends) */}
-<Badge color="success" shape="pill" trailing={<ArrowUp />}>12%</Badge>
-<Badge color="error" shape="pill" trailing={<ArrowDown />}>4%</Badge>
-<Badge variant="outline" color="neutral" trailing={<ArrowUp />}>10%</Badge>
-<Badge color="info" trailing={<Globe />}>Public</Badge>
+<Badge color="success" shape="pill" trailing={<ArrowUpIcon />}>12%</Badge>
+<Badge color="error" shape="pill" trailing={<ArrowDownIcon />}>4%</Badge>
+<Badge variant="outline" color="neutral" trailing={<ArrowUpIcon />}>10%</Badge>
+<Badge color="info" trailing={<Globe01Icon />}>Public</Badge>
 
 {/* icon-only — a leading with no label collapses to the square chip */}
-<Badge size="sm" color="brand" shape="pill" leading={<Plus />} />
-<Badge size="md" color="brand" shape="pill" leading={<Plus />} />
-<Badge size="lg" color="brand" shape="pill" leading={<Plus />} />
-<Badge color="success" leading={<Check />} />
-<Badge variant="outline" color="warning" leading={<Zap />} />`;
+<Badge size="sm" color="brand" shape="pill" leading={<PlusIcon />} />
+<Badge size="md" color="brand" shape="pill" leading={<PlusIcon />} />
+<Badge size="lg" color="brand" shape="pill" leading={<PlusIcon />} />
+<Badge color="success" leading={<CheckIcon />} />
+<Badge variant="outline" color="warning" leading={<ZapIcon />} />`;
 
 const IMAGES_CODE = `{/* avatar-in-badge — imageAlt defaults to "" (decorative); the label carries the meaning */}
 <Badge shape="pill" imageSrc="https://i.pravatar.cc/150?img=1">Olivia Rhye</Badge>
@@ -689,9 +703,9 @@ const GROUP_MATRIX_CODE = `{/* align — leading puts the addon first, trailing 
 <BadgeGroup color="success" align="trailing" addonText="Read more">We just shipped v2.0!</BadgeGroup>
 
 {/* leading decorates the addon; trailing={null} drops the arrow */}
-<BadgeGroup color="brand" addonText="New feature" leading={<Sparkles />}>Smarter dashboards are here</BadgeGroup>
-<BadgeGroup color="warning" align="trailing" addonText="Beta" leading={<Zap />}>Try the new editor</BadgeGroup>
-<BadgeGroup color="success" addonText="Verified" leading={<Check />} trailing={null} />
+<BadgeGroup color="brand" addonText="New feature" leading={<Stars01Icon />}>Smarter dashboards are here</BadgeGroup>
+<BadgeGroup color="warning" align="trailing" addonText="Beta" leading={<ZapIcon />}>Try the new editor</BadgeGroup>
+<BadgeGroup color="success" addonText="Verified" leading={<CheckIcon />} trailing={null} />
 
 {/* addon-only — no message at all */}
 <BadgeGroup color="success" addonText="Online" trailing={null} />
@@ -759,13 +773,13 @@ export function BadgePage() {
         <Badge variant="outline" shape="pill" color="warning" dot>
           Pending
         </Badge>
-        <Badge color="brand" leading={<Sparkles />}>
+        <Badge color="brand" leading={<Stars01Icon />}>
           New
         </Badge>
         <Badge shape="pill" imageSrc={photo(1)}>
           Olivia Rhye
         </Badge>
-        <Badge color="success" shape="pill" trailing={<ArrowUp />}>
+        <Badge color="success" shape="pill" trailing={<ArrowUpIcon />}>
           12%
         </Badge>
         <Badge color="neutral" shape="pill" onDismiss={() => {}} dismissLabel="Remove filter">
@@ -892,9 +906,9 @@ export function BadgePage() {
           <div className="flex flex-wrap items-center gap-4">
             <span className="w-28 text-sm text-fg-muted">Icon only</span>
             {SIZE_OPTIONS.map((s) => (
-              <Badge key={s.value} size={s.value} color="brand" shape="pill" leading={<Plus />} aria-label="Add" />
+              <Badge key={s.value} size={s.value} color="brand" shape="pill" leading={<PlusIcon />} aria-label="Add" />
             ))}
-            <Badge color="success" leading={<Check />} aria-label="Done" />
+            <Badge color="success" leading={<CheckIcon />} aria-label="Done" />
           </div>
         </div>
       </ExampleBlock>
@@ -958,7 +972,7 @@ export function BadgePage() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {SEMANTIC_COLORS.map((c) => (
-              <Badge key={c} variant="outline" color={c} leading={<Star />}>
+              <Badge key={c} variant="outline" color={c} leading={<Star01Icon />}>
                 {cap(c)}
               </Badge>
             ))}
@@ -1012,10 +1026,10 @@ export function BadgePage() {
               <Badge size={s.value} color="success" dot>
                 Active
               </Badge>
-              <Badge size={s.value} color="warning" leading={<Zap />}>
+              <Badge size={s.value} color="warning" leading={<ZapIcon />}>
                 Beta
               </Badge>
-              <Badge size={s.value} color="success" shape="pill" trailing={<ArrowUp />}>
+              <Badge size={s.value} color="success" shape="pill" trailing={<ArrowUpIcon />}>
                 12%
               </Badge>
               <Badge size={s.value} color="error" variant="outline" shape="pill">
@@ -1053,50 +1067,50 @@ export function BadgePage() {
 
       <ExampleBlock
         title="Icons — leading & trailing"
-        description="Any lucide icon as a ReactNode — auto-sized to 12px at every size with a bold 3px stroke, tinted to the -500 accent on the unfilled variants (subtle/outline) or the text color on solid, and forced aria-hidden. trailing mirrors the slot on the right (Untitled UI's metric-trend badge); a leading with no label collapses to the icon-only square chip (UUI's BadgeIcon)."
+        description="Any icon as a ReactNode — auto-sized to 12px at every size with a bold 3px stroke, tinted to the -500 accent on the unfilled variants (subtle/outline) or the text color on solid, and forced aria-hidden. trailing mirrors the slot on the right (Untitled UI's metric-trend badge); a leading with no label collapses to the icon-only square chip (UUI's BadgeIcon)."
         code={ICONS_CODE}
       >
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-center gap-3">
             <span className="w-16 text-sm text-fg-muted">Leading</span>
-            <Badge color="brand" leading={<Sparkles />}>
+            <Badge color="brand" leading={<Stars01Icon />}>
               New
             </Badge>
-            <Badge color="success" leading={<Check />}>
+            <Badge color="success" leading={<CheckIcon />}>
               Verified
             </Badge>
-            <Badge color="warning" leading={<Zap />}>
+            <Badge color="warning" leading={<ZapIcon />}>
               Beta
             </Badge>
-            <Badge color="neutral" leading={<Globe />}>
+            <Badge color="neutral" leading={<Globe01Icon />}>
               Global
             </Badge>
-            <Badge color="error" variant="solid" shape="pill" leading={<Star />}>
+            <Badge color="error" variant="solid" shape="pill" leading={<Star01Icon />}>
               Featured
             </Badge>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="w-16 text-sm text-fg-muted">Trailing</span>
-            <Badge color="success" shape="pill" trailing={<ArrowUp />}>
+            <Badge color="success" shape="pill" trailing={<ArrowUpIcon />}>
               12%
             </Badge>
-            <Badge color="error" shape="pill" trailing={<ArrowDown />}>
+            <Badge color="error" shape="pill" trailing={<ArrowDownIcon />}>
               4%
             </Badge>
-            <Badge variant="outline" color="neutral" trailing={<ArrowUp />}>
+            <Badge variant="outline" color="neutral" trailing={<ArrowUpIcon />}>
               10%
             </Badge>
-            <Badge color="info" trailing={<Globe />}>
+            <Badge color="info" trailing={<Globe01Icon />}>
               Public
             </Badge>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="w-16 text-sm text-fg-muted">Icon-only</span>
             {SIZE_OPTIONS.map((s) => (
-              <Badge key={s.value} size={s.value} color="brand" shape="pill" leading={<Plus />} />
+              <Badge key={s.value} size={s.value} color="brand" shape="pill" leading={<PlusIcon />} />
             ))}
-            <Badge color="success" leading={<Check />} />
-            <Badge variant="outline" color="warning" leading={<Zap />} />
+            <Badge color="success" leading={<CheckIcon />} />
+            <Badge variant="outline" color="warning" leading={<ZapIcon />} />
           </div>
         </div>
       </ExampleBlock>
@@ -1154,13 +1168,13 @@ export function BadgePage() {
             </BadgeGroup>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <BadgeGroup color="brand" addonText="New feature" leading={<Sparkles />}>
+            <BadgeGroup color="brand" addonText="New feature" leading={<Stars01Icon />}>
               Smarter dashboards are here
             </BadgeGroup>
-            <BadgeGroup color="warning" align="trailing" addonText="Beta" leading={<Zap />}>
+            <BadgeGroup color="warning" align="trailing" addonText="Beta" leading={<ZapIcon />}>
               Try the new editor
             </BadgeGroup>
-            <BadgeGroup color="success" addonText="Verified" leading={<Check />} trailing={null} />
+            <BadgeGroup color="success" addonText="Verified" leading={<CheckIcon />} trailing={null} />
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <BadgeGroup color="success" addonText="Online" trailing={null} />

@@ -1,7 +1,7 @@
-import { AtSign, Check, Copy, Lock, LoaderCircle, Mail, Search, X } from "lucide-react";
 import * as React from "react";
 
 import { Card, Badge, Button, cn, Input, InputAddon, type InputSize, NativeSelect } from "../../src";
+import { AtSignIcon, CheckIcon, Copy01Icon, Loading02Icon, Lock01Icon, Mail01Icon, SearchLgIcon, XCloseIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -84,7 +84,7 @@ function PasswordChecklist() {
     <ul className="mt-0.5 flex flex-col gap-1.5">
       {rules.map((r) => (
         <li key={r.text} className="flex items-center gap-2">
-          <Check className={cn("size-4 shrink-0", r.ok ? "text-fg-success" : "text-fg-subtle")} />
+          <CheckIcon className={cn("size-4 shrink-0", r.ok ? "text-fg-success" : "text-fg-subtle")} />
           <span className={r.ok ? "text-fg" : "text-fg-muted"}>{r.text}</span>
         </li>
       ))}
@@ -114,13 +114,13 @@ type Cfg = {
 
 const AFFIX_CODE: Record<Affix, string | null> = {
   none: null,
-  leading: "leading={<Mail />}",
-  trailing: "trailing={<Mail />}",
+  leading: "leading={<Mail01Icon />}",
+  trailing: "trailing={<Mail01Icon />}",
   prefix: 'leading="https://"',
   suffix: 'trailing="USD"',
   addonSelect:
     'leadingAddon={<NativeSelect seamless aria-label="Protocol" options={[{ value: "https://", label: "https://" }, { value: "http://", label: "http://" }]} defaultValue="https://" />}',
-  addonButton: 'trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy link" />}',
+  addonButton: 'trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy link" />}',
   addonUnit: "trailingAddon={<InputAddon>USD</InputAddon>}",
 };
 
@@ -182,12 +182,12 @@ function InputPlayground() {
             type={cfg.type}
             label="Email"
             placeholder={PLACEHOLDER[cfg.type]}
-            leading={cfg.affix === "leading" ? <Mail /> : cfg.affix === "prefix" ? "https://" : undefined}
-            trailing={cfg.affix === "trailing" ? <Mail /> : cfg.affix === "suffix" ? "USD" : undefined}
+            leading={cfg.affix === "leading" ? <Mail01Icon /> : cfg.affix === "prefix" ? "https://" : undefined}
+            trailing={cfg.affix === "trailing" ? <Mail01Icon /> : cfg.affix === "suffix" ? "USD" : undefined}
             leadingAddon={cfg.affix === "addonSelect" ? <NativeSelect seamless aria-label="Protocol" options={PROTOCOLS} defaultValue="https://" /> : undefined}
             trailingAddon={
               cfg.affix === "addonButton" ? (
-                <Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy link" />
+                <Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy link" />
               ) : cfg.affix === "addonUnit" ? (
                 <InputAddon>USD</InputAddon>
               ) : undefined
@@ -262,7 +262,7 @@ const SIGN_IN_CODE = String.raw`function SignIn() {
         type="email"
         label="Email"
         required
-        leading={<Mail />}
+        leading={<Mail01Icon />}
         placeholder="you@company.com"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
@@ -270,7 +270,7 @@ const SIGN_IN_CODE = String.raw`function SignIn() {
       />
 
       <div>
-        <Input type="password" label="Password" required leading={<Lock />} placeholder="••••••••" autoComplete="current-password" />
+        <Input type="password" label="Password" required leading={<Lock01Icon />} placeholder="••••••••" autoComplete="current-password" />
         <a href="#">Forgot password?</a>
       </div>
 
@@ -307,7 +307,7 @@ function SignInForm() {
           type="email"
           label="Email"
           required
-          leading={<Mail />}
+          leading={<Mail01Icon />}
           placeholder="you@company.com"
           value={email}
           onChange={(e) => {
@@ -318,7 +318,7 @@ function SignInForm() {
         />
 
         <div className="flex flex-col gap-1.5">
-          <Input type="password" label="Password" required leading={<Lock />} placeholder="••••••••" autoComplete="current-password" />
+          <Input type="password" label="Password" required leading={<Lock01Icon />} placeholder="••••••••" autoComplete="current-password" />
           <a href="#" onClick={(e) => e.preventDefault()} className="self-end text-sm font-semibold text-fg-brand hover:underline">
             Forgot password?
           </a>
@@ -344,7 +344,7 @@ function SignInForm() {
 type SearchCfg = { size: InputSize; kbd: boolean };
 
 function buildSearchCode(c: SearchCfg): string {
-  const p = ['aria-label="Search"', "leading={<Search />}", 'placeholder="Search projects…"'];
+  const p = ['aria-label="Search"', "leading={<SearchLgIcon />}", 'placeholder="Search projects…"'];
   if (c.size !== "md") p.push(`size="${c.size}"`);
   p.push("value={query}", "onChange={(e) => setQuery(e.target.value)}");
   if (c.kbd)
@@ -356,7 +356,7 @@ function buildSearchCode(c: SearchCfg): string {
     `trailing={
     query ? (
       <button type="button" aria-label="Clear search" onClick={() => setQuery("")} className="${INLINE_ICON_BUTTON_CLASS}">
-        <X />
+        <XCloseIcon />
       </button>
     ) : undefined
   }`
@@ -376,14 +376,14 @@ function SearchPlayground() {
         <Input
           aria-label="Search"
           size={cfg.size}
-          leading={<Search />}
+          leading={<SearchLgIcon />}
           placeholder="Search projects…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           trailing={
             query ? (
               <button type="button" aria-label="Clear search" onClick={() => setQuery("")} className={INLINE_ICON_BUTTON_CLASS}>
-                <X />
+                <XCloseIcon />
               </button>
             ) : cfg.kbd ? (
               <Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">
@@ -429,7 +429,7 @@ const ADDONS_CODE = `<Input
 <Input
   label="Invite link"
   defaultValue="https://acme.jenosize.app/i/abc123"
-  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
+  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy invite link" />}
 />`;
 
 function AddonsComposition() {
@@ -446,7 +446,7 @@ function AddonsComposition() {
       <Input
         label="Invite link"
         defaultValue="https://acme.jenosize.app/i/abc123"
-        trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy invite link" />}
+        trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy invite link" />}
       />
     </Card>
   );
@@ -459,7 +459,7 @@ function AddonsComposition() {
 function buildValidationCode(hasError: boolean, required: boolean, showHint: boolean): string {
   const p = ['type="email"', 'label="Email"'];
   if (required) p.push("required");
-  p.push("leading={<Mail />}", 'placeholder="you@company.com"', "value={email}", "onChange={(e) => setEmail(e.target.value)}");
+  p.push("leading={<Mail01Icon />}", 'placeholder="you@company.com"', "value={email}", "onChange={(e) => setEmail(e.target.value)}");
   if (showHint) p.push('hint="We\'ll send a reset link here."');
   if (hasError) p.push('error="Enter a valid email address"  // truthy ⇒ invalid; hint is hidden');
   return `<Input\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
@@ -491,7 +491,7 @@ function ValidationPlayground() {
             type="email"
             label="Email"
             required={required}
-            leading={<Mail />}
+            leading={<Mail01Icon />}
             placeholder="you@company.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -555,7 +555,7 @@ function buildStateCode(state: FieldState, hasValue: boolean): string {
   const p = ['label="API key"'];
   if (hasValue) p.push(`defaultValue="${API_KEY_VALUE}"`);
   else p.push('placeholder="sk_live_…"');
-  p.push("leading={<Lock />}");
+  p.push("leading={<Lock01Icon />}");
   if (state === "disabled") p.push("disabled");
   else if (state === "readonly") p.push("readOnly");
   return `<Input\n${p.map((s) => `  ${s}`).join("\n")}\n/>`;
@@ -576,7 +576,7 @@ function StatePlayground() {
             label="API key"
             defaultValue={value || undefined}
             placeholder={hasValue ? undefined : "sk_live_…"}
-            leading={<Lock />}
+            leading={<Lock01Icon />}
             disabled={state === "disabled"}
             readOnly={state === "readonly"}
           />
@@ -709,14 +709,14 @@ React.useEffect(() => {
 
 <Input
   label="Username"
-  leading={<AtSign />}
+  leading={<AtSignIcon />}
   placeholder="pick a handle"
   value={name}
   onChange={(e) => setName(e.target.value)}
   trailing={
-    status === "checking" ? <LoaderCircle className="animate-spin" />
-    : status === "available" ? <Check className="text-fg-success" />
-    : status === "taken" ? <X className="text-fg-error" />
+    status === "checking" ? <Loading02Icon className="animate-spin" />
+    : status === "available" ? <CheckIcon className="text-fg-success" />
+    : status === "taken" ? <XCloseIcon className="text-fg-error" />
     : undefined
   }
   hint={status === "available" ? "Nice — that one’s free." : "3–20 characters, letters and numbers."}
@@ -748,11 +748,11 @@ function LoadingPlayground() {
 
   const trailing =
     status === "checking" ? (
-      <LoaderCircle className="animate-spin" />
+      <Loading02Icon className="animate-spin" />
     ) : status === "available" ? (
-      <Check className="text-fg-success" />
+      <CheckIcon className="text-fg-success" />
     ) : status === "taken" ? (
-      <X className="text-fg-error" />
+      <XCloseIcon className="text-fg-error" />
     ) : undefined;
 
   return (
@@ -763,7 +763,7 @@ function LoadingPlayground() {
         <div className="w-full max-w-sm">
           <Input
             label="Username"
-            leading={<AtSign />}
+            leading={<AtSignIcon />}
             placeholder="pick a handle"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -830,7 +830,7 @@ function addonNode(content: AddonContent): React.ReactNode {
       return <NativeSelect seamless aria-label="Protocol" options={PROTOCOLS} defaultValue="https://" />;
     }
     case "button": {
-      return <Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy" />;
+      return <Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy" />;
     }
   }
 }
@@ -842,7 +842,7 @@ function buildAddonCode(content: AddonContent, side: AddonSide, size: InputSize)
       ? "<InputAddon>USD</InputAddon>"
       : content === "select"
         ? '<NativeSelect seamless aria-label="Protocol" options={[{ value: "https://", label: "https://" }, { value: "http://", label: "http://" }]} defaultValue="https://" />'
-        : '<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy" />';
+        : '<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy" />';
   const attrs = ['label="Workspace URL"'];
   if (size !== "md") attrs.push(`size="${size}"`);
   attrs.push('defaultValue="acme"', `${prop}={${node}}`);
@@ -920,7 +920,7 @@ const REF_LABEL_CODE = `{/* label + hint */}
 <Input label="Email" hint="We'll never share it." placeholder="jane@acme.com" />
 
 {/* no visible label — name the control with aria-label instead */}
-<Input aria-label="Search" leading={<Search />} placeholder="Label-less (aria-label)" />
+<Input aria-label="Search" leading={<SearchLgIcon />} placeholder="Label-less (aria-label)" />
 
 {/* required — a brand-tertiary asterisk after the label */}
 <Input label="Workspace name" required placeholder="acme" />
@@ -953,15 +953,15 @@ const REF_RICH_HINT_CODE = `<Input
   hint={
     <ul className="mt-0.5 flex flex-col gap-1.5">
       <li className="flex items-center gap-2">
-        <Check className="size-4 shrink-0 text-fg-success" />
+        <CheckIcon className="size-4 shrink-0 text-fg-success" />
         <span className="text-fg">At least 8 characters</span>
       </li>
       <li className="flex items-center gap-2">
-        <Check className="size-4 shrink-0 text-fg-success" />
+        <CheckIcon className="size-4 shrink-0 text-fg-success" />
         <span className="text-fg">One uppercase letter</span>
       </li>
       <li className="flex items-center gap-2">
-        <Check className="size-4 shrink-0 text-fg-subtle" />
+        <CheckIcon className="size-4 shrink-0 text-fg-subtle" />
         <span className="text-fg-muted">One number</span>
       </li>
     </ul>
@@ -969,16 +969,16 @@ const REF_RICH_HINT_CODE = `<Input
 />`;
 
 const REF_AFFIX_CODE = `{/* icon node — 16px at sm (2.25 stroke) … */}
-<Input size="sm" label="Search (sm — 16px icon)" leading={<Search />} placeholder="Search…" />
+<Input size="sm" label="Search (sm — 16px icon)" leading={<SearchLgIcon />} placeholder="Search…" />
 
 {/* … 20px at md … */}
-<Input label="Search (md — 20px icon)" leading={<Search />} placeholder="Search…" />
+<Input label="Search (md — 20px icon)" leading={<SearchLgIcon />} placeholder="Search…" />
 
 {/* … and still 20px at lg — icons never grow past md */}
-<Input size="lg" label="Search (lg — still 20px icon)" leading={<Search />} placeholder="Search…" />
+<Input size="lg" label="Search (lg — still 20px icon)" leading={<SearchLgIcon />} placeholder="Search…" />
 
 {/* the same slot on the other side */}
-<Input label="Email" trailing={<Mail />} placeholder="jane@acme.com" />
+<Input label="Email" trailing={<Mail01Icon />} placeholder="jane@acme.com" />
 
 {/* a STRING on either slot renders as a muted, aria-hidden text affix */}
 <Input label="Price" leading="$" trailing="USD" placeholder="0.00" />`;
@@ -997,7 +997,7 @@ const REF_ADDONS_CODE = `{/* leading add-on — a real <NativeSelect seamless> p
 <Input
   label="Share link"
   defaultValue="https://acme.com/i/abc123"
-  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy link" />}
+  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy link" />}
 />
 
 {/* the add-on reads the host slot, so it tracks the field size — sm bleeds px-3 … */}
@@ -1008,15 +1008,15 @@ const REF_ADDONS_CODE = `{/* leading add-on — a real <NativeSelect seamless> p
 
 {/* NOT an add-on — a separate submit action pairs a standalone Button beside the field */}
 <div className="flex w-full items-end gap-3">
-  <Input aria-label="Search" leading={<Search />} placeholder="Inline pairing…" className="min-w-0 flex-1" />
+  <Input aria-label="Search" leading={<SearchLgIcon />} placeholder="Inline pairing…" className="min-w-0 flex-1" />
   <Button>Search</Button>
 </div>`;
 
 const REF_SHORTCUT_CODE = `{/* the default ⌘K glyph */}
-<Input aria-label="Search" leading={<Search />} placeholder="Search…" trailing={<Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">⌘K</Badge>} />
+<Input aria-label="Search" leading={<SearchLgIcon />} placeholder="Search…" trailing={<Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">⌘K</Badge>} />
 
 {/* any string/node works */}
-<Input aria-label="Search" leading={<Search />} placeholder="Search…" trailing={<Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">Ctrl K</Badge>} />`;
+<Input aria-label="Search" leading={<SearchLgIcon />} placeholder="Search…" trailing={<Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">Ctrl K</Badge>} />`;
 
 const REF_STATES_CODE = `{/* resting — a 1px inset outline */}
 <Input label="Default" placeholder="Click to focus" />
@@ -1134,7 +1134,7 @@ export function InputPage() {
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input label="Email" hint="We'll never share it." placeholder="jane@acme.com" />
-          <Input aria-label="Search" leading={<Search />} placeholder="Label-less (aria-label)" />
+          <Input aria-label="Search" leading={<SearchLgIcon />} placeholder="Label-less (aria-label)" />
           <Input label="Workspace name" required placeholder="acme" />
           <Input label="Workspace name" required error="Only letters, numbers, and dashes are allowed." defaultValue="acme!" />
           <Input label="Company" required hideRequiredIndicator placeholder="Acme Inc." hint="Still required — the asterisk is just hidden." />
@@ -1175,10 +1175,10 @@ export function InputPage() {
         code={REF_AFFIX_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <Input size="sm" label="Search (sm — 16px icon)" leading={<Search />} placeholder="Search…" />
-          <Input label="Search (md — 20px icon)" leading={<Search />} placeholder="Search…" />
-          <Input size="lg" label="Search (lg — still 20px icon)" leading={<Search />} placeholder="Search…" />
-          <Input label="Email" trailing={<Mail />} placeholder="jane@acme.com" />
+          <Input size="sm" label="Search (sm — 16px icon)" leading={<SearchLgIcon />} placeholder="Search…" />
+          <Input label="Search (md — 20px icon)" leading={<SearchLgIcon />} placeholder="Search…" />
+          <Input size="lg" label="Search (lg — still 20px icon)" leading={<SearchLgIcon />} placeholder="Search…" />
+          <Input label="Email" trailing={<Mail01Icon />} placeholder="jane@acme.com" />
           <Input label="Price" leading="$" trailing="USD" placeholder="0.00" />
         </div>
       </ExampleBlock>
@@ -1198,12 +1198,12 @@ export function InputPage() {
           <Input
             label="Share link"
             defaultValue="https://acme.com/i/abc123"
-            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy />} aria-label="Copy link" />}
+            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy link" />}
           />
           <Input size="sm" label="Amount (sm addon)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} />
           <Input size="lg" label="Amount (lg addon — px-3.5 bleed)" placeholder="0.00" trailingAddon={<InputAddon>USD</InputAddon>} />
           <div className="flex w-full items-end gap-3">
-            <Input aria-label="Search" leading={<Search />} placeholder="Inline pairing…" className="min-w-0 flex-1" />
+            <Input aria-label="Search" leading={<SearchLgIcon />} placeholder="Inline pairing…" className="min-w-0 flex-1" />
             <Button>Search</Button>
           </div>
         </div>
@@ -1217,7 +1217,7 @@ export function InputPage() {
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input
             aria-label="Search"
-            leading={<Search />}
+            leading={<SearchLgIcon />}
             placeholder="Search…"
             trailing={
               <Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">
@@ -1227,7 +1227,7 @@ export function InputPage() {
           />
           <Input
             aria-label="Search"
-            leading={<Search />}
+            leading={<SearchLgIcon />}
             placeholder="Search…"
             trailing={
               <Badge variant="outline" size="sm" className="pointer-events-none hidden md:inline-flex">

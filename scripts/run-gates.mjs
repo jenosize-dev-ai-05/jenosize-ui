@@ -29,6 +29,7 @@ export const FAST = [
   "slots:check",
   "seamless:check",
   "field:check",
+  "icons:check",
   "props:check",
   "state:check",
   "contrast",
@@ -40,7 +41,9 @@ export const FAST = [
 // it is a FULL-only gate rather than part of the fast set.
 // `boundary:check` reads dist too — same reason it is FULL-only. It has to run AFTER `build`
 // because what it verifies is a `build` post-step.
-export const FULL = [...FAST, "test:run", "build", "styles:check", "boundary:check"];
+// `treeshake:check` bundles `dist/` with esbuild, so it is FULL-only for the same reason as
+// `styles:check`/`boundary:check` — it measures the BUILT artefact, not the source.
+export const FULL = [...FAST, "test:run", "build", "styles:check", "boundary:check", "treeshake:check"];
 
 /**
  * Gate scripts that exist in package.json but are deliberately NOT in FAST, each with its reason.

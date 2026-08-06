@@ -1,7 +1,7 @@
-import { CreditCard, MoreHorizontal, TriangleAlert } from "lucide-react";
 import * as React from "react";
 
 import { Avatar, Badge, Button, Callout, Card, Indicator, Switch, type CardPadding, type CardVariant } from "../../src";
+import { AlertTriangleIcon, CreditCard01Icon, DotsHorizontalIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -114,7 +114,7 @@ const BILLING_CODE = `<Card
   footer={<span className="text-sm text-fg-muted">Next invoice 1 Sep · $240.00</span>}
 >
   <div className="flex items-center gap-3">
-    <CreditCard className="size-8 text-fg-quaternary" />
+    <CreditCard01Icon className="size-8 text-fg-quaternary" />
     <div className="flex flex-col">
       <span className="text-sm font-medium text-fg">Visa ending in 4242</span>
       <span className="text-sm text-fg-muted">Expires 04/2027</span>
@@ -137,7 +137,7 @@ function BillingCard() {
       className="w-full max-w-md"
     >
       <div className="flex items-center gap-3">
-        <CreditCard className="size-8 text-fg-quaternary" />
+        <CreditCard01Icon className="size-8 text-fg-quaternary" />
         <div className="flex flex-col">
           <span className="text-sm font-medium text-fg">Visa ending in 4242</span>
           <span className="text-sm text-fg-muted">Expires 04/2027</span>
@@ -303,14 +303,14 @@ export function CardPage() {
         code={`<Card padding="none">
   <Callout
     size="sm"
-    icon={<TriangleAlert />}
+    icon={<AlertTriangleIcon />}
     title="Nothing to reconcile"
     description="New transactions will appear here."
   />
 </Card>`}
       >
         <Card padding="none" className="w-full max-w-md">
-          <Callout size="sm" icon={<TriangleAlert />} title="Nothing to reconcile" description="New transactions will appear here." />
+          <Callout size="sm" icon={<AlertTriangleIcon />} title="Nothing to reconcile" description="New transactions will appear here." />
         </Card>
       </ExampleBlock>
 
@@ -379,7 +379,7 @@ export function CardPage() {
           <Card title="Title" description="and a description" />
           <Card leading={<Indicator color="success" />} title="With leading" />
           <Card title="With trailing" trailing={<Badge color="brand">New</Badge>} />
-          <Card trailing={<MoreHorizontal className="size-5 text-fg-quaternary" />}>Trailing with no title.</Card>
+          <Card trailing={<DotsHorizontalIcon className="size-5 text-fg-quaternary" />}>Trailing with no title.</Card>
           <Card footer={<Button size="sm">Footer only</Button>}>No header at all.</Card>
         </div>
       </ExampleBlock>

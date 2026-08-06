@@ -1,4 +1,3 @@
-import { AlertCircle, ArrowUpRight, Inbox, Plus, RefreshCw, Search, WifiOff } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -17,6 +16,7 @@ import {
   type SemanticColor,
   type TableColumns,
 } from "../../src";
+import { AlertCircleIcon, ArrowUpRightIcon, Inbox01Icon, PlusIcon, RefreshCw01Icon, SearchLgIcon, WifiOffIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -92,10 +92,10 @@ export function CalloutPage() {
  * exclusive in the type, so the control is one select over both — a pair of selects could ask for a
  * combination the component refuses to compile. */
 const ICONS = {
-  Inbox: <Inbox />,
-  Search: <Search />,
-  AlertCircle: <AlertCircle />,
-  WifiOff: <WifiOff />,
+  Inbox: <Inbox01Icon />,
+  Search: <SearchLgIcon />,
+  AlertCircle: <AlertCircleIcon />,
+  WifiOff: <WifiOffIcon />,
 } satisfies Record<string, React.ReactNode>;
 
 /* Each option names WHICH prop it sets, because the two halves of this list are two different props
@@ -116,12 +116,12 @@ function visualProps(visual: VisualKey, tone: SemanticColor): CalloutVisual {
 const ACTION_SHAPES = {
   none: undefined,
   "one secondary": [{ label: "Clear filters", onClick: () => {} }],
-  "one primary": [{ label: "Refresh", onClick: () => {}, leading: <RefreshCw />, variant: "primary" as const }],
+  "one primary": [{ label: "Refresh", onClick: () => {}, leading: <RefreshCw01Icon />, variant: "primary" as const }],
   "primary + secondary": [
-    { label: "Add member", onClick: () => {}, leading: <Plus />, variant: "primary" as const },
+    { label: "Add member", onClick: () => {}, leading: <PlusIcon />, variant: "primary" as const },
     { label: "Import a CSV", onClick: () => {} },
   ],
-  link: [{ label: "Read the docs", href: "#/components/callout", leading: <ArrowUpRight /> }],
+  link: [{ label: "Read the docs", href: "#/components/callout", leading: <ArrowUpRightIcon /> }],
 } satisfies Record<string, readonly CalloutAction[] | undefined>;
 
 type ActionKey = keyof typeof ACTION_SHAPES;
@@ -129,12 +129,12 @@ type ActionKey = keyof typeof ACTION_SHAPES;
 const ACTION_SOURCE: Record<ActionKey, string | undefined> = {
   none: undefined,
   "one secondary": `[{ label: "Clear filters", onClick: () => {} }]`,
-  "one primary": `[{ label: "Refresh", onClick: () => {}, leading: <RefreshCw />, variant: "primary" }]`,
+  "one primary": `[{ label: "Refresh", onClick: () => {}, leading: <RefreshCw01Icon />, variant: "primary" }]`,
   "primary + secondary": `[
-    { label: "Add member", onClick: () => {}, leading: <Plus />, variant: "primary" },
+    { label: "Add member", onClick: () => {}, leading: <PlusIcon />, variant: "primary" },
     { label: "Import a CSV", onClick: () => {} },
   ]`,
-  link: `[{ label: "Read the docs", href: "/docs/callout", leading: <ArrowUpRight /> }]`,
+  link: `[{ label: "Read the docs", href: "/docs/callout", leading: <ArrowUpRightIcon /> }]`,
 };
 
 const WIDTHS = ["full", "520", "320"] as const;
@@ -237,7 +237,7 @@ function buildTableEmptyCode(state: { slot: EmptySlot; illustration: Illustratio
 <Table table={table} title="Team members" toolbar={{ search: true }} />`;
   }
 
-  const visual = state.slot === "illustration" ? `illustration="${state.illustration}"` : `icon={<Inbox />}`;
+  const visual = state.slot === "illustration" ? `illustration="${state.illustration}"` : `icon={<Inbox01Icon />}`;
 
   return `${TABLE_EMPTY_INTRO}
 
@@ -257,7 +257,7 @@ function buildTableEmptyCode(state: { slot: EmptySlot; illustration: Illustratio
       ${visual}
       title="No members yet"
       description="Invite someone and they will show up in this list."
-      actions={[{ label: "Invite a member", onClick: () => {}, leading: <Plus />, variant: "primary" }]}
+      actions={[{ label: "Invite a member", onClick: () => {}, leading: <PlusIcon />, variant: "primary" }]}
     />
   }
 />`;
@@ -295,10 +295,10 @@ function TableEmptyStory() {
             slot === "default" ? undefined : (
               <Callout
                 size={size}
-                {...(slot === "illustration" ? { illustration } : { icon: <Inbox /> })}
+                {...(slot === "illustration" ? { illustration } : { icon: <Inbox01Icon /> })}
                 title="No members yet"
                 description="Invite someone and they will show up in this list."
-                actions={[{ label: "Invite a member", onClick: () => {}, leading: <Plus />, variant: "primary" }]}
+                actions={[{ label: "Invite a member", onClick: () => {}, leading: <PlusIcon />, variant: "primary" }]}
               />
             )
           }
@@ -313,12 +313,12 @@ const ONBOARDING_CODE = `{/* first run: the tone is brand because this is an inv
     and the primary action is the ONE thing you want pressed */}
 <Callout
   tone="brand"
-  icon={<Plus />}
+  icon={<PlusIcon />}
   title="Create your first project"
   description="Projects hold your boards, files and the people you share them with."
   actions={[
-    { label: "New project", onClick: () => {}, leading: <Plus />, variant: "primary" },
-    { label: "Read the docs", href: "/docs/projects", leading: <ArrowUpRight /> },
+    { label: "New project", onClick: () => {}, leading: <PlusIcon />, variant: "primary" },
+    { label: "Read the docs", href: "/docs/projects", leading: <ArrowUpRightIcon /> },
   ]}
 />`;
 
@@ -347,8 +347,8 @@ const SCENARIOS = {
     illustration: "box",
     title: "Create your first project",
     description: "Projects hold your boards, files and the people you share them with.",
-    actions: [{ label: "New project", onClick: () => {}, leading: <Plus />, variant: "primary" }],
-    actionsSource: `[{ label: "New project", onClick: () => {}, leading: <Plus />, variant: "primary" }]`,
+    actions: [{ label: "New project", onClick: () => {}, leading: <PlusIcon />, variant: "primary" }],
+    actionsSource: `[{ label: "New project", onClick: () => {}, leading: <PlusIcon />, variant: "primary" }]`,
   },
   "no records": {
     illustration: "documents",
@@ -368,8 +368,8 @@ const SCENARIOS = {
     illustration: "cloud",
     title: "Can't reach the server",
     description: "The request timed out. This is usually temporary.",
-    actions: [{ label: "Try again", onClick: () => {}, leading: <RefreshCw />, variant: "primary" }],
-    actionsSource: `[{ label: "Try again", onClick: () => {}, leading: <RefreshCw />, variant: "primary" }]`,
+    actions: [{ label: "Try again", onClick: () => {}, leading: <RefreshCw01Icon />, variant: "primary" }],
+    actionsSource: `[{ label: "Try again", onClick: () => {}, leading: <RefreshCw01Icon />, variant: "primary" }]`,
   },
 } satisfies Record<string, Scenario>;
 
@@ -420,7 +420,7 @@ const ILLUSTRATION_STORY_CODE = `{/* page scale — the drawing carries it */}
 
 {/* card scale — the glyph, because artwork out-shouts the panel around it */}
 <Callout
-  icon={<Search />}
+  icon={<SearchLgIcon />}
   size="sm"
   title="No results for “quarterly”"
   description="Check the spelling."
@@ -453,7 +453,7 @@ function IllustrationStory() {
           <p className="font-mono text-xs text-fg-muted">icon · sm</p>
           <Card variant="outlined" padding="none" className="flex items-center justify-center">
             <Callout
-              icon={<Search />}
+              icon={<SearchLgIcon />}
               size="sm"
               title="No results for “quarterly”"
               description="Check the spelling."
@@ -501,7 +501,7 @@ const WHOLE_SCREEN_CODE = `const files = [
           size="lg"
           title="Nothing shared with you yet"
           description="When a teammate shares a file, it lands here."
-          actions={[{ label: "Invite a teammate", onClick: () => {}, leading: <Plus />, variant: "primary" }]}
+          actions={[{ label: "Invite a teammate", onClick: () => {}, leading: <PlusIcon />, variant: "primary" }]}
         />
       ),
     },
@@ -550,7 +550,7 @@ function WholeScreenStory() {
                   size="lg"
                   title="Nothing shared with you yet"
                   description="When a teammate shares a file, it lands here."
-                  actions={[{ label: "Invite a teammate", onClick: () => {}, leading: <Plus />, variant: "primary" }]}
+                  actions={[{ label: "Invite a teammate", onClick: () => {}, leading: <PlusIcon />, variant: "primary" }]}
                 />
               ),
             },
@@ -593,12 +593,12 @@ function OnboardingStory() {
         ) : (
           <Callout
             tone="brand"
-            icon={<Plus />}
+            icon={<PlusIcon />}
             title="Create your first project"
             description="Projects hold your boards, files and the people you share them with."
             actions={[
-              { label: "New project", onClick: () => setCreated(true), leading: <Plus />, variant: "primary" },
-              { label: "Read the docs", href: "#/components/callout", leading: <ArrowUpRight /> },
+              { label: "New project", onClick: () => setCreated(true), leading: <PlusIcon />, variant: "primary" },
+              { label: "Read the docs", href: "#/components/callout", leading: <ArrowUpRightIcon /> },
             ]}
           />
         )}
@@ -612,18 +612,18 @@ const FAILURE_CODE = `const [state, setState] = useState("failed");
 {state === "failed" ? (
   <Callout
     tone="error"
-    icon={<AlertCircle />}
+    icon={<AlertCircleIcon />}
     title="Couldn't load your activity"
     description="The request timed out. This is usually temporary."
-    actions={[{ label: "Try again", onClick: retry, leading: <RefreshCw />, variant: "primary" }]}
+    actions={[{ label: "Try again", onClick: retry, leading: <RefreshCw01Icon />, variant: "primary" }]}
   />
 ) : state === "offline" ? (
   <Callout
     tone="warning"
-    icon={<WifiOff />}
+    icon={<WifiOffIcon />}
     title="You're offline"
     description="We'll retry automatically once the connection is back."
-    actions={[{ label: "Retry now", onClick: retry, leading: <RefreshCw /> }]}
+    actions={[{ label: "Retry now", onClick: retry, leading: <RefreshCw01Icon /> }]}
   />
 ) : (
   <ul className="divide-y divide-border">
@@ -679,18 +679,18 @@ function FailureStory() {
           {state === "failed" ? (
             <Callout
               tone="error"
-              icon={<AlertCircle />}
+              icon={<AlertCircleIcon />}
               title="Couldn't load your activity"
               description={retrying ? "Retrying…" : "The request timed out. This is usually temporary."}
-              actions={[{ label: retrying ? "Retrying…" : "Try again", onClick: retry, leading: <RefreshCw />, variant: "primary" }]}
+              actions={[{ label: retrying ? "Retrying…" : "Try again", onClick: retry, leading: <RefreshCw01Icon />, variant: "primary" }]}
             />
           ) : state === "offline" ? (
             <Callout
               tone="warning"
-              icon={<WifiOff />}
+              icon={<WifiOffIcon />}
               title="You're offline"
               description={retrying ? "Retrying…" : "We'll retry automatically once the connection is back."}
-              actions={[{ label: retrying ? "Retrying…" : "Retry now", onClick: retry, leading: <RefreshCw /> }]}
+              actions={[{ label: retrying ? "Retrying…" : "Retry now", onClick: retry, leading: <RefreshCw01Icon /> }]}
             />
           ) : (
             <ul className="divide-y divide-border">
@@ -722,7 +722,7 @@ function WhereItLivesStory() {
       description="The block is max-w-md and centres itself, so it never stretches — what changes with the host is the vertical air (py-10 · py-16 · py-20) and the type ramp, including the buttons: a lg page-level block must not hand back sm actions. At 320px nothing is clipped; the copy simply re-wraps."
       code={HOSTS.map(
         (h) =>
-          `{/* ${h.note} */}\n<Callout size="${h.size}" icon={<Inbox />} title="No approvals waiting" description="New requests will show up here." actions={[{ label: "Refresh", onClick: () => {} }]} />`
+          `{/* ${h.note} */}\n<Callout size="${h.size}" icon={<Inbox01Icon />} title="No approvals waiting" description="New requests will show up here." actions={[{ label: "Refresh", onClick: () => {} }]} />`
       ).join("\n\n")}
     >
       <div className="flex w-full flex-col gap-6">
@@ -735,7 +735,7 @@ function WhereItLivesStory() {
               <Card variant="outlined" padding="none" className="w-full" style={host.width ? { maxWidth: `${host.width}px` } : undefined}>
                 <Callout
                   size={host.size}
-                  icon={<Inbox />}
+                  icon={<Inbox01Icon />}
                   title="No approvals waiting"
                   description="New requests will show up here."
                   actions={[{ label: "Refresh", onClick: () => {} }]}
@@ -755,11 +755,11 @@ function CopyStory() {
       title="What it does with the copy you actually have"
       description="The text column is capped tighter than the block itself, because a centred paragraph gets hard to read long before 448px — so a long description wraps early while the action row keeps the full width. Nothing truncates: an empty state that hides its own explanation has failed at its one job."
       code={`{/* the copy you wish you had */}
-<Callout icon={<Inbox />} title="No approvals waiting" description="New requests will show up here." />
+<Callout icon={<Inbox01Icon />} title="No approvals waiting" description="New requests will show up here." />
 
 {/* the copy an actual product ships */}
 <Callout
-  icon={<Search />}
+  icon={<SearchLgIcon />}
   title="No results for “quarterly revenue reconciliation — EMEA”"
   description="We searched every workspace you have access to, including archived projects and shared drives, and nothing matched. Try fewer words, or check whether the project was moved."
   actions={[{ label: "Clear search", onClick: () => {} }]}
@@ -767,12 +767,12 @@ function CopyStory() {
     >
       <div className="flex w-full flex-col gap-4">
         <Card variant="outlined" padding="none">
-          <Callout size="sm" icon={<Inbox />} title="No approvals waiting" description="New requests will show up here." />
+          <Callout size="sm" icon={<Inbox01Icon />} title="No approvals waiting" description="New requests will show up here." />
         </Card>
         <Card variant="outlined" padding="none">
           <Callout
             size="sm"
-            icon={<Search />}
+            icon={<SearchLgIcon />}
             title="No results for “quarterly revenue reconciliation — EMEA”"
             description="We searched every workspace you have access to, including archived projects and shared drives, and nothing matched. Try fewer words, or check whether the project was moved."
             actions={[{ label: "Clear search", onClick: () => {} }]}
@@ -790,12 +790,12 @@ function TonesReference() {
     <ExampleBlock
       title="Tones"
       description="The tone reaches the visual only — the copy stays neutral, so the message carries the meaning and not the colour. On an icon it reaches only the GLYPH: the box is ONE treatment for every tone (Untitled UI's featured-icon `modern` — a raised rounded square on bg-raised, so the elevation survives dark). The shape is not a function of the tone; it was once, and a circle for five tones beside a square for neutral read as two different kinds of object. On an illustration the same prop swaps every fill in the drawing — see the Illustrations block below."
-      code={TONES.map((t) => `<Callout tone="${t}" icon={<AlertCircle />} title="${t}" />`).join("\n\n")}
+      code={TONES.map((t) => `<Callout tone="${t}" icon={<AlertCircleIcon />} title="${t}" />`).join("\n\n")}
     >
       <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {TONES.map((t) => (
           <Row key={t} label={`tone="${t}"`}>
-            <Callout size="sm" tone={t} icon={<AlertCircle />} title={t} />
+            <Callout size="sm" tone={t} icon={<AlertCircleIcon />} title={t} />
           </Row>
         ))}
       </div>
@@ -847,7 +847,7 @@ function SizesReference() {
       description="sm for a panel inside a card, md as the default, lg for a full page. The size drives the icon box (or the illustration), the type ramp, the vertical air AND the action buttons together — there is no separate knob for any of them."
       code={SIZES.map(
         (s) =>
-          `<Callout size="${s}" icon={<Inbox />} title="Nothing here yet" description="Rows will appear once there is data." actions={[{ label: "Refresh", onClick: () => {} }]} />`
+          `<Callout size="${s}" icon={<Inbox01Icon />} title="Nothing here yet" description="Rows will appear once there is data." actions={[{ label: "Refresh", onClick: () => {} }]} />`
       ).join("\n\n")}
     >
       <div className="flex w-full flex-col gap-4">
@@ -855,7 +855,7 @@ function SizesReference() {
           <Row key={s} label={`size="${s}"`}>
             <Callout
               size={s}
-              icon={<Inbox />}
+              icon={<Inbox01Icon />}
               title="Nothing here yet"
               description="Rows will appear once there is data."
               actions={[{ label: "Refresh", onClick: () => {} }]}
@@ -882,13 +882,19 @@ function ActionsReference() {
       description="A bounded row of { label, onClick | href, leading?, variant? } — deliberately not a node slot, because an empty state offers a next step; it is not a layout surface. leading goes straight to the Button's own slot, so the caller owns the glyph's size and its a11y semantics."
       code={ACTION_ROWS.map((row) => {
         const source = ACTION_SOURCE[row.key];
-        return `{/* ${row.label} */}\n<Callout icon={<Inbox />} title="Nothing here yet"${source ? ` actions={${source}}` : ""} />`;
+        return `{/* ${row.label} */}\n<Callout icon={<Inbox01Icon />} title="Nothing here yet"${source ? ` actions={${source}}` : ""} />`;
       }).join("\n\n")}
     >
       <div className="flex w-full flex-col gap-4">
         {ACTION_ROWS.map((row) => (
           <Row key={row.key} label={row.label}>
-            <Callout size="sm" icon={<Inbox />} title="Nothing here yet" description="Rows will appear once there is data." actions={ACTION_SHAPES[row.key]} />
+            <Callout
+              size="sm"
+              icon={<Inbox01Icon />}
+              title="Nothing here yet"
+              description="Rows will appear once there is data."
+              actions={ACTION_SHAPES[row.key]}
+            />
           </Row>
         ))}
       </div>
@@ -908,7 +914,7 @@ function MinimumReference() {
 <Callout title="Nothing here yet" description="Rows will appear once there is data." />
 
 {/* no description — a glyph and a headline */}
-<Callout icon={<Inbox />} title="Nothing here yet" />`}
+<Callout icon={<Inbox01Icon />} title="Nothing here yet" />`}
     >
       <div className="grid w-full gap-4 lg:grid-cols-3">
         <Row label="title only">
@@ -918,7 +924,7 @@ function MinimumReference() {
           <Callout size="sm" title="Nothing here yet" description="Rows will appear once there is data." />
         </Row>
         <Row label="no description">
-          <Callout size="sm" icon={<Inbox />} title="Nothing here yet" />
+          <Callout size="sm" icon={<Inbox01Icon />} title="Nothing here yet" />
         </Row>
       </div>
     </ExampleBlock>

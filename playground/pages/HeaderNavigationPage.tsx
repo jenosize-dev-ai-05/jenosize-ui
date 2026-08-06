@@ -1,4 +1,3 @@
-import { BarChart3, Bell, CreditCard, FileText, House, Search, Settings, Users } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -14,6 +13,7 @@ import {
   type HeaderNavigationSecondary,
   type NavLink,
 } from "../../src";
+import { BarChart01Icon, Bell01Icon, CreditCard01Icon, File02Icon, Home01Icon, SearchLgIcon, Settings01Icon, Users01Icon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -29,11 +29,11 @@ import { StoryPlayground } from "../ui/StoryPlayground";
 /** The demo app's information architecture. `Reports` and `Settings` carry children, so they are
  *  the two items that raise a second tier; `Dashboard` does not, so its header is one tier tall. */
 const ITEMS: NavLink[] = [
-  { label: "Dashboard", href: "/dashboard", leading: <House /> },
+  { label: "Dashboard", href: "/dashboard", leading: <Home01Icon /> },
   {
     label: "Reports",
     href: "/reports",
-    leading: <BarChart3 />,
+    leading: <BarChart01Icon />,
     items: [
       { label: "Overview", href: "/reports" },
       { label: "Funnels", href: "/reports/funnels" },
@@ -43,7 +43,7 @@ const ITEMS: NavLink[] = [
   {
     label: "Settings",
     href: "/settings",
-    leading: <Settings />,
+    leading: <Settings01Icon />,
     items: [
       { label: "Profile", href: "/settings/profile" },
       {
@@ -55,22 +55,22 @@ const ITEMS: NavLink[] = [
           </Badge>
         ),
       },
-      { label: "Billing", href: "/settings/billing", leading: <CreditCard /> },
+      { label: "Billing", href: "/settings/billing", leading: <CreditCard01Icon /> },
       { label: "Audit log", href: "/settings/audit", disabled: true },
     ],
   },
-  { label: "Invoices", href: "/invoices", leading: <FileText />, trailing: <Indicator size="sm" color="warning" /> },
+  { label: "Invoices", href: "/invoices", leading: <File02Icon />, trailing: <Indicator size="sm" color="warning" /> },
 ];
 
 /** A crowded nav — more items than fit a narrow header, so tier 1 scrolls rather than wrapping. */
 const MANY_ITEMS: NavLink[] = [
   ...ITEMS,
-  { label: "Customers", href: "/customers", leading: <Users /> },
+  { label: "Customers", href: "/customers", leading: <Users01Icon /> },
   { label: "Integrations", href: "/integrations" },
   { label: "Webhooks", href: "/webhooks" },
   { label: "API keys", href: "/api-keys" },
   { label: "Audit trail", href: "/audit-trail" },
-  { label: "Notifications", href: "/notifications", leading: <Bell /> },
+  { label: "Notifications", href: "/notifications", leading: <Bell01Icon /> },
 ];
 
 const ROUTE_OPTIONS = [
@@ -108,8 +108,8 @@ function Logo() {
 function Actions() {
   return (
     <>
-      <ButtonUtility variant="tertiary" icon={<Search />} tooltip="Search" tooltipSide="bottom" />
-      <ButtonUtility variant="tertiary" icon={<Bell />} tooltip="Notifications" tooltipSide="bottom" />
+      <ButtonUtility variant="tertiary" icon={<SearchLgIcon />} tooltip="Search" tooltipSide="bottom" />
+      <ButtonUtility variant="tertiary" icon={<Bell01Icon />} tooltip="Notifications" tooltipSide="bottom" />
       <Avatar size="sm" name="Olivia Rhye" />
     </>
   );
@@ -156,22 +156,22 @@ type Cfg = {
 
 /** The items, serialized inline so every snippet stands on its own (no page-local const to chase). */
 const ITEMS_CODE = `const items = [
-  { label: "Dashboard", href: "/dashboard", leading: <House /> },
+  { label: "Dashboard", href: "/dashboard", leading: <Home01Icon /> },
 
-  { label: "Reports", href: "/reports", leading: <BarChart3 />, items: [
+  { label: "Reports", href: "/reports", leading: <BarChart01Icon />, items: [
     { label: "Overview", href: "/reports" },
     { label: "Funnels", href: "/reports/funnels" },
     { label: "Retention", href: "/reports/retention" },
   ] },
 
-  { label: "Settings", href: "/settings", leading: <Settings />, items: [
+  { label: "Settings", href: "/settings", leading: <Settings01Icon />, items: [
     { label: "Profile", href: "/settings/profile" },
     { label: "Members", href: "/settings/members", trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
-    { label: "Billing", href: "/settings/billing", leading: <CreditCard /> },
+    { label: "Billing", href: "/settings/billing", leading: <CreditCard01Icon /> },
     { label: "Audit log", href: "/settings/audit", disabled: true },
   ] },
 
-  { label: "Invoices", href: "/invoices", leading: <FileText />, trailing: <Indicator size="sm" color="warning" /> },
+  { label: "Invoices", href: "/invoices", leading: <File02Icon />, trailing: <Indicator size="sm" color="warning" /> },
 ];
 
 // The brand mark is a node — the component never scales it.
@@ -184,8 +184,8 @@ const AcmeLogo = () => (
 
 const ACTIONS_CODE = `actions={
     <>
-      <ButtonUtility variant="tertiary" icon={<Search />} tooltip="Search" tooltipSide="bottom" />
-      <ButtonUtility variant="tertiary" icon={<Bell />} tooltip="Notifications" tooltipSide="bottom" />
+      <ButtonUtility variant="tertiary" icon={<SearchLgIcon />} tooltip="Search" tooltipSide="bottom" />
+      <ButtonUtility variant="tertiary" icon={<Bell01Icon />} tooltip="Notifications" tooltipSide="bottom" />
       <Avatar size="sm" name="Olivia Rhye" />
     </>
   }`;
@@ -195,7 +195,7 @@ function buildCode(c: Cfg): string {
   if (c.logo) attrs.push(`  logo={<AcmeLogo />}`, `  logoHref="/"`);
   if (c.actions) attrs.push(`  ${ACTIONS_CODE}`);
   if (c.secondary !== "buttons") attrs.push(`  secondary="${c.secondary}"`);
-  if (c.secondaryActions) attrs.push(`  secondaryActions={<Input size="sm" leading={<Search />} placeholder="Search" aria-label="Search" />}`);
+  if (c.secondaryActions) attrs.push(`  secondaryActions={<Input size="sm" leading={<SearchLgIcon />} placeholder="Search" aria-label="Search" />}`);
   if (c.align !== "start") attrs.push(`  align="${c.align}"`);
   if (!c.divider) attrs.push(`  divider={false}`);
 
@@ -235,7 +235,7 @@ function HeaderPlayground() {
             actions={cfg.actions ? <Actions /> : undefined}
             secondary={cfg.secondary}
             secondaryActions={
-              cfg.secondaryActions ? <Input size="sm" leading={<Search />} placeholder="Search" aria-label="Search" className="w-56" /> : undefined
+              cfg.secondaryActions ? <Input size="sm" leading={<SearchLgIcon />} placeholder="Search" aria-label="Search" className="w-56" /> : undefined
             }
             align={cfg.align}
             divider={cfg.divider}
@@ -278,7 +278,7 @@ const DUAL_CODE = `${ITEMS_CODE}
   logo={<AcmeLogo />}
   logoHref="/"
   actions={<Avatar size="sm" name="Olivia Rhye" />}
-  secondaryActions={<Input size="sm" leading={<Search />} placeholder="Search" aria-label="Search" />}
+  secondaryActions={<Input size="sm" leading={<SearchLgIcon />} placeholder="Search" aria-label="Search" />}
 />`;
 
 const SIMPLE_CODE = `${ITEMS_CODE}
@@ -291,7 +291,7 @@ const SIMPLE_CODE = `${ITEMS_CODE}
   logoHref="/"
   actions={
     <>
-      <ButtonUtility variant="tertiary" icon={<Search />} tooltip="Search" tooltipSide="bottom" />
+      <ButtonUtility variant="tertiary" icon={<SearchLgIcon />} tooltip="Search" tooltipSide="bottom" />
       <Avatar size="sm" name="Olivia Rhye" />
     </>
   }
@@ -334,16 +334,16 @@ const MATCHING_CODE = `const items = [
 <HeaderNavigation items={items} activeHref={route} />`;
 
 const OVERFLOW_CODE = `const items = [
-  { label: "Dashboard", href: "/dashboard", leading: <House /> },
-  { label: "Reports", href: "/reports", leading: <BarChart3 /> },
-  { label: "Settings", href: "/settings", leading: <Settings /> },
-  { label: "Invoices", href: "/invoices", leading: <FileText /> },
-  { label: "Customers", href: "/customers", leading: <Users /> },
+  { label: "Dashboard", href: "/dashboard", leading: <Home01Icon /> },
+  { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+  { label: "Settings", href: "/settings", leading: <Settings01Icon /> },
+  { label: "Invoices", href: "/invoices", leading: <File02Icon /> },
+  { label: "Customers", href: "/customers", leading: <Users01Icon /> },
   { label: "Integrations", href: "/integrations" },
   { label: "Webhooks", href: "/webhooks" },
   { label: "API keys", href: "/api-keys" },
   { label: "Audit trail", href: "/audit-trail" },
-  { label: "Notifications", href: "/notifications", leading: <Bell /> },
+  { label: "Notifications", href: "/notifications", leading: <Bell01Icon /> },
 ];
 
 {/* A bar cannot wrap — that would change the header's height under the app — so a nav wider
@@ -395,15 +395,15 @@ const DIVIDER_CODE = `<HeaderNavigation items={items} activeHref="/dashboard" />
 <HeaderNavigation items={items} activeHref="/dashboard" divider={false} />`;
 
 const SLOTS_CODE = `const items = [
-  { label: "Dashboard", href: "/dashboard", leading: <House /> },
+  { label: "Dashboard", href: "/dashboard", leading: <Home01Icon /> },
   { label: "Members", href: "/members", trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
-  { label: "Invoices", href: "/invoices", leading: <FileText />, trailing: <Indicator size="sm" color="warning" /> },
+  { label: "Invoices", href: "/invoices", leading: <File02Icon />, trailing: <Indicator size="sm" color="warning" /> },
 ];
 
 <HeaderNavigation items={items} activeHref="/members" />`;
 
 const SLOT_ITEMS: NavLink[] = [
-  { label: "Dashboard", href: "/dashboard", leading: <House /> },
+  { label: "Dashboard", href: "/dashboard", leading: <Home01Icon /> },
   {
     label: "Members",
     href: "/members",
@@ -413,7 +413,7 @@ const SLOT_ITEMS: NavLink[] = [
       </Badge>
     ),
   },
-  { label: "Invoices", href: "/invoices", leading: <FileText />, trailing: <Indicator size="sm" color="warning" /> },
+  { label: "Invoices", href: "/invoices", leading: <File02Icon />, trailing: <Indicator size="sm" color="warning" /> },
 ];
 
 const MATRIX: ReadonlyArray<{ label: string; secondary: HeaderNavigationSecondary; align: HeaderNavigationAlign }> = [
@@ -454,7 +454,7 @@ export function HeaderNavigationPage() {
             logo={<Logo />}
             logoHref="/"
             actions={<Avatar size="sm" name="Olivia Rhye" />}
-            secondaryActions={<Input size="sm" leading={<Search />} placeholder="Search" aria-label="Search" className="w-56" />}
+            secondaryActions={<Input size="sm" leading={<SearchLgIcon />} placeholder="Search" aria-label="Search" className="w-56" />}
           />
           <PageBody lines={1} />
         </Stage>
@@ -473,7 +473,7 @@ export function HeaderNavigationPage() {
             logoHref="/"
             actions={
               <>
-                <ButtonUtility variant="tertiary" icon={<Search />} tooltip="Search" tooltipSide="bottom" />
+                <ButtonUtility variant="tertiary" icon={<SearchLgIcon />} tooltip="Search" tooltipSide="bottom" />
                 <Avatar size="sm" name="Olivia Rhye" />
               </>
             }

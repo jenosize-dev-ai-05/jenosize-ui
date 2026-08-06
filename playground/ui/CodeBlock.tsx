@@ -1,7 +1,7 @@
-import { Copy, Check } from "lucide-react";
 import * as React from "react";
 
 import { Button, Card, cn } from "../../src";
+import { CheckIcon, Copy01Icon } from "../../src/entries/icons";
 
 export interface CodeBlockProps {
   code: string;
@@ -33,7 +33,7 @@ export function CodeBlock({ code, className }: CodeBlockProps) {
       <pre className="overflow-x-auto rounded-[inherit] p-4 pr-24 font-mono text-sm leading-relaxed text-fg">
         <code>{code}</code>
       </pre>
-      <Button variant="secondary" size="sm" className="absolute top-2 right-2" leading={copied ? <Check /> : <Copy />} onClick={onCopy}>
+      <Button variant="secondary" size="sm" className="absolute top-2 right-2" leading={copied ? <CheckIcon /> : <Copy01Icon />} onClick={onCopy}>
         {copied ? "Copied" : "Copy"}
       </Button>
     </Card>

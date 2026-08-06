@@ -1,7 +1,7 @@
-import { Check, FileText, Upload } from "lucide-react";
 import * as React from "react";
 
 import { Badge, Button, Card, cn, NumberInput, Progress, type ProgressValuePosition, type ProgressSize } from "../../src";
+import { CheckIcon, File02Icon, Upload01Icon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -173,7 +173,7 @@ function UploadStory() {
       <Card variant="outlined" className="flex w-full max-w-md flex-col gap-3">
         <div className="flex items-start gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-bg-brand-soft text-fg-brand">
-            {done ? <Check className="size-5" /> : <FileText className="size-5" />}
+            {done ? <CheckIcon className="size-5" /> : <File02Icon className="size-5" />}
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <h3 id="upload-heading" className="text-sm font-semibold text-fg">
@@ -654,7 +654,7 @@ export function ProgressPage() {
           <Row label="aria-labelledby — borrows the heading">
             <div className="flex flex-col gap-2">
               <h3 id="job-name" className="flex items-center gap-2 text-sm font-semibold text-fg">
-                <Upload className="size-4 text-fg-muted" aria-hidden="true" />
+                <Upload01Icon className="size-4 text-fg-muted" aria-hidden="true" />
                 Rebuilding search index
               </h3>
               <Progress value={40} valuePosition="right" aria-labelledby="job-name" />

@@ -1,4 +1,3 @@
-import { FileSpreadsheet, FileText, Folder, FolderOpen, Image, Search } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -17,6 +16,7 @@ import {
   type TreeSelectionMode,
   type TreeSize,
 } from "../../src";
+import { File02Icon, File05Icon, FolderIcon, Image01Icon, SearchLgIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -86,7 +86,7 @@ const SELECTIONS: TreeSelectionMode[] = ["none", "single", "multiple"];
  * and a kitchen sink whose rows are bare labels teaches a tree that does not exist. Both are on the
  * node (they are data, not view props), which is why they have no control beside `size`/`guide` —
  * the function form on a folder is the thing to notice, and it needs no toggle to be visible. */
-const FOLDER = (state: { expanded: boolean }) => (state.expanded ? <FolderOpen /> : <Folder />);
+const FOLDER = (state: { expanded: boolean }) => (state.expanded ? <FolderIcon /> : <FolderIcon />);
 
 const NODES: readonly TreeNode<string>[] = [
   {
@@ -109,25 +109,25 @@ const NODES: readonly TreeNode<string>[] = [
           </Badge>
         ),
         children: [
-          { id: "button", label: "Button.tsx", leading: <FileText /> },
-          { id: "input", label: "Input.tsx", leading: <FileText /> },
+          { id: "button", label: "Button.tsx", leading: <File02Icon /> },
+          { id: "input", label: "Input.tsx", leading: <File02Icon /> },
         ],
       },
-      { id: "lib", label: "lib", leading: FOLDER, children: [{ id: "cn", label: "cn.ts", leading: <FileText /> }] },
-      { id: "index", label: "index.ts", leading: <FileText /> },
+      { id: "lib", label: "lib", leading: FOLDER, children: [{ id: "cn", label: "cn.ts", leading: <File02Icon /> }] },
+      { id: "index", label: "index.ts", leading: <File02Icon /> },
     ],
   },
   { id: "dist", label: "dist", leading: FOLDER, hasChildren: true },
   { id: "scratch", label: "scratch", leading: FOLDER, children: [] },
-  { id: "readme", label: "README.md", leading: <FileText /> },
-  { id: "lockfile", label: "pnpm-lock.yaml", leading: <FileSpreadsheet />, disabled: true },
+  { id: "readme", label: "README.md", leading: <File02Icon /> },
+  { id: "lockfile", label: "pnpm-lock.yaml", leading: <File05Icon />, disabled: true },
 ];
 
 /* Inlined in the snippet below rather than referenced, because `snippet:check` requires shown code to
  * name only symbols the reader can see — `nodes={NODES}` would be a page-local const. */
 const NODES_SOURCE = `// \`leading\` may be a NODE or a function of the row's live state — which is how a folder
 // opens and closes without the component ever assuming that a branch is a folder.
-const FOLDER = (state) => (state.expanded ? <FolderOpen /> : <Folder />);
+const FOLDER = (state) => (state.expanded ? <FolderIcon /> : <FolderIcon />);
 
 const NODES = [
   {
@@ -138,8 +138,8 @@ const NODES = [
     // so it tracks idle / hover / selected with no context threaded to it
     trailing: <Badge seamless shape="pill" size="sm">3</Badge>,
     children: [
-      { id: "components", label: "components", leading: FOLDER, children: [{ id: "button", label: "Button.tsx", leading: <FileText /> }] },
-      { id: "index", label: "index.ts", leading: <FileText /> },
+      { id: "components", label: "components", leading: FOLDER, children: [{ id: "button", label: "Button.tsx", leading: <File02Icon /> }] },
+      { id: "index", label: "index.ts", leading: <File02Icon /> },
     ],
   },
 
@@ -149,8 +149,8 @@ const NODES = [
   // \`children: []\` — an EMPTY branch. It keeps its chevron and opens to \`emptyMessage\`.
   { id: "scratch", label: "scratch", leading: FOLDER, children: [] },
 
-  { id: "readme", label: "README.md", leading: <FileText /> },
-  { id: "lockfile", label: "pnpm-lock.yaml", leading: <FileSpreadsheet />, disabled: true },
+  { id: "readme", label: "README.md", leading: <File02Icon /> },
+  { id: "lockfile", label: "pnpm-lock.yaml", leading: <File05Icon />, disabled: true },
 ];`;
 
 function buildTreeCode(state: {
@@ -393,7 +393,7 @@ const [query, setQuery] = React.useState("");
 
 const tree = useTree({ nodes: NODES, filter: query, defaultExpanded: ["server"] });
 
-<Input value={query} onChange={setQuery} leading={<Search />} placeholder="Filter files" />
+<Input value={query} onChange={setQuery} leading={<SearchLgIcon />} placeholder="Filter files" />
 <Tree aria-label="Files" tree={tree} />
 
 // searching the ID as well as the label, for rich labels the default cannot read
@@ -418,7 +418,13 @@ function FilterStory() {
       description="Matches keep their whole ancestor chain, and every kept branch opens so the path is walkable. Only genuine matches are marked — an ancestor on the way to one is not, which is how you tell them apart. Then CLEAR the box: `server` is open and nothing else, exactly as it started. That is not a snapshot being replayed; filtering never writes to `expanded` at all, so there is nothing to restore. Try `auth` (three depths), `zzz` (the no-match state), and the id switch."
       controls={
         <>
-          <Input aria-label="Filter files" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter files" leading={<Search />} />
+          <Input
+            aria-label="Filter files"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Filter files"
+            leading={<SearchLgIcon />}
+          />
           <ControlToggle label="Match on id" checked={byId} onChange={setById} hint="A custom `match`, for labels the default cannot read." />
           <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
             <span className="text-xs text-fg-muted">Matched</span>
@@ -575,22 +581,22 @@ const FILE_TREE: readonly TreeNode<string>[] = [
   {
     id: "docs",
     label: "Documents",
-    leading: (state) => (state.expanded ? <FolderOpen /> : <Folder />),
+    leading: (state) => (state.expanded ? <FolderIcon /> : <FolderIcon />),
     children: [
-      { id: "brief", label: "Q3 brief.pdf", leading: <FileText /> },
-      { id: "budget", label: "budget.xlsx", leading: <FileSpreadsheet /> },
+      { id: "brief", label: "Q3 brief.pdf", leading: <File02Icon /> },
+      { id: "budget", label: "budget.xlsx", leading: <File05Icon /> },
       {
         id: "assets",
         label: "Assets",
-        leading: (state) => (state.expanded ? <FolderOpen /> : <Folder />),
+        leading: (state) => (state.expanded ? <FolderIcon /> : <FolderIcon />),
         children: [
-          { id: "hero", label: "hero.png", leading: <Image /> },
-          { id: "logo", label: "logo.svg", leading: <Image /> },
+          { id: "hero", label: "hero.png", leading: <Image01Icon /> },
+          { id: "logo", label: "logo.svg", leading: <Image01Icon /> },
         ],
       },
     ],
   },
-  { id: "readme", label: "README.md", leading: <FileText /> },
+  { id: "readme", label: "README.md", leading: <File02Icon /> },
 ];
 
 const FILE_BROWSER_CODE = `const NODES = [
@@ -600,14 +606,14 @@ const FILE_BROWSER_CODE = `const NODES = [
 
     // A slot may be a FUNCTION of the row's live state — which is how the folder
     // glyph opens without the component ever guessing that a branch is a folder.
-    leading: (state) => (state.expanded ? <FolderOpen /> : <Folder />),
+    leading: (state) => (state.expanded ? <FolderIcon /> : <FolderIcon />),
 
     children: [
-      { id: "brief", label: "Q3 brief.pdf", leading: <FileText /> },
-      { id: "budget", label: "budget.xlsx", leading: <FileSpreadsheet /> },
+      { id: "brief", label: "Q3 brief.pdf", leading: <File02Icon /> },
+      { id: "budget", label: "budget.xlsx", leading: <File05Icon /> },
     ],
   },
-  { id: "readme", label: "README.md", leading: <FileText /> },
+  { id: "readme", label: "README.md", leading: <File02Icon /> },
 ];
 
 const [opened, setOpened] = React.useState(null);

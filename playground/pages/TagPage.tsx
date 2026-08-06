@@ -1,7 +1,7 @@
-import { FilterX } from "lucide-react";
 import * as React from "react";
 
 import { Card, Avatar, Badge, Indicator, Tag, TagGroup, cn, type IndicatorColor, type OverflowMode, type TagSize } from "../../src";
+import { FilterFunnel02Icon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -679,7 +679,7 @@ const applied = categories.filter((o) => selected.includes(o.value));
 ) : (
   /* empty fallback — a labelled state instead of a bare gap */
   <div className="flex flex-col items-center gap-1 py-4 text-center">
-    <FilterX className="size-5 text-fg-quaternary" aria-hidden="true" />
+    <FilterFunnel02Icon className="size-5 text-fg-quaternary" aria-hidden="true" />
     <p className="text-sm font-medium text-fg">No filters applied</p>
     <p className="text-xs text-fg-muted">Pick a tag above to narrow the list.</p>
   </div>
@@ -708,7 +708,7 @@ function EmptyFilterPlayground() {
               </div>
             ) : (
               <div className="flex flex-col items-center gap-1 py-4 text-center">
-                <FilterX className="size-5 text-fg-quaternary" aria-hidden="true" />
+                <FilterFunnel02Icon className="size-5 text-fg-quaternary" aria-hidden="true" />
                 <p className="text-sm font-medium text-fg">No filters applied</p>
                 <p className="text-xs text-fg-muted">Pick a tag above to narrow the list.</p>
               </div>

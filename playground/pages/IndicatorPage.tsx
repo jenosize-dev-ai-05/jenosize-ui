@@ -1,7 +1,7 @@
-import { Bell, Building2, Check, Inbox, MessageSquare, Star } from "lucide-react";
 import * as React from "react";
 
 import { Card, cn, Avatar, Indicator, Tabs, type IndicatorShape, type IndicatorSize, type IndicatorTone, type TabItem } from "../../src";
+import { Bell01Icon, Building02Icon, CheckIcon, Inbox01Icon, MessageSquare01Icon, Star01Icon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -61,8 +61,8 @@ const ICON_OPTIONS = [
   { value: "star", label: "Star" },
 ] as const;
 type IconKey = (typeof ICON_OPTIONS)[number]["value"];
-const ICON_NODE: Record<IconKey, React.ReactNode> = { check: <Check />, building: <Building2 />, star: <Star /> };
-const ICON_CODE: Record<IconKey, string> = { check: "<Check />", building: "<Building2 />", star: "<Star />" };
+const ICON_NODE: Record<IconKey, React.ReactNode> = { check: <CheckIcon />, building: <Building02Icon />, star: <Star01Icon /> };
+const ICON_CODE: Record<IconKey, string> = { check: "<CheckIcon />", building: "<Building02Icon />", star: "<Star01Icon />" };
 
 /* Default fill per content — a bare dot idles neutral, a count is notification red, an icon leans brand. */
 const DEFAULT_TONE = { dot: "neutral", icon: "brand", count: "error" } as const;
@@ -210,14 +210,14 @@ function ServiceStatusList() {
 
 const NAV_CODE = `{/* count overlaid on an icon button — bordered so it reads over the glyph */}
 <button className="relative">
-  <Bell />
+  <Bell01Icon />
   <Indicator count={5} bordered className="absolute -top-0.5 -right-0.5" />
 </button>
 
 {/* a brand dot in a tab's trailing slot */}
 <Tabs items={[
-  { value: "inbox", label: "Inbox", leading: <Inbox />, trailing: <Indicator color="brand" /> },
-  { value: "chat", label: "Chat", leading: <MessageSquare /> },
+  { value: "inbox", label: "Inbox", leading: <Inbox01Icon />, trailing: <Indicator color="brand" /> },
+  { value: "chat", label: "Chat", leading: <MessageSquare01Icon /> },
 ]} />`;
 
 function NavMarkersDemo() {
@@ -225,11 +225,11 @@ function NavMarkersDemo() {
     {
       value: "inbox",
       label: "Inbox",
-      leading: <Inbox />,
+      leading: <Inbox01Icon />,
       trailing: <Indicator color="brand" />,
       content: <p className="pt-1 text-sm text-fg-muted">3 new messages.</p>,
     },
-    { value: "chat", label: "Chat", leading: <MessageSquare />, content: <p className="pt-1 text-sm text-fg-muted">No unread chats.</p> },
+    { value: "chat", label: "Chat", leading: <MessageSquare01Icon />, content: <p className="pt-1 text-sm text-fg-muted">No unread chats.</p> },
   ];
   return (
     <div className="flex w-full max-w-md flex-col items-start gap-6">
@@ -239,7 +239,7 @@ function NavMarkersDemo() {
           aria-label="Notifications (5 unread)"
           className="relative rounded-lg p-2 text-fg-muted outline-none hover:bg-bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Bell className="size-5" />
+          <Bell01Icon className="size-5" />
           <Indicator count={5} bordered className="absolute -top-0.5 -right-0.5" />
         </button>
         <span className="text-sm text-fg-muted">A count overlaid on an icon button</span>
@@ -452,7 +452,7 @@ export function IndicatorPage() {
 <Avatar name="Phoenix Baker" size="lg" verified />
 
 {/* badge — a company glyph (Indicator supplies the fill) */}
-<Avatar name="Lana Steiner" size="lg" badge={<Building2 />} />
+<Avatar name="Lana Steiner" size="lg" badge={<Building02Icon />} />
 
 {/* count — a numeric overflow marker */}
 <Avatar name="Demi Wilkinson" size="lg" count={5} />`}
@@ -460,7 +460,7 @@ export function IndicatorPage() {
         <div className="flex flex-wrap items-center gap-6">
           <Avatar name="Olivia Rhye" size="lg" status="online" />
           <Avatar name="Phoenix Baker" size="lg" verified />
-          <Avatar name="Lana Steiner" size="lg" badge={<Building2 />} />
+          <Avatar name="Lana Steiner" size="lg" badge={<Building02Icon />} />
           <Avatar name="Demi Wilkinson" size="lg" count={5} />
         </div>
       </ExampleBlock>
@@ -488,10 +488,10 @@ export function IndicatorPage() {
 <Indicator color="success" />
 
 {/* icon — any glyph, size-normalized */}
-<Indicator icon={<Star />} color="brand" />
+<Indicator icon={<Star01Icon />} color="brand" />
 
 {/* verified seal — a scalloped, info-toned check */}
-<Indicator shape="scalloped" color="info" icon={<Check />} />
+<Indicator shape="scalloped" color="info" icon={<CheckIcon />} />
 
 {/* count — a numeric marker */}
 <Indicator count={9} />
@@ -501,8 +501,8 @@ export function IndicatorPage() {
       >
         <div className="flex items-center gap-8">
           <Indicator color="success" />
-          <Indicator icon={<Star />} color="brand" />
-          <Indicator shape="scalloped" color="info" icon={<Check />} />
+          <Indicator icon={<Star01Icon />} color="brand" />
+          <Indicator shape="scalloped" color="info" icon={<CheckIcon />} />
           <Indicator count={9} />
           <Indicator count={128} max={99} />
         </div>
@@ -534,18 +534,18 @@ export function IndicatorPage() {
         title="Shape — round vs scalloped"
         description="The same icon + tone in both edge shapes; scalloped is Untitled UI's seal outline."
         code={`{/* check — round vs scalloped */}
-<Indicator icon={<Check />} color="info" />
-<Indicator icon={<Check />} color="info" shape="scalloped" />
+<Indicator icon={<CheckIcon />} color="info" />
+<Indicator icon={<CheckIcon />} color="info" shape="scalloped" />
 
 {/* building — round vs scalloped */}
-<Indicator icon={<Building2 />} color="brand" />
-<Indicator icon={<Building2 />} color="brand" shape="scalloped" />`}
+<Indicator icon={<Building02Icon />} color="brand" />
+<Indicator icon={<Building02Icon />} color="brand" shape="scalloped" />`}
       >
         <div className="flex items-center gap-8">
-          <Indicator icon={<Check />} color="info" />
-          <Indicator icon={<Check />} color="info" shape="scalloped" />
-          <Indicator icon={<Building2 />} color="brand" />
-          <Indicator icon={<Building2 />} color="brand" shape="scalloped" />
+          <Indicator icon={<CheckIcon />} color="info" />
+          <Indicator icon={<CheckIcon />} color="info" shape="scalloped" />
+          <Indicator icon={<Building02Icon />} color="brand" />
+          <Indicator icon={<Building02Icon />} color="brand" shape="scalloped" />
         </div>
       </ExampleBlock>
 
@@ -577,9 +577,9 @@ export function IndicatorPage() {
 <Indicator color="brand" size="lg" />
 
 {/* verified seal — sm · md · lg */}
-<Indicator icon={<Check />} color="info" shape="scalloped" size="sm" />
-<Indicator icon={<Check />} color="info" shape="scalloped" size="md" />
-<Indicator icon={<Check />} color="info" shape="scalloped" size="lg" />
+<Indicator icon={<CheckIcon />} color="info" shape="scalloped" size="sm" />
+<Indicator icon={<CheckIcon />} color="info" shape="scalloped" size="md" />
+<Indicator icon={<CheckIcon />} color="info" shape="scalloped" size="lg" />
 
 {/* count — sm · md · lg */}
 <Indicator count={9} size="sm" />
@@ -594,7 +594,7 @@ export function IndicatorPage() {
           </div>
           <div className="flex items-center gap-8">
             {SIZES.map((s) => (
-              <Indicator key={s} icon={<Check />} color="info" shape="scalloped" size={s} />
+              <Indicator key={s} icon={<CheckIcon />} color="info" shape="scalloped" size={s} />
             ))}
           </div>
           <div className="flex items-center gap-8">

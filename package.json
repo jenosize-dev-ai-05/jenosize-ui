@@ -1,7 +1,7 @@
 {
   "name": "jenosizeui",
   "version": "0.1.0",
-  "description": "Personal, opinionated React component library \u2014 styled-on-headless on Base UI.",
+  "description": "Personal, opinionated React component library — styled-on-headless on Base UI.",
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -248,6 +248,9 @@
     "field:audit": "node scripts/check-field-parity.mjs",
     "field:check": "node scripts/check-field-parity.mjs --check",
     "gen:icons": "node scripts/gen-icons.mjs",
+    "treeshake:check": "node scripts/check-icon-treeshake.mjs",
+    "icons:audit": "node scripts/check-icons.mjs",
+    "icons:check": "node scripts/check-icons.mjs --check",
     "release": "node scripts/release.mjs",
     "prepare": "node scripts/setup-hooks.mjs",
     "hooks:install": "node scripts/setup-hooks.mjs",
@@ -318,7 +321,6 @@
     "flag-icons": "7.5.0",
     "globals": "^17.7.0",
     "jsdom": "^29.1.1",
-    "lucide-react": "^0.460.0",
     "prettier": "^3.9.3",
     "prettier-plugin-tailwindcss": "^0.8.0",
     "react": "^19.0.0",

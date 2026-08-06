@@ -1,4 +1,3 @@
-import { Download, Pencil, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -12,6 +11,7 @@ import {
   type TableTreatment,
   type UseTableOptions,
 } from "../../src";
+import { Download01Icon, Pencil01Icon, PlusIcon, Trash01Icon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -260,8 +260,8 @@ function buildTableCode(state: SinkState) {
       `  caption="Team members"`,
       `  headerActions={
     <div className="flex gap-2">
-      <Button size="sm" variant="secondary" leading={<Download />}>Export</Button>
-      <Button size="sm" leading={<Plus />}>Invite</Button>
+      <Button size="sm" variant="secondary" leading={<Download01Icon />}>Export</Button>
+      <Button size="sm" leading={<PlusIcon />}>Invite</Button>
     </div>
   }`
     );
@@ -278,8 +278,8 @@ function buildTableCode(state: SinkState) {
     view.push(`  rowActions={{
     variant: "${state.actions}",
     items: (r) => [
-      { label: "Edit", icon: <Pencil />, onClick: () => edit(r) },
-      { label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => remove(r),
+      { label: "Edit", icon: <Pencil01Icon />, onClick: () => edit(r) },
+      { label: "Delete", icon: <Trash01Icon />, tone: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, confirmLabel: "Delete" } },
     ],
   }}`);
@@ -385,10 +385,10 @@ function KitchenSink() {
             headerActions={
               state.header ? (
                 <div className="flex gap-2">
-                  <Button size="sm" variant="secondary" leading={<Download />}>
+                  <Button size="sm" variant="secondary" leading={<Download01Icon />}>
                     Export
                   </Button>
-                  <Button size="sm" leading={<Plus />}>
+                  <Button size="sm" leading={<PlusIcon />}>
                     Invite
                   </Button>
                 </div>
@@ -409,10 +409,10 @@ function KitchenSink() {
                 : {
                     variant: state.actions,
                     items: (row) => [
-                      { label: "Edit", icon: <Pencil />, onClick: () => {} },
+                      { label: "Edit", icon: <Pencil01Icon />, onClick: () => {} },
                       {
                         label: "Delete",
-                        icon: <Trash2 />,
+                        icon: <Trash01Icon />,
                         tone: "error",
                         onClick: () => {},
                         confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" },
@@ -781,8 +781,8 @@ const one = useTable({ rows, columns, getRowId: (r) => r.id, selection: "single"
         title="Row action variants"
         description="icons — bare glyph buttons, the densest · links — text buttons, when the verb matters more than the space · menu — one trigger, everything inside. Given the same flat items they render the same three actions; menu can also take groups, separators and submenus, because it IS a DropdownMenu. icons renders each action's icon, so give every action one."
         code={`const items = () => [
-  { label: "Edit", icon: <Pencil />, onClick: () => {} },
-  { label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => {} },
+  { label: "Edit", icon: <Pencil01Icon />, onClick: () => {} },
+  { label: "Delete", icon: <Trash01Icon />, tone: "error", onClick: () => {} },
 ];
 
 {/* icons — the default, densest. The glyph IS the button, so every action needs an icon */}
@@ -803,8 +803,8 @@ const one = useTable({ rows, columns, getRowId: (r) => r.id, selection: "single"
               rowActions={{
                 variant: v,
                 items: () => [
-                  { label: "Edit", icon: <Pencil />, onClick: () => {} },
-                  { label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => {} },
+                  { label: "Edit", icon: <Pencil01Icon />, onClick: () => {} },
+                  { label: "Delete", icon: <Trash01Icon />, tone: "error", onClick: () => {} },
                 ],
               }}
             />

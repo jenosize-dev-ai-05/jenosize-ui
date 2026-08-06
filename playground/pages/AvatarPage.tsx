@@ -1,7 +1,7 @@
-import { Box, Camera, Building2, Bot, User, Settings, LogOut } from "lucide-react";
 import * as React from "react";
 
 import { Card, cn, Avatar, AvatarAddButton, AvatarGroup, AvatarLabelGroup, AvatarProfilePhoto, DropdownMenu } from "../../src";
+import { BoxIcon, Building02Icon, Camera01Icon, CpuChip01Icon, LogOut01Icon, Settings01Icon, User01Icon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -45,14 +45,14 @@ const BROKEN_SRC = "https://invalid.example/broken.jpg";
 function companyMark() {
   return (
     <span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand">
-      <Box className="size-3/4" />
+      <BoxIcon className="size-3/4" />
     </span>
   );
 }
 
 const NUMS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
-/** Custom placeholder-icon options for the playgrounds (lucide). */
+/** Custom placeholder-icon options for the playgrounds. */
 const ICON_OPTIONS = [
   { value: "user", label: "User (default)" },
   { value: "building", label: "Building2" },
@@ -63,15 +63,15 @@ const ICON_OPTIONS = [
 type IconKey = (typeof ICON_OPTIONS)[number]["value"];
 
 const ICON_ELEMENT: Record<Exclude<IconKey, "user">, React.ReactNode> = {
-  building: <Building2 />,
-  camera: <Camera />,
-  bot: <Bot />,
+  building: <Building02Icon />,
+  camera: <Camera01Icon />,
+  bot: <CpuChip01Icon />,
 };
 
 const ICON_NAME: Record<Exclude<IconKey, "user">, string> = {
-  building: "Building2",
-  camera: "Camera",
-  bot: "Bot",
+  building: "Building02Icon",
+  camera: "Camera01Icon",
+  bot: "CpuChip01Icon",
 };
 
 /* ---------------------------------------------------------------- category heading */
@@ -139,7 +139,7 @@ function buildAvatarCode(c: AvatarCfg): string {
       break;
     }
     case "company": {
-      p.push('badge={<span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand"><Box className="size-3/4" /></span>}');
+      p.push('badge={<span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand"><BoxIcon className="size-3/4" /></span>}');
       break;
     }
     case "count": {
@@ -456,7 +456,7 @@ function buildProfileCode(c: ProfileCfg): string {
       break;
     }
     case "company": {
-      p.push('badge={<span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand"><Box className="size-3/4" /></span>}');
+      p.push('badge={<span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand"><BoxIcon className="size-3/4" /></span>}');
       break;
     }
     default: {
@@ -558,7 +558,7 @@ const VERIFIED_ROW = [
 ] as const;
 
 /** Cycle of custom placeholder icons — one size row demos both axes at once. */
-const CUSTOM_ICON_CYCLE = [<Building2 key="b" />, <Camera key="c" />, <Bot key="o" />] as const;
+const CUSTOM_ICON_CYCLE = [<Building02Icon key="b" />, <Camera01Icon key="c" />, <CpuChip01Icon key="o" />] as const;
 
 /* ---------------------------------------------------------------- killer demo */
 
@@ -926,7 +926,7 @@ function fallbackAvatar(state: FallbackState) {
       return <Avatar size="2xl" />;
     }
     case "custom-icon": {
-      return <Avatar size="2xl" placeholderIcon={<Building2 />} />;
+      return <Avatar size="2xl" placeholderIcon={<Building02Icon />} />;
     }
     case "placeholder": {
       return <Avatar size="2xl" placeholder={<span className="text-3xl">🦊</span>} />;
@@ -940,7 +940,7 @@ const FALLBACK_CODE: Record<FallbackState, string> = {
 {/* image fails → falls straight through to the initials */}`,
   initials: `<Avatar size="2xl" name="Phoenix Baker" /> {/* no image → derived initials */}`,
   icon: `<Avatar size="2xl" /> {/* no image, no name → default user icon */}`,
-  "custom-icon": `<Avatar size="2xl" placeholderIcon={<Building2 />} /> {/* overrides the default icon */}`,
+  "custom-icon": `<Avatar size="2xl" placeholderIcon={<Building02Icon />} /> {/* overrides the default icon */}`,
   placeholder: `<Avatar size="2xl" placeholder={<span className="text-3xl">🦊</span>} /> {/* free-form node, lowest priority */}`,
 };
 
@@ -1021,10 +1021,10 @@ export function AvatarPage() {
     </button>
   }
   items={[
-    { label: "Profile", leading: <User /> },
-    { label: "Settings", leading: <Settings /> },
+    { label: "Profile", leading: <User01Icon /> },
+    { label: "Settings", leading: <Settings01Icon /> },
     { separator: true },
-    { label: "Sign out", leading: <LogOut />, variant: "destructive" },
+    { label: "Sign out", leading: <LogOut01Icon />, variant: "destructive" },
   ]}
 />`}
       >
@@ -1035,10 +1035,10 @@ export function AvatarPage() {
             </button>
           }
           items={[
-            { label: "Profile", leading: <User /> },
-            { label: "Settings", leading: <Settings /> },
+            { label: "Profile", leading: <User01Icon /> },
+            { label: "Settings", leading: <Settings01Icon /> },
             { separator: true },
-            { label: "Sign out", leading: <LogOut />, variant: "destructive" },
+            { label: "Sign out", leading: <LogOut01Icon />, variant: "destructive" },
           ]}
         />
       </ExampleBlock>
@@ -1154,7 +1154,7 @@ export function AvatarPage() {
         title="Custom placeholder icon"
         description="Override the fallback with any icon via placeholderIcon — one size row with varied icons demonstrates both axes."
         code={`{["xxs", "xs", "sm", "md", "lg", "xl", "2xl"].map((size, i) => (
-  <Avatar key={size} size={size} placeholderIcon={[<Building2 />, <Camera />, <Bot />][i % 3]} />
+  <Avatar key={size} size={size} placeholderIcon={[<Building02Icon />, <Camera01Icon />, <CpuChip01Icon />][i % 3]} />
 ))}`}
       >
         <div className="flex flex-wrap items-end gap-4">
@@ -1270,7 +1270,7 @@ export function AvatarPage() {
     name={a.name}
     badge={
       <span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand">
-        <Box className="size-3/4" />
+        <BoxIcon className="size-3/4" />
       </span>
     }
   />
@@ -1332,7 +1332,7 @@ export function AvatarPage() {
   name="Drew Cano"
   badge={
     <span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand">
-      <Box className="size-3/4" />
+      <BoxIcon className="size-3/4" />
     </span>
   }
 />`}
