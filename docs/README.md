@@ -68,6 +68,7 @@ Sonner.
 | **avatar**        | Base UI `Avatar`                           | Image load + fallback handling from the primitive.                                                    |
 | **tooltip**       | Base UI `Tooltip` (+ `Provider`)           | Hover/focus delay, positioning, a11y from the primitive.                                              |
 | **dialog**        | Base UI `Dialog`                           | Focus trap, scroll lock, backdrop from the primitive.                                                 |
+| **popover**       | Base UI `Popover`                          | Collision-aware anchored positioning, focus return, non-modal dismissal from the primitive.           |
 | **dropdown-menu** | Base UI `Menu`                             | Menu roles, keyboard nav, positioning from the primitive.                                             |
 | **breadcrumb**    | **none** for the trail (`<nav><ol>`)       | Plain landmark semantics; crumbs are polymorphic via `useRender`, the `…` menu reuses `DropdownMenu`. |
 | **tabs**          | Base UI `Tabs`                             | Tab roles, roving focus, panel association from the primitive.                                        |

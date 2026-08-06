@@ -28,6 +28,22 @@
  */
 export const EXPLICIT_CLOSE: ReadonlySet<string> = new Set(["close-press", "trigger-press", "imperative-action", "none"]);
 
+/**
+ * The close reasons after which focus must **not** return to the trigger — for an ANCHORED surface
+ * (`Select`, `Popover`) whose primitive returns focus by default.
+ *
+ * Returning focus is right for Esc, for the ✕, and for a footer's `close()`: the user was inside the
+ * surface and the trigger is where they came from. It is wrong for the two reasons here, because in
+ * both the user has already put focus somewhere else — `outside-press` on another control, or
+ * `focus-out` by tabbing away — and re-focusing the trigger yanks it back and re-lights its ring.
+ * Base UI's `finalFocus` takes an INTERACTION type, not a reason, so the reason has to be latched in
+ * `onOpenChange` on the open→closed edge and read from a ref here.
+ *
+ * Lives beside {@link EXPLICIT_CLOSE} rather than in each overlay, for the reason this file's header
+ * already gives: a per-overlay copy is how two hand-listed reason sets drifted in the first place.
+ */
+export const NO_RETURN_FOCUS: ReadonlySet<string> = new Set(["outside-press", "focus-out"]);
+
 /** Every reason Base UI 1.6 can emit — the allowlist's complement is what gets vetoed. Kept beside
  *  the set so the test can assert the partition rather than a hand-copied list. */
 export const ALL_CLOSE_REASONS = [
