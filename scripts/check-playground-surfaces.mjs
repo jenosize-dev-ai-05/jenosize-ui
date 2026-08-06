@@ -36,10 +36,31 @@ import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+import { ROOT, assertDeclared } from "./theme-lib.mjs";
+
 const PLAY_DIR = join(ROOT, "playground");
 
 const check = process.argv.includes("--check");
+
+/* ── The three roles this gate NAMES, and why they are named rather than derived ────────────────
+ *
+ * "The neutral edge" and "the surface fills" are SEMANTIC facts about which roles `src/lib/surface.ts`
+ * composes into a card — no parser can read them out of `theme.css`. So they stay spelled here, but
+ * they are ASSERTED: `assertDeclared` fails loudly if `theme.css` stops declaring one.
+ *
+ * That assertion is the whole point. These used to be three bare regex literals, and a rename that
+ * retired `border-border` / `ring-border` / `bg-bg` would not have made this gate fail — it would
+ * have made `RE_EDGE.test()` return false for EVERY className in the repo, so `surface:check` would
+ * pass while hand-rolled surfaces shipped. A gate that matched nothing is broken, not green. */
+const EDGE_ROLE = "border";
+const FILL_ROLES = ["bg", "bg-subtle", "bg-sunken", "bg-raised"];
+assertDeclared([EDGE_ROLE, ...FILL_ROLES], "check-playground-surfaces.mjs");
+
+const alt = (names) =>
+  [...names]
+    .sort((a, b) => b.length - a.length || a.localeCompare(b))
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|");
 
 /** Elements that legitimately draw their own box — a control is not a card. */
 const INTERACTIVE = new Set(["button", "a", "Link", "label", "summary", "input", "select", "textarea", "option"]);
@@ -55,15 +76,15 @@ const RE_ROUNDED = /(?:^|\s)rounded-(?:xs|sm|md|lg|xl|2xl|3xl|full|\[)/;
 // boxes, so the width token must be bare. A semantic-colour edge (`border-border-error`, `-brand`)
 // belongs to Callout/validity and is deliberately not matched.
 const RE_BORDER_WIDTH = /(?:^|\s)border(?![-\w])/;
-const RE_BORDER_COLOR = /(?:^|\s)border-border(?![-\w])/;
+const RE_BORDER_COLOR = new RegExp(`(?:^|\\s)border-(?:${alt([EDGE_ROLE])})(?![-\\w])`);
 const RE_RING = /(?:^|\s)ring-1(?![-\w])/;
-const RE_RING_COLOR = /(?:^|\s)ring-border(?![-\w])/;
+const RE_RING_COLOR = new RegExp(`(?:^|\\s)ring-(?:${alt([EDGE_ROLE])})(?![-\\w])`);
 const RE_EDGE = {
   test: (cls) => (RE_BORDER_WIDTH.test(cls) && RE_BORDER_COLOR.test(cls)) || (RE_RING.test(cls) && RE_RING_COLOR.test(cls)),
 };
 const RE_DASHED = /(?:^|\s)border-dashed(?!\w)/;
 // A surface fill. `bg-bg-muted`/`-brand-soft`/`-error-soft` are washes/states, not card fills.
-const RE_FILL = /(?:^|\s)bg-bg(?:-subtle|-sunken|-raised)?(?![\w-])/;
+const RE_FILL = new RegExp(`(?:^|\\s)bg-(?:${alt(FILL_ROLES)})(?![\\w-])`);
 
 /** Offsets INSIDE a literal where a hand-rolled surface starts — a template chunk spans many lines
  *  and may carry several, so reporting the literal's own start line points at the wrong code. */

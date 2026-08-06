@@ -222,6 +222,8 @@
     "api": "node scripts/api-snapshot.mjs",
     "api:check": "node scripts/api-snapshot.mjs --check",
     "contrast": "node scripts/check-contrast.mjs",
+    "tokens": "node scripts/build-tokens.mjs",
+    "tokens:check": "node scripts/build-tokens.mjs --check",
     "graph": "node scripts/build-graph.mjs",
     "graph:check": "node scripts/build-graph.mjs --check",
     "docs:props": "node scripts/check-docs-props.mjs",

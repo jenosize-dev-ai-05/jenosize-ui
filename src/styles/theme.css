@@ -213,8 +213,13 @@
    * white, 3.70 on the success-soft wash). Bumped one ramp step to -700 to clear AA
    * (5.69 / 5.40). Enforced by `pnpm contrast`; do NOT revert to -600 in a 1:1 audit. */
   --color-fg-success: var(--color-success-700);
-  /* Untitled UI's `fg-success-secondary` — one step brighter than fg-success.
-   * Used for the Tag leading dot (reusable for positive-metric glyphs). */
+  /* a11y deviation from UUI 1:1: UUI's warning-600 fails WCAG AA as text (3.49 on white, 3.34 on
+   * the warning-soft wash). Bumped one ramp step to -700 to clear AA (5.43 / 5.20). Enforced by
+   * `pnpm contrast`; do NOT revert to -600 in a 1:1 audit.
+   *
+   * (This declaration previously carried a comment describing `fg-success-secondary`, a role
+   * deleted in 6a345dc — so the bump above had NO stated rationale anywhere in the repo, and a
+   * fidelity sweep reading comments would have seen "no deviation noted" and reverted it.) */
   --color-fg-warning: var(--color-warning-700);
   /* fg-error is error text on the NEUTRAL page surface (white / bg) — UUI's -600
    * (4.83 on white) clears AA there, and matches the field border/ring so the whole
@@ -313,9 +318,15 @@
   --color-utility-warning-accent: var(--color-warning-500);
   --color-utility-error-accent: var(--color-error-500);
   --color-utility-blue-accent: #2e90fa;
-  /* Dismiss-X parity (UUI badge close button): text -400 → hover text -500 over a
-   * -100 wash. -accent-muted = -400 (dark flips to -600); -soft-hover = -100
-   * (dark: -500 @ 32%; gray tracks the neutral surface ladder instead). */
+  /* Dismiss ✕ / dot tint. NOT Untitled UI's documented recipe (text -400 → hover -500 over a -100
+   * wash): that measured sub-3:1 in 11 of 14 tone×theme pairs against WCAG 1.4.11's 3:1 for an
+   * interactive non-text control (light warning 1.76 · success 1.92 · info 2.20 · brand 2.32 ·
+   * gray 2.46 · error 2.56; dark gray 2.31 · brand 2.72 · info 2.93). Rest is one step out (-500,
+   * and -600 for success/warning, which still measured 2.62 / 2.25 at -500); dark rest is -400.
+   * Hover targets `-fg` so the step stays monotonic in BOTH themes — at the new rest, hovering to
+   * the old -500 target would have been a no-op for gray/brand/error and BACKWARDS (lighter) for
+   * success/warning. Enforced by `pnpm contrast` (1bde85a). `-soft-hover` = -100 (dark: -500 @ 32%;
+   * gray tracks the neutral surface ladder instead). */
   --color-utility-gray-accent-muted: var(--color-gray-500);
   --color-utility-brand-accent-muted: var(--color-brand-500);
   --color-utility-success-accent-muted: var(--color-success-600);
@@ -511,6 +522,12 @@
   --color-fg-brand: var(--color-brand-300);
   --color-fg-on-brand: #ffffff;
   --color-fg-secondary: var(--color-gray-300);
+  /* a11y deviation from UUI 1:1, previously undocumented: UUI's dark `fg-quaternary` is one stop
+   * darker (neutral-600), which measures 2.45 against the dark page — under WCAG 1.4.11's 3:1 for a
+   * non-text UI glyph, and this is the resting ICON tone at 87 call sites. gray-500 measures 3.79
+   * and clears it. Light stays gray-400 (2.58, sub-3:1) because the rescue there is the two-step
+   * hover `fg-quaternary-hover` (4.97) plus the control's own focus ring — never soften that hover
+   * "to match" the rest state, which is the whole rescue. Do NOT align to -600 in a 1:1 audit. */
   --color-fg-quaternary: var(--color-gray-500);
   --color-fg-secondary-hover: var(--color-gray-200);
   --color-fg-brand-hover: var(--color-brand-200);
@@ -585,8 +602,9 @@
   --color-utility-error-soft: color-mix(in oklab, var(--color-error-500) 24%, transparent);
   --color-utility-error-fg: var(--color-error-300);
   --color-utility-error-border: color-mix(in oklab, var(--color-error-500) 40%, transparent);
-  /* Dismiss-X parity dark flips: -accent-muted -400→-600; -soft-hover = -500@32%
-   * (gray tracks the neutral surface ladder: soft gray-900 → hover gray-800). */
+  /* Dismiss ✕ / dot tint, dark: rest -400 (see the light block for why this is NOT UUI's -400→-500
+   * recipe); -soft-hover = -500@32% (gray tracks the neutral surface ladder: soft gray-900 → hover
+   * gray-800). */
   --color-utility-gray-accent-muted: var(--color-gray-400);
   --color-utility-brand-accent-muted: var(--color-brand-400);
   --color-utility-success-accent-muted: var(--color-success-400);

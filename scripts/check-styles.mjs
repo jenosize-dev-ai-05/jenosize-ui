@@ -16,30 +16,29 @@
 // dist, and dev is fine because Vite's own Tailwind plugin scans the whole repo. Only the shipped
 // artifact was wrong.
 //
-// SCOPE: deliberately narrow. This checks utilities that name OUR OWN semantic roles
-// (`bg-bg-*`, `text-fg-*`, `ring-ring*`, `border-border*`, `*-utility-*`) — the vocabulary
-// `theme.css` defines and `@source` omissions actually break. It does NOT try to extract every
-// Tailwind class in the repo: a gate that guesses at `flex` vs a word inside a sentence produces
-// false positives, and a gate with false positives is one people learn to bypass.
+// SCOPE: deliberately narrow. This checks utilities that name OUR OWN semantic roles — the
+// vocabulary `theme.css` defines and `@source` omissions actually break. It does NOT try to extract
+// every Tailwind class in the repo: a gate that guesses at `flex` vs a word inside a sentence
+// produces false positives, and a gate with false positives is one people learn to bypass.
+//
+// The vocabulary is DERIVED from `theme.css` via `scripts/theme-lib.mjs`, never spelled here. It
+// used to be a hard-coded stem alternation (`bg-bg|text-fg|ring-ring|border-border|*-utility`), and
+// that shape is the most dangerous one a gate can have: retire those stems in a rename and the regex
+// does not FAIL, it matches NOTHING — and this gate, the only one that can catch a corrupted class
+// name, prints `✓ 0 semantic-token utilities used` and exits 0. Deriving it also fixed a defect the
+// narrow version shipped with: it never saw the CROSS-LAYER spellings (`stroke-border`,
+// `fill-fg-subtle`, `divide-border`, `bg-border`, `ring-bg`), which are live and numerous.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+import { ROOT, semanticUtilityRe } from "./theme-lib.mjs";
+
 const SHEET = join(ROOT, "dist/styles.css");
 const SCAN = ["src/components", "src/lib", "src/form", "src/theme"];
 
-/**
- * A utility naming one of our semantic roles, with any leading variants (`hover:`, `data-[x]:`).
- *
- * Bounded by lookaround rather than by consuming whitespace: a leading `(?:^|\s)` would miss the
- * FIRST class in every string literal (preceded by the quote, not a space) and, because the match
- * ate the separator, every other class in a run. `:` is excluded from the left lookbehind so the
- * bare tail of `hover:bg-bg-brand-hover` is not also reported as its own class.
- */
-const SEMANTIC_UTILITY =
-  /(?<![\w:/\-[])((?:[a-z0-9-]+(?:\/[a-z0-9-]+)?(?:\[[^\]\s]*\])?:)*(?:bg-bg|text-fg|ring-ring|border-border|(?:bg|text|ring|border)-utility)-[a-z0-9-]+)(?![\w-])/g;
+/** Every `<prefix>-<role>` spelling `theme.css` can produce, with variants and an opacity modifier. */
+const SEMANTIC_UTILITY = semanticUtilityRe();
 
 /** Escape a class name the way Tailwind writes it into a selector (`hover\:bg-bg-brand-hover`). */
 const toSelector = (cls) => "." + cls.replace(/[:[\]/.]/g, (ch) => `\\${ch}`);
@@ -82,6 +81,17 @@ for (const dir of SCAN) {
       }
     }
   }
+}
+
+// A gate that matched nothing is broken, not green. `used` is empty only if the derived vocabulary
+// no longer describes the tree — the exact silent failure that made this whole file worth
+// rewriting. Fail here rather than report completeness over an empty set.
+if (used.size === 0) {
+  console.error("✖ SEMANTIC_UTILITY matched nothing across " + SCAN.join(", ") + ".");
+  console.error("  That is not 'no semantic utilities are used' — it is a broken vocabulary.");
+  console.error("  The pattern is built from theme.css by scripts/theme-lib.mjs; check that the");
+  console.error("  @theme block still parses and that roleNames() is non-empty.\n");
+  process.exit(1);
 }
 
 const missing = [...used].filter(([cls]) => !sheet.includes(toSelector(cls))).sort(([a], [b]) => a.localeCompare(b));

@@ -2,11 +2,11 @@ import * as React from "react";
 
 import { __NAME__ } from "../../src";
 import { CodeBlock } from "../ui/CodeBlock";
-import { ControlPanel } from "../ui/controls/ControlPanel";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground } from "../ui/StoryPlayground";
 
 const SIZE_OPTIONS = [
   { value: "sm", label: "sm" },
@@ -29,27 +29,22 @@ function __NAME__Playground() {
     setCfg((c) => ({ ...c, [key]: value }));
   }
 
+  // Every panel is a <Card>, via StoryPlayground — never a hand-spelled
+  // `rounded-xl border border-border bg-bg-subtle p-6` (AGENTS §9, `pnpm surface:check`). The
+  // `footer` is where the code-gen goes: a preview with controls and no source is half a doc, and
+  // `pnpm play:check` gates it.
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">__TITLE__ playground</h3>
-        <p className="text-sm text-fg-muted">Configure one __TITLE__ and copy the code.</p>
-      </div>
-
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-border bg-bg">
-          <__NAME__ size={cfg.size}>__TITLE__</__NAME__>
-        </div>
-
-        <ControlPanel>
-          <Field label="Size">
-            <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
-          </Field>
-        </ControlPanel>
-      </div>
-
-      <CodeBlock code={build__NAME__Code(cfg)} />
-    </section>
+    <StoryPlayground
+      title="__TITLE__ playground"
+      description="Configure one __TITLE__ and copy the code."
+      preview={<__NAME__ size={cfg.size}>__TITLE__</__NAME__>}
+      controls={
+        <Field label="Size">
+          <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
+        </Field>
+      }
+      footer={<CodeBlock code={build__NAME__Code(cfg)} />}
+    />
   );
 }
 

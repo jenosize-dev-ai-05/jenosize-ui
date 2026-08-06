@@ -9,264 +9,224 @@ component references the **semantic role tokens** below (never a raw ramp stop, 
 theme layer). Component specs reference token **names** only — never hardcoded values.
 
 - **Styling stack:** Tailwind CSS v4, CSS-first (`@theme`), no `tailwind.config.js`.
-- **Color space:** `oklch` for perceptual uniformity across the ramps (hex fallbacks are fine but we
-  ship `oklch`). Modern browsers gamut-map automatically.
-- **Brand hue:** a single confident **indigo-violet** (`H ≈ 272`). Neutral gray is **cool** (`H ≈ 264`,
-  very low chroma) so it sits in the same family as brand without looking tinted.
-- **Dark mode:** `.dark` class strategy — semantic roles are re-pointed at darker ramp stops. The
-  primitive ramps never change.
+- **Color space:** the ramps ship as **hex**. (`oklch` appears in `theme.css` only inside the shadow
+  definitions and one border alpha.) Values are compared and derived in oklch where perceptual
+  uniformity matters, but what is declared is hex.
+- **Brand hue:** a single confident **indigo-violet**. Neutral gray carries a faint **cool** tint so
+  it sits in the same family as brand without looking dirty beside it.
+- **Dark mode:** `.dark` class strategy — semantic roles are re-pointed at different ramp stops. The
+  primitive ramps never change, and **no component uses a `dark:` variant**: theming is 100% a
+  CSS-variable swap, which is what lets `<div className="dark">` re-theme a subtree completely.
+- **§1 and §2 below are GENERATED** from `src/styles/theme.css` by `pnpm tokens`, and
+  `pnpm tokens:check` gates them. Everything after them is prose and is hand-written.
 
 ---
 
-## 1. The `@theme` block (real values)
+<!-- BEGIN GENERATED: pnpm tokens -->
 
-```css
-/* theme.css — part 1 of 2 (colors / radii / shadows). Part 2 = typography.md */
-@import "tailwindcss";
+<!-- Everything between these markers is GENERATED from src/styles/theme.css by `pnpm tokens`.
+     Do not hand-edit: `pnpm tokens:check` fails on drift, and a hand-edit here is how this
+     file previously came to document 32 of 108 roles with nine values that contradicted
+     shipped a11y fixes. Change the token, then regenerate. -->
 
-/* Class-based dark mode (so `dark:` utilities track the .dark class, not the OS) */
-@custom-variant dark (&:where(.dark, .dark *));
+## 1. Primitives — the ramps
 
-@theme {
-  /* ─────────────────────────── Primitive: Neutral (cool gray, H≈264) ─────────── */
-  --color-gray-25: oklch(0.988 0.002 264);
-  --color-gray-50: oklch(0.985 0.003 264);
-  --color-gray-100: oklch(0.967 0.004 264);
-  --color-gray-200: oklch(0.928 0.006 264);
-  --color-gray-300: oklch(0.872 0.008 264);
-  --color-gray-400: oklch(0.707 0.014 264);
-  --color-gray-500: oklch(0.566 0.018 264);
-  --color-gray-600: oklch(0.47 0.018 264);
-  --color-gray-700: oklch(0.396 0.016 264);
-  --color-gray-800: oklch(0.29 0.014 264);
-  --color-gray-900: oklch(0.226 0.013 264);
-  --color-gray-950: oklch(0.157 0.012 264);
+61 primitive stops across 5 ramps. **Components never name one of these** (AGENTS §7):
+they are the value source for the semantic roles in §2, and nothing else. Hex, as shipped —
+`theme.css` declares hex, not `oklch`.
 
-  /* ─────────────────────────── Primitive: Brand (indigo-violet, H≈272) ────────── */
-  --color-brand-25: oklch(0.984 0.008 272);
-  --color-brand-50: oklch(0.969 0.016 272);
-  --color-brand-100: oklch(0.942 0.032 272);
-  --color-brand-200: oklch(0.894 0.06 272);
-  --color-brand-300: oklch(0.82 0.1 272);
-  --color-brand-400: oklch(0.7 0.16 272);
-  --color-brand-500: oklch(0.606 0.205 272);
-  --color-brand-600: oklch(0.535 0.224 272);
-  --color-brand-700: oklch(0.472 0.205 272);
-  --color-brand-800: oklch(0.4 0.17 272);
-  --color-brand-900: oklch(0.345 0.135 272);
-  --color-brand-950: oklch(0.255 0.1 272);
+| ramp        | 25        | 50        | 100       | 200       | 300       | 400       | 500       | 600       | 700       | 800       | 900       | 950       | 975       |
+| ----------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- |
+| **gray**    | `#fcfcfd` | `#f9fafb` | `#f2f4f7` | `#eaecf0` | `#d0d5dd` | `#98a2b3` | `#667085` | `#475467` | `#344054` | `#1d2939` | `#101828` | `#0c111d` | `#080b12` |
+| **brand**   | `#fcfaff` | `#f9f5ff` | `#f4ebff` | `#e9d7fe` | `#d6bbfb` | `#b692f6` | `#9e77ed` | `#7f56d9` | `#6941c6` | `#53389e` | `#42307d` | `#2c1c5f` | —         |
+| **success** | `#f6fef9` | `#ecfdf3` | `#dcfae6` | `#abefc6` | `#75e0a7` | `#47cd89` | `#17b26a` | `#079455` | `#067647` | `#085d3a` | `#074d31` | `#053321` | —         |
+| **warning** | `#fffcf5` | `#fffaeb` | `#fef0c7` | `#fedf89` | `#fec84b` | `#fdb022` | `#f79009` | `#dc6803` | `#b54708` | `#93370d` | `#7a2e0e` | `#4e1d09` | —         |
+| **error**   | `#fffbfa` | `#fef3f2` | `#fee4e2` | `#fecdca` | `#fda29b` | `#f97066` | `#f04438` | `#d92d20` | `#b42318` | `#912018` | `#7a271a` | `#55160c` | —         |
 
-  /* ─────────────────────────── Primitive: Success (green, H≈156) ──────────────── */
-  --color-success-25: oklch(0.984 0.01 156);
-  --color-success-50: oklch(0.974 0.02 156);
-  --color-success-100: oklch(0.945 0.045 156);
-  --color-success-200: oklch(0.9 0.075 156);
-  --color-success-300: oklch(0.825 0.11 156);
-  --color-success-400: oklch(0.73 0.14 156);
-  --color-success-500: oklch(0.64 0.15 156);
-  --color-success-600: oklch(0.56 0.14 156);
-  --color-success-700: oklch(0.475 0.118 156);
-  --color-success-800: oklch(0.4 0.095 156);
-  --color-success-900: oklch(0.34 0.075 156);
-  --color-success-950: oklch(0.255 0.055 156);
+Zero primitives carry a `.dark` override: the ramps are theme-constant by construction, and dark
+mode works by re-pointing ROLES at different stops.
 
-  /* ─────────────────────────── Primitive: Warning (amber, H≈70) ───────────────── */
-  --color-warning-25: oklch(0.987 0.012 85);
-  --color-warning-50: oklch(0.975 0.025 82);
-  --color-warning-100: oklch(0.945 0.055 80);
-  --color-warning-200: oklch(0.905 0.09 78);
-  --color-warning-300: oklch(0.855 0.125 75);
-  --color-warning-400: oklch(0.805 0.15 72);
-  --color-warning-500: oklch(0.76 0.155 70);
-  --color-warning-600: oklch(0.685 0.155 62);
-  --color-warning-700: oklch(0.56 0.13 52);
-  --color-warning-800: oklch(0.47 0.105 48);
-  --color-warning-900: oklch(0.4 0.085 48);
-  --color-warning-950: oklch(0.29 0.06 48);
+## 2. Semantic roles
 
-  /* ─────────────────────────── Primitive: Error (red, H≈25) ───────────────────── */
-  --color-error-25: oklch(0.985 0.007 20);
-  --color-error-50: oklch(0.971 0.015 20);
-  --color-error-100: oklch(0.936 0.032 20);
-  --color-error-200: oklch(0.885 0.06 22);
-  --color-error-300: oklch(0.81 0.11 24);
-  --color-error-400: oklch(0.71 0.175 25);
-  --color-error-500: oklch(0.637 0.22 25);
-  --color-error-600: oklch(0.575 0.225 27);
-  --color-error-700: oklch(0.505 0.2 27);
-  --color-error-800: oklch(0.43 0.165 27);
-  --color-error-900: oklch(0.375 0.135 27);
-  --color-error-950: oklch(0.27 0.095 27);
+108 roles. The **light** / **dark** columns give what the role POINTS AT; the two
+`resolves to` columns give the composited sRGB value, so a translucent role shows the pixel a
+reader would sample rather than its recipe. A dark cell reading _constant_ means the role has no
+`.dark` override **on purpose** — that is declared by absence plus an allowlist entry in
+`scripts/check-contrast.mjs`, and `pnpm contrast` fails on any role that is light-only by accident.
 
-  /* ─────────────────────────── Semantic roles — LIGHT defaults ────────────────── */
-  /* Surfaces */
-  --color-bg: #ffffff; /* page / primary surface          */
-  --color-bg-subtle: var(--color-gray-50); /* secondary surface, zebra rows   */
-  --color-bg-muted: var(--color-gray-100); /* hovered rows, inset wells       */
-  --color-bg-muted-hover: var(--color-gray-200); /* hover on a muted fill (Switch off-track) */
-  --color-bg-ghost-hover: color-mix(in oklab, var(--color-fg) 6%, transparent); /* ghost hover — relative to its host */
-  --color-bg-selected: color-mix(in oklab, var(--color-fg) 3%, transparent); /* a NEUTRAL selected row   */
-  --color-bg-selected-hover: color-mix(in oklab, var(--color-fg) 8%, transparent); /* …and its hover     */
-  --color-bg-brand: var(--color-brand-600); /* solid brand fill (buttons)      */
-  --color-bg-brand-hover: var(--color-brand-700); /* brand fill, hover               */
-  --color-bg-brand-soft: var(--color-brand-50); /* tinted brand surface / badges   */
+> **Rule for component specs:** consume semantic roles only. If no role fits, ADD one to
+> `theme.css` (with its `.dark` pairing) — never reach past the token layer to a ramp stop.
 
-  /* Foreground (text + icons) */
-  --color-fg: var(--color-gray-900); /* primary text                    */
-  --color-fg-muted: var(--color-gray-600); /* secondary text, helper text     */
-  --color-fg-subtle: var(--color-gray-500); /* placeholder, disabled-adjacent  */
-  --color-fg-disabled: var(--color-gray-400); /* disabled text/icon              */
-  --color-fg-brand: var(--color-brand-700); /* brand text / links              */
-  --color-fg-on-brand: #ffffff; /* text/icon on a brand fill       */
+### Surfaces (28)
 
-  /* Borders */
-  --color-border: var(--color-gray-200); /* default hairline                */
-  --color-border-strong: var(--color-gray-300); /* checkbox/radio rest, input hover, emphasized dividers */
-  --color-border-brand: var(--color-brand-500); /* focused/active control border   */
-  --color-border-error: var(--color-error-300); /* invalid input border            */
-  --color-border-success: var(--color-success-300); /* success outline badge/border    */
-  --color-border-warning: var(--color-warning-300); /* warning outline badge/border    */
+| role                             | light           | dark               | light resolves to | dark resolves to |
+| -------------------------------- | --------------- | ------------------ | ----------------- | ---------------- |
+| `--color-bg`                     | `#ffffff`       | `gray-950`         | `#ffffff`         | `#0c111d`        |
+| `--color-bg-raised`              | `#ffffff`       | `gray-900`         | `#ffffff`         | `#101828`        |
+| `--color-bg-sunken`              | `gray-50`       | `gray-975`         | `#f9fafb`         | `#080b12`        |
+| `--color-bg-subtle`              | `gray-50`       | `gray-900`         | `#f9fafb`         | `#101828`        |
+| `--color-bg-muted`               | `gray-100`      | `gray-800`         | `#f2f4f7`         | `#1d2939`        |
+| `--color-bg-muted-hover`         | `gray-200`      | `gray-700`         | `#eaecf0`         | `#344054`        |
+| `--color-bg-ghost-hover`         | `fg` @6%        | `fg` @7%           | `#1018280f`       | `#f9fafb12`      |
+| `--color-bg-selected`            | `fg` @3%        | `fg` @4%           | `#10182808`       | `#f9fafb0a`      |
+| `--color-bg-selected-hover`      | `fg` @8%        | `fg` @10%          | `#10182814`       | `#f9fafb1a`      |
+| `--color-bg-brand`               | `brand-600`     | `brand-600`        | `#7f56d9`         | `#7f56d9`        |
+| `--color-bg-brand-hover`         | `brand-700`     | `brand-700`        | `#6941c6`         | `#6941c6`        |
+| `--color-bg-brand-soft`          | `brand-50`      | `brand-500` @24%   | `#f9f5ff`         | `#9e77ed3d`      |
+| `--color-bg-inverse`             | `gray-950`      | `gray-900`         | `#0c111d`         | `#101828`        |
+| `--color-bg-success-soft`        | `success-50`    | `success-500` @24% | `#ecfdf3`         | `#17b26a3d`      |
+| `--color-bg-warning-soft`        | `warning-50`    | `warning-500` @24% | `#fffaeb`         | `#f790093d`      |
+| `--color-bg-error-soft`          | `error-50`      | `error-500` @24%   | `#fef3f2`         | `#f044383d`      |
+| `--color-bg-error`               | `error-600`     | `error-600`        | `#d92d20`         | `#d92d20`        |
+| `--color-bg-error-hover`         | `error-700`     | `error-700`        | `#b42318`         | `#b42318`        |
+| `--color-bg-neutral-solid`       | `gray-600`      | _constant_         | `#475467`         | `#475467`        |
+| `--color-bg-neutral-solid-hover` | `gray-700`      | _constant_         | `#344054`         | `#344054`        |
+| `--color-bg-success-solid`       | `success-700`   | _constant_         | `#067647`         | `#067647`        |
+| `--color-bg-success-solid-hover` | `success-800`   | _constant_         | `#085d3a`         | `#085d3a`        |
+| `--color-bg-warning-solid`       | `warning-700`   | _constant_         | `#b54708`         | `#b54708`        |
+| `--color-bg-warning-solid-hover` | `warning-800`   | _constant_         | `#93370d`         | `#93370d`        |
+| `--color-bg-info-solid`          | `verified`      | _constant_         | `#2e90fa`         | `#2e90fa`        |
+| `--color-bg-info`                | `#1570ef`       | _constant_         | `#1570ef`         | `#1570ef`        |
+| `--color-bg-info-hover`          | `#175cd3`       | _constant_         | `#175cd3`         | `#175cd3`        |
+| `--color-bg-overlay`             | `gray-950` @50% | _constant_         | `#0c111d80`       | `#0c111d80`      |
 
-  /* Focus ring */
-  --color-ring: var(--color-brand-500); /* focus-visible ring              */
-  --color-ring-error: var(--color-error-500); /* focus ring on invalid control   */
+### Foreground (text + icons) (21)
 
-  /* Feedback foreground / soft surfaces */
-  --color-fg-success: var(--color-success-600);
-  --color-fg-warning: var(--color-warning-700);
-  --color-fg-error: var(--color-error-600);
-  --color-bg-success-soft: var(--color-success-50);
-  --color-bg-warning-soft: var(--color-warning-50);
-  --color-bg-error-soft: var(--color-error-50);
-  --color-bg-error: var(--color-error-600); /* solid error fill (destructive btn, solid-error badge) */
-  --color-bg-error-hover: var(--color-error-700); /* solid error fill, hover         */
+| role                               | light         | dark          | light resolves to | dark resolves to |
+| ---------------------------------- | ------------- | ------------- | ----------------- | ---------------- |
+| `--color-fg`                       | `gray-900`    | `gray-50`     | `#101828`         | `#f9fafb`        |
+| `--color-fg-muted`                 | `gray-600`    | `gray-400`    | `#475467`         | `#98a2b3`        |
+| `--color-fg-subtle`                | `gray-500`    | `gray-400`    | `#667085`         | `#98a2b3`        |
+| `--color-fg-disabled`              | `gray-400`    | `gray-600`    | `#98a2b3`         | `#475467`        |
+| `--color-fg-brand`                 | `brand-700`   | `brand-300`   | `#6941c6`         | `#d6bbfb`        |
+| `--color-fg-on-brand`              | `#ffffff`     | `#ffffff`     | `#ffffff`         | `#ffffff`        |
+| `--color-fg-secondary`             | `gray-700`    | `gray-300`    | `#344054`         | `#d0d5dd`        |
+| `--color-fg-quaternary`            | `gray-400`    | `gray-500`    | `#98a2b3`         | `#667085`        |
+| `--color-fg-secondary-hover`       | `gray-800`    | `gray-200`    | `#1d2939`         | `#eaecf0`        |
+| `--color-fg-brand-hover`           | `brand-800`   | `brand-200`   | `#53389e`         | `#e9d7fe`        |
+| `--color-fg-quaternary-hover`      | `gray-500`    | `gray-400`    | `#667085`         | `#98a2b3`        |
+| `--color-fg-brand-secondary-hover` | `brand-600`   | `brand-300`   | `#7f56d9`         | `#d6bbfb`        |
+| `--color-fg-brand-tertiary`        | `brand-600`   | `gray-400`    | `#7f56d9`         | `#98a2b3`        |
+| `--color-fg-on-inverse`            | `#ffffff`     | `#ffffff`     | `#ffffff`         | `#ffffff`        |
+| `--color-fg-on-inverse-muted`      | `gray-300`    | `gray-300`    | `#d0d5dd`         | `#d0d5dd`        |
+| `--color-fg-success`               | `success-700` | `success-400` | `#067647`         | `#47cd89`        |
+| `--color-fg-warning`               | `warning-700` | `warning-400` | `#b54708`         | `#fdb022`        |
+| `--color-fg-error`                 | `error-600`   | `error-400`   | `#d92d20`         | `#f97066`        |
+| `--color-fg-info`                  | `#1570ef`     | `#53b1fd`     | `#1570ef`         | `#53b1fd`        |
+| `--color-fg-brand-secondary`       | `brand-500`   | `brand-400`   | `#9e77ed`         | `#b692f6`        |
+| `--color-fg-error-secondary`       | `error-500`   | `error-400`   | `#f04438`         | `#f97066`        |
 
-  /* ─────────────────────────── Radii ──────────────────────────────────────────── */
-  --radius-xs: 0.25rem; /*  4px — checkboxes, tiny chips        */
-  --radius-sm: 0.375rem; /*  6px — badges, small inputs          */
-  --radius-md: 0.5rem; /*  8px — buttons, inputs (DEFAULT)     */
-  --radius-lg: 0.625rem; /* 10px — large buttons, list items     */
-  --radius-xl: 0.75rem; /* 12px — cards, popovers               */
-  --radius-2xl: 1rem; /* 16px — modals, large containers      */
-  --radius-full: 9999px; /* pills, avatars, switches             */
+### Borders (9)
 
-  /* ─────────────────────────── Shadows (cool gray, low opacity) ───────────────── */
-  --shadow-xs: 0 1px 2px 0 oklch(0.226 0.013 264 / 0.05);
-  --shadow-sm: 0 1px 3px 0 oklch(0.226 0.013 264 / 0.1), 0 1px 2px -1px oklch(0.226 0.013 264 / 0.06);
-  --shadow-md: 0 4px 8px -2px oklch(0.226 0.013 264 / 0.1), 0 2px 4px -2px oklch(0.226 0.013 264 / 0.06);
-  --shadow-lg: 0 12px 16px -4px oklch(0.226 0.013 264 / 0.08), 0 4px 6px -2px oklch(0.226 0.013 264 / 0.03);
-  --shadow-xl: 0 20px 24px -4px oklch(0.226 0.013 264 / 0.08), 0 8px 8px -4px oklch(0.226 0.013 264 / 0.03);
-}
+| role                         | light                | dark          | light resolves to | dark resolves to |
+| ---------------------------- | -------------------- | ------------- | ----------------- | ---------------- |
+| `--color-border`             | `gray-200`           | `gray-800`    | `#eaecf0`         | `#1d2939`        |
+| `--color-border-strong`      | `gray-300`           | `gray-700`    | `#d0d5dd`         | `#344054`        |
+| `--color-border-subtle`      | `gray-100`           | `gray-900`    | `#f2f4f7`         | `#101828`        |
+| `--color-border-alt`         | `oklch(0 0 0 / 0.1)` | `gray-800`    | `#0000001a`       | `#1d2939`        |
+| `--color-border-brand`       | `brand-500`          | `brand-400`   | `#9e77ed`         | `#b692f6`        |
+| `--color-border-brand-solid` | `brand-600`          | `brand-600`   | `#7f56d9`         | `#7f56d9`        |
+| `--color-border-error`       | `error-300`          | `error-700`   | `#fda29b`         | `#b42318`        |
+| `--color-border-success`     | `success-300`        | `success-700` | `#75e0a7`         | `#067647`        |
+| `--color-border-warning`     | `warning-300`        | `warning-700` | `#fec84b`         | `#b54708`        |
 
-/* ─────────────────────────── Semantic roles — DARK remap (.dark) ─────────────── */
-/* Only the semantic roles change. The utilities reference var(--color-*), so this
-   cascade override flips the whole UI without touching component classes. */
-.dark {
-  /* Surfaces */
-  --color-bg: var(--color-gray-950);
-  --color-bg-subtle: var(--color-gray-900);
-  --color-bg-muted: var(--color-gray-800);
-  --color-bg-muted-hover: var(--color-gray-700);
-  --color-bg-ghost-hover: color-mix(in oklab, var(--color-fg) 7%, transparent); /* re-tuned, not copied */
-  --color-bg-selected: color-mix(in oklab, var(--color-fg) 4%, transparent); /* re-tuned, not copied     */
-  --color-bg-selected-hover: color-mix(in oklab, var(--color-fg) 10%, transparent);
-  --color-bg-brand: var(--color-brand-600);
-  --color-bg-brand-hover: var(--color-brand-500);
-  --color-bg-brand-soft: oklch(0.345 0.135 272 / 0.3); /* brand-900 @ 30% */
+### Focus ring (2)
 
-  /* Foreground */
-  --color-fg: var(--color-gray-50);
-  --color-fg-muted: var(--color-gray-400);
-  --color-fg-subtle: var(--color-gray-500);
-  --color-fg-disabled: var(--color-gray-600);
-  --color-fg-brand: var(--color-brand-300);
-  --color-fg-on-brand: #ffffff;
+| role                 | light       | dark        | light resolves to | dark resolves to |
+| -------------------- | ----------- | ----------- | ----------------- | ---------------- |
+| `--color-ring`       | `brand-500` | `brand-500` | `#9e77ed`         | `#9e77ed`        |
+| `--color-ring-error` | `error-500` | `error-500` | `#f04438`         | `#f04438`        |
 
-  /* Borders */
-  --color-border: var(--color-gray-800);
-  --color-border-strong: var(--color-gray-700);
-  --color-border-brand: var(--color-brand-400);
-  --color-border-error: var(--color-error-700);
-  --color-border-success: var(--color-success-700);
-  --color-border-warning: var(--color-warning-700);
+### Utility (per-tone badge/tag layer) (42)
 
-  /* Focus ring */
-  --color-ring: var(--color-brand-400);
-  --color-ring-error: var(--color-error-500);
+| role                                   | light                       | dark                        | light resolves to | dark resolves to |
+| -------------------------------------- | --------------------------- | --------------------------- | ----------------- | ---------------- |
+| `--color-utility-blue-soft`            | `#f5faff`                   | `#2e90fa` @24%              | `#f5faff`         | `#2e90fa3d`      |
+| `--color-utility-blue-fg`              | `#175cd3`                   | `#84d4ff`                   | `#175cd3`         | `#84d4ff`        |
+| `--color-utility-blue-border`          | `#b2ddff`                   | `#2e90fa` @40%              | `#b2ddff`         | `#2e90fa66`      |
+| `--color-utility-gray-soft`            | `gray-50`                   | `gray-900`                  | `#f9fafb`         | `#101828`        |
+| `--color-utility-gray-fg`              | `gray-700`                  | `gray-300`                  | `#344054`         | `#d0d5dd`        |
+| `--color-utility-gray-border`          | `gray-200`                  | `gray-700`                  | `#eaecf0`         | `#344054`        |
+| `--color-utility-brand-soft`           | `brand-50`                  | `brand-500` @24%            | `#f9f5ff`         | `#9e77ed3d`      |
+| `--color-utility-brand-fg`             | `brand-700`                 | `brand-300`                 | `#6941c6`         | `#d6bbfb`        |
+| `--color-utility-brand-border`         | `brand-200`                 | `brand-500` @40%            | `#e9d7fe`         | `#9e77ed66`      |
+| `--color-utility-success-soft`         | `success-50`                | `success-500` @24%          | `#ecfdf3`         | `#17b26a3d`      |
+| `--color-utility-success-fg`           | `success-700`               | `success-300`               | `#067647`         | `#75e0a7`        |
+| `--color-utility-success-border`       | `success-200`               | `success-500` @40%          | `#abefc6`         | `#17b26a66`      |
+| `--color-utility-warning-soft`         | `warning-50`                | `warning-500` @24%          | `#fffaeb`         | `#f790093d`      |
+| `--color-utility-warning-fg`           | `warning-700`               | `warning-300`               | `#b54708`         | `#fec84b`        |
+| `--color-utility-warning-border`       | `warning-200`               | `warning-500` @40%          | `#fedf89`         | `#f7900966`      |
+| `--color-utility-error-soft`           | `error-50`                  | `error-500` @24%            | `#fef3f2`         | `#f044383d`      |
+| `--color-utility-error-fg`             | `error-700`                 | `error-300`                 | `#b42318`         | `#fda29b`        |
+| `--color-utility-error-border`         | `error-200`                 | `error-500` @40%            | `#fecdca`         | `#f0443866`      |
+| `--color-utility-gray-accent`          | `gray-500`                  | _constant_                  | `#667085`         | `#667085`        |
+| `--color-utility-brand-accent`         | `brand-500`                 | _constant_                  | `#9e77ed`         | `#9e77ed`        |
+| `--color-utility-success-accent`       | `success-500`               | _constant_                  | `#17b26a`         | `#17b26a`        |
+| `--color-utility-warning-accent`       | `warning-500`               | _constant_                  | `#f79009`         | `#f79009`        |
+| `--color-utility-error-accent`         | `error-500`                 | _constant_                  | `#f04438`         | `#f04438`        |
+| `--color-utility-blue-accent`          | `#2e90fa`                   | _constant_                  | `#2e90fa`         | `#2e90fa`        |
+| `--color-utility-gray-accent-muted`    | `gray-500`                  | `gray-400`                  | `#667085`         | `#98a2b3`        |
+| `--color-utility-brand-accent-muted`   | `brand-500`                 | `brand-400`                 | `#9e77ed`         | `#b692f6`        |
+| `--color-utility-success-accent-muted` | `success-600`               | `success-400`               | `#079455`         | `#47cd89`        |
+| `--color-utility-warning-accent-muted` | `warning-600`               | `warning-400`               | `#dc6803`         | `#fdb022`        |
+| `--color-utility-error-accent-muted`   | `error-500`                 | `error-400`                 | `#f04438`         | `#f97066`        |
+| `--color-utility-blue-accent-muted`    | `#2e90fa`                   | `#53b1fd`                   | `#2e90fa`         | `#53b1fd`        |
+| `--color-utility-gray-soft-hover`      | `gray-100`                  | `gray-800`                  | `#f2f4f7`         | `#1d2939`        |
+| `--color-utility-brand-soft-hover`     | `brand-100`                 | `brand-500` @32%            | `#f4ebff`         | `#9e77ed52`      |
+| `--color-utility-success-soft-hover`   | `success-100`               | `success-500` @32%          | `#dcfae6`         | `#17b26a52`      |
+| `--color-utility-warning-soft-hover`   | `warning-100`               | `warning-500` @32%          | `#fef0c7`         | `#f7900952`      |
+| `--color-utility-error-soft-hover`     | `error-100`                 | `error-500` @32%            | `#fee4e2`         | `#f0443852`      |
+| `--color-utility-blue-soft-hover`      | `#d1e9ff`                   | `#2e90fa` @32%              | `#d1e9ff`         | `#2e90fa52`      |
+| `--color-utility-info-soft`            | `utility-blue-soft`         | `utility-blue-soft`         | `#f5faff`         | `#2e90fa3d`      |
+| `--color-utility-info-fg`              | `utility-blue-fg`           | `utility-blue-fg`           | `#175cd3`         | `#84d4ff`        |
+| `--color-utility-info-border`          | `utility-blue-border`       | `utility-blue-border`       | `#b2ddff`         | `#2e90fa66`      |
+| `--color-utility-info-accent`          | `utility-blue-accent`       | _constant_                  | `#2e90fa`         | `#2e90fa`        |
+| `--color-utility-info-accent-muted`    | `utility-blue-accent-muted` | `utility-blue-accent-muted` | `#2e90fa`         | `#53b1fd`        |
+| `--color-utility-info-soft-hover`      | `utility-blue-soft-hover`   | `utility-blue-soft-hover`   | `#d1e9ff`         | `#2e90fa52`      |
 
-  /* Feedback */
-  --color-fg-success: var(--color-success-400);
-  --color-fg-warning: var(--color-warning-400);
-  --color-fg-error: var(--color-error-400);
-  --color-bg-success-soft: oklch(0.34 0.075 156 / 0.3);
-  --color-bg-warning-soft: oklch(0.4 0.085 48 / 0.3);
-  --color-bg-error-soft: oklch(0.375 0.135 27 / 0.3);
-  --color-bg-error: var(--color-error-600);
-  --color-bg-error-hover: var(--color-error-500);
-}
-```
+### Illustration (4)
 
-> **Why this works:** Tailwind v4 emits color utilities as `background-color: var(--color-bg)` etc.
-> Because the utility references the variable (not its resolved value), redefining `--color-bg` inside
-> `.dark` cascades to every element under `.dark`. The `@custom-variant dark` line additionally makes
-> raw `dark:` utilities follow the class.
+| role                          | light      | dark       | light resolves to | dark resolves to |
+| ----------------------------- | ---------- | ---------- | ----------------- | ---------------- |
+| `--color-illustration-gray-1` | `gray-50`  | `gray-900` | `#f9fafb`         | `#101828`        |
+| `--color-illustration-gray-2` | `gray-100` | `gray-800` | `#f2f4f7`         | `#1d2939`        |
+| `--color-illustration-gray-3` | `gray-200` | `gray-700` | `#eaecf0`         | `#344054`        |
+| `--color-illustration-gray-4` | `gray-300` | `gray-600` | `#d0d5dd`         | `#475467`        |
 
----
+### Component (2)
 
-## 2. Semantic role → primitive mapping
+| role                    | light         | dark       | light resolves to | dark resolves to |
+| ----------------------- | ------------- | ---------- | ----------------- | ---------------- |
+| `--color-status-online` | `success-500` | _constant_ | `#17b26a`         | `#17b26a`        |
+| `--color-verified`      | `#2e90fa`     | _constant_ | `#2e90fa`         | `#2e90fa`        |
 
-| Role token                  | Light      | Dark       | Use                                                          |
-| --------------------------- | ---------- | ---------- | ------------------------------------------------------------ |
-| `--color-bg`                | `#ffffff`  | `gray-950` | Page / card surface                                          |
-| `--color-bg-subtle`         | `gray-50`  | `gray-900` | Secondary surface, table stripes                             |
-| `--color-bg-muted`          | `gray-100` | `gray-800` | Hover rows, inset wells                                      |
-| `--color-bg-muted-hover`    | `gray-200` | `gray-700` | Hover on a muted fill (Switch off-track hover)               |
-| `--color-bg-ghost-hover`    | `fg @6%`   | `fg @7%`   | A ghost's hover wash — translucent, so it steps off any host |
-| `--color-bg-selected`       | `fg @3%`   | `fg @4%`   | A NEUTRAL selected row (Tree). No gray STOP fits — see below |
-| `--color-bg-selected-hover` | `fg @8%`   | `fg @10%`  | Hover on that selected row                                   |
+### Radii · shadows · motion
 
-> **Why `bg-selected` is a wash and not a stop.** `--color-bg-muted` and `--color-border` are the same
-> ramp stop, and **which one differs per theme** — `border` is gray-200 in light but gray-800 in dark,
-> so `bg-muted` equals `border` exactly in dark while `bg-muted-hover` equals it exactly in light. A
-> component that fills a row AND draws hairlines inside it (Tree's guide rules) cannot take both from
-> the same stop, and in light there is no stop between the ghost wash (`#f1f1f2`) and `border`
-> (`#eaecf0`). That collision is now gated: `pnpm contrast` fails if `border-strong` comes within
-> 1.2:1 of any row fill (pointed back at `border`, it reports **1.006:1** against
-> `bg-selected-hover` — the same colour).
->
-> **The weight is sampled, not reasoned.** The reference's selected band measures `#f8f8f8`
-> (luminance 0.9387); `fg @3%` reproduces it at `#f8f8f9` / 0.9393. That is **lighter than the 6%
-> ghost hover** — a selected row is deliberately not the heaviest fill, because the checkbox carries
-> the state and a fill that out-shouts hover reads as a pressed button (`fg @10%`, 0.800, looked
-> exactly like that). Measured ladder over a white card: idle 1.000 · selected 0.939 · hover 0.880 ·
-> selected+hover 0.846. Dark has no reference to sample, so it keeps the same RELATIONSHIP: idle
-> `#0c111d` · selected `#151a25` · hover `#1d212c` · selected+hover `#232834`. Every value measured in
-> the browser, not derived on paper.
-> | `--color-bg-brand` | `brand-600` | `brand-600` | Solid brand fill (primary button) |
-> | `--color-bg-brand-hover` | `brand-700` | `brand-500` | Brand fill hover |
-> | `--color-bg-brand-soft` | `brand-50` | `brand-900 @30%` | Tinted brand chips / selected rows |
-> | `--color-fg` | `gray-900` | `gray-50` | Primary text/icon |
-> | `--color-fg-muted` | `gray-600` | `gray-400` | Secondary / helper text |
-> | `--color-fg-subtle` | `gray-500` | `gray-500` | Placeholder text |
-> | `--color-fg-disabled` | `gray-400` | `gray-600` | Disabled text/icon |
-> | `--color-fg-brand` | `brand-700` | `brand-300` | Links, brand text |
-> | `--color-fg-on-brand` | `#ffffff` | `#ffffff` | Text/icon on a brand fill |
-> | `--color-border` | `gray-200` | `gray-800` | Default hairline borders/dividers |
-> | `--color-border-strong` | `gray-300` | `gray-700` | Checkbox/radio rest border, input hover border, strong dividers |
-> | `--color-border-brand` | `brand-500` | `brand-400` | Active/focused control border |
-> | `--color-border-error` | `error-300` | `error-700` | Invalid input border |
-> | `--color-border-success` | `success-300` | `success-700` | Success outline badge border |
-> | `--color-border-warning` | `warning-300` | `warning-700` | Warning outline badge border |
-> | `--color-ring` | `brand-500` | `brand-400` | `focus-visible` ring |
-> | `--color-ring-error` | `error-500` | `error-500` | Focus ring on invalid control |
-> | `--color-fg-success` | `success-600` | `success-400` | Success text/icon |
-> | `--color-fg-warning` | `warning-700` | `warning-400` | Warning text/icon |
-> | `--color-fg-error` | `error-600` | `error-400` | Error text/icon |
-> | `--color-bg-success-soft` | `success-50` | `success-900 @30%` | Success banner/badge fill |
-> | `--color-bg-warning-soft` | `warning-50` | `warning-900 @30%` | Warning banner/badge fill |
-> | `--color-bg-error-soft` | `error-50` | `error-900 @30%` | Error banner/badge fill |
-> | `--color-bg-error` | `error-600` | `error-600` | Solid error fill (destructive button, solid-error badge) |
-> | `--color-bg-error-hover` | `error-700` | `error-500` | Solid error fill hover |
+Not colour, and not typography (that is [`typography.md`](./typography.md)) — the rest of the
+`@theme` block, verbatim.
+
+| token                      | value                                                                                                            |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `--textarea-resize-handle` | `url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='18'%20height='18'%20viewBox='0…`   |
+| `--radius-xs`              | `0.25rem`                                                                                                        |
+| `--radius-sm`              | `0.375rem`                                                                                                       |
+| `--radius-md`              | `0.5rem`                                                                                                         |
+| `--radius-lg`              | `0.625rem`                                                                                                       |
+| `--radius-xl`              | `0.75rem`                                                                                                        |
+| `--radius-2xl`             | `1rem`                                                                                                           |
+| `--radius-full`            | `9999px`                                                                                                         |
+| `--shadow-xs`              | `0 1px 2px 0 oklch(0 0 0 / 0.05)`                                                                                |
+| `--shadow-sm`              | `0 1px 3px 0 oklch(0 0 0 / 0.1), 0 1px 2px -1px oklch(0 0 0 / 0.1)`                                              |
+| `--shadow-lg`              | `0 12px 16px -4px oklch(0 0 0 / 0.08), 0 4px 6px -2px oklch(0 0 0 / 0.03), 0 2px 2px -1px oklch(0 0 0 / 0.04)`   |
+| `--shadow-xl`              | `0 20px 24px -4px oklch(0 0 0 / 0.08), 0 8px 8px -4px oklch(0 0 0 / 0.03), 0 3px 3px -1.5px oklch(0 0 0 / 0.04)` |
+| `--shadow-2xl`             | `0 24px 48px -12px oklch(0 0 0 / 0.18), 0 4px 4px -2px oklch(0 0 0 / 0.04)`                                      |
+| `--shadow-3xl`             | `0 32px 64px -12px oklch(0 0 0 / 0.14), 0 5px 5px -2.5px oklch(0 0 0 / 0.04)`                                    |
+| `--shadow-skeuomorphic`    | `0 1px 2px 0 oklch(0 0 0 / 0.05), inset 0 0 0 1px oklch(0 0 0 / 0.18), inset 0 -2px 0 0 oklch(0 0 0 / 0.05)`     |
+| `--ease-drawer`            | `cubic-bezier(0.32, 0.72, 0, 1)`                                                                                 |
+| `--drawer-duration-in`     | `400ms`                                                                                                          |
+| `--drawer-duration-out`    | `300ms`                                                                                                          |
+
+<!-- END GENERATED -->
 
 ### The illustration ramp
 
@@ -293,10 +253,6 @@ the same way:
   and the source's own answer collapses -200 and -300 onto the same dark stop, which merges a credit
   card's two overlapping chip circles into one blob. Step 4 carries down to -600 instead.
 
-**Rule for component specs:** consume **semantic roles** (`--color-bg`, `--color-fg-muted`,
-`--color-ring`, …). Reach for a raw ramp stop (`--color-brand-600`) only when no semantic role fits;
-prefer adding a role over hardcoding.
-
 ---
 
 ## 3. Component sizing constants (control heights)
@@ -321,11 +277,14 @@ Spacing in general uses **Tailwind's default scale** (`p-*`, `gap-*`, `space-*`)
 - **One brand hue, cool neutrals.** A single indigo-violet brand keeps the system confident and
   recognizable; the gray ramp carries a faint cool tint (same hue family) so neutrals never look
   "dirty" next to brand.
-- **`oklch` ramps.** Perceptually even steps mean `gray-600` text on `gray-50` has predictable
-  contrast, and dark-mode stops feel like true mirror images rather than ad-hoc picks.
+- **Perceptually even ramps.** Even steps mean `gray-600` text on `gray-50` has predictable contrast,
+  and dark-mode stops feel like true mirror images rather than ad-hoc picks. Predictability is the
+  point: `pnpm contrast` re-derives every pair from the declared values on every run, so a ramp that
+  drifts fails as a number rather than as a screenshot.
 - **Semantic indirection.** Components never name a ramp stop directly, so dark mode and any future
-  re-tone is a change to ~25 role tokens, not a sweep across every component.
-- **Subtle, layered shadows.** Two-layer, low-opacity, cool-gray shadows read as "lifted paper", not
-  drop shadows — matching the clean Untitled UI feel.
+  re-tone is a change to the role layer (§2 — 108 roles), not a sweep across every component.
+- **Subtle, layered shadows.** Low-opacity shadows read as "lifted paper", not drop shadows. They are
+  **pure black** (`oklch(0 0 0 / α)`), not tinted — an earlier version of this doc claimed a cool-gray
+  tint, which `theme.css` has never shipped. Two of the seven (`lg`, `xl`) carry three layers, not two.
 - **Tight radius + size scales.** A few fixed stops (8px default control radius, 36/40/44 heights)
   enforce visual rhythm and remove per-component bikeshedding.

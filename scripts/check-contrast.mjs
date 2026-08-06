@@ -10,152 +10,34 @@
 // drifts) is caught as a number, not a screenshot. This reads src/styles/theme.css
 // (the single source of truth), resolves var()/color-mix()/oklch() to sRGB,
 // composites translucent surfaces over their backdrop, and applies WCAG 2.1 AA.
+//
+// The theme.css parser and the sRGB resolver live in `scripts/theme-lib.mjs` — this file used to own
+// them, and two other gates re-implemented the vocabulary half by hard-coding token stems as regex
+// literals. One parser, one place to fix. Two defects were fixed in the extraction and both were
+// SILENT:
+//   · the declaration/`var()` regexes matched `[a-z0-9-]+`, with no underscore. Untitled UI's role
+//     grammar is built on `_hover` / `_alt` / `_on-brand` / `_subtle`, so every such role would have
+//     dropped out of LIGHT and DARK — and the theme-parity sweep below would then pass VACUOUSLY for
+//     exactly those roles, because a name that never entered `LIGHT.keys()` can never be reported as
+//     missing its `.dark` pairing.
+//   · `isPrimitive` hard-coded the five ramp names, so a repalette would reclassify every stock ramp
+//     stop as a semantic ROLE and demand a `.dark` pairing for all of them.
 import { readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const CSS = readFileSync(join(ROOT, "src/styles/theme.css"), "utf8");
+import { ROOT, assertDeclared, isPrimitive, over, ratio, readTheme, resolve, resolveValue, valueOf } from "./theme-lib.mjs";
 
-// ─────────────────────────── parse theme.css ────────────────────────────────
-const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");
-
-function block(selector) {
-  // Find the rule whose selector is immediately followed by `{` — so ".dark" matches
-  // the real `.dark {` rule, NOT the `.dark` substring inside `@custom-variant dark
-  // (&:where(.dark, .dark *))` at the top of the file — then grab its { ... } body.
-  const re = new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*\\{");
-  const m = re.exec(CSS);
-  if (!m) return "";
-  const open = m.index + m[0].length - 1;
-  let depth = 0;
-  for (let i = open; i < CSS.length; i++) {
-    if (CSS[i] === "{") depth++;
-    else if (CSS[i] === "}") {
-      depth--;
-      if (depth === 0) return CSS.slice(open + 1, i);
-    }
-  }
-  return "";
-}
-
-function parseVars(body) {
-  const map = new Map();
-  const re = /(--color-[a-z0-9-]+)\s*:\s*([^;]+);/gi;
-  let m;
-  while ((m = re.exec(stripComments(body)))) map.set(m[1], m[2].trim());
-  return map;
-}
-
-const LIGHT = parseVars(block("@theme"));
-const DARK = parseVars(block(".dark"));
-
-// value of a custom property in a theme: dark overrides fall back to the light @theme.
-// Accepts short ("fg") or full ("--color-fg") names.
-const key = (name) => (name.startsWith("--color-") ? name : `--color-${name}`);
-const valueOf = (name, theme) => {
-  const k = key(name);
-  return theme === "dark" ? (DARK.get(k) ?? LIGHT.get(k)) : LIGHT.get(k);
-};
-
-// ─────────────────────────── color resolution ───────────────────────────────
-function hexToRgb(hex) {
-  let h = hex.replace("#", "");
-  if (h.length === 3) h = [...h].map((c) => c + c).join("");
-  const int = parseInt(h.slice(0, 6), 16);
-  const a = h.length >= 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1;
-  return { r: (int >> 16) & 255, g: (int >> 8) & 255, b: int & 255, a };
-}
-
-// OKLCH → sRGB (0..255). Only pure-black scrims use this today, but implement it fully.
-function oklchToRgb(L, C, H, a = 1) {
-  const hr = (H * Math.PI) / 180;
-  const l_ = L + 0.3963377774 * (C * Math.cos(hr)) + 0.2158037573 * (C * Math.sin(hr));
-  const m_ = L - 0.1055613458 * (C * Math.cos(hr)) - 0.0638541728 * (C * Math.sin(hr));
-  const s_ = L - 0.0894841775 * (C * Math.cos(hr)) - 1.291485548 * (C * Math.sin(hr));
-  const l = l_ ** 3;
-  const m = m_ ** 3;
-  const s = s_ ** 3;
-  const lin = [
-    +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ];
-  const g = (u) => {
-    const c = u <= 0.0031308 ? 12.92 * u : 1.055 * u ** (1 / 2.4) - 0.055;
-    return Math.max(0, Math.min(255, Math.round(c * 255)));
-  };
-  return { r: g(lin[0]), g: g(lin[1]), b: g(lin[2]), a };
-}
-
-// Resolve a CSS color value string → { r, g, b, a } in sRGB (a = alpha, unmultiplied).
-function resolve(value, theme, seen = new Set()) {
-  const v = value.trim();
-  if (v.startsWith("#")) return hexToRgb(v);
-
-  let mm = v.match(/^var\(\s*(--color-[a-z0-9-]+)\s*(?:,\s*([^)]+))?\)$/i);
-  if (mm) {
-    const ref = mm[1];
-    if (seen.has(ref)) return null;
-    seen.add(ref);
-    const rv = valueOf(ref, theme) ?? mm[2];
-    return rv ? resolve(rv, theme, seen) : null;
-  }
-
-  // color-mix(in oklab|srgb, <color> P%, transparent) → base color at alpha P%.
-  mm = v.match(/^color-mix\(\s*in\s+\w+\s*,\s*(.+?)\s+([\d.]+)%\s*,\s*transparent\s*\)$/i);
-  if (mm) {
-    const base = resolve(mm[1], theme, seen);
-    if (!base) return null;
-    return { ...base, a: base.a * (parseFloat(mm[2]) / 100) };
-  }
-
-  mm = v.match(/^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+))?\s*\)$/i);
-  if (mm) {
-    const L = mm[1].endsWith("%") ? parseFloat(mm[1]) / 100 : parseFloat(mm[1]);
-    return oklchToRgb(L, parseFloat(mm[2]), parseFloat(mm[3]), mm[4] ? parseFloat(mm[4]) : 1);
-  }
-
-  mm = v.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[/,]\s*([\d.]+))?\)$/i);
-  if (mm) return { r: +mm[1], g: +mm[2], b: +mm[3], a: mm[4] ? parseFloat(mm[4]) : 1 };
-
-  return null; // url(), keywords, unparseable
-}
-
-// composite a possibly-translucent color over an opaque backdrop.
-const over = (fg, bg) => ({
-  r: fg.r * fg.a + bg.r * (1 - fg.a),
-  g: fg.g * fg.a + bg.g * (1 - fg.a),
-  b: fg.b * fg.a + bg.b * (1 - fg.a),
-  a: 1,
-});
-
-function luminance({ r, g, b }) {
-  const f = (c) => {
-    c /= 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-}
-
-function ratio(fg, bg) {
-  const L1 = luminance(fg);
-  const L2 = luminance(bg);
-  const [hi, lo] = L1 > L2 ? [L1, L2] : [L2, L1];
-  return (hi + 0.05) / (lo + 0.05);
-}
+const { light: LIGHT, dark: DARK } = readTheme();
 
 // resolve a role for a theme, compositing over the page bg so translucent fg roles
 // (rare) and translucent bg roles (soft surfaces in dark) get a real sRGB value.
 function role(name, theme, backdropName = "bg") {
-  const raw = valueOf(name, theme);
-  if (raw == null) return null;
-  const c = resolve(raw, theme);
+  const c = resolve(name, theme);
   if (!c) return null;
   if (c.a >= 1) return c;
   const bdRaw = valueOf(backdropName, theme);
-  const bd = bdRaw && resolve(bdRaw, theme);
+  const bd = bdRaw && resolveValue(bdRaw, theme);
   return bd ? over(c, bd.a < 1 ? over(bd, { r: 255, g: 255, b: 255, a: 1 }) : bd) : c;
 }
 
@@ -177,6 +59,29 @@ const UTIL = ["gray", "brand", "success", "warning", "error", "info", "blue"];
 // fg-subtle) or (b) point the on-tint context at the -700 `utility-*-fg` token instead
 // of the neutral-surface `fg-*` (error text on a soft wash — see the tripwire below).
 const WAIVERS = new Map();
+
+// Roles intentionally identical in both themes (no `.dark` override on purpose, documented in
+// theme.css): solid feedback fills, the scrim, the verified seal, the presence dot, and every
+// `utility-*-accent` dot/icon tint (UUI keeps the saturated -500 stop in both modes). Anything ELSE
+// that is light-only is a forgotten pairing. This turns the tribal "this one is constant on purpose"
+// knowledge into an enforced allowlist — declare a constant by ABSENCE from `.dark` plus an entry
+// here, never by re-declaring it identically, because a redundant restatement is invisible to this
+// check and reads as an accident.
+const CONSTANT_IN_DARK = new Set([
+  "status-online",
+  "verified",
+  "bg-neutral-solid",
+  "bg-neutral-solid-hover",
+  "bg-success-solid",
+  "bg-success-solid-hover",
+  "bg-warning-solid",
+  "bg-warning-solid-hover",
+  "bg-info-solid",
+  "bg-info",
+  "bg-info-hover",
+  "bg-overlay",
+  ...UTIL.map((c) => `utility-${c}-accent`),
+]);
 
 const PAIRS = [
   ["fg", "bg", TEXT, "body text"],
@@ -244,6 +149,26 @@ const PAIRS = [
   ["fg-info", "bg-raised", UI, "callout info glyph"],
 ];
 
+/* ── guide-rule-vs-row-fill tripwire ─────────────────────────────────────────
+ *
+ * `Tree` draws its guide rules as children of the row, ON TOP of the row's own fill, so the rule and
+ * every fill it can be drawn over must stay distinguishable. This is not a text-contrast question and
+ * it bit twice: `bg-muted` is byte-identical to `--color-border` in dark (both gray-800) and
+ * `bg-muted-hover` is byte-identical to it in light (both gray-200) — so the rules vanished exactly
+ * where a fill covered them, in one theme each, with every other gate green.
+ *
+ * 1.2:1 is a deliberately low bar: a 1px hairline needs separation, not AA. The point is to fail LOUD
+ * on "these two are the same colour", which no other check in the repo can see. */
+const RULE_ROLE = "border-strong";
+const RULE_OVER = ["bg", "bg-selected", "bg-selected-hover", "bg-ghost-hover"];
+const RULE_MIN = 1.2;
+
+/* Every role this gate NAMES must actually be declared. Without this, a rename that misses the gate
+ * does not make it fail — the named pair simply stops resolving or the parity sweep silently skips a
+ * role, and the gate reports a smaller, greener sweep. `PAIRS.length` in the success line is the only
+ * other signal, and nobody reads a count. */
+assertDeclared(new Set([...PAIRS.flatMap(([fg, bg]) => [fg, bg]), ...CONSTANT_IN_DARK, RULE_ROLE, ...RULE_OVER]), "check-contrast.mjs");
+
 // ─────────────────────────── run ────────────────────────────────────────────
 const report = process.argv.includes("--report");
 const themes = ["light", "dark"];
@@ -273,30 +198,14 @@ for (const theme of themes) {
 }
 
 // theme parity: semantic roles present in light must have a dark pairing, unless
-// intentionally constant across themes (documented in theme.css). This turns the
-// tribal "this one is constant on purpose" knowledge into an enforced allowlist.
-// Roles intentionally identical in both themes (no `.dark` override on purpose,
-// documented in theme.css): solid feedback fills, the scrim, the verified seal, the
-// presence dot, and every `utility-*-accent` dot/icon tint (UUI keeps the saturated
-// -500 stop in both modes). Anything ELSE that is light-only is a forgotten pairing.
-const CONSTANT_IN_DARK = new Set([
-  "status-online",
-  "verified",
-  "bg-neutral-solid",
-  "bg-neutral-solid-hover",
-  "bg-success-solid",
-  "bg-success-solid-hover",
-  "bg-warning-solid",
-  "bg-warning-solid-hover",
-  "bg-info-solid",
-  "bg-info",
-  "bg-info-hover",
-  "bg-overlay",
-  ...UTIL.map((c) => `utility-${c}-accent`),
-]);
-const isPrimitive = (n) => /^--color-(gray|brand|success|warning|error)-\d+$/.test(n);
+// intentionally constant across themes — the allowlist is hoisted to the top of the
+// file so the existence assertion can cover it.
 const parityMissing = [];
 for (const name of LIGHT.keys()) {
+  // `readTheme()` returns EVERY custom property, not just colours — the radius, shadow, motion and
+  // type tokens live in the same `@theme` block and are theme-constant by construction. Only colour
+  // roles owe a `.dark` pairing.
+  if (!name.startsWith("--color-")) continue;
   if (isPrimitive(name)) continue;
   const short = name.replace("--color-", "");
   if (DARK.has(name) || CONSTANT_IN_DARK.has(short)) continue;
@@ -345,19 +254,7 @@ for (const file of walk(COMPONENTS_DIR)) {
   });
 }
 
-/* ── guide-rule-vs-row-fill tripwire ─────────────────────────────────────────
- *
- * `Tree` draws its guide rules as children of the row, ON TOP of the row's own fill, so the rule and
- * every fill it can be drawn over must stay distinguishable. This is not a text-contrast question and
- * it bit twice: `bg-muted` is byte-identical to `--color-border` in dark (both gray-800) and
- * `bg-muted-hover` is byte-identical to it in light (both gray-200) — so the rules vanished exactly
- * where a fill covered them, in one theme each, with every other gate green.
- *
- * 1.2:1 is a deliberately low bar: a 1px hairline needs separation, not AA. The point is to fail LOUD
- * on "these two are the same colour", which no other check in the repo can see. */
-const RULE_ROLE = "border-strong";
-const RULE_OVER = ["bg", "bg-selected", "bg-selected-hover", "bg-ghost-hover"];
-const RULE_MIN = 1.2;
+// The guide-rule tripwire itself. `RULE_ROLE` / `RULE_OVER` / `RULE_MIN` are declared beside PAIRS.
 const ruleCollisions = [];
 for (const theme of themes) {
   const rule = role(RULE_ROLE, theme);
