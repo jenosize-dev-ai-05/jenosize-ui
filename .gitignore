@@ -40,3 +40,4 @@ playwright-report/
 !.env.example
 
 .local/
+scripts/*.local.mjs

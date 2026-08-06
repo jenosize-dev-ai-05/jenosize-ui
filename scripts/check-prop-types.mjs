@@ -181,6 +181,8 @@ const OPEN_BY_DESIGN = {
   caption: "free-text: the table's accessible caption",
   display: "free-text: the human-readable summary a filter chip reads out",
   totalRows: "scalar: a display count (rows after filtering, before pagination)",
+  selectionOnPage:
+    "scalar: a READOUT the engine computes (selected ids ∩ the current page) — nothing is passed IN, so there is no bad value to reject or warn about",
   caret: "scalar: a caret offset in the input's text",
   digits: "caller-data: the emitted digits of the card number",
   // Form validation bounds (`src/form/rules.ts`). Open scalars, but a bad one is NOT silent — it
@@ -201,6 +203,9 @@ const OPEN_BY_DESIGN = {
   key: "identifier: a `YYYY-MM-DD` day bucket, DERIVED by `dayKey()` in the configured zone — read-only, never passed in",
   periodLabel:
     'free-text: the heading a caller prints, DERIVED from view + locale + era + zone ("August 2026" / "Aug 3 – 9, 2026") — read-only, never passed in',
+  rangeLabel: "free-text: the same DERIVED heading family as `periodLabel` — the span line for the focused view, read-only, never passed in",
+  monthLabel: "free-text: the same DERIVED heading family as `periodLabel` — the month name above `rangeLabel`, read-only, never passed in",
+  weekLabel: "free-text: the same DERIVED heading family as `periodLabel` — the week name for the focused view, read-only, never passed in",
   start: "caller-data: an ISO instant OR a `YYYY-MM-DD` date, per the event's own semantics (see serialize.ts; `isWireDate` discriminates)",
   end: "caller-data: an ISO instant OR a `YYYY-MM-DD` date, per the event's own semantics (see serialize.ts; `isWireDate` discriminates)",
 };

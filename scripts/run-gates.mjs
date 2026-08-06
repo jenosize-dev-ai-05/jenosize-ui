@@ -24,11 +24,13 @@ export const FAST = [
   "docs:check",
   "play:check",
   "snippet:check",
+  "surface:check",
   "compound:check",
   "slots:check",
   "seamless:check",
   "field:check",
   "props:check",
+  "state:check",
   "contrast",
   "graph:check",
 ];

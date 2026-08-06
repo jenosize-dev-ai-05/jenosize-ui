@@ -33,23 +33,25 @@ Distributed as a **git dependency pinned by tag** — never published to npm.
 
 ## 3. Commands
 
-| Command                                     | What                                                                            |
-| ------------------------------------------- | ------------------------------------------------------------------------------- |
-| `pnpm dev`                                  | Vite playground (http://localhost:5173)                                         |
-| `pnpm typecheck`                            | `tsc --noEmit`                                                                  |
-| `pnpm build`                                | `tsup` + `build:css` → `dist/`                                                  |
-| `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                                                         |
-| `pnpm test:run`                             | Vitest (unit + a11y)                                                            |
-| `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill)                            |
-| `pnpm check:component <name>`               | the deterministic component gate                                                |
-| `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)                          |
-| `pnpm play:check`                           | playground "always show the code" gate                                          |
-| `pnpm snippet:check`                        | playground "code is self-contained" gate (no opaque refs shown)                 |
-| `pnpm compound:check`                       | opinionated-compound-API gate (flat default + dotted displayName)               |
-| `pnpm slots:check`                          | slot-naming gate (`leading`/`trailing`, never `*Icon`)                          |
-| `pnpm seamless:check`                       | seamless-affordance gate (boxless `seamless` prop; bans the hack)               |
-| `pnpm field:check`                          | Field-family parity gate (every Field control ships the whole frame chrome)     |
-| `pnpm props:check`                          | prop type-safety gate (no open `string`/`number` prop without a written reason) |
+| Command                                     | What                                                                             |
+| ------------------------------------------- | -------------------------------------------------------------------------------- |
+| `pnpm dev`                                  | Vite playground (http://localhost:5173)                                          |
+| `pnpm typecheck`                            | `tsc --noEmit`                                                                   |
+| `pnpm build`                                | `tsup` + `build:css` → `dist/`                                                   |
+| `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                                                          |
+| `pnpm test:run`                             | Vitest (unit + a11y)                                                             |
+| `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill)                             |
+| `pnpm check:component <name>`               | the deterministic component gate                                                 |
+| `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)                           |
+| `pnpm play:check`                           | playground "always show the code" gate                                           |
+| `pnpm snippet:check`                        | playground "code is self-contained" gate (no opaque refs shown)                  |
+| `pnpm surface:check`                        | playground "no hand-rolled card surface" gate (every in-flow panel is `<Card>`)  |
+| `pnpm compound:check`                       | opinionated-compound-API gate (flat default + dotted displayName)                |
+| `pnpm slots:check`                          | slot-naming gate (`leading`/`trailing`, never `*Icon`)                           |
+| `pnpm seamless:check`                       | seamless-affordance gate (boxless `seamless` prop; bans the hack)                |
+| `pnpm field:check`                          | Field-family parity gate (every Field control ships the whole frame chrome)      |
+| `pnpm props:check`                          | prop type-safety gate (no open `string`/`number` prop without a written reason)  |
+| `pnpm state:check`                          | one-state-owner gate (a `Use*Result` prop is required, and excludes its options) |
 
 ## 4. LOCKED conventions (verbatim from `docs/IMPLEMENTATION-PLAN.md`)
 
@@ -301,6 +303,23 @@ two can't drift (a status dot, exact label, placeholder present in the preview m
 (b) — render↔code parity — is a review concern a static gate can't prove, so keep the single-source
 discipline. Idiomatic doc abstractions (a generic `onClick={() => {}}`, a lowercase stand-in var,
 elided surrounding layout) are fine — they don't misrepresent the component's own props.
+
+**Never hand-roll the card surface (enforced).** Every in-flow bordered/rounded panel a demo page
+draws — a story's stage, a well behind a control, a repeated list row, a code/output dump, a link tile
+— is a **`<Card>`**, never a hand-spelled `rounded-lg border border-border bg-bg p-4`. The recipe lives
+in **`src/lib/surface.ts`** and `<Card variant="elevated|outlined|subtle" padding="none|sm|md|lg">` is
+its public face; a hand-rolled box teaches the wrong thing twice, because it renders an edge the
+library doesn't use (`border` grows the box 2px where `ring-1 ring-inset` doesn't — the defect that
+deleted Badge's `modern`) and a corner it doesn't use (`rounded-lg` vs `rounded-xl`), **and** it ships
+that string as source a reader will copy. For a **non-`<div>`** element — a `<pre>`, `<dl>`, `<li>`, or
+a router `<Link>` — **wrap it rather than replace it**: `padding="none"` hands the gutter to the child,
+so the Card owns the edge + fill while the child keeps its semantics (`<Card>` is a `<div>`, and a
+`<div>` is not a legal child of `<ul>`). Not a card, and so not covered: a control's own box
+(`<button>`/`<a>`/`<label>`), a boxed inline run (a chip, a key cap, an icon tile — Badge/Indicator/Tag
+territory), a `border-dashed` bounds affordance, and a semantic-colour edge (that is `<Callout>`).
+`pnpm surface:check` gates this (`scripts/check-playground-surfaces.mjs`), reading composed classNames
+(`cn()`, template, `"a " + (c ? "b" : "c")`) and code-gen strings as well as live JSX. Genuinely
+irreducible? Annotate it **`/* surface-ok: <reason> */`**, same shape as `/* raw-ramp-ok: … */`.
 
 **Readable, not a wall (convention).** A shown snippet that presents **multiple sibling examples** must
 not read as one undifferentiated cluster: separate each distinct example with a **blank line** and a
