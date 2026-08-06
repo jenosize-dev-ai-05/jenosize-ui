@@ -8,6 +8,7 @@ import { warnNeedsName } from "../../lib/dev-warn";
 import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SEAMLESS_CONTROL, SEAMLESS_FILL_COUPLED_FG, SEAMLESS_INHERIT_FG, useSeamlessSlot } from "../../lib/seamless";
 import { Slot } from "../../lib/slot";
+import { SpinnerIcon } from "../icons";
 
 /** Emphasis / shape — orthogonal to `color` (the tone). `primary` = solid fill ·
  *  `secondary` = outlined white box · `tertiary` = ghost · `link` = inline text. */
@@ -283,27 +284,6 @@ const LINK_SIZE: Record<ButtonSize, string> = {
   xl: "text-md gap-1.5 underline-offset-4",
 };
 
-// Untitled UI spinner: a full track circle at opacity-30 plus a spinning arc
-// (dasharray 12.5/50, round caps) — viewBox 20, r=8, stroke 2. Sized by the
-// size map's [&_svg] rules like any other icon.
-function Spinner({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <circle className="stroke-current opacity-30" cx="10" cy="10" r="8" fill="none" strokeWidth="2" />
-      <circle
-        className="origin-center animate-spin stroke-current"
-        cx="10"
-        cy="10"
-        r="8"
-        fill="none"
-        strokeWidth="2"
-        strokeDasharray="12.5 50"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 /** The button's OWN spinner wrapper — a fixed glyph the component authored, so it is decorative by
  *  construction and keeps `aria-hidden`. The caller's `leading`/`trailing` nodes go through the
  *  shared `Slot` instead, which adds no semantics of its own (`docs/slot-policy.md`). */
@@ -417,12 +397,12 @@ export function Button(props: ButtonProps) {
     <>
       {inlineSpinner ? (
         <Glyph>
-          <Spinner className={SPINNER_SIZE[effSize]} />
+          <SpinnerIcon className={SPINNER_SIZE[effSize]} />
         </Glyph>
       ) : leading ? (
         <Slot className={cn(SLOT_ICON[effSize], hideContent && "invisible")}>{leading}</Slot>
       ) : null}
-      {hideContent ? <Spinner className={cn(SPINNER_SIZE[effSize], "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2")} /> : null}
+      {hideContent ? <SpinnerIcon className={cn(SPINNER_SIZE[effSize], "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2")} /> : null}
       {label}
       {!iconOnly && !inlineSpinner && trailing ? <Slot className={cn(SLOT_ICON[effSize], hideContent && "invisible")}>{trailing}</Slot> : null}
     </>

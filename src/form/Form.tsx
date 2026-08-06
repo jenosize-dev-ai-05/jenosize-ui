@@ -1,6 +1,7 @@
 import * as React from "react";
 import { FormProvider, useFormState } from "react-hook-form";
 
+import { AlertCircleSmIcon } from "../components/icons";
 import { cn } from "../lib/cn";
 import { devWarn } from "../lib/dev-warn";
 
@@ -36,10 +37,7 @@ function RootError({ messages }: { messages: string[] }) {
       role="alert"
       className="flex items-start gap-2 rounded-lg border border-utility-error-border bg-utility-error-soft px-3.5 py-3 text-sm text-utility-error-fg"
     >
-      <svg viewBox="0 0 20 20" fill="none" aria-hidden className="mt-0.5 size-4 shrink-0">
-        <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M10 6.5v4M10 13.5h.008" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
+      <AlertCircleSmIcon className="mt-0.5 size-4 shrink-0" />
       {messages.length === 1 ? (
         <span>{messages[0]}</span>
       ) : (

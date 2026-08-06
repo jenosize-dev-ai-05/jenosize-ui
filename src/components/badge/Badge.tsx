@@ -6,7 +6,7 @@ import { devWarn } from "../../lib/dev-warn";
 import { overflowBounded, overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SEAMLESS_CHIP, SEAMLESS_CHIP_NUM, SEAMLESS_CHIP_PX, SEAMLESS_COLOR } from "../../lib/seamless";
 import { Slot } from "../../lib/slot";
-import { XIcon } from "../icons";
+import { DotIcon, XIcon } from "../icons";
 
 import { ELEVATION } from "./shared";
 
@@ -250,16 +250,6 @@ const TEXT_SIZE: Record<BadgeSize, string> = { sm: "text-xs", md: "text-sm", lg:
 
 // Untitled UI badge glyphs are 12px with a bold 3px stroke, at every size.
 const GLYPH = "[&_svg]:size-3 [&_svg]:[stroke-width:3px]";
-
-// Untitled UI's foundations Dot at size="sm": a constant 8×8 SVG with a 2.5r circle
-// (5px visual dot) — the SAME at every badge size.
-function DotIcon({ className }: { className?: string }) {
-  return (
-    <svg width="8" height="8" viewBox="0 0 8 8" fill="none" aria-hidden="true" className={cn("shrink-0", className)}>
-      <circle cx="4" cy="4" r="2.5" fill="currentColor" stroke="currentColor" />
-    </svg>
-  );
-}
 
 export function Badge(props: BadgeProps) {
   const {

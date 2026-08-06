@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 import { Slot } from "../../lib/slot";
-import { ChevronRightIcon } from "../icons";
+import { ChevronRightIcon, SlashIcon } from "../icons";
 
 /** Emphasis: `text` is the bare trail (current crumb in brand); `button` gives every
  *  crumb a hover chip and paints the current one as a filled chip. */
@@ -153,14 +153,6 @@ const DIVIDER = "inline-flex shrink-0 text-fg-quaternary";
 // Both dividers render at 16px. The chevron is the shared glyph at UUI's heavier menu stroke;
 // the slash is a single diagonal (local — one consumer, per the icons module's own policy).
 const DIVIDER_ICON = "size-4";
-
-function SlashIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className={className}>
-      <path d="M16.5 4.5 7.5 19.5" />
-    </svg>
-  );
-}
 
 /** The divider between two crumbs. A component-owned glyph, NOT a slot: it is decorative by
  *  construction, so it keeps `aria-hidden` and must not go through `<Slot>` (`docs/slot-policy.md`). */

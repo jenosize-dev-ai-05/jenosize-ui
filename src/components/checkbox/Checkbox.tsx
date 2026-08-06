@@ -6,6 +6,7 @@ import { cn } from "../../lib/cn";
 import { devWarn } from "../../lib/dev-warn";
 import { useFieldValidity } from "../field/field";
 import { OptionRow } from "../field/option-row";
+import { CheckSmIcon, DashSmIcon } from "../icons";
 
 import { CheckboxGroupStyleContext } from "./group-context";
 
@@ -101,22 +102,6 @@ const BOX_BASE =
 // render the right glyph with zero prop plumbing.
 const GLYPH_BASE = "pointer-events-none absolute opacity-0 transition-opacity duration-100 ease-linear";
 
-function CheckGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={className}>
-      <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function DashGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={className}>
-      <path d="M2.91675 7H11.0834" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export function Checkbox(props: CheckboxProps) {
   const {
     size: sizeProp,
@@ -198,8 +183,8 @@ export function Checkbox(props: CheckboxProps) {
       className={cn(BOX_BASE, BOX_SIZE[size], boxState, hasText && "mt-0.5")}
     >
       {/* Both glyphs stay mounted and crossfade (UUI 1:1) — see GLYPH_BASE. */}
-      <DashGlyph className={cn(GLYPH_BASE, "group-data-[indeterminate]/box:opacity-100", DASH_SIZE[size])} />
-      <CheckGlyph className={cn(GLYPH_BASE, "group-data-[checked]/box:opacity-100", CHECK_SIZE[size])} />
+      <DashSmIcon className={cn(GLYPH_BASE, "group-data-[indeterminate]/box:opacity-100", DASH_SIZE[size])} />
+      <CheckSmIcon className={cn(GLYPH_BASE, "group-data-[checked]/box:opacity-100", CHECK_SIZE[size])} />
     </BaseCheckbox.Root>
   );
 

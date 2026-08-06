@@ -1,21 +1,12 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { CheckBoldIcon } from "../icons";
 import { Indicator } from "../indicator/Indicator";
 
 import { STATUS } from "./shared";
 
 import type { AvatarStatus } from "./shared";
-
-/** Default fallback glyph (no image, no initials). Sized by its wrapper. */
-export function UserIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-      <circle cx="12" cy="7" r="4" />
-    </svg>
-  );
-}
 
 /** Vertical mask for the white gloss: opaque only at the very top & bottom, fully
  *  transparent through the middle band — so the highlight kisses the top/bottom
@@ -77,16 +68,6 @@ export interface AvatarIndicatorProps {
   positionClass?: string;
 }
 
-/** A clean centered check — the default glyph for the `verified` seal (white on the
- *  scalloped info fill). Auto-sized by `Indicator`'s icon slot. */
-function CheckGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
-
 /** The single bottom-right indicator slot, shared by Avatar + AvatarProfilePhoto.
  *  Mutually exclusive with precedence `badge` > `verified` > `status` > `count` —
  *  every mode delegates to the shared `Indicator` primitive (the marker visual
@@ -97,7 +78,7 @@ export function AvatarIndicator({ badge, verified, status, count, boxClass, dotC
   const pos = cn("absolute", positionClass);
 
   if (badge != null) return <Indicator icon={badge} color="brand" bordered className={cn(pos, boxClass)} />;
-  if (verified) return <Indicator shape="scalloped" color="info" icon={<CheckGlyph />} label="Verified" className={cn(pos, boxClass)} />;
+  if (verified) return <Indicator shape="scalloped" color="info" icon={<CheckBoldIcon />} label="Verified" className={cn(pos, boxClass)} />;
   if (status != null) {
     return <Indicator raised bordered color={status === "online" ? "success" : "neutral"} label={STATUS[status].label} className={cn(pos, dotClass)} />;
   }

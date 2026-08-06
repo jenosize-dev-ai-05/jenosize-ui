@@ -3,7 +3,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { Slot } from "../../lib/slot";
-import { CheckIcon, ChevronRightIcon } from "../icons";
+import { CheckIcon, CheckSmIcon, ChevronRightIcon } from "../icons";
 import { POPUP_MOTION, POPUP_MOTION_HOST } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
 
@@ -218,15 +218,6 @@ export type DropdownMenuItem<V extends string = string> =
 /*  Icons (fixed by design — no custom check/chevron slots).                  */
 /* -------------------------------------------------------------------------- */
 
-/** Brand check glyph for the row checkbox marker (matches Checkbox.tsx / Select.tsx). */
-function CheckGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={className}>
-      <path d="M11.6666 3.5 5.24992 9.91667 2.33325 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /* -------------------------------------------------------------------------- */
 /*  Shared size maps                                                          */
 /* -------------------------------------------------------------------------- */
@@ -353,7 +344,7 @@ function CheckboxBoxIndicator({ trailing = false }: { trailing?: boolean }) {
         trailing && "ml-1"
       )}
     >
-      <CheckGlyph className="size-3 text-fg-on-brand opacity-0 transition-opacity group-data-[checked]:opacity-100" />
+      <CheckSmIcon className="size-3 text-fg-on-brand opacity-0 transition-opacity group-data-[checked]:opacity-100" />
     </span>
   );
 }

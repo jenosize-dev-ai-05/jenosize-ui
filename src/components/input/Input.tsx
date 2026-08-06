@@ -6,6 +6,7 @@ import { useSeamlessSlot } from "../../lib/seamless";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
+import { EyeIcon, EyeOffIcon } from "../icons";
 
 export type InputSize = "sm" | "md" | "lg";
 
@@ -77,25 +78,6 @@ export function InputAddon({ size: sizeProp, children, className }: InputAddonPr
   const slot = useSeamlessSlot();
   const size = sizeProp ?? slot?.size ?? "md";
   return <span className={cn("flex items-center gap-1.5 px-3", size === "sm" ? "text-sm" : "text-md", className)}>{children}</span>;
-}
-
-/** Untitled UI `eye` / `eye-off` glyphs (MIT icons, re-expressed inline per the
- *  FieldFrame HelpCircleIcon convention) — the wide/flat UUI eye with a
- *  rounded-corner slash on the off state, not the lucide silhouette. Stroke width
- *  lives on the `<svg>` so the toggle's fixed `stroke-width:2.25px` class wins. */
-function EyeIcon({ off }: { off?: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {off ? (
-        <path d="M10.743 5.092C11.149 5.032 11.569 5 12 5c5.105 0 8.455 4.505 9.58 6.287.137.216.205.323.243.49a1.2 1.2 0 0 1 0 .447c-.038.166-.107.275-.244.492-.3.474-.757 1.14-1.363 1.864M6.724 6.715c-2.162 1.467-3.63 3.504-4.303 4.57-.137.217-.205.325-.243.491a1.2 1.2 0 0 0 0 .447c.038.166.106.274.243.49C3.546 14.495 6.895 19 12 19c2.059 0 3.832-.732 5.289-1.723M3 3l18 18M9.879 9.879A3 3 0 0 0 12 15c.828 0 1.578-.336 2.121-.879" />
-      ) : (
-        <>
-          <path d="M2.42 12.713c-.136-.215-.204-.323-.242-.49a1.2 1.2 0 0 1 0-.446c.038-.167.106-.275.242-.49C3.546 9.504 6.895 5 12 5s8.455 4.505 9.58 6.287c.137.216.205.323.243.49a1.2 1.2 0 0 1 0 .447c-.038.166-.106.274-.242.49C20.455 14.495 17.105 19 12 19s-8.455-4.505-9.58-6.287Z" />
-          <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
-        </>
-      )}
-    </svg>
-  );
 }
 
 export function Input(props: InputProps) {
@@ -187,7 +169,7 @@ export function Input(props: InputProps) {
                   "[&_svg]:size-4 [&_svg]:[stroke-width:2.25px]"
                 )}
               >
-                <EyeIcon off={revealed} />
+                {revealed ? <EyeOffIcon /> : <EyeIcon />}
               </button>
             ) : null}
           </>

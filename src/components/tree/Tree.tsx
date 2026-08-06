@@ -8,7 +8,7 @@ import { useAutoScroll, useDrag, type DragHandlers, type Point } from "../../lib
 import { SkeletonBar } from "../../lib/skeleton";
 import { Slot } from "../../lib/slot";
 import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
-import { AlertCircleIcon, ChevronRightIcon, DotsGridIcon } from "../icons";
+import { AlertCircleIcon, CheckSmIcon, ChevronRightIcon, DashSmIcon, DotsGridIcon, SpinnerRingIcon } from "../icons";
 
 import { outdentSteps, rowHitbox, toMove } from "./dnd";
 import { treeKeydown } from "./keyboard";
@@ -380,27 +380,13 @@ const MARKER_STATE: Record<TreeCheckedState, string> = {
 function MarkerGlyphs({ state }: { state: TreeCheckedState }) {
   return (
     <>
-      <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={cn(MARKER_GLYPH, state === "checked" && "opacity-100")}>
-        <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={cn(MARKER_GLYPH, state === "mixed" && "opacity-100")}>
-        <path d="M2.91675 7H11.0834" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <CheckSmIcon className={cn(MARKER_GLYPH, state === "checked" && "opacity-100")} />
+      <DashSmIcon className={cn(MARKER_GLYPH, state === "mixed" && "opacity-100")} />
     </>
   );
 }
 
 const MARKER_GLYPH = "pointer-events-none absolute size-3.5 opacity-0 transition-opacity duration-100 ease-linear";
-
-/** The in-flight glyph, replacing the chevron. Component-owned: `aria-hidden`, never via `<Slot>`. */
-function Spinner({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={cn("animate-spin", className)}>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.25" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 /** The placeholder bar's height, matched to the row's text line rather than to the whole row. */
 const SKELETON_ROW: Record<TreeSize, string> = { md: "h-3", lg: "h-3.5" };
@@ -680,7 +666,7 @@ function TreeRow<Id extends string>({
           {/* Three states in the chevron's own slot. The FAILED mark matters most: it is what makes a
               broken folder still legible once it has been collapsed again. */}
           {isLoading ? (
-            <Spinner className="size-4" />
+            <SpinnerRingIcon className="size-4" />
           ) : hasFailed ? (
             <AlertCircleIcon className="size-4" strokeWidth={2.5} />
           ) : (

@@ -14,9 +14,8 @@ import { buildOptionMap, isOptionGroup, mapOptions, type ListboxAction, type Lis
 import { FieldShell } from "../field/shell";
 import { useTagRow } from "../field/tag-row";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
-import { CheckIcon, ChevronDownIcon, PlusIcon, XIcon } from "../icons";
+import { CheckIcon, CheckSmIcon, ChevronDownIcon, PlusIcon, SpinnerRingIcon, XIcon, XSmIcon } from "../icons";
 import { POPUP_MOTION } from "../overlay/motion";
-import { TagCloseGlyph } from "../tag/pieces";
 import { tagCloseClass, tagContentClass, tagRootClass, tagSlotClass } from "../tag/shared";
 
 import type { ComboboxRootProps as BaseComboboxRootProps } from "@base-ui/react/combobox";
@@ -78,24 +77,6 @@ const useComboboxContext = () => React.useContext(ComboboxContext);
 /* -------------------------------------------------------------------------- */
 /* Icons (fixed by design — no custom icon props)                             */
 /* -------------------------------------------------------------------------- */
-
-/** Brand check glyph for the checkbox marker (matches Checkbox.tsx / Select.tsx). */
-function CheckGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={className}>
-      <path d="M11.6666 3.5 5.24992 9.91667 2.33325 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function Spinner() {
-  return (
-    <svg className="animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
-      <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="opacity-90" />
-    </svg>
-  );
-}
 
 /* -------------------------------------------------------------------------- */
 /* Root (internal) — the value/validity/field contract `<Combobox>` inherits.  */
@@ -479,7 +460,7 @@ function ComboboxInput({
                       aria-label={`Remove ${typeof chip.label === "string" ? chip.label : String(value)}`}
                       className={tagCloseClass(CHIP_SIZE[size])}
                     >
-                      <TagCloseGlyph />
+                      <XSmIcon />
                     </BaseCombobox.ChipRemove>
                   </BaseCombobox.Chip>
                 );
@@ -694,7 +675,7 @@ function ComboboxItemCheckbox({ size, className }: { size: ComboboxSize; classNa
         className
       )}
     >
-      <CheckGlyph className={cn("text-fg-on-brand opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
+      <CheckSmIcon className={cn("text-fg-on-brand opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
     </span>
   );
 }
@@ -823,7 +804,7 @@ interface ComboboxLoadingProps {
 function ComboboxLoading({ children = "Loading…", className }: ComboboxLoadingProps) {
   return (
     <BaseCombobox.Status className={cn("flex items-center justify-center gap-2 px-3 py-6 font-sans text-sm text-fg-muted [&_svg]:size-4", className)}>
-      <Spinner />
+      <SpinnerRingIcon />
       <span>{children}</span>
     </BaseCombobox.Status>
   );

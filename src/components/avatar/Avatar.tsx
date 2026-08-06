@@ -3,8 +3,9 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnExclusive } from "../../lib/dev-warn";
+import { UserIcon } from "../icons";
 
-import { UserIcon, AvatarIndicator, ContrastBorder } from "./indicators";
+import { AvatarIndicator, ContrastBorder } from "./indicators";
 import { AVATAR_SIZE, AVATAR_SHAPE, BORDER_PAD, INDICATOR_BOX, getInitials } from "./shared";
 
 export type { AvatarSize, AvatarShape, AvatarStatus } from "./shared";

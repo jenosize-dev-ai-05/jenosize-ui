@@ -5,8 +5,10 @@ import { cn } from "../../lib/cn";
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 import { Slot } from "../../lib/slot";
 import { Button } from "../button/Button";
+import { AlertTriangleIcon, BellIcon, CheckCircleIcon, InfoCircleIcon, XCircleIcon, XIcon } from "../icons";
 
 import type { SemanticColor } from "../../lib/color";
+import type { IconComponent } from "../icons";
 
 /* -------------------------------------------------------------------------- */
 /*  Public types                                                              */
@@ -554,72 +556,20 @@ const ICON_TINT: Record<ToastType, string> = {
   error: "bg-bg-error-soft text-utility-error-fg",
 };
 
-function TypeIcon({ type }: { type: ToastType }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-5"
-      aria-hidden="true"
-    >
-      {/* neutral = a bell: the glyph for "a notification", carrying no verdict about it. */}
-      {type === "neutral" && (
-        <>
-          <path d="M10.268 21a2 2 0 0 0 3.464 0" />
-          <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
-        </>
-      )}
-      {type === "info" && (
-        <>
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 16v-4" />
-          <path d="M12 8h.01" />
-        </>
-      )}
-      {type === "success" && (
-        <>
-          <circle cx="12" cy="12" r="10" />
-          <path d="m9 12 2 2 4-4" />
-        </>
-      )}
-      {type === "warning" && (
-        <>
-          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-          <path d="M12 9v4" />
-          <path d="M12 17h.01" />
-        </>
-      )}
-      {type === "error" && (
-        <>
-          <circle cx="12" cy="12" r="10" />
-          <path d="m15 9-6 6" />
-          <path d="m9 9 6 6" />
-        </>
-      )}
-    </svg>
-  );
-}
+/* The glyph per type. A `neutral` toast gets a BELL — the mark for "a notification", carrying no
+ * verdict about it — where the other four carry their tone's own sign. This is a lookup, not a
+ * glyph: the drawings live in `../icons` with every other fixed glyph the library owns. */
+const TYPE_ICON: Record<ToastType, IconComponent> = {
+  neutral: BellIcon,
+  info: InfoCircleIcon,
+  success: CheckCircleIcon,
+  warning: AlertTriangleIcon,
+  error: XCircleIcon,
+};
 
-function CloseIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-4"
-      aria-hidden="true"
-    >
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
-  );
+function TypeIcon({ type }: { type: ToastType }) {
+  const Glyph = TYPE_ICON[type];
+  return <Glyph className="size-5" />;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1021,7 +971,7 @@ function ToastList({ position, stacked, countdown }: { position: ToastPosition; 
                 {actions?.length ? <ToastActionRow actions={actions} id={item.id} /> : null}
               </div>
               <BaseToast.Close className={cn(CLOSE, !compact && CLOSE_TALL)} aria-label="Dismiss">
-                <CloseIcon />
+                <XIcon className="size-4" />
               </BaseToast.Close>
             </BaseToast.Content>
 

@@ -16,30 +16,10 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { HelpCircleIcon } from "../icons";
 import { Tooltip } from "../tooltip/Tooltip";
 
 import { HINT_TEXT, type ControlSize } from "./control-size";
-
-/** Untitled UI's `help-circle` glyph — the label tooltip trigger. Inline SVG
- *  (matching Select's icon convention) so it inherits `currentColor`. */
-function HelpCircleIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="size-4"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-      <path d="M12 17h.01" />
-    </svg>
-  );
-}
 
 export interface FieldValidity {
   /** Drives the control's error styling + `aria-invalid`. */
@@ -99,7 +79,7 @@ function LabelInner({ label, required, hideRequiredIndicator, isInvalid, tooltip
             aria-label={tooltip}
             className="flex cursor-pointer text-fg-quaternary transition-colors duration-200 outline-none hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover"
           >
-            <HelpCircleIcon />
+            <HelpCircleIcon className="size-4" />
           </button>
         </Tooltip>
       ) : null}

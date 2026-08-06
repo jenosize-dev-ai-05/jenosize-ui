@@ -6,7 +6,7 @@ import { warnPositiveNumber } from "../../lib/dev-warn";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
-import { ChevronDownIcon, PlusIcon } from "../icons";
+import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon } from "../icons";
 
 export type NumberInputSize = "sm" | "md" | "lg";
 export type NumberInputVariant = "horizontal" | "vertical";
@@ -123,22 +123,6 @@ const CHEVRON_ICON: Record<NumberInputSize, string> = {
   md: "[&_svg]:size-3 [&_svg]:[stroke-width:3px]",
   lg: "[&_svg]:size-3.5 [&_svg]:[stroke-width:2.57px]",
 };
-
-function MinusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12h14" />
-    </svg>
-  );
-}
-
-function ChevronUpIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m18 15-6-6-6 6" />
-    </svg>
-  );
-}
 
 export function NumberInput(props: NumberInputProps) {
   const {

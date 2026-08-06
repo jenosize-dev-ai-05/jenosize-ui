@@ -2,8 +2,9 @@ import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { UserIcon } from "../icons";
 
-import { UserIcon, AvatarIndicator, ContrastBorder } from "./indicators";
+import { AvatarIndicator, ContrastBorder } from "./indicators";
 import { getInitials } from "./shared";
 
 import type { AvatarShape, AvatarStatus } from "./shared";

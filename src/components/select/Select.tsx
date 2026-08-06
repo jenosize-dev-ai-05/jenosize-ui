@@ -12,7 +12,7 @@ import { MultiValueCount, type MultiDisplay } from "../field/multi-value";
 import { buildOptionMap, mapOptions, type ListboxAction, type ListboxOption, type OptionList } from "../field/options";
 import { FieldShell } from "../field/shell";
 import { useTagRow } from "../field/tag-row";
-import { CheckIcon, ChevronDownIcon } from "../icons";
+import { CheckIcon, CheckSmIcon, ChevronDownIcon } from "../icons";
 import { NO_RETURN_FOCUS } from "../overlay/close-reasons";
 import { POPUP_MOTION } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
@@ -111,15 +111,6 @@ const CHEVRON: Record<SelectSize, string> = {
   lg: "[&_svg]:size-5",
 };
 
-/** Brand check glyph for the row checkbox marker (matches Checkbox.tsx). */
-function CheckGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={className}>
-      <path d="M11.6666 3.5 5.24992 9.91667 2.33325 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /* -------------------------------------------------------------------------- */
 /*  Presentational leading pieces (dot + multi checkbox marker).              */
 /* -------------------------------------------------------------------------- */
@@ -151,7 +142,7 @@ function SelectItemCheckbox({ size, className }: { size: SelectSize; className?:
         className
       )}
     >
-      <CheckGlyph className={cn("text-fg-on-brand opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
+      <CheckSmIcon className={cn("text-fg-on-brand opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
     </span>
   );
 }
