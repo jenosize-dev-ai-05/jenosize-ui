@@ -22,6 +22,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { SURFACE_BASE, SURFACE_PADDING, SURFACE_VARIANT } from "../../lib/surface";
 
 /** The option-scale controls offer `md | lg` only — `md` is the default 16px
  *  step (UUI `sm`) and `lg` the roomy 20px one (UUI `md`). There is no `sm`. */
@@ -58,15 +59,29 @@ export function optionHintClass(size: OptionSize): string {
 /**
  * The `bordered` card container. The option's control (`Radio.Root` /
  * `Switch.Root` / `Checkbox.Root`) emits `data-checked` when selected, so the
- * card highlights its border via Tailwind v4 `has-[[data-checked]]:…` — no extra
- * state plumbing. Brand border + brand ring on select, no background fill (UUI
- * radio-button card default).
+ * card highlights its edge via Tailwind v4 `has-[[data-checked]]:…` — no extra
+ * state plumbing. Brand edge on select, no background fill (UUI radio-button
+ * card default).
+ *
+ * The surface is the library's ONE card recipe (`src/lib/surface.ts`, shared with
+ * `<Card>` and the table shell); only the checked treatment is this row's own.
+ *
+ * **Why the selected state is `ring-2` and not a border + ring.** It used to be
+ * `border-border-brand` + a `ring-1` with NO `ring-inset` — a 1px border with a 1px
+ * ring painted OUTSIDE the border-box. A ring is a `box-shadow`, so that never
+ * reflowed, but it did paint over whatever sat beside the card and was clippable by
+ * any `overflow-hidden` ancestor. `ring-2 ring-inset` puts the same 2px brand edge
+ * inside the box instead. The `border` → inset-ring swap also makes this card 2px
+ * smaller than before (measured 200×50 → 200×48), which is the point: it now matches
+ * the table shell and every other surface rather than out-sizing them.
  */
 export function optionCardClasses(size: OptionSize, opts: { disabled?: boolean } = {}): string {
   return cn(
-    "w-full rounded-xl border border-border bg-bg transition-colors",
-    size === "md" ? "p-3" : "p-4",
-    "has-[[data-checked]]:border-border-brand has-[[data-checked]]:ring-1 has-[[data-checked]]:ring-border-brand",
+    SURFACE_BASE,
+    SURFACE_VARIANT.outlined,
+    "w-full transition-colors",
+    size === "md" ? SURFACE_PADDING.sm : SURFACE_PADDING.md,
+    "has-[[data-checked]]:ring-2 has-[[data-checked]]:ring-border-brand",
     opts.disabled && "cursor-not-allowed"
   );
 }

@@ -9,6 +9,9 @@
  *  2. UUI paints a selected row `bg-secondary`, which is also its hover colour, so selection is
  *     invisible the moment the pointer is over the row. Ours uses the brand wash. */
 
+import { cn } from "../../lib/cn";
+import { SURFACE_BASE, SURFACE_EDGE_OVERLAY, SURFACE_VARIANT } from "../../lib/surface";
+
 export type TableSize = "sm" | "md";
 
 /** Divider hairlines vs. alternating fills. ONE union, not a `zebra` boolean — they are two
@@ -61,8 +64,20 @@ export const SIZE: Record<TableSize, TableGeometry> = {
   },
 };
 
-/** The card the table sits in — clipped so the header's fill and the last row respect the radius. */
-export const SHELL = "overflow-hidden rounded-xl bg-bg shadow-xs ring-1 ring-border";
+/** The card the table sits in — clipped so the header's fill and the last row respect the radius.
+ *  The surface itself is the library's ONE card recipe (`src/lib/surface.ts`), shared with `<Card>`
+ *  and the `bordered` option row; only the clipping is the table's own.
+ *
+ *  A table is FULL-BLEED, so it needs the edge drawn over the content too: the `<thead>` fill and
+ *  the row-hover fill both reach the border box and would otherwise paint over the surface's inset
+ *  ring. See `SURFACE_EDGE_OVERLAY`.
+ *
+ *  **`outlined`, not `elevated` — the shell's fill has to stay at the page level.** A table draws
+ *  its own structure ON that fill: `<thead>`, striped rows and row-hover are all `bg-bg-subtle`,
+ *  which in dark is gray-900 — exactly what `elevated` now fills WITH. An elevated shell would
+ *  erase the header band and the hover feedback in dark in one move. (This is not a visual change:
+ *  `elevated` and `outlined` were the same pixels until the fills above were split apart.) */
+export const SHELL = cn(SURFACE_BASE, SURFACE_VARIANT.outlined, SURFACE_EDGE_OVERLAY, "overflow-hidden");
 
 /** Header cell label. Small, heavy, low-contrast — it must read as chrome, not as data. */
 export const HEAD_LABEL = "text-xs font-semibold whitespace-nowrap text-fg-quaternary";

@@ -21,6 +21,11 @@
   --color-gray-800: #1d2939;
   --color-gray-900: #101828;
   --color-gray-950: #0c111d;
+  /* One stop BELOW Untitled UI's ramp, extending its own bottom delta (950 is 4/6/11 under 900;
+   * this is 4/6/11 under 950). It exists so a dark surface can recede: `--color-bg` is already
+   * gray-950, so a "sunken" role had nowhere to go and had to borrow gray-900 — which reads as
+   * RAISED against the page. Only `--color-bg-sunken` consumes it. */
+  --color-gray-975: #080b12;
 
   /* ─────────────────────────── Primitive: Brand (purple) ──────────────────────── */
   --color-brand-25: #fcfaff;
@@ -81,6 +86,21 @@
   /* ─────────────────────────── Semantic roles — LIGHT defaults ────────────────── */
   /* Surfaces */
   --color-bg: #ffffff;
+  /* A surface that must read as sitting ABOVE its host, when the host is `--color-bg` too. It is
+   * plain `bg` in light — there a raised box is carried by its drop shadow against white — but in
+   * dark it steps UP one stop, because a black shadow is invisible on a dark surface and an equal
+   * fill leaves the box merely outlined. Same job as Untitled UI's `bg-primary_alt`.
+   * Used by: the Callout's raised (neutral-tone) icon container, and `SURFACE_VARIANT.elevated`
+   * (`src/lib/surface.ts`) — the Card's default. */
+  --color-bg-raised: #ffffff;
+  /* The mirror of `bg-raised`: a surface that must read as sitting BELOW its host — a well, an
+   * inset region. In light it is `bg-subtle`'s value, because there "recessed" and "a quiet wash"
+   * happen to want the same gray. In dark they diverge and must NOT share a token:
+   * `bg-subtle` is the hover/highlight wash for ~21 call sites (menu item, table row, ghost
+   * button, sidebar row…), and a hover in dark has to go LIGHTER than its surface, while a well
+   * has to go DARKER. One token cannot do both — this is the darker half.
+   * Used by: `SURFACE_VARIANT.subtle` (`src/lib/surface.ts`) only. */
+  --color-bg-sunken: var(--color-gray-50);
   --color-bg-subtle: var(--color-gray-50);
   --color-bg-muted: var(--color-gray-100);
   --color-bg-muted-hover: var(--color-gray-200);
@@ -448,6 +468,13 @@
   --color-utility-warning-fg: var(--color-warning-300);
   --color-utility-warning-border: color-mix(in oklab, var(--color-warning-500) 40%, transparent);
   --color-utility-error-soft: color-mix(in oklab, var(--color-error-500) 24%, transparent);
+  /* One stop up from `bg` — the fill IS the elevation here; the drop shadow does nothing on dark. */
+  --color-bg-raised: var(--color-gray-900);
+  /* One stop DOWN from `bg`, which is why gray-975 had to exist: `bg` is already the ramp's floor,
+   * so before it a "sunken" surface could only borrow gray-900 and came out lighter than the page
+   * it was supposed to sink into. Note this is the opposite direction from `bg-subtle` below —
+   * deliberately, see the light-mode comment. */
+  --color-bg-sunken: var(--color-gray-975);
   --color-utility-error-fg: var(--color-error-300);
   --color-utility-error-border: color-mix(in oklab, var(--color-error-500) 40%, transparent);
   /* Dismiss-X parity dark flips: -accent-muted -400→-600; -soft-hover = -500@32%

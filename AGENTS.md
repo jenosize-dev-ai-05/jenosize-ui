@@ -213,7 +213,15 @@ author that contradictory combination in code or demos.
 `src/styles/theme.css` declares the **primitive ramps** (`gray/brand/success/warning/error`
 `25`–`950`) and the **semantic roles**. Components use **semantic roles only**:
 
-- Surfaces `bg-bg`, `bg-bg-subtle`, `bg-bg-muted`(`-hover`), `bg-bg-brand`(`-hover`/`-soft`),
+- Surfaces `bg-bg`, `bg-bg-raised` (reads as sitting ABOVE a `bg` host — plain `bg` in light, one
+  stop up in dark, because a black shadow is invisible there), `bg-bg-sunken` (its mirror — reads as
+  sitting BELOW; `bg-subtle`'s gray in light, one stop DOWN in dark to `gray-975`. **It is not an
+  alias of `bg-bg-subtle`:** that role is the hover/highlight wash at ~21 call sites, and a hover in
+  dark must go lighter while a well must go darker — one token cannot do both), `bg-bg-subtle`,
+  `bg-bg-muted`(`-hover`), `bg-bg-ghost-hover` (a **ghost**'s hover wash — the one deliberately
+  TRANSLUCENT surface role, because a ghost rests with no fill so its wash must step relative to an
+  unknown host: a card, a hovered row, a stripe, a hovered stripe, a selected row. Every fixed ramp
+  stop collides with one of those — `bg-bg-muted` was a striped row's hover exactly), `bg-bg-brand`(`-hover`/`-soft`),
   solid fills `bg-bg-neutral-solid` / `bg-bg-success-solid` / `bg-bg-warning-solid` / `bg-bg-error`,
   scrim `bg-bg-overlay`.
 - Foreground `text-fg`, `text-fg-muted`, `text-fg-subtle`, `text-fg-disabled`, `text-fg-brand`,

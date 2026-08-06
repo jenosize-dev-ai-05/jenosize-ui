@@ -106,8 +106,10 @@ describe("RadioGroup", () => {
     render(<Plans bordered />);
     const proCard = screen.getByRole("radio", { name: "Pro" }).closest("label") as HTMLElement;
     expect(proCard.className).toContain("rounded-xl");
-    expect(proCard.className).toContain("border-border");
-    expect(proCard.className).toContain("has-[[data-checked]]:border-border-brand");
+    // Inset ring, never a border — so checking the option cannot resize its card (src/lib/surface.ts).
+    expect(proCard.className).toContain("ring-1 ring-border ring-inset");
+    expect(proCard.className).toContain("has-[[data-checked]]:ring-2");
+    expect(proCard.className).toContain("has-[[data-checked]]:ring-border-brand");
 
     const pro = screen.getByRole("radio", { name: "Pro" });
     expect(pro).not.toHaveAttribute("data-checked");

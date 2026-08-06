@@ -50,15 +50,14 @@ const IMPORTS_SLOT = /from\s+"(?:\.\.\/)+lib\/slot"/;
 // resolve to a single `<Slot>` call site instead of one hand-rolled `<span>` per component — the
 // exact outcome this rule exists to force. A component that hand-rolls its own `<span>` still fails.
 const DELEGATES_TO_SHELL = /from\s+"(?:\.\.\/)+field\/shell"/;
-// Files that DECLARE a slot in a type but render nothing (so they need no wrapper).
-const TYPE_ONLY = new Set([
-  "src/components/field/options.ts",
-  "src/components/tag-input/tag-input-shared.tsx",
-  // Sidebar's item union. Same shape as field/options.ts: types + two type guards,
-  // zero JSX. The rows render in sidebar/Sidebar.tsx, which does place both slots
-  // through <Slot> — that is the file this rule needs to hold, and it does.
-  "src/components/sidebar/items.ts",
-]);
+// …OR to the shared panel chrome (`src/lib/panel.tsx`), which is the same arrangement one layer out:
+// Card / Dialog / Drawer hand it their header `leading`/`trailing` and it places both through the
+// same `<Slot>`. Three shared indirections, one `<Slot>` call site each — still no hand-rolled span.
+const DELEGATES_TO_PANEL = /from\s+"(?:\.\.\/)+lib\/panel"/;
+// There is no allowlist. There used to be one — `field/options.ts`, `lib/nav.ts`,
+// `tag-input-shared.tsx`: files that DECLARE a slot in a type but render nothing. PLACES_SLOT
+// (below) now asks the question those three were named to answer, so each is exempt on its own
+// merits and the list would only be a place for drift to hide.
 
 // Rule 3 — the regression this policy exists to prevent: `aria-hidden` on the wrapper that renders
 // the CALLER's slot node. `aria-hidden` on an ancestor is a one-way door — the caller cannot
@@ -87,6 +86,34 @@ function sourceFiles(dir) {
 // component that already wraps it in <Slot>, so demanding the import there would be noise.
 const DECLARES_SLOT = /^\s*(?:leading|trailing)\?:/m;
 
+// …but declaring is only half of it. The rule's real question is **does this file put the caller's
+// node into the DOM itself?** — because that is the moment the a11y decision gets made, and the
+// moment a hand-rolled `<span>` would make it differently. PLACING a slot means the identifier
+// appears in a JSX expression container that is NOT an attribute value: `{leading}`,
+// `<Slot>{trailing}</Slot>`, `{leading ? … : null}`. FORWARDING it — `<Button leading={action.leading}>`
+// — is the object-literal case above wearing a `?:`: the node lands in the CALLEE's `<Slot>`, so
+// demanding the import here would ask a component to wrap a node it never renders (Callout, whose
+// `CalloutAction.leading` is handed straight to `<Button>`).
+//
+// The lookbehind is what splits the two — an attribute's `{` is preceded by `=`, a child's is not.
+// The first lookahead drops the DECLARATION itself, because an interface body is also a `{…}` block
+// and would otherwise match itself.
+//
+// The TRAILING lookahead drops a DESTRUCTURING BINDING (`const { leading, trailing } = props`),
+// which is a `{…}` block in neither JSX nor attribute position. This used to count as placing —
+// deliberately, as the conservative choice — but it is a false positive, and it started failing four
+// real forwarders at once when Dialog / AlertDialog / DialogSurface / Drawer began handing their
+// header slots to `PanelChrome`: each unpacks the props and passes them on as attributes, placing
+// nothing. A binding pattern is the one form followed by `=`, so excluding it costs no precision: a
+// genuine host destructures AND renders the node as a child, and that second occurrence still
+// matches (`<Slot>{leading}</Slot>` is not preceded by `=` and not followed by one).
+const PLACES_SLOT = /(?<!=)\{[^{}]*\b(?:leading|trailing)\b(?!\s*\??:)[^{}]*\}(?!\s*=(?!=))/;
+
+// …tested against comment-free source, so prose ABOUT a slot ("handed to the `Button`'s own
+// `leading` slot") can't read as a use of one. Only block comments and whole-line `//` are stripped —
+// a trailing `//` is left alone so this can never eat code off the end of a line.
+const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
 const offenders = [];
 const noWrapper = [];
 const hidden = [];
@@ -98,7 +125,8 @@ for (const file of sourceFiles(COMPONENTS)) {
     if (m) offenders.push({ file: rel, line: i + 1, name: m[1], fix: SUGGEST[m[1]] });
   });
 
-  if (DECLARES_SLOT.test(src) && !TYPE_ONLY.has(rel) && !IMPORTS_SLOT.test(src) && !DELEGATES_TO_SHELL.test(src)) noWrapper.push(rel);
+  const isHost = DECLARES_SLOT.test(src) && PLACES_SLOT.test(stripComments(src));
+  if (isHost && !IMPORTS_SLOT.test(src) && !DELEGATES_TO_SHELL.test(src) && !DELEGATES_TO_PANEL.test(src)) noWrapper.push(rel);
 
   for (const m of src.matchAll(HIDDEN_SLOT)) {
     hidden.push({ file: rel, line: src.slice(0, m.index).split("\n").length, name: m[1] });

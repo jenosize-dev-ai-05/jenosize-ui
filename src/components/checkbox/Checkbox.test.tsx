@@ -87,8 +87,10 @@ describe("Checkbox", () => {
     const box = screen.getByRole("checkbox", { name: "Marketing" });
     const card = box.closest("label") as HTMLElement;
     expect(card.className).toContain("rounded-xl");
-    expect(card.className).toContain("border-border");
-    expect(card.className).toContain("has-[[data-checked]]:border-border-brand");
+    // Inset ring, never a border — so checking the option cannot resize its card (src/lib/surface.ts).
+    expect(card.className).toContain("ring-1 ring-border ring-inset");
+    expect(card.className).toContain("has-[[data-checked]]:ring-2");
+    expect(card.className).toContain("has-[[data-checked]]:ring-border-brand");
     expect(box).not.toHaveAttribute("data-checked");
     await user.click(box);
     expect(box).toHaveAttribute("data-checked");

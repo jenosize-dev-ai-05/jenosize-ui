@@ -41,6 +41,10 @@ export interface DialogProps {
   title?: React.ReactNode;
   /** Supporting description (wired to `aria-describedby`). */
   description?: React.ReactNode;
+  /** Leading header node — an `<Avatar>`, a feature icon. The node keeps its own a11y semantics. */
+  leading?: React.ReactNode;
+  /** Trailing header node — a `<Badge>`, a menu trigger. Sits left of the close icon when both show. */
+  trailing?: React.ReactNode;
   /** Right-aligned action row; a render-fn receives a `close()` helper. */
   footer?: DialogFooter;
   /** Accessible name when no `title` is rendered. */
@@ -64,6 +68,8 @@ export function Dialog(props: DialogProps) {
     dismissible = true,
     title,
     description,
+    leading,
+    trailing,
     footer,
     className,
     children,
@@ -101,6 +107,8 @@ export function Dialog(props: DialogProps) {
         keepMounted={keepMounted}
         title={title}
         description={description}
+        leading={leading}
+        trailing={trailing}
         footer={footer}
         className={className}
         aria-label={ariaLabel}

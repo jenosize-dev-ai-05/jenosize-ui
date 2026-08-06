@@ -69,14 +69,29 @@ tooltip attribute and ours is a `ReactNode`, so it is replaced rather than shado
 
 ## Variants
 
-- **`variant`** — **`elevated`** (default) · `outlined` · `subtle`. Each member reproduces a recipe
-  that already shipped in the library, so the axis is derived from real usage rather than invented:
+- **`variant`** — **`elevated`** (default) · `outlined` · `subtle`. **Each member differs from its
+  neighbours by FILL**, never by shadow alone:
 
-  | Value      | Recipe                                          | Use it for                                                                                                                                       |
-  | ---------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | `elevated` | `bg-bg shadow-xs ring-1 ring-border ring-inset` | the default page card (was `Table`'s shell)                                                                                                      |
-  | `outlined` | `bg-bg ring-1 ring-border ring-inset`           | a card nested in an already-elevated surface, or repeated in a dense list where a shadow per item would be noise (was the `bordered` option row) |
-  | `subtle`   | `bg-bg-subtle ring-1 ring-border ring-inset`    | a recessed well that reads as background, not as an object (a control panel, a detail block)                                                     |
+  | Value      | Recipe                                                 | Use it for                                                                                                                                       |
+  | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `elevated` | `bg-bg-raised shadow-sm ring-1 ring-border ring-inset` | the default page card — a surface lifted off its host                                                                                            |
+  | `outlined` | `bg-bg ring-1 ring-border ring-inset`                  | a card nested in an already-elevated surface, or repeated in a dense list where a shadow per item would be noise (was the `bordered` option row) |
+  | `subtle`   | `bg-bg-sunken ring-1 ring-border ring-inset`           | a recessed well that reads as background, not as an object (a control panel, a detail block)                                                     |
+
+  Which direction each theme moves is the token layer's job, because the two themes cannot render
+  elevation the same way:
+
+  |            | light                                                       | dark                                                                      |
+  | ---------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+  | `elevated` | `#FFF` ＋ `shadow-sm` — the shadow carries it against white | gray-900, one stop **up** — a black shadow is invisible on a dark surface |
+  | `outlined` | `#FFF`, flat                                                | gray-950, flush with the page                                             |
+  | `subtle`   | gray-50                                                     | gray-975, one stop **down**                                               |
+
+  > **Why not `shadow-xs` on an otherwise identical box?** That is what shipped first, and it was
+  > one box drawn twice. `shadow-xs` is `0 1px 2px 0 oklch(0 0 0 / 0.05)`: against white its darkest
+  > pixel is `#F2F2F2`, _lighter_ than the card's own `#EAECF0` hairline sitting 1px above it; against
+  > dark it composites gray-950 `rgb(12,17,29)` to `rgb(11,16,28)`, a 1/255 step, on a host of the
+  > identical color. `elevated` and `outlined` were indistinguishable in both themes.
 
 - **`padding`** — `none` (`p-0`) · `sm` (`p-3`) · **`md`** (`p-4`, default) · `lg` (`p-6`).
   It scales the gutter **only** — never the type ramp, which is why the prop is `padding` and not
@@ -95,9 +110,9 @@ puts in `children` / `footer` keeps its own states unchanged.
 
 ## Tokens used
 
-- `bg-bg` (`elevated`, `outlined`) · `bg-bg-subtle` (`subtle`) — surface fill
+- `bg-bg-raised` (`elevated`) · `bg-bg` (`outlined`) · `bg-bg-sunken` (`subtle`) — surface fill
 - `ring-border` — the inset hairline, at every variant
-- `shadow-xs` — `elevated` only
+- `shadow-sm` — `elevated` only (and it does the work in light only; dark elevates by fill)
 - `border-border` — the `dividers` hairlines
 - `text-fg` (title, body) · `text-fg-muted` (description)
 - `rounded-xl` — the corner, constant across variants and paddings

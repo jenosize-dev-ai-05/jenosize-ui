@@ -125,10 +125,12 @@ describe("Switch", () => {
     render(<Switch label="Notifications" hint="Card style." bordered />);
     const sw = screen.getByRole("switch");
     const card = sw.parentElement as HTMLElement;
-    // Full-width bordered card with the selected-border highlight wired via :has().
+    // Full-width bordered card with the selected-edge highlight wired via :has().
     expect(card.className).toContain("rounded-xl");
-    expect(card.className).toContain("border-border");
-    expect(card.className).toContain("has-[[data-checked]]:border-border-brand");
+    // Inset ring, never a border — so checking the option cannot resize its card (src/lib/surface.ts).
+    expect(card.className).toContain("ring-1 ring-border ring-inset");
+    expect(card.className).toContain("has-[[data-checked]]:ring-2");
+    expect(card.className).toContain("has-[[data-checked]]:ring-border-brand");
     // Toggling flips data-checked so the has-selector is reachable.
     expect(sw).not.toHaveAttribute("data-checked");
     await user.click(screen.getByText("Notifications"));
