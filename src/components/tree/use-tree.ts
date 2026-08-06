@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { warnNonNegativeInt } from "../../lib/dev-warn";
 
-import { ancestorIds, buildNodeMap, buildParentMap, isBranch as nodeIsBranch, type TreeMove, type TreeNode } from "./nodes";
+import { ancestorIds, buildNodeMap, buildParentMap, isBranch as nodeIsBranch, walkTree, type TreeMove, type TreeNode } from "./nodes";
 
 /* ────────────────────────────────────────────────────────────────────────────
  * useTree — the state layer, and the ONLY channel `<Tree>` reads.
@@ -179,7 +179,7 @@ const EMPTY_SET: ReadonlySet<never> = new Set<never>();
 const emptySet = <Id extends string>(): ReadonlySet<Id> => EMPTY_SET as ReadonlySet<Id>;
 
 export function useTree<const Id extends string>(options: UseTreeOptions<Id>): UseTreeResult<Id> {
-  const { nodes, onExpandedChange, onActivate, disabledNodes } = options;
+  const { nodes, onExpandedChange, onSelectedChange, onActivate, disabledNodes } = options;
 
   const nodeMap = React.useMemo(() => buildNodeMap(nodes), [nodes]);
   const parentMap = React.useMemo(() => buildParentMap(nodes), [nodes]);
@@ -361,14 +361,222 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     [nodeMap]
   );
 
-  /* ── the axes phases 4–7 fill in ──────────────────────────────────────────
+  /* ── selection ────────────────────────────────────────────────────────────
+   * Three products from one union plus one boolean, with ONE derivation table so the member owns
+   * every behaviour it implies (AGENTS §4):
+   *
+   *   selection    checkboxes    chrome              cascade   `mixed`   click
+   *   "none"       ignored       none                —         —         activate only
+   *   "single"     ignored       row fill            —         —         select; 2nd click activates
+   *   "multiple"   false         row fill            no        no        replace; ctrl/shift modify
+   *   "multiple"   true          checkbox + fill     YES       YES       toggle this node
+   *
+   * `checkboxes` being inert under `none`/`single` is a known, accepted cost (the owner chose it over
+   * a four-member union). What keeps it contained is that CASCADE IS DERIVED FROM IT rather than
+   * being a second prop — one knob, one table — and that the TSDoc says "Ignored unless
+   * selection='multiple'" verbatim. No dev-warn: a warning policing a type-invented state is the
+   * smell, not the fix. */
+
+  const selection = options.selection ?? "none";
+  const checkboxes = options.checkboxes ?? false;
+  /** Cascade is DERIVED. There is no `cascade` prop, and there must not be one. */
+  const cascade = selection === "multiple" && checkboxes;
+
+  const [selectedState, setSelectedState] = React.useState<ReadonlySet<Id>>(() => toSet(options.defaultSelected) ?? emptySet<Id>());
+  const selected = toSet(options.selected) ?? selectedState;
+
+  // Same within-tick baseline as expansion, for the same reason.
+  const latestSelected = React.useRef(selected);
+  latestSelected.current = selected;
+
+  /* The anchor a `Shift`-range runs from: the last node picked by a PLAIN selection.
+   *
+   * A hook-internal ref, not view state — which is a deliberate deviation from the plan. The plan put
+   * it in the view "because it is presentation", but the signature it also specifies
+   * (`toggleSelected(id, { range })`) has nowhere to pass an anchor in, and a range is computed from
+   * the same commits this file already owns. It is not a sixth desyncable axis: no caller can see it
+   * or set it. */
+  const anchor = React.useRef<Id | null>(null);
+
+  const commitSelected = React.useCallback(
+    (next: ReadonlySet<Id>) => {
+      latestSelected.current = next;
+      if (options.selected === undefined) setSelectedState(next);
+      onSelectedChange?.(next);
+    },
+    [onSelectedChange, options.selected]
+  );
+
+  /**
+   * `"checked"` · `"unchecked"` · `"mixed"`.
+   *
+   * Under cascade a BRANCH ID MEANS ITS WHOLE SUBTREE, which is the decision the whole async story
+   * rests on: checking a collapsed, never-fetched folder stores that one id, and children arriving
+   * later inherit for free — no fetch-on-click, no request fan-out, and it survives a reload.
+   * Unloaded children are simply never visited, which is exactly why the model works.
+   */
+  const checkedState = React.useCallback(
+    (id: Id): TreeCheckedState => {
+      if (selected.has(id)) return "checked";
+      // Without cascade there is no inheritance and no partial state — `mixed` must never appear.
+      if (!cascade) return "unchecked";
+      for (const ancestor of ancestorIds(nodes, id)) if (selected.has(ancestor)) return "checked";
+
+      const node = nodeMap.get(id);
+      if (!node || !nodeIsBranch(node)) return "unchecked";
+      let hit = false;
+      walkTree(node.children ?? [], (descendant) => {
+        if (selected.has(descendant.id)) hit = true;
+      });
+      return hit ? "mixed" : "unchecked";
+    },
+    [cascade, nodeMap, nodes, selected]
+  );
+
+  /**
+   * The concrete LOADED leaves implied by `selected` — the getter the branch-id model owes callers.
+   *
+   * It only ever sees loaded nodes, so **a form should submit `selected`** (the subtree claims) and
+   * not this. Documented loudly for the same reason it exists: on a lazy tree the two answers differ.
+   */
+  const checkedLeaves = React.useMemo<ReadonlySet<Id>>(() => {
+    if (selection === "none") return emptySet<Id>();
+    const out = new Set<Id>();
+    const step = (list: readonly TreeNode<Id>[], inherited: boolean) => {
+      for (const node of list) {
+        const claimed = inherited || selected.has(node.id);
+        if (nodeIsBranch(node)) step(node.children ?? [], cascade && claimed);
+        else if (claimed) out.add(node.id);
+      }
+    };
+    step(nodes, false);
+    return out;
+  }, [cascade, nodes, selected, selection]);
+
+  /**
+   * Uncheck a node whose checked state is INHERITED from an ancestor.
+   *
+   * The interesting case, and the one that needs its own helper: the ancestor's claim has to be
+   * broken up rather than dropped. Remove it, then walk down the path to `id` adding every sibling
+   * we step PAST — so everything that was implicitly checked stays checked, and only `id`'s branch of
+   * the path loses the claim. `id` itself is never re-added.
+   */
+  const explodeAncestor = React.useCallback(
+    (base: ReadonlySet<Id>, ancestor: Id, id: Id): Set<Id> => {
+      const next = new Set(base);
+      next.delete(ancestor);
+
+      const trail = ancestorIds(nodes, id);
+      const path = [...trail.slice(trail.indexOf(ancestor) + 1), id];
+      let current: Id = ancestor;
+      for (const stepId of path) {
+        const siblings = nodeMap.get(current)?.children ?? [];
+        for (const child of siblings) {
+          if (child.id !== stepId) next.add(child.id);
+        }
+        current = stepId;
+      }
+      return next;
+    },
+    [nodeMap, nodes]
+  );
+
+  /** The ids between the anchor and `id` in VISIBLE order — so a range never silently includes
+   *  collapsed descendants the user cannot see. */
+  const rangeIds = React.useCallback(
+    (from: Id, to: Id): readonly Id[] => {
+      const a = visible.findIndex((v) => v.node.id === from);
+      const b = visible.findIndex((v) => v.node.id === to);
+      if (a === -1 || b === -1) return [to];
+      return visible.slice(Math.min(a, b), Math.max(a, b) + 1).map((v) => v.node.id);
+    },
+    [visible]
+  );
+
+  const toggleSelected = React.useCallback(
+    (id: Id, opts?: TreeToggleOptions) => {
+      if (selection === "none") return;
+      // A disabled row is untouchable, not merely un-highlighted: selection must agree with the UI or
+      // a bulk action receives rows the tree rendered as inert.
+      if (isDisabled(id)) return;
+
+      const base = latestSelected.current;
+
+      if (selection === "single") {
+        // SET, not toggle — and the name is still `toggleSelected` because that is what it does under
+        // `multiple`. Deselecting on a re-click would fight the documented "a second click on an
+        // already-selected node activates": the row would go dark at the moment it fires `onActivate`.
+        if (base.size === 1 && base.has(id)) return;
+        anchor.current = id;
+        commitSelected(new Set([id]));
+        return;
+      }
+
+      if (opts?.range && anchor.current !== null) {
+        const next = new Set(base);
+        for (const rangeId of rangeIds(anchor.current, id)) {
+          if (!isDisabled(rangeId)) next.add(rangeId);
+        }
+        commitSelected(next);
+        return;
+      }
+
+      // Cascade always toggles the one node (a checkbox click means that and nothing else); without
+      // checkboxes, a PLAIN click replaces the selection and only ctrl/⌘ is additive.
+      const additive = cascade || opts?.additive === true;
+
+      if (!additive) {
+        anchor.current = id;
+        commitSelected(new Set([id]));
+        return;
+      }
+
+      anchor.current = id;
+
+      if (base.has(id)) {
+        const next = new Set(base);
+        next.delete(id);
+        commitSelected(next);
+        return;
+      }
+
+      if (cascade) {
+        const inheritedFrom = ancestorIds(nodes, id).find((a) => base.has(a));
+        if (inheritedFrom !== undefined) {
+          commitSelected(explodeAncestor(base, inheritedFrom, id));
+          return;
+        }
+        // Checking a node makes every descendant id in the set REDUNDANT. Leaving them makes the set
+        // grow without bound across sessions, and a persisted copy never shrinks.
+        const next = new Set(base);
+        const node = nodeMap.get(id);
+        if (node) walkTree(node.children ?? [], (descendant) => void next.delete(descendant.id));
+        next.add(id);
+        // NOTE what is deliberately absent: no walk UP to auto-add a parent whose children are now
+        // all checked. That would convert an explicit leaf selection into a subtree claim, which then
+        // swallows children added later. `checkedState` step 3 still DISPLAYS the parent as checked;
+        // the stored set stays honest.
+        commitSelected(next);
+        return;
+      }
+
+      commitSelected(new Set(base).add(id));
+    },
+    [cascade, commitSelected, explodeAncestor, isDisabled, nodeMap, nodes, rangeIds, selection]
+  );
+
+  const clearSelected = React.useCallback(() => {
+    if (latestSelected.current.size === 0) return;
+    anchor.current = null;
+    commitSelected(emptySet<Id>());
+  }, [commitSelected]);
+
+  /* ── the axes phases 5–7 fill in ──────────────────────────────────────────
    * Declared now and stubbed, because the RESULT SHAPE IS FROZEN: the view is written against it
    * once, and a later phase fills a field rather than adding one. Each stub is the neutral answer
    * for "this axis is off", which is also what a tree with the axis unconfigured must return. */
 
   const noopId = React.useCallback((_id: Id) => {}, []);
-  const noop = React.useCallback(() => {}, []);
-  const uncheckedState = React.useCallback((_id: Id): TreeCheckedState => "unchecked", []);
   const refuseMove = React.useCallback((_move: TreeMove<Id>) => false, []);
   const noopMove = React.useCallback((_move: TreeMove<Id>) => {}, []);
 
@@ -385,13 +593,13 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     expandSiblings,
     revealNode,
 
-    selection: options.selection ?? "none",
-    checkboxes: options.checkboxes ?? false,
-    selected: emptySet<Id>(),
-    checkedState: uncheckedState,
-    checkedLeaves: emptySet<Id>(),
-    toggleSelected: noopId,
-    clearSelected: noop,
+    selection,
+    checkboxes,
+    selected,
+    checkedState,
+    checkedLeaves,
+    toggleSelected,
+    clearSelected,
 
     loading: emptySet<Id>(),
     failed: emptySet<Id>(),

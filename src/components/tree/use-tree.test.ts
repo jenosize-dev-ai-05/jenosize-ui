@@ -232,6 +232,222 @@ describe("useTree — controlled vs uncontrolled", () => {
   });
 });
 
+/* ─────────────────────────────────────────────────────────── selection + cascade */
+
+/* A deeper fixture, because the cascade's whole point is what happens across LEVELS. */
+const PERMS = [
+  {
+    id: "billing",
+    label: "Billing",
+    children: [
+      {
+        id: "invoices",
+        label: "Invoices",
+        children: [
+          { id: "invoices.read", label: "Read" },
+          { id: "invoices.write", label: "Write" },
+        ],
+      },
+      { id: "plans", label: "Plans" },
+    ],
+  },
+  { id: "people", label: "People", children: [{ id: "people.read", label: "Read" }] },
+  { id: "audit", label: "Audit", hasChildren: true },
+] as const satisfies readonly TreeNode<string>[];
+
+type PermId = "billing" | "invoices" | "invoices.read" | "invoices.write" | "plans" | "people" | "people.read" | "audit";
+
+function perms(overrides: Partial<UseTreeOptions<PermId>> = {}) {
+  return renderHook(() =>
+    useTree<PermId>({
+      nodes: PERMS as readonly TreeNode<PermId>[],
+      selection: "multiple",
+      checkboxes: true,
+      defaultExpanded: ["billing", "invoices", "people"],
+      ...overrides,
+    })
+  );
+}
+
+describe("useTree — the cascade", () => {
+  it("1 · a node whose ANCESTOR is selected reports `checked`", () => {
+    const { result } = perms({ defaultSelected: ["billing"] });
+    expect(result.current.checkedState("invoices")).toBe("checked");
+    expect(result.current.checkedState("invoices.read")).toBe("checked");
+    expect(result.current.checkedState("people")).toBe("unchecked");
+  });
+
+  it("2 · a branch with SOME loaded descendants checked reports `mixed`", () => {
+    const { result } = perms({ defaultSelected: ["invoices.read"] });
+    expect(result.current.checkedState("invoices")).toBe("mixed");
+    expect(result.current.checkedState("billing")).toBe("mixed");
+    expect(result.current.checkedState("invoices.write")).toBe("unchecked");
+  });
+
+  it("3 · a branch whose only descendants are UNLOADED reports `unchecked`", () => {
+    const { result } = perms();
+    // `audit` is `hasChildren: true` with nothing fetched — there is nothing to be partial about.
+    expect(result.current.checkedState("audit")).toBe("unchecked");
+  });
+
+  it("4 · checking a branch REMOVES redundant descendant ids", () => {
+    const { result } = perms({ defaultSelected: ["invoices.read", "invoices.write"] });
+    act(() => result.current.toggleSelected("billing"));
+    // Only the branch claim survives — otherwise the set grows without bound across sessions.
+    expect(sortedIds(result.current.selected)).toEqual(["billing"]);
+    expect(result.current.checkedState("invoices.read")).toBe("checked");
+  });
+
+  it("5 · unchecking an INHERITED node explodes the ancestor into the path siblings", () => {
+    const { result } = perms({ defaultSelected: ["billing"] });
+    act(() => result.current.toggleSelected("invoices.read"));
+
+    // `billing`'s claim is broken up: everything it implied stays checked EXCEPT the one we unchecked.
+    expect(sortedIds(result.current.selected)).toEqual(["invoices.write", "plans"]);
+    expect(result.current.checkedState("invoices.read")).toBe("unchecked");
+    expect(result.current.checkedState("invoices.write")).toBe("checked");
+    expect(result.current.checkedState("plans")).toBe("checked");
+    expect(result.current.checkedState("billing")).toBe("mixed");
+  });
+
+  it("6 · checking every child does NOT auto-add the parent", () => {
+    const { result } = perms({ defaultSelected: ["invoices.read"] });
+    act(() => result.current.toggleSelected("invoices.write"));
+    // An explicit leaf selection must not silently become a subtree CLAIM — a claim would swallow
+    // children added later.
+    expect(sortedIds(result.current.selected)).toEqual(["invoices.read", "invoices.write"]);
+    expect(result.current.selected.has("invoices")).toBe(false);
+  });
+
+  it("7 · …but `checkedState(parent)` still reports it, so the display is right", () => {
+    const { result } = perms({ defaultSelected: ["invoices.read", "invoices.write"] });
+    // Every loaded child is checked, so the branch reads as partial-or-full via step 3 — `mixed`,
+    // because the stored set says nothing about the branch itself.
+    expect(result.current.checkedState("invoices")).toBe("mixed");
+  });
+
+  it("8 · a branch checked BEFORE its children load reports them checked on arrival", () => {
+    // The payoff of storing the branch id: no fetch-on-click, and children inherit for free.
+    const before: readonly TreeNode<PermId>[] = [{ id: "audit", label: "Audit", hasChildren: true }];
+    const after: readonly TreeNode<PermId>[] = [{ id: "audit", label: "Audit", children: [{ id: "people.read", label: "Arrived" }] }];
+    const { result, rerender } = renderHook(
+      (props: { nodes: readonly TreeNode<PermId>[] }) =>
+        useTree<PermId>({ nodes: props.nodes, selection: "multiple", checkboxes: true, defaultSelected: ["audit"] }),
+      { initialProps: { nodes: before } }
+    );
+
+    expect(result.current.checkedState("audit")).toBe("checked");
+    rerender({ nodes: after });
+    expect(result.current.checkedState("people.read")).toBe("checked");
+    // …and the stored set never grew: it is still the one branch claim.
+    expect(sortedIds(result.current.selected)).toEqual(["audit"]);
+  });
+
+  it("9 · `checkedLeaves` ignores unloaded subtrees, and holds LEAVES only", () => {
+    const { result } = perms({ defaultSelected: ["billing", "audit"] });
+    // `audit`'s children have not arrived, so they contribute nothing — which is why a form submits
+    // `selected` (the claims) and not this.
+    expect(sortedIds(result.current.checkedLeaves)).toEqual(["invoices.read", "invoices.write", "plans"]);
+    expect(sortedIds(result.current.selected)).toEqual(["audit", "billing"]);
+  });
+
+  it("10 · `checkboxes: false` never yields `mixed`", () => {
+    const { result } = perms({ checkboxes: false, defaultSelected: ["invoices.read"] });
+    expect(result.current.checkedState("invoices")).toBe("unchecked");
+    expect(result.current.checkedState("billing")).toBe("unchecked");
+    // …and there is no inheritance either.
+    const inherited = perms({ checkboxes: false, defaultSelected: ["billing"] });
+    expect(inherited.result.current.checkedState("invoices")).toBe("unchecked");
+  });
+
+  it("13 · `checkboxes: true` under `single` is inert — no cascade, no `mixed`", () => {
+    const { result } = perms({ selection: "single", defaultSelected: ["billing"] });
+    expect(result.current.checkedState("invoices")).toBe("unchecked");
+    act(() => result.current.toggleSelected("plans"));
+    expect(sortedIds(result.current.selected)).toEqual(["plans"]);
+  });
+});
+
+describe("useTree — selection modes", () => {
+  it("11 · `single` replaces, and re-selecting the same node is a no-op", () => {
+    const onSelectedChange = vi.fn();
+    const { result } = perms({ selection: "single", checkboxes: false, onSelectedChange });
+    act(() => result.current.toggleSelected("plans"));
+    act(() => result.current.toggleSelected("people"));
+    expect(sortedIds(result.current.selected)).toEqual(["people"]);
+
+    // Not a toggle: deselecting on a re-click would fight "a second click activates".
+    act(() => result.current.toggleSelected("people"));
+    expect(sortedIds(result.current.selected)).toEqual(["people"]);
+    expect(onSelectedChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("12 · `none` makes `toggleSelected` a no-op", () => {
+    const onSelectedChange = vi.fn();
+    const { result } = perms({ selection: "none", onSelectedChange });
+    act(() => result.current.toggleSelected("plans"));
+    expect(result.current.selected.size).toBe(0);
+    expect(result.current.checkedLeaves.size).toBe(0);
+    expect(onSelectedChange).not.toHaveBeenCalled();
+  });
+
+  it("`multiple` without checkboxes: plain REPLACES, additive toggles", () => {
+    const { result } = perms({ checkboxes: false });
+    act(() => result.current.toggleSelected("plans"));
+    act(() => result.current.toggleSelected("people"));
+    // A plain click is a replace, not an add — ctrl/⌘ is what accumulates.
+    expect(sortedIds(result.current.selected)).toEqual(["people"]);
+
+    act(() => result.current.toggleSelected("plans", { additive: true }));
+    expect(sortedIds(result.current.selected)).toEqual(["people", "plans"]);
+    act(() => result.current.toggleSelected("plans", { additive: true }));
+    expect(sortedIds(result.current.selected)).toEqual(["people"]);
+  });
+
+  it("14 · controlled `selected` never self-mutates", () => {
+    const onSelectedChange = vi.fn();
+    const { result } = perms({ selected: ["plans"], onSelectedChange });
+    act(() => result.current.toggleSelected("people"));
+    expect(sortedIds(result.current.selected)).toEqual(["plans"]);
+    expect(onSelectedChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("15 · selecting a DISABLED node is refused", () => {
+    const nodes: TreeNode<"on" | "off">[] = [
+      { id: "on", label: "On" },
+      { id: "off", label: "Off", disabled: true },
+    ];
+    const { result } = renderHook(() => useTree({ nodes, selection: "multiple" }));
+    act(() => result.current.toggleSelected("off"));
+    expect(result.current.selected.size).toBe(0);
+
+    // …and a range never picks one up either.
+    act(() => result.current.toggleSelected("on"));
+    act(() => result.current.toggleSelected("off", { range: true }));
+    expect(sortedIds(result.current.selected)).toEqual(["on"]);
+  });
+
+  it("16 · a shift-range spans VISIBLE order, not source order", () => {
+    const { result } = perms({ checkboxes: false, defaultExpanded: ["billing"] });
+    // Visible: billing, invoices, plans, people, audit — `invoices` is COLLAPSED, so its children are
+    // not in the range even though they sit between them in the source.
+    act(() => result.current.toggleSelected("invoices"));
+    act(() => result.current.toggleSelected("people", { range: true }));
+    expect(sortedIds(result.current.selected)).toEqual(["invoices", "people", "plans"]);
+  });
+
+  it("`clearSelected` empties the set and resets the range anchor", () => {
+    const { result } = perms({ checkboxes: false });
+    act(() => result.current.toggleSelected("plans"));
+    act(() => result.current.clearSelected());
+    expect(result.current.selected.size).toBe(0);
+
+    // With no anchor a `range` toggle falls back to selecting just the one node.
+    act(() => result.current.toggleSelected("people", { range: true }));
+    expect(sortedIds(result.current.selected)).toEqual(["people"]);
+  });
+});
+
 describe("nodes.ts — pure helpers", () => {
   it("15 · `ancestorIds` is root-first", () => {
     expect(ancestorIds(TREE, "a2x")).toEqual(["a", "a2"]);

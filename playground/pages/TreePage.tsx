@@ -1,11 +1,12 @@
 import * as React from "react";
 
-import { Card, Tree, useTree, type TreeGuide, type TreeNode, type TreeSize } from "../../src";
+import { Card, Tree, useTree, type TreeGuide, type TreeNode, type TreeSelectionMode, type TreeSize } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlTextInput } from "../ui/controls/ControlTextInput";
+import { ControlToggle } from "../ui/controls/ControlToggle";
 import { PageHeader } from "../ui/PageHeader";
 
 /* ─────────────────────────────────────────────────────────────────────── page */
@@ -28,6 +29,7 @@ export function TreePage() {
 
 const SIZES: TreeSize[] = ["sm", "md"];
 const GUIDES: TreeGuide[] = ["line", "dot", "none"];
+const SELECTIONS: TreeSelectionMode[] = ["none", "single", "multiple"];
 
 /* The demo hierarchy. Three levels, one EMPTY branch (`children: []`) and one unfetched branch
  * (`hasChildren: true`), because those two are the cases a flat "does it have children" reading gets
@@ -77,7 +79,14 @@ const NODES_SOURCE = `const NODES = [
   { id: "lockfile", label: "pnpm-lock.yaml", disabled: true },
 ] as const;`;
 
-function buildTreeCode(state: { size: TreeSize; guide: TreeGuide; emptyMessage: string; expanded: readonly string[] }) {
+function buildTreeCode(state: {
+  size: TreeSize;
+  guide: TreeGuide;
+  emptyMessage: string;
+  expanded: readonly string[];
+  selection: TreeSelectionMode;
+  checkboxes: boolean;
+}) {
   // Serialized from the SAME state the preview renders from, so the two cannot drift.
   const view = [
     "<Tree",
@@ -89,12 +98,21 @@ function buildTreeCode(state: { size: TreeSize; guide: TreeGuide; emptyMessage: 
     "/>",
   ].filter((line) => line !== null);
 
-  const seed = state.expanded.length > 0 ? `, defaultExpanded: [${state.expanded.map((id) => `"${id}"`).join(", ")}]` : "";
+  const hook = [
+    "  nodes: NODES",
+    state.expanded.length > 0 ? `  defaultExpanded: [${state.expanded.map((id) => `"${id}"`).join(", ")}]` : null,
+    state.selection === "none" ? null : `  selection: "${state.selection}"`,
+    // `checkboxes` is IGNORED unless selection is "multiple" — so the generated code omits it there
+    // rather than teaching a dead prop.
+    state.checkboxes && state.selection === "multiple" ? "  checkboxes: true" : null,
+  ].filter((line) => line !== null);
 
   return `${NODES_SOURCE}
 
 // The hierarchy lives on the HOOK, never on the view — five stateful axes, one owner.
-const tree = useTree({ nodes: NODES${seed} });
+const tree = useTree({
+${hook.join(",\n")},
+});
 
 ${view.join("\n")}`;
 }
@@ -103,8 +121,10 @@ function KitchenSink() {
   const [size, setSize] = React.useState<TreeSize>("md");
   const [guide, setGuide] = React.useState<TreeGuide>("line");
   const [emptyMessage, setEmptyMessage] = React.useState("Empty folder");
+  const [selection, setSelection] = React.useState<TreeSelectionMode>("none");
+  const [checkboxes, setCheckboxes] = React.useState(false);
 
-  const tree = useTree({ nodes: NODES, defaultExpanded: ["src", "components"] });
+  const tree = useTree({ nodes: NODES, defaultExpanded: ["src", "components"], selection, checkboxes });
 
   return (
     <section className="flex flex-col gap-4">
@@ -117,6 +137,14 @@ function KitchenSink() {
         <ControlPanel className="grid grid-cols-2 items-end gap-4 sm:grid-cols-3">
           <ControlSelect label="Size" value={size} options={SIZES} onChange={setSize} />
           <ControlSelect label="Guide" value={guide} options={GUIDES} onChange={setGuide} />
+          <ControlSelect label="Selection" value={selection} options={SELECTIONS} onChange={setSelection} />
+          <ControlToggle
+            label="Checkboxes"
+            checked={checkboxes}
+            onChange={setCheckboxes}
+            hint="Cascading tri-state. Ignored unless selection is multiple."
+            disabled={selection !== "multiple"}
+          />
           <ControlTextInput label="Empty message" value={emptyMessage} onChange={setEmptyMessage} />
         </ControlPanel>
 
@@ -124,7 +152,7 @@ function KitchenSink() {
           <Tree aria-label="Project files" tree={tree} size={size} guide={guide} emptyMessage={emptyMessage} />
         </Card>
       </Card>
-      <CodeBlock code={buildTreeCode({ size, guide, emptyMessage, expanded: ["src", "components"] })} />
+      <CodeBlock code={buildTreeCode({ size, guide, emptyMessage, expanded: ["src", "components"], selection, checkboxes })} />
     </section>
   );
 }

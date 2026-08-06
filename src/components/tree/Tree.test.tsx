@@ -39,6 +39,10 @@ const tokens = (el: Element) => new Set(el.className.split(/\s+/).filter(Boolean
 
 const row = (name: string) => screen.getByRole("treeitem", { name }).firstElementChild!;
 
+/** A tree with cascading checkboxes on, which is the selection default the tests below start from. */
+const selectable = (props: Partial<UseTreeOptions<string>> = {}) =>
+  render(<Harness options={{ selection: "multiple", checkboxes: true, defaultExpanded: ["docs"], ...props }} />);
+
 /** The treeitems currently carrying the tab stop. There must always be exactly one. */
 const tabStops = () => screen.getAllByRole("treeitem").filter((el) => el.getAttribute("tabindex") === "0");
 
@@ -453,6 +457,173 @@ describe("Tree — focus recovery", () => {
 
     await user.click(button);
     expect(document.activeElement).toBe(button);
+  });
+});
+
+describe("Tree — selection", () => {
+  it("`aria-multiselectable` appears only under `multiple`", () => {
+    const { unmount } = selectable();
+    expect(screen.getByRole("tree")).toHaveAttribute("aria-multiselectable", "true");
+    unmount();
+
+    setup({ options: { selection: "single" } });
+    expect(screen.getByRole("tree")).not.toHaveAttribute("aria-multiselectable");
+  });
+
+  it("uses `aria-selected` WITHOUT checkboxes and `aria-checked` WITH them — never both", () => {
+    const { unmount } = selectable({ checkboxes: false, defaultSelected: ["spec"] });
+    const row = screen.getByRole("treeitem", { name: "spec.md" });
+    expect(row).toHaveAttribute("aria-selected", "true");
+    expect(row).not.toHaveAttribute("aria-checked");
+    unmount();
+
+    selectable({ defaultSelected: ["spec"] });
+    const checkedRow = screen.getByRole("treeitem", { name: "spec.md" });
+    expect(checkedRow).toHaveAttribute("aria-checked", "true");
+    expect(checkedRow).not.toHaveAttribute("aria-selected");
+  });
+
+  it('under `selection: "none"` a row reports NEITHER', () => {
+    setup();
+    const row = screen.getByRole("treeitem", { name: "readme.md" });
+    expect(row).not.toHaveAttribute("aria-selected");
+    expect(row).not.toHaveAttribute("aria-checked");
+  });
+
+  it('`aria-checked="mixed"` lands on the TREEITEM, never on the marker', () => {
+    selectable({ defaultSelected: ["spec"] });
+    const branch = screen.getByRole("treeitem", { name: /Documents/ });
+    expect(branch).toHaveAttribute("aria-checked", "mixed");
+    // The marker is paint: `aria-hidden`, no role, no state of its own.
+    const glyphs = [...row("Documents").querySelectorAll("[aria-hidden='true']")];
+    for (const el of glyphs) expect(el).not.toHaveAttribute("aria-checked");
+  });
+
+  it("the marker is not focusable and not in the tab order", () => {
+    selectable();
+    const markers = [...row("readme.md").querySelectorAll("span[aria-hidden='true']")];
+    expect(markers.length).toBeGreaterThan(0);
+    for (const el of markers) {
+      expect(el).not.toHaveAttribute("tabindex");
+      expect(el.tagName).toBe("SPAN");
+    }
+    // Still exactly one tab stop for the whole widget.
+    expect(tabStops()).toHaveLength(1);
+  });
+
+  it("clicking the CHEVRON expands without selecting", async () => {
+    const user = userEvent.setup();
+    const onSelectedChange = vi.fn();
+    selectable({ defaultExpanded: [], onSelectedChange });
+
+    await user.click(row("Documents").querySelector("span[aria-hidden='true']")!);
+    expect(screen.getByRole("treeitem", { name: /Documents/ })).toHaveAttribute("aria-expanded", "true");
+    expect(onSelectedChange).not.toHaveBeenCalled();
+  });
+
+  it("a row click commits EXACTLY ONCE", async () => {
+    /* Assert the COMMIT COUNT, not just the resulting state. A Base UI Checkbox click bubbles twice
+     * and it bit us before; the marker here is a span, but the row's own handler plus a nested
+     * element is the same hazard — and three commits reading stale state all produce a DOM that
+     * looks right. */
+    const user = userEvent.setup();
+    const onSelectedChange = vi.fn();
+    selectable({ onSelectedChange });
+
+    await user.click(screen.getByText("spec.md"));
+    expect(onSelectedChange).toHaveBeenCalledTimes(1);
+    expect([...onSelectedChange.mock.calls[0]![0]]).toEqual(["spec"]);
+  });
+
+  it("under `single` a second click on the SAME row activates instead of deselecting", async () => {
+    const user = userEvent.setup();
+    const onActivate = vi.fn();
+    render(<Harness options={{ selection: "single", onActivate, defaultExpanded: ["docs"] }} />);
+
+    await user.click(screen.getByText("spec.md"));
+    expect(screen.getByRole("treeitem", { name: "spec.md" })).toHaveAttribute("aria-selected", "true");
+    expect(onActivate).not.toHaveBeenCalled();
+
+    await user.click(screen.getByText("spec.md"));
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    // Still selected — the row must not go dark at the moment it fires `onActivate`.
+    expect(screen.getByRole("treeitem", { name: "spec.md" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("under `none` a click activates and selects nothing", async () => {
+    const user = userEvent.setup();
+    const onActivate = vi.fn();
+    setup({ options: { onActivate, defaultExpanded: ["docs"] } });
+
+    await user.click(screen.getByText("spec.md"));
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("treeitem", { name: "spec.md" })).not.toHaveAttribute("aria-selected");
+  });
+
+  it("a DISABLED row cannot be clicked, and cannot even take focus", async () => {
+    const user = userEvent.setup();
+    const onSelectedChange = vi.fn();
+    const onActivate = vi.fn();
+    const nodes: TreeNode<string>[] = [
+      { id: "on", label: "On" },
+      { id: "off", label: "Off", disabled: true },
+    ];
+    render(<Harness options={{ nodes, selection: "multiple", onSelectedChange, onActivate } as Partial<UseTreeOptions<string>>} />);
+
+    await user.click(screen.getByText("Off"));
+    expect(onSelectedChange).not.toHaveBeenCalled();
+    expect(onActivate).not.toHaveBeenCalled();
+    // "Not even focus": the `<li>` has a tabindex, so a click would otherwise land the tab stop on a
+    // row that can never be selected or activated.
+    expect(document.activeElement).not.toBe(screen.getByRole("treeitem", { name: "Off" }));
+  });
+
+  it("Space toggles, and Shift+↓ extends the range", async () => {
+    const user = userEvent.setup();
+    render(<Harness options={{ selection: "multiple", checkboxes: true, defaultExpanded: ["docs"] }} />);
+    act(() => screen.getByRole("treeitem", { name: "spec.md" }).focus());
+
+    await user.keyboard(" ");
+    expect(screen.getByRole("treeitem", { name: "spec.md" })).toHaveAttribute("aria-checked", "true");
+
+    await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    expect(screen.getByRole("treeitem", { name: /Notes/ })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("selected, hovered and selected+hovered are THREE distinct treatments", () => {
+    /* The bug we refused to port from UUI's table: selected and hovered were both the same fill, so
+     * selection vanished the moment the pointer moved. `bg-bg-ghost-hover` is TRANSLUCENT, so a
+     * hovered-and-selected row composites to a visibly third state. Asserted here on the classes
+     * (jsdom computes no compositing); the pixel measurement is in the browser pass. */
+    selectable({ checkboxes: false, defaultSelected: ["spec"] });
+    const selectedRow = tokens(row("spec.md"));
+    const idleRow = tokens(row("readme.md"));
+
+    expect(selectedRow).toContain("bg-bg-brand-soft");
+    expect(selectedRow).toContain("text-fg-brand");
+    /* The selected row DEEPENS its tint rather than taking the ghost wash. `background-color` holds
+     * one value, so a translucent wash would REPLACE the brand fill and composite over the card
+     * instead — selection would vanish under the cursor, which is the UUI table bug. */
+    expect(selectedRow).toContain("hover:bg-utility-brand-soft-hover");
+    expect(selectedRow).not.toContain("hover:bg-bg-ghost-hover");
+    expect(idleRow).not.toContain("bg-bg-brand-soft");
+    expect(idleRow).toContain("hover:bg-bg-ghost-hover");
+  });
+
+  it("an inherited row shows as checked under cascade, without being in the stored set", async () => {
+    const user = userEvent.setup();
+    const onSelectedChange = vi.fn();
+    selectable({ onSelectedChange });
+
+    await user.click(screen.getByText("Documents"));
+    expect([...onSelectedChange.mock.calls[0]![0]]).toEqual(["docs"]);
+    // The child was never stored, and it still renders checked.
+    expect(screen.getByRole("treeitem", { name: "spec.md" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("has no axe violations with checkboxes and a mixed branch", async () => {
+    const { container } = selectable({ defaultSelected: ["spec"] });
+    expect(await axe(container)).toHaveNoViolations();
   });
 });
 

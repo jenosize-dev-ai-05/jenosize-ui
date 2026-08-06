@@ -10,7 +10,7 @@ import { ChevronRightIcon } from "../icons";
 
 import { treeKeydown } from "./keyboard";
 import { ancestorIds, isBranch as nodeIsBranch, type TreeNode, type TreeNodeState, type TreeSlot } from "./nodes";
-import { type UseTreeResult } from "./use-tree";
+import { type TreeCheckedState, type UseTreeResult } from "./use-tree";
 
 /* The public surface, listed rather than `export *`: `buildNodeMap` / `buildParentMap` /
  * `isUnloadedBranch` are memoisation and predicate plumbing the hook needs and a caller does not.
@@ -148,7 +148,20 @@ const ROW_SIZE: Record<TreeSize, string> = {
 // a well, a hovered host or a selected ancestor — every fixed ramp stop collides with one of those,
 // which is the documented reason `--color-bg-ghost-hover` exists.
 const ROW_IDLE = "text-fg hover:bg-bg-ghost-hover";
-const ROW_SELECTED = "bg-bg-brand-soft text-fg-brand hover:bg-bg-ghost-hover";
+
+/* A selected row DEEPENS its own tint on hover; it does NOT take the ghost wash.
+ *
+ * This is a correctness fix, not a preference. `--color-bg-ghost-hover` is deliberately translucent
+ * (`color-mix(in oklab, var(--color-fg) 6%, transparent)`) so a ghost can step off an unknown host —
+ * but `background-color` holds ONE value, so on hover the wash REPLACES `bg-bg-brand-soft` rather
+ * than layering over it, and what composites through is the card behind the row. The selected fill
+ * disappears the moment the pointer arrives.
+ *
+ * That is precisely the bug we refused to port from UUI's table, where selected and hovered were both
+ * `bg-secondary` and selection vanished under the cursor. `--color-utility-brand-soft-hover` is the
+ * token that exists for this (Sidebar's current row uses it), and it keeps the three states — idle,
+ * hovered, selected, selected+hovered — visibly distinct. Measured in the browser, both themes. */
+const ROW_SELECTED = "bg-bg-brand-soft text-fg-brand hover:bg-utility-brand-soft-hover";
 // A faded variant, NOT a gray `bg-bg-muted` swap — the house disabled treatment.
 const ROW_DISABLED = "cursor-not-allowed opacity-50";
 
@@ -164,6 +177,45 @@ const GLYPH_SIZE: Record<TreeSize, string> = {
   sm: "size-4 [&>svg]:size-4",
   md: "size-5 [&>svg]:size-5",
 };
+
+/* The checkbox MARKER — a component-owned glyph, not a control.
+ *
+ * A non-focusable `<span aria-hidden="true">`: a real `<Checkbox>` in here would be a second tab stop
+ * and break the one-tab-stop contract phase 3 established. The state that matters lives on the
+ * TREEITEM as `aria-checked` (`true`/`false`/`mixed`), which is what APG requires of a multi-select
+ * tree, so the marker carries no semantics at all — it is paint.
+ *
+ * Same recipe as `<Checkbox>`'s own box (`ring-1 ring-inset`, brand fill when set) so the two read as
+ * one control family, but keyed off our own state rather than Base UI's data attributes.
+ */
+const MARKER_BASE = "relative inline-flex shrink-0 items-center justify-center ring-1 ring-inset text-fg-on-brand transition-colors duration-100 ease-linear";
+
+const MARKER_SIZE: Record<TreeSize, string> = {
+  sm: "size-4 rounded-xs",
+  md: "size-4 rounded-xs",
+};
+
+const MARKER_STATE: Record<TreeCheckedState, string> = {
+  checked: "bg-bg-brand ring-border-brand-solid",
+  mixed: "bg-bg-brand ring-border-brand-solid",
+  unchecked: "ring-border-strong",
+};
+
+/** The two glyphs, both mounted so the swap FADES on the same curve as the fill. */
+function MarkerGlyphs({ state }: { state: TreeCheckedState }) {
+  return (
+    <>
+      <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={cn(MARKER_GLYPH, state === "checked" && "opacity-100")}>
+        <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <svg viewBox="0 0 14 14" fill="none" aria-hidden="true" className={cn(MARKER_GLYPH, state === "mixed" && "opacity-100")}>
+        <path d="M2.91675 7H11.0834" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </>
+  );
+}
+
+const MARKER_GLYPH = "pointer-events-none absolute size-3.5 opacity-0 transition-opacity duration-100 ease-linear";
 
 const EMPTY_ROW: Record<TreeSize, string> = {
   sm: "px-1.5 py-1 text-sm text-fg-subtle",
@@ -203,6 +255,10 @@ interface RowContext<Id extends string> {
   focusedId: Id | null;
   /** Pointer focus reporting back, so clicking then arrowing continues from where the pointer was. */
   onRowFocus: (id: Id) => void;
+  /** Does ANY row need the marker column? A level-independent decision, unlike `leading`. */
+  showMarkers: boolean;
+  onRowClick: (id: Id, event: React.MouseEvent) => void;
+  onRowDoubleClick: (id: Id) => void;
 }
 
 /** Resolve the function form of a slot. DATA → NODE, evaluated before `<Slot>` sees it. */
@@ -229,9 +285,11 @@ function TreeRow<Id extends string>({
   const branch = nodeIsBranch(node);
   const open = branch && tree.expanded.has(node.id);
   const disabled = tree.isDisabled(node.id);
-  const selected = tree.selected.has(node.id);
+  // Under cascade an INHERITED row is selected too, and the fill has to say so.
+  const selected = tree.checkedState(node.id) === "checked";
 
   const state: TreeNodeState = { expanded: open, selected, depth, isBranch: branch, loading: tree.loading.has(node.id) };
+  const checked = tree.checkedState(node.id);
   const leading = resolveSlot(node.leading, state);
   const trailing = resolveSlot(node.trailing, state);
 
@@ -249,13 +307,12 @@ function TreeRow<Id extends string>({
         disabled && ROW_DISABLED,
         node.className
       )}
-      onClick={
-        disabled
-          ? undefined
-          : () => {
-              /* phase 4 owns select/activate */
-            }
-      }
+      onClick={disabled ? undefined : (event) => ctx.onRowClick(node.id, event)}
+      onDoubleClick={disabled ? undefined : () => ctx.onRowDoubleClick(node.id)}
+      /* A disabled row is untouchable — "not even focus". The `<li>` carries `tabIndex`, so a click
+       * would otherwise focus it (an element with tabindex=-1 IS click-focusable), landing the tab
+       * stop on a row that can never be selected or activated. */
+      onMouseDown={disabled ? (event) => event.preventDefault() : undefined}
     >
       {/* `bg-current`, so the mark wears the tone the row already computed. */}
       {guide === "dot" && depth > 0 ? <span aria-hidden="true" className={GUIDE_DOT[size]} /> : null}
@@ -277,6 +334,14 @@ function TreeRow<Id extends string>({
         // A leaf still reserves the chevron column, or its label sits 20px left of its siblings'.
         <span aria-hidden="true" className={cn("shrink-0", GLYPH_SIZE[size])} />
       )}
+
+      {/* The marker column is reserved on EVERY row including leaves, exactly like `leading`, or the
+          labels stair-step by 16px wherever a level happens to be all leaves. */}
+      {ctx.showMarkers ? (
+        <span aria-hidden="true" className={cn(MARKER_BASE, MARKER_SIZE[size], MARKER_STATE[checked])}>
+          <MarkerGlyphs state={checked} />
+        </span>
+      ) : null}
 
       {/* The caller owns the node AND its a11y; we only place and size it. A count
           `<Badge seamless>` in `trailing` must be announced, so no `aria-hidden` here. */}
@@ -329,6 +394,12 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
       // Omitted on a leaf on purpose: `aria-expanded="false"` on a leaf announces a disclosure that
       // does not exist. Only a branch has a state to report.
       aria-expanded={branch ? open : undefined}
+      /* ONE of the two, never both — they would be two sources of truth for the same fact. With
+       * checkboxes the row reports `aria-checked` (and only then can it be `mixed`); without them it
+       * reports `aria-selected`. Under `selection: "none"` it reports neither, because there is no
+       * selection to be in. */
+      aria-selected={tree.selection !== "none" && !ctx.showMarkers ? tree.checkedState(node.id) === "checked" : undefined}
+      aria-checked={ctx.showMarkers ? (tree.checkedState(node.id) === "mixed" ? "mixed" : tree.checkedState(node.id) === "checked") : undefined}
       aria-disabled={tree.isDisabled(node.id) || undefined}
       /* ONE tab stop for the whole widget — every other treeitem is -1. That is the contract APG
        * requires, and it is why neither the chevron nor the checkbox marker may be a button. */
@@ -514,6 +585,48 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
     setFocusedId(id);
   }, []);
 
+  /* ── the pointer model ────────────────────────────────────────────────────
+   * The row's click, per the derivation table on `useTree`'s selection block:
+   *
+   *   none                  activate only
+   *   single                select; a SECOND click on an already-selected row activates
+   *   multiple, no boxes    plain replaces · ctrl/⌘ toggles · shift ranges
+   *   multiple + checkboxes toggle this node (a plain click IS the checkbox click)
+   *
+   * Clicking the chevron is deliberately NOT here — it stops propagation, so expanding never selects. */
+  const onRowClick = React.useCallback(
+    (id: Id, event: React.MouseEvent) => {
+      const node = tree.nodeById(id);
+      if (!node) return;
+
+      if (tree.selection === "none") {
+        tree.onActivate?.(node);
+        return;
+      }
+
+      // Under `single`, a click on the row you are already on is an ACTIVATION, not a re-select. This
+      // is the one place the two gestures share a single click, so the order is fixed here.
+      if (tree.selection === "single" && tree.checkedState(id) === "checked") {
+        tree.onActivate?.(node);
+        return;
+      }
+
+      tree.toggleSelected(id, { range: event.shiftKey, additive: event.ctrlKey || event.metaKey });
+    },
+    [tree]
+  );
+
+  const onRowDoubleClick = React.useCallback(
+    (id: Id) => {
+      const node = tree.nodeById(id);
+      if (node) tree.onActivate?.(node);
+    },
+    [tree]
+  );
+
+  /** The marker column exists only where a checkbox can. Derived, never a prop. */
+  const showMarkers = tree.selection === "multiple" && tree.checkboxes;
+
   /* Focus LEAVING for somewhere real clears the recovery flag. A blur whose `relatedTarget` is null
    * is the removal case (or a click on dead space) and must NOT clear it — that is precisely when
    * recovery is owed. `isConnected` separates the two where the browser lets us see it. */
@@ -603,8 +716,8 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
   );
 
   const ctx = React.useMemo<RowContext<Id>>(
-    () => ({ tree, size, guide, emptyMessage, focusedId: resolvedFocus, onRowFocus }),
-    [tree, size, guide, emptyMessage, resolvedFocus, onRowFocus]
+    () => ({ tree, size, guide, emptyMessage, focusedId: resolvedFocus, onRowFocus, showMarkers, onRowClick, onRowDoubleClick }),
+    [tree, size, guide, emptyMessage, resolvedFocus, onRowFocus, showMarkers, onRowClick, onRowDoubleClick]
   );
 
   // The FIRST of three empty states (`.claude/plans/tree/02-render.md`): nothing to show at all.
@@ -620,6 +733,8 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
         // `treeitem`/`group` children, so an empty one is an aria-required-children violation — and
         // an empty tree is not a tree. Without the role it is an honest one-item list saying so.
         role: empty ? undefined : "tree",
+        // Announced on the ROOT, so AT describes the widget before the user reaches a row.
+        "aria-multiselectable": tree.selection === "multiple" ? true : undefined,
         ref: rootRef,
         onKeyDown: handleKeyDown,
         onBlur: handleBlur,
