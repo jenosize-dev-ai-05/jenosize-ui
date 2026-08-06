@@ -142,3 +142,33 @@ export function warnNeedsName(component: string, has: boolean, props = "`label`,
   if (has || !isDev()) return;
   devWarn(`<${component}> needs an accessible name — pass ${props}.`);
 }
+
+/**
+ * Warn that a `position: sticky` element can never pin, because the box that captures it is clipped
+ * rather than scrollable.
+ *
+ * The other warnings here report a bad VALUE; this one reports a bad HOST — the only kind of
+ * mistake that is invisible in the markup at both ends. `sticky` resolves against the nearest
+ * ancestor scroll container, so an `overflow-hidden` wrapper anywhere above (the usual reason being
+ * a rounded-corner clip that has nothing to do with scrolling) becomes that container, never
+ * scrolls, and the element sits exactly where it would have anyway. Nothing errors, the prop is
+ * spelled correctly, and the class list is right — so without this the only symptom is "sticky
+ * doesn't work" with nowhere to look.
+ *
+ * `visible` is skipped rather than accepted: an ancestor chain of plain blocks ends at the document,
+ * which IS the scrollport, and that is the common, correct case. `auto`/`scroll` is a real
+ * scrollport and returns. `hidden`/`clip` is the defect — `hidden` captures the element in a box
+ * the reader cannot scroll, `clip` establishes no scrollport at all but clips the element away as
+ * it tries to travel; both end with a strip that never appears to pin.
+ */
+export function warnStickyNoScrollport(component: string, prop: string, el: HTMLElement | null): void {
+  if (!el || !isDev()) return;
+
+  const port = nearestScrollport(el);
+  if (scrollportScrolls(port) || port === null) return;
+  devWarn(
+    `<${component}> \`${prop}\` has no scrollable ancestor — the nearest one is \`overflow-y: ${port.overflowY}\`, ` +
+      `which clips its content instead of scrolling it, so the reader can never scroll it into a pinned state. ` +
+      `Make that box \`overflow-y: auto\` (or drop the clip).`
+  );
+}

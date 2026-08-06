@@ -313,3 +313,144 @@ describe("Tabs — the initial tab is never a disabled one", () => {
     expect(screen.getByRole("tab", { name: "Archive" })).toHaveAttribute("aria-selected", "true");
   });
 });
+
+/* Class assertions here split on whitespace and compare TOKENS: `toContain("sticky")` is a
+   substring test, and every one of these classes contains another as a substring
+   (`top-[…]` ⊂ nothing, but `flex` ⊂ `flex-col`, `z-4` ⊂ nothing, `sticky` ⊂ nothing today and
+   `sticky-top` tomorrow), which is how a size-ladder assertion once passed wrong AND failed right
+   in the same file. */
+const tokens = (el: Element | null | undefined) => (el?.className ?? "").split(/\s+/).filter(Boolean);
+
+/** The three elements the sticky contract is spread across: wrapper › strip chrome › tablist. */
+function stripChain() {
+  const list = screen.getByRole("tablist");
+  return { list, chrome: list.parentElement, above: list.parentElement?.parentElement };
+}
+
+describe("Tabs — the strip's overflow stays DETECTABLE", () => {
+  const MANY: TabItem[] = Array.from({ length: 12 }, (_, i) => ({ value: `t${i}`, label: `Tab number ${i}`, content: `Panel ${i}` }));
+
+  // `useScrollFade` decides to clip from a measurement of this element's own box, so the box must
+  // never be floored at its CONTENT size — where the list is a flex item (every `pill` track is
+  // `inline-flex`), `min-width: auto` did exactly that: box === scrollWidth, "no overflow", no clip,
+  // and the tabs spilled into the nearest scrollable ancestor, sliding the whole panel sideways.
+  // Measured in Chromium: unclipped pill list box 1337px (=content) without `min-w-0`, 792px with it.
+  it.each([
+    ["underline", "horizontal", "min-w-0"],
+    ["pill", "horizontal", "min-w-0"],
+    ["underline", "vertical", "min-h-0"],
+    ["pill", "vertical", "min-h-0"],
+  ] as const)("%s · %s releases the automatic minimum size (%s)", (variant, orientation, cls) => {
+    render(<Tabs aria-label="Overflowing" variant={variant} orientation={orientation} items={MANY} />);
+    expect(tokens(screen.getByRole("tablist"))).toContain(cls);
+  });
+});
+
+describe("Tabs — sticky strip", () => {
+  const ITEMS: TabItem[] = [
+    { value: "a", label: "A", content: "Panel A" },
+    { value: "b", label: "B", content: "Panel B" },
+  ];
+
+  it("adds a positioning WRAPPER around the strip — offset var, z-4, and a backdrop", () => {
+    const { container } = render(<Tabs aria-label="Sections" sticky items={ITEMS} />);
+    const { above } = stripChain();
+
+    for (const cls of ["sticky", "top-[var(--tabs-sticky-top,0px)]", "z-4", "bg-[var(--tabs-sticky-bg,var(--color-bg))]"]) {
+      expect(tokens(above)).toContain(cls);
+    }
+    // The wrapper mirrors the root's axis so the extra flex level cannot change the strip's width.
+    expect(tokens(above)).toContain("flex");
+    expect(tokens(above)).toContain("flex-col");
+    // …and it really is a wrapper INSIDE the root, not the root itself.
+    expect(above).not.toBe(container.firstElementChild);
+  });
+
+  it("renders NO wrapper when `sticky` is unset — the strip is a direct child of the root", () => {
+    const { container } = render(<Tabs aria-label="Sections" items={ITEMS} />);
+    const { above } = stripChain();
+
+    expect(above).toBe(container.firstElementChild);
+    expect(tokens(above)).not.toContain("sticky");
+    expect(tokens(above)).not.toContain("z-4");
+  });
+
+  it("leaves the variant chrome untouched — a pinned pill keeps its muted track", () => {
+    // The fill lives on the wrapper precisely so it cannot win the `bg-*` merge against the track.
+    render(<Tabs aria-label="Sections" variant="pill" sticky items={ITEMS} />);
+    const { chrome, above } = stripChain();
+
+    expect(tokens(chrome)).toContain("bg-bg-muted");
+    expect(tokens(chrome)).not.toContain("sticky");
+    expect(tokens(above)).toContain("bg-[var(--tabs-sticky-bg,var(--color-bg))]");
+  });
+
+  it("a vertical rail pins with `self-start` and NO backdrop", () => {
+    render(<Tabs aria-label="Sections" orientation="vertical" sticky items={ITEMS} />);
+    const { above } = stripChain();
+
+    expect(tokens(above)).toContain("sticky");
+    // Without this the rail is stretched to the panel's height and its sticky range is zero.
+    expect(tokens(above)).toContain("self-start");
+    // A fill here would be an opaque patch the size of the rail, in the wrong surface role on any
+    // host that isn't `bg` — and nothing scrolls under a rail that sits beside the panel.
+    expect(tokens(above)).not.toContain("bg-[var(--tabs-sticky-bg,var(--color-bg))]");
+  });
+
+  it("warns in dev when a clipped ancestor captures the strip, so it can never pin", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <div style={{ overflowY: "hidden" }}>
+        <Tabs aria-label="Sections" sticky items={ITEMS} />
+      </div>
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("no scrollable ancestor"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("overflow-y: hidden"));
+    warn.mockRestore();
+  });
+
+  it("stays quiet for the two hosts that DO work: a scrollable box, and the document", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    render(
+      <div style={{ overflowY: "auto" }}>
+        <Tabs aria-label="Scroll box" sticky items={ITEMS} />
+      </div>
+    );
+    // Plain blocks all the way up: the document is the scrollport, which is the common case.
+    render(<Tabs aria-label="Page flow" sticky items={ITEMS} />);
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("does not warn when `sticky` is unset, whatever the host clips", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <div style={{ overflowY: "hidden" }}>
+        <Tabs aria-label="Sections" items={ITEMS} />
+      </div>
+    );
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("bounds a pinned VERTICAL rail to its scrollport, so a long rail can dock at all", () => {
+    // A rail taller than the box it docks to has nowhere to travel: measured at 524px inside a 256px
+    // scrollport it simply made the box taller and rode up with the content. The bound is the
+    // scrollport's height (measured onto `--tabs-sticky-port`) minus the dock offset, with `100dvh`
+    // standing in for the document — which is also what jsdom, where nothing has a layout, keeps.
+    render(<Tabs aria-label="Rail" orientation="vertical" sticky items={ITEMS} />);
+    expect(tokens(stripChain().above)).toContain("max-h-[calc(var(--tabs-sticky-port,100dvh)-var(--tabs-sticky-top,0px))]");
+  });
+
+  it("does not bound a horizontal strip — it is one line tall", () => {
+    render(<Tabs aria-label="Strip" sticky items={ITEMS} />);
+    expect(tokens(stripChain().above).join(" ")).not.toContain("max-h-");
+  });
+
+  it("has no axe violations while pinned", async () => {
+    const { container } = render(<Tabs aria-label="Sections" sticky items={ITEMS} />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

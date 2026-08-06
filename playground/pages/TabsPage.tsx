@@ -1,7 +1,25 @@
 import { ArrowLeft, ArrowRight, BarChart3, Bell, BookOpen, CreditCard, ExternalLink, FileText, House, Inbox, List, Settings, User, Users } from "lucide-react";
 import * as React from "react";
 
-import { Avatar, Badge, Button, Indicator, Input, Tabs, type TabItem, type TabsOrientation, type TabsSize, type TabsVariant } from "../../src";
+import {
+  Card,
+  cn,
+  Avatar,
+  Badge,
+  Button,
+  Dialog,
+  Drawer,
+  Indicator,
+  Input,
+  Table,
+  Tabs,
+  useTable,
+  type TableColumns,
+  type TabItem,
+  type TabsOrientation,
+  type TabsSize,
+  type TabsVariant,
+} from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -11,6 +29,12 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[220px] min-w-0 items-start", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared data */
 
@@ -167,34 +191,6 @@ function DemoTabs({
 /* ---------------------------------------------------------------- shared shells */
 
 /** One behavioral story = a live preview + the controls that drive it (+ note/code footer). */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] min-w-0 items-start rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /* ============================================================================ */
 /*  KITCHEN-SINK PLAYGROUND                                                     */
 /* ============================================================================ */
@@ -308,8 +304,8 @@ function TabsPlayground() {
         <p className="text-sm text-fg-muted">Configure the strip, switch tabs, and copy the code. The whole control renders from one flat `items` array.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[220px] min-w-0 rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[220px] min-w-0">
           <Tabs
             aria-label="Account sections"
             items={playgroundItems(cfg)}
@@ -321,7 +317,7 @@ function TabsPlayground() {
             fitted={cfg.fitted}
             className="w-full"
           />
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Variant">
@@ -340,7 +336,7 @@ function TabsPlayground() {
           <ControlToggle label="Fitted (equal widths)" checked={cfg.fitted} onChange={(v) => set("fitted", v)} />
           <ControlToggle label="Disabled tab" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildTabsCode(cfg)} />
     </section>
@@ -444,7 +440,7 @@ const memberViews = [
       leading: <BarChart3 />,
       trailing: <Indicator size="sm" color="success" />,
       keepMounted: true, // the webhook draft survives leaving and coming back
-      content: <Input label="Webhook URL" placeholder="https://example.com/hooks/acme" fullWidth />,
+      content: <Input label="Webhook URL" placeholder="https://example.com/hooks/acme" />,
     },
     {
       value: "billing",
@@ -524,12 +520,7 @@ function WorkspaceSettingsDemo() {
       trailing: <Indicator size="sm" color="success" />,
       keepMounted: true,
       content: (
-        <Input
-          label="Webhook URL"
-          placeholder="https://example.com/hooks/acme"
-          hint="This panel is keepMounted — leave and come back; your draft survives."
-          fullWidth
-        />
+        <Input label="Webhook URL" placeholder="https://example.com/hooks/acme" hint="This panel is keepMounted — leave and come back; your draft survives." />
       ),
     },
     {
@@ -542,9 +533,9 @@ function WorkspaceSettingsDemo() {
   ];
 
   return (
-    <div className="w-full max-w-2xl rounded-xl border border-border bg-bg p-5">
+    <Card variant="outlined" padding="none" className="w-full max-w-2xl p-5">
       <Tabs aria-label="Workspace settings" value={section} onValueChange={setSection} items={items} className="w-full" />
-    </div>
+    </Card>
   );
 }
 
@@ -786,7 +777,7 @@ function buildKeepMountedCode(keep: boolean): string {
       trailing: <Indicator size="sm" color="success" />,
       content: (
         <div className="pt-4">
-          <Input label="Note (uncontrolled)" placeholder="Type here, switch tabs, come back…" fullWidth />
+          <Input label="Note (uncontrolled)" placeholder="Type here, switch tabs, come back…" />
         </div>
       ),
     },
@@ -814,7 +805,7 @@ function KeepMountedPlayground() {
       trailing: <Indicator size="sm" color="success" />,
       content: (
         <div className="pt-4">
-          <Input label="Note (uncontrolled)" placeholder="Type here, switch tabs, come back…" fullWidth />
+          <Input label="Note (uncontrolled)" placeholder="Type here, switch tabs, come back…" />
         </div>
       ),
     },
@@ -1108,6 +1099,612 @@ const PRESSURE_ITEMS: TabItem[] = [
   },
 ];
 
+/* ============================================================================ */
+/*  STICKY STRIP — every host the strip can be pinned inside                    */
+/* ============================================================================ */
+
+/** Copy for a panel tall enough to scroll: `sticky` says nothing until something scrolls past it. */
+const STICKY_COPY = [
+  "Everything on this page belongs to one section, and the section is longer than the space it gets — which is the only condition under which pinning the strip changes anything.",
+  "Scroll down. The tabs dock at the top of whatever box is doing the scrolling, and the panel keeps moving underneath them.",
+  "Because the strip stays put, switching sections stays a single click away instead of a scroll back to the top and then a click.",
+  "The backdrop behind the pinned strip is what stops this paragraph showing through it — on a surface that is not the page, hand it that surface's role.",
+  "The strip releases at the bottom edge of its own Tabs, so a second tabset further down the page docks in turn without either of them knowing about the other.",
+  "That is the whole feature: one boolean, plus two values only the host can know.",
+];
+
+/** The panel body used by every sticky demo. `px-4` lives HERE, not on the scroll box — a pinned
+ *  strip only backs its own box, so the strip is full-bleed and the copy carries the gutter. */
+function StickyPanel({ title }: { title: string }) {
+  return (
+    <div className="flex flex-col gap-3 px-4 py-4">
+      <p className="text-sm font-semibold text-fg">{title}</p>
+      {STICKY_COPY.map((line) => (
+        <p key={line} className="max-w-prose text-sm text-fg-muted">
+          {line}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Tabs items whose panels are all tall. */
+function stickyItems(tabs: DemoTab[], { showIcons = true }: { showIcons?: boolean } = {}): TabItem[] {
+  return tabs.map((t) => ({
+    value: t.value,
+    label: t.label,
+    leading: showIcons ? t.icon : undefined,
+    content: <StickyPanel title={t.label} />,
+  }));
+}
+
+/**
+ * A block of ordinary content ABOVE the strip, inside the scrollport.
+ *
+ * Without it the strip starts life already at its dock offset, so scrolling produces no moment where
+ * it visibly stops — and "is this pinned?" has no answer on screen. This is most acute on a VERTICAL
+ * rail: nothing passes under a rail beside the panel, so the only cue is that it holds still while its
+ * neighbour moves. Give it headroom and you watch it travel up, stop, and hold.
+ */
+function StickyLeadIn({ title }: { title: string }) {
+  return (
+    <div className="flex flex-col gap-1 px-4 pt-4 pb-2">
+      <p className="text-md font-semibold text-fg">{title}</p>
+      <p className="max-w-prose text-sm text-fg-muted">Scroll: this heading leaves, the strip travels up to its offset and stops there.</p>
+    </div>
+  );
+}
+
+/** The fake app bar the offset story pins the strip beneath (h-10 = the 2.5rem offset below). */
+function DemoAppBar() {
+  return (
+    <div className="sticky top-0 z-10 flex h-10 items-center gap-2 border-b border-border bg-bg px-4">
+      <span className="text-sm font-semibold text-fg">Acme</span>
+      <span className="text-sm text-fg-muted">/ Workspace</span>
+    </div>
+  );
+}
+
+/**
+ * The scrolling region of a sticky demo — a CHILD of the surface, never the surface itself.
+ *
+ * A `<Card padding="none">` redraws its hairline as an `::after` overlay (`SURFACE_EDGE_OVERLAY`),
+ * and an absolutely-positioned child of a scroll container is anchored to the SCROLLED content box:
+ * make the Card the scroller and its own edge slides up with the content, drawing a stray rule
+ * straight across the middle of the panel. The Card keeps its static box, this div does the
+ * scrolling, and `rounded-[inherit]` re-clips the content to the surface's corners.
+ *
+ * `overflow-x-hidden` is not decoration: `overflow-y: auto` on its own COMPUTES `overflow-x: auto`,
+ * so the box quietly becomes a horizontal scroller too — and then any child that overflows sideways
+ * for even one frame (an overflowing tab strip in the frame before its own clip lands) lets the
+ * reader drag the entire panel out of alignment. Declaring the axis that does not scroll keeps a
+ * vertical region vertical.
+ */
+const SCROLLPORT = "h-full overflow-x-hidden overflow-y-auto rounded-[inherit]";
+
+/** Label above a stage, so a two-up comparison says which half is which. */
+function StageLabel({ children }: { children: React.ReactNode }) {
+  return <span className="text-sm font-medium text-fg-muted">{children}</span>;
+}
+
+const CHROME_OPTIONS = [
+  { value: "none", label: "None" },
+  { value: "bar", label: "App bar" },
+] as const;
+
+const DATASET_OPTIONS = [
+  { value: "few", label: "4 tabs" },
+  { value: "many", label: "12 tabs" },
+] as const;
+
+type StickyCfg = {
+  sticky: boolean;
+  variant: TabsVariant;
+  orientation: TabsOrientation;
+  fitted: boolean;
+  chrome: "none" | "bar";
+  dataset: "few" | "many";
+};
+
+/** The snippet's own panel helper — defined INSIDE the shown code so it stands alone, and shaped
+ *  exactly like `StickyPanel` above so the code matches what the preview renders. */
+const STICKY_PANEL_SNIPPET = `// one panel, tall enough that there is something to scroll past
+const Panel = ({ title }: { title: string }) => (
+  <div className="flex flex-col gap-3 px-4 py-4">
+    <p className="text-sm font-semibold text-fg">{title}</p>
+    <p className="max-w-prose text-sm text-fg-muted">Everything on this page belongs to one section…</p>
+    <p className="max-w-prose text-sm text-fg-muted">Scroll down. The tabs dock at the top of the scrolling box…</p>
+  </div>
+);`;
+
+/** Serialize the sticky playground: the scrollport, the optional app bar, then the strip. */
+function buildStickyCode(c: StickyCfg): string {
+  const tabs = c.dataset === "many" ? MANY_TABS.slice(0, 12) : SECTION_TABS;
+
+  const classes = ["w-full"];
+  // The offset is the app bar's height — a CSS var, because only the host knows its chrome.
+  if (c.chrome === "bar") classes.push("[--tabs-sticky-top:2.5rem]");
+
+  const attrs = [`  aria-label="Workspace sections"`];
+  if (c.sticky) attrs.push(`  sticky`);
+  if (c.variant !== "underline") attrs.push(`  variant="${c.variant}"`);
+  if (c.orientation !== "horizontal") attrs.push(`  orientation="${c.orientation}"`);
+  if (c.fitted) attrs.push(`  fitted`);
+  attrs.push(`  className="${classes.join(" ")}"`);
+
+  const items = tabs.map(
+    (t) => `    { value: "${t.value}", label: "${t.label}", leading: <${t.iconName ?? "House"} />, content: <Panel title="${t.label}" /> },`
+  );
+
+  const bar =
+    c.chrome === "bar"
+      ? [
+          `    {/* the app's own pinned bar — its height IS the strip's offset below */}`,
+          `    <div className="sticky top-0 z-10 flex h-10 items-center gap-2 border-b border-border bg-bg px-4">`,
+          `      <span className="text-sm font-semibold text-fg">Acme</span>`,
+          `      <span className="text-sm text-fg-muted">/ Workspace</span>`,
+          `    </div>`,
+          ``,
+        ]
+      : [];
+
+  return [
+    STICKY_PANEL_SNIPPET,
+    ``,
+    "{/* the scrollport: `sticky` docks to the nearest scrollable ancestor, which is this Card.",
+    '    `padding="none"` keeps the strip full-bleed — its backdrop only covers its OWN box, so a',
+    "    padded container would leave the gutters beside it uncovered. */}",
+    `<Card variant="outlined" padding="none" className="h-64">`,
+    `  <div className="h-full overflow-x-hidden overflow-y-auto rounded-[inherit]">`,
+    `    {/* ordinary content above the strip — this is what makes the pin VISIBLE: the strip`,
+    `        travels up to its offset and stops, instead of starting there. */}`,
+    `    <div className="flex flex-col gap-1 px-4 pt-4 pb-2">`,
+    `      <p className="text-md font-semibold text-fg">Acme workspace</p>`,
+    `    </div>`,
+    ``,
+    ...bar,
+    `    <Tabs`,
+    ...attrs.map((a) => `    ${a}`),
+    `      items={[`,
+    ...items.map((i) => `    ${i}`),
+    `      ]}`,
+    `    />`,
+    `  </div>`,
+    `</Card>`,
+  ].join("\n");
+}
+
+function StickyPlayground() {
+  const [cfg, setCfg] = React.useState<StickyCfg>({
+    sticky: true,
+    variant: "underline",
+    orientation: "horizontal",
+    fitted: false,
+    chrome: "none",
+    dataset: "few",
+  });
+
+  function set<K extends keyof StickyCfg>(key: K, value: StickyCfg[K]) {
+    setCfg((c) => ({ ...c, [key]: value }));
+  }
+
+  const tabs = cfg.dataset === "many" ? MANY_TABS.slice(0, 12) : SECTION_TABS;
+
+  return (
+    <StoryPlayground
+      title="Sticky strip — pin the tabs, scroll the panel"
+      description="`sticky` keeps the strip reachable in a long section. It pins to the nearest scrollable ancestor — here, the bordered box — so the offset is 0 by default; switch the app bar on and the offset becomes its height via `--tabs-sticky-top`. Scroll the stage."
+      layout="stack"
+      bareStage
+      stageClassName="min-h-0"
+      preview={
+        <Card variant="outlined" padding="none" className="h-64">
+          <div className={SCROLLPORT}>
+            {cfg.chrome === "bar" ? <DemoAppBar /> : null}
+            <StickyLeadIn title="Acme workspace" />
+            <Tabs
+              aria-label="Workspace sections"
+              items={stickyItems(tabs)}
+              sticky={cfg.sticky}
+              variant={cfg.variant}
+              orientation={cfg.orientation}
+              fitted={cfg.fitted}
+              className={cn("w-full", cfg.chrome === "bar" && "[--tabs-sticky-top:2.5rem]")}
+            />
+          </div>
+        </Card>
+      }
+      controls={
+        <>
+          <ControlToggle label="sticky" checked={cfg.sticky} onChange={(v) => set("sticky", v)} />
+          <Field label="Variant">
+            <SegmentedControl aria-label="Variant" value={cfg.variant} options={VARIANT_OPTIONS} onChange={(v) => set("variant", v)} />
+          </Field>
+          <Field label="Orientation">
+            <SegmentedControl aria-label="Orientation" value={cfg.orientation} options={ORIENTATION_OPTIONS} onChange={(v) => set("orientation", v)} />
+          </Field>
+          <Field label="Chrome above the strip">
+            <SegmentedControl aria-label="Chrome above the strip" value={cfg.chrome} options={CHROME_OPTIONS} onChange={(v) => set("chrome", v)} />
+          </Field>
+          <Field label="Tab count">
+            <SegmentedControl aria-label="Tab count" value={cfg.dataset} options={DATASET_OPTIONS} onChange={(v) => set("dataset", v)} />
+          </Field>
+          <ControlToggle label="Fitted (equal widths)" checked={cfg.fitted} onChange={(v) => set("fitted", v)} />
+        </>
+      }
+      footer={<CodeBlock code={buildStickyCode(cfg)} />}
+    />
+  );
+}
+
+/* -------- where it pins, and where it can't -------------------------------- */
+
+const STICKY_HOSTS_CODE = `${STICKY_PANEL_SNIPPET}
+
+const items = [
+  { value: "overview", label: "Overview", leading: <House />, content: <Panel title="Overview" /> },
+  { value: "members", label: "Members", leading: <Users />, content: <Panel title="Members" /> },
+];
+
+{/* ✅ a scrollable box IS a scrollport — the strip docks to its top edge.
+    The scroller is a CHILD of the Card: a full-bleed Card draws its hairline as an
+    absolute ::after, which would scroll away with the content if the Card scrolled. */}
+<Card variant="outlined" padding="none" className="h-64">
+  <div className="h-full overflow-x-hidden overflow-y-auto rounded-[inherit]">
+    <Tabs aria-label="Scrollable host" sticky items={items} className="w-full" />
+  </div>
+</Card>
+
+{/* ❌ overflow-hidden captures the strip and never scrolls, so it can never pin —
+    the panel is simply cut off. A dev-mode warning names this host in the console. */}
+<Card variant="outlined" padding="none" className="h-64">
+  <div className="h-full overflow-hidden rounded-[inherit]">
+    <Tabs aria-label="Clipped host" sticky items={items} className="w-full" />
+  </div>
+</Card>`;
+
+const STICKY_BACKDROP_CODE = `${STICKY_PANEL_SNIPPET}
+
+const items = [{ value: "overview", label: "Overview", leading: <House />, content: <Panel title="Overview" /> }];
+
+{/* ❌ default backdrop is var(--color-bg) — a seam against a sunken well */}
+<Card variant="subtle" padding="none" className="h-64">
+  <div className="h-full overflow-x-hidden overflow-y-auto rounded-[inherit]">
+    <Tabs aria-label="Default backdrop" sticky items={items} className="w-full" />
+  </div>
+</Card>
+
+{/* ✅ hand the strip the surface it actually sits on */}
+<Card variant="subtle" padding="none" className="h-64">
+  <div className="h-full overflow-x-hidden overflow-y-auto rounded-[inherit]">
+    <Tabs aria-label="Matched backdrop" sticky items={items} className="w-full [--tabs-sticky-bg:var(--color-bg-sunken)]" />
+  </div>
+</Card>`;
+
+const STICKY_VERTICAL_CODE = `${STICKY_PANEL_SNIPPET}
+
+{/* A pinned rail takes NO backdrop (nothing scrolls under it). Lead with content ABOVE it,
+    or the rail starts at its dock offset and never visibly stops. A rail taller than this box
+    is bounded to the box's height and scrolls inside itself. */}
+<Card variant="outlined" padding="none" className="h-96">
+  <div className="h-full overflow-x-hidden overflow-y-auto rounded-[inherit]">
+    <div className="flex flex-col gap-1 px-4 pt-4 pb-2">
+      <p className="text-md font-semibold text-fg">Workspace</p>
+    </div>
+
+    <Tabs
+      aria-label="Workspace rail"
+      orientation="vertical"
+      sticky
+      className="w-full px-4 pb-4"
+      items={[
+        { value: "overview", label: "Overview", leading: <House />, content: <Panel title="Overview" /> },
+        { value: "members", label: "Members", leading: <Users />, content: <Panel title="Members" /> },
+        { value: "settings", label: "Settings", leading: <Settings />, content: <Panel title="Settings" /> },
+      ]}
+    />
+  </div>
+</Card>`;
+
+const STICKY_HANDOFF_CODE = `${STICKY_PANEL_SNIPPET}
+
+{/* Two tabsets, one scroller, no coordination: sticky is confined to its containing block, so
+    each strip pins only while its own <Tabs> is on screen and releases at its bottom edge. */}
+<Card variant="outlined" padding="none" className="h-80">
+  <div className="h-full overflow-x-hidden overflow-y-auto rounded-[inherit]">
+    <Tabs
+      aria-label="Billing sections"
+      sticky
+      className="w-full"
+      items={[
+        { value: "plan", label: "Plan", leading: <CreditCard />, content: <Panel title="Plan" /> },
+        { value: "invoices", label: "Invoices", leading: <FileText />, content: <Panel title="Invoices" /> },
+      ]}
+    />
+
+    <Tabs
+      aria-label="Team sections"
+      sticky
+      className="w-full"
+      items={[
+        { value: "members", label: "Members", leading: <Users />, content: <Panel title="Members" /> },
+        { value: "activity", label: "Activity", leading: <List />, content: <Panel title="Activity" /> },
+      ]}
+    />
+  </div>
+</Card>`;
+
+const STICKY_TABLE_CODE = `${STICKY_PANEL_SNIPPET}
+
+const rows = [
+  { id: "1", name: "Olivia Rhye", role: "Owner", status: "Active" },
+  { id: "2", name: "Phoenix Baker", role: "Admin", status: "Active" },
+  { id: "3", name: "Lana Steiner", role: "Member", status: "Invited" },
+];
+
+const columns = [
+  { key: "name", header: "Name", cell: (r: (typeof rows)[number]) => r.name },
+  { key: "role", header: "Role", cell: (r: (typeof rows)[number]) => r.role },
+  { key: "status", header: "Status", cell: (r: (typeof rows)[number]) => r.status },
+];
+
+function MembersPanel() {
+  const table = useTable({ rows, columns, getRowId: (r) => r.id });
+  // The table pins its OWN header at z-3 inside its own scroller; the tab strip pins at z-4,
+  // so the strip stays above the header of the panel it belongs to.
+  return (
+    <>
+      <Table table={table} stickyHeader maxHeight={180} className="m-4" />
+      <Panel title="Members" />
+    </>
+  );
+}
+
+<Card variant="outlined" padding="none" className="h-80">
+  <div className="h-full overflow-x-hidden overflow-y-auto rounded-[inherit]">
+    <Tabs
+      aria-label="Two sticky layers"
+      sticky
+      className="w-full"
+      items={[
+        { value: "members", label: "Members", leading: <Users />, content: <MembersPanel /> },
+        { value: "settings", label: "Settings", leading: <Settings />, content: <p className="p-4 text-sm text-fg-muted">Settings…</p> },
+      ]}
+    />
+  </div>
+</Card>`;
+
+const STICKY_OVERLAY_CODE = `${STICKY_PANEL_SNIPPET}
+
+// Two blocks per panel: an overlay body only scrolls once its content overflows.
+const items = [
+  {
+    value: "overview",
+    label: "Overview",
+    leading: <House />,
+    content: (
+      <>
+        <Panel title="Overview" />
+        <Panel title="Recent activity" />
+      </>
+    ),
+  },
+  {
+    value: "members",
+    label: "Members",
+    leading: <Users />,
+    content: (
+      <>
+        <Panel title="Members" />
+        <Panel title="Pending invitations" />
+      </>
+    ),
+  },
+];
+
+{/* In a Dialog or a Drawer the scrollport is the PANEL BODY, so the offset stays 0 —
+    copying a page-level [--tabs-sticky-top:3.5rem] here would dock the strip 56px down. */}
+<Dialog trigger={<Button variant="secondary">Open dialog</Button>} title="Workspace" size="md">
+  <Tabs aria-label="Dialog sections" sticky items={items} className="w-full" />
+</Dialog>
+
+<Drawer trigger={<Button variant="secondary">Open drawer</Button>} title="Workspace" side="right">
+  <Tabs aria-label="Drawer sections" sticky items={items} className="w-full" />
+</Drawer>`;
+
+type StickyMember = { id: string; name: string; role: string; status: string };
+
+const STICKY_MEMBER_ROWS: readonly StickyMember[] = [
+  { id: "1", name: "Olivia Rhye", role: "Owner", status: "Active" },
+  { id: "2", name: "Phoenix Baker", role: "Admin", status: "Active" },
+  { id: "3", name: "Lana Steiner", role: "Member", status: "Invited" },
+  { id: "4", name: "Demi Wilkinson", role: "Member", status: "Active" },
+  { id: "5", name: "Candice Wu", role: "Member", status: "Invited" },
+  { id: "6", name: "Natali Craig", role: "Member", status: "Active" },
+];
+
+const STICKY_MEMBER_COLUMNS: TableColumns<StickyMember> = [
+  { key: "name", header: "Name", cell: (r) => r.name },
+  { key: "role", header: "Role", cell: (r) => r.role },
+  { key: "status", header: "Status", cell: (r) => r.status },
+];
+
+/** A panel whose own content pins something too — the reason the strip sits at `z-4`. */
+function StickyMembersPanel() {
+  const table = useTable({ rows: STICKY_MEMBER_ROWS, columns: STICKY_MEMBER_COLUMNS, getRowId: (r) => r.id });
+  return (
+    <>
+      <Table table={table} stickyHeader maxHeight={180} className="m-4" />
+      <StickyPanel title="Members" />
+    </>
+  );
+}
+
+const STICKY_OVERLAY_ITEMS: TabItem[] = [
+  {
+    value: "overview",
+    label: "Overview",
+    leading: <House />,
+    // Two blocks, because an overlay body only scrolls once its content overflows — and a strip
+    // that never travels demonstrates nothing.
+    content: (
+      <>
+        <StickyPanel title="Overview" />
+        <StickyPanel title="Recent activity" />
+      </>
+    ),
+  },
+  {
+    value: "members",
+    label: "Members",
+    leading: <Users />,
+    content: (
+      <>
+        <StickyPanel title="Members" />
+        <StickyPanel title="Pending invitations" />
+      </>
+    ),
+  },
+];
+
+function StickySection() {
+  return (
+    <>
+      <StickyPlayground />
+
+      <ExampleBlock
+        title="Where it pins — and the one host where it can't"
+        description="`position: sticky` resolves against the nearest scrollable ancestor, not the viewport. A scrollable box is one; an `overflow-hidden` box captures the strip and never scrolls, so the strip can never pin and the panel is simply cut off. That failure is invisible in the markup, so a dev-mode warning names the offending host — this block trips it on purpose, so expect it in the console."
+        code={STICKY_HOSTS_CODE}
+      >
+        <div className="grid w-full gap-6 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-2">
+            <StageLabel>overflow-y-auto — pins, offset 0</StageLabel>
+            <Card variant="outlined" padding="none" className="h-64">
+              <div className={SCROLLPORT}>
+                <Tabs aria-label="Scrollable host" sticky items={stickyItems(SECTION_TABS.slice(0, 2))} className="w-full" />
+              </div>
+            </Card>
+          </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <StageLabel>overflow-hidden — never pins, nothing scrolls</StageLabel>
+            <Card variant="outlined" padding="none" className="h-64">
+              <div className="h-full overflow-hidden rounded-[inherit]">
+                <Tabs aria-label="Clipped host" sticky items={stickyItems(SECTION_TABS.slice(0, 2))} className="w-full" />
+              </div>
+            </Card>
+          </div>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Backdrop — `--tabs-sticky-bg`"
+        description="A pinned strip has to paint something, or the panel scrolls visibly through it. The default is the page surface (`var(--color-bg)`), which is a seam on any other host — both stages below are sunken wells. Hand the strip the role it actually sits on. Flip the block to dark: the seam is there in both themes, in opposite directions."
+        code={STICKY_BACKDROP_CODE}
+      >
+        <div className="grid w-full gap-6 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-2">
+            <StageLabel>default — bg against a sunken well</StageLabel>
+            <Card variant="subtle" padding="none" className="h-64">
+              <div className={SCROLLPORT}>
+                <Tabs aria-label="Default backdrop" sticky items={stickyItems(SECTION_TABS.slice(0, 2))} className="w-full" />
+              </div>
+            </Card>
+          </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <StageLabel>[--tabs-sticky-bg:var(--color-bg-sunken)]</StageLabel>
+            <Card variant="subtle" padding="none" className="h-64">
+              <div className={SCROLLPORT}>
+                <Tabs
+                  aria-label="Matched backdrop"
+                  sticky
+                  items={stickyItems(SECTION_TABS.slice(0, 2))}
+                  className="w-full [--tabs-sticky-bg:var(--color-bg-sunken)]"
+                />
+              </div>
+            </Card>
+          </div>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="A pinned vertical rail — and how to tell that it is pinned"
+        description="Nothing scrolls UNDER a rail that sits beside the panel, so it takes no backdrop — and that also means the only cue is that it holds still while its neighbour moves. Both stages therefore lead with ordinary content above the rail: watch it travel up, stop at the offset, and hold. Left: a short rail, which docks with room to spare. Right: twelve tabs — taller than the box it docks to, so it is bounded to the scrollport's height and scrolls INSIDE itself behind its own edge fade (unbounded it would simply make the box taller and ride up with the content)."
+        code={STICKY_VERTICAL_CODE}
+      >
+        <div className="grid w-full gap-6 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-2">
+            <StageLabel>short rail — docks with room below</StageLabel>
+            <Card variant="outlined" padding="none" className="h-96">
+              <div className={SCROLLPORT}>
+                <StickyLeadIn title="Workspace" />
+                <Tabs aria-label="Workspace rail" orientation="vertical" sticky items={stickyItems(SECTION_TABS)} className="w-full px-4 pb-4" />
+              </div>
+            </Card>
+          </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <StageLabel>long rail — bounded to the scrollport, scrolls inside itself</StageLabel>
+            <Card variant="outlined" padding="none" className="h-96">
+              <div className={SCROLLPORT}>
+                <StickyLeadIn title="Workspace" />
+                <Tabs aria-label="Long workspace rail" orientation="vertical" sticky items={stickyItems(MANY_TABS.slice(0, 12))} className="w-full px-4 pb-4" />
+              </div>
+            </Card>
+          </div>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Two tabsets in one scroller — the handoff"
+        description="Sticky is confined to its containing block, so each strip pins only while its own Tabs is on screen and releases at its bottom edge — no coordination, no shared offset. The single overlap is the window where the first root still reaches into the dock band as the second arrives; the later one paints over it. Scroll slowly through the seam."
+        code={STICKY_HANDOFF_CODE}
+      >
+        <Card variant="outlined" padding="none" className="h-80 w-full">
+          <div className={SCROLLPORT}>
+            <Tabs aria-label="Billing sections" sticky items={stickyItems(SECTION_TABS.slice(0, 2))} className="w-full" />
+            <Tabs aria-label="Team sections" sticky items={stickyItems(COUNT_TABS.slice(0, 2))} className="w-full" />
+          </div>
+        </Card>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Over a panel that pins something of its own"
+        description="A `<Table stickyHeader>` inside a tab panel pins its header at z-3; the strip pins at z-4, so it stays above the header of the panel it belongs to rather than sliding under it. Anything an app layers deliberately (its own chrome, our portalled popups) lives at z-10+ and still wins."
+        code={STICKY_TABLE_CODE}
+      >
+        <Card variant="outlined" padding="none" className="h-80 w-full">
+          <div className={SCROLLPORT}>
+            <Tabs
+              aria-label="Two sticky layers"
+              sticky
+              className="w-full"
+              items={[
+                { value: "members", label: "Members", leading: <Users />, content: <StickyMembersPanel /> },
+                { value: "overview", label: "Overview", leading: <House />, content: <StickyPanel title="Overview" /> },
+              ]}
+            />
+          </div>
+        </Card>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Inside a Dialog or a Drawer — the offset is 0, not your header's height"
+        description="An overlay's body is its own scrollport, so the strip docks to the top of the panel body and the offset stays at its default. This is the one place where copying a page-level `--tabs-sticky-top` is visibly wrong — the strip would dock 56px down the panel."
+        code={STICKY_OVERLAY_CODE}
+      >
+        <div className="flex flex-wrap gap-3">
+          <Dialog trigger={<Button variant="secondary">Open dialog</Button>} title="Workspace" size="md">
+            <Tabs aria-label="Dialog sections" sticky items={STICKY_OVERLAY_ITEMS} className="w-full" />
+          </Dialog>
+          <Drawer trigger={<Button variant="secondary">Open drawer</Button>} title="Workspace" side="right">
+            <Tabs aria-label="Drawer sections" sticky items={STICKY_OVERLAY_ITEMS} className="w-full" />
+          </Drawer>
+        </div>
+      </ExampleBlock>
+    </>
+  );
+}
+
 /* ---------------------------------------------------------------- page */
 
 export function TabsPage() {
@@ -1139,10 +1736,12 @@ export function TabsPage() {
       {/* ============================ BEHAVIORAL (the rubric) =========================== */}
       <Category
         title="Under real-world conditions"
-        description="The behaviours a variant grid never shows — an overflowing strip, one controlled state driven from several places, an unreachable tab, and panels that keep (or lose) their state. (Empty-state and media-resilience don't apply: a tab always has an authored label and renders no intrinsic media.)"
+        description="The behaviours a variant grid never shows — an overflowing strip, a strip pinned in every host it can be pinned inside, one controlled state driven from several places, an unreachable tab, and panels that keep (or lose) their state. (Empty-state and media-resilience don't apply: a tab always has an authored label and renders no intrinsic media.)"
       />
 
       <OverflowPlayground />
+
+      <StickySection />
 
       <ControlledPlayground />
 
