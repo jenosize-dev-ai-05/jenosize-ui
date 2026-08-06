@@ -46,7 +46,7 @@ export interface TextareaProps extends Omit<React.ComponentPropsWithoutRef<"text
 }
 
 // Untitled UI textarea padding: sm `p-3`, md `px-3.5 py-3` — a taller vertical pad than
-// the bar inputs (multi-line box). `lg` is our house step. Uniform 8px corner (rounded-md);
+// the bar inputs (multi-line box). `lg` is our house step. Uniform 8px corner (rounded-lg);
 // body text 16px at md/lg (text-md), 14px at sm.
 const SIZE: Record<TextareaSize, string> = {
   sm: `px-3 py-3 ${CONTROL_TEXT.sm} ${CONTROL_RADIUS}`,
@@ -170,7 +170,7 @@ export function Textarea(props: TextareaProps) {
     // brand — one clean line, no gray border underneath. Animated via transition-shadow.
     // `scroll-py-3` keeps text off the top/bottom edge when the content overflows.
     "w-full scroll-py-3 bg-primary text-primary shadow-xs ring-1 transition-shadow duration-100 ease-linear outline-none ring-inset",
-    "placeholder:text-quaternary autofill:rounded-md autofill:text-primary",
+    "placeholder:text-quaternary autofill:rounded-lg autofill:text-primary",
     "focus-visible:ring-2",
     // Custom resize grip drawn into the native ::-webkit-resizer corner (webkit only),
     // replacing the OS default handle — the SVG glyph token lives in theme.css and only

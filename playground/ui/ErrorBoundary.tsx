@@ -40,7 +40,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
           The component for this route threw while rendering — usually a broken or half-finished edit. Other pages are unaffected; fix the error and this page
           hot-reloads.
         </p>
-        <pre className="overflow-auto rounded-md bg-secondary p-3 font-mono text-xs text-primary">{error.message}</pre>
+        <pre className="overflow-auto rounded-lg bg-secondary p-3 font-mono text-xs text-primary">{error.message}</pre>
         <button
           type="button"
           onClick={() => this.setState({ error: null })}

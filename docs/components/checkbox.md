@@ -141,8 +141,8 @@ Shared state for a set of checkboxes (Base UI `CheckboxGroup`): one `value` stri
 ## Variants
 
 - **`size`** — **`md`** (default) | `lg`
-  - `md`: 16px box (`size-4`), `--radius-xs` corners, 12px check icon, gap-2 to text, label `--color-text-secondary` / `--text-sm` / `--font-weight-medium`, hint `--text-sm` / `--font-weight-normal` / `--color-text-tertiary`, no label↔hint gap. (Untitled UI's `sm` — their default, and ours.)
-  - `lg`: 20px box (`size-5`), `--radius-sm` corners, 14px check icon, gap-3 to text, label `--color-text-secondary` / `--text-md` / `--font-weight-medium`, hint `--text-md` / `--font-weight-normal` / `--color-text-tertiary`, label↔hint gap `gap-0.5`. (Untitled UI's `md`.)
+  - `md`: 16px box (`size-4`), `rounded-sm` (4px) corners, 12px check icon, gap-2 to text, label `--color-text-secondary` / `--text-sm` / `--font-weight-medium`, hint `--text-sm` / `--font-weight-normal` / `--color-text-tertiary`, no label↔hint gap. (Untitled UI's `sm` — their default, and ours.)
+  - `lg`: 20px box (`size-5`), `rounded-md` (6px) corners, 14px check icon, gap-3 to text, label `--color-text-secondary` / `--text-md` / `--font-weight-medium`, hint `--text-md` / `--font-weight-normal` / `--color-text-tertiary`, label↔hint gap `gap-0.5`. (Untitled UI's `md`.)
 
 Size is the only variant axis. Checked / indeterminate / invalid are **states**, not variants, and the fill is always brand — there is no color or shape variant.
 
@@ -178,8 +178,8 @@ Indeterminate uses the same brand fill as checked but renders a dash glyph inste
 - `--color-border-error_subtle`
 - `--color-focus-ring`
 - `--color-focus-ring-error`
-- `--radius-xs`
-- `--radius-sm`
+- `rounded-sm` (4px)
+- `rounded-md` (6px)
 - `--font-weight-medium`
 - `--font-weight-normal`
 - `--text-sm` (+ `--text-sm--line-height`)

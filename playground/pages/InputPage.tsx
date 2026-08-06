@@ -54,7 +54,7 @@ const PROTOCOLS = [
 // seamless is for bordered, full-height add-on SEGMENTS; an inline icon button lives inside the
 // field padding with no divider (docs/seamless-policy.md draws this distinction).
 const INLINE_ICON_BUTTON_CLASS =
-  "inline-flex shrink-0 cursor-pointer rounded-md p-0.5 text-fg-quaternary transition duration-100 ease-linear outline-none " +
+  "inline-flex shrink-0 cursor-pointer rounded-lg p-0.5 text-fg-quaternary transition duration-100 ease-linear outline-none " +
   // No `!` needed: Input's shell no longer ships a blanket `[&_svg]` rule (see SLOT_ICON).
   "hover:text-fg-quaternary_hover focus-visible:text-fg-quaternary_hover [&_svg]:size-4 [&_svg]:[stroke-width:2.25px]";
 

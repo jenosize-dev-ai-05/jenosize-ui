@@ -26,7 +26,7 @@ describe("Checkbox", () => {
     expect(screen.getByRole("checkbox", { name: "All" })).toHaveAttribute("aria-checked", "mixed");
   });
 
-  it("box carries the UUI 1:1 geometry per size (md size-4/rounded-xs, lg size-5/rounded-sm)", () => {
+  it("box carries the UUI 1:1 geometry per size (md size-4/rounded-sm, lg size-5/rounded-md)", () => {
     render(
       <div>
         <Checkbox aria-label="Medium" />
@@ -35,10 +35,10 @@ describe("Checkbox", () => {
     );
     const md = screen.getByRole("checkbox", { name: "Medium" });
     const lg = screen.getByRole("checkbox", { name: "Large" });
-    for (const cls of ["size-4", "rounded-xs", "ring-1", "ring-inset", "ring-primary"]) {
+    for (const cls of ["size-4", "rounded-sm", "ring-1", "ring-inset", "ring-primary"]) {
       expect(md.className).toContain(cls);
     }
-    for (const cls of ["size-5", "rounded-sm", "data-[checked]:bg-brand-solid", "data-[checked]:ring-brand-solid"]) {
+    for (const cls of ["size-5", "rounded-md", "data-[checked]:bg-brand-solid", "data-[checked]:ring-brand-solid"]) {
       expect(lg.className).toContain(cls);
     }
   });

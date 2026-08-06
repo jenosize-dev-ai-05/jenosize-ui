@@ -26,8 +26,8 @@ describe("Badge", () => {
     expect(el.className).toContain("ring-1");
     expect(el.className).toContain("ring-inset");
     expect(el.className).toContain("ring-utility-neutral-200");
-    // default chip radius is 6px = OUR rounded-sm (UUI's un-overridden rounded-md)
-    expect(el.className).toContain("rounded-sm");
+    // default chip radius is 6px = OUR rounded-md (UUI's un-overridden rounded-lg)
+    expect(el.className).toContain("rounded-md");
   });
 
   it("subtle feedback colors use the utility-* triplet (pale -200 ring, -700 text)", () => {
@@ -48,12 +48,12 @@ describe("Badge", () => {
     expect(screen.getByText("Tag").className).toContain("text-xs");
   });
 
-  it("size lg keeps text-sm, grows to py-1, and steps the chip radius up to rounded-md", () => {
+  it("size lg keeps text-sm, grows to py-1, and steps the chip radius up to rounded-lg", () => {
     render(<Badge size="lg">Tag</Badge>);
     const el = screen.getByText("Tag");
     expect(el.className).toContain("text-sm");
     expect(el.className).toContain("py-1");
-    expect(el.className).toContain("rounded-md");
+    expect(el.className).toContain("rounded-lg");
   });
 
   it("the `info` tone resolves to the utility-info-* soft roles (aliased to blue)", () => {
@@ -186,8 +186,8 @@ describe("Badge", () => {
       </>
     );
     const [chip, lg, pill] = [...container.children] as HTMLElement[];
-    expect(chip!.className).toContain("rounded-sm");
-    expect(lg!.className).toContain("rounded-md");
+    expect(chip!.className).toContain("rounded-md");
+    expect(lg!.className).toContain("rounded-lg");
     expect(pill!.className).toContain("rounded-full");
   });
 

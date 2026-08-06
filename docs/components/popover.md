@@ -37,7 +37,7 @@ It shares the `[header][body][footer]` chrome scaffold with `Card`, `Dialog` and
 | Modality        | **non-modal by default** — no scrim, no scroll lock, Tab leaves the popup                          | always modal (fixed by design)            |
 | Weight          | a filter panel, a share sheet, an info card, an overflow list                                      | a task that must be finished or abandoned |
 | Chrome defaults | no close icon, no dividers                                                                         | close icon and dividers on                |
-| Surface         | `rounded-md` · `shadow-lg` — the house **floating** recipe, shared with the Select/Combobox popups | `rounded-2xl` · `shadow-xl`               |
+| Surface         | `rounded-lg` · `shadow-lg` — the house **floating** recipe, shared with the Select/Combobox popups | `rounded-2xl` · `shadow-xl`               |
 
 Reach for `Popover` whenever the surface is _about_ the thing that opened it. Reach for `Dialog` when the page behind should stop existing.
 
@@ -131,7 +131,7 @@ An overflow list — the shape a calendar's **"+N more"** uses. Non-modality is 
 
 ## Variants
 
-**`size`** — the only variant axis. Drives only the surface's `max-width`; padding (`p-4`), radius (`--radius-md`), and elevation (`--shadow-lg`) are fixed across all sizes.
+**`size`** — the only variant axis. Drives only the surface's `max-width`; padding (`p-4`), radius (`rounded-lg` (8px)), and elevation (`--shadow-lg`) are fixed across all sizes.
 
 | Value              | Max width          | Use                                              |
 | ------------------ | ------------------ | ------------------------------------------------ |
@@ -171,7 +171,7 @@ The chrome is `PanelChrome` at `padding="md"` / `titleScale="md"` — the same c
 - `--color-fg-quaternary_hover` — close icon hover
 - `--color-bg-secondary` — close icon hover background
 - `--color-focus-ring` — close-button focus-visible outline
-- `--radius-md` — surface corner radius
+- `rounded-lg` (8px) — surface corner radius
 - `--shadow-lg` — surface elevation
 - `--text-md`, `--text-md--line-height` — title
 - `--text-sm`, `--text-sm--line-height` — description / body
@@ -217,5 +217,5 @@ What we add:
 - ✅ Pair `modal` with `showClose` — Base UI arms the focus trap only when a close control renders inside the popup.
 - ❌ Don't use a `Popover` for a task that must be finished or abandoned — that is a [`Dialog`](./dialog.md).
 - ❌ Don't use one for a short hover hint — that is a [`Tooltip`](./tooltip.md).
-- ❌ Don't hand-roll `rounded-md border shadow-lg` for a floating surface — a `border` grows the box where the house `ring-1 ring-inset` does not.
+- ❌ Don't hand-roll `rounded-lg border shadow-lg` for a floating surface — a `border` grows the box where the house `ring-1 ring-inset` does not.
 - ❌ Don't restyle the surface via `className` (layout/spacing only).

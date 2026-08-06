@@ -26,10 +26,10 @@ export interface ButtonUtilityProps extends useRender.ComponentProps<"button"> {
   tooltipSide?: TooltipSide;
 }
 
-// Untitled UI ButtonUtility root: compact p-1.5 icon well on a 6px corner
-// (UUI rounded-md 6px = our rounded-sm), outset focus outline, opacity-50 disabled.
+// Untitled UI ButtonUtility root: compact p-1.5 icon well on the 6px corner (`rounded-md`),
+// outset focus outline, opacity-50 disabled.
 const BASE =
-  "group relative inline-flex h-max cursor-pointer items-center justify-center rounded-sm p-1.5 " +
+  "group relative inline-flex h-max cursor-pointer items-center justify-center rounded-md p-1.5 " +
   "outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "disabled:cursor-not-allowed disabled:opacity-50 " +
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:transition-colors [&_svg]:duration-100 [&_svg]:ease-linear";

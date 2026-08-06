@@ -106,7 +106,7 @@ export function AccountTabs() {
 
 - **`variant`** — **`underline`** | `pill`
   - **`underline`** (default): the strip carries a 1px rule (`--color-border-secondary`) along the bottom edge (horizontal) / inline-start edge (vertical); the active tab text + icon are `--color-text-brand-secondary`, and a 2px indicator bar in `--color-bg-brand-solid` slides along that edge. No tab background.
-  - `pill`: the strip is a `--color-bg-tertiary` track with `--radius-lg` and inner padding; a `--color-bg-primary` indicator pill (`--radius-md`, `--shadow-sm`) slides behind the active tab; active text + icon are `--color-text-primary`. No edge rule.
+  - `pill`: the strip is a `--color-bg-tertiary` track with `rounded-[10px]` and inner padding; a `--color-bg-primary` indicator pill (`rounded-lg` (8px), `--shadow-sm`) slides behind the active tab; active text + icon are `--color-text-primary`. No edge rule.
 - **`size`** — `sm` | **`md`** | `lg` (three visibly-distinct steps, ~32 / 40 / 48px tall; each step changes more than padding so they never blur)
   - `sm`: `text-sm` (14px), icon `size-4` (16px), `px-2.5 py-1.5`, `gap-1.5`, badge `text-xs`.
   - **`md`** (default): `text-sm` (14px), icon `size-5` (20px), `px-3.5 py-2.5`, `gap-2`, badge `text-xs`.
@@ -212,7 +212,7 @@ Everything else the prop settles:
 - Foreground: `--color-text-primary`, `--color-text-tertiary`, `--color-text-secondary` (hover + idle badge text), `--color-text-brand-secondary` (disabled is `opacity-50`, not a color swap)
 - Borders: `--color-border-secondary` (underline rule + idle badge ring), `--color-utility-brand-200` (selected badge ring)
 - Focus ring: `--color-focus-ring`
-- Radii: `--radius-sm`, `--radius-md`, `--radius-lg`
+- Radii: `rounded-md` (6px), `rounded-lg` (8px), `rounded-[10px]`
 - Shadow: `--shadow-sm`
 - Typography: `--text-sm` (+ `--text-sm--line-height`), `--text-xs` (+ `--text-xs--line-height`), `--font-weight-medium`, `--font-weight-semibold`
 

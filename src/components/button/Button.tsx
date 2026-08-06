@@ -168,8 +168,9 @@ const SOFT_WASH: Record<SemanticColor, string> = {
 };
 
 // Link tier takes no box: `group` anchors the label's group-hover underline fade-in
-// (see LINK_LABEL); UUI `rounded` (4px) = our rounded-xs for the focus outline.
-const LINK_BASE = "group justify-normal rounded-xs";
+// (see LINK_LABEL); `rounded-sm` (4px) for the focus outline. The reference spells the same
+// value as the deprecated bare `rounded`; `rounded-sm` is the modern form of it.
+const LINK_BASE = "group justify-normal rounded-sm";
 
 // Variant-aware default tone: the brand-forward emphases (primary CTA, inline link)
 // default to `brand`; the quiet emphases (secondary/tertiary) default to `neutral`.
@@ -252,19 +253,19 @@ const SLOT_ICON: Record<ButtonSize, string> = {
 /** The component's OWN spinner glyph — same steps, sized explicitly now that the shell does not. */
 const SPINNER_SIZE: Record<ButtonSize, string> = { xs: "size-4", sm: "size-5", md: "size-5", lg: "size-5", xl: "size-5" };
 const SIZE: Record<ButtonSize, string> = {
-  xs: "h-8 px-2.5 text-sm gap-1 rounded-md " + XS_ICON,
-  sm: "h-9 px-3 text-sm gap-1 rounded-md",
-  md: "h-10 px-3.5 text-sm gap-1 rounded-md",
-  lg: "h-11 px-4 text-md gap-1.5 rounded-md",
-  xl: "h-12 px-4.5 text-md gap-1.5 rounded-md",
+  xs: "h-8 px-2.5 text-sm gap-1 rounded-lg " + XS_ICON,
+  sm: "h-9 px-3 text-sm gap-1 rounded-lg",
+  md: "h-10 px-3.5 text-sm gap-1 rounded-lg",
+  lg: "h-11 px-4 text-md gap-1.5 rounded-lg",
+  xl: "h-12 px-4.5 text-md gap-1.5 rounded-lg",
 };
 
 const ICON_ONLY_SIZE: Record<ButtonSize, string> = {
-  xs: "h-8 w-8 p-0 gap-0 rounded-md " + XS_ICON,
-  sm: "h-9 w-9 p-0 gap-0 rounded-md",
-  md: "h-10 w-10 p-0 gap-0 rounded-md",
-  lg: "h-11 w-11 p-0 gap-0 rounded-md",
-  xl: "h-12 w-12 p-0 gap-0 rounded-md",
+  xs: "h-8 w-8 p-0 gap-0 rounded-lg " + XS_ICON,
+  sm: "h-9 w-9 p-0 gap-0 rounded-lg",
+  md: "h-10 w-10 p-0 gap-0 rounded-lg",
+  lg: "h-11 w-11 p-0 gap-0 rounded-lg",
+  xl: "h-12 w-12 p-0 gap-0 rounded-lg",
 };
 
 // `overflow="wrap"` height release. Every box size pins a FIXED height (h-10, …), so a second
@@ -361,7 +362,7 @@ export function Button(props: ButtonProps) {
   // of the lingering-3px-outline bug). In a host slot it defers to the host's focus-within;
   // standalone it keeps a visible inset ring.
   const focusCls = !seamless ? FOCUS_OUTSET : seamlessSlot ? "outline-hidden" : FOCUS_INSET;
-  // `tailwind-merge` collapses the box classes (rounded-md → rounded-none, ring-1 → ring-0,
+  // `tailwind-merge` collapses the box classes (rounded-lg → rounded-none, ring-1 → ring-0,
   // shadow-skeuomorphic → shadow-none, bg-primary → bg-transparent, h-10 → h-auto) so they are
   // physically absent. The divider + bleed are the HOST slot's job (Button is `position:relative`,
   // so a divider on it would paint over the field's outline) — so seamless is the same in-slot or not.

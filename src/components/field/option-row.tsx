@@ -79,7 +79,7 @@ export function optionCardClasses(size: OptionSize, opts: { disabled?: boolean }
   return cn(
     SURFACE_BASE,
     SURFACE_VARIANT.outlined,
-    "w-full transition-colors",
+    "w-full transition-colors duration-100 ease-linear",
     size === "md" ? SURFACE_PADDING.sm : SURFACE_PADDING.md,
     "has-[[data-checked]]:ring-2 has-[[data-checked]]:ring-brand",
     opts.disabled && "cursor-not-allowed"

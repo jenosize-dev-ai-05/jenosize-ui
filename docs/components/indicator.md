@@ -86,7 +86,7 @@ import { Check, Building2 } from "lucide-react";
 - Fills: `--color-border-primary` (neutral), `--color-bg-brand-solid` (brand), `--color-fg-success-secondary` (success), `--color-bg-warning-solid` (warning), `--color-bg-error-solid` (error / count), `--color-utility-blue-500` (info / verified)
 - Icon + count text: `--color-fg-white`
 - Ring: `--color-bg-primary` (the `bordered` contrast cutout)
-- Radii: `--radius-full`
+- Radii: `rounded-full`
 
 ## Accessibility
 

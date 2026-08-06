@@ -29,7 +29,7 @@ describe("Button", () => {
     render(<Button size="lg">Go</Button>);
     const btn = screen.getByRole("button");
     expect(btn.className).toContain("h-11");
-    expect(btn.className).toContain("rounded-md"); // uniform 8px control radius (Untitled UI 1:1)
+    expect(btn.className).toContain("rounded-lg"); // uniform 8px control radius (Untitled UI 1:1)
   });
 
   it("a bare variant keeps its pre-color-axis default tone (DEFAULT_COLOR)", () => {
@@ -238,7 +238,7 @@ describe("ButtonUtility", () => {
     const btn = screen.getByRole("button", { name: "Copy" });
     expect(btn).toHaveAttribute("type", "button");
     expect(btn.className).toContain("p-1.5");
-    expect(btn.className).toContain("rounded-sm"); // UUI 6px utility corner
+    expect(btn.className).toContain("rounded-md"); // UUI 6px utility corner
     expect(btn.className).toContain("shadow-skeuomorphic"); // secondary default
     expect(btn.className).toContain("[&_svg]:size-5"); // sm default
     expect(screen.getByTestId("icon")).toBeInTheDocument();
@@ -411,7 +411,7 @@ describe("CloseButton", () => {
     const btn = screen.getByRole("button", { name: "Close" });
     expect(btn).toHaveAttribute("type", "button");
     expect(btn.className).toContain("size-9"); // sm default
-    expect(btn.className).toContain("rounded-md"); // UUI 8px corner
+    expect(btn.className).toContain("rounded-lg"); // UUI 8px corner
     expect(container.querySelector("svg")).not.toBeNull();
   });
 

@@ -15,7 +15,7 @@ export function SidebarLink({ to, label, active, soon, onNavigate }: SidebarLink
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center justify-between gap-2 rounded-md px-3 py-1.5 font-sans text-sm transition-colors outline-none",
+        "flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 font-sans text-sm transition-colors outline-none",
         "focus-visible:ring-2 focus-visible:ring-focus-ring",
         active ? "bg-tertiary font-medium text-primary" : "text-tertiary hover:bg-quaternary hover:text-primary"
       )}

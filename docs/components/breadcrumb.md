@@ -86,7 +86,7 @@ Collapse a deep trail behind a `…`, and render crumbs through a router:
 ## Variants
 
 - **`variant`** — **`text`** (default): no box; crumbs rest at `--color-fg-quaternary` and the current
-  page is `--color-text-brand-secondary`. `button`: each crumb gets `p-1 rounded-md` and a
+  page is `--color-text-brand-secondary`. `button`: each crumb gets `p-1 rounded-lg` and a
   `--color-bg-secondary` hover chip; the current page is a filled `--color-bg-secondary` chip with
   `--color-text-primary` text. The two variants differ **only** in how the current page is marked.
 - **`divider`** — **`chevron`** (default) or `slash`. 16px, `--color-fg-quaternary`, always
@@ -128,8 +128,8 @@ muted-interactive pair (the one `Button variant="tertiary"` and an inactive `Tab
 - `--color-bg-secondary` — the hover chip and the current chip in `variant="button"` (-50/-900)
 - `--color-border-secondary` — the `bordered` rule (-200/-800)
 - `--color-focus-ring` — the focus outline
-- `--radius-sm` (6px) — the crumb chip / focus-outline corner. **Not** `rounded-md`: ours is 8px,
-  Untitled UI's `rounded-md` is 6px, so this maps by value rather than by class name.
+- `rounded-md` (6px) (6px) — the crumb chip / focus-outline corner. **Not** `rounded-lg`: ours is 8px,
+  Untitled UI's `rounded-lg` is 6px, so this maps by value rather than by class name.
 
 ## Accessibility
 

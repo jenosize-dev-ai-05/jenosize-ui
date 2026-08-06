@@ -82,7 +82,7 @@ export function QuantityFields() {
 - **variant** — **`"vertical"`** (default) · `"horizontal"`
   - `vertical`: the input sits left (left-aligned value); a 28px (`w-7`, `w-7.5` at lg) chevron column on the right (`border-l`) stacks Increment over Decrement (divided by `border-t`), quaternary chevrons (`--color-fg-quaternary`, hover `--color-fg-quaternary_hover`) with a thick 3px stroke (`size-3`; `size-3.5` + 2.57px stroke at lg).
   - `horizontal`: full-height icon-only Minus and Plus buttons flank the left-aligned input with **no divider** — UUI's tertiary look (`--color-text-tertiary`, hover `--color-bg-secondary`), `size-5` icons, size-keyed padding `px-2` / `px-2.5` / `px-3`.
-- **size** — `"sm"` (`h-9`, `text-sm`) · **`"md"`** (`h-10`, `text-md`) · `"lg"` (`h-11`, `text-md`, `px-3.5`). All use `--radius-md` (8px).
+- **size** — `"sm"` (`h-9`, `text-sm`) · **`"md"`** (`h-10`, `text-md`) · `"lg"` (`h-11`, `text-md`, `px-3.5`). All use `rounded-lg` (8px) (8px).
 - **state** — **`"default"`** · `"error"` (border `--color-border-error_subtle`, ring `--color-focus-ring-error`; set via `invalid`/`error`).
 
 ## States
@@ -112,7 +112,7 @@ export function QuantityFields() {
 - `--color-border-error_subtle`
 - `--color-focus-ring`
 - `--color-focus-ring-error`
-- `--radius-md`
+- `rounded-lg` (8px)
 - `--shadow-xs`
 - `--font-sans`
 - `--text-sm` (+ `--text-sm--line-height`)

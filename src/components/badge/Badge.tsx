@@ -82,9 +82,9 @@ export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">,
 // single digit instead of leaving it against the left padding.
 const BASE = "inline-flex items-center justify-center align-middle select-none font-medium";
 
-// Untitled UI radii: pill = fully rounded; the `color` chip is Tailwind's DEFAULT
-// rounded-md (6px = OUR rounded-sm); the lg chip steps up to rounded-lg (8px = OUR
-// rounded-md). UUI declares no --radius override, so their stops map one down.
+// Radii: pill = fully rounded; the `color` chip takes the 6px corner (`rounded-md`) and the lg
+// chip steps up to 8px (`rounded-lg`) — the reference's own names, now that the ladder is spelled
+// the same way on both sides.
 //
 // `seamless` is NOT an exception here. It takes the color and the vertical box from the host,
 // but the CORNER is the badge's own — it belongs to `shape`, which the caller still picks at
@@ -94,7 +94,7 @@ const BASE = "inline-flex items-center justify-center align-middle select-none f
 // drift `shape` exists to prevent. (It used to be `rounded-[3px]`, from UUI's `tags.tsx`.)
 function shapeClasses(shape: BadgeShape, size: BadgeSize): string {
   if (shape === "pill") return "rounded-full";
-  return size === "lg" ? "rounded-md" : "rounded-sm";
+  return size === "lg" ? "rounded-lg" : "rounded-md";
 }
 
 // ── Root color recipe ────────────────────────────────────────────────────────

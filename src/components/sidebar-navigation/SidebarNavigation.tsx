@@ -77,7 +77,7 @@ const ROW_WRAP = "group/row relative flex items-center";
 
 // UUI nav-item.tsx `styles.root`, mapped to our roles.
 const ROW_BASE =
-  "relative flex min-w-0 flex-1 cursor-pointer items-center rounded-md p-2 text-left " +
+  "relative flex min-w-0 flex-1 cursor-pointer items-center rounded-lg p-2 text-left " +
   "outline-focus-ring transition-colors duration-100 ease-linear select-none " +
   "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2";
 
@@ -232,7 +232,7 @@ const SEPARATOR_VARIANT: Record<NavSeparatorVariant, string> = {
 // Its OWN `hover:text-secondary` still wins over the tone's `group-hover/row:` step — Tailwind emits
 // `hover:` after `group-hover/row:`, so pointing at the button darkens it out of the row's colour.
 const ACTION_BUTTON =
-  "absolute top-1/2 right-1 z-10 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-sm " +
+  "absolute top-1/2 right-1 z-10 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-md " +
   "outline-focus-ring transition-[opacity,color,background-color] duration-100 ease-linear " +
   "hover:bg-ghost-hover hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-1";
 
@@ -496,7 +496,7 @@ function NavRows({ links, ctx, nested = false, className }: { links: NavLink[]; 
 /* ----------------------------------------------------------- collapsed rail */
 
 const RAIL_ROW = cn(
-  "group/row relative flex size-9 cursor-pointer items-center justify-center rounded-md",
+  "group/row relative flex size-9 cursor-pointer items-center justify-center rounded-lg",
   "outline-focus-ring transition-colors duration-100 ease-linear select-none",
   "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2"
 );

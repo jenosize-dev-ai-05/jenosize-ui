@@ -55,10 +55,10 @@ describe("Avatar", () => {
     expect(screen.getByRole("img").className).toContain("size-10");
   });
 
-  it("square shape uses the 6px stop (our rounded-sm = UUI rounded-md)", () => {
+  it("square shape uses the 6px stop (our rounded-md = UUI rounded-lg)", () => {
     render(<Avatar name="Jane Doe" shape="square" />);
     const root = screen.getByRole("img");
-    expect(root.className).toContain("rounded-sm");
+    expect(root.className).toContain("rounded-md");
     expect(root.className).not.toContain("rounded-full");
   });
 

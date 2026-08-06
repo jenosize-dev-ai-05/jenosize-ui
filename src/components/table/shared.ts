@@ -150,7 +150,7 @@ export const HEAD_DIVIDER_CELL = "after:pointer-events-none after:absolute after
  *  stay legible while the pointer is over it, which is the whole point of showing selection. */
 /** The base fill lives on the ROW, not on the cells, so a pinned cell can take `bg-inherit` and
  *  track hover / stripe / selection instead of painting its own opaque fill over them. */
-export const ROW_BASE = "relative bg-primary transition-colors";
+export const ROW_BASE = "relative bg-primary transition-colors duration-100 ease-linear";
 export const ROW_HOVER = "hover:bg-secondary";
 export const ROW_SELECTED = "bg-brand-primary hover:bg-brand-primary";
 /** The zebra fill, applied from the ROW INDEX rather than by `odd:` — see `Table.tsx`. A CSS

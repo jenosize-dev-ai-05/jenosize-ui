@@ -17,7 +17,7 @@ describe("Tag", () => {
     expect(el.className).toContain("bg-primary");
     expect(el.className).toContain("text-secondary");
     expect(el.className).toContain("ring-primary");
-    expect(el.className).toContain("rounded-sm");
+    expect(el.className).toContain("rounded-md");
     expect(el.className).toContain("cursor-default");
     expect(el.className).not.toMatch(/-(gray|brand|success)-\d{2,3}\b/);
   });
@@ -325,7 +325,7 @@ describe("TagGroup", () => {
     const box = checkboxOf("Design")!;
     expect(box).toBeInTheDocument();
     expect(box).toHaveAttribute("aria-hidden", "true");
-    expect(box.className).toContain("rounded-xs");
+    expect(box.className).toContain("rounded-sm");
     expect(box.className).toContain("bg-primary");
     expect(box.className).toContain("ring-primary");
     expect(box.className).toContain("size-4"); // md

@@ -123,7 +123,7 @@ None — the component ships no classes at all. The picker-field composition inh
 - `--color-border-error_subtle`
 - `--color-focus-ring`
 - `--color-focus-ring-error`
-- `--radius-md`
+- `rounded-lg` (8px)
 - `--shadow-xs`
 - `--text-sm` / `--text-md`
 

@@ -101,7 +101,11 @@ export function AvatarGroup(props: AvatarGroupProps) {
         <li
           key={i}
           style={{ zIndex: items.length - i }}
-          className={cn("relative inline-flex ring-[1.5px] ring-bg-primary transition-transform focus-within:z-10 hover:z-10", radius, i > 0 && overlap)}
+          className={cn(
+            "relative inline-flex ring-[1.5px] ring-bg-primary transition-transform duration-100 ease-linear focus-within:z-10 hover:z-10",
+            radius,
+            i > 0 && overlap
+          )}
         >
           {React.cloneElement(child, { size, shape })}
         </li>
@@ -113,7 +117,10 @@ export function AvatarGroup(props: AvatarGroupProps) {
             <Popover.Root onOpenChange={(open) => open && onReveal?.()}>
               <Popover.Trigger
                 aria-label={`Show ${overflow} more`}
-                className={cn(tile, "cursor-pointer transition-colors outline-none hover:bg-quaternary focus-visible:ring-2 focus-visible:ring-focus-ring")}
+                className={cn(
+                  tile,
+                  "cursor-pointer transition-colors duration-100 ease-linear outline-none hover:bg-quaternary focus-visible:ring-2 focus-visible:ring-focus-ring"
+                )}
               >
                 +{overflow}
               </Popover.Trigger>
@@ -121,21 +128,21 @@ export function AvatarGroup(props: AvatarGroupProps) {
                 <Popover.Positioner side="top" sideOffset={8} className="z-50 outline-none">
                   <Popover.Popup
                     className={cn(
-                      "max-h-72 min-w-48 overflow-auto rounded-md bg-primary p-1 text-sm text-primary shadow-lg ring-1 ring-secondary_alt ring-inset",
+                      "max-h-72 min-w-48 overflow-auto rounded-lg bg-primary p-1 text-sm text-primary shadow-lg ring-1 ring-secondary_alt ring-inset",
                       POPUP_MOTION
                     )}
                   >
                     <ul role="list" aria-busy={revealing || undefined} className="flex flex-col gap-0.5">
                       {revealing ? (
                         Array.from({ length: pendingRows }, (_, i) => (
-                          <li key={i} className="flex items-center gap-2 rounded-sm px-2 py-1.5">
+                          <li key={i} className="flex items-center gap-2 rounded-md px-2 py-1.5">
                             <span className={cn("animate-pulse bg-tertiary", AVATAR_SIZE.sm.box, radius)} />
                             <span className="h-3 w-24 animate-pulse rounded-full bg-tertiary" />
                           </li>
                         ))
                       ) : hidden.length > 0 ? (
                         hidden.map((child, i) => (
-                          <li key={i} className="flex items-center gap-2 rounded-sm px-2 py-1.5">
+                          <li key={i} className="flex items-center gap-2 rounded-md px-2 py-1.5">
                             {React.cloneElement(child, { size: "sm", shape })}
                             <span className="truncate text-secondary">{child.props.name ?? "Unknown"}</span>
                           </li>

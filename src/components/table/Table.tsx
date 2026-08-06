@@ -453,7 +453,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
               type="button"
               onClick={() => table.toggleSort(column.key)}
               className={cn(
-                "flex cursor-pointer items-center gap-1 rounded-xs outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2",
+                "flex cursor-pointer items-center gap-1 rounded-sm outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2",
                 HEAD_LABEL
               )}
             >
@@ -675,7 +675,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                   event.stopPropagation();
                   table.toggleExpanded(id);
                 }}
-                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-xs text-fg-quaternary outline-focus-ring hover:text-primary focus-visible:outline-2"
+                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-fg-quaternary outline-focus-ring hover:text-primary focus-visible:outline-2"
               >
                 <ChevronRightIcon className={cn("size-4 transition-transform", isOpen && "rotate-90")} />
               </button>

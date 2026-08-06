@@ -218,7 +218,7 @@ function TruncatedLabelStory() {
       <Tooltip side="top" content={name}>
         <button
           type="button"
-          className="min-w-0 flex-1 cursor-default truncate text-left text-sm font-medium text-primary outline-none focus-visible:rounded-xs focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="min-w-0 flex-1 cursor-default truncate text-left text-sm font-medium text-primary outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           {name}
         </button>
@@ -281,7 +281,7 @@ const EDITOR_TOOLBAR_CODE = `<Tooltip.Provider delay={300} closeDelay={100} time
     {/* … Italic ⌘I · Underline ⌘U · Insert link ⌘K · Undo ⌘Z … */}
     {/* Disabled buttons swallow pointer events — wrap in a focusable span. */}
     <Tooltip content="Nothing to redo">
-      <span tabIndex={0} className="inline-block rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
+      <span tabIndex={0} className="inline-block rounded-lg outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
         <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<ReverseRightIcon />} />
       </span>
     </Tooltip>
@@ -322,7 +322,7 @@ export function TooltipPage() {
               </Tooltip>
             ))}
             <Tooltip content="Nothing to redo">
-              <span tabIndex={0} className="inline-block rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
+              <span tabIndex={0} className="inline-block rounded-lg outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
                 <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<ReverseRightIcon />} />
               </span>
             </Tooltip>
@@ -469,7 +469,7 @@ export function TooltipPage() {
 
       <ExampleBlock
         title="Size"
-        description="size is a geometry ladder — padding only. md (default) is px-2.5 / py-1.5, giving a 30px-tall title-only tooltip; lg is px-3 / py-2 for 34px. Text stays text-xs and the corner stays rounded-md at both, so lg is a roomier box rather than a second look. Adding a description bumps the vertical padding by 4px at either step. There is no sm — that would need a type token below --text-xs, the smallest one in theme.css."
+        description="size is a geometry ladder — padding only. md (default) is px-2.5 / py-1.5, giving a 30px-tall title-only tooltip; lg is px-3 / py-2 for 34px. Text stays text-xs and the corner stays rounded-lg at both, so lg is a roomier box rather than a second look. Adding a description bumps the vertical padding by 4px at either step. There is no sm — that would need a type token below --text-xs, the smallest one in theme.css."
         align="center"
         code={`{/* md — the default: 30px tall, the compact label chip every call site gets */}
 <Tooltip open side="top" content="Tooltip title">
@@ -616,7 +616,7 @@ const [nonce, setNonce] = React.useState(0);
   <Tooltip content="A secret token used to authenticate requests">
     <button
       type="button"
-      className="cursor-help rounded-xs font-medium text-primary underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className="cursor-help rounded-sm font-medium text-primary underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
     >
       API key
     </button>
@@ -652,7 +652,7 @@ const [nonce, setNonce] = React.useState(0);
             <Tooltip content="A secret token used to authenticate requests">
               <button
                 type="button"
-                className="cursor-help rounded-xs font-medium text-primary underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="cursor-help rounded-sm font-medium text-primary underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 API key
               </button>
@@ -848,7 +848,7 @@ function CollisionStory() {
         </>
       }
       preview={
-        <div ref={boxRef} className={`relative flex size-full min-h-[260px] rounded-md border border-dashed border-primary p-3 ${active.place}`}>
+        <div ref={boxRef} className={`relative flex size-full min-h-[260px] rounded-lg border border-dashed border-primary p-3 ${active.place}`}>
           <Tooltip
             key={`${corner}-${ready}`}
             open
@@ -917,7 +917,7 @@ const DISABLED_CODE: Record<DisabledApproach, string> = {
 </Tooltip>`,
   wrapped: `{/* ✓ focusable wrapper keeps the tooltip reachable */}
 <Tooltip content="Publishing unavailable" description="Add at least one section before publishing.">
-  <span tabIndex={0} className="inline-block rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
+  <span tabIndex={0} className="inline-block rounded-lg outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
     <Button disabled className="pointer-events-none">Publish</Button>
   </span>
 </Tooltip>`,
@@ -937,7 +937,7 @@ function DisabledTriggerStory() {
             </Tooltip>
           ) : (
             <Tooltip content="Publishing unavailable" description="Add at least one section before publishing.">
-              <span tabIndex={0} className="inline-block rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
+              <span tabIndex={0} className="inline-block rounded-lg outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
                 <Button disabled className="pointer-events-none">
                   Publish
                 </Button>

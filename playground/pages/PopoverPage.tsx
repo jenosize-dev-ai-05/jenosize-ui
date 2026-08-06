@@ -403,12 +403,12 @@ const WHY_FLAT_CODE = `{/* Flat: every part of the surface is a prop. There is n
   <p>Body content.</p>
 </Popover>`;
 
-const WHY_SURFACE_CODE = `{/* The FLOATING surface recipe — rounded-md + shadow-lg + a 1px INSET ring, shared
+const WHY_SURFACE_CODE = `{/* The FLOATING surface recipe — rounded-lg + shadow-lg + a 1px INSET ring, shared
     verbatim with the Select / Combobox / DropdownMenu popups. Deliberately NOT the
     in-flow <Card> recipe (rounded-xl + a layout border): a border grows the box 2px
     where ring-1 ring-inset does not, which is the defect that deleted Badge's
     modern variant. Two surfaces, two recipes, one place each. */}
-<Popover trigger={<Button variant="secondary">Floating</Button>} size="sm" title="rounded-md · shadow-lg · ring-inset">
+<Popover trigger={<Button variant="secondary">Floating</Button>} size="sm" title="rounded-lg · shadow-lg · ring-inset">
   <p>Anchored surfaces share one edge with every other popup in the library.</p>
 </Popover>`;
 
@@ -877,14 +877,14 @@ export function PopoverPage() {
           title="A floating surface is a different recipe from a card"
           description={
             <>
-              <code>rounded-md</code> + <code>shadow-lg</code> + a 1px <em>inset</em> ring, shared verbatim with the Select / Combobox / DropdownMenu popups —
+              <code>rounded-lg</code> + <code>shadow-lg</code> + a 1px <em>inset</em> ring, shared verbatim with the Select / Combobox / DropdownMenu popups —
               not the in-flow <code>Card</code> recipe. A layout <code>border</code> grows the box 2px where <code>ring-1 ring-inset</code> does not, which is
               the defect that deleted Badge&apos;s <code>modern</code> variant.
             </>
           }
           code={WHY_SURFACE_CODE}
         >
-          <Popover trigger={<Button variant="secondary">Floating</Button>} size="sm" title="rounded-md · shadow-lg · ring-inset">
+          <Popover trigger={<Button variant="secondary">Floating</Button>} size="sm" title="rounded-lg · shadow-lg · ring-inset">
             <p>Anchored surfaces share one edge with every other popup in the library.</p>
           </Popover>
         </ExampleBlock>

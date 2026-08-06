@@ -95,7 +95,7 @@ Both components take the same props:
 ## Variants
 
 - **layout** — `TagInput` (pills inside) · `TagInputOuter` (pills below). Two components, one hook.
-- **size** — `"sm"` · **`"md"`** · `"lg"` (`min-h-9/10/11` for the inner field; text `--text-sm`/`--text-md`/`--text-md`; px 12/12/14 — left-tightening to 8/8/10 once pills are present, per UUI). Pills gap 6px at every size. The outer layout hides its `hint` once pills exist (the pill block replaces the helper line; `error` always shows). All corners `--radius-md`.
+- **size** — `"sm"` · **`"md"`** · `"lg"` (`min-h-9/10/11` for the inner field; text `--text-sm`/`--text-md`/`--text-md`; px 12/12/14 — left-tightening to 8/8/10 once pills are present, per UUI). Pills gap 6px at every size. The outer layout hides its `hint` once pills exist (the pill block replaces the helper line; `error` always shows). All corners `rounded-lg` (8px).
 - **state** — **`"default"`** · `"error"`.
 
 ## States
@@ -124,7 +124,7 @@ Both components take the same props:
 - `--color-border-error_subtle`
 - `--color-focus-ring`
 - `--color-focus-ring-error`
-- `--radius-md`
+- `rounded-lg` (8px)
 - `--shadow-xs`
 - `--font-sans`
 - `--text-sm` / `--text-md`

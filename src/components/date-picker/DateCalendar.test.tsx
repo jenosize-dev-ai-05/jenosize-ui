@@ -333,9 +333,9 @@ describe("DateRangeCalendar", () => {
 
     // The band is neutral and the brand belongs to the two ENDS alone — a purple band next to purple
     // endpoints left the only two days the user actually chose with nothing to stand out against.
-    expect(tokens(cell("2026-08-05"))).toEqual(expect.arrayContaining(["rounded-l-md", "bg-ghost-hover", "[&>button]:bg-brand-solid"]));
+    expect(tokens(cell("2026-08-05"))).toEqual(expect.arrayContaining(["rounded-l-lg", "bg-ghost-hover", "[&>button]:bg-brand-solid"]));
     expect(tokens(cell("2026-08-07"))).toEqual(expect.arrayContaining(["bg-ghost-hover", "[&>button]:hover:bg-selected"]));
-    expect(tokens(cell("2026-08-09"))).toEqual(expect.arrayContaining(["rounded-r-md", "bg-ghost-hover", "[&>button]:bg-brand-solid"]));
+    expect(tokens(cell("2026-08-09"))).toEqual(expect.arrayContaining(["rounded-r-lg", "bg-ghost-hover", "[&>button]:bg-brand-solid"]));
     // Nothing in the band is brand-tinted any more.
     expect(tokens(cell("2026-08-07"))).not.toContain("bg-brand-primary");
 
@@ -357,7 +357,7 @@ describe("DateRangeCalendar", () => {
     const start = tokens(cell("2026-08-05"));
     expect(start).toContain("[&>button]:bg-brand-solid");
     // …and it is the plain chip, not half a band: no range class exists yet to round one side only.
-    expect(start).not.toContain("rounded-l-md");
+    expect(start).not.toContain("rounded-l-lg");
     expect(start).not.toContain("bg-ghost-hover");
     // No other cell is painted — `isSelected` on a half-open range matches the start day alone.
     expect(tokens(cell("2026-08-06"))).not.toContain("[&>button]:bg-brand-solid");
@@ -370,7 +370,7 @@ describe("DateRangeCalendar", () => {
     await user.click(dayButton("2026-08-05")!);
 
     const only = tokens(cell("2026-08-05"));
-    expect(only).toEqual(expect.arrayContaining(["rounded-l-md", "rounded-r-md", "[&>button]:bg-brand-solid"]));
+    expect(only).toEqual(expect.arrayContaining(["rounded-l-lg", "rounded-r-lg", "[&>button]:bg-brand-solid"]));
   });
 
   it("`minNights` counts NIGHTS — a 1-night range is accepted at minNights={1}", async () => {

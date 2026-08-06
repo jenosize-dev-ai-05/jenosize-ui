@@ -83,7 +83,7 @@ describe("DatePicker — the trigger", () => {
     // substring of "h-10").
     const { container } = render(<DatePicker label="D" size="md" />);
     const shell = container.querySelector("label")?.nextElementSibling;
-    expect(tokens(shell)).toEqual(expect.arrayContaining(["h-10", "px-3", "rounded-md"]));
+    expect(tokens(shell)).toEqual(expect.arrayContaining(["h-10", "px-3", "rounded-lg"]));
   });
 
   it("`disabled` blocks the trigger and the popover never opens", async () => {

@@ -62,7 +62,7 @@ value: what it drops is orthogonal to color/variant unions (a seamless Copy butt
 `secondary`; Select / NativeSelect have no variant union to extend at all).
 
 **"Orthogonal" is a claim the recipe has to earn.** Dropping the box is a `cn()` conflict —
-`bg-transparent` beats `bg-brand-solid`, `rounded-none` beats `rounded-md` — and a variant's
+`bg-transparent` beats `bg-brand-solid`, `rounded-none` beats `rounded-lg` — and a variant's
 FOREGROUND conflicts with none of it. `Button`'s `primary` therefore kept `text-fg-white`
 after the fill it depends on was gone: a near-white label on the field's white background, and on
 the DEFAULT variant, so `<Button seamless>` written with no `variant` at all was the broken
@@ -117,7 +117,7 @@ tab chip, `<Badge seamless size="sm">` the tag count chip).
 **The chip sits in the host's LINE, so the height is the host's to give.** `seamless` therefore emits
 **no `py-*`** and floors to a square at its own line box instead (`SEAMLESS_CHIP`), with `tabular-nums` so
 a count that ticks over doesn't resize the box. The **corner is not** one of the things it takes from the
-host: a seamless chip renders its `shape`'s own radius (`rounded-sm` / `rounded-md` at `lg` /
+host: a seamless chip renders its `shape`'s own radius (`rounded-md` / `rounded-lg` at `lg` /
 `rounded-full` on `pill`), exactly like a standalone badge — see the note below.
 This is not a nicety — a chip that pads itself vertically becomes **taller than the line it sits in**, at
 which point the CHIP, not the label, sets the host's height:

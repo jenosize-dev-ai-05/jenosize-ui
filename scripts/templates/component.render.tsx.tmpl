@@ -38,11 +38,12 @@ const VARIANT: Record<__NAME__Variant, string> = {
 };
 
 const SIZE: Record<__NAME__Size, string> = {
-  sm: "h-9 px-3 text-sm rounded-md", // TODO
-  md: "h-10 px-3.5 text-sm rounded-md",
-  // `rounded-md` at EVERY size — the corner is a constant in this library, not a size step.
-  // Button proves it from xs to xl; a scaffold that steps up to `rounded-lg` teaches the opposite.
-  lg: "h-11 px-4 text-md rounded-md",
+  sm: "h-9 px-3 text-sm rounded-lg", // TODO
+  md: "h-10 px-3.5 text-sm rounded-lg",
+  // `rounded-lg` (8px) at EVERY size — the corner is a constant in this library, not a size step.
+  // Button proves it from xs to xl; a scaffold that steps the corner up with the size teaches the
+  // opposite. 8px is also the reference's control corner, spelled the same way.
+  lg: "h-11 px-4 text-md rounded-lg",
 };
 
 export function __NAME__(props: __NAME__Props) {

@@ -110,7 +110,7 @@ describe("DropdownMenu", () => {
 
   /* ── key classes (UUI 1:1 contract) ───────────────────────────────────── */
 
-  it("popup shell: content width (fit, floored, capped) + rounded-md + shadow-lg + inset border-alt ring (no solid border)", async () => {
+  it("popup shell: content width (fit, floored, capped) + rounded-lg + shadow-lg + inset border-alt ring (no solid border)", async () => {
     render(<BasicMenu />);
     await openMenu("Options");
     const popup = await screen.findByRole("menu");
@@ -118,7 +118,7 @@ describe("DropdownMenu", () => {
       "w-fit",
       "min-w-48",
       "max-w-[min(var(--available-width),22rem)]",
-      "rounded-md",
+      "rounded-lg",
       "shadow-lg",
       "ring-1",
       "ring-secondary_alt",
@@ -283,7 +283,7 @@ describe("DropdownMenu", () => {
     await openMenu("Assign");
     const item = await screen.findByRole("menuitemcheckbox", { name: "Olivia" });
     const box = item.querySelector("span[aria-hidden]")!;
-    for (const cls of ["ring-primary", "rounded-xs", "group-data-[checked]:bg-brand-solid", "group-data-[checked]:ring-brand-solid"]) {
+    for (const cls of ["ring-primary", "rounded-sm", "group-data-[checked]:bg-brand-solid", "group-data-[checked]:ring-brand-solid"]) {
       expect(box.className).toContain(cls);
     }
   });

@@ -97,7 +97,7 @@ export function Appointment() {
 
 ## Variants
 
-- **size** — `"sm"` (`h-9`) · **`"md"`** (`h-10`) · `"lg"` (`h-11`). All corners `--radius-md`.
+- **size** — `"sm"` (`h-9`) · **`"md"`** (`h-10`) · `"lg"` (`h-11`). All corners `rounded-lg` (8px).
 - **era** — **`"ce"`** (ค.ศ., 4-digit Gregorian) · `"be"` (พ.ศ., year + 543); value stays Gregorian either way.
 - **format** — **`"MM/dd/yyyy"`** (default) · `"dd/MM/yyyy"` (pairs with `era="be"`) · `"yyyy-MM-dd"` · `"dd/MM/yyyy HH:mm"` · `"MM/dd/yyyy, hh:mm:ss a"` · **`"HH:mm"` / `"hh:mm a"`** (time-only). Rules: a date needs all of `yyyy`/`MM`/`dd` or none; a time needs `HH|hh`＋`mm`; `ss` needs `mm`; `hh` needs `a`. An unparseable format warns in dev and falls back to the default rather than half-rendering.
 - **state** — **`"default"`** · `"error"`.
@@ -147,7 +147,7 @@ Ambiguity rules worth knowing: a day/month pair is read in the FORMAT's order an
 - `--color-border-error_subtle`
 - `--color-focus-ring`
 - `--color-focus-ring-error`
-- `--radius-md`
+- `rounded-lg` (8px)
 - `--shadow-xs`
 - `--font-sans`
 - `--text-sm` / `--text-md`

@@ -8,7 +8,7 @@
  *   fg-quaternary→fg-quaternary · fg-quaternary_hover→fg-subtle
  *   bg-primary_hover→bg-subtle · bg-tertiary→bg-muted
  *   checkbox selected: bg-brand-solid→bg-brand-solid · ring-brand-solid→border-brand-solid
- *   rounded-md(6px)→rounded-sm · checkbox rounded(4px)→rounded-xs · close/count rounded-[3px]
+ *   rounded-lg(6px)→rounded-md · checkbox rounded(4px)→rounded-sm · close/count rounded-[3px]
  */
 
 import { cn } from "../../lib/cn";
@@ -16,14 +16,14 @@ import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 
 export type TagSize = "sm" | "md" | "lg";
 
-// UUI root: flex items-center gap-0.75 rounded-md bg-primary text-secondary ring-1 ring-primary ring-inset.
+// UUI root: flex items-center gap-0.75 rounded-lg bg-primary text-secondary ring-1 ring-primary ring-inset.
 // The pill stays NEUTRAL at every state (no hover, no selected tint) — selection is
 // conveyed by the persistent mini checkbox (`tagCheckboxBoxClass`). `group/tag` lets
 // the checkbox react to the Toggle's `data-pressed` / `data-disabled`.
 // `whitespace-nowrap` is NOT here — it comes from the `overflow` table
 // (`src/lib/overflow.ts`) via `tagRootClass`, since a wrapping pill drops it.
 export const TAG_BASE =
-  "group/tag inline-flex items-center gap-0.75 rounded-sm bg-primary text-secondary " +
+  "group/tag inline-flex items-center gap-0.75 rounded-md bg-primary text-secondary " +
   "ring-1 ring-inset ring-primary font-medium select-none " +
   "transition duration-50 ease-linear";
 
@@ -169,7 +169,7 @@ export function tagLabelClass(overflow: OverflowMode): string {
  *  opacity-50 + a `bg-tertiary` wash while unselected. */
 export function tagCheckboxBoxClass(size: TagSize): string {
   return cn(
-    "flex shrink-0 cursor-pointer appearance-none items-center justify-center rounded-xs bg-primary ring-1 ring-primary ring-inset",
+    "flex shrink-0 cursor-pointer appearance-none items-center justify-center rounded-sm bg-primary ring-1 ring-primary ring-inset",
     "transition duration-50 ease-linear",
     "group-data-[pressed]/tag:bg-brand-solid group-data-[pressed]/tag:ring-brand-solid",
     "group-data-[disabled]/tag:cursor-not-allowed group-data-[disabled]/tag:opacity-50",

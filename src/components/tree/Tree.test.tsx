@@ -315,11 +315,11 @@ describe("Tree — geometry", () => {
 
   /* Rows are separated and rounded, and the two are one decision: a run of selected siblings sharing
    * its edges reads as one block with no visible boundary, and separated bands with square corners read
-   * as a mis-drawn table. Both numbers are SidebarNavigation's (`rounded-md` in a `gap-0.5` list). */
+   * as a mis-drawn table. Both numbers are SidebarNavigation's (`rounded-lg` in a `gap-0.5` list). */
   it("every row is rounded and carries the 2px gap — at every depth, and on the message rows too", () => {
     setup({ guide: "line", options: { defaultExpanded: ["docs", "notes", "empty"] } });
     for (const name of ["readme.md", "Documents", "spec.md", "deep.md"]) {
-      expect(tokens(row(name))).toContain("rounded-md");
+      expect(tokens(row(name))).toContain("rounded-lg");
       expect(tokens(row(name))).toContain("mb-0.5");
     }
     // The empty-branch message row keeps the rhythm, or it sits 2px closer than every real row.
@@ -358,7 +358,7 @@ describe("Tree — geometry", () => {
      * and level 1 gets the elbow. One rule, not two, and it is the elbow. */
     const deep = rules("deep.md");
     expect(deep).toHaveLength(1);
-    expect(deep[0]!.className).toContain("rounded-bl-sm");
+    expect(deep[0]!.className).toContain("rounded-bl-md");
     expect(deep[0]!.className).toContain("h-1/2");
     expect(deep[0]!.style.left).toBe("34px"); // 14 + one 20px step
   });

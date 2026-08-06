@@ -152,15 +152,15 @@ The tone tokens live in one place — `src/lib/color.ts` (`SOLID` · `SOLID_HOVE
 
 **Axis 3 — `size`** (default **`md`**; link variants scale only text/gap/underline offset):
 
-| Value    | Height        | Padding  | Text        | Icon                 | Gap       | Radius        |
-| -------- | ------------- | -------- | ----------- | -------------------- | --------- | ------------- |
-| `xs`     | `h-8` (32px)  | `px-2.5` | `--text-sm` | 16px (stroke 2.25px) | `gap-1`   | `--radius-md` |
-| `sm`     | `h-9` (36px)  | `px-3`   | `--text-sm` | 20px                 | `gap-1`   | `--radius-md` |
-| **`md`** | `h-10` (40px) | `px-3.5` | `--text-sm` | 20px                 | `gap-1`   | `--radius-md` |
-| `lg`     | `h-11` (44px) | `px-4`   | `--text-md` | 20px                 | `gap-1.5` | `--radius-md` |
-| `xl`     | `h-12` (48px) | `px-4.5` | `--text-md` | 20px                 | `gap-1.5` | `--radius-md` |
+| Value    | Height        | Padding  | Text        | Icon                 | Gap       | Radius             |
+| -------- | ------------- | -------- | ----------- | -------------------- | --------- | ------------------ |
+| `xs`     | `h-8` (32px)  | `px-2.5` | `--text-sm` | 16px (stroke 2.25px) | `gap-1`   | `rounded-lg` (8px) |
+| `sm`     | `h-9` (36px)  | `px-3`   | `--text-sm` | 20px                 | `gap-1`   | `rounded-lg` (8px) |
+| **`md`** | `h-10` (40px) | `px-3.5` | `--text-sm` | 20px                 | `gap-1`   | `rounded-lg` (8px) |
+| `lg`     | `h-11` (44px) | `px-4`   | `--text-md` | 20px                 | `gap-1.5` | `rounded-lg` (8px) |
+| `xl`     | `h-12` (48px) | `px-4.5` | `--text-md` | 20px                 | `gap-1.5` | `rounded-lg` (8px) |
 
-The box-variant label sits in a `px-0.5` span (UUI's `data-text` padding; suppressed by `noTextPadding` and on link variants). When `iconOnly`, horizontal padding is dropped and width equals height (square). The label is always `--font-weight-semibold`, and the 8px `--radius-md` control radius is uniform across all sizes.
+The box-variant label sits in a `px-0.5` span (UUI's `data-text` padding; suppressed by `noTextPadding` and on link variants). When `iconOnly`, horizontal padding is dropped and width equals height (square). The label is always `--font-weight-semibold`, and the 8px `rounded-lg` (8px) control radius is uniform across all sizes.
 
 **Modifier axes**: the booleans `iconOnly`, `loading` (+ `showTextWhileLoading`), `noTextPadding`, `fullWidth`, plus the `overflow` union — described in Props/States. Note that `fullWidth` and `overflow` are **independent**: the first decides the button's width, the second what the label does once that width is too small.
 
@@ -182,7 +182,7 @@ The box-variant label sits in a `px-0.5` span (UUI's `data-text` padding; suppre
 - `--color-bg-ghost-hover` (`ButtonUtility` `tertiary`'s hover) — **translucent on purpose**: a ghost rests with no fill, so its wash has to read one step above whatever it sits on, and its host is unknown at authoring time. A fixed stop cannot do that; `bg-tertiary` matched a striped table row's hover exactly and the icon looked dead. See `docs/theme.md`.
 - `--color-fg-white` (the label on every solid fill), `--color-text-secondary`(`-hover`), `--color-text-tertiary`, `--color-fg-quaternary`(`-hover`) (the neutral icon tint)
 - `--color-focus-ring`, `--color-focus-ring-error` (only `color="error"` recolors the focus outline)
-- `--radius-md` (8px control), `--radius-sm` (6px ButtonUtility), `--radius-xs` (link focus corner)
+- `rounded-lg` (8px) (8px control), `rounded-md` (6px) (6px ButtonUtility), `rounded-sm` (4px) (link focus corner)
 - `--shadow-skeuomorphic`, `--shadow-xs`
 - `--text-sm`, `--text-md`, `--font-weight-semibold`, `--font-sans`
 

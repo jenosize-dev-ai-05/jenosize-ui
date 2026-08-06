@@ -175,7 +175,7 @@ export function NumberInput(props: NumberInputProps) {
   const { ref: fadeRef, style: fadeStyle } = useControlScrollFade<HTMLInputElement>(scrollFade);
 
   // No padding of its own — the shell supplies the outer padding and the stepper stand-off (gap).
-  const input = "min-w-0 flex-1 bg-transparent outline-none placeholder:text-quaternary autofill:rounded-md autofill:text-primary disabled:cursor-not-allowed";
+  const input = "min-w-0 flex-1 bg-transparent outline-none placeholder:text-quaternary autofill:rounded-lg autofill:text-primary disabled:cursor-not-allowed";
 
   return (
     <FieldFrame

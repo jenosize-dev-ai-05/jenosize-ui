@@ -278,7 +278,7 @@ function ColumnFilterControl<Row, K extends string>({
         disabled={disabled}
         value={from ?? ""}
         onChange={(event) => table.setFilter(column.key, { kind: "dateRange", from: event.target.value || undefined, to })}
-        className="h-10 rounded-md bg-primary px-3 text-sm text-primary ring-1 ring-secondary outline-focus-ring ring-inset focus-visible:outline-2"
+        className="h-10 rounded-lg bg-primary px-3 text-sm text-primary ring-1 ring-secondary outline-focus-ring ring-inset focus-visible:outline-2"
       />
       <span className="text-sm text-fg-quaternary">–</span>
       <input
@@ -287,7 +287,7 @@ function ColumnFilterControl<Row, K extends string>({
         disabled={disabled}
         value={to ?? ""}
         onChange={(event) => table.setFilter(column.key, { kind: "dateRange", from, to: event.target.value || undefined })}
-        className="h-10 rounded-md bg-primary px-3 text-sm text-primary ring-1 ring-secondary outline-focus-ring ring-inset focus-visible:outline-2"
+        className="h-10 rounded-lg bg-primary px-3 text-sm text-primary ring-1 ring-secondary outline-focus-ring ring-inset focus-visible:outline-2"
       />
     </span>
   );

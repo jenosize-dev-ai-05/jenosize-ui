@@ -265,7 +265,7 @@ Position is fixed at enqueue: `toast.update` cannot move a live card (it would h
 
 ## States
 
-- **resting (card):** surface `--color-bg-primary`, 1px inset ring `--color-border-secondary_alt` (the locked floating-surface edge — a ring, not a border, so the `p-4` content box keeps its exact interior sizing), `--shadow-lg`, radius `--radius-xl`; title `--color-text-primary` (text-sm / `--font-weight-semibold`), description `--color-text-tertiary` (text-sm / `--font-weight-normal`). Unbroken long tokens (URLs/filenames) wrap via `overflow-wrap: break-word`.
+- **resting (card):** surface `--color-bg-primary`, 1px inset ring `--color-border-secondary_alt` (the locked floating-surface edge — a ring, not a border, so the `p-4` content box keeps its exact interior sizing), `--shadow-lg`, radius `rounded-xl` (12px); title `--color-text-primary` (text-sm / `--font-weight-semibold`), description `--color-text-tertiary` (text-sm / `--font-weight-normal`). Unbroken long tokens (URLs/filenames) wrap via `overflow-wrap: break-word`.
 - **compact vs tall card:** a **title-only** card is shorter than the 36px icon circle, so the whole row (icon · title · close X) is **vertically centered**. Any taller card top-aligns instead, keeping the glyph and the X on the first line. "Title-only" means no `description`, `meta`, `trailing`, `addOn` **or** `actions` — every body element counts, because when the test looked at only two of them a card carrying just a `meta` line was centred against content taller than the icon.
 - **entering (`data-starting-style`):** slide in off the anchored edge (per `position`) + fade in.
 - **stacked / collapsed (`data-expanded` absent):** toasts scale down and tuck behind the front card, peeking out below it (`top-*`) or above it (`bottom-*`); anything past `limit` is hidden entirely. Not applicable when `stacked={false}`.
@@ -290,7 +290,7 @@ Position is fixed at enqueue: `toast.update` cannot move a live card (it would h
 - Card edge: `--color-border-secondary_alt` (1px inset ring); `--color-border-secondary` (the `neutral` icon circle's hairline)
 - Via `<Progress>`: `--color-bg-tertiary` (track), `--color-bg-brand-solid` (fill)
 - Focus outline: `--color-focus-ring` (2px CSS outline, 2px offset — no ring-offset band)
-- Radii: `--radius-xl` (card, and the countdown track's bottom corners), `--radius-full` (icon circle), `--radius-xs` (a `secondary` action), `--radius-md` (close hit area)
+- Radii: `rounded-xl` (12px) (card, and the countdown track's bottom corners), `rounded-full` (icon circle), `rounded-sm` (4px) (a `secondary` action), `rounded-lg` (8px) (close hit area)
 - Shadow: `--shadow-lg`
 - Typography: `--text-sm` (+ `--text-sm--line-height`), `--font-weight-semibold` (title + action), `--font-weight-normal` (description)
 

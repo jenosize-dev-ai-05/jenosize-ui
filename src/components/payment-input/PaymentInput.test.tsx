@@ -176,7 +176,7 @@ describe("PaymentInput", () => {
   it("carries the UUI autofill treatment and no tabular-nums on the input", () => {
     render(<PaymentInput label="Card number" />);
     const input = screen.getByLabelText("Card number") as HTMLInputElement;
-    expect(input.className).toContain("autofill:rounded-md");
+    expect(input.className).toContain("autofill:rounded-lg");
     expect(input.className).toContain("autofill:text-primary");
     expect(input.className).not.toContain("tabular-nums");
   });

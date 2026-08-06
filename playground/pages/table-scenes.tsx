@@ -597,7 +597,7 @@ function EditableCell({ rowId, field, value, label, align }: { rowId: string; fi
         <button
           type="button"
           onClick={() => editor.start(rowId, field, draft?.value ?? value)}
-          className="-mx-1.5 rounded-md px-1.5 py-0.5 text-left outline-focus-ring hover:bg-secondary focus-visible:outline-2"
+          className="-mx-1.5 rounded-lg px-1.5 py-0.5 text-left outline-focus-ring hover:bg-secondary focus-visible:outline-2"
         >
           {draft?.state === "error" ? draft.value : value}
         </button>
@@ -761,7 +761,7 @@ function LocalDraftCell({ initial, label }: { initial: string; label: string }) 
       <button
         type="button"
         onClick={() => setDraft(value)}
-        className="-mx-1.5 rounded-md px-1.5 py-0.5 text-left outline-focus-ring hover:bg-secondary focus-visible:outline-2"
+        className="-mx-1.5 rounded-lg px-1.5 py-0.5 text-left outline-focus-ring hover:bg-secondary focus-visible:outline-2"
       >
         {value}
       </button>

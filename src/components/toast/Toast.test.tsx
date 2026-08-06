@@ -133,13 +133,13 @@ describe("Toast", () => {
     fire(() => toast.info("Recipes", { actions: [{ label: "Undo", onClick: () => {} }] }));
 
     const action = screen.getByRole("button", { name: "Undo" });
-    for (const cls of ["text-sm", "font-semibold", "text-brand-secondary", "hover:text-brand-secondary_hover", "rounded-xs"]) {
+    for (const cls of ["text-sm", "font-semibold", "text-brand-secondary", "hover:text-brand-secondary_hover", "rounded-sm"]) {
       expect(action.className).toContain(cls);
     }
     const close = closeButton();
     // `hover:bg-ghost-hover`, not a ramp stop: the ✕ is a ghost, so its wash steps off the card's
     // own fill (which differs per theme) rather than naming a stop that some host also uses.
-    for (const cls of ["text-quaternary", "hover:text-primary", "hover:bg-ghost-hover", "rounded-md"]) {
+    for (const cls of ["text-quaternary", "hover:text-primary", "hover:bg-ghost-hover", "rounded-lg"]) {
       expect(close.className).toContain(cls);
     }
     for (const el of [action, close]) {

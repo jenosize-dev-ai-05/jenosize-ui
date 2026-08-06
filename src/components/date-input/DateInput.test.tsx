@@ -110,14 +110,14 @@ describe("DateInput", () => {
 
   // ── Shell classes (UUI 1:1) ────────────────────────────────────────────────
 
-  it("shell carries the size geometry: sm h-9 · md h-10 (default) · lg h-11, all rounded-md", () => {
+  it("shell carries the size geometry: sm h-9 · md h-10 (default) · lg h-11, all rounded-lg", () => {
     const { container, rerender } = render(<DateInput label="Date" size="sm" />);
     expect(container.querySelector(".h-9")).not.toBeNull();
     rerender(<DateInput label="Date" />);
     expect(container.querySelector(".h-10")).not.toBeNull();
     rerender(<DateInput label="Date" size="lg" />);
     expect(container.querySelector(".h-11")).not.toBeNull();
-    expect(container.querySelector('[class*="rounded-md"]')).not.toBeNull();
+    expect(container.querySelector('[class*="rounded-lg"]')).not.toBeNull();
   });
 
   it("shell swaps to the error edge tokens when invalid", () => {

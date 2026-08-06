@@ -236,10 +236,10 @@ describe("Popover", () => {
 
   it("carries the house FLOATING-surface recipe (not the in-flow card one) and the default md cap", () => {
     renderPopover();
-    // `rounded-md` + `shadow-lg` + an INSET alpha ring — deliberately different from the
+    // `rounded-lg` + `shadow-lg` + an INSET alpha ring — deliberately different from the
     // in-flow `<Card>` recipe (`src/lib/surface.ts`) and from Dialog's `rounded-2xl`/`shadow-xl`.
     const tokens = popup("Filter results").className.split(/\s+/);
-    for (const cls of ["rounded-md", "bg-primary", "p-4", "shadow-lg", "ring-1", "ring-inset", "ring-secondary_alt", "max-w-80"]) {
+    for (const cls of ["rounded-lg", "bg-primary", "p-4", "shadow-lg", "ring-1", "ring-inset", "ring-secondary_alt", "max-w-80"]) {
       expect(tokens).toContain(cls);
     }
     for (const cls of ["rounded-2xl", "shadow-xl", "border"]) expect(tokens).not.toContain(cls);

@@ -109,7 +109,7 @@ const ALIGN: Record<PaginationAlign, string> = {
 };
 
 const PAGE_BUTTON =
-  "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-sm font-medium " +
+  "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sm font-medium " +
   "outline-focus-ring transition duration-100 ease-linear " +
   "focus-visible:z-1 focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "disabled:pointer-events-none disabled:opacity-50";
@@ -363,7 +363,7 @@ export function Pagination({
 
   /* A real `<NativeSelect>`, not a hand-rolled `<select>`. The hand-rolled one kept the platform
      `appearance`, so it drew Chrome's own arrow inside our ring — the ONE select in the library not
-     wearing `ChevronDownIcon` — and it re-declared `h-9 rounded-md ring-1` instead of tracking
+     wearing `ChevronDownIcon` — and it re-declared `h-9 rounded-lg ring-1` instead of tracking
      `control-size.ts`. A plain <div>+<span>, not a <label>: `NativeSelect` renders a `Field.Root`
      <div>, which is not phrasing content and so cannot legally sit inside a <label>. The visible text
      and `aria-label` are the same string, so the accessible name matches what is on screen. */

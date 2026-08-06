@@ -793,7 +793,7 @@ const DESCRIPTION = "text-sm font-normal text-tertiary";
 // caller's, including the intrinsic size that keeps the card's one height measurement honest (see
 // `ToastOptions.addOn`). `[&>img]:w-full` is the one concession — an image narrower than the column
 // would otherwise leave the block looking accidentally indented.
-const ADDON = "mt-2 [&>img]:w-full [&>img]:rounded-md [&>img]:object-cover";
+const ADDON = "mt-2 [&>img]:w-full [&>img]:rounded-lg [&>img]:object-cover";
 // The row owns the gap above (the old single action carried its own `mt-1.5`) and between members.
 const ACTION_ROW = "mt-2.5 flex flex-wrap items-center gap-3";
 // The Button link-variant recipe: resting brand, one-step-darker hover. `cursor-pointer`
@@ -804,7 +804,7 @@ const ACTION_ROW = "mt-2.5 flex flex-wrap items-center gap-3";
 // gray: it is the recipe a single toast action already shipped with, so moving from `action` to
 // `actions` changes no pixels for the common case. House style over resemblance (AGENTS §8).
 const ACTION = cn(
-  "inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-xs text-sm font-semibold text-brand-secondary",
+  "inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-sm text-sm font-semibold text-brand-secondary",
   "transition-colors duration-100 ease-linear hover:text-brand-secondary_hover",
   "outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
 );
@@ -813,7 +813,7 @@ const ACTION = cn(
 // off whatever the card's fill is instead of naming a stop. (It used to say `bg-tertiary` and claim it
 // shared Dialog's recipe, which spells its own hover `bg-secondary` — the comment was already wrong.)
 const CLOSE = cn(
-  "-mr-1.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-quaternary",
+  "-mr-1.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-quaternary",
   "transition-colors duration-100 ease-linear hover:bg-ghost-hover hover:text-primary",
   "outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
 );

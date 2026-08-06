@@ -107,7 +107,7 @@ describe("Dialog", () => {
     const close = screen.getByRole("button", { name: "Close" });
     for (const cls of [
       "size-9",
-      "rounded-md",
+      "rounded-lg",
       "cursor-pointer",
       "text-fg-quaternary",
       "hover:bg-secondary",

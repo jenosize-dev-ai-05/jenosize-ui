@@ -300,9 +300,9 @@ scalloped column of chips. That argument holds only while the bands **touch**, a
 on the other side: adjacent selected rows measured as one contiguous block with zero transition pixels,
 so three selected siblings had no boundary a reader could see.
 
-So rows no longer touch: each carries `mb-0.5`, and the corner is `rounded-md`. Both numbers come from
+So rows no longer touch: each carries `mb-0.5`, and the corner is `rounded-lg`. Both numbers come from
 the closest shipped sibling rather than from a fresh judgement — SidebarNavigation's row is
-`rounded-md` inside a `gap-0.5` list, and it is the same object: a nested, full-width, selectable row
+`rounded-lg` inside a `gap-0.5` list, and it is the same object: a nested, full-width, selectable row
 that takes a fill (AGENTS §8 — consistency _inside_ the library outranks the reference). Separated bands
 also need the corner: a 2px channel between two square-cornered fills reads as a mis-drawn table.
 

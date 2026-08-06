@@ -27,7 +27,7 @@ export function SegmentedControl<T extends string>({ value, options, onChange, "
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "cursor-pointer rounded-md px-2.5 py-1 font-sans text-sm font-medium transition-colors outline-none",
+              "cursor-pointer rounded-lg px-2.5 py-1 font-sans text-sm font-medium transition-colors outline-none",
               "focus-visible:ring-2 focus-visible:ring-focus-ring",
               active ? "bg-brand-solid text-fg-white shadow-sm" : "text-tertiary hover:text-primary"
             )}

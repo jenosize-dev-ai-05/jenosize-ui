@@ -180,11 +180,11 @@ export function Input(props: InputProps) {
           type={controlType}
           required={required}
           render={<input ref={inputRef} />}
-          // UUI: `autofill:rounded-lg autofill:text-primary` — Chrome's autofill overlay
+          // `autofill:rounded-lg autofill:text-primary` — Chrome's autofill overlay
           // must keep the 8px radius and the fg text color instead of the UA defaults.
           className={cn(
             "min-w-0 flex-1 bg-transparent outline-none",
-            "placeholder:text-quaternary autofill:rounded-md autofill:text-primary disabled:cursor-not-allowed"
+            "placeholder:text-quaternary autofill:rounded-lg autofill:text-primary disabled:cursor-not-allowed"
           )}
           {...rest}
           // MERGED, and deliberately AFTER `{...rest}`. The scroll-fade mask is ours; a caller

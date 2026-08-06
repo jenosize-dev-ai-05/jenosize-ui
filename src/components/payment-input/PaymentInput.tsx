@@ -279,10 +279,10 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
           onBlur={() => setFocused(false)}
           render={<input ref={fadeRef} />}
           style={fadeStyle}
-          // UUI: `autofill:rounded-lg autofill:text-primary` — keep browser autofill
+          // `autofill:rounded-lg autofill:text-primary` — keep browser autofill
           // (common for cc-number) on our radius/foreground instead of UA defaults.
           className={cn(
-            "h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-quaternary autofill:rounded-md autofill:text-primary disabled:cursor-not-allowed"
+            "h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-quaternary autofill:rounded-lg autofill:text-primary disabled:cursor-not-allowed"
           )}
         />
       </FieldShell>

@@ -125,7 +125,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
             <select
               value={table.sort?.key ?? ""}
               onChange={(event) => table.setSort(event.target.value ? { key: event.target.value as K, dir: table.sort?.dir ?? "asc" } : null)}
-              className="h-9 rounded-md bg-primary px-3 text-sm text-primary ring-1 ring-secondary outline-focus-ring ring-inset focus-visible:outline-2"
+              className="h-9 rounded-lg bg-primary px-3 text-sm text-primary ring-1 ring-secondary outline-focus-ring ring-inset focus-visible:outline-2"
             >
               <option value="">None</option>
               {sortable.map((column) => (
@@ -142,7 +142,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
               /* A ghost, so the hover wash is the translucent `bg-ghost-hover` rather than a ramp
                * stop — same reason as the row actions in `cells.tsx`: it has to step off whatever the
                * card stack is sitting on. See `--color-bg-ghost-hover` in `theme.css`. */
-              className="rounded-md px-2 py-1 text-sm text-tertiary outline-focus-ring hover:bg-ghost-hover focus-visible:outline-2"
+              className="rounded-lg px-2 py-1 text-sm text-tertiary outline-focus-ring hover:bg-ghost-hover focus-visible:outline-2"
             >
               {table.sort.dir === "asc" ? "Ascending" : "Descending"}
             </button>
@@ -195,7 +195,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
                 <div
                   className={cn(
                     "min-w-0 flex-1 text-sm font-medium text-primary",
-                    clickable && "cursor-pointer rounded-xs outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+                    clickable && "cursor-pointer rounded-sm outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
                   )}
                   onClick={clickable ? activateRow : undefined}
                   // Same WCAG 2.1.1 split as the desktop row: a FUNCTION member has no other
@@ -222,7 +222,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
                     aria-label={isOpen ? "Collapse row" : "Expand row"}
                     aria-expanded={isOpen}
                     onClick={() => table.toggleExpanded(id)}
-                    className="flex size-6 shrink-0 items-center justify-center rounded-xs text-fg-quaternary outline-focus-ring hover:text-primary focus-visible:outline-2"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-sm text-fg-quaternary outline-focus-ring hover:text-primary focus-visible:outline-2"
                   >
                     <ChevronRightIcon className={cn("size-4 transition-transform", isOpen && "rotate-90")} />
                   </button>
@@ -238,7 +238,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
                 ))}
               </dl>
 
-              {detail && isOpen ? <div className="rounded-md bg-secondary p-3">{detail}</div> : null}
+              {detail && isOpen ? <div className="rounded-lg bg-secondary p-3">{detail}</div> : null}
 
               {rowActions ? (
                 <div className="flex justify-end border-t border-secondary pt-3">

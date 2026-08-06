@@ -58,8 +58,8 @@ export const SLOT_ICON: Record<ControlSize, string> = {
   lg: "[&>svg]:size-5",
 };
 
-/** UUI's uniform 8px corner (their `rounded-lg`) — our `rounded-md` = 8px. */
-export const CONTROL_RADIUS = "rounded-md";
+/** The uniform 8px control corner — `rounded-lg`, the same name and value the reference uses. */
+export const CONTROL_RADIUS = "rounded-lg";
 
 /** Hint (`Field.Description`) + error (`Field.Error`) text size, keyed by the
  *  control size. UUI `hint-text`: `text-sm` normally, `text-xs` only at sm. */

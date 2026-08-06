@@ -147,9 +147,9 @@ A styled **native** `<select>` (port of Untitled UI's `select-native`) on the sa
 Fixed axes, declared once on `<Select>` — no per-part overrides — plus the `multiple` selection mode.
 
 - **`size`** — `"sm" | "md" | "lg"` (default **`"md"`**). Drives trigger height/padding/text + item density.
-  - `sm`: `h-9`, `pl-3 pr-2.5` (the chevron edge is 2px tighter, UUI select-family only), `--text-sm`, 16px leading icons at 2.25 stroke, 16px chevron, `gap-1.5`, `--radius-md`.
-  - `md`: `h-10`, `px-3`, `--text-md`, 20px leading icons, **16px chevron at 2.25 stroke** (UUI keeps the chevron smaller than the leading icon at md), `gap-2`, `--radius-md`.
-  - `lg`: `h-11`, `px-3.5`, `--text-md`, 20px leading icons, 20px chevron, `gap-2`, `--radius-md`.
+  - `sm`: `h-9`, `pl-3 pr-2.5` (the chevron edge is 2px tighter, UUI select-family only), `--text-sm`, 16px leading icons at 2.25 stroke, 16px chevron, `gap-1.5`, `rounded-lg` (8px).
+  - `md`: `h-10`, `px-3`, `--text-md`, 20px leading icons, **16px chevron at 2.25 stroke** (UUI keeps the chevron smaller than the leading icon at md), `gap-2`, `rounded-lg` (8px).
+  - `lg`: `h-11`, `px-3.5`, `--text-md`, 20px leading icons, 20px chevron, `gap-2`, `rounded-lg` (8px).
 - **`invalid`** — `boolean` (default **`false`**). Affects the trigger only.
   - `false`: resting inset ring `--color-border-primary`; focus/open ring `--color-focus-ring`.
   - `true`: resting inset ring `--color-border-error_subtle`; focus/open ring `--color-focus-ring-error` (sets `aria-invalid`).
@@ -184,7 +184,7 @@ Deselect by unchecking rows — the trigger pills are **not** removable (see [Fi
 
 Each option carries its own display metadata in node-typed slots (`leading` / `trailing` / `supporting`); `<Select options>` renders both the **popup rows** and the **trigger mirror** (the same `leading` node beside the selected label, or the `tags` pills) from the same `options`. Shape: [`SelectOption`](#selectoption).
 
-The trigger and popup surfaces have no visual variants: the trigger is one fixed bar (white surface, inset `--color-border-primary` ring, `--shadow-xs`); the popup is the fixed shared menu surface (`--color-bg-primary`, translucent `--color-border-secondary_alt` inset hairline, `--shadow-lg`, `--radius-md`).
+The trigger and popup surfaces have no visual variants: the trigger is one fixed bar (white surface, inset `--color-border-primary` ring, `--shadow-xs`); the popup is the fixed shared menu surface (`--color-bg-primary`, translucent `--color-border-secondary_alt` inset hairline, `--shadow-lg`, `rounded-lg` (8px)).
 
 ## States
 
@@ -206,7 +206,7 @@ The trigger and popup surfaces have no visual variants: the trigger is one fixed
 - Foreground: `--color-text-primary`, `--color-text-tertiary` (supporting text, leading icons, `meta` line, empty copy), `--color-text-quaternary` (placeholder), `--color-fg-quaternary` (chevron), `--color-text-brand-secondary` (selected check, action-row label), `--color-text-brand-tertiary` (required `*`), `--color-fg-white` (checkbox tick)
 - Borders: `--color-border-primary` (resting trigger ring), `--color-border-error_subtle`, `--color-border-secondary_alt` (popup hairline), `--color-border-brand-solid` (checkbox rim)
 - Focus ring: `--color-focus-ring`, `--color-focus-ring-error`
-- Radii: `--radius-sm` (items), `--radius-md` (trigger, all sizes + popup)
+- Radii: `rounded-md` (6px) (items), `rounded-lg` (8px) (trigger, all sizes + popup)
 - Shadows: `--shadow-xs` (trigger, kept when disabled), `--shadow-lg` (popup)
 - Typography: `--font-sans`, `--font-weight-medium` (selected value + item labels), `--text-sm`, `--text-md`
 

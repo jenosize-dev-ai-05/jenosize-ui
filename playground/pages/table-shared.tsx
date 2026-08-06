@@ -365,7 +365,7 @@ export function TableStory({ stageClassName, ...props }: React.ComponentProps<ty
 /** A labelled number beside a live demo — "what the engine thinks right now". */
 export function Readout({ label, value }: { label: string; value: string }) {
   return (
-    <span className="flex items-center justify-between gap-3 rounded-md bg-tertiary px-3 py-2">
+    <span className="flex items-center justify-between gap-3 rounded-lg bg-tertiary px-3 py-2">
       <span className="text-tertiary">{label}</span>
       <span className="font-medium text-primary tabular-nums">{value}</span>
     </span>

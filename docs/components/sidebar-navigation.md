@@ -300,7 +300,7 @@ Where a section repeats its own href on a child (`Employee` → `All employees`,
 - `--color-text-quaternary` — group subheading
 - `--color-border-secondary` — separator hairline and the collapse handle grip. **Not** the nesting guide: that is `border-strong`, so the trunk reads as part of the row rather than as a container edge
 - `--color-focus-ring` — focus-visible outline
-- `--radius-md` — row corner radius
+- `rounded-lg` (8px) — row corner radius
 - `--text-sm`, `--text-sm--line-height` — row label
 - `--text-xs`, `--text-xs--line-height` — group subheading
 - `--font-weight-semibold` — row label

@@ -84,7 +84,7 @@ the trademark. Give the height and let the width follow:
 
 ```tsx
 <PaymentVisaIcon className="h-6" />
-<FlagThRectIcon className="h-5 rounded-xs" />
+<FlagThRectIcon className="h-5 rounded-sm" />
 ```
 
 ### `FileTypeIcon` is one component, not 52 exports

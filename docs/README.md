@@ -155,15 +155,17 @@ semantic roles. The groups:
   - _Feedback fg + soft surfaces:_ `--color-text-success-primary`, `--color-text-warning-primary`,
     `--color-text-error-primary`, `--color-bg-success-primary`, `--color-bg-warning-primary`,
     `--color-bg-error-primary`.
-- **Radii:** `--radius-xs … --radius-2xl` + `--radius-full`. `--radius-md` (8px) is the default
-  control radius.
-- **Shadows:** `--shadow-xs … --shadow-xl` — cool-gray tint (≈ gray-900), low opacity,
-  two-layer.
-- **Typography:** font families (`--font-sans`, `--font-mono`), weights
-  three weights (400/500/600, Tailwind's own tokens — we declare none), type scale
-  (`--text-2xs … --text-display-2xl`, each with
-  `--line-height` / `--letter-spacing`), and named text styles (Display, H1–H4, Body,
-  Body Small, Label, Caption).
+- **Radii:** **no `--radius-*` tokens.** The ladder is Tailwind's own (`sm` 4 · `md` 6 · `lg` 8 ·
+  `xl` 12 · `2xl` 16), which is also Untitled UI's — so a corner ported from the reference lands on
+  the value it names. `rounded-lg` (8px) is the control corner; 10px has no rung and is written
+  `rounded-[10px]`, as the reference writes it too.
+- **Shadows:** `--shadow-xs … --shadow-2xl` — **pure black** (`oklch(0 0 0 / α)`), low opacity, two
+  or three layers, plus `--shadow-skeuomorphic` (the solid-button elevation: `xs` + two insets baked
+  into one token, so a later `shadow-none` can cancel the whole thing).
+- **Typography:** font families (`--font-sans`, `--font-mono`); three weights (400/500/600 —
+  Tailwind's own tokens, we declare none); the type scale `--text-2xs … --text-display-2xl`, each
+  with `--line-height` / `--letter-spacing`; and named text styles (Display, H1–H4, Body, Body
+  Small, Label, Caption).
 - **Sizing constants** (conventions, _not_ tokens — Tailwind's default spacing scale):
   control sizes `sm` (h-9), **`md` (h-10, default)**, `lg` (h-11).
 - **Dark mode:** `.dark` class on `<html>` re-points only the ~29 semantic role tokens;

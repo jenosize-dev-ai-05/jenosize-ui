@@ -72,7 +72,7 @@ describe("Tooltip", () => {
   it("popup carries the fixed dark-surface recipe (size-independent parts)", () => {
     renderTooltip();
     const popup = getPopup();
-    for (const cls of ["bg-primary-solid", "rounded-md", "shadow-lg", "max-w-xs", "gap-1", "flex-col", "items-start"]) {
+    for (const cls of ["bg-primary-solid", "rounded-lg", "shadow-lg", "max-w-xs", "gap-1", "flex-col", "items-start"]) {
       expect(classes(popup)).toContain(cls);
     }
     expect(popup.className).not.toContain("border");
@@ -98,7 +98,7 @@ describe("Tooltip", () => {
       for (const cls of withDescription.split(" ")) {
         if (!base.split(" ").includes(cls)) expect(titleOnly).not.toContain(cls);
       }
-      expect(titleOnly).toContain("rounded-md");
+      expect(titleOnly).toContain("rounded-lg");
       unmount();
 
       renderTooltip({ size, description: "Supporting line" });
@@ -107,13 +107,13 @@ describe("Tooltip", () => {
       for (const cls of base.split(" ")) {
         if (!withDescription.split(" ").includes(cls)) expect(twoLine).not.toContain(cls);
       }
-      expect(twoLine).toContain("rounded-md");
+      expect(twoLine).toContain("rounded-lg");
     });
   }
 
   it("lg preserves the geometry the component shipped with before the ladder existed", () => {
     renderTooltip({ size: "lg" });
-    expect(classes(getPopup())).toEqual(expect.arrayContaining(["px-3", "py-2", "rounded-md", "max-w-xs", "gap-1"]));
+    expect(classes(getPopup())).toEqual(expect.arrayContaining(["px-3", "py-2", "rounded-lg", "max-w-xs", "gap-1"]));
   });
 
   it("title span: text-xs font-semibold text-fg-white", () => {

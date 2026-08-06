@@ -169,7 +169,7 @@ Fixed axes, all declared as props on the flat `<Combobox>` — no per-part overr
   - `sm`: `min-h-9`, `pl-3 pr-2.5` (asymmetric — the UUI listbox family is 2px tighter on the chevron edge), `--text-sm`, 16px icons at stroke 2.25, `gap-1.5`, popup cap `14rem`.
   - `md`: `min-h-10`, `px-3`, `--text-md`, 20px icons, `gap-2`, popup cap `16rem`.
   - `lg`: `min-h-11`, `px-3.5`, `--text-md`, 20px icons (UUI does not grow the icon for `lg`), `gap-2`, popup cap `20rem`.
-  - Every size uses the uniform 8px corner (`--radius-md`); the popup cap is `min(var(--available-height), cap)` so the real viewport still wins.
+  - Every size uses the uniform 8px corner (`rounded-lg` (8px)); the popup cap is `min(var(--available-height), cap)` so the real viewport still wins.
 - **`invalid`** — `boolean` (default **`false`**). Affects the field only; a truthy `error` message also implies `invalid`.
   - `false`: resting inset ring `--color-border-primary`, focus ring `--color-focus-ring`.
   - `true`: resting inset ring `--color-border-error_subtle`, focus ring `--color-focus-ring-error`; sets `aria-invalid`.
@@ -224,8 +224,8 @@ data-driven: by default each pill reads its `label` + avatar from the value's `o
 ```
 
 The field surface itself has no visual variants: one fixed look (white surface, `--color-border-primary`
-inset ring, `--shadow-xs`, `--radius-md`); the popup is the fixed shared menu surface shared 1:1 with
-`Select` (`--color-bg-primary`, a translucent `--color-border-secondary_alt` inset hairline, `--shadow-lg`, `--radius-md`).
+inset ring, `--shadow-xs`, `rounded-lg` (8px)); the popup is the fixed shared menu surface shared 1:1 with
+`Select` (`--color-bg-primary`, a translucent `--color-border-secondary_alt` inset hairline, `--shadow-lg`, `rounded-lg` (8px)).
 
 ### Creatable (suggest, then coin)
 
@@ -272,7 +272,7 @@ value — but pushing it is what gives it a label, `leading` node and `supportin
 - **ghost-text** (single + `options`): the opaque input shows the typed/selected value at `font-medium` (`--color-text-primary`); the overlay adds only the suggested remainder in `--color-text-tertiary`; caret stays `--color-text-primary`.
 - **chips overflow** (`multiple`, `display="tags"`): governed by `maxRows` through the shared `useTagRow` (`src/components/field/tag-row.tsx`) — the same three modes as `TagInput` and `Select`. Unset, the chips + caret row `flex-wrap`s and the field grows into its `SHELL_SIZE` `min-h-*` headroom; `maxRows={1}` keeps ONE sideways-scrolling line so the field holds its bar height however many values are selected; `maxRows={n>1}` wraps into n measured rows then scrolls vertically, top-packed (the shell's own glyphs top-align with the first row). In every mode the chips stay `shrink-0` at their natural width (no shrink, no wrap, no ellipsis) and the row is `overflow-x-auto`, so a chip wider than the field is reached by scrolling instead of crossing the ring. Both scroll modes use a `useScrollFade` edge fade with `scrollbar-none`; focusing the input scrolls the caret back into view. The mask rides the inner row, never the ring-bearing shell.
 - **count summary** (`multiple`, `display="count"`): `"N selected"` at `font-medium` `--color-text-primary` (plus `supportingText` in `--color-text-tertiary`) sits `shrink-0` before the caret; the field keeps its bar height and stays typeable, and no chips render.
-- **⌘K chip**: a `<Badge variant="outline" size="sm" className="pointer-events-none">` passed to `trailing` (`--color-text-quaternary`, `--color-border-secondary` ring, `--radius-xs` 4px corner); add `className="hidden md:inline-flex"` for UUI's below-`md` hiding.
+- **⌘K chip**: a `<Badge variant="outline" size="sm" className="pointer-events-none">` passed to `trailing` (`--color-text-quaternary`, `--color-border-secondary` ring, `rounded-sm` (4px) 4px corner); add `className="hidden md:inline-flex"` for UUI's below-`md` hiding.
 - **trailing icons** (chevron / clear): rest at `--color-fg-quaternary`, step to `--color-fg-quaternary_hover` on hover/focus-visible; no disabled color swap (the shell's `opacity-50` fades them).
 - **open**: the chevron rotates 180°; the popup appears with `--shadow-lg`, capped at `min(var(--available-height), 14|16|20rem)` per size.
 - **typing / filtering**: list narrows to matches as the user types; first match is auto-highlighted for Enter-to-select.
@@ -296,7 +296,7 @@ value — but pushing it is what gives it a label, `leading` node and `supportin
 - Borders: `--color-border-secondary` (shortcut chip), `--color-border-primary`, `--color-border-secondary_alt` (popup hairline), `--color-border-error_subtle`, `--color-border-brand-solid` (checkbox rim)
 - Focus ring: `--color-focus-ring`, `--color-focus-ring-error`
 - Chips (multiple mode): reuse the shared `Tag` tokens — pill fill/label + the 16px chip avatar; no Combobox-specific chip token.
-- Radii: `--radius-xs` (shortcut chip — UUI's 4px `rounded`), `--radius-sm` (chips + item rows), `--radius-md` (field + popup — uniform 8px at every size)
+- Radii: `rounded-sm` (4px) (shortcut chip — UUI's 4px `rounded`), `rounded-md` (6px) (chips + item rows), `rounded-lg` (8px) (field + popup — uniform 8px at every size)
 - Shadows: `--shadow-xs` (field), `--shadow-lg` (popup)
 - Typography: `--font-sans`, `--font-weight-normal` (placeholder + supporting text), `--font-weight-medium` (typed/selected value, item labels, group labels, shortcut chip), `--text-sm`, `--text-md`, `--text-xs` (shortcut chip)
 
@@ -325,7 +325,7 @@ supplied via the `label` prop (associated to the input via `aria-labelledby`).
 - **No `children` / render-prop slot.** An append action is the bounded `actions` slot, not arbitrary JSX interleaved between rows.
 - **No style props** — appearance comes solely from the `size` enum + `invalid` flag and theme tokens; no color/radius/shadow knobs.
 - **No `xl` size** — `sm` | `md` | `lg` only.
-- **No custom surface** — the field and popup looks are fixed (field: inset `--color-border-primary` ring + `--shadow-xs` + `--radius-md`; popup: `--color-bg-primary` + translucent `--color-border-secondary_alt` inset hairline + `--shadow-lg` + `--radius-md`).
+- **No custom surface** — the field and popup looks are fixed (field: inset `--color-border-primary` ring + `--shadow-xs` + `rounded-lg` (8px); popup: `--color-bg-primary` + translucent `--color-border-secondary_alt` inset hairline + `--shadow-lg` + `rounded-lg` (8px)).
 - **No positioning offsets** — side/align/offset are fixed (opens below, start-aligned, width matched to the field).
 - **Multi-select only via the documented `multiple` mode** — no ad-hoc value arrays. Chip **style** is fixed (the shared `Tag` pill); only chip **content** is configurable, via `renderChip` (label + optional avatar). The two bounded layout knobs are `display` (chips vs count) and `maxRows` (wrap vs scroll) — both shared verbatim with `Select`, so a caller moving between the two controls never relearns them.
 - **No custom check / chevron / clear / remove icons** — the indicator, chevron, clear, and chip-remove glyphs are fixed. The leading edge is NOT in this list: it is the caller's `leading` slot, empty by default.

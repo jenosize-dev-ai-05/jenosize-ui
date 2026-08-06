@@ -161,7 +161,7 @@ The popup renders `role="alertdialog"`. Use it for destructive or irreversible c
 
 ## Variants
 
-**`size`** — the only variant axis. Drives only the popup's `max-width`; padding (`p-6`), radius (`--radius-2xl`), and elevation (`--shadow-xl`) are fixed across all sizes.
+**`size`** — the only variant axis. Drives only the popup's `max-width`; padding (`p-6`), radius (`rounded-2xl` (16px)), and elevation (`--shadow-xl`) are fixed across all sizes.
 
 | Value              | Max width           | Use                                 |
 | ------------------ | ------------------- | ----------------------------------- |
@@ -195,7 +195,7 @@ The gutters are **deliberately asymmetric**: 24px above/below the **body** (the 
 - `--color-text-quaternary` — close icon hover text
 - `--color-bg-secondary` — close icon hover background
 - `--color-focus-ring` — close-button focus-visible outline
-- `--radius-2xl` — popup corner radius
+- `rounded-2xl` (16px) — popup corner radius
 - `--shadow-xl` — popup elevation
 - `--text-lg`, `--text-lg--line-height`, `--text-lg--letter-spacing` — title (H3)
 - `--text-sm`, `--text-sm--line-height` — description / body

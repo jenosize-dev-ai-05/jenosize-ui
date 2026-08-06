@@ -234,7 +234,7 @@ export type ChipVariant = "bar" | "block" | "row";
 
 /** Shared by all three chip shapes. `manipulation`, not `none` — see the header note. */
 export const CHIP_BASE =
-  "group/chip relative flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm text-left font-medium transition-colors duration-100 ease-linear";
+  "group/chip relative flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-md text-left font-medium transition-colors duration-100 ease-linear";
 
 /**
  * The wrapper a week/day view puts around a timed block: its inset and its layer. **Nothing moves.**
@@ -328,11 +328,11 @@ export const RESIZE_ZONE = "absolute inset-x-0 z-1 h-1.5 cursor-ns-resize touch-
 
 /** The drag ghost: same box as the source, brand ring, `z-4`, and `transition-none` — a transition on
  *  a snapping element reads as lag. */
-export const GHOST = "pointer-events-none absolute z-4 rounded-sm ring-2 ring-brand shadow-lg transition-none";
+export const GHOST = "pointer-events-none absolute z-4 rounded-md ring-2 ring-brand shadow-lg transition-none";
 export const GHOST_INVALID = "ring-error_subtle cursor-not-allowed";
 
 /** The muted "+N more" trigger a month cell shows past its lane budget. */
-export const MORE_TRIGGER = "w-full rounded-sm px-1 text-left text-xs font-medium text-tertiary hover:bg-ghost-hover hover:text-primary";
+export const MORE_TRIGGER = "w-full rounded-md px-1 text-left text-xs font-medium text-tertiary hover:bg-ghost-hover hover:text-primary";
 
 /** The tone-coloured text used by an agenda row's time column. */
 export function agendaTime(color: SemanticColor | undefined): string {

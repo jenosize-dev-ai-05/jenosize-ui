@@ -202,7 +202,7 @@ const GUIDE_RULE = `pointer-events-none absolute top-0 w-px bg-border-primary ${
 
 /** The LAST child of a level: the trunk stops at this row's centre and curves into it. `h-1/2` is
  *  what puts the corner exactly on the centre line, at every row height, with no second number. */
-const GUIDE_ELBOW = "pointer-events-none absolute top-0 h-1/2 rounded-bl-sm border-b border-l border-primary";
+const GUIDE_ELBOW = "pointer-events-none absolute top-0 h-1/2 rounded-bl-md border-b border-l border-primary";
 
 /** The stub an OPEN branch draws to hand its trunk down into the group below it — see {@link STUB_TOP}
  *  for why it belongs to the parent row rather than to the group's first child. It carries
@@ -276,11 +276,11 @@ function GuideRules({ size, depth, lastChain }: { size: TreeSize; depth: number;
  * so three selected rows read as one block with no boundary you could see. Separated fills need a
  * corner — a 2px channel between two square-cornered bands reads as a mis-drawn table, not as spacing.
  *
- * `rounded-md` (8px) and 2px, both taken from the closest shipped sibling rather than invented here:
- * SidebarNavigation's row is `rounded-md` (`SidebarNavigation.tsx:80`) inside a `gap-0.5` list, and it
+ * `rounded-lg` (8px) and 2px, both taken from the closest shipped sibling rather than invented here:
+ * SidebarNavigation's row is `rounded-lg` (`SidebarNavigation.tsx:80`) inside a `gap-0.5` list, and it
  * is the same thing — a nested, full-width, selectable row that takes a fill. AGENTS §8: consistency
  * INSIDE the library outranks the reference, and the library had already answered this. */
-const ROW_BASE = "relative flex min-w-0 cursor-pointer items-center rounded-md text-left select-none transition-colors duration-100 ease-linear";
+const ROW_BASE = "relative flex min-w-0 cursor-pointer items-center rounded-lg text-left select-none transition-colors duration-100 ease-linear";
 
 /**
  * The focus ring, declared on the TREEITEM and aimed at its own row — a DIRECT-CHILD selector.
@@ -366,8 +366,8 @@ const GLYPH_SIZE: Record<TreeSize, string> = {
 const MARKER_BASE = "relative inline-flex shrink-0 items-center justify-center ring-1 ring-inset text-fg-white transition-colors duration-100 ease-linear";
 
 const MARKER_SIZE: Record<TreeSize, string> = {
-  md: "size-4 rounded-xs",
-  lg: "size-4 rounded-xs",
+  md: "size-4 rounded-sm",
+  lg: "size-4 rounded-sm",
 };
 
 const MARKER_STATE: Record<TreeCheckedState, string> = {
@@ -392,7 +392,7 @@ const MARKER_GLYPH = "pointer-events-none absolute size-3.5 opacity-0 transition
 const SKELETON_ROW: Record<TreeSize, string> = { md: "h-3", lg: "h-3.5" };
 
 const RETRY_BUTTON =
-  "cursor-pointer rounded-sm font-medium text-brand-secondary underline decoration-transparent underline-offset-2 outline-focus-ring " +
+  "cursor-pointer rounded-md font-medium text-brand-secondary underline decoration-transparent underline-offset-2 outline-focus-ring " +
   "transition-[color,text-decoration-color] duration-100 ease-linear hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2";
 
 /* `relative`, because these rows carry guide rules of their own: a group's trunk must run past its
@@ -417,7 +417,7 @@ const DRAG_SOURCE = "opacity-50";
 /** The custom preview: the row's label on a raised chip. `bg-primary_alt` because a black shadow is
  *  invisible in dark, which is why that role steps up a stop there. */
 const DRAG_PREVIEW =
-  "pointer-events-none fixed z-50 max-w-64 truncate rounded-md bg-primary_alt px-2 py-1 text-sm text-primary shadow-md ring-1 ring-secondary ring-inset";
+  "pointer-events-none fixed z-50 max-w-64 truncate rounded-lg bg-primary_alt px-2 py-1 text-sm text-primary shadow-md ring-1 ring-secondary ring-inset";
 
 /** `before`/`after`: a 2px rule in the GAP beside the row ({@link GAP_LINE}), so it points between two
  *  rows rather than through one — it is `h-0.5` against a 2px gap, which it therefore fills exactly.
@@ -533,7 +533,7 @@ function highlight(label: React.ReactNode, query: string): React.ReactNode {
   for (let at = haystack.indexOf(needle, cursor); at !== -1; at = haystack.indexOf(needle, cursor)) {
     if (at > cursor) parts.push(label.slice(cursor, at));
     parts.push(
-      <mark key={at} className="rounded-sm bg-warning-primary px-0.5 text-primary">
+      <mark key={at} className="rounded-md bg-warning-primary px-0.5 text-primary">
         {label.slice(at, at + needle.length)}
       </mark>
     );

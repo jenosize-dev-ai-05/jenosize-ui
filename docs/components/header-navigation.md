@@ -161,7 +161,7 @@ Like all sticky positioning it resolves against the nearest **scrollable ancesto
 - Foreground: `--color-text-primary`, `--color-text-secondary`, `--color-text-secondary_hover`, `--color-text-brand-secondary`
 - Borders: `--color-border-secondary` (the bottom hairline and the tier-2 rule)
 - Focus ring: `--color-focus-ring`
-- Radii: `--radius-md` (rows), `--radius-sm` (the logo link's focus box)
+- Radii: `rounded-lg` (8px) (rows), `rounded-md` (6px) (the logo link's focus box)
 - Typography: `--text-sm` (+ line height), `--font-weight-medium`, `--font-weight-semibold`
 
 ## Accessibility

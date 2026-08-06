@@ -80,9 +80,9 @@ export const MONTHS_GAP: Record<DateCalendarSize, string> = { sm: "gap-4", md: "
  *  neighbouring cell's fill. */
 const FOCUS_RING = "outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2";
 
-/** A day cell's radius. `rounded-md` is `CONTROL_RADIUS` (8px) — the same corner every bar control in
+/** A day cell's radius. `rounded-lg` is `CONTROL_RADIUS` (8px) — the same corner every bar control in
  *  the library uses, so a grid inside a popover matches the trigger that opened it. */
-const DAY_RADIUS = "rounded-md";
+const DAY_RADIUS = "rounded-lg";
 
 /** The solid brand chip a chosen day wears — shared by `single` mode's `selected` and by a range's two
  *  ENDS, so the two can never drift apart on what "picked" looks like.
@@ -114,7 +114,7 @@ const SELECTED_FILL = cn(
  *  tall (`month_caption`) and the arrows are absolutely positioned into it — the two have to agree or
  *  the arrows sit off-centre. Same size Untitled UI's calendar header uses. */
 const NAV_BUTTON = cn(
-  "absolute top-0 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md",
+  "absolute top-0 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg",
   "text-fg-quaternary transition-colors duration-100 ease-linear hover:bg-ghost-hover hover:text-secondary",
   // See the header: rdp uses `aria-disabled`, never the attribute.
   "aria-disabled:pointer-events-none aria-disabled:text-fg-disabled",
@@ -235,7 +235,7 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
        the visible chrome, the select carries the hit area and the keyboard. */
     dropdowns: cn("flex items-center gap-1", CAPTION_TEXT[size]),
     dropdown_root:
-      "relative inline-flex cursor-pointer items-center rounded-md px-1.5 hover:bg-ghost-hover has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-focus-ring",
+      "relative inline-flex cursor-pointer items-center rounded-lg px-1.5 hover:bg-ghost-hover has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-focus-ring",
     dropdown: "absolute inset-0 cursor-pointer appearance-none bg-transparent opacity-0",
 
     /* `w-max`, not `w-full`: the rows are fixed-width flex lines (7 cells), so the table must size to
@@ -265,7 +265,7 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
        that runs into Saturday and resumes on Sunday is two runs on screen, and a square cut on each
        would read as a band clipped by the grid rather than as one that wraps. Invisible on any day
        that carries no fill. */
-    day: cn("relative p-0 first:rounded-l-md last:rounded-r-md", CELL_SIZE[size]),
+    day: cn("relative p-0 first:rounded-l-lg last:rounded-r-lg", CELL_SIZE[size]),
     day_button: cn(
       "relative flex size-full cursor-pointer items-center justify-center font-normal tabular-nums transition-colors duration-100 ease-linear",
       DAY_RADIUS,
@@ -322,8 +322,8 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
        a purple band next to purple endpoints left the ends — the only two days the user actually
        chose — with nothing to stand out against. A gray run under two brand chips says "these two, and
        everything between" in one read. The wash and its hover are the header's 6% / 10% ladder. */
-    range_start: cn("rounded-l-md bg-ghost-hover", SELECTED_FILL),
-    range_end: cn("rounded-r-md bg-ghost-hover", SELECTED_FILL),
+    range_start: cn("rounded-l-lg bg-ghost-hover", SELECTED_FILL),
+    range_end: cn("rounded-r-lg bg-ghost-hover", SELECTED_FILL),
     range_middle: "bg-ghost-hover [&>button]:font-medium [&>button]:hover:bg-selected",
   };
 }

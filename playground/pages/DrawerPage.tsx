@@ -214,13 +214,13 @@ const MOBILE_NAV_CODE = `{/* The mobile navigation pattern: the Drawer owns the 
   className="p-0 md:p-0"
 >
   <nav className="flex flex-col gap-1 p-4">
-    <a href="#dashboard" className="rounded-md px-3 py-2 text-sm font-semibold text-primary">
+    <a href="#dashboard" className="rounded-lg px-3 py-2 text-sm font-semibold text-primary">
       Dashboard
     </a>
-    <a href="#projects" className="rounded-md px-3 py-2 text-sm font-semibold text-tertiary">
+    <a href="#projects" className="rounded-lg px-3 py-2 text-sm font-semibold text-tertiary">
       Projects
     </a>
-    <a href="#settings" className="rounded-md px-3 py-2 text-sm font-semibold text-tertiary">
+    <a href="#settings" className="rounded-lg px-3 py-2 text-sm font-semibold text-tertiary">
       Settings
     </a>
   </nav>
@@ -242,13 +242,13 @@ function MobileNavStory() {
         className="p-0 md:p-0"
       >
         <nav className="flex flex-col gap-1 p-4">
-          <a href="#dashboard" className="rounded-md px-3 py-2 text-sm font-semibold text-primary">
+          <a href="#dashboard" className="rounded-lg px-3 py-2 text-sm font-semibold text-primary">
             Dashboard
           </a>
-          <a href="#projects" className="rounded-md px-3 py-2 text-sm font-semibold text-tertiary">
+          <a href="#projects" className="rounded-lg px-3 py-2 text-sm font-semibold text-tertiary">
             Projects
           </a>
-          <a href="#settings" className="rounded-md px-3 py-2 text-sm font-semibold text-tertiary">
+          <a href="#settings" className="rounded-lg px-3 py-2 text-sm font-semibold text-tertiary">
             Settings
           </a>
         </nav>

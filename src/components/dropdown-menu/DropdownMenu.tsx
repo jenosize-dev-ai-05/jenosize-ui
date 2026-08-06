@@ -223,9 +223,9 @@ export type DropdownMenuItem<V extends string = string> =
 /* -------------------------------------------------------------------------- */
 
 const ITEM_SIZE: Record<DropdownMenuSize, string> = {
-  sm: "px-2 py-1.5 gap-1.5 text-sm rounded-sm",
-  md: "px-2.5 py-2 gap-2 text-sm rounded-sm",
-  lg: "px-3 py-2.5 gap-2.5 text-md rounded-lg",
+  sm: "px-2 py-1.5 gap-1.5 text-sm rounded-md",
+  md: "px-2.5 py-2 gap-2 text-sm rounded-md",
+  lg: "px-3 py-2.5 gap-2.5 text-md rounded-[10px]",
 };
 
 // Untitled UI menu icons at its single density are 16px @ 2.25px stroke (the
@@ -339,7 +339,7 @@ function CheckboxBoxIndicator({ trailing = false }: { trailing?: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        "relative inline-flex size-4 shrink-0 items-center justify-center rounded-xs bg-primary ring-1 ring-primary transition-colors duration-100 ease-linear ring-inset",
+        "relative inline-flex size-4 shrink-0 items-center justify-center rounded-sm bg-primary ring-1 ring-primary transition-colors duration-100 ease-linear ring-inset",
         "group-data-[checked]:bg-brand-solid group-data-[checked]:ring-brand-solid",
         trailing && "ml-1"
       )}
@@ -500,7 +500,7 @@ function SubmenuRow({ item, size }: { item: DropdownMenuSubmenuItem; size: Dropd
  *  In a FRAMED popup the box is the wrapper, so `header`/`footer` now participate in the intrinsic
  *  width too — a caller node with unbounded text (a long email in an `AvatarLabelGroup` title, which
  *  truncates its subtitle but not its title) should pin a width, as the account-menu demo does. */
-const POPUP_BOX = "w-fit max-w-[min(var(--available-width),22rem)] min-w-48 rounded-md bg-primary shadow-lg ring-1 ring-secondary_alt ring-inset";
+const POPUP_BOX = "w-fit max-w-[min(var(--available-width),22rem)] min-w-48 rounded-lg bg-primary shadow-lg ring-1 ring-secondary_alt ring-inset";
 
 function ItemList({ items, size }: { items: readonly DropdownMenuItem[]; size: DropdownMenuSize }) {
   return (

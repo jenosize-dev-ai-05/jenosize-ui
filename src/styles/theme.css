@@ -458,21 +458,44 @@
   --outline-color-brand-solid: var(--color-bg-brand-solid);
 
   /* ─────────────────────────── Radii ──────────────────────────────────────────── */
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.75rem;
-  --radius-2xl: 1rem;
-  --radius-full: 9999px;
+  /* NO `--radius-*` TOKENS. Untitled UI declares none either — every `rounded-*` resolves to
+   * Tailwind's own ladder, and this library now spells its corners the same way.
+   *
+   * Ours used to be Tailwind's ladder shifted one step up (our `md` was 8px where Tailwind's is 6px),
+   * which meant a class string ported from the reference silently re-cornered by 2px. The fix was to
+   * RE-SPELL, not re-value: our 8px control corner is now `rounded-lg` — the reference's actual
+   * spelling AND its actual value — so `Button`'s class string is character-identical to theirs and
+   * 22 "their name = our name" translation comments could be deleted. Zero pixels moved.
+   *
+   * The effective ladder is therefore Tailwind's: sm 4 · md 6 · lg 8 · xl 12 · 2xl 16 · 3xl 24 ·
+   * 4xl 32 · full. (`xs` = 2px is newly reachable and deliberately unused — nothing here has a 2px
+   * corner.) 10px has no rung on that ladder and is written `rounded-[10px]`, which is also how the
+   * reference writes it, ten times — its own tab-pill container included.
+   *
+   * TWO MECHANICS WORTH KNOWING BEFORE RE-ADDING A TOKEN HERE:
+   *   · A radius token needs no `cn.ts` registration ONLY while its name is a t-shirt size.
+   *     tailwind-merge validates the `rounded` group with `isTshirtSize`, so a role-named token
+   *     (`--radius-well`, `--radius-nested`) would NOT conflict with `rounded-none` — both classes
+   *     survive, silently, and a `seamless` control keeps a stray corner. Same failure mode as
+   *     `--ease-drawer`. An arbitrary value has no such problem: it is matched by `isArbitraryValue`.
+   *   · `--radius-full: 9999px` used to OVERRIDE Tailwind's static `calc(infinity * 1px)`, because a
+   *     theme key beats a static value. Deleting it restores the static form; identical below
+   *     ~19998px of box height. */
 
   /* ─────────────────────────── Shadows (Untitled UI — pure black, low opacity) ──── */
   --shadow-xs: 0 1px 2px 0 oklch(0 0 0 / 0.05);
   --shadow-sm: 0 1px 3px 0 oklch(0 0 0 / 0.1), 0 1px 2px -1px oklch(0 0 0 / 0.1);
+  /* Declared because `shadow-md` SHIPS while the token did not: Tree's drag label was the one shadow
+   * in the library not coming from our own token layer, so it silently ran Tailwind's default — whose
+   * second layer is alpha .10 against the reference's .06, 67% heavier. This is the reference's value.
+   *
+   * (`--shadow-3xl` went the other way and was deleted: ZERO call sites, yet it reached the shipped
+   * dist/styles.css anyway, because `@source "../lib"` let Tailwind's content scanner read the literal
+   * string `shadow-3xl` out of a COMMENT in cn.ts. ~200 bytes of dead CSS sourced from prose.) */
+  --shadow-md: 0 4px 6px -1px oklch(0 0 0 / 0.1), 0 2px 4px -2px oklch(0 0 0 / 0.06);
   --shadow-lg: 0 12px 16px -4px oklch(0 0 0 / 0.08), 0 4px 6px -2px oklch(0 0 0 / 0.03), 0 2px 2px -1px oklch(0 0 0 / 0.04);
   --shadow-xl: 0 20px 24px -4px oklch(0 0 0 / 0.08), 0 8px 8px -4px oklch(0 0 0 / 0.03), 0 3px 3px -1.5px oklch(0 0 0 / 0.04);
   --shadow-2xl: 0 24px 48px -12px oklch(0 0 0 / 0.18), 0 4px 4px -2px oklch(0 0 0 / 0.04);
-  --shadow-3xl: 0 32px 64px -12px oklch(0 0 0 / 0.14), 0 5px 5px -2.5px oklch(0 0 0 / 0.04);
   /* Skeuomorphic solid-button elevation — Untitled UI's recipe: shadow-xs + a 1px dark
    * inset ring + a 2px dark bottom inner line. The white top gloss is a separate
    * `before:` overlay on the solid Button variants, not baked in here. */

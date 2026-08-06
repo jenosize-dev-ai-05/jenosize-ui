@@ -63,8 +63,8 @@ export interface CheckboxProps extends React.AriaAttributes {
 
 /** 16/20px square + corner radius per size. */
 const BOX_SIZE: Record<CheckboxSize, string> = {
-  md: "size-4 rounded-xs",
-  lg: "size-5 rounded-sm",
+  md: "size-4 rounded-sm",
+  lg: "size-5 rounded-md",
 };
 
 /** Check glyph size per size: 12px / 14px (Untitled UI `size-3` / `size-3.5`). */

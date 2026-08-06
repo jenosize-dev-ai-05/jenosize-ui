@@ -126,7 +126,7 @@ describe("NumberInput", () => {
     const input = screen.getByLabelText("Qty");
     expect(input.className).not.toContain("text-center");
     expect(input.className).not.toContain("tabular-nums");
-    expect(input.className).toContain("autofill:rounded-md");
+    expect(input.className).toContain("autofill:rounded-lg");
     expect(input.className).toContain("autofill:text-primary");
   });
 

@@ -99,10 +99,9 @@ const LI_BASE = "flex items-center";
 // Crumbs are semibold at every state — active differs by COLOR (and, on `button`, a chip),
 // never by weight, so the trail never reflows when the current page changes. Focus is the
 // OUTSET CSS outline (2px ring at a 2px offset), identical to Button's FOCUS_OUTSET.
-// `rounded-sm` is 6px — UUI's `rounded-md`; our own `rounded-md` is 8px (map by VALUE, not by
-// class name, or the chip comes out visibly softer than the reference).
+// `rounded-md` is the 6px chip corner.
 const CRUMB_BASE =
-  "group inline-flex min-w-0 items-center justify-center gap-1 rounded-sm " +
+  "group inline-flex min-w-0 items-center justify-center gap-1 rounded-md " +
   "text-sm font-semibold whitespace-nowrap " +
   "outline-focus-ring transition-colors duration-100 ease-linear " +
   "focus-visible:outline-2 focus-visible:outline-offset-2";

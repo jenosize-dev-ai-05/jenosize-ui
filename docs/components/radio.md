@@ -108,7 +108,7 @@ For titled clusters, pass nested `{ label: string, options: RadioOption[] }` ent
 - **`size`** — **`md`** (default) | `lg` — controls the circle, dot, text, and gap.
   - `md`: control 16px (`h-4 w-4`), dot 6px, label + hint `--text-sm`, row `gap-2`. (Untitled UI's `sm` — their default, and ours.)
   - `lg`: control 20px (`h-5 w-5`), dot 8px, label + hint `--text-md`, row `gap-3`, label↔hint `gap-0.5`. (Untitled UI's `md`.)
-  - Both: control radius `--radius-full`; unselected resting: 1px inset ring `--color-border-primary`, fill `--color-bg-primary`; selected fill `--color-bg-brand-solid` with a seamless `--color-border-brand-solid` rim, inner dot `--color-fg-white`; label `--color-text-secondary` + `--font-weight-medium`, hint `--color-text-tertiary` + `--font-weight-normal`.
+  - Both: control radius `rounded-full`; unselected resting: 1px inset ring `--color-border-primary`, fill `--color-bg-primary`; selected fill `--color-bg-brand-solid` with a seamless `--color-border-brand-solid` rim, inner dot `--color-fg-white`; label `--color-text-secondary` + `--font-weight-medium`, hint `--color-text-tertiary` + `--font-weight-normal`.
 - **`orientation`** — **`vertical`** | `horizontal` — `vertical` stacks rows in a column (`gap-4`); `horizontal` lays them in a wrapping row (`gap-x-6 gap-y-3`). No token impact; layout only.
 - **`bordered`** — `false` (default) | `true` — wraps each row in a full-width card (`rounded-xl border border-secondary`, `p-3` at md / `p-4` at lg). The selected row's card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill (UUI radio-button card default). The card container is shared with Switch via `field/option-row`.
 
@@ -136,8 +136,8 @@ For titled clusters, pass nested `{ label: string, options: RadioOption[] }` ent
 - `--color-border-error_subtle`
 - `--color-focus-ring`
 - `--color-focus-ring-error`
-- `--radius-full`
-- `--radius-xl` (bordered card)
+- `rounded-full`
+- `rounded-xl` (12px) (bordered card)
 - `--text-sm` (+ `--text-sm--line-height`)
 - `--text-md` (+ `--text-md--line-height`)
 - `--font-weight-medium`

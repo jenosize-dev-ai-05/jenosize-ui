@@ -1322,7 +1322,7 @@ function ErrorFormPlayground() {
           />
           <button
             type="submit"
-            className="cursor-pointer rounded-md bg-brand-solid px-3 py-2 font-sans text-sm font-semibold text-fg-white shadow-xs hover:bg-brand-solid_hover"
+            className="cursor-pointer rounded-lg bg-brand-solid px-3 py-2 font-sans text-sm font-semibold text-fg-white shadow-xs hover:bg-brand-solid_hover"
           >
             Add teammate
           </button>

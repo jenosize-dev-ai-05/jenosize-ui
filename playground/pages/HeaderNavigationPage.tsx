@@ -97,7 +97,7 @@ const ALIGN_OPTIONS = [
 function Logo() {
   return (
     <span className="flex items-center gap-2">
-      <span className="grid size-7 place-items-center rounded-md bg-brand-solid text-sm font-bold text-fg-white">A</span>
+      <span className="grid size-7 place-items-center rounded-lg bg-brand-solid text-sm font-bold text-fg-white">A</span>
       <span className="text-md font-semibold text-primary">Acme</span>
     </span>
   );
@@ -177,7 +177,7 @@ const ITEMS_CODE = `const items = [
 // The brand mark is a node — the component never scales it.
 const AcmeLogo = () => (
   <span className="flex items-center gap-2">
-    <span className="grid size-7 place-items-center rounded-md bg-brand-solid text-sm font-bold text-fg-white">A</span>
+    <span className="grid size-7 place-items-center rounded-lg bg-brand-solid text-sm font-bold text-fg-white">A</span>
     <span className="text-md font-semibold text-primary">Acme</span>
   </span>
 );`;

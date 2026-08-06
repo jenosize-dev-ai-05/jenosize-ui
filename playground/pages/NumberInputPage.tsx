@@ -53,7 +53,7 @@ function num(s: string): number | undefined {
  *  own code footer). Same shell as InputPage — the Field-family pattern. */
 /** Keycap for the keyboard-stepping legend (page chrome — never part of a shown snippet). */
 function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="rounded-md border border-secondary bg-primary px-1.5 py-0.5 font-sans text-xs font-medium text-secondary">{children}</kbd>;
+  return <kbd className="rounded-lg border border-secondary bg-primary px-1.5 py-0.5 font-sans text-xs font-medium text-secondary">{children}</kbd>;
 }
 
 /* ============================================================ 1 · KITCHEN-SINK */

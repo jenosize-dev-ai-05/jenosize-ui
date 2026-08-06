@@ -118,12 +118,12 @@ const DIVIDER = "border-b border-secondary";
 // `Tabs` strip takes: an app's chrome must always win against content pinning inside it.
 const STICKY = "sticky top-0 z-20";
 
-// The nav row. `SidebarNavigation`'s row recipe re-proportioned for a bar: same `rounded-md`,
+// The nav row. `SidebarNavigation`'s row recipe re-proportioned for a bar: same `rounded-lg`,
 // same `text-sm`, horizontal padding instead of a full-width box. The current row takes the
 // house BRAND accent rather than the reference's neutral gray fill, for the same reason the
 // sidebar does — a 1-step gray move is nearly invisible in dark mode.
 const ROW_BASE =
-  "flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm whitespace-nowrap " +
+  "flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm whitespace-nowrap " +
   "outline-focus-ring transition-colors duration-100 ease-linear select-none " +
   "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2";
 
@@ -300,7 +300,7 @@ export function HeaderNavigation(props: HeaderNavigationProps) {
               <a
                 href={logoHref}
                 aria-label="Go to homepage"
-                className="flex items-center rounded-sm outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="flex items-center rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 {logo}
               </a>

@@ -126,7 +126,7 @@ const POPUP = cn(
   // Surface (fixed): a DARK tooltip — inverse surface, no border. Column layout so a
   // title + optional supporting line stack left-aligned. Padding is NOT here: it is the
   // one thing `size` owns, so it comes from SIZE below.
-  "flex max-w-xs flex-col items-start gap-1 rounded-md bg-primary-solid shadow-lg",
+  "flex max-w-xs flex-col items-start gap-1 rounded-lg bg-primary-solid shadow-lg",
   "",
   // Enter/exit: fade + zoom-95 + ~2px slide-in from the `data-side` direction.
   TOOLTIP_MOTION
@@ -142,7 +142,7 @@ const POPUP = cn(
  * item `sm` is 6px on 20px), which made a 12px-text tooltip render 34px tall: TALLER than a
  * menu row whose text is 2px bigger. `md` at 6px/18px = 33% puts it back in the band.
  *
- * Only the box moves — both sizes keep `text-xs` and `rounded-md`. A third, smaller step
+ * Only the box moves — both sizes keep `text-xs` and `rounded-lg`. A third, smaller step
  * would need a type token below `--text-xs` (already the smallest in theme.css), so **`sm`
  * is deliberately unclaimed**, exactly as it is on the toggle family (Checkbox / RadioGroup
  * / Switch). Don't mint one without a reason.

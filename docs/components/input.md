@@ -105,9 +105,9 @@ self-derives the divider + bleed from the same slot context (never a hand-rolled
 Two visual axes. `type` and the affix slots are configuration, not visual variants.
 
 - **size** — `"sm"` · **`"md"`** · `"lg"`
-  - `sm`: `h-9`, `px-3`, `text-sm`, 16px icon at `stroke-[2.25px]`, `gap-1.5`, `--radius-md`.
-  - `md` (**default**): `h-10`, `px-3`, `text-md`, 20px icon, `gap-2`, `--radius-md`.
-  - `lg`: `h-11`, `px-3.5`, `text-md`, 20px icon (icons never grow past md), `gap-2`, `--radius-md`.
+  - `sm`: `h-9`, `px-3`, `text-sm`, 16px icon at `stroke-[2.25px]`, `gap-1.5`, `rounded-lg` (8px).
+  - `md` (**default**): `h-10`, `px-3`, `text-md`, 20px icon, `gap-2`, `rounded-lg` (8px).
+  - `lg`: `h-11`, `px-3.5`, `text-md`, 20px icon (icons never grow past md), `gap-2`, `rounded-lg` (8px).
 - **state** — **`"default"`** · `"error"`
   - `default`: background `--color-bg-primary`, edge `--color-border-primary` (the inset outline — see States), text `--color-text-primary`, `--shadow-xs`.
   - `error`: border `--color-border-error_subtle`, error text/icon `--color-text-error-primary`, focus ring `--color-focus-ring-error`. Set via the `invalid` prop (or a truthy `error`) or Field validity — never styled directly.
@@ -122,7 +122,7 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
 - **label** — `Field.Label` uses `--font-sans`, `--font-weight-medium`, and `--text-sm`. When `required`, a decorative `*` (`aria-hidden`) follows the label text: `--color-text-brand-tertiary` normally (grays out in dark mode, matching UUI), switching to `--color-text-error-primary` when the field is invalid.
 - **hint** — `Field.Description` text uses `--color-text-tertiary` at `--text-sm` (`--text-xs` at `sm`).
 - **placeholder** — placeholder text uses `--color-text-quaternary`.
-- **autofill** — Chrome's autofill overlay keeps the 8px radius and `--color-text-primary` text (`autofill:rounded-md autofill:text-primary`), mirroring UUI's `autofill:rounded-lg autofill:text-primary`.
+- **autofill** — Chrome's autofill overlay keeps the 8px radius and `--color-text-primary` text (`autofill:rounded-lg autofill:text-primary`), mirroring UUI's `autofill:rounded-lg autofill:text-primary`.
 - **password reveal toggle** — resting `--color-fg-quaternary`, hover/focus-visible `--color-fg-quaternary_hover` (`transition duration-100 ease-linear`, no outline). The eye glyph is pinned to 16px / 2.25 stroke at every size.
 
 (No loading, active, open, or selected states — not applicable to a text input.)
@@ -142,7 +142,7 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
 - `--color-border-error_subtle`
 - `--color-focus-ring`
 - `--color-focus-ring-error`
-- `--radius-md`
+- `rounded-lg` (8px)
 - `--shadow-xs`
 - `--font-sans`
 - `--text-sm` (+ `--text-sm--line-height`)

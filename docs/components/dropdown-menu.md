@@ -178,13 +178,13 @@ items={all.filter(matchesQuery).map((c) => ({ type: "checkbox", id: c.key, label
 - **`size`**: **`md`** | `sm` | `lg`. Drives item padding, text size and icon size. `md` is the Untitled UI density; `sm`/`lg` are house extrapolations.
   - `sm` — text-sm, icon 16px @ 2.25px stroke, gap-1.5, tighter item padding.
   - **`md`** — text-sm, icon 16px @ 2.25px stroke, gap-2, default item padding (px-2.5 py-2).
-  - `lg` — text-md, icon 20px, gap-2.5, looser item padding (`--radius-lg` rows).
+  - `lg` — text-md, icon 20px, gap-2.5, looser item padding (`rounded-[10px]` rows).
 - **action `variant`**: **`default`** | `destructive`.
   - **`default`** — semibold label `--color-text-secondary` (darkens to `--color-text-secondary_hover` while highlighted), icon `--color-fg-quaternary`, shortcut `--color-text-quaternary`; highlight bg `--color-bg-secondary`.
   - `destructive` — label + icon `--color-text-error-primary`; highlight bg `--color-bg-error-primary`. (House extension — no Untitled UI counterpart.)
 - **checkbox `selectionIndicator`**: **`checkmark`** | `checkbox` — brand check glyph vs a real checkbox box (brand fill when checked).
 
-The popup surface itself has no visual variants: one fixed look (`--color-bg-primary` surface, inset `--color-border-secondary_alt` translucent hairline ring, `--shadow-lg`, `--radius-md`) with a **content-driven width** — `w-fit` (the widest row is the width), floored at `min-w-48` / 192px so a three-row menu still reads as a panel, and capped at `min(var(--available-width), 22rem)`, where a long label ellipsizes. Every non-label slot (leading, shortcut, trailing, selection indicator, submenu chevron) is `shrink-0`, so the label is the only thing that gives.
+The popup surface itself has no visual variants: one fixed look (`--color-bg-primary` surface, inset `--color-border-secondary_alt` translucent hairline ring, `--shadow-lg`, `rounded-lg` (8px)) with a **content-driven width** — `w-fit` (the widest row is the width), floored at `min-w-48` / 192px so a three-row menu still reads as a panel, and capped at `min(var(--available-width), 22rem)`, where a long label ellipsizes. Every non-label slot (leading, shortcut, trailing, selection indicator, submenu chevron) is `shrink-0`, so the label is the only thing that gives.
 
 ## States
 
@@ -215,9 +215,9 @@ The popup surface itself has no visual variants: one fixed look (`--color-bg-pri
 - `--color-border-primary` / `--color-border-brand-solid` — checkbox-box ring unchecked / checked
 - `--color-focus-ring` — row inset keyboard outline
 - `--shadow-lg` — popup elevation
-- `--radius-md` — popup corner radius
-- `--radius-sm` — item corner radius (sm/md)
-- `--radius-lg` — item corner radius (lg)
+- `rounded-lg` (8px) — popup corner radius
+- `rounded-md` (6px) — item corner radius (sm/md)
+- `rounded-[10px]` — item corner radius (lg)
 - `--font-sans` — all text
 - `--font-weight-medium` — shortcut addon
 - `--font-weight-semibold` — item labels + group labels

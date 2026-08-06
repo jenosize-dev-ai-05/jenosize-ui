@@ -77,13 +77,13 @@ function NotificationToggle() {
 
 One axis only: **size**. The on/off appearance is a State, not a variant, and the on color is always brand (no color axis).
 
-| `size`             | Track                                            | Thumb           | Travel          | Row gap | Label/hint text |
-| ------------------ | ------------------------------------------------ | --------------- | --------------- | ------- | --------------- |
-| **`md`** (default) | `h-5 w-9` (20×36px), `--radius-full`, 2px inset  | `size-4` (16px) | `translate-x-4` | `gap-2` | `text-sm`       |
-| `lg`               | `h-6 w-11` (24×44px), `--radius-full`, 2px inset | `size-5` (20px) | `translate-x-5` | `gap-3` | `text-md`       |
+| `size`             | Track                                           | Thumb           | Travel          | Row gap | Label/hint text |
+| ------------------ | ----------------------------------------------- | --------------- | --------------- | ------- | --------------- |
+| **`md`** (default) | `h-5 w-9` (20×36px), `rounded-full`, 2px inset  | `size-4` (16px) | `translate-x-4` | `gap-2` | `text-sm`       |
+| `lg`               | `h-6 w-11` (24×44px), `rounded-full`, 2px inset | `size-5` (20px) | `translate-x-5` | `gap-3` | `text-md`       |
 
 - Track fill (on): `--color-bg-brand-solid`; track fill (off): `--color-bg-tertiary`; resting hairline `ring-[0.5px] ring-inset` in `--color-border-secondary` (vanishes under the brand fill when on).
-- Thumb: always `--color-fg-white` (white in both themes) with `--shadow-sm`, `--radius-full`.
+- Thumb: always `--color-fg-white` (white in both themes) with `--shadow-sm`, `rounded-full`.
 - Label text: color `--color-text-secondary`, weight `--font-weight-medium`, size-scaled (`text-sm` at `md`, `text-md` at `lg`). Hint text: `--color-text-tertiary`, same size; at `lg` a `gap-0.5` sits between label and hint. The row is `items-start` (pill height == label line-height, so it reads centered).
 
 ## States
@@ -108,7 +108,7 @@ One axis only: **size**. The on/off appearance is a State, not a variant, and th
 - `--color-text-tertiary` — hint / supporting-text color
 - `--color-focus-ring` — focus-visible outline color
 - `--shadow-sm` — thumb elevation
-- `--radius-full` — track + thumb rounding
+- `rounded-full` — track + thumb rounding
 - `--text-sm` / `--text-md` — label + hint size (per `size`)
 - `--font-weight-medium` — label weight
 

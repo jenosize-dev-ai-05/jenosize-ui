@@ -176,7 +176,7 @@ describe("Input", () => {
     const wrapper = () => container.querySelector('[class*="outline-primary"]') as HTMLElement;
     expect(wrapper().className).toContain("h-10");
     expect(wrapper().className).toContain("shadow-xs");
-    expect(wrapper().className).toContain("rounded-md");
+    expect(wrapper().className).toContain("rounded-lg");
     expect(wrapper().className).toContain("focus-within:outline-2");
     rerender(<Input label="Email" size="sm" />);
     expect(wrapper().className).toContain("h-9");
@@ -187,7 +187,7 @@ describe("Input", () => {
   it("the control carries the autofill radius/text fixups", () => {
     const { container } = render(<Input label="Email" />);
     const input = container.querySelector("input")!;
-    expect(input.className).toContain("autofill:rounded-md");
+    expect(input.className).toContain("autofill:rounded-lg");
     expect(input.className).toContain("autofill:text-primary");
   });
 

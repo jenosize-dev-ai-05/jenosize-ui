@@ -204,7 +204,7 @@ describe("Select", () => {
   it("trigger sizes: md h-10 px-3 · sm h-9 with the asymmetric pl-3/pr-2.5 · lg h-11", () => {
     const { rerender } = render(<Select label="Role" options={ROLES} />);
     expect(roleBox().className).toContain("h-10");
-    expect(roleBox().className).toContain("rounded-md");
+    expect(roleBox().className).toContain("rounded-lg");
 
     rerender(<Select label="Role" size="sm" options={ROLES} />);
     expect(roleBox().className).toContain("h-9");
@@ -408,7 +408,7 @@ describe("NativeSelect", () => {
     expect(shell.className).toContain("shadow-xs");
     expect(shell.className).toContain("focus-within:outline-2");
     expect(shell.className).toContain("focus-within:outline-focus-ring");
-    expect(shell.className).toContain("rounded-md");
+    expect(shell.className).toContain("rounded-lg");
     // The fade is on the shell: a child's opacity composites ABOVE the inset outline.
     expect(shell.className).toContain("has-[:disabled]:opacity-50");
   });

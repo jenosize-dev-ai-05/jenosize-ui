@@ -21,7 +21,7 @@ export interface SkeletonBarProps {
  * dozen empty boxes.
  */
 export function SkeletonBar({ className }: SkeletonBarProps) {
-  return <div aria-hidden="true" className={cn("animate-pulse rounded-md bg-tertiary", className)} />;
+  return <div aria-hidden="true" className={cn("animate-pulse rounded-lg bg-tertiary", className)} />;
 }
 
 /**

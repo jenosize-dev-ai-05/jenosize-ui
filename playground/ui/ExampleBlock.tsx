@@ -112,7 +112,7 @@ export function ExampleBlock({ title, description, code, align = "start", classN
                   aria-pressed={active}
                   onClick={() => setView(v.value)}
                   className={cn(
-                    "cursor-pointer rounded-md px-2.5 py-1 font-sans text-sm font-medium transition-colors outline-none",
+                    "cursor-pointer rounded-lg px-2.5 py-1 font-sans text-sm font-medium transition-colors outline-none",
                     "focus-visible:ring-2 focus-visible:ring-focus-ring",
                     active ? "bg-tertiary text-primary shadow-sm" : "text-tertiary hover:text-primary"
                   )}

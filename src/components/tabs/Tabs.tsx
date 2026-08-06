@@ -158,8 +158,8 @@ const LIST_OUTER: Record<TabsVariant, Record<TabsOrientation, string>> = {
     vertical: "flex shadow-[inset_1px_0_0_0_var(--color-border-secondary)]",
   },
   pill: {
-    horizontal: "inline-flex rounded-lg bg-tertiary p-1",
-    vertical: "inline-flex rounded-lg bg-tertiary p-1",
+    horizontal: "inline-flex rounded-[10px] bg-tertiary p-1",
+    vertical: "inline-flex rounded-[10px] bg-tertiary p-1",
   },
 };
 
@@ -250,9 +250,9 @@ const INDICATOR: Record<TabsVariant, Record<TabsOrientation, string>> = {
   },
   pill: {
     horizontal:
-      "top-0 left-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-md bg-primary shadow-sm",
+      "top-0 left-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-lg bg-primary shadow-sm",
     vertical:
-      "top-0 left-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-md bg-primary shadow-sm",
+      "top-0 left-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-lg bg-primary shadow-sm",
   },
 };
 
@@ -290,11 +290,11 @@ const TAB_SLOT_ICON: Record<TabsSize, string> = {
 };
 
 const TAB_VARIANT: Record<TabsVariant, string> = {
-  underline: "rounded-sm text-tertiary enabled:not-data-[active]:hover:text-secondary data-[active]:text-brand-secondary",
-  pill: "rounded-md text-tertiary enabled:not-data-[active]:hover:bg-secondary enabled:not-data-[active]:hover:text-secondary data-[active]:text-primary",
+  underline: "rounded-md text-tertiary enabled:not-data-[active]:hover:text-secondary data-[active]:text-brand-secondary",
+  pill: "rounded-lg text-tertiary enabled:not-data-[active]:hover:bg-secondary enabled:not-data-[active]:hover:text-secondary data-[active]:text-primary",
 };
 
-const PANEL_CLASS = cn("text-primary outline-focus-ring", "focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2");
+const PANEL_CLASS = cn("text-primary outline-focus-ring", "focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2");
 
 /** Wraps a lazy `content` fn so it only runs when Base UI actually mounts the panel
  *  (on activation, unless `keepMounted`) — a bare `fn()` in JSX would run every render. */

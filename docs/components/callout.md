@@ -81,7 +81,7 @@ import { Callout } from "jenosizeui";
 
 - **`size`** — `sm` · **`md`** · `lg`. Scales padding, the icon container, the title/description type
   ramp, **and the action buttons** (`sm`→`sm`, `md`→`md`, `lg`→`lg`) together. The container's radius
-  follows its **box size**, 1:1 with UUI `modern` — `rounded-md`/`lg`/`xl` (8/10/12px) at 40/48/56px.
+  follows its **box size**, 1:1 with UUI `modern` — `rounded-lg`/`lg`/`xl` (8/10/12px) at 40/48/56px.
 
 ## States
 

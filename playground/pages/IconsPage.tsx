@@ -85,7 +85,7 @@ const FAMILIES: Family[] = [
     importPath: "jenosizeui/icons/flag",
     entries: iconsOf(flagIcons),
     // Flags are 4:3 or 1:1 depending on the shape, so height only again.
-    tileClass: "h-5 rounded-xs",
+    tileClass: "h-5 rounded-sm",
     blurb: "271 countries × two shapes, from the MIT flag-icons set. Rect is 4:3, Square is 1:1 — size on the height.",
   },
 ];

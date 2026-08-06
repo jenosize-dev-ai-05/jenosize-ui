@@ -452,7 +452,7 @@ A `disabled` event is neither draggable, resizable, nor grabbable.
 - `--color-border-error_subtle` — a `canPlace`-refused ghost
 - `--color-focus-ring` — the focus-visible outline
 - `--color-utility-*-soft` / `-fg` / `-border` / `-accent` — the six-tone chip fill, label, hairline and dot, from the shared axis
-- `--radius-sm` — chip corners
+- `rounded-md` (6px) — chip corners
 - `--shadow-lg` — the drag ghost
 - `--text-xs`, `--text-sm` — chip and gutter type
 - `--font-sans` — inherited family

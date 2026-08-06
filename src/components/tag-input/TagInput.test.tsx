@@ -153,7 +153,7 @@ describe("TagInput", () => {
     render(<TagInput label="Skills" defaultValue={["a"]} />);
     // The edge is an inset OUTLINE, not a ring — it paints on top of children so a full-height
     // add-on divider can't cover it. Same recipe as Input/NumberInput/Select.
-    for (const c of ["min-h-10", "text-md", "px-3", "pl-2", "rounded-md", "shadow-xs", "outline-1", "-outline-offset-1", "outline-primary"]) {
+    for (const c of ["min-h-10", "text-md", "px-3", "pl-2", "rounded-lg", "shadow-xs", "outline-1", "-outline-offset-1", "outline-primary"]) {
       expect(shellOf("Skills").className).toContain(c);
     }
     expect(shellOf("Skills").className).not.toContain("px-3.5");

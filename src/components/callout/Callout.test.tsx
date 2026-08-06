@@ -74,8 +74,8 @@ describe("Callout", () => {
   });
 
   it("steps the radius with the box size — 8 / 10 / 12px at 40 / 48 / 56px", () => {
-    expect(iconBox({ size: "sm", title: "t", icon: <Glyph /> })).toMatch(/\brounded-md\b/);
-    expect(iconBox({ size: "md", title: "t", icon: <Glyph /> })).toMatch(/\brounded-lg\b/);
+    expect(iconBox({ size: "sm", title: "t", icon: <Glyph /> })).toMatch(/\brounded-lg\b/);
+    expect(iconBox({ size: "md", title: "t", icon: <Glyph /> })).toMatch(/rounded-\[10px\]/);
     expect(iconBox({ size: "lg", title: "t", icon: <Glyph /> })).toMatch(/\brounded-xl\b/);
   });
 

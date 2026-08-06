@@ -733,7 +733,7 @@ function NonSquarePlayground() {
       preview={
         <div className="flex items-center gap-4">
           <figure className="flex flex-col items-center gap-1.5">
-            <img src={url} alt="" className={source === "wide" ? "w-40 rounded-md ring-1 ring-secondary" : "w-20 rounded-md ring-1 ring-secondary"} />
+            <img src={url} alt="" className={source === "wide" ? "w-40 rounded-lg ring-1 ring-secondary" : "w-20 rounded-lg ring-1 ring-secondary"} />
             <figcaption className="text-xs text-tertiary">source</figcaption>
           </figure>
           <span aria-hidden="true" className="text-fg-quaternary">

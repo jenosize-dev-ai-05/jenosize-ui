@@ -103,7 +103,7 @@ The per-entry shape passed to `TagGroup`'s `options` prop. `label` becomes the p
 
 ## Variants
 
-- **size** — `sm` · **`md`** · `lg`. Drives root padding + text (`text-xs`/`text-sm`/`text-sm`), the mini checkbox (14/16/18px box, 10/12/14px glyph), and the close icon. All pill corners are `--radius-sm` (6px); the checkbox is `--radius-xs` (4px).
+- **size** — `sm` · **`md`** · `lg`. Drives root padding + text (`text-xs`/`text-sm`/`text-sm`), the mini checkbox (14/16/18px box, 10/12/14px glyph), and the close icon. All pill corners are `rounded-md` (6px) (6px); the checkbox is `rounded-sm` (4px) (4px).
 - **leading slot** — a free-form `leading` node (decorative): a status `<Indicator/>` dot, a 16px `<Avatar size="xxs"/>`, or an icon. The caller composes it; the tag places it (`aria-hidden`, `shrink-0`).
 - **trailing slot** — a free-form `trailing` node: a count `<Badge seamless size="sm">` (drops its own color and inherits the pill's, so the chip is `bg-current/10` of the label color), or a glyph.
   A `seamless` badge inherits the color **and the vertical box** — it emits no `py-*`, so it lands on the pill's line box (18px at a `sm`/`md` tag, 20px at `lg`) and **a tag with a count is exactly as tall as one without**. Its side padding is Untitled UI's own tag-count value (`px-1`/`px-1.25`/`px-1.5` — a step tighter than a standalone badge), so a one-digit count renders a **true square** (18×18 in a `sm`/`md` tag, 20×20 in `lg`). What it does NOT inherit is the horizontal/text SCALE: the pill's own `size` steps its text (`text-xs` at `sm`/`md`, `text-sm` at `lg`), so step the chip with it (`size="sm"` for a `sm`/`md` tag, `size="md"` for `lg`). A bare `<svg>` in the slot DOES scale automatically (`[&>svg]:size-3 / 3.5 / 4`).
@@ -122,7 +122,7 @@ The per-entry shape passed to `TagGroup`'s `options` prop. `label` becomes the p
 - Surfaces: `--color-bg-primary`, `--color-bg-secondary`, `--color-bg-tertiary`, `--color-bg-brand-solid` (checkbox fill), `--color-bg-brand-primary` (tint fallback)
 - Foreground: `--color-text-secondary`, `--color-fg-quaternary`, `--color-text-quaternary`, `--color-fg-white` (check glyph), `--color-text-brand-secondary` (tint fallback). (A leading `<Indicator/>` dot brings its own tokens; a trailing `<Badge seamless>` brings none — it inherits.)
 - Borders / ring: `--color-border-primary`, `--color-border-brand-solid` (checkbox selected), `--color-border-brand` (tint fallback), `--color-focus-ring`
-- Radii: `--radius-sm` (pill), `--radius-xs` (checkbox), `3px` (close/count)
+- Radii: `rounded-md` (6px) (pill), `rounded-sm` (4px) (checkbox), `3px` (close/count)
 
 ## Accessibility
 

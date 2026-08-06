@@ -78,7 +78,7 @@ export function SectionNav({ sections }: SectionNavProps) {
                 // is a long ride through content nobody asked to see.
                 onClick={() => document.querySelector(`#${section.id}`)?.scrollIntoView({ behavior: "auto", block: "start" })}
                 className={cn(
-                  "block cursor-pointer rounded-md px-2.5 py-1 text-sm font-medium whitespace-nowrap outline-focus-ring transition-colors",
+                  "block cursor-pointer rounded-lg px-2.5 py-1 text-sm font-medium whitespace-nowrap outline-focus-ring transition-colors",
                   "focus-visible:outline-2",
                   current ? "bg-brand-primary text-brand-secondary" : "text-tertiary hover:bg-secondary hover:text-primary"
                 )}

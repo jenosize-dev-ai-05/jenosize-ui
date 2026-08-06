@@ -73,7 +73,7 @@ Optional app/section scope: adjacent tooltips share a grouped open delay (skip r
 
 Tight set — four axes only:
 
-- **`size`** — **`"md"`** (default) | `"lg"`. A **geometry** ladder: padding is the only thing that moves. Both steps keep `--text-xs` and `--radius-md`, so `lg` is a roomier box, not a second look.
+- **`size`** — **`"md"`** (default) | `"lg"`. A **geometry** ladder: padding is the only thing that moves. Both steps keep `--text-xs` and `rounded-lg` (8px), so `lg` is a roomier box, not a second look.
 - **`side`** — **`"top"`** (default) | `"right"` | `"bottom"` | `"left"`. Drives popup placement, the `data-side` enter-translation direction, and the arrow edge.
 - **`align`** — `"start"` | **`"center"`** (default) | `"end"`. Cross-axis alignment; `side × align` reproduces UUI's 8 placements (top/bottom × start/center/end + left/right centered). Non-center alignments shift the popup 12px outward (UUI's corner balance) so the trigger sits slightly inside the popup edge.
 - **`showArrow`** — `true` | **`false`** (default). Toggles the arrow; a 10×10 round-tipped dark triangle, single fill = `--color-bg-primary-solid` (no edge).
@@ -86,7 +86,7 @@ Tight set — four axes only:
 | **`lg`**           | `px-3` (12px)   | `py-2` (8px)      | `py-3` (12px)          | **34px**       |
 
 Fixed at both steps: `--text-xs` (semibold title / medium description), `gap-1` between the two
-lines, `--radius-md` = 8px, `max-w-xs`, and the arrow's 10×10 geometry.
+lines, `rounded-lg` (8px) = 8px, `max-w-xs`, and the arrow's 10×10 geometry.
 
 **There is no `sm`, and the omission is deliberate.** A third step would have to shrink the text —
 `--text-xs` (12px/18px) is already the smallest token in `theme.css`, so it would mean minting a
@@ -103,7 +103,7 @@ No color/semantic variants — always the dark inverse surface (`--color-bg-prim
 
 ## States
 
-- **open** — `data-open` / `data-starting-style`: fade + zoom-95 + ~2px slide-in from `data-side` (150ms ease-out). Surface = `--color-bg-primary-solid` (gray-950 light / gray-900 dark), no border, `--shadow-lg`, `--radius-md`; title = `--color-fg-white`, description = `--color-tooltip-supporting-text`.
+- **open** — `data-open` / `data-starting-style`: fade + zoom-95 + ~2px slide-in from `data-side` (150ms ease-out). Surface = `--color-bg-primary-solid` (gray-950 light / gray-900 dark), no border, `--shadow-lg`, `rounded-lg` (8px); title = `--color-fg-white`, description = `--color-tooltip-supporting-text`.
 - **closed** — `data-closed` / `data-ending-style`: fade + zoom + slide-out (ease-in), then unmount.
 - **disabled** — `disabled`: the trigger shows no tooltip; no popup mounts.
 - **trigger hover / focus-visible** — opens after the open delay (hover; 300ms default) or immediately (keyboard focus). The trigger element is the consumer's own; the tooltip does not style its focus ring.
@@ -114,7 +114,7 @@ No color/semantic variants — always the dark inverse surface (`--color-bg-prim
 - `--color-fg-white`
 - `--color-tooltip-supporting-text`
 - `--shadow-lg`
-- `--radius-md`
+- `rounded-lg` (8px)
 - `--text-xs`
 - `--text-xs--line-height`
 - `--font-weight-semibold`

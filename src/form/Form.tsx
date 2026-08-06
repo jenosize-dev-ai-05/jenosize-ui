@@ -28,12 +28,17 @@ export interface FormProps<TFieldValues extends FieldValues = FieldValues> {
   children?: React.ReactNode;
 }
 
+/* 10px, one rung above the 8px control corner so the banner reads as the box AROUND the fields
+ * rather than as another field. There is no 10px step on Tailwind's ladder and the reference writes
+ * its own 10px surfaces as an arbitrary value too, so this is spelled the same way. */
+const BANNER = "flex items-start gap-2 rounded-[10px] border border-utility-red-200 bg-utility-red-50 px-3.5 py-3 text-sm text-utility-red-700";
+
 /** The form-level error. RHF stores `errors.root` but renders nothing — this is
  *  the banner every form used to hand-roll. Colored wash ⇒ the on-tint
  *  `utility-error-*` roles, not `fg-error` (which is error text on `bg`). */
 function RootError({ messages }: { messages: string[] }) {
   return (
-    <div role="alert" className="flex items-start gap-2 rounded-lg border border-utility-red-200 bg-utility-red-50 px-3.5 py-3 text-sm text-utility-red-700">
+    <div role="alert" className={BANNER}>
       <AlertCircleSmIcon className="mt-0.5 size-4 shrink-0" />
       {messages.length === 1 ? (
         <span>{messages[0]}</span>

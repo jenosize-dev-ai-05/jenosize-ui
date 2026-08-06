@@ -108,7 +108,7 @@ export interface DateInputProps {
 
 const SEG_BASE =
   // UUI DateSegment: the focused (brand-boxed) segment bumps to `font-medium` (500).
-  "rounded-xs px-0.5 tabular-nums caret-transparent outline-none cursor-default select-none focus:bg-brand-solid focus:font-medium focus:text-fg-white";
+  "rounded-sm px-0.5 tabular-nums caret-transparent outline-none cursor-default select-none focus:bg-brand-solid focus:font-medium focus:text-fg-white";
 
 export function DateInput(props: DateInputProps) {
   const {

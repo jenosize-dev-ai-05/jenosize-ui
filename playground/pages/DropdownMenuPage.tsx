@@ -588,7 +588,7 @@ function AppBar() {
   return (
     <Card padding="none" className="flex w-full max-w-2xl items-center justify-between px-5 py-3">
       <div className="flex items-center gap-2">
-        <span className="flex size-8 items-center justify-center rounded-md bg-brand-solid text-fg-white">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-brand-solid text-fg-white">
           <BoxIcon className="size-4" />
         </span>
         <span className="text-sm font-semibold text-primary">Untitled UI</span>

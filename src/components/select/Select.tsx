@@ -124,7 +124,7 @@ function Slot({ node, size, className }: { node: React.ReactNode; size: SelectSi
   return <NodeSlot className={cn("items-center text-tertiary", SLOT_ICON[size], className)}>{node}</NodeSlot>;
 }
 
-const CB_BOX: Record<SelectSize, string> = { sm: "size-4 rounded-xs", md: "size-4 rounded-xs", lg: "size-5 rounded-sm" };
+const CB_BOX: Record<SelectSize, string> = { sm: "size-4 rounded-sm", md: "size-4 rounded-sm", lg: "size-5 rounded-md" };
 const CB_ICON: Record<SelectSize, string> = { sm: "size-3", md: "size-3", lg: "size-3.5" };
 
 /** Left selection checkbox for multi-select rows. Presentational only — the
@@ -595,8 +595,8 @@ function SelectContent(props: SelectContentProps) {
             // narrow trigger ("Role") never truncates every row in the list.
             "w-fit max-w-[var(--available-width)] min-w-[var(--anchor-width)]",
             // UUI popover: 8px corner + a translucent inset hairline (border-secondary_alt),
-            // not a solid gray border. `rounded-md` = our 8px (= UUI `rounded-lg`).
-            "rounded-md bg-primary p-1 shadow-lg ring-1 ring-secondary_alt ring-inset",
+            // not a solid gray border. `rounded-lg` is the 8px popup corner.
+            "rounded-lg bg-primary p-1 shadow-lg ring-1 ring-secondary_alt ring-inset",
             "text-sm text-primary",
             POPUP_MOTION,
             className
@@ -665,7 +665,7 @@ function SelectItem(props: SelectItemProps) {
     <BaseSelect.Item
       value={value}
       className={cn(
-        "group relative flex w-full cursor-pointer items-center rounded-sm text-primary transition-colors outline-none select-none",
+        "group relative flex w-full cursor-pointer items-center rounded-md text-primary transition-colors outline-none select-none",
         "data-[highlighted]:bg-secondary",
         // UUI select-item.tsx: keyboard-focused rows carry a 2px inset brand ring. Base UI keeps
         // DOM focus on the trigger, so this only fires if a row ever receives real focus-visible —

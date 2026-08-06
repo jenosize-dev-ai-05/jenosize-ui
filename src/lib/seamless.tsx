@@ -139,7 +139,7 @@ export function seamlessDivider(side: SeamlessSide): string {
 
 /**
  * Neutralize a control's OWN box so it sits flush. No `border-0`: our controls draw their
- * edge with `ring`, so `tailwind-merge` collapses `rounded-md`/`shadow-*`/`ring-1`/`bg-primary`
+ * edge with `ring`, so `tailwind-merge` collapses `rounded-lg`/`shadow-*`/`ring-1`/`bg-primary`
  * to these, leaving them physically absent. (`shadow-none` beating the custom
  * `shadow-skeuomorphic` relies on the tailwind-merge shadow-group registration in `cn.ts`.)
  */

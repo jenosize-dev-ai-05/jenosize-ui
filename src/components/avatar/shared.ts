@@ -23,9 +23,8 @@ export const AVATAR_SIZE: Record<AvatarSize, { box: string; text: string; icon: 
 
 export const AVATAR_SHAPE: Record<AvatarShape, string> = {
   circle: "rounded-full",
-  // Untitled UI's non-rounded avatar uses Tailwind-default `rounded-md` (6px) —
-  // our 6px stop is `rounded-sm` (our --radius-md is 8px).
-  square: "rounded-sm",
+  // The non-rounded avatar takes the 6px corner, `rounded-md`.
+  square: "rounded-md",
 };
 
 /** Per-size inner padding for the `border` prop (Untitled UI `rootWithBorder`):

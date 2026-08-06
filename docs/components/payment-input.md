@@ -83,7 +83,7 @@ export function Checkout() {
 
 ## Variants
 
-- **size** — `"sm"` (`h-9`) · **`"md"`** (`h-10`) · `"lg"` (`h-11`); the logo offset (`left-1.5/2/2.5`) and the input's left padding (`pl-12/12.5/13`) are bumped per size to clear the ~34px logo (UUI 1:1). All corners `--radius-md`.
+- **size** — `"sm"` (`h-9`) · **`"md"`** (`h-10`) · `"lg"` (`h-11`); the logo offset (`left-1.5/2/2.5`) and the input's left padding (`pl-12/12.5/13`) are bumped per size to clear the ~34px logo (UUI 1:1). All corners `rounded-lg` (8px).
 - **brand** — auto-detected: `visa` · `mastercard` · `amex` · `unionpay` · `jcb` · `unknown`. The five brand marks are Untitled UI's real MIT vector artwork (34×24) on a white card face with a theme-aware `--color-border-secondary` hairline; `unknown` gets a **brandless** card mark of ours (chip ＋ two masked digit groups) on the same frame. `defaultBrand` overrides the icon **only while undetected**; `acceptedBrands` restricts which brands validate.
   - **JCB (3528–3589) is ours, not UUI's** — the one brand outside their five with a market case here (~80% of Japan's domestic market; widely issued/acquired in Thailand). Its prefix range collided with nothing, so adding it changed no existing detection.
   - **Discover is dropped** — ~2% of global card purchase volume and essentially US-only acceptance, so in a Thailand-first library it never earns its row (JCB and UnionPay both outrank it). Know the knock-on effect: `6011` / `65xx` / `644–649` numbers now detect as `unknown`, and an `unknown` brand has no known length, so those numbers are **never Luhn-checked** — a mistyped Discover digit goes unflagged rather than misreported.
@@ -97,7 +97,7 @@ export function Checkout() {
 - **disabled** — fades via `opacity-50` + `cursor-not-allowed`.
 - **brand detected** — the leading logo swaps live as the number is typed; the number regroups to that brand's printed spacing, capped at `maxDigits`.
 - **mid-number edit** — re-masking on every keystroke is what ejects the caret in naive card fields. We count **digits** before the caret (separators move, digits don't) and restore it after the same digit once the value regroups, so editing at position 2 of `4242 4242 4242 4242` leaves the caret at 2 instead of throwing it to the end. A Backspace/Delete that lands on a **separator** would otherwise appear to do nothing (the formatter puts the space straight back), so we remove the adjacent **digit** instead — the logic lives in `applyCardNumberEdit`, driven by the native `InputEvent.inputType`.
-- **autofill** — browser autofill (common for `cc-number`) keeps our radius/foreground via `autofill:rounded-md autofill:text-primary` (UUI parity).
+- **autofill** — browser autofill (common for `cc-number`) keeps our radius/foreground via `autofill:rounded-lg autofill:text-primary` (UUI parity).
 - **checksum** — a **complete** number (a valid length for its detected brand) whose Luhn checksum fails is flagged with `luhnError`: the "you mistyped a digit" case. Two deliberate silences — nothing is flagged mid-typing, and **UnionPay is exempt** because its PANs are not guaranteed to satisfy Luhn (Baymard), so a checksum there would be a false accusation. An `unknown` brand has no known length and is therefore never checksummed either.
 
   "Mid-typing" is not just "too short": a brand with several valid lengths passes THROUGH the
@@ -124,7 +124,7 @@ export function Checkout() {
 - `--color-border-error_subtle`
 - `--color-focus-ring`
 - `--color-focus-ring-error`
-- `--radius-md`
+- `rounded-lg` (8px)
 - `--shadow-xs`
 - `--font-sans`
 - `--text-sm` / `--text-md`

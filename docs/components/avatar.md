@@ -158,8 +158,8 @@ At `xxs` (16px) there is no legible room for two-letter initials, so the avatar 
 
 **`shape`** — **`circle`** | `square`
 
-- `circle`: corner radius `--radius-full`.
-- `square`: corner radius `--radius-sm` (6px — UUI's un-overridden `rounded-md`); never hard 0px corners. `AvatarProfilePhoto` square uses `--radius-2xl` (house extension).
+- `circle`: corner radius `rounded-full`.
+- `square`: corner radius `rounded-md` (6px) (6px — UUI's un-overridden `rounded-lg`); never hard 0px corners. `AvatarProfilePhoto` square uses `rounded-2xl` (16px) (house extension).
 
 **`status`** — `online` | `offline` (default: none)
 
@@ -198,7 +198,7 @@ Avatar is **non-interactive** by default — only image lifecycle states (driven
 - `--color-utility-blue-500` — verified seal fill
 - `--color-bg-error-solid` + `--color-fg-white` — `count` micro-badge
 - `--color-focus-ring` — `focusable` / add-button focus outline
-- `--radius-full` / `--radius-sm` (square) / `--radius-2xl` (profile square)
+- `rounded-full` / `rounded-md` (6px) (square) / `rounded-2xl` (16px) (profile square)
 - `--font-weight-semibold` — initials weight
 - `--text-xs` … `--text-display-xs` — initials size per `size`; `--text-display-sm` / `--text-display-md` / `--text-display-xl` — profile-photo initials
 - `--shadow-xl` / `--shadow-2xl` — profile photo elevation (md / lg)

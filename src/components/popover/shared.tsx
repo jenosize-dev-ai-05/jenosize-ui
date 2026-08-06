@@ -20,7 +20,7 @@ import { POPUP_MOTION } from "../overlay/motion";
 /*    DIALOG_POPUP_MOTION  →  POPUP_MOTION  (the anchored fade+slide recipe)   */
 /*                                                                             */
 /*    the dialog edge      →  the house FLOATING-surface edge, verbatim from   */
-/*                            `Combobox.tsx`'s POPUP: `rounded-md bg-primary        */
+/*                            `Combobox.tsx`'s POPUP: `rounded-lg bg-primary        */
 /*                            shadow-lg ring-1 ring-secondary_alt ring-inset`.    */
 /*                            NOT `SURFACE_VARIANT` — that is the in-flow card */
 /*                            recipe (`src/lib/surface.ts`), and a floating    */
@@ -48,7 +48,7 @@ export type PopoverAlign = "start" | "center" | "end";
 /* The house floating-surface edge. Deliberately identical to the Select/Combobox/menu
  * popups: an inset alpha ring (`border-alt`), not a layout border — a `border` grows the
  * box 2px where `ring-1 ring-inset` does not. */
-const POPUP_SURFACE = cn("rounded-md bg-primary shadow-lg ring-1 ring-secondary_alt ring-inset", "text-primary");
+const POPUP_SURFACE = cn("rounded-lg bg-primary shadow-lg ring-1 ring-secondary_alt ring-inset", "text-primary");
 
 /** Height bound: whichever is smaller of Base UI's real viewport space for the resolved side
  *  and 24rem — the Combobox listbox's recipe. It sits on the POPUP (Dialog's shape, where the

@@ -124,8 +124,8 @@ const RAISED_BOX = "bg-primary_alt shadow-skeuomorphic ring-1 ring-inset ring-pr
  *  is `md` 8 · `lg` 10 · `xl` 12; UUI runs on Tailwind's defaults, which land on the same pixels one
  *  step along.) */
 const RADIUS: Record<CalloutSize, string> = {
-  sm: "rounded-md",
-  md: "rounded-lg",
+  sm: "rounded-lg",
+  md: "rounded-[10px]",
   lg: "rounded-xl",
 };
 

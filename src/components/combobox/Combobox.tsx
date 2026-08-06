@@ -520,7 +520,7 @@ function ComboboxInput({
 // (gray-500) on interactive hover/focus. Disabled = the shell's uniform opacity-50
 // fade only (LOCKED) — no color swap.
 const TRAILING_BTN =
-  "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm text-fg-quaternary outline-none " +
+  "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-quaternary outline-none " +
   "transition-colors hover:text-fg-quaternary_hover focus-visible:text-fg-quaternary_hover " +
   "data-[disabled]:cursor-not-allowed";
 
@@ -571,7 +571,7 @@ function ComboboxClear({ className }: ComboboxClearProps) {
 // The cap + scroll live on the inner List (below), so the Popup keeps its ring/shadow/motion
 // un-masked — a mask on the Popup would fade the ring and ride the open/close translate.
 // UUI popover: 8px corner + a translucent inset hairline (border-secondary_alt), not a solid border.
-const POPUP = cn("w-full rounded-md bg-primary p-1 text-primary shadow-lg ring-1 ring-secondary_alt outline-none ring-inset", POPUP_MOTION);
+const POPUP = cn("w-full rounded-lg bg-primary p-1 text-primary shadow-lg ring-1 ring-secondary_alt outline-none ring-inset", POPUP_MOTION);
 // UUI popover height caps step with the field size (`max-h-56/64/80` = 14/16/20rem),
 // still bounded by the real viewport space via --available-height.
 const LIST_BASE = "overflow-y-auto overscroll-contain outline-none";
@@ -630,10 +630,10 @@ function ComboboxContent({ children, footer, className }: ComboboxContentProps) 
 
 // `group` lets the checkbox marker's `group-data-[selected]` fill react to the Item's
 // selected state (Base UI stamps `data-selected` on the Item).
-// Uniform `rounded-sm` (6px) on the base = Select's item corner (UUI's item `rounded-md`
+// Uniform `rounded-md` (6px) on the base = Select's item corner (UUI's item `rounded-lg`
 // = Tailwind 6px), NOT the per-size 8px that had drifted from Select.
 const ITEM_BASE =
-  "group relative flex w-full cursor-pointer select-none items-center rounded-sm font-medium text-primary outline-none " +
+  "group relative flex w-full cursor-pointer select-none items-center rounded-md font-medium text-primary outline-none " +
   "transition-colors scroll-my-1 " +
   "data-[highlighted]:bg-secondary " +
   "data-[disabled]:opacity-50 data-[disabled]:pointer-events-none";
@@ -658,7 +658,7 @@ function Slot({ node, size, className }: { node: React.ReactNode; size: Combobox
   return <NodeSlot className={cn("items-center text-tertiary", SLOT_ICON[size], className)}>{node}</NodeSlot>;
 }
 
-const CB_BOX: Record<ComboboxSize, string> = { sm: "size-4 rounded-xs", md: "size-4 rounded-xs", lg: "size-5 rounded-sm" };
+const CB_BOX: Record<ComboboxSize, string> = { sm: "size-4 rounded-sm", md: "size-4 rounded-sm", lg: "size-5 rounded-md" };
 const CB_ICON: Record<ComboboxSize, string> = { sm: "size-3", md: "size-3", lg: "size-3.5" };
 
 /** Left selection checkbox for multi-select rows (`selectionIndicator="checkbox"`).

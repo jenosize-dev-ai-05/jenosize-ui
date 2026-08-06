@@ -210,19 +210,12 @@ Not colour, and not typography (that is [`typography.md`](./typography.md)) — 
 | token                      | value                                                                                                            |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `--textarea-resize-handle` | `url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='18'%20height='18'%20viewBox='0…`   |
-| `--radius-xs`              | `0.25rem`                                                                                                        |
-| `--radius-sm`              | `0.375rem`                                                                                                       |
-| `--radius-md`              | `0.5rem`                                                                                                         |
-| `--radius-lg`              | `0.625rem`                                                                                                       |
-| `--radius-xl`              | `0.75rem`                                                                                                        |
-| `--radius-2xl`             | `1rem`                                                                                                           |
-| `--radius-full`            | `9999px`                                                                                                         |
 | `--shadow-xs`              | `0 1px 2px 0 oklch(0 0 0 / 0.05)`                                                                                |
 | `--shadow-sm`              | `0 1px 3px 0 oklch(0 0 0 / 0.1), 0 1px 2px -1px oklch(0 0 0 / 0.1)`                                              |
+| `--shadow-md`              | `0 4px 6px -1px oklch(0 0 0 / 0.1), 0 2px 4px -2px oklch(0 0 0 / 0.06)`                                          |
 | `--shadow-lg`              | `0 12px 16px -4px oklch(0 0 0 / 0.08), 0 4px 6px -2px oklch(0 0 0 / 0.03), 0 2px 2px -1px oklch(0 0 0 / 0.04)`   |
 | `--shadow-xl`              | `0 20px 24px -4px oklch(0 0 0 / 0.08), 0 8px 8px -4px oklch(0 0 0 / 0.03), 0 3px 3px -1.5px oklch(0 0 0 / 0.04)` |
 | `--shadow-2xl`             | `0 24px 48px -12px oklch(0 0 0 / 0.18), 0 4px 4px -2px oklch(0 0 0 / 0.04)`                                      |
-| `--shadow-3xl`             | `0 32px 64px -12px oklch(0 0 0 / 0.14), 0 5px 5px -2.5px oklch(0 0 0 / 0.04)`                                    |
 | `--shadow-skeuomorphic`    | `0 1px 2px 0 oklch(0 0 0 / 0.05), inset 0 0 0 1px oklch(0 0 0 / 0.18), inset 0 -2px 0 0 oklch(0 0 0 / 0.05)`     |
 | `--ease-drawer`            | `cubic-bezier(0.32, 0.72, 0, 1)`                                                                                 |
 | `--drawer-duration-in`     | `400ms`                                                                                                          |

@@ -21,10 +21,10 @@ export interface CloseButtonProps extends useRender.ComponentProps<"button"> {
   label?: string;
 }
 
-// Untitled UI CloseButton: a square ghost dismiss well on an 8px corner
-// (UUI rounded-lg 8px = our rounded-md), outset focus outline.
+// Untitled UI CloseButton: a square ghost dismiss well on the 8px corner (`rounded-lg`),
+// outset focus outline.
 const BASE =
-  "flex cursor-pointer items-center justify-center rounded-md p-2 " +
+  "flex cursor-pointer items-center justify-center rounded-lg p-2 " +
   "outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "disabled:cursor-not-allowed disabled:opacity-50 " +
   "[&_svg]:shrink-0 [&_svg]:transition-colors [&_svg]:duration-100 [&_svg]:ease-linear";

@@ -216,7 +216,7 @@ describe("Combobox", () => {
     expect(cls).toContain("transition-all");
     expect(cls).toContain("duration-100");
     expect(cls).toContain("ease-linear");
-    expect(cls).toContain("rounded-md");
+    expect(cls).toContain("rounded-lg");
     // The outline IS the border now — no `outline-none` reset may survive on the shell.
     expect(cls).not.toContain("outline-none");
     expect(cls).not.toContain("ring-1");

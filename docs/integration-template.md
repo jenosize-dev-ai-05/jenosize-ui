@@ -41,11 +41,11 @@ emits the classes the library uses (it does not scan `node_modules` by default):
 The two systems mostly **do not collide** because their utilities live in different
 namespaces:
 
-|         | shadcn (template)                   | jenosizeui                    |
-| ------- | ----------------------------------- | ----------------------------- |
-| surface | `bg-background` / `text-foreground` | `bg-primary` / `text-primary` |
-| brand   | `bg-primary`                        | `bg-brand-solid`              |
-| radius  | `rounded-[--radius]`                | `rounded-md` (`--radius-md`)  |
+|         | shadcn (template)                   | jenosizeui                              |
+| ------- | ----------------------------------- | --------------------------------------- |
+| surface | `bg-background` / `text-foreground` | `bg-primary` / `text-primary`           |
+| brand   | `bg-primary`                        | `bg-brand-solid`                        |
+| radius  | `rounded-[--radius]`                | `rounded-lg` (8px, Tailwind's own step) |
 
 The only real overlap is the generic **`border-secondary`** name (both define a
 `border` color). Whichever `@theme` is imported **last** wins for that one utility.

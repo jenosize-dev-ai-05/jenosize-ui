@@ -130,7 +130,7 @@ its old height until the next keystroke.
 - Foreground: `--color-text-primary`, `--color-text-secondary` (label), `--color-text-tertiary` (hint), `--color-text-quaternary` (placeholder), `--color-text-brand-secondary` (required `*`), `--color-text-error-primary`
 - Borders (inset ring): `--color-border-primary`, `--color-border-error_subtle`
 - Focus ring: `--color-focus-ring`, `--color-focus-ring-error`
-- Radii: `--radius-md`
+- Radii: `rounded-lg` (8px)
 - Shadow: `--shadow-xs`
 - Resize grip: `--textarea-resize-handle` (custom `::-webkit-resizer` glyph, `border-strong` color, light/dark pair)
 - Typography: `--text-sm`, `--text-md`, `--text-xs`, `--font-weight-medium`

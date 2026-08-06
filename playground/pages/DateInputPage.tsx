@@ -1327,7 +1327,7 @@ export function DateInputPage() {
         description="The exhaustive matrix — every size, segment configuration, slot, and state, in light AND dark. Coverage lives here so the stories above can stay focused."
       />
 
-      <ExampleBlock title="Sizes" description="sm (h-9) · md (h-10, default) · lg (h-11). All corners rounded-md." code={REF_SIZES_CODE}>
+      <ExampleBlock title="Sizes" description="sm (h-9) · md (h-10, default) · lg (h-11). All corners rounded-lg." code={REF_SIZES_CODE}>
         <div className="flex w-full max-w-md flex-col gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
             <DateInput key={s} size={s} label={`Size ${s}`} leading={<CalendarIcon />} />

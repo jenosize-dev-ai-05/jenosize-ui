@@ -288,7 +288,7 @@ placed on.
 
 - Edges: `border-secondary`, `outline-primary`, `outline-error_subtle`, `outline-focus-ring`,
   `outline-focus-ring-error`
-- Radius/elevation: `rounded-md` (`CONTROL_RADIUS`), `shadow-xs`, and the popover's own
+- Radius/elevation: `rounded-lg` (`CONTROL_RADIUS`), `shadow-xs`, and the popover's own
   `shadow-lg ring-secondary_alt`
 
 ## Accessibility

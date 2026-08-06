@@ -82,10 +82,10 @@ describe("Textarea", () => {
     expect(textarea.className).toContain("ring-primary");
     expect(textarea.className).toContain("ring-inset");
     expect(textarea.className).toContain("shadow-xs");
-    expect(textarea.className).toContain("rounded-md");
+    expect(textarea.className).toContain("rounded-lg");
     expect(textarea.className).toContain("focus-visible:ring-2");
     expect(textarea.className).toContain("focus-visible:ring-focus-ring");
-    expect(textarea.className).toContain("autofill:rounded-md");
+    expect(textarea.className).toContain("autofill:rounded-lg");
     expect(textarea.className).toContain("autofill:text-primary");
   });
 
