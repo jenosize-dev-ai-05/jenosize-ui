@@ -73,6 +73,7 @@ Sonner.
 | **breadcrumb**    | **none** for the trail (`<nav><ol>`)       | Plain landmark semantics; crumbs are polymorphic via `useRender`, the `…` menu reuses `DropdownMenu`. |
 | **tabs**          | Base UI `Tabs`                             | Tab roles, roving focus, panel association from the primitive.                                        |
 | **toast**         | Base UI `Toast` (`Provider` + `Viewport`)  | **Sonner** as a pragmatic alternative.                                                                |
+| **calendar**      | **none** — own-built on `date-fns`         | No Base UI date primitive exists, and no scheduler is headless (all ship CSS to override).            |
 
 ---
 

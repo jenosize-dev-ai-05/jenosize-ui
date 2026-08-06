@@ -13,7 +13,7 @@
 // foundation. The transitive closure also tells a consuming agent what `jenosizeui/select`
 // really pulls in.
 import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
@@ -54,12 +54,20 @@ function depsOf(comp) {
       else if (/\.(ts|tsx)$/.test(f) && !f.endsWith(".test.tsx")) {
         const src = readFileSync(p, "utf8");
         for (const spec of src.match(ANY_PARENT_IMPORT) ?? []) {
-          if (NON_COMPONENT_PARENT.test(spec)) continue; // ../../lib, ../../styles — a different layer
-          const m = spec.match(SIBLING_IMPORT);
-          // An edge this regex cannot read would be silently omitted, and an omitted edge is an
-          // unenforced layering rule. Record it rather than let it read as "no dependency".
-          if (!m) unclassified.push({ file: p, spec });
-          else if (m[1] !== comp && dirs.includes(m[1])) deps.add(m[1]);
+          // RESOLVE the specifier against the importing file rather than pattern-matching its `../`
+          // depth. `Calendar` is the first component with a subfolder, and depth-matching broke twice
+          // on it: from `calendar/views/`, `../EventChip` is its OWN sibling (not a component edge)
+          // while `../../popover/Popover` IS one — and that second form is spelled identically to
+          // `../../lib/cn`, which is not. Resolving answers both questions with one rule: whichever
+          // component directory the target lands in, if any, is the edge.
+          const target = resolve(dirname(p), spec.replace(/^from\s+["']/, "").replace(/["']$/, ""));
+          if (!target.startsWith(COMPONENTS + "/")) continue; // ../../lib, ../../styles, ../../theme
+          const owner = target.slice(COMPONENTS.length + 1).split("/")[0];
+          if (!dirs.includes(owner)) {
+            // Inside `src/components/` but not in a known component folder — an unread edge is an
+            // unenforced layering rule, so report rather than drop it.
+            unclassified.push({ file: p, spec });
+          } else if (owner !== comp) deps.add(owner);
         }
       }
     }

@@ -338,13 +338,6 @@
   --color-utility-info-accent-muted: var(--color-utility-blue-accent-muted);
   --color-utility-info-soft-hover: var(--color-utility-blue-soft-hover);
 
-  /* ── Textarea resize grip — Untitled UI draws a custom glyph into the native
-   * ::-webkit-resizer corner instead of the OS default handle. An <svg> data-URL
-   * (two round-capped diagonal strokes) whose stroke tracks border-strong:
-   * gray-300 (#d0d5dd) here, gray-700 (#344054) in .dark. */
-  --textarea-resize-handle: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='18'%20height='18'%20viewBox='0%200%2018%2018'%20fill='none'%3E%3Cpath%20d='M10%202L2%2010'%20stroke='%23d0d5dd'%20stroke-linecap='round'/%3E%3Cpath%20d='M11%207L7%2011'%20stroke='%23d0d5dd'%20stroke-linecap='round'/%3E%3C/svg%3E");
-
-  /* ─────────────────────────── Radii ──────────────────────────────────────────── */
   /* ── Illustration ramp — the 4 opaque fill steps a line-art illustration is drawn from ──
    *
    * `Illustration` re-expresses Untitled UI's MIT artwork, which is painted entirely in their
@@ -370,6 +363,13 @@
   --color-illustration-gray-3: var(--color-gray-200);
   --color-illustration-gray-4: var(--color-gray-300);
 
+  /* ── Textarea resize grip — Untitled UI draws a custom glyph into the native
+   * ::-webkit-resizer corner instead of the OS default handle. An <svg> data-URL
+   * (two round-capped diagonal strokes) whose stroke tracks border-strong:
+   * gray-300 (#d0d5dd) here, gray-700 (#344054) in .dark. */
+  --textarea-resize-handle: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='18'%20height='18'%20viewBox='0%200%2018%2018'%20fill='none'%3E%3Cpath%20d='M10%202L2%2010'%20stroke='%23d0d5dd'%20stroke-linecap='round'/%3E%3Cpath%20d='M11%207L7%2011'%20stroke='%23d0d5dd'%20stroke-linecap='round'/%3E%3C/svg%3E");
+
+  /* ─────────────────────────── Radii ──────────────────────────────────────────── */
   --radius-xs: 0.25rem;
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
