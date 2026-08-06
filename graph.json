@@ -63,17 +63,43 @@
       ]
     },
     {
+      "name": "calendar",
+      "layer": "control",
+      "dependsOn": [
+        "card",
+        "icons",
+        "popover"
+      ],
+      "transitive": [
+        "button",
+        "card",
+        "dialog",
+        "icons",
+        "overlay",
+        "popover",
+        "tooltip"
+      ]
+    },
+    {
       "name": "callout",
       "layer": "control",
       "dependsOn": [
-        "button"
+        "button",
+        "illustration"
       ],
       "transitive": [
         "button",
         "icons",
+        "illustration",
         "overlay",
         "tooltip"
       ]
+    },
+    {
+      "name": "card",
+      "layer": "control",
+      "dependsOn": [],
+      "transitive": []
     },
     {
       "name": "checkbox",
@@ -117,15 +143,38 @@
       ]
     },
     {
+      "name": "date-picker",
+      "layer": "control",
+      "dependsOn": [
+        "button",
+        "date-input",
+        "field",
+        "icons",
+        "popover"
+      ],
+      "transitive": [
+        "button",
+        "date-input",
+        "dialog",
+        "field",
+        "icons",
+        "overlay",
+        "popover",
+        "tooltip"
+      ]
+    },
+    {
       "name": "dialog",
       "layer": "control",
       "dependsOn": [
-        "icons",
+        "button",
         "overlay"
       ],
       "transitive": [
+        "button",
         "icons",
-        "overlay"
+        "overlay",
+        "tooltip"
       ]
     },
     {
@@ -174,8 +223,36 @@
       "transitive": []
     },
     {
+      "name": "header-navigation",
+      "layer": "control",
+      "dependsOn": [
+        "button",
+        "drawer",
+        "icons",
+        "sidebar-navigation",
+        "tabs"
+      ],
+      "transitive": [
+        "button",
+        "dialog",
+        "drawer",
+        "dropdown-menu",
+        "icons",
+        "overlay",
+        "sidebar-navigation",
+        "tabs",
+        "tooltip"
+      ]
+    },
+    {
       "name": "icons",
       "layer": "foundation",
+      "dependsOn": [],
+      "transitive": []
+    },
+    {
+      "name": "illustration",
+      "layer": "control",
       "dependsOn": [],
       "transitive": []
     },
@@ -221,13 +298,18 @@
       "name": "pagination",
       "layer": "control",
       "dependsOn": [
-        "button",
-        "icons"
+        "icons",
+        "input",
+        "select",
+        "tooltip"
       ],
       "transitive": [
-        "button",
+        "field",
         "icons",
+        "input",
         "overlay",
+        "select",
+        "tag",
         "tooltip"
       ]
     },
@@ -242,6 +324,28 @@
         "overlay",
         "tooltip"
       ]
+    },
+    {
+      "name": "popover",
+      "layer": "control",
+      "dependsOn": [
+        "button",
+        "dialog",
+        "overlay"
+      ],
+      "transitive": [
+        "button",
+        "dialog",
+        "icons",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "progress",
+      "layer": "control",
+      "dependsOn": [],
+      "transitive": []
     },
     {
       "name": "radio",
@@ -273,7 +377,7 @@
       ]
     },
     {
-      "name": "sidebar",
+      "name": "sidebar-navigation",
       "layer": "control",
       "dependsOn": [
         "button",
@@ -327,6 +431,7 @@
         "dropdown-menu",
         "field",
         "icons",
+        "illustration",
         "input",
         "overlay",
         "pagination",
@@ -382,8 +487,15 @@
     {
       "name": "toast",
       "layer": "control",
-      "dependsOn": [],
-      "transitive": []
+      "dependsOn": [
+        "button"
+      ],
+      "transitive": [
+        "button",
+        "icons",
+        "overlay",
+        "tooltip"
+      ]
     },
     {
       "name": "tooltip",
@@ -394,7 +506,17 @@
       "transitive": [
         "overlay"
       ]
+    },
+    {
+      "name": "tree",
+      "layer": "control",
+      "dependsOn": [
+        "icons"
+      ],
+      "transitive": [
+        "icons"
+      ]
     }
   ],
-  "mermaid": "graph TD\n  button[button]:::foundation\n  tooltip[tooltip]:::foundation\n  tag[tag]:::foundation\n  avatar[avatar]:::foundation\n  badge[badge]:::foundation\n  indicator[indicator]:::foundation\n  field[field]:::foundation\n  overlay[overlay]:::foundation\n  icons[icons]:::foundation\n  avatar --> icons\n  avatar --> indicator\n  avatar --> overlay\n  avatar --> tooltip\n  badge --> icons\n  breadcrumb --> icons\n  button --> icons\n  button --> tooltip\n  callout --> button\n  checkbox --> field\n  combobox --> field\n  combobox --> icons\n  combobox --> overlay\n  combobox --> tag\n  date-input --> field\n  dialog --> icons\n  dialog --> overlay\n  drawer --> button\n  drawer --> dialog\n  drawer --> overlay\n  dropdown-menu --> icons\n  dropdown-menu --> overlay\n  field --> tooltip\n  input --> field\n  number-input --> field\n  number-input --> icons\n  pagination --> button\n  pagination --> icons\n  payment-input --> field\n  radio --> field\n  select --> field\n  select --> icons\n  select --> overlay\n  select --> tag\n  sidebar --> button\n  sidebar --> dropdown-menu\n  sidebar --> icons\n  sidebar --> tooltip\n  switch --> field\n  table --> badge\n  table --> button\n  table --> callout\n  table --> checkbox\n  table --> dialog\n  table --> dropdown-menu\n  table --> icons\n  table --> input\n  table --> pagination\n  table --> select\n  table --> tag\n  table --> tooltip\n  tag --> field\n  tag-input --> field\n  tag-input --> tag\n  textarea --> field\n  tooltip --> overlay\n  classDef foundation fill:#f4ebff,stroke:#7f56d9;"
+  "mermaid": "graph TD\n  button[button]:::foundation\n  tooltip[tooltip]:::foundation\n  tag[tag]:::foundation\n  avatar[avatar]:::foundation\n  badge[badge]:::foundation\n  indicator[indicator]:::foundation\n  field[field]:::foundation\n  overlay[overlay]:::foundation\n  icons[icons]:::foundation\n  avatar --> icons\n  avatar --> indicator\n  avatar --> overlay\n  avatar --> tooltip\n  badge --> icons\n  breadcrumb --> icons\n  button --> icons\n  button --> tooltip\n  calendar --> card\n  calendar --> icons\n  calendar --> popover\n  callout --> button\n  callout --> illustration\n  checkbox --> field\n  combobox --> field\n  combobox --> icons\n  combobox --> overlay\n  combobox --> tag\n  date-input --> field\n  date-picker --> button\n  date-picker --> date-input\n  date-picker --> field\n  date-picker --> icons\n  date-picker --> popover\n  dialog --> button\n  dialog --> overlay\n  drawer --> button\n  drawer --> dialog\n  drawer --> overlay\n  dropdown-menu --> icons\n  dropdown-menu --> overlay\n  field --> tooltip\n  header-navigation --> button\n  header-navigation --> drawer\n  header-navigation --> icons\n  header-navigation --> sidebar-navigation\n  header-navigation --> tabs\n  input --> field\n  number-input --> field\n  number-input --> icons\n  pagination --> icons\n  pagination --> input\n  pagination --> select\n  pagination --> tooltip\n  payment-input --> field\n  popover --> button\n  popover --> dialog\n  popover --> overlay\n  radio --> field\n  select --> field\n  select --> icons\n  select --> overlay\n  select --> tag\n  sidebar-navigation --> button\n  sidebar-navigation --> dropdown-menu\n  sidebar-navigation --> icons\n  sidebar-navigation --> tooltip\n  switch --> field\n  table --> badge\n  table --> button\n  table --> callout\n  table --> checkbox\n  table --> dialog\n  table --> dropdown-menu\n  table --> icons\n  table --> input\n  table --> pagination\n  table --> select\n  table --> tag\n  table --> tooltip\n  tag --> field\n  tag-input --> field\n  tag-input --> tag\n  textarea --> field\n  toast --> button\n  tooltip --> overlay\n  tree --> icons\n  classDef foundation fill:#f4ebff,stroke:#7f56d9;"
 }
