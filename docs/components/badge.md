@@ -116,7 +116,7 @@ The library's six semantic tones (`SemanticColor` in `src/lib/color.ts`), the si
 | success     | `--color-bg-success-solid` / `--color-fg-white`   | `--color-utility-green-200` / `--color-utility-green-700` |
 | warning     | `--color-bg-warning-solid` / `--color-fg-white`   | `--color-utility-amber-200` / `--color-utility-amber-700` |
 | error       | `--color-bg-error-solid` / `--color-fg-white`     | `--color-utility-red-200` / `--color-utility-red-700`     |
-| info        | `--color-bg-info` / `--color-fg-white`            | `--color-utility-info-200` / `--color-utility-info-700`   |
+| info        | `--color-utility-blue-600` / `--color-fg-white`   | `--color-utility-blue-200` / `--color-utility-blue-700`   |
 
 - **subtle** — tinted surface + a 1px **inset hairline ring** at the pale `-200` stop (Untitled UI's soft-badge signature). **outline** — the same chip **minus the fill**: a plain `--color-bg-primary` surface, the same `-200` hairline, the same `-700` label. **solid** — filled, no border; maps to semantic `*-solid` roles only — **no raw ramp stops**.
 - **Every variant edges with `ring-1 ring-inset`, never `border`.** A border grows the border-box by 1px per side, so an `outline` badge used to render 2px taller and wider than the `subtle`/`solid` chips beside it in the same row. An inset ring paints inside the padding box, so all three now measure identically. Do not reintroduce `border` in `OUTLINE`.
@@ -162,7 +162,7 @@ The badge body is **non-interactive** — it has no hover, focus, active, disabl
 ## Tokens used
 
 - Badge-grade utility layer (all 6 tones): `--color-utility-{c}-soft`, `--color-utility-{c}-fg`, `--color-utility-{c}-border`, `--color-utility-{c}-accent` (dot/icon, `-500` both modes), `--color-utility-{c}-accent-muted` + `--color-utility-{c}-soft-hover` (dismiss ×)
-- Solid fills: `--color-bg-secondary-solid`, `--color-bg-brand-solid`, `--color-bg-success-solid`, `--color-bg-warning-solid`, `--color-bg-error-solid`, `--color-bg-info`, text `--color-fg-white`
+- Solid fills: `--color-bg-secondary-solid`, `--color-bg-brand-solid`, `--color-bg-success-solid`, `--color-bg-warning-solid`, `--color-bg-error-solid`, `--color-utility-blue-600`, text `--color-fg-white`
 - Outline: surface `--color-bg-primary` + the tone's `--color-utility-{c}-border` ring / `--color-utility-{c}-fg` label, with `--color-border-primary` + `--color-text-secondary` at `neutral`
 - Focus outline: `--color-focus-ring`
 - Elevation: `--shadow-xs` (every Badge variant + both BadgeGroup pills; `seamless` excepted)

@@ -63,9 +63,9 @@ describe("Badge", () => {
       </Badge>
     );
     const el = screen.getByText("Info");
-    expect(el.className).toContain("bg-utility-info-50");
-    expect(el.className).toContain("text-utility-info-700");
-    expect(el.className).toContain("ring-utility-info-200");
+    expect(el.className).toContain("bg-utility-blue-50");
+    expect(el.className).toContain("text-utility-blue-700");
+    expect(el.className).toContain("ring-utility-blue-200");
   });
 
   it("variant='outline' at the default neutral tone IS Untitled UI's retired 'modern' chip (surface + gray-300 hairline + shadow-xs)", () => {
@@ -362,7 +362,7 @@ describe("Badge", () => {
       </Badge>
     );
     const el = screen.getByText("Yes");
-    expect(el.className).toContain("bg-info");
+    expect(el.className).toContain("bg-utility-blue-600");
     expect(el.className).toContain("text-fg-white");
   });
 

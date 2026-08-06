@@ -51,7 +51,7 @@ describe("Illustration", () => {
   it("binds all four palette steps — a drawing that reads an unset var paints black", () => {
     for (const type of ILLUSTRATION_TYPES) {
       const cls = root(<Illustration type={type} />).className;
-      for (const step of [1, 2, 3, 4]) expect(cls, `${type} step ${step}`).toContain(`[--art-${step}:var(--color-illustration-gray-${step})]`);
+      for (const step of [1, 2, 3, 4]) expect(cls, `${type} step ${step}`).toContain(`[--art-${step}:var(--color-illustration-neutral-${step})]`);
     }
   });
 
@@ -59,7 +59,13 @@ describe("Illustration", () => {
     for (const type of ILLUSTRATION_TYPES) {
       for (const size of SIZES) {
         const el = root(<Illustration type={type} size={size} />);
-        // Only `gray` exists in the ramp; a coloured family here means the tone axis came back.
+        /* POSITIVE first, and that ordering is the point. The two negatives below are the only thing
+         * guarding "one palette, no tone axis" — and a negative assertion matched on the
+         * `illustration-` NAMESPACE passes vacuously the moment that namespace is renamed, with the
+         * suite still green. (It nearly happened: the family moved `gray` → `neutral` in the
+         * repalette.) Asserting the binding that must EXIST makes a namespace rename fail loudly. */
+        expect(el.className, `${type}/${size}`).toMatch(/illustration-neutral-1\b/);
+        // Only ONE family exists in the ramp; a coloured one here means the tone axis came back.
         expect(el.className, `${type}/${size}`).not.toMatch(/illustration-(brand|success|warning|error|info)-\d/);
         // And the artwork names no colour of its own — it only ever reads the four variables.
         expect(el.innerHTML, `${type}/${size}`).not.toMatch(/illustration-\w+-\d/);

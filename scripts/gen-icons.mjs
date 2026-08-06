@@ -218,10 +218,14 @@ function portBrandMark(source, exportName, family) {
       .replace(/\s*\{\.\.\.props\}/g, "")
       // `width={size} height={size}` / `width="34"` — `className` is how ours are sized.
       .replace(/\s+(width|height)=(\{[^}]*\}|"[^"]*")/g, "")
-      // UUI's token names → ours.
-      .replace(/fill-fg-quaternary/g, "fill-text-quaternary")
-      .replace(/stroke-border-secondary/g, "stroke-border-secondary")
-      .replace(/fill-text-secondary/g, "fill-text-tertiary")
+      /* NO token crosswalk. There used to be one here — `fill-fg-quaternary` → ours,
+       * `stroke-border-secondary` → ours, `fill-fg-secondary` → ours — and it disappeared when the
+       * token layer adopted Untitled UI's role names 1:1: once the vocabulary IS theirs, a class
+       * string read off their source is already our class string and there is nothing to translate.
+       * That is the payoff of the port, and re-introducing a rewrite here would quietly re-open the
+       * gap. (The old `fill-fg-quaternary` row was never a rename anyway — it was a one-STOP value
+       * change, because our former `fg-subtle` was 500/400 while their `fg-quaternary` is 400/500,
+       * exactly swapped. These glyphs were never 1:1 on that tone until now.) */
       // Put our className on the root element, and mark it decorative.
       .replace(/^<svg/, '<svg aria-hidden="true" className={className}')
       .trim();
@@ -240,12 +244,9 @@ function portBrandMark(source, exportName, family) {
   const preamble = [...source.slice(0, first).matchAll(/^\s*(const .+?;)\s*$/gm)]
     .map((m) => m[1])
     .filter((d) => !d.includes("= ({") && !d.includes("=> {"))
-    .map((d) =>
-      d
-        .replace(/\bgrayscale\b/g, 'tone === "mono"')
-        .replace(/fill-fg-quaternary/g, "fill-text-quaternary")
-        .replace(/stroke-border-secondary/g, "stroke-border-secondary")
-        .replace(/fill-text-secondary/g, "fill-text-tertiary")
+    .map(
+      (d) => d.replace(/\bgrayscale\b/g, 'tone === "mono"')
+      /* No token crosswalk here either — see the note in `clean()` above. */
     );
   const locals = preamble.length > 0 ? `${preamble.map((d) => `  ${d}`).join("\n")}\n\n` : "";
 
@@ -255,7 +256,7 @@ function portBrandMark(source, exportName, family) {
     ` * semantic-token equivalent, so it carries literal brand hex — the sanctioned exception to the\n` +
     ` * token rule. No \`raw-ramp-ok\` annotation is needed: these are SVG fill/stroke ATTRIBUTES, not\n` +
     ` * Tailwind ramp classes, so neither the eslint rule nor the edit-time hook looks at them. The\n` +
-    ` * chrome that IS ours stays tokenised (\`stroke-border-secondary\`, \`fill-text-quaternary\`). */\n\n` +
+    ` * chrome that IS ours stays tokenised (\`stroke-border-secondary\`, \`fill-fg-quaternary\`). */\n\n` +
     `import type { BrandIconProps } from "../shared";\n\n` +
     `export function ${exportName}(${props}) {\n${locals}${body}\n}\n`
   );

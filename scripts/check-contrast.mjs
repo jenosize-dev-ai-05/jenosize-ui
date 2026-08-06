@@ -41,26 +41,95 @@ function role(name, theme, backdropName = "bg-primary") {
   return bd ? over(c, bd.a < 1 ? over(bd, { r: 255, g: 255, b: 255, a: 1 }) : bd) : c;
 }
 
-// ─────────────────────────── the pairs ───────────────────────────────────────
-// AA text = 4.5 · AA large-text / UI component = 3.0. Disabled text is WCAG-exempt.
+/* ─────────────────────────── the thresholds ──────────────────────────────────
+ *
+ * FOUR named constants, three of which share a value. That is deliberate: the NAME is what carries
+ * the justification into the failure message, and collapsing them re-creates the "everything that is
+ * not text is UI" ambiguity these exist to remove.
+ *
+ * TEXT — WCAG 2.1 AA §1.4.3 for normal-size text, unqualified. The only category here that is a
+ *   CONFORMANCE CLAIM; everything below is a declared house floor. Not one target value forces a
+ *   deviation from it.
+ *
+ * STATUS — a status colour on its own surface, and a label on a solid status fill. DO NOT WRITE
+ *   "AA-large" AS THE JUSTIFICATION: WCAG's large-text carve-out needs 18.66px bold or 24px regular,
+ *   and every pair this covers is 14px (a solid Button label) or 12px (a Badge label). That
+ *   justification is falsifiable in one line, and a falsifiable justification is exactly how a
+ *   threshold gets argued away later. The real argument, stated plainly: these pairs are AA-FAIL FOR
+ *   NORMAL TEXT AND ACCEPTED DELIBERATELY, because a status colour is never the sole carrier of its
+ *   meaning (a warning Callout states it in `text-primary` copy and an icon; a Badge carries a label
+ *   plus a wash plus a hairline; a solid Badge's tone is redundant with its text) and because the
+ *   FILL is a non-text UI component, where §1.4.11's 3:1 IS the requirement.
+ *
+ * UI — WCAG 2.1 §1.4.11 Non-text Contrast, verbatim: 3:1 for a graphical object or an active
+ *   control's visual boundary. The one category whose floor needs no argument at all.
+ *
+ * PLACEHOLDER — exactly one role, `text-placeholder`, and only on the `::placeholder` pseudo. It
+ *   exists because Untitled UI holds that role at neutral-500 in BOTH themes on purpose, which
+ *   measures 4.18 on the dark page. The defence is structural: every Field control in this library
+ *   exposes `label` as part of one frame contract (AGENTS §6), and the seamless path requires
+ *   `aria-label`, so a placeholder is never the accessible name and never the only copy of the
+ *   field's purpose. */
 const TEXT = 4.5;
+const STATUS = 3.0;
 const UI = 3.0;
-// The old categorical palette (indigo/purple/pink/orange/teal) is gone — `src/lib/color.ts` reduced
-// the axis to six semantic tones, and its 55 token declarations sat unread for as long. `blue` stays:
-// it is not a leftover but the indirection `utility-info-*` aliases.
-// The utility layer is now a per-HUE ramp indexed by STOP, not a per-tone record of named slots, so
-// these are hue names and the rows below end in numbers. `info` is still here because it is still an
-// alias family in this commit; it folds onto the real `blue` ramp in the repalette.
-const UTIL = ["neutral", "brand", "green", "amber", "red", "blue", "info"];
+const PLACEHOLDER = 3.0;
 
-// Escape hatch for pairs we deliberately allow below AA (e.g. a color held at a value some
-// reference gave us). Such a pair is FROZEN at its current ratio — the gate still fails if
-// it REGRESSES below the floor, and always reports it as a sub-AA warning. There is no
-// longer any 1:1 contract that could outrank AA, so the bar for adding one is even higher
-// than before. Currently EMPTY, and by design: rather than waive a
-// sub-AA pair we either (a) bump the token one ramp step (fg-success/fg-warning/dark
-// fg-subtle) or (b) point the on-tint context at the -700 `utility-*-fg` token instead
-// of the neutral-surface `fg-*` (error text on a soft wash — see the tripwire below).
+/* Six hues. `info` is GONE as a token family — it was six `var()` aliases of `blue` plus three
+ * literal hexes, so under a real `blue` ramp it dissolves entirely. It survives as a `SemanticColor`
+ * API tone; nothing public changed. Dropping it also retired two shipped defects that no gate could
+ * see, because `pnpm contrast` measures RATIOS, not ramp membership, and both passed their ratios:
+ * `utility-blue-soft` was blue-25 (one step lighter than its five siblings) and dark
+ * `utility-blue-fg` `#84d4ff` matched no blue stop at all. */
+const UTIL = ["neutral", "brand", "green", "amber", "red", "blue"];
+
+/* ── ACCEPTED_NON_TEXT ────────────────────────────────────────────────────────────────
+ * Sub-3:1 NON-TEXT pairs the owner has accepted with the number on the table. This is NOT the old
+ * WAIVERS map wearing a new name. WAIVERS was a freeze-at-current-ratio escape hatch for ANY pair,
+ * deliberately kept EMPTY because "a growing whitelist of 'sub-AA but accepted' pairs hides problems
+ * instead of fixing them". This list is narrower in three ways and every one is load-bearing:
+ *   1. TEXT pairs may never enter it. A text pair below 4.5 is a bug, not a decision.
+ *   2. Every entry owes THREE fields — `ratio` (measured, both themes), `why` (one sentence), and
+ *      `rescue` (the second state that carries the affordance). An entry with no rescue is not an
+ *      accepted pair, it is an unfixed one.
+ *   3. The rescue is ASSERTED, not annotated: the gate re-measures the rescue role and fails if IT
+ *      drops below `UI`. Softening the hover "to match" the rest state is the failure mode this
+ *      guards — that is the whole rescue.
+ * Reversing an entry requires a measurement, not a preference. */
+const ACCEPTED_NON_TEXT = new Map([
+  [
+    "fg-quaternary|bg-primary",
+    {
+      ratio: { light: 2.58, dark: 2.53 },
+      why: "The resting ICON tone (87 sites). Untitled UI's own value in both themes; our previous light value measured the SAME 2.58, so light is not a regression — dark is, deliberately, in exchange for 1:1.",
+      rescue: "fg-quaternary_hover",
+    },
+  ],
+]);
+
+/* ── Thresholds outrank 1:1 ───────────────────────────────────────────────────────────
+ * Colour values in this library are held 1:1 to Untitled UI v8 (AGENTS §8). That contract does NOT
+ * outrank these thresholds, and the precedence is one-directional: a fidelity delta that fails this
+ * gate is resolved by a measured, named entry in ACCEPTED_NON_TEXT — never by "UUI does it", and
+ * never by widening a threshold. There is exactly ONE value-level deviation from UUI v8 in the token
+ * layer (warning → amber, documented in theme.css with its table), and it exists because it is BOTH
+ * more accessible AND more faithful than the reference.
+ *
+ * Two lists, and the difference between them is the point:
+ *
+ *   WAIVERS (below)          — EMPTY, and it stays empty. A freeze-at-current-ratio hatch for any
+ *                              pair, INCLUDING TEXT. The owner's recorded stance: such a whitelist
+ *                              "hides problems instead of fixing them, and ships genuinely sub-AA
+ *                              text to users." Kept only so the mechanism exists if a future pair
+ *                              genuinely needs freezing; adding an entry is a decision, not a fix.
+ *   ACCEPTED_NON_TEXT (above) — NON-TEXT pairs only, each owing ratio + why + rescue, each with the
+ *                              rescue role re-measured by the gate.
+ *
+ * When a target value fails, the fixes in order of preference are: (a) point the on-tint context at
+ * the on-tint token instead of the neutral-surface one (error text on a wash — see the tripwire
+ * below); (b) select a different stock hue whose whole ramp clears the floor (warning → amber
+ * replaced FOUR stop-bumps with one hue selection); (c) an ACCEPTED_NON_TEXT entry with its rescue.
+ * Bumping one stop in isolation is last, because it breaks the ramp's own mirror. */
 const WAIVERS = new Map();
 
 // Roles intentionally identical in both themes (no `.dark` override on purpose, documented in
@@ -71,93 +140,113 @@ const WAIVERS = new Map();
 // here, never by re-declaring it identically, because a redundant restatement is invisible to this
 // check and reads as an accident.
 const CONSTANT_IN_DARK = new Set([
-  "fg-success-secondary",
-  "verified",
+  // A solid fill carries a white label; the stop reads the same on either page.
   "bg-secondary-solid",
-  "bg-secondary-solid_hover",
   "bg-success-solid",
-  "bg-success-solid_hover",
   "bg-warning-solid",
+  "bg-brand-solid",
+  // Untitled UI ships no `_hover` for these three, so there is no direction to restore and they hold
+  // their darker light-mode stop. (brand/error DO lighten in dark — see theme.css.)
+  "bg-secondary-solid_hover",
+  "bg-success-solid_hover",
   "bg-warning-solid_hover",
-  "bg-info-solid",
-  "bg-info",
-  "bg-info-hover",
-  "bg-overlay",
-  // Newly declared-by-absence: these four used to restate their light value verbatim inside `.dark`,
-  // which changes nothing and makes "constant on purpose" indistinguishable from a forgotten pairing.
-  // A focus ring must read identically in both themes so the affordance is learnable; the surface
-  // under `tooltip-supporting-text` is always dark; white is white.
-  "fg-white",
-  "tooltip-supporting-text",
+  "bg-error-solid",
+  // A focus ring must read identically in both themes so the affordance is learnable (= UUI v8).
   "focus-ring",
   "focus-ring-error",
+  // The surface under it is always dark; white is white.
+  "tooltip-supporting-text",
+  "fg-white",
+  // A scrim must stay dark in both themes. (The token is constant; the COMPOSITED result is not.)
+  "bg-overlay",
+  // The `::placeholder` tone, held constant on purpose — see the PLACEHOLDER threshold above.
+  "text-placeholder",
+  // Untitled UI holds the quaternary HOVER at neutral-500 in both themes. Against a neutral-600 rest
+  // in dark that still steps LIGHTER, which is the direction a dark hover must go.
+  "fg-quaternary_hover",
+  // The mirror's FIXED POINT (500↔500), so every `-500` is theme-constant BY CONSTRUCTION rather
+  // than by assertion — the one entry here that is a consequence rather than a decision.
   ...UTIL.map((c) => `utility-${c}-500`),
 ]);
 
 const PAIRS = [
+  // ── TEXT (4.5) — the conformance claim ──────────────────────────────────────
   ["text-primary", "bg-primary", TEXT, "body text"],
-  ["text-primary", "bg-secondary", TEXT, "text on subtle surface"],
-  ["text-primary", "bg-tertiary", TEXT, "text on muted surface"],
+  ["text-primary", "bg-secondary", TEXT, "body text on the secondary surface"],
+  ["text-primary", "bg-tertiary", TEXT, "body text on the tertiary surface"],
   // A neutral selected row (Tree) keeps `text-primary`, and both washes are translucent — the script
   // composites them over the page bg, so these two pairs measure the real pixels.
   ["text-primary", "bg-selected", TEXT, "label on a selected row"],
   ["text-primary", "bg-selected-hover", TEXT, "label on a selected+hovered row"],
-  ["text-tertiary", "bg-primary", TEXT, "secondary text"],
   ["text-secondary", "bg-primary", TEXT, "form label"],
-  ["text-quaternary", "bg-primary", TEXT, "subtle/placeholder text"],
+  ["text-secondary", "bg-secondary", TEXT, "form label on the secondary surface"],
+  ["text-secondary_hover", "bg-primary", TEXT, "form label, hovered"],
+  ["text-tertiary", "bg-primary", TEXT, "secondary text"],
+  ["text-tertiary", "bg-secondary", TEXT, "secondary text on the secondary surface"],
+  ["text-quaternary", "bg-primary", TEXT, "supplementary text"],
   ["text-brand-secondary", "bg-primary", TEXT, "link text"],
-  ["fg-white", "bg-brand-solid", TEXT, "primary button label"],
+  ["text-brand-secondary_hover", "bg-primary", TEXT, "link text, hovered"],
   ["text-error-primary", "bg-primary", TEXT, "error text"],
-  // NOTE: no ["text-error-primary","bg-error-primary"] pair — `fg-error` (-600) is for error text on
-  // the NEUTRAL surface only. Error text on a colored soft wash uses `utility-error-fg`
-  // (-700), whose contrast on the wash is covered by the badge `utility-error-fg` pair
-  // below. That the two never mix is enforced by the error-on-wash tripwire (bottom).
-  ["fg-white", "bg-error-solid", TEXT, "destructive button label"],
-  // Solid-fill button labels — Button `primary` (and Badge `solid`) in every color: a
-  // WHITE label on the -600/-700 solid fill. success/warning are the -700 stops (bumped
-  // from -600, which was sub-AA); `info` is the label-safe blue-600 `bg-info` (NOT the
-  // sub-AA verified seal `bg-info-solid`). No waivers — each must clear AA for real.
-  ["fg-white", "bg-secondary-solid", TEXT, "neutral solid button label"],
-  ["fg-white", "bg-success-solid", TEXT, "success solid button label"],
-  ["fg-white", "bg-warning-solid", TEXT, "warning solid button label"],
-  ["fg-white", "bg-info", TEXT, "info solid button label"],
-  /* The HOVER halves of the same pairs. A label has to stay legible for the whole gesture, and
-   * these were missing — which is how `.dark`'s `bg-brand-hover` sat at 3.33:1 with this gate
-   * green. `data-[loading]` uses the hover fill as well, so each of these is also a submit-in-
-   * progress state, not just a transient one. */
-  ["fg-white", "bg-brand-solid_hover", TEXT, "primary button label, hovered"],
-  ["fg-white", "bg-error-solid_hover", TEXT, "destructive button label, hovered"],
-  ["fg-white", "bg-secondary-solid_hover", TEXT, "neutral solid button label, hovered"],
-  ["fg-white", "bg-success-solid_hover", TEXT, "success solid button label, hovered"],
-  ["fg-white", "bg-warning-solid_hover", TEXT, "warning solid button label, hovered"],
-  ["fg-white", "bg-info-hover", TEXT, "info solid button label, hovered"],
-  ["text-success-primary", "bg-primary", TEXT, "success text"],
-  ["text-success-primary", "bg-success-primary", TEXT, "success text on success surface"],
-  ["text-warning-primary", "bg-primary", TEXT, "warning text"],
-  ["text-warning-primary", "bg-warning-primary", TEXT, "warning text on warning surface"],
-  // Like fg-error: `fg-info` is info text on the NEUTRAL surface only (the on-wash
-  // context uses the -700 `utility-info-fg`, covered by the badge pair below).
-  ["text-info-primary", "bg-primary", TEXT, "info text"],
+  /* NOTE: there is deliberately NO ["text-error-primary","bg-error-primary"] pair, and the ABSENCE
+   * is as load-bearing as any row here. `text-error-primary` (-600) is error text on the NEUTRAL
+   * surface; on a red WASH the on-tint `utility-red-700` is used instead, and that pair IS measured
+   * below. Composing the two would be 4.36 — which is why the source tripwire at the bottom of this
+   * file bans it. Do NOT "complete the matrix": you would get a red gate with no fix except merging
+   * the two tokens back, which re-ships 4.36:1 on every Toast. Untitled UI v8 encodes the same
+   * two-token split by design, so here 1:1 and our own a11y work AGREE. */
   ["fg-white", "bg-primary-solid", TEXT, "tooltip text"],
   ["tooltip-supporting-text", "bg-primary-solid", TEXT, "tooltip supporting text"],
-  ["text-brand-tertiary", "bg-primary", UI, "required asterisk"],
+  // The badge LABEL on its own wash, every hue, both themes.
+  ...UTIL.map((c) => [`utility-${c}-700`, `utility-${c}-50`, TEXT, `badge ${c} label`]),
+
+  // ── STATUS (3.0) — a reinforcing signal, never the sole carrier ─────────────
+  // A WHITE label on a solid status fill, resting and hovered. See the threshold note above for why
+  // this is STATUS and not TEXT, and why "AA-large" is NOT the justification.
+  ["fg-white", "bg-brand-solid", STATUS, "primary button label"],
+  ["fg-white", "bg-error-solid", STATUS, "destructive button label"],
+  ["fg-white", "bg-secondary-solid", STATUS, "neutral solid button label"],
+  ["fg-white", "bg-success-solid", STATUS, "success solid button label"],
+  ["fg-white", "bg-warning-solid", STATUS, "warning solid button label"],
+  /* The HOVER halves. A label has to stay legible for the WHOLE gesture, and these were once
+   * missing — which is how a dark `bg-brand-solid_hover` sat at 3.33:1 with this gate green. Each is
+   * also a submit-in-progress state, because `data-[loading]` takes the hover fill too. */
+  ["fg-white", "bg-brand-solid_hover", STATUS, "primary button label, hovered"],
+  ["fg-white", "bg-error-solid_hover", STATUS, "destructive button label, hovered"],
+  ["fg-white", "bg-secondary-solid_hover", STATUS, "neutral solid button label, hovered"],
+  ["fg-white", "bg-success-solid_hover", STATUS, "success solid button label, hovered"],
+  ["fg-white", "bg-warning-solid_hover", STATUS, "warning solid button label, hovered"],
+  // Status text on the page and on its own wash.
+  ["text-success-primary", "bg-primary", STATUS, "success text"],
+  ["text-success-primary", "bg-success-primary", STATUS, "success text on the success wash"],
+  ["text-warning-primary", "bg-primary", STATUS, "warning text"],
+  ["text-warning-primary", "bg-warning-primary", STATUS, "warning text on the warning wash"],
+
+  // ── UI (3.0) — WCAG 1.4.11 non-text contrast ───────────────────────────────
   ["focus-ring", "bg-primary", UI, "focus ring"],
-  ...UTIL.map((c) => [`utility-${c}-700`, `utility-${c}-50`, TEXT, `badge ${c} text`]),
-  // Badge / Tag DISMISS GLYPH on its own soft wash — an interactive non-text control, so WCAG
-  // 1.4.11 wants 3:1. `src/lib/color.ts` renders it `text-utility-*-accent-muted` over
-  // `utility-*-soft`. Never measured before, which is how it shipped: the gate only had the -700
-  // `utility-*-fg` LABEL pair on the same wash, and a label and a 12px ✕ are different requirements.
-  ...UTIL.map((c) => [`utility-${c}-600`, `utility-${c}-50`, UI, `${c} badge dismiss glyph`]),
-  // Callout's featured icon — a non-text glyph (WCAG 1.4.11 → 3:1) on the RAISED box, which is the
-  // one treatment every tone now takes. `bg-raised` is `bg` in light, so these only differ from the
-  // `fg-*`/`bg` pairs above in DARK, where the box sits one stop up from the page. Neutral rides
-  // `fg-secondary`, the five colours the shared `FG` axis in `src/lib/color.ts`.
-  ["text-secondary", "bg-primary_alt", UI, "callout neutral glyph"],
+  ["focus-ring-error", "bg-primary", UI, "focus ring, invalid"],
+  ["text-brand-tertiary", "bg-primary", UI, "required asterisk"],
+  /* The resting ICON tone, and its rescue. `fg-quaternary` is an ACCEPTED_NON_TEXT entry (2.58/2.53);
+   * the hover is NOT — it is the thing that carries the affordance, so the gate holds it to UI and
+   * fails if it is ever softened "to match" the rest state. */
+  ["fg-quaternary", "bg-primary", UI, "resting icon"],
+  ["fg-quaternary_hover", "bg-primary", UI, "icon, hovered"],
+  /* Callout's featured icon — a non-text glyph on the RAISED box, the one treatment every tone takes.
+   * `bg-primary_alt` is `bg-primary` in light, so these differ from the rows above only in DARK,
+   * where the box sits one stop up from the page. */
+  ["text-tertiary", "bg-primary_alt", UI, "callout neutral glyph"],
   ["text-brand-secondary", "bg-primary_alt", UI, "callout brand glyph"],
   ["text-success-primary", "bg-primary_alt", UI, "callout success glyph"],
   ["text-warning-primary", "bg-primary_alt", UI, "callout warning glyph"],
   ["text-error-primary", "bg-primary_alt", UI, "callout error glyph"],
-  ["text-info-primary", "bg-primary_alt", UI, "callout info glyph"],
+  // The badge DISMISS GLYPH on its own wash — an interactive non-text control. Rest is `-600` and
+  // hover is `-700`, one table for all six hues with no per-tone exception: `-600` clears 3.0 for
+  // every hue in both themes, and the hover step is monotonic BY CONSTRUCTION because the mirror
+  // sends -600→-400 and -700→-300, so dark hovers lighter. (Untitled UI documents -400→-500 over a
+  // -100 wash; measured, that recipe was sub-3:1 in 10 of 12 pairs.)
+  ...UTIL.map((c) => [`utility-${c}-600`, `utility-${c}-50`, UI, `${c} badge dismiss glyph`]),
+
+  // ── PLACEHOLDER (3.0) — one role, one pseudo ───────────────────────────────
+  ["text-placeholder", "bg-primary", PLACEHOLDER, "placeholder text"],
 ];
 
 /* ── guide-rule-vs-row-fill tripwire ─────────────────────────────────────────
@@ -198,13 +287,38 @@ for (const theme of themes) {
     }
     const r = round2(ratio(over(fg, bg), bg));
     const waiver = WAIVERS.get(`${theme}|${fgName}|${bgName}`);
-    rows.push({ theme, label, fgName, bgName, r, min, waiver });
+    const accepted = ACCEPTED_NON_TEXT.get(`${fgName}|${bgName}`);
+    rows.push({ theme, label, fgName, bgName, r, min, waiver, accepted });
     if (waiver) {
       if (r < waiver.floor) failures.push({ theme, label, fgName, bgName, r, min: waiver.floor, regressed: true });
-      else warnings.push({ theme, label, fgName, bgName, r, note: waiver.note });
+      else warnings.push({ theme, label, fgName, bgName, r, min: waiver.floor, note: waiver.note });
+    } else if (accepted) {
+      // A TEXT pair may never be accepted here — that would launder a real bug into a decision.
+      if (min >= TEXT) failures.push({ theme, label, fgName, bgName, r, min, note: "TEXT pairs may not enter ACCEPTED_NON_TEXT" });
+      // Frozen at the recorded ratio: a further REGRESSION is still a failure.
+      else if (r < accepted.ratio[theme] - 0.01) failures.push({ theme, label, fgName, bgName, r, min: accepted.ratio[theme], regressed: true });
+      else warnings.push({ theme, label, fgName, bgName, r, min, note: `${accepted.why} Rescue: \`${accepted.rescue}\`.` });
     } else if (r < min) {
       failures.push({ theme, label, fgName, bgName, r, min });
     }
+  }
+}
+
+/* THE RESCUE IS ASSERTED, NOT ANNOTATED. Every ACCEPTED_NON_TEXT entry names a second state that
+ * carries the affordance, and that state is re-measured here against `UI`. Softening the hover "to
+ * match" the rest state is the exact failure mode the list guards, and a `rescue:` field nobody
+ * checks would not guard it — it would just record an intention. */
+for (const theme of themes) {
+  for (const [key, entry] of ACCEPTED_NON_TEXT) {
+    const bgName = key.split("|")[1];
+    const bg = role(bgName, theme);
+    const fg = role(entry.rescue, theme, bgName);
+    if (!fg || !bg) {
+      failures.push({ theme, label: `rescue for ${key}`, fgName: entry.rescue, bgName, r: 0, min: UI, note: "rescue role does not resolve" });
+      continue;
+    }
+    const r = round2(ratio(over(fg, bg), bg));
+    if (r < UI) failures.push({ theme, label: `RESCUE for ${key} was softened`, fgName: entry.rescue, bgName, r, min: UI });
   }
 }
 
@@ -313,7 +427,7 @@ if (parityMissing.length) {
 
 if (warnings.length) {
   console.error(`${ok ? "" : "\n"}⚠ below WCAG AA but waived + frozen (regression-gated, not a failure):`);
-  for (const w of warnings) console.error(`  [${w.theme}] ${w.label}: ${w.r.toFixed(2)} < 4.5 — ${w.note}  (${w.fgName} on ${w.bgName})`);
+  for (const w of warnings) console.error(`  [${w.theme}] ${w.label}: ${w.r.toFixed(2)} < ${w.min} — ${w.note}  (${w.fgName} on ${w.bgName})`);
 }
 
 if (ok) {

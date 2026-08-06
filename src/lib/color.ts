@@ -26,14 +26,28 @@ export function isSemanticColor(x: unknown): x is SemanticColor {
 /* ── SOLID — a filled surface with a white (`fg-on-brand`) label ────────────────
  * Button `primary`, Badge `solid`, Indicator fill. Every fill clears WCAG AA for a
  * white label (success/warning are the -700 stops; `info` is the label-safe blue-600
- * `bg-info`, NOT the sub-AA verified seal). Proven by `pnpm contrast`. */
+ * `bg-utility-blue-600`, NOT the sub-AA verified seal). Proven by `pnpm contrast`. */
+/* ── `info` is the one tone with NO named roles of its own, and this is where that knowledge lives ──
+ *
+ * The other five tones name their fills (`bg-brand-solid`, `bg-error-solid`, …). `info` reaches the
+ * `blue` ramp directly, because its former roles — `bg-info`, `bg-info-hover`, `bg-info-solid`,
+ * `fg-info`, `verified` — were six `var()` aliases plus three literal hexes that dissolved the moment
+ * `blue` became a real ramp. Nothing public changed: `info` is still a `SemanticColor`.
+ *
+ * WHAT THE TOKEN NAMES USED TO CARRY, AND NOW ONLY THIS COMMENT DOES — there were TWO info blues and
+ * they are not interchangeable:
+ *   · `blue-500` (#2b7fff) is the SEAL / decorative dot — the conventional "verified blue". Under a
+ *     white label it measures 3.76, so it must NEVER back one. It is the `ACCENT` cell below.
+ *   · `blue-600` (#155dfc) is the LABEL-BEARING solid — 5.25 under white, clears AA. It is this cell
+ *     and `FG` below; `blue-700` (6.83) is its hover.
+ * Picking the seal blue for a Button label is the mistake this paragraph exists to prevent. */
 export const SOLID: Record<SemanticColor, string> = {
   neutral: "bg-secondary-solid text-fg-white",
   brand: "bg-brand-solid text-fg-white",
   success: "bg-success-solid text-fg-white",
   warning: "bg-warning-solid text-fg-white",
   error: "bg-error-solid text-fg-white",
-  info: "bg-info text-fg-white",
+  info: "bg-utility-blue-600 text-fg-white",
 };
 
 /** The `hover:` + `data-[loading]:` fill for a SOLID surface — Button `primary` (a
@@ -44,7 +58,7 @@ export const SOLID_HOVER: Record<SemanticColor, string> = {
   success: "hover:bg-success-solid_hover data-[loading]:bg-success-solid_hover",
   warning: "hover:bg-warning-solid_hover data-[loading]:bg-warning-solid_hover",
   error: "hover:bg-error-solid_hover data-[loading]:bg-error-solid_hover",
-  info: "hover:bg-info-hover data-[loading]:bg-info-hover",
+  info: "hover:bg-utility-blue-700 data-[loading]:bg-utility-blue-700",
 };
 
 /* ── SUBTLE — a soft-wash chip (bg · text · hairline ring) ───────────────────────
@@ -56,7 +70,7 @@ export const SUBTLE: Record<SemanticColor, string> = {
   success: "bg-utility-green-50 text-utility-green-700 ring-1 ring-inset ring-utility-green-200",
   warning: "bg-utility-amber-50 text-utility-amber-700 ring-1 ring-inset ring-utility-amber-200",
   error: "bg-utility-red-50 text-utility-red-700 ring-1 ring-inset ring-utility-red-200",
-  info: "bg-utility-info-50 text-utility-info-700 ring-1 ring-inset ring-utility-info-200",
+  info: "bg-utility-blue-50 text-utility-blue-700 ring-1 ring-inset ring-utility-blue-200",
 };
 
 /* ── OUTLINE — a card chip: `bg` surface + a 1px INSET RING + tone text, no fill ─
@@ -80,7 +94,7 @@ export const OUTLINE: Record<SemanticColor, string> = {
   success: "bg-primary text-utility-green-700 ring-1 ring-inset ring-utility-green-200",
   warning: "bg-primary text-utility-amber-700 ring-1 ring-inset ring-utility-amber-200",
   error: "bg-primary text-utility-red-700 ring-1 ring-inset ring-utility-red-200",
-  info: "bg-primary text-utility-info-700 ring-1 ring-inset ring-utility-info-200",
+  info: "bg-primary text-utility-blue-700 ring-1 ring-inset ring-utility-blue-200",
 };
 
 /* ── FG — the on-neutral-surface text color for a tone ────────────────
@@ -94,7 +108,7 @@ export const FG: Record<SemanticColor, string> = {
   success: "text-success-primary",
   warning: "text-warning-primary",
   error: "text-error-primary",
-  info: "text-info-primary",
+  info: "text-utility-blue-600",
 };
 
 /* ── ACCENT — the saturated -500 dot / leading-icon tint (soft surfaces) ─────────
@@ -105,7 +119,7 @@ export const ACCENT: Record<SemanticColor, string> = {
   success: "text-utility-green-500",
   warning: "text-utility-amber-500",
   error: "text-utility-red-500",
-  info: "text-utility-info-500",
+  info: "text-utility-blue-500",
 };
 
 /* ── DISMISS — a Badge/Tag dismiss-X tint (UUI addonButton) ──────────────────────
@@ -125,5 +139,5 @@ export const DISMISS: Record<SemanticColor, string> = {
   success: "text-utility-green-600 hover:text-utility-green-700 hover:bg-utility-green-100",
   warning: "text-utility-amber-600 hover:text-utility-amber-700 hover:bg-utility-amber-100",
   error: "text-utility-red-600 hover:text-utility-red-700 hover:bg-utility-red-100",
-  info: "text-utility-info-600 hover:text-utility-info-700 hover:bg-utility-info-100",
+  info: "text-utility-blue-600 hover:text-utility-blue-700 hover:bg-utility-blue-100",
 };

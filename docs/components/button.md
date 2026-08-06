@@ -139,14 +139,14 @@ Color is **orthogonal to emphasis**: `variant` picks the shape/weight, `color` p
 
 **Axis 2 — `color`** (semantic tone; default is **variant-aware** — `brand` for `primary`/`link`, `neutral` for `secondary`/`tertiary`, so a bare button is unchanged):
 
-| Value       | Use                        | Solid fill (primary)                                          |
-| ----------- | -------------------------- | ------------------------------------------------------------- |
-| `neutral`   | quiet / secondary actions  | `--color-bg-secondary-solid` (gray-600)                       |
-| **`brand`** | the primary call to action | `--color-bg-brand-solid`                                      |
-| `success`   | confirm / positive         | `--color-bg-success-solid` (success-700, AA-safe on white)    |
-| `warning`   | caution                    | `--color-bg-warning-solid` (warning-700, AA-safe on white)    |
-| `error`     | destructive / irreversible | `--color-bg-error-solid`                                      |
-| `info`      | informational              | `--color-bg-info` (blue-600, AA-safe; distinct from the seal) |
+| Value       | Use                        | Solid fill (primary)                                                   |
+| ----------- | -------------------------- | ---------------------------------------------------------------------- |
+| `neutral`   | quiet / secondary actions  | `--color-bg-secondary-solid` (gray-600)                                |
+| **`brand`** | the primary call to action | `--color-bg-brand-solid`                                               |
+| `success`   | confirm / positive         | `--color-bg-success-solid` (success-700, AA-safe on white)             |
+| `warning`   | caution                    | `--color-bg-warning-solid` (warning-700, AA-safe on white)             |
+| `error`     | destructive / irreversible | `--color-bg-error-solid`                                               |
+| `info`      | informational              | `--color-utility-blue-600` (blue-600, AA-safe; distinct from the seal) |
 
 The tone tokens live in one place — `src/lib/color.ts` (`SOLID` · `SOLID_HOVER` · the utility soft/accent layers) — shared by `Button`, `Badge`, and `Indicator`. Only `error` recolors the focus outline (`--color-focus-ring-error`); every other tone keeps the brand focus ring.
 
@@ -188,13 +188,13 @@ The box-variant label sits in a `px-0.5` span (UUI's `data-text` padding; suppre
 
 **Tone axis** — resolved per `color` through `src/lib/color.ts` (`SOLID` / `SOLID_HOVER`, shared with Badge/Indicator) plus Button's own per-tone maps, so the tone roles are listed as **families** rather than pinned one by one (they follow the color axis):
 
-| Layer                       | Role family                                                                                                                                                                                                             |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| solid fill (`primary`)      | `--color-bg-secondary-solid`(`-hover`), `--color-bg-brand-solid`(`-hover`), `--color-bg-success-solid`(`-hover`), `--color-bg-warning-solid`(`-hover`), `--color-bg-error-solid`(`-hover`), `--color-bg-info`(`-hover`) |
-| soft wash (hover / loading) | `--color-bg-secondary`, `--color-bg-brand-primary`, `--color-bg-success-primary`, `--color-bg-warning-primary`, `--color-bg-error-primary`, `--color-utility-info-50`                                                   |
-| ring (`secondary`)          | `--color-border-primary`/`-brand`/`-success`/`-warning`/`-error`, `--color-utility-info-200`                                                                                                                            |
-| label (rest → hover)        | `--color-text-secondary`/`-brand`/`-success`/`-warning`/`-error` → `--color-text-secondary_hover`/`-brand-hover` and `--color-utility-green-700`/`-warning-fg`/`-error-fg`/`-info-fg` (UUI `text-*-primary_hover`)      |
-| icon accent (rests lighter) | `--color-fg-quaternary`(`-hover`), `--color-fg-brand-secondary`(`-hover`), `--color-fg-error-secondary`, `--color-utility-green-500`/`-warning-accent`/`-info-accent`                                                   |
+| Layer                       | Role family                                                                                                                                                                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| solid fill (`primary`)      | `--color-bg-secondary-solid`(`-hover`), `--color-bg-brand-solid`(`-hover`), `--color-bg-success-solid`(`-hover`), `--color-bg-warning-solid`(`-hover`), `--color-bg-error-solid`(`-hover`), `--color-utility-blue-600`(`-hover`) |
+| soft wash (hover / loading) | `--color-bg-secondary`, `--color-bg-brand-primary`, `--color-bg-success-primary`, `--color-bg-warning-primary`, `--color-bg-error-primary`, `--color-utility-blue-50`                                                            |
+| ring (`secondary`)          | `--color-border-primary`/`-brand`/`-success`/`-warning`/`-error`, `--color-utility-blue-200`                                                                                                                                     |
+| label (rest → hover)        | `--color-text-secondary`/`-brand`/`-success`/`-warning`/`-error` → `--color-text-secondary_hover`/`-brand-hover` and `--color-utility-green-700`/`-warning-fg`/`-error-fg`/`-info-fg` (UUI `text-*-primary_hover`)               |
+| icon accent (rests lighter) | `--color-fg-quaternary`(`-hover`), `--color-fg-brand-secondary`(`-hover`), `--color-fg-error-secondary`, `--color-utility-green-500`/`-warning-accent`/`-info-accent`                                                            |
 
 ## Accessibility
 

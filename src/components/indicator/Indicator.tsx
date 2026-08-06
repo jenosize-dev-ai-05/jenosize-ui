@@ -44,7 +44,7 @@ const DOT_FILL: Record<SemanticColor, string> = {
   success: "bg-fg-success-secondary",
   warning: "bg-warning-solid",
   error: "bg-error-solid",
-  info: "bg-info-solid",
+  info: "bg-utility-blue-500",
 };
 
 // Standalone box dimensions; a host (Avatar) overrides these via `className`
@@ -152,11 +152,11 @@ export function Indicator(props: IndicatorProps) {
    * The bar differs by what is printed: a `count` is TEXT (WCAG AA, 4.5:1), a glyph is non-text
    * (1.4.11, 3:1), and a bare dot carries nothing at all. Measured with the contrast gate's own
    * resolver, white on each dot hue: `border-strong` 1.47 · `status-online` 2.76 ·
-   * `bg-info-solid` 3.24 · brand 4.96 · warning 5.43 · error 4.83. The label-safe stops in
+   * `bg-utility-blue-500` 3.24 · brand 4.96 · warning 5.43 · error 4.83. The label-safe stops in
    * `lib/color.ts` are 7.69 / 5.69 / 4.57.
    *
    * So a count always takes `SOLID`, and a glyph takes it only for the two hues under 3:1. `info`
-   * stays on its own token for a glyph: 3.24 clears the non-text bar, and `--color-verified` is a
+   * stays on its own token for a glyph: 3.24 clears the non-text bar, and `--color-utility-blue-500` is a
    * deliberate brand mark — recolouring the verified seal to blue-600 would change what it IS.
    *
    * `pnpm contrast` could never see any of this: `PAIRS` tests declared role pairs, and this was a

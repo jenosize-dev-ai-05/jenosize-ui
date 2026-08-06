@@ -859,7 +859,7 @@ const COUNTDOWN_TINT: Record<SemanticColor, string> = {
   success: "bg-success-solid",
   warning: "bg-warning-solid",
   error: "bg-error-solid",
-  info: "bg-info-solid",
+  info: "bg-utility-blue-500",
 };
 
 /* -------------------------------------------------------------------------- */

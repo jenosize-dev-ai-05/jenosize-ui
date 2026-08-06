@@ -69,7 +69,7 @@ import { Check, Building2 } from "lucide-react";
 
 - **content** (precedence `count > icon > dot`) — the three content kinds above. Exactly one renders.
 - **`shape`** — `round` (default) | `scalloped` (the seal outline, a CSS mask over the fill). Dots are always round.
-- **`color`** — `neutral` (idle/offline) · `brand` · `success` (online, the `--color-fg-success-secondary` step) · `warning` · `error` (the default for `count`) · `info` (the "verified blue", `--color-bg-info-solid`). Maps to solid semantic fills and applies to every content kind.
+- **`color`** — `neutral` (idle/offline) · `brand` · `success` (online, the `--color-fg-success-secondary` step) · `warning` · `error` (the default for `count`) · `info` (the "verified blue", `--color-utility-blue-500`). Maps to solid semantic fills and applies to every content kind.
 - **`size`** — `sm` | **`md`** | `lg`. Scales the marker box + the count text. A host (Avatar) overrides the exact box via `className` for its finer per-avatar size ramp.
 
 ## States
@@ -83,7 +83,7 @@ import { Check, Building2 } from "lucide-react";
 
 ## Tokens used
 
-- Fills: `--color-border-primary` (neutral), `--color-bg-brand-solid` (brand), `--color-fg-success-secondary` (success), `--color-bg-warning-solid` (warning), `--color-bg-error-solid` (error / count), `--color-bg-info-solid` (info / verified)
+- Fills: `--color-border-primary` (neutral), `--color-bg-brand-solid` (brand), `--color-fg-success-secondary` (success), `--color-bg-warning-solid` (warning), `--color-bg-error-solid` (error / count), `--color-utility-blue-500` (info / verified)
 - Icon + count text: `--color-fg-white`
 - Ring: `--color-bg-primary` (the `bordered` contrast cutout)
 - Radii: `--radius-full`

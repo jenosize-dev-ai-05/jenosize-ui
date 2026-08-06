@@ -122,7 +122,7 @@ const BOX_ICON: Record<SemanticColor, string> = {
   success: "[&_svg]:text-utility-green-500 hover:[&_svg]:text-utility-green-700",
   warning: "[&_svg]:text-utility-amber-500 hover:[&_svg]:text-utility-amber-700",
   error: "[&_svg]:text-fg-error-secondary hover:[&_svg]:text-error-primary",
-  info: "[&_svg]:text-utility-info-500 hover:[&_svg]:text-utility-info-700",
+  info: "[&_svg]:text-utility-blue-500 hover:[&_svg]:text-utility-blue-700",
 };
 
 // The `secondary` box ring per tone. Only `error` recolors the focus outline
@@ -133,7 +133,7 @@ const BOX_RING: Record<SemanticColor, string> = {
   success: "ring-success",
   warning: "ring-warning",
   error: "ring-error_subtle",
-  info: "ring-utility-info-200",
+  info: "ring-utility-blue-200",
 };
 const FOCUS_TONE: Partial<Record<SemanticColor, string>> = { error: "outline-focus-ring-error" };
 
@@ -146,7 +146,7 @@ const SECONDARY_TEXT: Record<SemanticColor, string> = {
   success: "text-success-primary hover:text-utility-green-700",
   warning: "text-warning-primary hover:text-utility-amber-700",
   error: "text-error-primary hover:text-utility-red-700",
-  info: "text-info-primary hover:text-utility-info-700",
+  info: "text-utility-blue-600 hover:text-utility-blue-700",
 };
 // Label text for the ghost `tertiary` + inline `link` tiers — `neutral` is muted→secondary.
 const GHOST_TEXT: Record<SemanticColor, string> = {
@@ -155,7 +155,7 @@ const GHOST_TEXT: Record<SemanticColor, string> = {
   success: "text-success-primary hover:text-utility-green-700",
   warning: "text-warning-primary hover:text-utility-amber-700",
   error: "text-error-primary hover:text-utility-red-700",
-  info: "text-info-primary hover:text-utility-info-700",
+  info: "text-utility-blue-600 hover:text-utility-blue-700",
 };
 // The soft hover / data-loading wash for the boxed `secondary` + ghost `tertiary` tiers.
 const SOFT_WASH: Record<SemanticColor, string> = {
@@ -164,7 +164,7 @@ const SOFT_WASH: Record<SemanticColor, string> = {
   success: "hover:bg-success-primary data-[loading]:bg-success-primary",
   warning: "hover:bg-warning-primary data-[loading]:bg-warning-primary",
   error: "hover:bg-error-primary data-[loading]:bg-error-primary",
-  info: "hover:bg-utility-info-50 data-[loading]:bg-utility-info-50",
+  info: "hover:bg-utility-blue-50 data-[loading]:bg-utility-blue-50",
 };
 
 // Link tier takes no box: `group` anchors the label's group-hover underline fade-in

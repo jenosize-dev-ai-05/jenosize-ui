@@ -56,9 +56,9 @@ export const SURFACE_BASE = "rounded-xl";
  *
  * | | light | dark |
  * | --- | --- | --- |
- * | `elevated` | `#FFF` + `shadow-sm` (shadow carries it against white) | gray-900 — one stop UP (a black shadow cannot render on dark) |
+ * | `elevated` | `#FFF` + `shadow-sm` (shadow carries it against white) | neutral-900 — one stop UP (a black shadow cannot render on dark) |
  * | `outlined` | `#FFF`, flat | gray-950, flush with the page |
- * | `subtle` | gray-50 | gray-975 — one stop DOWN |
+ * | `subtle` | neutral-50 | pure black — one stop DOWN (neutral-950 IS the page, so the well has nowhere else to go) |
  *
  * `shadow-sm` rather than `xs`: 2× the opacity, 1.5× the blur, and its second layer sits at a
  * negative spread so it is not swallowed by the hairline the way `xs` was.

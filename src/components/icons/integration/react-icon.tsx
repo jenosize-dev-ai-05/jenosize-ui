@@ -4,12 +4,12 @@
  * semantic-token equivalent, so it carries literal brand hex — the sanctioned exception to the
  * token rule. No `raw-ramp-ok` annotation is needed: these are SVG fill/stroke ATTRIBUTES, not
  * Tailwind ramp classes, so neither the eslint rule nor the edit-time hook looks at them. The
- * chrome that IS ours stays tokenised (`stroke-border-secondary`, `fill-text-quaternary`). */
+ * chrome that IS ours stays tokenised (`stroke-border-secondary`, `fill-fg-quaternary`). */
 
 import type { BrandIconProps } from "../shared";
 
 export function IntegrationReactIcon({ className, tone = "color" }: BrandIconProps) {
-  const fillClass = tone === "mono" ? "fill-text-quaternary" : "fill-[#23B2E7]";
+  const fillClass = tone === "mono" ? "fill-fg-quaternary" : "fill-[#23B2E7]";
 
   return (
     <svg aria-hidden="true" className={className} viewBox="0 0 20 20" fill="none">

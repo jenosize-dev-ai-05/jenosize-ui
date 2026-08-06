@@ -22,7 +22,7 @@ describe("Indicator", () => {
 
   it("the info tone maps to the verified-blue solid fill", () => {
     const { container } = render(<Indicator color="info" />);
-    expect(container.innerHTML).toContain("bg-info-solid");
+    expect(container.innerHTML).toContain("bg-utility-blue-500");
   });
 
   it("exposes an accessible name via `label` (a visually-hidden sibling), keeping the visual decorative", () => {
@@ -57,7 +57,7 @@ describe("Indicator", () => {
     expect(screen.getByTestId("check")).toBeInTheDocument();
     // masked, not rounded; tone fill applied; contrast ring suppressed for the seal
     expect(container.innerHTML).not.toContain("rounded-full");
-    expect(container.innerHTML).toContain("bg-info-solid");
+    expect(container.innerHTML).toContain("bg-utility-blue-500");
     expect(screen.getByText("Verified")).toHaveClass("sr-only");
   });
 
@@ -105,8 +105,8 @@ describe("Indicator", () => {
 
 describe("Indicator — a fill that carries content must be able to hold it", () => {
   // Measured with the contrast gate's own resolver, white (`fg-on-brand`) on each fill:
-  //   border-strong 1.47 · status-online 2.76 · bg-info-solid 3.24
-  //   bg-neutral-solid 7.69 · bg-success-solid 5.69 · bg-info 4.57
+  //   border-strong 1.47 · status-online 2.76 · bg-utility-blue-500 3.24
+  //   bg-neutral-solid 7.69 · bg-success-solid 5.69 · bg-utility-blue-600 4.57
   // A `count` prints TEXT (AA 4.5:1); a glyph is non-text (1.4.11, 3:1); a dot carries nothing.
   // `pnpm contrast` cannot see any of this — it tests declared role PAIRS, and this pair was
   // composed across two maps inside a component.
@@ -116,7 +116,7 @@ describe("Indicator — a fill that carries content must be able to hold it", ()
       const { container, unmount } = render(<Indicator count={5} color={color} />);
       expect(container.innerHTML).not.toContain("bg-border-primary"); // 1.47
       expect(container.innerHTML).not.toContain("bg-fg-success-secondary"); // 2.76
-      expect(container.innerHTML).not.toContain("bg-info-solid"); // 3.24
+      expect(container.innerHTML).not.toContain("bg-utility-blue-500"); // 3.24
       unmount();
     }
   });
@@ -132,10 +132,10 @@ describe("Indicator — a fill that carries content must be able to hold it", ()
   });
 
   it("keeps the verified seal on its own token — 3.24 clears the non-text bar", () => {
-    // `--color-verified` is a deliberate brand mark. Recolouring it to blue-600 to satisfy a bar
+    // `--color-utility-blue-500` is a deliberate brand mark. Recolouring it to blue-600 to satisfy a bar
     // that does not apply to a glyph would change what the seal IS.
     const { container } = render(<Indicator icon={<svg />} color="info" shape="scalloped" />);
-    expect(container.innerHTML).toContain("bg-info-solid");
+    expect(container.innerHTML).toContain("bg-utility-blue-500");
   });
 
   it("leaves a BARE DOT on its status hue — nothing is printed on it", () => {

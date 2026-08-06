@@ -81,7 +81,7 @@ const SIZE: Record<IllustrationType, Record<IllustrationSize, string>> = {
  *
  * There is no tone map. That is a deletion, not an omission — see the component docblock. */
 const PALETTE =
-  "[--art-1:var(--color-illustration-gray-1)] [--art-2:var(--color-illustration-gray-2)] [--art-3:var(--color-illustration-gray-3)] [--art-4:var(--color-illustration-gray-4)]";
+  "[--art-1:var(--color-illustration-neutral-1)] [--art-2:var(--color-illustration-neutral-2)] [--art-3:var(--color-illustration-neutral-3)] [--art-4:var(--color-illustration-neutral-4)]";
 
 export function Illustration({ type, size = "md", className }: IllustrationProps) {
   /* Every `<filter>` / `<linearGradient>` / `<mask>` id is namespaced per render. SVG ids are

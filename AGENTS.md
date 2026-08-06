@@ -263,7 +263,7 @@ which roles are ours. The full generated table is `docs/theme.md` §2.
 
 - Surfaces `bg-primary`, `bg-primary_alt` (reads as sitting ABOVE a `bg-primary` host — plain white in
   light, one stop up in dark, because a black shadow is invisible there), `bg-sunken` (its mirror —
-  reads as sitting BELOW; `bg-secondary`'s gray in light, one stop DOWN in dark to `gray-975`. **It is
+  reads as sitting BELOW; `bg-secondary`'s gray in light, one stop DOWN in dark to pure black, because `neutral-950` IS the page. **It is
   not an alias of `bg-secondary`:** that role is the hover/highlight wash at ~21 call sites, and a
   hover in dark must go lighter while a well must go darker — one token cannot do both), `bg-secondary`,
   `bg-tertiary`, `bg-quaternary`, `bg-ghost-hover` (a **ghost**'s hover wash — the one deliberately
@@ -292,7 +292,7 @@ which roles are ours. The full generated table is `docs/theme.md` §2.
 > in the dark one.
 
 > **The border rank INVERTS relative to text.** `border-primary` is the STRONGEST edge (gray-300) and
-> `border-secondary` is the library default (gray-200) — the ramp number falls as the rank falls,
+> `border-secondary` is the library default (neutral-200) — the ramp number falls as the rank falls,
 > opposite to `text-primary` → `text-quaternary`. Read as backwards in a diff; it is not.
 
 > **Two spellings, one value.** `--color-bg-primary` emits the long `bg-bg-primary`; a property-scoped

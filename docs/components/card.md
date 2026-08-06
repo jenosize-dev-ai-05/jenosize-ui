@@ -81,11 +81,11 @@ tooltip attribute and ours is a `ReactNode`, so it is replaced rather than shado
   Which direction each theme moves is the token layer's job, because the two themes cannot render
   elevation the same way:
 
-  |            | light                                                       | dark                                                                      |
-  | ---------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
-  | `elevated` | `#FFF` ＋ `shadow-sm` — the shadow carries it against white | gray-900, one stop **up** — a black shadow is invisible on a dark surface |
-  | `outlined` | `#FFF`, flat                                                | gray-950, flush with the page                                             |
-  | `subtle`   | gray-50                                                     | gray-975, one stop **down**                                               |
+  |            | light                                                       | dark                                                                         |
+  | ---------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
+  | `elevated` | `#FFF` ＋ `shadow-sm` — the shadow carries it against white | neutral-900, one stop **up** — a black shadow is invisible on a dark surface |
+  | `outlined` | `#FFF`, flat                                                | gray-950, flush with the page                                                |
+  | `subtle`   | neutral-50                                                  | pure black, one stop **down**                                                |
 
   > **Why not `shadow-xs` on an otherwise identical box?** That is what shipped first, and it was
   > one box drawn twice. `shadow-xs` is `0 1px 2px 0 oklch(0 0 0 / 0.05)`: against white its darkest

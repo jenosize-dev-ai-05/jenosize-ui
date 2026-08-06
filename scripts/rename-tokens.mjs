@@ -55,7 +55,9 @@ import process from "node:process";
 
 import { PROPERTY_PREFIXES, ROOT, readTheme, resolve, toHex } from "./theme-lib.mjs";
 
-const MAP = JSON.parse(readFileSync(join(ROOT, "scripts/token-rename-map.json"), "utf8"));
+const MAP_ARG = process.argv.indexOf("--map");
+const MAP_PATH = MAP_ARG !== -1 ? process.argv[MAP_ARG + 1] : join(ROOT, "scripts/token-rename-map.json");
+const MAP = JSON.parse(readFileSync(MAP_PATH, "utf8"));
 const ROLE = MAP.role;
 const UNMAPPED = Object.keys(MAP._unmapped).filter((k) => k !== "_");
 
@@ -104,12 +106,26 @@ function targetClass(prefix, sourceRole) {
 /** Every source role the transform knows: mapped, unmapped-but-respellable, and the deleted one. */
 const ALL_SOURCE_ROLES = [...new Set([...Object.keys(ROLE), ...UNMAPPED, "border-brand-solid"])];
 
-/** The derived utility channel: every (prefix × source role) whose spelling actually changes. */
+/**
+ * The derived utility channel: every (prefix × source role) whose spelling actually changes.
+ *
+ * `_sourceHasMirrors` says which VOCABULARY the source names are written in, and it is not cosmetic.
+ * The pre-port vocabulary had no mirror layer, so a role was always spelled long
+ * (`bg-bg-info`). Once the mirror exists, the same role is spelled SHORT (`bg-info`). A later map
+ * whose sources are post-port names must therefore compute `from` through the mirror rules too —
+ * otherwise it looks for `bg-bg-info`, finds nothing, and reports a clean sweep over a tree it never
+ * touched.
+ */
 function buildUtilityMap() {
+  const sourceMirrored = MAP._sourceHasMirrors === true;
+  const classOf = (prefix, role) => {
+    const layer = layerOf(role);
+    return layer.short.includes(prefix) ? `${prefix}-${role.slice(layer.strip.length)}` : `${prefix}-${role}`;
+  };
   const out = {};
   for (const prefix of PROPERTY_PREFIXES) {
     for (const role of ALL_SOURCE_ROLES) {
-      const from = `${prefix}-${role}`;
+      const from = sourceMirrored ? classOf(prefix, role) : `${prefix}-${role}`;
       const to = targetClass(prefix, role);
       if (from !== to) out[from] = to;
     }

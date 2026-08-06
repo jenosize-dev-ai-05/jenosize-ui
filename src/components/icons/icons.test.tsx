@@ -101,7 +101,7 @@ describe("icon catalogue — rendering", () => {
     colour.unmount();
 
     const mono = render(<integrationIcons.IntegrationClaudeIcon tone="mono" />);
-    expect(mono.container.innerHTML).toContain("fill-text-quaternary");
+    expect(mono.container.innerHTML).toContain("fill-fg-quaternary");
     expect(mono.container.innerHTML).not.toContain("fill-[#D97757]");
   });
 
@@ -113,7 +113,7 @@ describe("icon catalogue — rendering", () => {
 
     const mono = render(<integrationIcons.IntegrationFigmaIcon tone="mono" />);
     expect(mono.container.querySelectorAll("path").length).not.toBe(colourPaths);
-    expect(mono.container.innerHTML).toContain("fill-text-quaternary");
+    expect(mono.container.innerHTML).toContain("fill-fg-quaternary");
   });
 });
 

@@ -101,7 +101,7 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-success-solid");
     expect(screen.getByRole("button", { name: "Warn" }).className).toContain("bg-warning-solid");
     const info = screen.getByRole("button", { name: "Info" });
-    expect(info.className).toContain("bg-info");
+    expect(info.className).toContain("bg-utility-blue-600");
     expect(info.className).toContain("text-fg-white");
   });
 

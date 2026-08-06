@@ -56,7 +56,7 @@ const LIGHT_ROOT: Record<BadgeGroupColor, string> = {
   success: "bg-utility-green-50 text-utility-green-700 ring-utility-green-200 hover:bg-utility-green-100",
   warning: "bg-utility-amber-50 text-utility-amber-700 ring-utility-amber-200 hover:bg-utility-amber-100",
   error: "bg-utility-red-50 text-utility-red-700 ring-utility-red-200 hover:bg-utility-red-100",
-  info: "bg-utility-info-50 text-utility-info-700 ring-utility-info-200 hover:bg-utility-info-100",
+  info: "bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200 hover:bg-utility-blue-100",
 };
 
 const LIGHT_ADDON: Record<BadgeGroupColor, string> = {
@@ -65,7 +65,7 @@ const LIGHT_ADDON: Record<BadgeGroupColor, string> = {
   success: "bg-primary text-current ring-utility-green-200",
   warning: "bg-primary text-current ring-utility-amber-200",
   error: "bg-primary text-current ring-utility-red-200",
-  info: "bg-primary text-current ring-utility-info-200",
+  info: "bg-primary text-current ring-utility-blue-200",
 };
 
 // The leading/arrow tint reuses the shared -500 ACCENT map (src/lib/color.ts).

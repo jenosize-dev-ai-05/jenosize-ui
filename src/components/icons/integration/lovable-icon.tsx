@@ -4,7 +4,7 @@
  * semantic-token equivalent, so it carries literal brand hex — the sanctioned exception to the
  * token rule. No `raw-ramp-ok` annotation is needed: these are SVG fill/stroke ATTRIBUTES, not
  * Tailwind ramp classes, so neither the eslint rule nor the edit-time hook looks at them. The
- * chrome that IS ours stays tokenised (`stroke-border-secondary`, `fill-text-quaternary`). */
+ * chrome that IS ours stays tokenised (`stroke-border-secondary`, `fill-fg-quaternary`). */
 
 import type { BrandIconProps } from "../shared";
 
@@ -17,7 +17,7 @@ export function IntegrationLovableIcon({ className, tone = "color" }: BrandIconP
             fillRule="evenodd"
             clipRule="evenodd"
             d="M7.63094 2.5C9.91191 2.5 11.7619 4.35417 11.7619 6.64214V8.21643H13.1367C15.4178 8.21643 17.2677 10.0706 17.2677 12.3585C17.2677 14.6452 15.4185 16.5 13.1367 16.5H3.5V6.64144C3.5 4.35417 5.34927 2.5 7.63094 2.5Z"
-            className="fill-text-quaternary"
+            className="fill-fg-quaternary"
           />
         </g>
         <defs>
