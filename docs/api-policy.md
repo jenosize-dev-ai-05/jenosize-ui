@@ -48,15 +48,17 @@ render prop or `children`.
 > set, it is the **column set**, and the data channel is **`columns` ＋ `rows`**:
 >
 > ```tsx
-> <Table
->   rows={invoices}
->   getRowId={(r) => r.id}
->   columns={[
+> const table = useTable({
+>   rows: invoices,
+>   getRowId: (r) => r.id,
+>   columns: [
 >     { key: "invoice", header: "Invoice", sortable: true },
 >     { key: "status", header: "Status", cell: (r) => <Badge color={tone(r.status)}>{r.status}</Badge> },
 >     { key: "amount", header: "Amount", align: "end" },
->   ]}
-> />
+>   ],
+> });
+>
+> <Table table={table} />;
 > ```
 >
 > **Why a `cell` function is not a re-opened compound.** The thing this policy forbids is _structural
@@ -120,11 +122,11 @@ in the _visuals_, which are factored, not in the API.
 
 ## Tier classification
 
-| Tier                   | Components                                                                                                                                                             | Item shape                                                                                                                                                                                                      | API                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **A · data-first**     | `Select`, `Combobox`, `RadioGroup`, `CheckboxGroup`, `TagGroup` (via `options`); `DropdownMenu`, `Tabs`, `Breadcrumb` (via `items`); `Table` (via `columns` ＋ `rows`) | homogeneous `value` + `label` + fixed metadata (the `options` five); OR an **enumerable** union of actions (`DropdownMenu`) / panels (`Tabs`); OR an enumerable **column** set over caller-owned rows (`Table`) | flat-only — **no public compound parts** (enforced by `compound:check`) |
-| **B · compound-first** | _(none today)_                                                                                                                                                         | would need genuinely heterogeneous parts a flat call cannot enumerate                                                                                                                                           | compound only — **no** `options` prop                                   |
-| **C · single control** | `Checkbox`, `Switch`                                                                                                                                                   | not a list                                                                                                                                                                                                      | n/a                                                                     |
+| Tier                   | Components                                                                                                                                                                                                                                                | Item shape                                                                                                                                                                                                                                                                                                                                                                        | API                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **A · data-first**     | `Select`, `Combobox`, `RadioGroup`, `CheckboxGroup`, `TagGroup` (via `options`); `DropdownMenu`, `Tabs`, `Breadcrumb` (via `items`); `Table` (via `columns` ＋ `rows`); `Calendar` (via `events` on `useCalendar()`); `Tree` (via `nodes` on `useTree()`) | homogeneous `value` + `label` + fixed metadata (the `options` five); OR an **enumerable** union of actions (`DropdownMenu`) / panels (`Tabs`); OR an enumerable **column** set over caller-owned rows (`Table`); OR an extensible event interface ＋ generic reaching the view through its hook (`Calendar`); OR a **recursive** node interface reaching it the same way (`Tree`) | flat-only — **no public compound parts** (enforced by `compound:check`) |
+| **B · compound-first** | _(none today)_                                                                                                                                                                                                                                            | would need genuinely heterogeneous parts a flat call cannot enumerate                                                                                                                                                                                                                                                                                                             | compound only — **no** `options` prop                                   |
+| **C · single control** | `Checkbox`, `Switch`                                                                                                                                                                                                                                      | not a list                                                                                                                                                                                                                                                                                                                                                                        | n/a                                                                     |
 
 > **Tier B is currently empty.** `Tabs` was its last member and is now flat (`items`), so the
 > `TIER_B` allowlist in `scripts/check-compound-api.mjs` holds nothing: **every** exported namespace
@@ -196,16 +198,17 @@ the rest are internal (like `control-size.ts`). Each component re-exports its ow
 
 ### Per-component option types
 
-| Component       | Public type           | Definition                                                                                                                                              | `label` → …        |
-| --------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `Select`        | `SelectOption`        | `= ListboxOption`                                                                                                                                       | trigger + row text |
-| `Combobox`      | `ComboboxOption`      | `= ListboxOption` (identical shape; sourced from the neutral home, ending the old `Select` back-dependency)                                             | row text + chips   |
-| `RadioGroup`    | `RadioOption`         | `extends Option` — **re-declares `label: string`** (required) + `hint?` + `className?`; `options` accepts nested groups                                 | item label         |
-| `CheckboxGroup` | `CheckboxGroupOption` | `extends Option` — **re-declares `label: string`** (required) + `hint?`; flat rows, plus `selectAllLabel` / `allValues`                                 | item label         |
-| `TagGroup`      | `TagOption`           | `extends Option` + `leading?` / `trailing?` (nodes — a count is `<Badge seamless>`, inheriting the pill's color) / `wrap?` / `truncate?` / `className?` | pill content       |
-| `DropdownMenu`  | `DropdownMenuItem`    | recursive **`items`** union (action / separator / group / submenu / checkbox / radio)                                                                   | row label          |
-| `Tabs`          | `TabItem`             | **`items`** — `value` + `label?` + `leading?` / `trailing?` + `content?` (node or lazy thunk)                                                           | tab label          |
-| `Table`         | `TableColumn`         | **`columns`** ＋ `rows` — `key` + `header?` + `cell?` (data→node) + `sortable?` / `align?` / `pin?` / `overflow?` / `width?` / `filter?`                | header label       |
+| Component       | Public type           | Definition                                                                                                                                                                              | `label` → …        |
+| --------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `Select`        | `SelectOption`        | `= ListboxOption`                                                                                                                                                                       | trigger + row text |
+| `Combobox`      | `ComboboxOption`      | `= ListboxOption` (identical shape; sourced from the neutral home, ending the old `Select` back-dependency)                                                                             | row text + chips   |
+| `RadioGroup`    | `RadioOption`         | `extends Option` — **re-declares `label: string`** (required) + `hint?` + `className?`; `options` accepts nested groups                                                                 | item label         |
+| `CheckboxGroup` | `CheckboxGroupOption` | `extends Option` — **re-declares `label: string`** (required) + `hint?`; flat rows, plus `selectAllLabel` / `allValues`                                                                 | item label         |
+| `TagGroup`      | `TagOption`           | `extends Option` + `leading?` / `trailing?` (nodes — a count is `<Badge seamless>`, inheriting the pill's color) / `wrap?` / `truncate?` / `className?`                                 | pill content       |
+| `DropdownMenu`  | `DropdownMenuItem`    | recursive **`items`** union (action / separator / group / submenu / checkbox / radio)                                                                                                   | row label          |
+| `Tabs`          | `TabItem`             | **`items`** — `value` + `label?` + `leading?` / `trailing?` + `content?` (node or lazy thunk)                                                                                           | tab label          |
+| `Table`         | `TableColumn`         | **`columns`** ＋ `rows` — `key` + `header?` + `cell?` (data→node) + `sortable?` / `align?` / `pin?` / `overflow?` / `width?` / `filter?`                                                | header label       |
+| `Tree`          | `TreeNode`            | **`nodes`** (on `useTree()`) — RECURSIVE: `id` + `label` + `children?` + `hasChildren?` + `leading?` / `trailing?` (node **or** state→node) + `ariaLabel?` / `disabled?` / `className?` | row label          |
 
 ## Precedence (data-first components)
 
@@ -213,6 +216,59 @@ the rest are internal (like `control-size.ts`). Each component re-exports its ow
   for `Combobox`, own the query + built-in `contains` filter + empty/loading rows); a pinned action row
   comes from `actions`. `RadioGroup`/`CheckboxGroup`/`TagGroup` render one item per entry (flat or,
   for Radio, nested titled groups). There is no unmanaged/compound mode and no trailing `children`.
+
+## One state owner — a hook instance is exclusive, not additive
+
+Same rule as flat-only, applied to STATE instead of structure: **there must be exactly one way to
+give a component its state.** A component that accepts a hook instance (`useTable()`, `useForm()`)
+accepts **only** that — it must not also take the props that would build a second one.
+
+`src/form/index.ts` has said it from the start: _"ONE shape: `const [form, Form] = useForm({…})` — the
+hook owns the state + config, the `<Form>` it returns renders it. There is no `<Form defaultValues
+onSubmit>` mode."_ `<Table>` holds the same line: it takes no `rows` / `columns` / `getRowId` /
+`manual` of its own, and `<Tree>` holds it across FIVE stateful axes — expansion, selection, filter,
+async and reorder all reach it through `useTree()`, never as props of its own. A second channel always costs the same two things — props that are **silently
+dead** (whichever half is not driving reads them and nothing happens) and duplicates that **can
+disagree** (two `getRowId`s, so React keys drift from the identity driving selection).
+
+The fix is not a dev-warn — a warning polices a state the type invented (AGENTS §4). The instance
+carries whatever the view needs (`UseTableResult` echoes back `columns` / `expansion` /
+`disabledRows` / `getRowId`; `UseTreeResult` echoes back `nodes` plus the derived `visible` list that
+the view and the keyboard model BOTH read, so they cannot disagree about what "the next row" means),
+and the view's prop is **required**, so the second channel is unspellable.
+
+**A hook that owns state does not therefore own the DATA.** `useTree` never mutates `nodes`: it
+reports intent (`onChildrenLoaded`, `reorder.onMove`) and exports pure helpers the caller applies
+(`attachChildren`, `applyTreeMove`). A hook-held shadow copy of the tree would be exactly the second
+source of truth this section exists to delete — one that can disagree with the prop it came from. Two
+extra lines at the call site is the whole cost.
+
+Enforced by **`pnpm state:check`** (`scripts/check-state-owner.mjs`), reading `api-snapshot.md`:
+
+1. a prop typed `Use*Result<…>` must be **required** — an optional instance means a fallback mode,
+   which means a second owner;
+2. an interface holding a `Use*Result<…>` prop must declare **no** prop that also appears in the
+   matching `Use*Options`.
+
+### Inside a prop, too — a switch travels with its settings
+
+The gate compares TOP-LEVEL names, so the same defect can hide one level down. `paginate?: boolean`
+beside seven flat paging props let `useTable({ paginate: false, defaultPageSize: 8 })` typecheck with
+five of them dead. Both sides are now one object each:
+
+```ts
+paginate?: false | AtLeastOne<TablePaginateOptions>; // engine — slice, and the page state
+pagination?: false | AtLeastOne<TablePaginationOptions>; // view — how the footer looks
+```
+
+`false` carries no settings, so the contradiction is unwritable. `AtLeastOne`
+(`src/lib/at-least-one.ts`) makes `{}` a type error too, because an empty object is a second spelling
+of "on with defaults". Nothing that `useTable()` owns may appear in the view's object — that is the
+one-state-owner rule again, and `Table.test-d.tsx` is what holds it where the gate cannot see.
+
+The cost, paid deliberately: a table is two statements instead of one, and rendering several in a
+loop needs a child component (a hook cannot be called inside a `.map()`) — exactly the constraint
+`useForm` already imposes.
 
 ## When adding a new list-driven component
 

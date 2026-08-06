@@ -142,6 +142,28 @@ than a silent widening. That guarantee needs `as const` on the node table: a wid
 (`const nodes: TreeNode[]`) degrades `Id` to `string` and kills it silently. `Tree.test-d.tsx` probes
 both directions, including the degradation as a positive probe.
 
+### `useTree()` returns
+
+The instance is the only channel `<Tree>` reads, so everything the view needs is reachable from it —
+and so is everything a caller needs to drive the tree from outside.
+
+| Member                                                | What it is                                                                                                                                                   |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `nodes`                                               | Echoed back. The view never gets a second data channel.                                                                                                      |
+| `visible`                                             | The flattened, expansion- and filter-applied list. **The view and the keyboard model both read this**, so they cannot disagree about what "the next row" is. |
+| `expanded` · `toggleExpanded` · `expand` · `collapse` | Expansion, controlled or not.                                                                                                                                |
+| `expandAll` · `collapseAll`                           | `expandAll` expands what is **loaded** and fires **zero** fetches; it is a no-op while filtering.                                                            |
+| `expandSiblings(id)`                                  | `id` and every rendered sibling at its level — the `*` key, in ONE commit.                                                                                   |
+| `revealNode(id)`                                      | Open every ancestor so `id` becomes visible. Does not expand `id` itself.                                                                                    |
+| `selection` · `checkboxes`                            | The modes it was built with, echoed for the view.                                                                                                            |
+| `selected` · `toggleSelected` · `clearSelected`       | The stored set. Under cascade a branch id means its whole subtree.                                                                                           |
+| `checkedState(id)`                                    | `"checked"` · `"unchecked"` · `"mixed"`.                                                                                                                     |
+| `checkedLeaves`                                       | Concrete **loaded** leaves implied by `selected`. A form submits `selected`, not this.                                                                       |
+| `loading` · `failed` · `retryLoad`                    | Per-node async state. `retryLoad` is the only way back from `failed`.                                                                                        |
+| `isFiltering` · `matches` · `query`                   | `matches` is genuine matches only; `query` is the **debounced** value, so a highlight cannot lag.                                                            |
+| `reorderEnabled` · `canMove` · `move`                 | `reorderEnabled` is false while filtering. `canMove` applies the structural rules **then** yours.                                                            |
+| `isDisabled` · `isBranch` · `nodeById` · `parentOf`   | Lookups, so a caller never re-walks the tree.                                                                                                                |
+
 ### `TreeNode`
 
 | Field         | Type                      | Description                                                                              |
@@ -256,6 +278,14 @@ Other contracts:
   in `<li role="none">` beside the treeitems, not inside one, and `↑↓` skip it.
 - **Typeahead and the default `match` only see string labels.** A `ReactNode` label has no text to
   match and JSX is not stringified. Callers with rich labels pass `match`.
+- A committed move is announced through **one `role="status"` region** per tree, `sr-only`, debounced
+  to the last move in ~300ms so a held `Alt+↓` cannot flood the buffer. It sits **outside** the
+  `<ul>`: `role="tree"` admits only `treeitem` / `group` children, and `aria-live` on a presentational
+  element is a second violation — both were real axe failures. A **refused** move announces nothing,
+  because it should feel like a wall rather than an error.
+- The focus ring is declared on the treeitem and aimed at `> [data-tree-row]` — a **direct-child**
+  selector. A descendant one (`group-focus-visible/item:`) painted the ring on every row inside a
+  focused branch, and jsdom applies no CSS so nothing caught it but the pixels.
 
 ## Selection vs activation
 
@@ -300,3 +330,8 @@ fetch-on-click, no request fan-out, and it survives a reload.
 - **Group-by and banded levels are not offered.** A tree's levels come from the data.
 - **Reorder is disabled while filtering.** "After the 2nd child" is meaningless when children 1, 3 and
   4 are hidden.
+- **A refused drop draws no indicator at all.** An affordance for a drop that will be rejected is
+  worse than no affordance. The cursor says `not-allowed` and nothing else changes.
+- **No drag dependency.** Reorder rides the shared `src/lib/drag.ts` (mouse threshold, touch
+  long-press, `Escape`, listener teardown) plus one pure geometry function, so it ships ~0kB. The
+  hitbox reads **no DOM**: the rect is an argument, which is what makes its boundary cases testable.

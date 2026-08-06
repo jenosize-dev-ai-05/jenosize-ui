@@ -1,9 +1,10 @@
-import { Search } from "lucide-react";
+import { FileSpreadsheet, FileText, Folder, FolderOpen, Image, Search } from "lucide-react";
 import * as React from "react";
 
 import {
   applyTreeMove,
   attachChildren,
+  Avatar,
   Badge,
   Button,
   Card,
@@ -21,6 +22,7 @@ import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlTextInput } from "../ui/controls/ControlTextInput";
 import { ControlToggle } from "../ui/controls/ControlToggle";
+import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground } from "../ui/StoryPlayground";
 
@@ -38,13 +40,32 @@ export function TreePage() {
       <KitchenSink />
 
       <section className="flex flex-col gap-10">
+        <Category title="Stories" description="The component doing its actual job. Each one is live, and each shows the source that reproduces it." />
+        <FileBrowserStory />
+        <PermissionsStory />
+        <OrgChartStory />
+      </section>
+
+      <section className="flex flex-col gap-10">
         <Category
           title="Behaviour"
           description="The things a variant grid never shows — what the component does under real conditions, driven rather than described."
         />
+        <EmptyStory />
         <AsyncStory />
         <FilterStory />
         <ReorderStory />
+        <OverflowStory />
+      </section>
+
+      <section className="flex flex-col gap-10">
+        <Category
+          divider="bottom"
+          title="Reference"
+          description="Every size × guide × selection, and every row state. Toggle the theme on each block — all of it is owed in light AND dark."
+        />
+        <StatesReference />
+        <MatrixReference />
       </section>
     </div>
   );
@@ -490,5 +511,529 @@ function ReorderStory() {
       footer={<CodeBlock code={REORDER_CODE} />}
       stageClassName="items-start"
     />
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════ stories ══ */
+
+/* ─────────────────────────────────────────────────────────────── file browser */
+
+const FILE_TREE: readonly TreeNode<string>[] = [
+  {
+    id: "docs",
+    label: "Documents",
+    leading: (state) => (state.expanded ? <FolderOpen /> : <Folder />),
+    children: [
+      { id: "brief", label: "Q3 brief.pdf", leading: <FileText /> },
+      { id: "budget", label: "budget.xlsx", leading: <FileSpreadsheet /> },
+      {
+        id: "assets",
+        label: "Assets",
+        leading: (state) => (state.expanded ? <FolderOpen /> : <Folder />),
+        children: [
+          { id: "hero", label: "hero.png", leading: <Image /> },
+          { id: "logo", label: "logo.svg", leading: <Image /> },
+        ],
+      },
+    ],
+  },
+  { id: "readme", label: "README.md", leading: <FileText /> },
+];
+
+const FILE_BROWSER_CODE = `const NODES = [
+  {
+    id: "docs",
+    label: "Documents",
+
+    // A slot may be a FUNCTION of the row's live state — which is how the folder
+    // glyph opens without the component ever guessing that a branch is a folder.
+    leading: (state) => (state.expanded ? <FolderOpen /> : <Folder />),
+
+    children: [
+      { id: "brief", label: "Q3 brief.pdf", leading: <FileText /> },
+      { id: "budget", label: "budget.xlsx", leading: <FileSpreadsheet /> },
+    ],
+  },
+  { id: "readme", label: "README.md", leading: <FileText /> },
+];
+
+const [opened, setOpened] = React.useState(null);
+
+const tree = useTree({
+  nodes: NODES,
+  selection: "single",
+
+  // Selection and ACTIVATION are different events. A click selects; a second click
+  // on the row you are already on activates — which is what opens the file.
+  onActivate: (node) => setOpened(node),
+});
+
+<Tree aria-label="Files" tree={tree} />`;
+
+function FileBrowserStory() {
+  const [opened, setOpened] = React.useState<TreeNode<string> | null>(null);
+  const tree = useTree({
+    nodes: FILE_TREE,
+    selection: "single",
+    defaultExpanded: ["docs"],
+    onActivate: (node) => setOpened(node),
+  });
+
+  return (
+    <StoryPlayground
+      title="A file browser"
+      description="The folder glyph opens and closes because `leading` may be a function of the row's state — the component never assumes a branch is a folder. Single selection, and a SECOND click on the row you are already on activates it: selection says “this is the one I mean”, activation says “do the thing”. They are different events and both exist."
+      controls={
+        <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
+          <span className="text-xs text-fg-muted">Activated (onActivate)</span>
+          {opened === null ? (
+            <span className="text-xs text-fg-subtle">click a row twice</span>
+          ) : (
+            <>
+              <span className="text-sm font-medium text-fg">{opened.label}</span>
+              <span className="font-mono text-xs text-fg-muted">{opened.id}</span>
+            </>
+          )}
+        </Card>
+      }
+      preview={
+        <Card variant="outlined" padding="sm" className="w-full min-w-0">
+          <Tree aria-label="Files" tree={tree} />
+        </Card>
+      }
+      footer={<CodeBlock code={FILE_BROWSER_CODE} />}
+      stageClassName="items-start"
+    />
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────── permissions */
+
+const PERMISSION_TREE: readonly TreeNode<string>[] = [
+  {
+    id: "billing",
+    label: "Billing",
+    children: [
+      {
+        id: "invoices",
+        label: "Invoices",
+        children: [
+          { id: "invoices.read", label: "Read" },
+          { id: "invoices.write", label: "Write" },
+        ],
+      },
+      { id: "plans", label: "Plans" },
+    ],
+  },
+  {
+    id: "people",
+    label: "People",
+    children: [
+      { id: "people.read", label: "Read" },
+      { id: "people.invite", label: "Invite" },
+    ],
+  },
+  { id: "audit", label: "Audit log", hasChildren: true },
+];
+
+const PERMISSIONS_CODE = `const NODES = [
+  {
+    id: "billing",
+    label: "Billing",
+    children: [
+      { id: "invoices", label: "Invoices", children: [{ id: "invoices.read", label: "Read" }] },
+      { id: "plans", label: "Plans" },
+    ],
+  },
+  { id: "people", label: "People", children: [{ id: "people.read", label: "Read" }] },
+
+  // unfetched: check it and the CLAIM is stored anyway — its children will
+  // arrive already checked, which is the whole point of storing the branch id
+  { id: "audit", label: "Audit log", hasChildren: true },
+];
+
+const tree = useTree({
+  nodes: NODES,
+  selection: "multiple",
+
+  // Cascading tri-state. Ignored unless selection is "multiple" — and cascade is
+  // DERIVED from this one knob, never a second prop that could contradict it.
+  checkboxes: true,
+});
+
+<Tree aria-label="Permissions" tree={tree} />
+
+// \`selected\` holds SUBTREE CLAIMS: a checked branch id means the whole subtree,
+// so children that arrive later inherit for free — no fetch on click, and it
+// survives a reload. THIS is what a form submits.
+form.set("permissions", [...tree.selected]);
+
+// \`checkedLeaves\` is the derived view for when you need concrete leaves. It only
+// ever sees LOADED nodes, which is exactly why it is not the thing you submit.
+console.log([...tree.checkedLeaves]);`;
+
+function PermissionsStory() {
+  const tree = useTree({
+    nodes: PERMISSION_TREE,
+    selection: "multiple",
+    checkboxes: true,
+    defaultExpanded: ["billing", "invoices", "people"],
+    defaultSelected: ["invoices.read"],
+  });
+
+  return (
+    <StoryPlayground
+      title="Permissions, and what the cascade actually stores"
+      description="Check `Billing` and watch every descendant go checked while the stored set stays a single id. Then uncheck one leaf underneath it: the claim EXPLODES into its siblings, so everything still checked stays checked and nothing is claimed that shouldn't be. The two readouts are the whole model made visible — and note that checking every child never auto-adds the parent, because that would silently turn a leaf selection into a claim that swallows children added later."
+      controls={
+        <>
+          <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
+            <span className="text-xs text-fg-muted">selected — subtree claims, submit THIS</span>
+            <span className="font-mono text-xs text-fg">{tree.selected.size === 0 ? "—" : [...tree.selected].join(", ")}</span>
+          </Card>
+          <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
+            <span className="text-xs text-fg-muted">checkedLeaves — derived, LOADED only</span>
+            <span className="font-mono text-xs text-fg">{tree.checkedLeaves.size === 0 ? "—" : [...tree.checkedLeaves].join(", ")}</span>
+          </Card>
+          <p className="text-xs text-fg-muted">`Audit log` is unfetched. Check it and the claim is stored anyway — its children will arrive already checked.</p>
+        </>
+      }
+      preview={
+        <Card variant="outlined" padding="sm" className="w-full min-w-0">
+          <Tree aria-label="Permissions" tree={tree} />
+        </Card>
+      }
+      footer={<CodeBlock code={PERMISSIONS_CODE} />}
+      stageClassName="items-start"
+    />
+  );
+}
+
+/* ────────────────────────────────────────────────────────────────── org chart */
+
+const ORG_TREE: readonly TreeNode<string>[] = [
+  {
+    id: "ceo",
+    label: "Amara Okafor",
+    leading: <Avatar size="xxs" name="Amara Okafor" />,
+    trailing: (
+      <Badge seamless shape="pill" size="sm">
+        12
+      </Badge>
+    ),
+    children: [
+      {
+        id: "eng",
+        label: "Ben Whitfield",
+        leading: <Avatar size="xxs" name="Ben Whitfield" />,
+        trailing: (
+          <Badge seamless shape="pill" size="sm">
+            7
+          </Badge>
+        ),
+        children: [
+          { id: "web", label: "Chloe Nakamura", leading: <Avatar size="xxs" name="Chloe Nakamura" /> },
+          { id: "ios", label: "Diego Ferreira", leading: <Avatar size="xxs" name="Diego Ferreira" /> },
+        ],
+      },
+      {
+        id: "design",
+        label: "Elin Sandberg",
+        leading: <Avatar size="xxs" name="Elin Sandberg" />,
+        trailing: (
+          <Badge seamless shape="pill" size="sm">
+            4
+          </Badge>
+        ),
+        children: [{ id: "brand", label: "Farid Haddad", leading: <Avatar size="xxs" name="Farid Haddad" /> }],
+      },
+    ],
+  },
+];
+
+const ORG_CHART_CODE = `const NODES = [
+  {
+    id: "ceo",
+    label: "Amara Okafor",
+
+    // The slots are the CALLER's nodes: we place and size them, we never restyle
+    // them, and we never aria-hidden them — a count is real information.
+    leading: <Avatar size="xxs" name="Amara Okafor" />,
+    trailing: <Badge seamless shape="pill" size="sm">12</Badge>,
+
+    children: [
+      { id: "eng", label: "Ben Whitfield", leading: <Avatar size="xxs" name="Ben Whitfield" /> },
+    ],
+  },
+];
+
+const tree = useTree({ nodes: NODES, defaultExpanded: ["ceo"] });
+
+<Tree aria-label="Reporting line" tree={tree} guide="dot" />
+
+// A \`<Badge seamless>\` takes its colour from the INHERITED text colour, so the
+// chip tracks the row — hover, selected, disabled — with no context and no props.
+// The composed name runs together ("Amara Okafor12"), which is what \`ariaLabel\`
+// on the node is for.`;
+
+function OrgChartStory() {
+  const tree = useTree({ nodes: ORG_TREE, defaultExpanded: ["ceo", "eng"] });
+
+  return (
+    <StoryPlayground
+      title="An org chart, on the caller's own nodes"
+      description="Avatars in `leading`, head-counts in `trailing`. Both are nodes the caller composed, so they own their own size and their own a11y — a `<Badge seamless>` derives its fill from the inherited text colour, which is how the chip tracks the row's state with no context threaded to it. Shown with `guide=dot`, where each nested row's mark sits on the same axis the line would draw and the row's fill covers it rather than stranding it outside."
+      controls={<p className="text-xs text-fg-muted">Hover a row: the count chip follows the row's colour, because it inherits it.</p>}
+      preview={
+        <Card variant="outlined" padding="sm" className="w-full min-w-0">
+          <Tree aria-label="Reporting line" tree={tree} guide="dot" />
+        </Card>
+      }
+      footer={<CodeBlock code={ORG_CHART_CODE} />}
+      stageClassName="items-start"
+    />
+  );
+}
+
+/* ══════════════════════════════════════════════════════════ behaviour (rest) ══ */
+
+/* ─────────────────────────────────────────────────────────── empty / fallback */
+
+const EMPTY_CASES = {
+  "empty tree": [] as readonly TreeNode<string>[],
+  "empty branch": [
+    { id: "folder", label: "Empty folder", children: [] },
+    { id: "sibling", label: "A file" },
+  ] as readonly TreeNode<string>[],
+  leaf: [
+    { id: "folder", label: "Just a file" },
+    { id: "sibling", label: "A file" },
+  ] as readonly TreeNode<string>[],
+  unfetched: [
+    { id: "folder", label: "Not fetched yet", hasChildren: true },
+    { id: "sibling", label: "A file" },
+  ] as readonly TreeNode<string>[],
+} satisfies Record<string, readonly TreeNode<string>[]>;
+
+type EmptyCase = keyof typeof EMPTY_CASES;
+
+const EMPTY_NOTES: Record<EmptyCase, string> = {
+  "empty tree": "No nodes at all. `role=“tree”` is DROPPED — an empty tree is not a tree, and a childless one is an aria-required-children violation.",
+  "empty branch": "`children: []` — a BRANCH. It keeps its chevron and opens to `emptyMessage`.",
+  leaf: "`children: undefined` — a LEAF. No chevron, and no `aria-expanded` at all.",
+  unfetched: "`hasChildren: true`, no `children` — a branch nobody has fetched. Chevron, and `loadChildren` fires on first expand.",
+};
+
+const EMPTY_CODE = `// The distinction the whole node model exists for:
+//
+//   isBranch = hasChildren ?? children != null
+
+{ id: "folder", label: "Empty folder",   children: [] }          // BRANCH — opens to emptyMessage
+{ id: "folder", label: "Just a file"                  }          // LEAF   — no chevron at all
+{ id: "folder", label: "Not fetched",    hasChildren: true }     // BRANCH — fetches on first expand
+
+// Conflating the first two is a real bug the Table tree shipped once: a folder
+// whose fetch resolved to nothing rendered as a file, and a user who had checked
+// it could never tell.
+
+<Tree aria-label="Files" tree={tree} emptyMessage="Nothing in here" />`;
+
+function EmptyStory() {
+  const [which, setWhich] = React.useState<EmptyCase>("empty branch");
+  const tree = useTree({ nodes: EMPTY_CASES[which], defaultExpanded: ["folder"] });
+
+  return (
+    <StoryPlayground
+      title="Empty branch vs leaf vs unfetched"
+      description="Three states a single “does it have children” reading gets wrong, and one of them is an empty TREE. Switch between them and watch the chevron: an empty branch keeps one and opens to the message, a leaf has none, and an unfetched branch has one that has never been opened."
+      controls={
+        <>
+          <ControlSelect label="Case" value={which} options={Object.keys(EMPTY_CASES) as EmptyCase[]} onChange={setWhich} />
+          <Card variant="subtle" padding="sm">
+            <p className="text-xs text-fg-muted">{EMPTY_NOTES[which]}</p>
+          </Card>
+        </>
+      }
+      preview={
+        <Card variant="outlined" padding="sm" className="w-full min-w-0">
+          <Tree aria-label="Files" tree={tree} emptyMessage="Nothing in here" />
+        </Card>
+      }
+      footer={<CodeBlock code={EMPTY_CODE} />}
+      stageClassName="items-start"
+    />
+  );
+}
+
+/* ─────────────────────────────────────────────────────────── overflow / scale */
+
+const LONG_LABEL = "an-extremely-long-unbreakable-filename-that-cannot-wrap-anywhere.tsx";
+
+/** 500 nodes across 3 levels — the documented soft ceiling, so the scroll behaviour is visible. */
+function makeManyNodes(): readonly TreeNode<string>[] {
+  return Array.from({ length: 20 }, (_, group) => ({
+    id: `g${group}`,
+    label: `Group ${group + 1}`,
+    children: Array.from({ length: 4 }, (_, mid) => ({
+      id: `g${group}-m${mid}`,
+      label: `Section ${mid + 1}`,
+      children: Array.from({ length: 5 }, (_, leaf) => ({ id: `g${group}-m${mid}-l${leaf}`, label: `Item ${leaf + 1}` })),
+    })),
+  }));
+}
+
+const MANY = makeManyNodes();
+
+const DEEP: readonly TreeNode<string>[] = [
+  {
+    id: "d0",
+    label: LONG_LABEL,
+    children: [{ id: "d1", label: LONG_LABEL, children: [{ id: "d2", label: LONG_LABEL, children: [{ id: "d3", label: LONG_LABEL }] }] }],
+  },
+];
+
+const OVERFLOW_CODE = `// A row TRUNCATES rather than wrapping, at every depth — the label is
+// \`min-w-0 flex-1 truncate\`, so the indent keeps working and the chevron
+// never gets pushed off the left edge.
+const NODES = [
+  {
+    id: "d0",
+    label: "an-extremely-long-unbreakable-filename-that-cannot-wrap-anywhere.tsx",
+    children: [{ id: "d1", label: "an-extremely-long-unbreakable-filename.tsx" }],
+  },
+];
+
+const tree = useTree({ nodes: NODES });
+
+{/* the scroll belongs to a WRAPPER, never to the tree itself */}
+<div className="max-h-80 overflow-y-auto">
+  <Tree aria-label="Files" tree={tree} />
+</div>
+
+// No virtualization in v1. The soft ceiling is ~1-2k VISIBLE nodes, which is
+// what "a file browser" and "a permission tree" actually need. Every LOADED
+// subtree is in the DOM whether expanded or not — that is what buys a collapse
+// animation in both directions, and it is the cost that sets the ceiling.`;
+
+function OverflowStory() {
+  const [scale, setScale] = React.useState<"long labels" | "500 nodes">("long labels");
+  const tree = useTree({
+    nodes: scale === "long labels" ? DEEP : MANY,
+    defaultExpanded: scale === "long labels" ? ["d0", "d1", "d2"] : ["g0", "g0-m0"],
+  });
+
+  return (
+    <StoryPlayground
+      title="Long labels, and 500 nodes"
+      description="A row truncates rather than wrapping, at every depth — so the indent keeps working and the chevron never gets pushed off the edge. Then switch to 500 nodes: the scroll belongs to a wrapper, not to the tree, and arrowing past the viewport edge scrolls the focused row into view with `block: “nearest”` rather than yanking the list to centre it."
+      controls={
+        <>
+          <ControlSelect label="Scale" value={scale} options={["long labels", "500 nodes"]} onChange={setScale} />
+          <Card variant="subtle" padding="sm">
+            <p className="text-xs text-fg-muted">
+              No virtualization in v1 — the documented soft ceiling is ~1&ndash;2k visible nodes. Tab in and hold ↓ to see the scroll follow focus.
+            </p>
+          </Card>
+        </>
+      }
+      preview={
+        <Card variant="outlined" padding="sm" className="w-full min-w-0">
+          <div className="max-h-80 overflow-y-auto">
+            <Tree aria-label="Files" tree={tree} />
+          </div>
+        </Card>
+      }
+      footer={<CodeBlock code={OVERFLOW_CODE} />}
+      stageClassName="items-start"
+    />
+  );
+}
+
+/* ═════════════════════════════════════════════════════════════════ reference ══ */
+
+const STATE_NODES: readonly TreeNode<string>[] = [
+  { id: "idle", label: "Idle" },
+  { id: "hover", label: "Hover me" },
+  { id: "focus", label: "Tab to me" },
+  { id: "selected", label: "Selected" },
+  { id: "disabled", label: "Disabled", disabled: true },
+  { id: "branch", label: "Expanded branch", children: [{ id: "child", label: "A child" }] },
+];
+
+const STATES_CODE = `<Tree aria-label="Row states" tree={useTree({
+  nodes: [
+    { id: "idle", label: "Idle" },
+    { id: "selected", label: "Selected" },
+    { id: "disabled", label: "Disabled", disabled: true },
+    { id: "branch", label: "Expanded branch", children: [{ id: "child", label: "A child" }] },
+  ],
+  selection: "single",
+  defaultSelected: ["selected"],
+  defaultExpanded: ["branch"],
+})} />
+
+// Hover a SELECTED row: it deepens its own tint rather than taking the ghost
+// wash. \`background-color\` holds one value, so a translucent wash would replace
+// the brand fill and composite over the card instead — and the selection would
+// vanish under the cursor, which is the UUI table bug this library refused.`;
+
+function StatesReference() {
+  const tree = useTree({ nodes: STATE_NODES, selection: "single", defaultSelected: ["selected"], defaultExpanded: ["branch"] });
+  return (
+    <ExampleBlock
+      title="Row states"
+      description="Idle, hover, focus-visible, selected, selected + hover, disabled, expanded. Hover the selected row: three visibly distinct fills, measured rather than eyeballed."
+      code={STATES_CODE}
+    >
+      <Card variant="outlined" padding="sm" className="w-full min-w-0 sm:max-w-sm">
+        <Tree aria-label="Row states" tree={tree} />
+      </Card>
+    </ExampleBlock>
+  );
+}
+
+const MATRIX_NODES: readonly TreeNode<string>[] = [
+  { id: "a", label: "Alpha", children: [{ id: "a1", label: "Alpha one", children: [{ id: "a2", label: "Deep" }] }] },
+  { id: "b", label: "Bravo" },
+];
+
+const MATRIX_CODE = `{/* line — a continuous hairline down the level */}
+<Tree aria-label="Files" tree={tree} guide="line" />
+
+{/* dot — one mark per nested row, on the SAME axis, in the row's own colour */}
+<Tree aria-label="Files" tree={tree} guide="dot" />
+
+{/* none — the indent alone carries the nesting */}
+<Tree aria-label="Files" tree={tree} guide="none" />
+
+{/* sm (32px rows) and md (36px, the default) share the 20px ladder */}
+<Tree aria-label="Files" tree={tree} size="sm" />`;
+
+/** One cell of the size × guide matrix. */
+function MatrixCell({ size, guide }: { size: TreeSize; guide: TreeGuide }) {
+  const tree = useTree({ nodes: MATRIX_NODES, defaultExpanded: ["a", "a1"] });
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <p className="font-mono text-xs text-fg-muted">
+        size={size} · guide={guide}
+      </p>
+      <Card variant="outlined" padding="sm">
+        <Tree aria-label={`Files ${size} ${guide}`} tree={tree} size={size} guide={guide} />
+      </Card>
+    </div>
+  );
+}
+
+function MatrixReference() {
+  return (
+    <ExampleBlock
+      title="Size × guide"
+      description="All six combinations. Switching `guide` moves no chevron and no label by a pixel — measured in the browser at 14/34/54 (sm) and 18/38/58 (md), identical across all three."
+      code={MATRIX_CODE}
+    >
+      <div className="grid w-full gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {(["md", "sm"] as TreeSize[]).flatMap((size) => GUIDES.map((guide) => <MatrixCell key={`${size}-${guide}`} size={size} guide={guide} />))}
+      </div>
+    </ExampleBlock>
   );
 }
