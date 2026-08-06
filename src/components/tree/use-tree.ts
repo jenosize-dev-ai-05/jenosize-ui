@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { warnNonNegativeInt } from "../../lib/dev-warn";
+import { useDebounced } from "../../lib/use-debounced";
 
 import { ancestorIds, buildNodeMap, buildParentMap, isBranch as nodeIsBranch, isUnloadedBranch, walkTree, type TreeMove, type TreeNode } from "./nodes";
 
@@ -206,6 +207,9 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
    * already paid for. */
   const maybeFetch = React.useRef<(id: Id) => void>(() => {});
 
+  /** Read by the expansion actions above, which are declared before the filter block computes it. */
+  const filteringRef = React.useRef(false);
+
   /* The set as of the LAST COMMIT, not the last render — the baseline every mutation builds from.
    *
    * Without it, two `expand()` calls in one tick both start from the same rendered `expanded` and the
@@ -274,6 +278,9 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
   );
 
   const expandAll = React.useCallback(() => {
+    // A no-op while filtering, not an error: everything kept is already rendered expanded by the
+    // override, so writing the whole tree into `expanded` would only corrupt what clearing restores.
+    if (filteringRef.current) return;
     // Only branches whose children are PRESENT. An unloaded branch is deliberately left closed:
     // expanding it would either lie (`aria-expanded` over an empty group) or fan one keystroke out
     // into N requests. `children: []` IS loaded — it opens to `emptyMessage`, which is honest.
@@ -305,24 +312,93 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     [commitExpanded, nodeMap, nodes]
   );
 
+  /* ── filter ───────────────────────────────────────────────────────────────
+   * Typing narrows the tree to matches PLUS the paths that reach them, opens those paths, and puts
+   * everything back exactly as it was when the query clears.
+   *
+   * `filter` is a controlled prop with no `onFilterChange`: it is the caller's own search box state,
+   * so it never enters the controlled/uncontrolled pattern and there is nothing to desync.
+   *
+   * RESTORE IS FREE, and that is the whole design: while filtering, every kept branch renders expanded
+   * as an OVERRIDE inside the `visible` computation — `expanded` is never written to. Writing to it is
+   * what makes restore impossible, so there is no snapshot to take and nothing to put back. */
+
+  const rawQuery = options.filter ?? "";
+  const filterDelay = options.filterDelay ?? 150;
+  const debounced = useDebounced(rawQuery, filterDelay);
+  /* Clearing is never debounced — the same exemption `useTable`'s `appliedQuery` makes. A Clear button
+   * that leaves the narrowed rows on screen for another 150ms reads as a dead control, and restoring
+   * the full tree costs nothing: there is no request to save. */
+  const query = rawQuery === "" ? "" : debounced;
+  const isFiltering = query.trim().length > 0;
+  filteringRef.current = isFiltering;
+
+  const match = options.match;
+
+  /* ONE pass, memoised on `nodes` + the DEBOUNCED query + `match` identity.
+   *
+   * `kept` is what renders; `matches` holds only the GENUINE matches, so the view can mark those rows
+   * and only those — which is exactly how a reader tells "this row matched" from "this row is on the
+   * way to one". */
+  const { kept, matches } = React.useMemo(() => {
+    if (!isFiltering) return { kept: null, matches: emptySet<Id>() };
+
+    const needle = query.trim().toLowerCase();
+    const hit = (node: TreeNode<Id>) => {
+      if (match) return match(node, query);
+      // Only a STRING label has text to match. JSX is not stringified — documented, never warned.
+      return typeof node.label === "string" && node.label.toLowerCase().includes(needle);
+    };
+
+    const keptIds = new Set<Id>();
+    const matchIds = new Set<Id>();
+
+    const step = (list: readonly TreeNode<Id>[]): boolean => {
+      let any = false;
+      for (const node of list) {
+        const self = hit(node);
+        if (self) matchIds.add(node.id);
+        const below = node.children ? step(node.children) : false;
+        // An UNLOADED branch is always kept and never marked: we cannot know whether it matches, and
+        // hiding it would claim it does not.
+        const unloaded = isUnloadedBranch(node);
+        if (self || below || unloaded) {
+          keptIds.add(node.id);
+          any = true;
+        }
+      }
+      return any;
+    };
+    step(nodes);
+
+    return { kept: keptIds as ReadonlySet<Id>, matches: matchIds as ReadonlySet<Id> };
+  }, [isFiltering, match, nodes, query]);
+
   /* ── the visible list ─────────────────────────────────────────────────────── */
 
   const visible = React.useMemo<readonly VisibleTreeNode<Id>[]>(() => {
     const out: VisibleTreeNode<Id>[] = [];
     const step = (list: readonly TreeNode<Id>[], depth: number, parentId: Id | null) => {
-      const siblingCount = list.length;
-      for (const [index, node] of list.entries()) {
+      // Filtered out FIRST, so `index` / `siblingCount` count RENDERED siblings: with a filter
+      // dropping one child, the rest renumber.
+      const rendered = kept === null ? list : list.filter((node) => kept.has(node.id));
+      const siblingCount = rendered.length;
+      for (const [index, node] of rendered.entries()) {
         out.push({ node, depth, parentId, index, siblingCount });
         const children = node.children;
+        // While filtering, every kept branch renders EXPANDED. An override here, never a write to
+        // `expanded` — see the note on the filter block. A user who manually collapses mid-filter is
+        // deliberately ignored: the query is their intent, and honouring both would need a third state.
+        const open = kept === null ? expanded.has(node.id) : true;
         // `isBranch` gates it so an explicit `hasChildren: false` beats a populated `children`.
-        if (nodeIsBranch(node) && children && children.length > 0 && expanded.has(node.id)) {
+        if (nodeIsBranch(node) && children && children.length > 0 && open) {
           step(children, depth + 1, node.id);
         }
       }
     };
     step(nodes, 0, null);
     return out;
-  }, [expanded, nodes]);
+  }, [expanded, kept, nodes]);
 
   /**
    * `id` and every RENDERED sibling at its level, in ONE commit.
@@ -717,7 +793,13 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     if (node) fetchChildren(node);
   };
 
-  /* ── the axes phases 6–7 fill in ──────────────────────────────────────────
+  /* Reorder's ENABLEMENT lands here rather than with the rest of reorder, because what it mostly
+   * encodes is the FILTER interaction: sibling positions in a filtered view are meaningless — a drop
+   * "after the 2nd child" is nonsense when children 1, 3 and 4 are hidden. So a filter switches the
+   * whole axis off, drag handles disappear, and `Alt`+arrow yields nothing. */
+  const reorderEnabled = options.reorder != null && options.reorder !== false && !isFiltering;
+
+  /* ── the axis phase 7 fills in ─────────────────────────────────────────────
    * Declared now and stubbed, because the RESULT SHAPE IS FROZEN: the view is written against it
    * once, and a later phase fills a field rather than adding one. Each stub is the neutral answer
    * for "this axis is off", which is also what a tree with the axis unconfigured must return. */
@@ -750,11 +832,11 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     failed,
     retryLoad,
 
-    isFiltering: false,
-    matches: emptySet<Id>(),
-    query: "",
+    isFiltering,
+    matches,
+    query,
 
-    reorderEnabled: false,
+    reorderEnabled,
     canMove: refuseMove,
     move: noopMove,
 

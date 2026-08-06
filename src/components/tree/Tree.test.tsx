@@ -89,6 +89,23 @@ function Lazy({ mode }: { mode: "pending" | "fail" }) {
   return <Tree aria-label="Files" tree={tree} />;
 }
 
+/** The fixture tree with a live filter applied, undebounced. */
+const filtered = (filter: string, extra: Partial<UseTreeOptions<string>> = {}) => render(<Harness options={{ filter, filterDelay: 0, ...extra }} />);
+
+/** A tree whose filter can be set from outside it, to watch a focused row vanish. */
+function Searchable() {
+  const [filter, setFilter] = React.useState("");
+  const tree = useTree<string>({ nodes: NODES, filter, filterDelay: 0, defaultExpanded: ["docs"] });
+  return (
+    <div>
+      <button type="button" onClick={() => setFilter("readme")}>
+        search
+      </button>
+      <Tree aria-label="Files" tree={tree} />
+    </div>
+  );
+}
+
 /** No `aria-label` and no `aria-labelledby` — the `warnNeedsName` fixture. */
 function Nameless() {
   const tree = useTree<string>({ nodes: NODES });
@@ -714,6 +731,98 @@ describe("Tree — async chrome", () => {
     await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
     await screen.findByRole("button", { name: "Retry" });
     expect(await axe(failed.container)).toHaveNoViolations();
+  });
+});
+
+describe("Tree — filter", () => {
+  it("`<mark>` wraps the matched substring, on MATCHES only", () => {
+    filtered("spec");
+    const marks = [...screen.getByRole("tree").querySelectorAll("mark")];
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toHaveTextContent("spec");
+    // `Documents` is kept as an ancestor-of-a-match and is deliberately NOT marked — that is how a
+    // reader tells "this row matched" from "this row is on the way to one".
+    expect(row("Documents").querySelector("mark")).toBeNull();
+  });
+
+  it("a case-insensitive match still marks the ORIGINAL casing", () => {
+    filtered("DOC");
+    expect(screen.getByRole("tree").querySelector("mark")).toHaveTextContent("Doc");
+  });
+
+  it("the no-match message quotes the query and differs from `emptyMessage`", () => {
+    /* No UNLOADED branch in this fixture, deliberately: one is always KEPT during a filter (we cannot
+     * know whether it matches), so a tree containing one can never reach the no-match state at all. */
+    const loaded: TreeNode<string>[] = [
+      { id: "a", label: "Alpha" },
+      { id: "b", label: "Bravo" },
+    ];
+    const { unmount } = render(<Harness options={{ nodes: loaded, filter: "zzzz", filterDelay: 0 } as Partial<UseTreeOptions<string>>} />);
+    expect(screen.getByText(/No matches for/)).toHaveTextContent("zzzz");
+    expect(screen.queryByText("Nothing here")).toBeNull();
+    unmount();
+
+    // …and an empty tree with no filter says the other thing.
+    render(<Harness options={{ nodes: [] } as Partial<UseTreeOptions<string>>} emptyMessage="Nothing yet" />);
+    expect(screen.getByText("Nothing yet")).toBeInTheDocument();
+  });
+
+  it("an UNLOADED branch survives a filter that matches nothing, and is not marked", () => {
+    filtered("zzzz");
+    // Hiding it would CLAIM it does not match, which we cannot know.
+    const kept = screen.getByRole("treeitem", { name: /Not fetched/ });
+    expect(kept).toBeInTheDocument();
+    expect(screen.getByRole("tree").querySelector("mark")).toBeNull();
+    /* …and it is NOT force-opened. "Open everything kept" would report `aria-expanded="true"` over an
+     * empty group — the same lie `expandAll()` refuses to tell about an unfetched branch. */
+    expect(kept).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("the CHEVRON agrees with the group it controls", () => {
+    /* They used to be two derivations — `TreeRow` read `expanded` while `TreeItem` resolved the filter
+     * override — so under a filter the chevron pointed CLOSED on a row whose children were on screen.
+     * One value, passed down. */
+    filtered("deep");
+    const branch = screen.getAllByRole("treeitem", { name: /Documents/ })[0]!;
+    expect(branch).toHaveAttribute("aria-expanded", "true");
+    expect(branch.querySelector("svg")!.className.baseVal || branch.querySelector("svg")!.getAttribute("class")).toContain("rotate-90");
+  });
+
+  it("a kept branch is open only when it has a KEPT CHILD to show", () => {
+    // "Documents" matches on its own name; nothing inside it does.
+    filtered("Documents");
+    expect(screen.getByRole("treeitem", { name: /Documents/ })).toHaveAttribute("aria-expanded", "false");
+    // …while a branch kept BECAUSE of a descendant does open, so the path is walkable.
+    const { unmount } = filtered("deep");
+    expect(screen.getAllByRole("treeitem", { name: /Documents/ })[1]).toHaveAttribute("aria-expanded", "true");
+    unmount();
+  });
+
+  it("focus RECOVERS when the focused row is filtered away", () => {
+    render(<Searchable />);
+    act(() => screen.getByRole("treeitem", { name: "spec.md" }).focus());
+
+    // `fireEvent`, so focus stays in the tree — the row vanishes underneath it.
+    fireEvent.click(screen.getByRole("button", { name: "search" }));
+    expect(screen.queryByRole("treeitem", { name: "spec.md" })).toBeNull();
+    // Never `<body>`: landing nowhere ejects the user from the widget.
+    expect(document.activeElement).toHaveAttribute("role", "treeitem");
+    expect(tabStops()).toHaveLength(1);
+  });
+
+  it("a regex-special query renders without throwing", () => {
+    // The highlight splits by INDEX rather than building a regex, so the caller's own text is never
+    // re-parsed as a pattern — but the query still has to survive reaching it.
+    for (const q of ["a(b", "[", "*", "\\", "?)"]) {
+      const { unmount } = filtered(q);
+      expect(screen.getByRole("tree")).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("has no axe violations while filtering", async () => {
+    const { container } = filtered("spec");
+    expect(await axe(container)).toHaveNoViolations();
   });
 });
 

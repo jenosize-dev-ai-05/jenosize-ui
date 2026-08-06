@@ -1,6 +1,7 @@
+import { Search } from "lucide-react";
 import * as React from "react";
 
-import { attachChildren, Badge, Button, Card, Tree, useTree, type TreeGuide, type TreeNode, type TreeSelectionMode, type TreeSize } from "../../src";
+import { attachChildren, Badge, Button, Card, Input, Tree, useTree, type TreeGuide, type TreeNode, type TreeSelectionMode, type TreeSize } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -29,6 +30,7 @@ export function TreePage() {
           description="The things a variant grid never shows — what the component does under real conditions, driven rather than described."
         />
         <AsyncStory />
+        <FilterStory />
       </section>
     </div>
   );
@@ -266,6 +268,103 @@ function AsyncStory() {
         </Card>
       }
       footer={<CodeBlock code={ASYNC_CODE} />}
+      stageClassName="items-start"
+    />
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────── filter */
+
+const FILTER_NODES: readonly TreeNode<string>[] = [
+  {
+    id: "app",
+    label: "app",
+    children: [
+      {
+        id: "routes",
+        label: "routes",
+        children: [
+          { id: "login", label: "login.tsx" },
+          { id: "signup", label: "signup.tsx" },
+        ],
+      },
+      { id: "hooks", label: "hooks", children: [{ id: "use-auth", label: "use-auth.ts" }] },
+    ],
+  },
+  {
+    id: "server",
+    label: "server",
+    children: [
+      { id: "auth", label: "auth.ts" },
+      { id: "db", label: "db.ts" },
+    ],
+  },
+  { id: "logs", label: "logs", hasChildren: true },
+];
+
+const FILTER_CODE = `const NODES = [
+  {
+    id: "app",
+    label: "app",
+    children: [
+      { id: "routes", label: "routes", children: [{ id: "login", label: "login.tsx" }] },
+      { id: "hooks", label: "hooks", children: [{ id: "use-auth", label: "use-auth.ts" }] },
+    ],
+  },
+  { id: "server", label: "server", children: [{ id: "auth", label: "auth.ts" }] },
+
+  // an UNFETCHED branch is always KEPT and never marked — we cannot know whether it matches
+  { id: "logs", label: "logs", hasChildren: true },
+];
+
+// \`filter\` is YOUR search box's state. There is no \`onFilterChange\`, so there is
+// nothing to desync — and the tree never writes to \`expanded\` while filtering,
+// which is the entire reason clearing the box restores the tree exactly.
+const [query, setQuery] = React.useState("");
+
+const tree = useTree({ nodes: NODES, filter: query, defaultExpanded: ["server"] });
+
+<Input value={query} onChange={setQuery} leading={<Search />} placeholder="Filter files" />
+<Tree aria-label="Files" tree={tree} />
+
+// searching the ID as well as the label, for rich labels the default cannot read
+useTree({ nodes: NODES, filter: query, match: (node, q) => node.id.includes(q) })`;
+
+function FilterStory() {
+  const [query, setQuery] = React.useState("");
+  const [byId, setById] = React.useState(false);
+
+  const tree = useTree({
+    nodes: FILTER_NODES,
+    filter: query,
+    // The documented escape hatch: a caller whose labels are rich nodes supplies matching.
+    match: byId ? (node, q) => node.id.toLowerCase().includes(q.trim().toLowerCase()) : undefined,
+    // Seeded so the RESTORE is visible: filter, clear, and this exact expansion comes back.
+    defaultExpanded: ["server"],
+  });
+
+  return (
+    <StoryPlayground
+      title="Filter, and the restore that costs nothing"
+      description="Matches keep their whole ancestor chain, and every kept branch opens so the path is walkable. Only genuine matches are marked — an ancestor on the way to one is not, which is how you tell them apart. Then CLEAR the box: `server` is open and nothing else, exactly as it started. That is not a snapshot being replayed; filtering never writes to `expanded` at all, so there is nothing to restore. Try `auth` (three depths), `zzz` (the no-match state), and the id switch."
+      controls={
+        <>
+          <Input aria-label="Filter files" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter files" leading={<Search />} />
+          <ControlToggle label="Match on id" checked={byId} onChange={setById} hint="A custom `match`, for labels the default cannot read." />
+          <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
+            <span className="text-xs text-fg-muted">Matched</span>
+            <span className="font-mono text-xs text-fg">{tree.matches.size === 0 ? "—" : [...tree.matches].join(", ")}</span>
+            <span className="mt-1 text-xs text-fg-muted">Expansion set (untouched)</span>
+            <span className="font-mono text-xs text-fg">{tree.expanded.size === 0 ? "—" : [...tree.expanded].join(", ")}</span>
+          </Card>
+        </>
+      }
+      preview={
+        <Card variant="outlined" padding="sm" className="w-full min-w-0">
+          <Tree aria-label="Files" tree={tree} />
+        </Card>
+      }
+      footer={<CodeBlock code={FILTER_CODE} />}
       stageClassName="items-start"
     />
   );

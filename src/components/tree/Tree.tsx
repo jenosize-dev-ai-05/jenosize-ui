@@ -275,8 +275,52 @@ interface RowContext<Id extends string> {
   onRowFocus: (id: Id) => void;
   /** Does ANY row need the marker column? A level-independent decision, unlike `leading`. */
   showMarkers: boolean;
+  /**
+   * While filtering, the ids that survive — otherwise `null`.
+   *
+   * The view recurses over `nodes` structurally and mounts collapsed subtrees for the animation, so it
+   * cannot simply render `tree.visible` (which excludes collapsed children by design). WHILE FILTERING
+   * it can, though, and exactly: every kept branch renders expanded, so "in `visible`" and "kept" are
+   * the same set. That is what makes this a projection of `visible` rather than a second filter
+   * implementation the two could disagree about.
+   */
+  keptIds: ReadonlySet<Id> | null;
   onRowClick: (id: Id, event: React.MouseEvent) => void;
   onRowDoubleClick: (id: Id) => void;
+}
+
+/**
+ * Wrap the matched substring in a `<mark>`.
+ *
+ * Only for a STRING label — a `ReactNode` label renders untouched, the same rule typeahead and the
+ * default `match` follow. The query is escaped before it reaches a regex, or a `(` in the search box
+ * throws; and the split is done by index rather than by `String.replace`, so the caller's own text is
+ * never re-parsed as a pattern.
+ *
+ * `<mark>` carries no `aria-label` and no extra role: the native element's own semantics are the
+ * point, and an ancestor-of-a-match gets no mark at all — which is exactly how a reader tells "this
+ * row matched" from "this row is on the way to one".
+ */
+function highlight(label: React.ReactNode, query: string): React.ReactNode {
+  if (typeof label !== "string" || query === "") return label;
+  const needle = query.trim().toLowerCase();
+  if (needle === "") return label;
+
+  const parts: React.ReactNode[] = [];
+  const haystack = label.toLowerCase();
+  let cursor = 0;
+  for (let at = haystack.indexOf(needle, cursor); at !== -1; at = haystack.indexOf(needle, cursor)) {
+    if (at > cursor) parts.push(label.slice(cursor, at));
+    parts.push(
+      <mark key={at} className="rounded-sm bg-bg-warning-soft px-0.5 text-fg">
+        {label.slice(at, at + needle.length)}
+      </mark>
+    );
+    cursor = at + needle.length;
+  }
+  if (parts.length === 0) return label;
+  if (cursor < label.length) parts.push(label.slice(cursor));
+  return parts;
 }
 
 /** Resolve the function form of a slot. DATA → NODE, evaluated before `<Slot>` sees it. */
@@ -292,16 +336,20 @@ function TreeRow<Id extends string>({
   ctx,
   reserve,
   rowId,
+  open,
 }: {
   node: TreeNode<Id>;
   depth: number;
   ctx: RowContext<Id>;
   reserve: boolean;
   rowId: string;
+  /* Passed IN, never re-derived. It used to be computed here as `expanded.has(id)` while `TreeItem`
+   * computed the group's own answer — two sources, and under a filter they disagreed: the chevron
+   * pointed closed on a row whose children were on screen. */
+  open: boolean;
 }) {
   const { tree, size, guide } = ctx;
   const branch = nodeIsBranch(node);
-  const open = branch && tree.expanded.has(node.id);
   const disabled = tree.isDisabled(node.id);
   // Under cascade an INHERITED row is selected too, and the fill has to say so.
   const selected = tree.checkedState(node.id) === "checked";
@@ -381,7 +429,8 @@ function TreeRow<Id extends string>({
         <Slot className={GLYPH_SIZE[size]}>{leading}</Slot>
       )}
 
-      <span className="min-w-0 flex-1 truncate">{node.label}</span>
+      {/* Marked only when this row is a GENUINE match — never an ancestor kept alongside one. */}
+      <span className="min-w-0 flex-1 truncate">{tree.matches.has(node.id) ? highlight(node.label, tree.query) : node.label}</span>
 
       {trailing == null ? null : <Slot className="ml-1">{trailing}</Slot>}
     </div>
@@ -401,8 +450,14 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
   const { tree, size, guide, emptyMessage } = ctx;
   const rowId = React.useId();
   const branch = nodeIsBranch(node);
-  const open = branch && tree.expanded.has(node.id);
   const children = node.children;
+  /* While filtering, a kept branch renders OPEN — but only when it actually has a KEPT CHILD to show.
+   *
+   * "Open everything kept" is the obvious reading and it lies twice: an UNLOADED branch is always kept
+   * (we cannot know whether it matches) and would report `aria-expanded="true"` over an empty group,
+   * and so would a branch that matched on its own name while every one of its children was filtered
+   * out. That is the same lie `expandAll()` refuses to tell about an unfetched branch. */
+  const open = branch && (ctx.keptIds === null ? tree.expanded.has(node.id) : (children?.some((child) => ctx.keptIds!.has(child.id)) ?? false));
   const isLoading = tree.loading.has(node.id);
   const hasFailed = tree.failed.has(node.id);
 
@@ -449,7 +504,7 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
       }}
       className="group/item outline-none"
     >
-      <TreeRow node={node} depth={depth} ctx={ctx} reserve={reserve} rowId={rowId} />
+      <TreeRow node={node} depth={depth} ctx={ctx} reserve={reserve} rowId={rowId} open={open} />
 
       {/* Mounted even while collapsed, so the `grid-rows` transition has something to slide. A
           native `<details>` cannot animate its height, and Base UI `Collapsible` was rejected at
@@ -520,12 +575,14 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
 
 /** One level of siblings. The `reserve` decision is per level, so it lives here. */
 function TreeRows<Id extends string>({ nodes, depth, ctx }: { nodes: readonly TreeNode<Id>[]; depth: number; ctx: RowContext<Id> }) {
+  // Filtered out FIRST, so `reserve` is decided over the rows that actually render.
+  const rows = ctx.keptIds === null ? nodes : nodes.filter((node) => ctx.keptIds!.has(node.id));
   // A level where SOME row has a leading slot reserves the column on the rows that don't, so labels
   // stay on one vertical rule instead of stair-stepping.
-  const reserve = nodes.some((node) => node.leading != null);
+  const reserve = rows.some((node) => node.leading != null);
   return (
     <>
-      {nodes.map((node) => (
+      {rows.map((node) => (
         <TreeItem key={node.id} node={node} depth={depth} ctx={ctx} reserve={reserve} />
       ))}
     </>
@@ -689,6 +746,12 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
   /** The marker column exists only where a checkbox can. Derived, never a prop. */
   const showMarkers = tree.selection === "multiple" && tree.checkboxes;
 
+  /** The surviving ids, projected from `visible` — see {@link RowContext.keptIds}. */
+  const keptIds = React.useMemo<ReadonlySet<Id> | null>(
+    () => (tree.isFiltering ? new Set(tree.visible.map((v) => v.node.id)) : null),
+    [tree.isFiltering, tree.visible]
+  );
+
   /* Focus LEAVING for somewhere real clears the recovery flag. A blur whose `relatedTarget` is null
    * is the removal case (or a click on dead space) and must NOT clear it — that is precisely when
    * recovery is owed. `isConnected` separates the two where the browser lets us see it. */
@@ -778,8 +841,8 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
   );
 
   const ctx = React.useMemo<RowContext<Id>>(
-    () => ({ tree, size, guide, emptyMessage, focusedId: resolvedFocus, onRowFocus, showMarkers, onRowClick, onRowDoubleClick }),
-    [tree, size, guide, emptyMessage, resolvedFocus, onRowFocus, showMarkers, onRowClick, onRowDoubleClick]
+    () => ({ tree, size, guide, emptyMessage, focusedId: resolvedFocus, onRowFocus, showMarkers, keptIds, onRowClick, onRowDoubleClick }),
+    [tree, size, guide, emptyMessage, resolvedFocus, onRowFocus, showMarkers, keptIds, onRowClick, onRowDoubleClick]
   );
 
   // The FIRST of three empty states (`.claude/plans/tree/02-render.md`): nothing to show at all.
@@ -803,7 +866,9 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
         className: cn("font-sans", className),
         children: empty ? (
           <li role="none" className={EMPTY_ROW[size]}>
-            {emptyMessage}
+            {/* The SECOND empty state. "Nothing matched" and "there is nothing here" are different
+                sentences, and only one of them should quote a query back at the reader. */}
+            {tree.isFiltering ? `No matches for “${tree.query}”` : emptyMessage}
           </li>
         ) : (
           <TreeRows nodes={tree.nodes} depth={0} ctx={ctx} />

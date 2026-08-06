@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ancestorIds, applyTreeMove, attachChildren, isBranch, isDescendant, walkTree, type TreeNode } from "./nodes";
 import { useTree, type UseTreeOptions } from "./use-tree";
 
+import type * as React from "react";
+
 /* The state layer's contract, asserted WITHOUT rendering a tree.
  *
  * The invariants here are the ones that actually bite in a hierarchy: an empty branch read as a
@@ -780,6 +782,203 @@ describe("useTree — async children", () => {
     act(() => result.current.expand("root"));
     expect(result.current.loading.size).toBe(0);
     expect(result.current.failed.size).toBe(0);
+  });
+});
+
+/* ─────────────────────────────────────────────────────────────────────── filter */
+
+type FilterId = "reports" | "q1" | "q2" | "notes" | "archive" | "old" | "remote" | "rich";
+
+const DOCS: readonly TreeNode<FilterId>[] = [
+  {
+    id: "reports",
+    label: "Reports",
+    children: [
+      { id: "q1", label: "Q1 summary" },
+      { id: "q2", label: "Q2 summary", children: [{ id: "notes", label: "summary notes" }] },
+    ],
+  },
+  { id: "archive", label: "Archive", children: [{ id: "old", label: "old stuff" }] },
+  { id: "remote", label: "Remote", hasChildren: true },
+  { id: "rich", label: { type: "span" } as unknown as React.ReactNode },
+];
+
+function docs(overrides: Partial<UseTreeOptions<FilterId>> = {}) {
+  return renderHook((props: Partial<UseTreeOptions<FilterId>>) => useTree<FilterId>({ nodes: DOCS, filterDelay: 0, ...props }), {
+    initialProps: overrides,
+  });
+}
+
+describe("useTree — filter", () => {
+  it("1 · a match keeps the node AND its whole ancestor chain", () => {
+    const { result } = docs({ filter: "notes" });
+    // `notes` is two levels down; both ancestors are kept so the path to it is reachable.
+    expect(ids(result)).toEqual(["reports", "q2", "notes", "remote"]);
+  });
+
+  it("2 · a non-matching leaf with no matching descendants is dropped", () => {
+    const { result } = docs({ filter: "Q1" });
+    expect(ids(result)).toEqual(["reports", "q1", "remote"]);
+    expect(ids(result)).not.toContain("archive");
+  });
+
+  it("3 · `matches` holds only GENUINE matches, never the kept ancestors", () => {
+    const { result } = docs({ filter: "notes" });
+    expect(sortedIds(result.current.matches)).toEqual(["notes"]);
+    // `reports` and `q2` render, and are deliberately NOT marked.
+    expect(result.current.matches.has("reports")).toBe(false);
+    expect(result.current.matches.has("q2")).toBe(false);
+  });
+
+  it("4 · every kept branch renders EXPANDED while filtering, with no `expanded` seed at all", () => {
+    const { result } = docs({ filter: "summary" });
+    expect(ids(result)).toEqual(["reports", "q1", "q2", "notes", "remote"]);
+  });
+
+  it("5 · filtering does NOT mutate `expanded`", () => {
+    const onExpandedChange = vi.fn();
+    const { result } = docs({ filter: "notes", onExpandedChange });
+    expect(result.current.expanded.size).toBe(0);
+    expect(onExpandedChange).not.toHaveBeenCalled();
+  });
+
+  it("6 · clearing the query restores the EXACT pre-filter visible list", () => {
+    const { result, rerender } = docs({ defaultExpanded: ["archive"] });
+    const before = ids(result);
+    expect(before).toEqual(["reports", "archive", "old", "remote", "rich"]);
+
+    rerender({ defaultExpanded: ["archive"], filter: "Q1" });
+    expect(ids(result)).toEqual(["reports", "q1", "remote"]);
+
+    rerender({ defaultExpanded: ["archive"], filter: "" });
+    // Restore is FREE because nothing was written — not because anything was put back.
+    expect(ids(result)).toEqual(before);
+  });
+
+  it("7 · an UNLOADED branch is kept and unmarked", () => {
+    const { result } = docs({ filter: "zzz" });
+    // We cannot know whether `remote` matches, so hiding it would claim it does not.
+    expect(ids(result)).toEqual(["remote"]);
+    expect(result.current.matches.size).toBe(0);
+  });
+
+  it("8 · a custom `match` is used instead of the default", () => {
+    // Search the ID as well as the label — the documented escape hatch for rich labels.
+    const { result } = docs({ filter: "old", match: (node, q) => node.id.includes(q) });
+    expect(ids(result)).toEqual(["archive", "old", "remote"]);
+  });
+
+  it("9 · a ReactNode label never matches the default `match`", () => {
+    const { result } = docs({ filter: "span" });
+    // `rich`'s label is JSX. It is neither kept nor marked, and nothing throws.
+    expect(ids(result)).toEqual(["remote"]);
+  });
+
+  it("10 · `filterDelay: 0` applies synchronously", () => {
+    const { result } = docs({ filter: "Q1", filterDelay: 0 });
+    expect(result.current.isFiltering).toBe(true);
+    expect(result.current.query).toBe("Q1");
+  });
+
+  it("11 · the filter does not apply before `filterDelay` elapses, and 12 · `query` is the DEBOUNCED value", async () => {
+    vi.useFakeTimers();
+    try {
+      const { result, rerender } = renderHook((props: { filter: string }) => useTree<FilterId>({ nodes: DOCS, filter: props.filter, filterDelay: 150 }), {
+        initialProps: { filter: "" },
+      });
+      rerender({ filter: "Q1" });
+      // The rows have not moved yet, and `query` still lags — which is what keeps a highlight from
+      // marking rows that are about to disappear.
+      expect(result.current.isFiltering).toBe(false);
+      expect(result.current.query).toBe("");
+      expect(ids(result)).toHaveLength(4);
+
+      await act(async () => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(result.current.query).toBe("Q1");
+      expect(ids(result)).toEqual(["reports", "q1", "remote"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("12b · CLEARING is never debounced — a Clear button must not feel dead", async () => {
+    vi.useFakeTimers();
+    try {
+      const { result, rerender } = renderHook((props: { filter: string }) => useTree<FilterId>({ nodes: DOCS, filter: props.filter, filterDelay: 150 }), {
+        initialProps: { filter: "Q1" },
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(result.current.isFiltering).toBe(true);
+
+      rerender({ filter: "" });
+      // Applied at once: there is no request to save and nothing to re-scan.
+      expect(result.current.isFiltering).toBe(false);
+      expect(ids(result)).toHaveLength(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('13 · `isFiltering` is false for `""` and for whitespace only', () => {
+    expect(docs({ filter: "" }).result.current.isFiltering).toBe(false);
+    expect(docs({ filter: " ".repeat(3) }).result.current.isFiltering).toBe(false);
+  });
+
+  it("14 · `selected` is untouched across a filter/clear cycle", () => {
+    const { result, rerender } = docs({ selection: "multiple", defaultSelected: ["old"] });
+    rerender({ selection: "multiple", defaultSelected: ["old"], filter: "Q1" });
+    // A user narrowing to FIND something is not changing what they picked. (Table clears selection on
+    // filter; a tree must not.)
+    expect(sortedIds(result.current.selected)).toEqual(["old"]);
+    rerender({ selection: "multiple", defaultSelected: ["old"], filter: "" });
+    expect(sortedIds(result.current.selected)).toEqual(["old"]);
+  });
+
+  it("14b · a shift-range during a filter spans only VISIBLE rows", () => {
+    const { result } = docs({ selection: "multiple", filter: "summary" });
+    act(() => result.current.toggleSelected("q1"));
+    act(() => result.current.toggleSelected("notes", { range: true }));
+    // Visible is reports, q1, q2, notes, remote — the range is over that list, not the source.
+    expect(sortedIds(result.current.selected)).toEqual(["notes", "q1", "q2"]);
+  });
+
+  it("15 · `reorderEnabled` is false while filtering, and true after clearing", () => {
+    const { result, rerender } = docs({ reorder: { onMove: () => {} } });
+    expect(result.current.reorderEnabled).toBe(true);
+    rerender({ reorder: { onMove: () => {} }, filter: "Q1" });
+    // Sibling positions in a filtered view are meaningless: "after the 2nd child" is nonsense when
+    // children 1, 3 and 4 are hidden.
+    expect(result.current.reorderEnabled).toBe(false);
+    rerender({ reorder: { onMove: () => {} }, filter: "" });
+    expect(result.current.reorderEnabled).toBe(true);
+  });
+
+  it("16 · a regex-special query does not throw", () => {
+    for (const q of ["a(b", "*", "[", "\\", "?)"]) {
+      expect(() => docs({ filter: q })).not.toThrow();
+    }
+  });
+
+  it("`index` / `siblingCount` count RENDERED siblings, so a filtered level renumbers", () => {
+    const { result } = docs({ filter: "Q1" });
+    const byId = new Map(result.current.visible.map((v) => [v.node.id, v]));
+    // `reports` had two children; only `q1` survives, so it is 0 of 1.
+    expect(byId.get("q1")).toMatchObject({ index: 0, siblingCount: 1 });
+    // …and at the root `archive` and `rich` are gone, leaving two.
+    expect(byId.get("reports")).toMatchObject({ index: 0, siblingCount: 2 });
+  });
+
+  it("`expandAll()` is a NO-OP while filtering", () => {
+    const onExpandedChange = vi.fn();
+    const { result } = docs({ filter: "notes", onExpandedChange });
+    act(() => result.current.expandAll());
+    // Writing the whole tree into `expanded` would corrupt what clearing restores.
+    expect(result.current.expanded.size).toBe(0);
+    expect(onExpandedChange).not.toHaveBeenCalled();
   });
 });
 
