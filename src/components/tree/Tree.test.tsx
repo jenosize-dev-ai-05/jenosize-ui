@@ -4,6 +4,7 @@ import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { attachChildren } from "./nodes";
 import { Tree } from "./Tree";
 import { useTree } from "./use-tree";
 
@@ -75,6 +76,17 @@ function Shrinking() {
       <Tree aria-label="Files" tree={tree} />
     </div>
   );
+}
+
+/** A tree whose one unfetched branch hangs forever or rejects, on command. */
+function Lazy({ mode }: { mode: "pending" | "fail" }) {
+  const [nodes, setNodes] = React.useState<readonly TreeNode<string>[]>([{ id: "remote", label: "Remote", hasChildren: true }]);
+  const tree = useTree<string>({
+    nodes,
+    loadChildren: () => (mode === "fail" ? Promise.reject(new Error("nope")) : new Promise(() => {})),
+    onChildrenLoaded: (id, children) => setNodes((n) => attachChildren(n, id, children)),
+  });
+  return <Tree aria-label="Files" tree={tree} />;
 }
 
 /** No `aria-label` and no `aria-labelledby` — the `warnNeedsName` fixture. */
@@ -624,6 +636,84 @@ describe("Tree — selection", () => {
   it("has no axe violations with checkboxes and a mixed branch", async () => {
     const { container } = selectable({ defaultSelected: ["spec"] });
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("Tree — async chrome", () => {
+  it("a loading branch is `aria-busy`, swaps the chevron for a spinner, and shows TWO bars", async () => {
+    const user = userEvent.setup();
+    render(<Lazy mode="pending" />);
+    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+
+    const item = screen.getByRole("treeitem", { name: /Remote/ });
+    expect(item).toHaveAttribute("aria-busy", "true");
+    expect(item.querySelector(".animate-spin")).not.toBeNull();
+    // Two, not one: a single bar reads as a real row that failed to render. Both `aria-hidden`, so
+    // the group announces as empty — correct only because `aria-busy` above says why.
+    const bars = [...item.querySelectorAll(".animate-pulse")];
+    expect(bars).toHaveLength(2);
+    for (const bar of bars) expect(bar).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it('a failed branch shows an error glyph and a retry button in `<li role="none">`', async () => {
+    const user = userEvent.setup();
+    render(<Lazy mode="fail" />);
+    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    /* A SIBLING of the treeitems, in `<li role="none">`. It IS a DOM descendant of the parent
+     * treeitem and cannot be otherwise — APG puts `role="group"` inside the treeitem that owns it —
+     * so the guarantee that matters is the NAME: the row is named from its row box, which stops at
+     * the subtree boundary, so "Retry" never becomes part of "Remote". */
+    expect(retry.closest("li")).toHaveAttribute("role", "none");
+    expect(retry.closest("[role='treeitem']")).toBe(screen.getByRole("treeitem", { name: /Remote/ }));
+    expect(screen.getByRole("treeitem", { name: /Remote/ })).toHaveAccessibleName("Remote");
+
+    const item = screen.getByRole("treeitem", { name: /Remote/ });
+    expect(item).not.toHaveAttribute("aria-busy");
+    // The error mark rides the chevron slot, so a collapsed-again branch still reads as broken.
+    expect(tokens(row("Remote").querySelector("span[aria-hidden='true']")!)).toContain("text-fg-error");
+  });
+
+  it("the retry button is tabbable but NOT reachable by ↓", async () => {
+    const user = userEvent.setup();
+    render(<Lazy mode="fail" />);
+    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+    await screen.findByRole("button", { name: "Retry" });
+
+    // A genuine second tab stop, which APG allows for interactive content inside a tree…
+    act(() => screen.getByRole("treeitem", { name: /Remote/ }).focus());
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Retry" }));
+
+    // …and it is not in `tree.visible`, so the arrows skip it entirely.
+    act(() => screen.getByRole("treeitem", { name: /Remote/ }).focus());
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: /Remote/ }));
+  });
+
+  it("focusing the retry button does not drag the tab stop onto its row", async () => {
+    const user = userEvent.setup();
+    render(<Lazy mode="fail" />);
+    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+    const retry = await screen.findByRole("button", { name: "Retry" });
+
+    act(() => retry.focus());
+    // The treeitem's `onFocus` filters to its own target, so a bubbled focus from inside is ignored.
+    expect(tabStops()).toHaveLength(1);
+  });
+
+  it("has no axe violations while loading, and while failed", async () => {
+    const user = userEvent.setup();
+    const pending = render(<Lazy mode="pending" />);
+    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+    expect(await axe(pending.container)).toHaveNoViolations();
+    pending.unmount();
+
+    const failed = render(<Lazy mode="fail" />);
+    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+    await screen.findByRole("button", { name: "Retry" });
+    expect(await axe(failed.container)).toHaveNoViolations();
   });
 });
 

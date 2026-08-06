@@ -4,9 +4,10 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnNeedsName } from "../../lib/dev-warn";
+import { SkeletonBar } from "../../lib/skeleton";
 import { Slot } from "../../lib/slot";
 import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
-import { ChevronRightIcon } from "../icons";
+import { AlertCircleIcon, ChevronRightIcon } from "../icons";
 
 import { treeKeydown } from "./keyboard";
 import { ancestorIds, isBranch as nodeIsBranch, type TreeNode, type TreeNodeState, type TreeSlot } from "./nodes";
@@ -217,6 +218,23 @@ function MarkerGlyphs({ state }: { state: TreeCheckedState }) {
 
 const MARKER_GLYPH = "pointer-events-none absolute size-3.5 opacity-0 transition-opacity duration-100 ease-linear";
 
+/** The in-flight glyph, replacing the chevron. Component-owned: `aria-hidden`, never via `<Slot>`. */
+function Spinner({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={cn("animate-spin", className)}>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.25" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** The placeholder bar's height, matched to the row's text line rather than to the whole row. */
+const SKELETON_ROW: Record<TreeSize, string> = { sm: "h-3", md: "h-3.5" };
+
+const RETRY_BUTTON =
+  "cursor-pointer rounded-sm font-medium text-fg-brand underline decoration-transparent underline-offset-2 outline-ring " +
+  "transition-[color,text-decoration-color] duration-100 ease-linear hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2";
+
 const EMPTY_ROW: Record<TreeSize, string> = {
   sm: "px-1.5 py-1 text-sm text-fg-subtle",
   md: "px-2 py-1.5 text-sm text-fg-subtle",
@@ -288,7 +306,9 @@ function TreeRow<Id extends string>({
   // Under cascade an INHERITED row is selected too, and the fill has to say so.
   const selected = tree.checkedState(node.id) === "checked";
 
-  const state: TreeNodeState = { expanded: open, selected, depth, isBranch: branch, loading: tree.loading.has(node.id) };
+  const isLoading = tree.loading.has(node.id);
+  const hasFailed = tree.failed.has(node.id);
+  const state: TreeNodeState = { expanded: open, selected, depth, isBranch: branch, loading: isLoading };
   const checked = tree.checkedState(node.id);
   const leading = resolveSlot(node.leading, state);
   const trailing = resolveSlot(node.trailing, state);
@@ -320,7 +340,7 @@ function TreeRow<Id extends string>({
       {branch ? (
         <span
           aria-hidden="true"
-          className={cn(CHEVRON, GLYPH_SIZE[size])}
+          className={cn(CHEVRON, GLYPH_SIZE[size], hasFailed && "text-fg-error")}
           onClick={(event) => {
             // Expanding is not selecting. Stopping propagation here is what keeps the two gestures
             // separate on one row (asserted in `Tree.test.tsx` so the split can't regress).
@@ -328,7 +348,15 @@ function TreeRow<Id extends string>({
             if (!disabled) tree.toggleExpanded(node.id);
           }}
         >
-          <ChevronRightIcon className={cn("size-4 transition-[transform,rotate] duration-200 ease-out", open && "rotate-90")} strokeWidth={2.5} />
+          {/* Three states in the chevron's own slot. The FAILED mark matters most: it is what makes a
+              broken folder still legible once it has been collapsed again. */}
+          {isLoading ? (
+            <Spinner className="size-4" />
+          ) : hasFailed ? (
+            <AlertCircleIcon className="size-4" strokeWidth={2.5} />
+          ) : (
+            <ChevronRightIcon className={cn("size-4 transition-[transform,rotate] duration-200 ease-out", open && "rotate-90")} strokeWidth={2.5} />
+          )}
         </span>
       ) : (
         // A leaf still reserves the chevron column, or its label sits 20px left of its siblings'.
@@ -375,6 +403,8 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
   const branch = nodeIsBranch(node);
   const open = branch && tree.expanded.has(node.id);
   const children = node.children;
+  const isLoading = tree.loading.has(node.id);
+  const hasFailed = tree.failed.has(node.id);
 
   return (
     <li
@@ -401,6 +431,9 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
       aria-selected={tree.selection !== "none" && !ctx.showMarkers ? tree.checkedState(node.id) === "checked" : undefined}
       aria-checked={ctx.showMarkers ? (tree.checkedState(node.id) === "mixed" ? "mixed" : tree.checkedState(node.id) === "checked") : undefined}
       aria-disabled={tree.isDisabled(node.id) || undefined}
+      /* `aria-busy` is what CARRIES the meaning while children are in flight: the skeleton bars are
+       * `aria-hidden`, so the group announces as empty, which is correct only because this says why. */
+      aria-busy={tree.loading.has(node.id) || undefined}
       /* ONE tab stop for the whole widget — every other treeitem is -1. That is the contract APG
        * requires, and it is why neither the chevron nor the checkbox marker may be a button. */
       tabIndex={ctx.focusedId === node.id ? 0 : -1}
@@ -428,6 +461,35 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
           The cost, paid deliberately: every LOADED subtree is in the DOM, expanded or not. That is
           what buys a collapse animation in both directions, and it is within the documented ~1-2k
           node soft ceiling. */}
+      {/* An UNLOADED branch has no children to mount, but it still owns a group once it is expanded:
+          the in-flight placeholder and the failure row live there. Rendered only while open, since
+          there is nothing to animate away and nothing to keep in the DOM otherwise. */}
+      {branch && children == null && open && (isLoading || hasFailed) ? (
+        <div>
+          <ul role="group" className={NEST[size][guide]}>
+            {isLoading ? (
+              /* TWO bars, not one: a single bar reads as a real row that failed to render. Always
+                 `aria-hidden` — `aria-busy` on the treeitem is what announces the state. */
+              <li role="none" className={cn("flex flex-col gap-1.5", EMPTY_ROW[size])}>
+                <SkeletonBar className={cn(SKELETON_ROW[size], "w-3/5")} />
+                <SkeletonBar className={cn(SKELETON_ROW[size], "w-4/5")} />
+              </li>
+            ) : (
+              /* The ONE genuinely focusable control inside a tree, and it needs the care: a `<button>`
+                 in `<li role="none">` — a SIBLING of the treeitems, never inside one, so it never
+                 joins a row's accessible name. It is a real second tab stop, which APG allows for
+                 interactive content in a tree, and it is NOT in `tree.visible`, so ↑↓ skip it. */
+              <li role="none" className={cn("flex items-center gap-2", EMPTY_ROW[size])}>
+                <span className="text-fg-error">Couldn&rsquo;t load</span>
+                <button type="button" onClick={() => tree.retryLoad(node.id)} className={RETRY_BUTTON}>
+                  Retry
+                </button>
+              </li>
+            )}
+          </ul>
+        </div>
+      ) : null}
+
       {branch && children != null ? (
         <div
           className={cn(

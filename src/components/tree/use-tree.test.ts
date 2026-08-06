@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, configure, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ancestorIds, applyTreeMove, attachChildren, isBranch, isDescendant, walkTree, type TreeNode } from "./nodes";
@@ -445,6 +445,341 @@ describe("useTree — selection modes", () => {
     // With no anchor a `range` toggle falls back to selecting just the one node.
     act(() => result.current.toggleSelected("people", { range: true }));
     expect(sortedIds(result.current.selected)).toEqual(["people"]);
+  });
+});
+
+/* ────────────────────────────────────────────────────────────────── async children */
+
+/** A promise whose settlement the test controls — the only way to observe the in-flight state. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  // eslint-disable-next-line unicorn/prefer-promise-with-resolvers -- `Promise.withResolvers` needs ES2024; the lib target is ES2021 (same bound as `toSorted`)
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  // Swallow here so a deliberate rejection is never an unhandled one; the tests assert on `failed`.
+  void promise.catch(() => {});
+  return { promise, resolve, reject };
+}
+
+type LazyId = "root" | "leaf" | "loaded" | "kid" | "empty" | "second" | "arrived";
+
+const LAZY: readonly TreeNode<LazyId>[] = [
+  { id: "root", label: "Unfetched", hasChildren: true },
+  { id: "second", label: "Also unfetched", hasChildren: true },
+  { id: "loaded", label: "Fetched", children: [{ id: "kid", label: "Kid" }] },
+  { id: "empty", label: "Empty", children: [] },
+  { id: "leaf", label: "Leaf" },
+];
+
+/** Await a promise that is expected to REJECT, without reintroducing a bare `.catch()` chain. */
+async function settled(promise: Promise<unknown>): Promise<void> {
+  try {
+    await promise;
+  } catch {
+    /* the rejection is the point */
+  }
+}
+
+describe("useTree — async children", () => {
+  it("1 · the first expand of an unfetched branch calls `loadChildren` exactly once", async () => {
+    const d = deferred<readonly TreeNode<LazyId>[]>();
+    // The parameter is declared so `mock.calls` is typed — a bare `() => d.promise` gives an empty
+    // tuple and the assertion below cannot be written at all.
+    const loadChildren = vi.fn((_node: TreeNode<LazyId>) => d.promise);
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren }));
+
+    act(() => result.current.expand("root"));
+    expect(loadChildren).toHaveBeenCalledTimes(1);
+    expect(loadChildren.mock.calls[0]![0]).toMatchObject({ id: "root" });
+  });
+
+  it("2 · collapse + re-expand does NOT refetch", async () => {
+    const loadChildren = vi.fn(() => deferred<readonly TreeNode<LazyId>[]>().promise);
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren }));
+
+    act(() => result.current.expand("root"));
+    act(() => result.current.collapse("root"));
+    act(() => result.current.expand("root"));
+    // "Attempted", not "in flight" — tracking only the latter refetches on every reopen.
+    expect(loadChildren).toHaveBeenCalledTimes(1);
+  });
+
+  it("3 · `loading` holds the id while in flight, and drops it on settle", async () => {
+    const d = deferred<readonly TreeNode<LazyId>[]>();
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren: () => d.promise }));
+
+    act(() => result.current.expand("root"));
+    expect([...result.current.loading]).toEqual(["root"]);
+
+    await act(async () => {
+      d.resolve([{ id: "arrived", label: "Arrived" }]);
+      await d.promise;
+    });
+    expect(result.current.loading.size).toBe(0);
+  });
+
+  it("4 · a resolve reports through `onChildrenLoaded` and does NOT mutate `nodes`", async () => {
+    const d = deferred<readonly TreeNode<LazyId>[]>();
+    const onChildrenLoaded = vi.fn();
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren: () => d.promise, onChildrenLoaded }));
+
+    act(() => result.current.expand("root"));
+    const arrived: readonly TreeNode<LazyId>[] = [{ id: "arrived", label: "Arrived" }];
+    await act(async () => {
+      d.resolve(arrived);
+      await d.promise;
+    });
+
+    expect(onChildrenLoaded).toHaveBeenCalledWith("root", arrived);
+    // The caller owns the data. A hook-held shadow tree would be a second source of truth.
+    expect(result.current.nodes).toBe(LAZY);
+    expect(result.current.nodeById("root")!.children).toBeUndefined();
+  });
+
+  it("5 · a reject moves the id to `failed`, not `loading`", async () => {
+    const d = deferred<readonly TreeNode<LazyId>[]>();
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren: () => d.promise }));
+
+    act(() => result.current.expand("root"));
+    await act(async () => {
+      d.reject(new Error("boom"));
+      await settled(d.promise);
+    });
+
+    expect([...result.current.failed]).toEqual(["root"]);
+    expect(result.current.loading.size).toBe(0);
+  });
+
+  it("6 · `retryLoad` refetches, and a second failure returns to `failed`", async () => {
+    let current = deferred<readonly TreeNode<LazyId>[]>();
+    const loadChildren = vi.fn(() => current.promise);
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren }));
+
+    act(() => result.current.expand("root"));
+    await act(async () => {
+      current.reject(new Error("first"));
+      await settled(current.promise);
+    });
+    expect([...result.current.failed]).toEqual(["root"]);
+
+    current = deferred<readonly TreeNode<LazyId>[]>();
+    act(() => result.current.retryLoad("root"));
+    expect(loadChildren).toHaveBeenCalledTimes(2);
+    // Retrying clears the failure while the new attempt is in flight.
+    expect(result.current.failed.size).toBe(0);
+    expect([...result.current.loading]).toEqual(["root"]);
+
+    await act(async () => {
+      current.reject(new Error("second"));
+      await settled(current.promise);
+    });
+    expect([...result.current.failed]).toEqual(["root"]);
+  });
+
+  it("6b · re-expanding a FAILED branch does not silently refetch — retry is the only way back", async () => {
+    const d = deferred<readonly TreeNode<LazyId>[]>();
+    const loadChildren = vi.fn(() => d.promise);
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren }));
+
+    act(() => result.current.expand("root"));
+    await act(async () => {
+      d.reject(new Error("boom"));
+      await settled(d.promise);
+    });
+
+    act(() => result.current.collapse("root"));
+    act(() => result.current.expand("root"));
+    // A user who reopened a broken folder must not spend a request they did not ask for.
+    expect(loadChildren).toHaveBeenCalledTimes(1);
+    expect([...result.current.failed]).toEqual(["root"]);
+  });
+
+  it("7 · a STALE resolve superseded by `retryLoad` is ignored", async () => {
+    const first = deferred<readonly TreeNode<LazyId>[]>();
+    const second = deferred<readonly TreeNode<LazyId>[]>();
+    let call = 0;
+    const onChildrenLoaded = vi.fn();
+    const { result } = renderHook(() =>
+      useTree<LazyId>({
+        nodes: LAZY,
+        loadChildren: () => (call++ === 0 ? first : second).promise,
+        onChildrenLoaded,
+      })
+    );
+
+    act(() => result.current.expand("root"));
+    act(() => result.current.retryLoad("root"));
+
+    await act(async () => {
+      first.resolve([{ id: "arrived", label: "Stale" }]);
+      await first.promise;
+    });
+    // The older answer must not overwrite the newer attempt.
+    expect(onChildrenLoaded).not.toHaveBeenCalled();
+
+    await act(async () => {
+      second.resolve([{ id: "arrived", label: "Fresh" }]);
+      await second.promise;
+    });
+    expect(onChildrenLoaded).toHaveBeenCalledOnce();
+    expect(onChildrenLoaded.mock.calls[0]![1][0].label).toBe("Fresh");
+  });
+
+  it("8 · a resolve for an id no longer in `nodes` is ignored", async () => {
+    const d = deferred<readonly TreeNode<LazyId>[]>();
+    const onChildrenLoaded = vi.fn();
+    const { result, rerender } = renderHook(
+      (props: { nodes: readonly TreeNode<LazyId>[] }) => useTree<LazyId>({ nodes: props.nodes, loadChildren: () => d.promise, onChildrenLoaded }),
+      { initialProps: { nodes: LAZY } }
+    );
+
+    act(() => result.current.expand("root"));
+    rerender({ nodes: LAZY.filter((n) => n.id !== "root") });
+
+    await act(async () => {
+      d.resolve([{ id: "arrived", label: "Arrived" }]);
+      await d.promise;
+    });
+    expect(onChildrenLoaded).not.toHaveBeenCalled();
+  });
+
+  it("9 · a settle AFTER UNMOUNT does not set state", async () => {
+    const d = deferred<readonly TreeNode<LazyId>[]>();
+    const onChildrenLoaded = vi.fn();
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { result, unmount } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren: () => d.promise, onChildrenLoaded }));
+      act(() => result.current.expand("root"));
+      unmount();
+
+      await act(async () => {
+        d.resolve([{ id: "arrived", label: "Arrived" }]);
+        await d.promise;
+      });
+      expect(onChildrenLoaded).not.toHaveBeenCalled();
+      // …and specifically no React "setState on an unmounted component" complaint.
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("10 · a branch checked BEFORE its load reports the arrived children checked", async () => {
+    const d = deferred<readonly TreeNode<LazyId>[]>();
+    const { result, rerender } = renderHook(
+      (props: { nodes: readonly TreeNode<LazyId>[] }) =>
+        useTree<LazyId>({
+          nodes: props.nodes,
+          selection: "multiple",
+          checkboxes: true,
+          defaultSelected: ["root"],
+          loadChildren: () => d.promise,
+        }),
+      { initialProps: { nodes: LAZY } }
+    );
+
+    act(() => result.current.expand("root"));
+    // The caller merges — which is what the hook asks of them.
+    rerender({ nodes: attachChildren(LAZY, "root", [{ id: "arrived", label: "Arrived" }]) as readonly TreeNode<LazyId>[] });
+
+    expect(result.current.checkedState("arrived")).toBe("checked");
+    // …and the stored set never grew: still the single branch claim.
+    expect([...result.current.selected]).toEqual(["root"]);
+  });
+
+  it("11 · `expandAll()` fires ZERO fetches", async () => {
+    const loadChildren = vi.fn(() => deferred<readonly TreeNode<LazyId>[]>().promise);
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren }));
+
+    act(() => result.current.expandAll());
+    // One keystroke must not fan out into an unbounded request storm — `*` reaches this too.
+    expect(loadChildren).not.toHaveBeenCalled();
+    // …and it left the unloaded branches closed rather than lying about them.
+    expect(sortedIds(result.current.expanded)).toEqual(["empty", "loaded"]);
+  });
+
+  it("12 · `loadChildren` never fires for a node that already has `children`, INCLUDING `[]`", async () => {
+    const loadChildren = vi.fn(() => deferred<readonly TreeNode<LazyId>[]>().promise);
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren }));
+
+    act(() => result.current.expand("loaded"));
+    act(() => result.current.expand("empty"));
+    act(() => result.current.expand("leaf"));
+    // `children: []` is LOADED — an empty branch, not an unfetched one.
+    expect(loadChildren).not.toHaveBeenCalled();
+  });
+
+  it("13 · two branches loading concurrently do not clobber each other", async () => {
+    const a = deferred<readonly TreeNode<LazyId>[]>();
+    const b = deferred<readonly TreeNode<LazyId>[]>();
+    const onChildrenLoaded = vi.fn();
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren: (node) => (node.id === "root" ? a : b).promise, onChildrenLoaded }));
+
+    act(() => result.current.expand("root"));
+    act(() => result.current.expand("second"));
+    expect(sortedIds(result.current.loading)).toEqual(["root", "second"]);
+
+    await act(async () => {
+      a.resolve([{ id: "arrived", label: "A" }]);
+      await a.promise;
+    });
+    expect([...result.current.loading]).toEqual(["second"]);
+
+    await act(async () => {
+      b.resolve([{ id: "arrived", label: "B" }]);
+      await b.promise;
+    });
+    expect(result.current.loading.size).toBe(0);
+    expect(onChildrenLoaded).toHaveBeenCalledTimes(2);
+  });
+
+  it("14 · `toggleExpanded` fires the fetch too — not just `expand`", async () => {
+    // The row's chevron calls `toggleExpanded`, so a fetch wired only to `expand` would never fire
+    // from a pointer.
+    const loadChildren = vi.fn(() => deferred<readonly TreeNode<LazyId>[]>().promise);
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren }));
+    act(() => result.current.toggleExpanded("root"));
+    expect(loadChildren).toHaveBeenCalledTimes(1);
+  });
+
+  it("settles correctly under StrictMode — the double mount must not latch the unmount guard", async () => {
+    /* The regression test for a bug the rest of this file could not see. `mounted` was set `false` in
+     * an effect CLEANUP only, and StrictMode mounts → cleans up → mounts: the ref latched `false` on
+     * that first cleanup and never returned, so every settle was dropped. A branch spun forever and a
+     * failure never reached `failed` — in the playground, which is the one place it is visible, while
+     * the whole suite stayed green because nothing here rendered under StrictMode. */
+    /* `configure({ reactStrictMode })` and NOT a `<StrictMode>` wrapper: the wrapper renders under
+     * StrictMode but React does not double-invoke effects for it here (verified — one "mount"), so a
+     * wrapper-based version of this test passes with the bug still in place. The config flag makes
+     * testing-library mount the ROOT in strict mode, which does produce mount → cleanup → mount. */
+    configure({ reactStrictMode: true });
+    try {
+      const d = deferred<readonly TreeNode<LazyId>[]>();
+      const onChildrenLoaded = vi.fn();
+      const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren: () => d.promise, onChildrenLoaded }));
+
+      act(() => result.current.expand("root"));
+      expect([...result.current.loading]).toEqual(["root"]);
+
+      await act(async () => {
+        d.resolve([{ id: "arrived", label: "Arrived" }]);
+        await d.promise;
+      });
+      expect(result.current.loading.size).toBe(0);
+      expect(onChildrenLoaded).toHaveBeenCalledOnce();
+    } finally {
+      configure({ reactStrictMode: false });
+    }
+  });
+
+  it("no fetch at all when `loadChildren` is absent", () => {
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY }));
+    act(() => result.current.expand("root"));
+    expect(result.current.loading.size).toBe(0);
+    expect(result.current.failed.size).toBe(0);
   });
 });
 

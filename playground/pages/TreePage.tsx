@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Card, Tree, useTree, type TreeGuide, type TreeNode, type TreeSelectionMode, type TreeSize } from "../../src";
+import { attachChildren, Badge, Button, Card, Tree, useTree, type TreeGuide, type TreeNode, type TreeSelectionMode, type TreeSize } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -8,6 +8,7 @@ import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlTextInput } from "../ui/controls/ControlTextInput";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground } from "../ui/StoryPlayground";
 
 /* ─────────────────────────────────────────────────────────────────────── page */
 
@@ -21,6 +22,14 @@ export function TreePage() {
       />
 
       <KitchenSink />
+
+      <section className="flex flex-col gap-10">
+        <Category
+          title="Behaviour"
+          description="The things a variant grid never shows — what the component does under real conditions, driven rather than described."
+        />
+        <AsyncStory />
+      </section>
     </div>
   );
 }
@@ -154,5 +163,110 @@ function KitchenSink() {
       </Card>
       <CodeBlock code={buildTreeCode({ size, guide, emptyMessage, expanded: ["src", "components"], selection, checkboxes })} />
     </section>
+  );
+}
+
+/* ────────────────────────────────────────────────────────── async / lazy loading */
+
+const LATENCIES = ["0", "300", "1500"] as const;
+
+const REMOTE: readonly TreeNode<string>[] = [
+  { id: "us-east", label: "us-east-1", hasChildren: true },
+  { id: "eu-west", label: "eu-west-1", hasChildren: true },
+  { id: "ap-south", label: "ap-southeast-2", hasChildren: true },
+];
+
+const ASYNC_CODE = `const [nodes, setNodes] = React.useState([
+  { id: "us-east", label: "us-east-1", hasChildren: true },
+  { id: "eu-west", label: "eu-west-1", hasChildren: true },
+]);
+
+const tree = useTree({
+  nodes,
+  // Fires once, on FIRST expand. The hook never merges — it reports, you own the data.
+  loadChildren: (node) => api.instances(node.id),
+  onChildrenLoaded: (id, children) => setNodes((n) => attachChildren(n, id, children)),
+});
+
+<Tree aria-label="Regions" tree={tree} />
+
+{/* a failure is recoverable, and \`retryLoad\` is the ONLY way back —
+    re-expanding a broken branch must not spend a request nobody asked for */}
+<Button onClick={() => tree.retryLoad("eu-west")}>Retry</Button>`;
+
+function AsyncStory() {
+  const [latency, setLatency] = React.useState<(typeof LATENCIES)[number]>("300");
+  const [failNext, setFailNext] = React.useState(false);
+  const [nodes, setNodes] = React.useState(REMOTE);
+  const [fetches, setFetches] = React.useState(0);
+
+  // Read through refs so `loadChildren` never closes over a stale control value: the resolver is
+  // called from an expand that happened LATER than the render that created it.
+  const latencyRef = React.useRef(latency);
+  const failRef = React.useRef(failNext);
+  latencyRef.current = latency;
+  failRef.current = failNext;
+
+  const tree = useTree({
+    nodes,
+    loadChildren: (node) => {
+      setFetches((n) => n + 1);
+      const shouldFail = failRef.current;
+      const delay = Number(latencyRef.current);
+      return new Promise<readonly TreeNode<string>[]>((resolve, reject) => {
+        setTimeout(() => {
+          if (shouldFail) reject(new Error("Network error"));
+          else {
+            resolve([
+              { id: `${node.id}-a`, label: `${node.id}-web-01` },
+              { id: `${node.id}-b`, label: `${node.id}-web-02` },
+              { id: `${node.id}-db`, label: `${node.id}-db`, hasChildren: true },
+            ]);
+          }
+        }, delay);
+      });
+    },
+    // The caller merges. Keyed by the id the hook reports, so a result can never land on the wrong
+    // branch even when two are in flight at once.
+    onChildrenLoaded: (id, children) => setNodes((n) => attachChildren(n, id, children)),
+  });
+
+  return (
+    <StoryPlayground
+      title="Lazy children, and a failure you can actually reach"
+      description="A branch fetches on FIRST expand. Collapse and reopen: no second request. Turn on “next fetch fails”, expand a region, and recover with Retry — re-expanding a broken branch deliberately does nothing, because a user who reopens a folder should not silently spend a request. Then press Expand all and watch the counter stay put: one keystroke must never fan out into an unbounded request storm."
+      controls={
+        <>
+          <ControlSelect label="Latency (ms)" value={latency} options={LATENCIES} onChange={setLatency} />
+          <ControlToggle label="Next fetch fails" checked={failNext} onChange={setFailNext} />
+          <div className="flex flex-col gap-2">
+            <Button size="sm" variant="secondary" onClick={() => tree.expandAll()}>
+              Expand all
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setNodes(REMOTE);
+                setFetches(0);
+              }}
+            >
+              Reset
+            </Button>
+          </div>
+          <Card variant="subtle" padding="sm" className="flex items-center justify-between">
+            <span className="text-sm text-fg-muted">Fetches fired</span>
+            <Badge color="neutral">{fetches}</Badge>
+          </Card>
+        </>
+      }
+      preview={
+        <Card variant="outlined" padding="sm" className="w-full min-w-0">
+          <Tree aria-label="Regions" tree={tree} />
+        </Card>
+      }
+      footer={<CodeBlock code={ASYNC_CODE} />}
+      stageClassName="items-start"
+    />
   );
 }

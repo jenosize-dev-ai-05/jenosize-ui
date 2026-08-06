@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { warnNonNegativeInt } from "../../lib/dev-warn";
 
-import { ancestorIds, buildNodeMap, buildParentMap, isBranch as nodeIsBranch, walkTree, type TreeMove, type TreeNode } from "./nodes";
+import { ancestorIds, buildNodeMap, buildParentMap, isBranch as nodeIsBranch, isUnloadedBranch, walkTree, type TreeMove, type TreeNode } from "./nodes";
 
 /* ────────────────────────────────────────────────────────────────────────────
  * useTree — the state layer, and the ONLY channel `<Tree>` reads.
@@ -199,6 +199,13 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
   const [expandedState, setExpandedState] = React.useState<ReadonlySet<Id>>(() => toSet(options.defaultExpanded) ?? emptySet<Id>());
   const expanded = toSet(options.expanded) ?? expandedState;
 
+  /* The expand actions are defined above the async block that implements the fetch, so they reach it
+   * through a ref rather than by hoisting the whole loader. Deliberately NOT an effect on `expanded`:
+   * that is what makes `expandAll()` fire zero requests — the fetch hangs off the expand ACTION, and
+   * a resolver called during render reading a mutable cache is the "spins forever" bug the Table tree
+   * already paid for. */
+  const maybeFetch = React.useRef<(id: Id) => void>(() => {});
+
   /* The set as of the LAST COMMIT, not the last render — the baseline every mutation builds from.
    *
    * Without it, two `expand()` calls in one tick both start from the same rendered `expanded` and the
@@ -233,7 +240,10 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
   const expand = React.useCallback(
     (id: Id) => {
       const base = latestExpanded.current;
+      // The fetch is attempted even when already expanded is false-y here, because `expand` on an
+      // open branch is a no-op and there is nothing new to load.
       if (base.has(id)) return;
+      maybeFetch.current(id);
       commitExpanded(new Set(base).add(id));
     },
     [commitExpanded]
@@ -254,7 +264,10 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     (id: Id) => {
       const next = new Set(latestExpanded.current);
       if (next.has(id)) next.delete(id);
-      else next.add(id);
+      else {
+        next.add(id);
+        maybeFetch.current(id);
+      }
       commitExpanded(next);
     },
     [commitExpanded]
@@ -571,12 +584,144 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     commitSelected(emptySet<Id>());
   }, [commitSelected]);
 
-  /* ── the axes phases 5–7 fill in ──────────────────────────────────────────
+  /* ── async children ──────────────────────────────────────────────────────
+   * A branch fetches its children on FIRST EXPAND, and the hook does not merge the result: it calls
+   * `loadChildren`, tracks in-flight and failed ids, and hands the children to `onChildrenLoaded`.
+   * The caller merges and passes a new `nodes` array (`attachChildren` is exported for exactly that).
+   *
+   * That is the same line `<Table>` holds — the engine echoes state, the caller owns the rows — and it
+   * is what keeps "one state owner" true. A hook-held shadow tree would be a second source of truth
+   * that can disagree with `nodes`.
+   *
+   * Three traps are already recorded from the Table tree, and all three are handled here:
+   *   · an empty branch read as a leaf     → `hasChildren` / `children: []` (phase 1)
+   *   · a resolver called during RENDER    → the fetch hangs off the expand ACTION, never a render
+   *   · new children as a mutated array   → they arrive as a new `nodes` identity, from the caller
+   */
+
+  const [loading, setLoading] = React.useState<ReadonlySet<Id>>(() => emptySet<Id>());
+  const [failed, setFailed] = React.useState<ReadonlySet<Id>>(() => emptySet<Id>());
+
+  /** Ids we have already fired for — "attempted", not "in flight". A collapse and re-expand must not
+   *  refetch, and tracking only the in-flight set would refetch on every reopen. */
+  const attempted = React.useRef(new Set<Id>());
+  /** Per-id attempt counter, so a settle that a `retryLoad` superseded can be dropped. */
+  const attempt = React.useRef(new Map<Id, number>());
+  /* Unmount safety — and note it sets `true` on MOUNT, not only `false` on cleanup.
+   *
+   * A cleanup-only version is wrong in dev and silently so: StrictMode mounts, cleans up, and mounts
+   * again, so `mounted.current` latched `false` on that first cleanup and never came back. Every
+   * settle was then dropped by the guard below — a branch spun forever, `loading` never cleared, and
+   * a failure never reached `failed`. It cost nothing in tests (no StrictMode there) and broke the
+   * whole async story in the playground, which is the one place it exists to be seen. */
+  const mounted = React.useRef(true);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // Read through refs so `fetchChildren` is stable: a caller passing an inline
+  // `loadChildren={(n) => api.get(n.id)}` would otherwise re-create every expand handler each render.
+  const loadRef = React.useRef(options.loadChildren);
+  const loadedRef = React.useRef(options.onChildrenLoaded);
+  const nodeMapRef = React.useRef(nodeMap);
+  loadRef.current = options.loadChildren;
+  loadedRef.current = options.onChildrenLoaded;
+  nodeMapRef.current = nodeMap;
+
+  const fetchChildren = React.useCallback((node: TreeNode<Id>) => {
+    const load = loadRef.current;
+    if (!load) return;
+
+    const id = node.id;
+    attempted.current.add(id);
+    const mine = (attempt.current.get(id) ?? 0) + 1;
+    attempt.current.set(id, mine);
+
+    setLoading((prev) => new Set(prev).add(id));
+    setFailed((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+
+    const settle = (fn: () => void) => {
+      // Three ways a settle becomes irrelevant, and each one is a real bug if ignored:
+      //   · the component unmounted        → setState into a dead tree
+      //   · a `retryLoad` superseded this  → the older answer would overwrite the newer
+      //   · the node left `nodes`          → state for an id nobody renders
+      if (!mounted.current) return;
+      if (attempt.current.get(id) !== mine) return;
+      if (!nodeMapRef.current.has(id)) return;
+      fn();
+    };
+
+    void load(node).then(
+      (children) => {
+        settle(() => {
+          setLoading((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+          loadedRef.current?.(id, children);
+        });
+      },
+      () => {
+        // The rejection is SWALLOWED into `failed` — never rethrown into a render, and never
+        // console.errored. A caller who wants telemetry has their own `loadChildren` body.
+        settle(() => {
+          setLoading((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+          setFailed((prev) => new Set(prev).add(id));
+        });
+      }
+    );
+  }, []);
+
+  /** Should expanding `id` fire a fetch? Once per node, and never again after a failure. */
+  const shouldFetch = React.useCallback(
+    (id: Id) => {
+      if (!loadRef.current) return false;
+      const node = nodeMap.get(id);
+      // `children: []` is LOADED (an empty branch) — only a null `children` is unfetched.
+      if (!node || !isUnloadedBranch(node)) return false;
+      // `retryLoad` is the only way back from `failed`: a user who collapsed and reopened a broken
+      // folder should not silently spend another request they did not ask for.
+      return !attempted.current.has(id);
+    },
+    [nodeMap]
+  );
+
+  const retryLoad = React.useCallback(
+    (id: Id) => {
+      const node = nodeMapRef.current.get(id);
+      if (!node || !isUnloadedBranch(node)) return;
+      fetchChildren(node);
+    },
+    [fetchChildren]
+  );
+
+  // Close the loop the expand actions above call through. Assigned during render rather than in an
+  // effect so the very first expand — which can happen before any effect runs, e.g. from a
+  // `defaultExpanded` row clicked immediately — already reaches the real loader.
+  maybeFetch.current = (id: Id) => {
+    if (!shouldFetch(id)) return;
+    const node = nodeMap.get(id);
+    if (node) fetchChildren(node);
+  };
+
+  /* ── the axes phases 6–7 fill in ──────────────────────────────────────────
    * Declared now and stubbed, because the RESULT SHAPE IS FROZEN: the view is written against it
    * once, and a later phase fills a field rather than adding one. Each stub is the neutral answer
    * for "this axis is off", which is also what a tree with the axis unconfigured must return. */
 
-  const noopId = React.useCallback((_id: Id) => {}, []);
   const refuseMove = React.useCallback((_move: TreeMove<Id>) => false, []);
   const noopMove = React.useCallback((_move: TreeMove<Id>) => {}, []);
 
@@ -601,9 +746,9 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     toggleSelected,
     clearSelected,
 
-    loading: emptySet<Id>(),
-    failed: emptySet<Id>(),
-    retryLoad: noopId,
+    loading,
+    failed,
+    retryLoad,
 
     isFiltering: false,
     matches: emptySet<Id>(),
