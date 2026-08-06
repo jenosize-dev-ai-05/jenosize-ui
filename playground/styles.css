@@ -1,5 +1,11 @@
 @import "tailwindcss";
 @import "../src/styles/theme.css";
+/* The `.jz-light` counter-class, generated from theme.css alongside the token model.
+ * AFTER theme.css on purpose: `.dark` and `.jz-light` are both (0,1,0), so when both land on the
+ * same element source order is what decides — and a light column nested in a dark page needs
+ * `.jz-light` to win. Without this file that column renders DARK, and the baseline is written
+ * without complaint. */
+@import "./foundations/light-scope.generated.css";
 
 /* Tailwind ignores node_modules / sibling dirs by default — scan the lib source so the
    utility classes used inside jenosizeui components actually emit CSS. */

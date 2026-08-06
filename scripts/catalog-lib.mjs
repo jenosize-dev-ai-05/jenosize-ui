@@ -156,7 +156,13 @@ function parseSpec(md) {
  * Slugs that legitimately have no `docs/components/<slug>.md`, with the reason written down —
  * the same waiver `scripts/check-component.mjs` keeps, spelled here so the two cannot disagree.
  */
-const WAIVED = new Map([["form", "src/form/ subpath package (jenosizeui/form) — documented in docs/form-api-v2.md instead"]]);
+const WAIVED = new Map([
+  ["form", "src/form/ subpath package (jenosizeui/form) — documented in docs/form-api-v2.md instead"],
+  // Foundations pages: they document `src/styles/theme.css`, so there is no component, no export
+  // and no prop table. Kept identical to scripts/check-component.mjs's list on purpose.
+  ["colors", "foundations page — documents the theme.css token layer; there is no src/components/colors"],
+  ["typography", "foundations page — documents the type scale; there is no src/components/typography"],
+]);
 
 /**
  * Build the whole catalog object from the repo at `root`.

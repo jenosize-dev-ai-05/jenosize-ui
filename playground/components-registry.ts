@@ -13,6 +13,8 @@ function page<K extends string>(loader: () => Promise<Record<K, ComponentType>>,
 }
 
 const AvatarPage = page(() => import("./pages/AvatarPage"), "AvatarPage");
+const ColorsPage = page(() => import("./pages/ColorsPage"), "ColorsPage");
+const TypographyPage = page(() => import("./pages/TypographyPage"), "TypographyPage");
 const BadgePage = page(() => import("./pages/BadgePage"), "BadgePage");
 const BreadcrumbPage = page(() => import("./pages/BreadcrumbPage"), "BreadcrumbPage");
 const ButtonPage = page(() => import("./pages/ButtonPage"), "ButtonPage");
@@ -134,6 +136,8 @@ export const REGISTRY: RegistryGroup[] = [
     // control a user operates. Illustration moved here from `Data` for the same reason.
     label: "Foundations",
     items: [
+      { slug: "colors", title: "Colors", page: ColorsPage, status: "ready", wide: true },
+      { slug: "typography", title: "Typography", page: TypographyPage, status: "ready" },
       { slug: "icons", title: "Icons", page: IconsPage, status: "ready", wide: true },
       { slug: "illustration", title: "Illustration", page: IllustrationPage, status: "ready" },
     ],

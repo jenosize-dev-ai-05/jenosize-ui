@@ -39,6 +39,14 @@ const REQUIRED_SECTIONS = ["## Anatomy", "## Usage", "## Props", "## Variants", 
 // no src/components/ folder, no docs/components spec, no main-barrel export by design.
 const WAIVED = new Map([
   ["form", "src/form/ subpath package (jenosizeui/form) — conventional paths do not apply"],
+  // The two Foundations pages document the TOKEN LAYER, not a component: there is no
+  // src/components/colors, no `./colors` export and no prop table to write, because the thing
+  // being documented is `src/styles/theme.css`. Both pages render entirely from the model
+  // `pnpm tokens` generates, so their content cannot drift from what ships.
+  // Keep this list identical to the one in scripts/catalog-lib.mjs — the duplication is
+  // deliberate, and the two must not disagree.
+  ["colors", "foundations page — documents the theme.css token layer; there is no src/components/colors"],
+  ["typography", "foundations page — documents the type scale; there is no src/components/typography"],
   [
     "icons",
     // A FAMILY, not a component: ~1,900 generated exports across six subpaths, with no `<Icons>` to

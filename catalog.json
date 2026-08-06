@@ -5,7 +5,7 @@
     "package.json#exports",
     "docs/components/*.md"
   ],
-  "componentCount": 38,
+  "componentCount": 40,
   "components": [
     {
       "slug": "button",
@@ -6326,6 +6326,24 @@
           "Do / Don't"
         ]
       }
+    },
+    {
+      "slug": "colors",
+      "title": "Colors",
+      "status": "ready",
+      "import": null,
+      "playground": "#/components/colors",
+      "specPath": null,
+      "spec": null
+    },
+    {
+      "slug": "typography",
+      "title": "Typography",
+      "status": "ready",
+      "import": null,
+      "playground": "#/components/typography",
+      "specPath": null,
+      "spec": null
     },
     {
       "slug": "icons",
