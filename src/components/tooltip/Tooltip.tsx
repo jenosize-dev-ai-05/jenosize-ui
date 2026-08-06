@@ -119,16 +119,43 @@ function ArrowSvg() {
 
 export type TooltipSide = "top" | "right" | "bottom" | "left";
 export type TooltipAlign = "start" | "center" | "end";
+/** Two steps, no `sm` — see `SIZE` below for why the ladder stops here. */
+export type TooltipSize = "md" | "lg";
 
 const POPUP = cn(
-  // Surface (fixed): Untitled UI's DARK tooltip — inverse surface, no border. Column
-  // layout so a title + optional supporting line stack left-aligned. Vertical padding
-  // (py-2 / py-3) is applied per-instance below depending on `description`.
-  "flex max-w-xs flex-col items-start gap-1 rounded-md bg-bg-inverse px-3 shadow-lg",
+  // Surface (fixed): a DARK tooltip — inverse surface, no border. Column layout so a
+  // title + optional supporting line stack left-aligned. Padding is NOT here: it is the
+  // one thing `size` owns, so it comes from SIZE below.
+  "flex max-w-xs flex-col items-start gap-1 rounded-md bg-bg-inverse shadow-lg",
   "font-sans",
   // Enter/exit: fade + zoom-95 + ~2px slide-in from the `data-side` direction.
   TOOLTIP_MOTION
 );
+
+/**
+ * The whole size ladder, in ONE table (AGENTS §4: the union member owns every behaviour
+ * derived from it — nothing else in this file may re-derive geometry from `size`).
+ *
+ * `lg` is the geometry this component shipped with, preserved verbatim; `md` is the new
+ * default, one step tighter. The old single size put 8px of padding on an 18px line box —
+ * 44%, against the 30–40% every other small surface in the library sits at (DropdownMenu
+ * item `sm` is 6px on 20px), which made a 12px-text tooltip render 34px tall: TALLER than a
+ * menu row whose text is 2px bigger. `md` at 6px/18px = 33% puts it back in the band.
+ *
+ * Only the box moves — both sizes keep `text-xs` and `rounded-md`. A third, smaller step
+ * would need a type token below `--text-xs` (already the smallest in theme.css), so **`sm`
+ * is deliberately unclaimed**, exactly as it is on the toggle family (Checkbox / RadioGroup
+ * / Switch). Don't mint one without a reason.
+ *
+ * `withDescription` is the two-line form: +4px vertical at both steps, because a title over
+ * a supporting line wants more air than a lone label. (Nominally the bump would scale 3→4
+ * with the step, but Tailwind's spacing scale has no `py-2.25` and an arbitrary `py-[9px]`
+ * is not worth one pixel.)
+ */
+const SIZE: Record<TooltipSize, { base: string; withDescription: string }> = {
+  md: { base: "px-2.5 py-1.5", withDescription: "px-2.5 py-2.5" },
+  lg: { base: "px-3 py-2", withDescription: "px-3 py-3" },
+};
 
 // Arrow edge placement + rotation so the tip always points at the trigger.
 // The 10×10 box overlaps the popup edge by 1px (offset 9 on a 10px box): the base
@@ -148,8 +175,10 @@ interface TooltipContentProps {
   id?: string;
   /** Short **text-only** title (the primary line). No interactive or rich content. */
   children?: React.ReactNode;
-  /** Optional supporting line under the title — UUI's two-line tooltip. Text-only. */
+  /** Optional supporting line under the title — the two-line tooltip. Text-only. */
   description?: React.ReactNode;
+  /** Box scale — padding only (text stays `text-xs` at both). @default "md" */
+  size?: TooltipSize;
   /** Preferred placement; auto-flips on collision (handled by Base UI). @default "top" */
   side?: TooltipSide;
   /**
@@ -174,7 +203,7 @@ interface TooltipContentProps {
 }
 
 function TooltipContent(props: TooltipContentProps) {
-  const { id, children, description, side = "top", align = "center", showArrow = false, collisionBoundary, collisionPadding, className } = props;
+  const { id, children, description, size = "md", side = "top", align = "center", showArrow = false, collisionBoundary, collisionPadding, className } = props;
 
   return (
     <BaseTooltip.Portal>
@@ -191,7 +220,7 @@ function TooltipContent(props: TooltipContentProps) {
         className="z-50 outline-none"
       >
         {/* `role="tooltip"` + the id the trigger describes itself by. Base UI supplies neither. */}
-        <BaseTooltip.Popup id={id} role="tooltip" className={cn(POPUP, description ? "py-3" : "py-2", className)}>
+        <BaseTooltip.Popup id={id} role="tooltip" className={cn(POPUP, description ? SIZE[size].withDescription : SIZE[size].base, className)}>
           {showArrow ? (
             <BaseTooltip.Arrow className={ARROW}>
               <ArrowSvg />
@@ -221,10 +250,17 @@ TooltipContent.displayName = "Tooltip.Content";
 export interface TooltipProps {
   /** The tooltip message — the primary line. Text-only by convention. */
   content: React.ReactNode;
-  /** Optional supporting second line under `content` — UUI's two-line tooltip. Text-only. */
+  /** Optional supporting second line under `content` — the two-line tooltip. Text-only. */
   description?: React.ReactNode;
   /** The element the tooltip attaches to — a **single** focusable React element (button, link, …). */
   children: React.ReactElement;
+  /**
+   * Box scale. `md` is the compact default every call site gets; `lg` adds 2px of padding on
+   * each axis for a tooltip that carries real weight (a long `description`, a primary
+   * affordance). Padding only — the text is `text-xs` at both. There is no `sm`.
+   * @default "md"
+   */
+  size?: TooltipSize;
   /** Preferred placement; auto-flips on collision. @default "top" */
   side?: TooltipSide;
   /** Cross-axis alignment against the trigger (with `side` → UUI's 8 placements). @default "center" */
@@ -256,6 +292,9 @@ function Tooltip(props: TooltipProps) {
     content,
     description,
     children,
+    // MUST be named here even though it is only forwarded: `...rest` below lands on the
+    // TRIGGER, so an un-destructured `size` would ship as a stray DOM attribute.
+    size = "md",
     side = "top",
     align = "center",
     showArrow = false,
@@ -289,6 +328,7 @@ function Tooltip(props: TooltipProps) {
       <TooltipTrigger {...rest} delay={delay} closeDelay={closeDelay} aria-describedby={describedById} render={children} />
       <TooltipContent
         id={describedById}
+        size={size}
         side={side}
         align={align}
         showArrow={showArrow}

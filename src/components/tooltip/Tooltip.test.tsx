@@ -11,6 +11,7 @@ const RAW_RAMP = /(?:^|\s)(?:bg|text|border|ring|fill|stroke)-(?:gray|brand|succ
 
 function renderTooltip(ui?: {
   description?: string;
+  size?: "md" | "lg";
   showArrow?: boolean;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
@@ -20,11 +21,12 @@ function renderTooltip(ui?: {
   onOpenChange?: (open: boolean, event: Event) => void;
   className?: string;
 }) {
-  const { description, showArrow, side, align, disabled, defaultOpen = true, open, onOpenChange, className } = ui ?? {};
+  const { description, size, showArrow, side, align, disabled, defaultOpen = true, open, onOpenChange, className } = ui ?? {};
   return render(
     <Tooltip
       content="Tooltip title"
       description={description}
+      size={size}
       side={side}
       align={align}
       showArrow={showArrow}
@@ -44,6 +46,15 @@ function getPopup(): HTMLElement {
   return screen.getByText("Tooltip title").parentElement as HTMLElement;
 }
 
+/**
+ * Exact class TOKENS, never a substring. `toContain` on the raw className string cannot
+ * assert padding here: "py-2.5" contains "py-2", so a substring check both passes for the
+ * wrong size and fails a correct one. Split on whitespace and compare whole tokens.
+ */
+function classes(el: HTMLElement): string[] {
+  return el.className.split(/\s+/).filter(Boolean);
+}
+
 /** Native hover (floating-ui's hover hook listens for mouseenter/mousemove). */
 function hover(el: HTMLElement) {
   act(() => {
@@ -58,14 +69,51 @@ afterEach(() => {
 });
 
 describe("Tooltip", () => {
-  it("popup carries the fixed UUI dark-surface recipe (title-only → py-2)", () => {
+  it("popup carries the fixed dark-surface recipe (size-independent parts)", () => {
     renderTooltip();
     const popup = getPopup();
-    for (const cls of ["bg-bg-inverse", "rounded-md", "shadow-lg", "max-w-xs", "px-3", "py-2", "gap-1", "flex-col", "items-start"]) {
-      expect(popup.className).toContain(cls);
+    for (const cls of ["bg-bg-inverse", "rounded-md", "shadow-lg", "max-w-xs", "gap-1", "flex-col", "items-start"]) {
+      expect(classes(popup)).toContain(cls);
     }
-    expect(popup.className).not.toContain("py-3");
     expect(popup.className).not.toContain("border");
+  });
+
+  /**
+   * The whole size ladder, asserted as a table. `md` is the default and the ONLY thing that
+   * changes between the two steps is padding — radius and text stay put, which is what makes
+   * this a geometry ladder rather than a second visual variant.
+   */
+  const SIZE_CASES = [
+    { size: undefined, label: "default (md)", base: "px-2.5 py-1.5", withDescription: "px-2.5 py-2.5" },
+    { size: "md" as const, label: "md", base: "px-2.5 py-1.5", withDescription: "px-2.5 py-2.5" },
+    { size: "lg" as const, label: "lg", base: "px-3 py-2", withDescription: "px-3 py-3" },
+  ];
+
+  for (const { size, label, base, withDescription } of SIZE_CASES) {
+    it(`size ${label}: title-only → ${base}, +description → ${withDescription}`, () => {
+      const { unmount } = renderTooltip({ size });
+      const titleOnly = classes(getPopup());
+      for (const cls of base.split(" ")) expect(titleOnly).toContain(cls);
+      // The two-line padding must NOT be present on a one-line tooltip, and vice versa.
+      for (const cls of withDescription.split(" ")) {
+        if (!base.split(" ").includes(cls)) expect(titleOnly).not.toContain(cls);
+      }
+      expect(titleOnly).toContain("rounded-md");
+      unmount();
+
+      renderTooltip({ size, description: "Supporting line" });
+      const twoLine = classes(getPopup());
+      for (const cls of withDescription.split(" ")) expect(twoLine).toContain(cls);
+      for (const cls of base.split(" ")) {
+        if (!withDescription.split(" ").includes(cls)) expect(twoLine).not.toContain(cls);
+      }
+      expect(twoLine).toContain("rounded-md");
+    });
+  }
+
+  it("lg preserves the geometry the component shipped with before the ladder existed", () => {
+    renderTooltip({ size: "lg" });
+    expect(classes(getPopup())).toEqual(expect.arrayContaining(["px-3", "py-2", "rounded-md", "max-w-xs", "gap-1"]));
   });
 
   it("title span: text-xs font-semibold text-fg-on-inverse", () => {
@@ -76,11 +124,8 @@ describe("Tooltip", () => {
     }
   });
 
-  it("description switches padding py-2 → py-3 and renders the muted supporting line", () => {
+  it("description renders the muted supporting line", () => {
     renderTooltip({ description: "Supporting line" });
-    const popup = getPopup();
-    expect(popup.className).toContain("py-3");
-    expect(popup.className).not.toContain("py-2");
     const description = screen.getByText("Supporting line");
     for (const cls of ["text-xs", "font-medium", "text-fg-on-inverse-muted"]) {
       expect(description.className).toContain(cls);

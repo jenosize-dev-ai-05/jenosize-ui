@@ -43,7 +43,8 @@ export function Toolbar() {
 | ------------------- | ---------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `content`           | `ReactNode` (required)                   | —          | The tooltip message — the primary line. **Text-only** by convention.                                                                                    |
 | `children`          | `ReactElement` (required)                | —          | The element the tooltip attaches to — a **single** focusable React element (button, link, …). Behavioral only; the tooltip never styles it.             |
-| `description`       | `ReactNode`                              | —          | Optional supporting line under `content` — UUI's two-line tooltip. Text-only.                                                                           |
+| `description`       | `ReactNode`                              | —          | Optional supporting line under `content` — the two-line tooltip. Text-only.                                                                             |
+| `size`              | `"md" \| "lg"`                           | `"md"`     | Box scale — **padding only** (text is `text-xs` at both). `lg` adds 2px per axis. No `sm`; see Variants.                                                |
 | `side`              | `"top" \| "right" \| "bottom" \| "left"` | `"top"`    | Preferred placement; auto-flips on collision (handled by Base UI).                                                                                      |
 | `align`             | `"start" \| "center" \| "end"`           | `"center"` | Cross-axis alignment against the trigger — with `side` this yields UUI's full 8-placement set. Corner alignments get UUI's 12px outward balance offset. |
 | `showArrow`         | `boolean`                                | `false`    | Render the pointer arrow toward the trigger. UUI's canonical tooltip is arrowless.                                                                      |
@@ -70,13 +71,35 @@ Optional app/section scope: adjacent tooltips share a grouped open delay (skip r
 
 ## Variants
 
-Tight set — three axes only:
+Tight set — four axes only:
 
+- **`size`** — **`"md"`** (default) | `"lg"`. A **geometry** ladder: padding is the only thing that moves. Both steps keep `--text-xs` and `--radius-md`, so `lg` is a roomier box, not a second look.
 - **`side`** — **`"top"`** (default) | `"right"` | `"bottom"` | `"left"`. Drives popup placement, the `data-side` enter-translation direction, and the arrow edge.
 - **`align`** — `"start"` | **`"center"`** (default) | `"end"`. Cross-axis alignment; `side × align` reproduces UUI's 8 placements (top/bottom × start/center/end + left/right centered). Non-center alignments shift the popup 12px outward (UUI's corner balance) so the trigger sits slightly inside the popup edge.
 - **`showArrow`** — `true` | **`false`** (default). Toggles the arrow; a 10×10 round-tipped dark triangle, single fill = `--color-bg-inverse` (no edge).
 
-No `size` axis — a single small size is fixed (`--text-xs`, semibold title / medium description, `px-3`, `py-2` title-only / `py-3` + `gap-1` with description, `--radius-md` = 8px, `max-w-xs`). No color/semantic variants — always the dark inverse surface (`--color-bg-inverse`), both modes.
+### The size ladder
+
+|                    | `px`            | `py` (title-only) | `py` (+ `description`) | title-only box |
+| ------------------ | --------------- | ----------------- | ---------------------- | -------------- |
+| **`md`** (default) | `px-2.5` (10px) | `py-1.5` (6px)    | `py-2.5` (10px)        | **30px**       |
+| **`lg`**           | `px-3` (12px)   | `py-2` (8px)      | `py-3` (12px)          | **34px**       |
+
+Fixed at both steps: `--text-xs` (semibold title / medium description), `gap-1` between the two
+lines, `--radius-md` = 8px, `max-w-xs`, and the arrow's 10×10 geometry.
+
+**There is no `sm`, and the omission is deliberate.** A third step would have to shrink the text —
+`--text-xs` (12px/18px) is already the smallest token in `theme.css`, so it would mean minting a
+`--text-2xs` for one component. `sm` stays unclaimed exactly as it is on the toggle family
+(Checkbox / RadioGroup / Switch, AGENTS §4); don't mint one without a reason.
+
+`lg` is the geometry this component shipped with before the ladder existed. It was made the
+_upper_ step rather than the default because 8px of padding on an 18px line box is 44% — the
+highest ratio in the library, where every other small surface sits at 30–40% (a DropdownMenu item
+at `sm` is 6px on 20px). That made a 12px-text tooltip render 34px tall, taller than a menu row
+whose text is 2px bigger. `md` at 33% puts it back in the band.
+
+No color/semantic variants — always the dark inverse surface (`--color-bg-inverse`), both modes.
 
 ## States
 
