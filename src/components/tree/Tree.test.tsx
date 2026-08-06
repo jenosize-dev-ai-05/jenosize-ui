@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -38,6 +38,46 @@ const setup = (props: React.ComponentProps<typeof Harness> = {}) => render(<Harn
 const tokens = (el: Element) => new Set(el.className.split(/\s+/).filter(Boolean));
 
 const row = (name: string) => screen.getByRole("treeitem", { name }).firstElementChild!;
+
+/** The treeitems currently carrying the tab stop. There must always be exactly one. */
+const tabStops = () => screen.getAllByRole("treeitem").filter((el) => el.getAttribute("tabindex") === "0");
+
+/** A tree beside a button that removes the focused row — the focus-recovery fixture. */
+function Deletable() {
+  const [nodes, setNodes] = React.useState<readonly TreeNode<string>[]>([{ id: "parent", label: "Parent", children: [{ id: "child", label: "Child" }] }]);
+  const tree = useTree<string>({ nodes, defaultExpanded: ["parent"] });
+  return (
+    <div>
+      <button type="button" onClick={() => setNodes([{ id: "parent", label: "Parent", children: [] }])}>
+        delete
+      </button>
+      <Tree aria-label="Files" tree={tree} />
+    </div>
+  );
+}
+
+/** A tree that loses a ROOT row — proves an untouched tree never steals focus. */
+function Shrinking() {
+  const [nodes, setNodes] = React.useState<readonly TreeNode<string>[]>([
+    { id: "a", label: "Alpha" },
+    { id: "b", label: "Bravo" },
+  ]);
+  const tree = useTree<string>({ nodes });
+  return (
+    <div>
+      <button type="button" onClick={() => setNodes([{ id: "a", label: "Alpha" }])}>
+        shrink
+      </button>
+      <Tree aria-label="Files" tree={tree} />
+    </div>
+  );
+}
+
+/** No `aria-label` and no `aria-labelledby` — the `warnNeedsName` fixture. */
+function Nameless() {
+  const tree = useTree<string>({ nodes: NODES });
+  return <Tree tree={tree} />;
+}
 
 describe("Tree — roles", () => {
   it("renders tree / treeitem / group", () => {
@@ -220,13 +260,209 @@ describe("Tree — geometry", () => {
   });
 });
 
+describe("Tree — roving tabindex", () => {
+  it("there is EXACTLY one tab stop, before and after every interaction", async () => {
+    const user = userEvent.setup();
+    setup({ options: { defaultExpanded: ["docs"] } });
+    expect(tabStops()).toHaveLength(1);
+
+    await user.tab();
+    expect(tabStops()).toHaveLength(1);
+
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowRight}{ArrowLeft}{Home}{End}");
+    expect(tabStops()).toHaveLength(1);
+
+    await user.click(screen.getByText("spec.md"));
+    expect(tabStops()).toHaveLength(1);
+  });
+
+  it("the initial tab stop is the first landable row", () => {
+    setup();
+    expect(tabStops()[0]).toBe(screen.getByRole("treeitem", { name: "Documents" }));
+  });
+
+  it("Tab enters the tree once, and Tab again LEAVES it entirely", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">before</button>
+        <Harness />
+        <button type="button">after</button>
+      </>
+    );
+    screen.getByRole("button", { name: "before" }).focus();
+
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "Documents" }));
+
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "after" }));
+  });
+
+  it("does NOT preventDefault on Tab", async () => {
+    setup();
+    const item = screen.getByRole("treeitem", { name: "Documents" });
+    item.focus();
+    const event = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    item.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it("claims the keys it owns and no others", async () => {
+    setup();
+    const item = screen.getByRole("treeitem", { name: "Documents" });
+    item.focus();
+    for (const [key, claimed] of [
+      ["ArrowDown", true],
+      ["ArrowRight", true],
+      ["F5", false],
+      ["PageDown", false],
+    ] as const) {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      item.dispatchEvent(event);
+      expect(event.defaultPrevented, key).toBe(claimed);
+    }
+  });
+});
+
+describe("Tree — the keyboard model, in a real DOM", () => {
+  it("→ expands, then descends; ← collapses, then ascends", async () => {
+    const user = userEvent.setup();
+    setup();
+    const docs = screen.getByRole("treeitem", { name: "Documents" });
+    docs.focus();
+
+    await user.keyboard("{ArrowRight}");
+    expect(docs).toHaveAttribute("aria-expanded", "true");
+    expect(document.activeElement).toBe(docs);
+
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "spec.md" }));
+
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(docs);
+
+    await user.keyboard("{ArrowLeft}");
+    expect(docs).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("typeahead jumps by label, and Space does not trigger it", async () => {
+    const user = userEvent.setup();
+    setup();
+    screen.getByRole("treeitem", { name: "Documents" }).focus();
+
+    await user.keyboard("r");
+    expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "readme.md" }));
+
+    // Space with an empty buffer under `selection: "none"` does nothing at all.
+    await user.keyboard(" ");
+    expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "readme.md" }));
+  });
+
+  it("typeahead does NOT fire while a text input inside the tree has focus", async () => {
+    const user = userEvent.setup();
+    // The realistic host: an input BESIDE the tree, which must keep its own keystrokes.
+    render(
+      <div>
+        <input aria-label="rename" />
+        <Harness />
+      </div>
+    );
+    const input = screen.getByLabelText("rename");
+    input.focus();
+    await user.keyboard("read");
+    expect(input).toHaveValue("read");
+  });
+
+  it("`*` expands the focused node's siblings, at that level only", async () => {
+    const user = userEvent.setup();
+    setup({ options: { defaultExpanded: ["docs"] } });
+    screen.getByRole("treeitem", { name: "spec.md" }).focus();
+
+    await user.keyboard("*");
+    // `Notes` is a sibling of `spec.md` and opens…
+    expect(screen.getByRole("treeitem", { name: "Notes" })).toHaveAttribute("aria-expanded", "true");
+    // …while the PARENT's siblings are untouched.
+    expect(screen.getByRole("treeitem", { name: /Empty folder/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("↓ skips a disabled row", async () => {
+    const user = userEvent.setup();
+    const nodes: TreeNode<string>[] = [
+      { id: "a", label: "Alpha" },
+      { id: "b", label: "Bravo", disabled: true },
+      { id: "c", label: "Charlie" },
+    ];
+    render(<Harness options={{ nodes } as Partial<UseTreeOptions<string>>} />);
+    screen.getByRole("treeitem", { name: "Alpha" }).focus();
+
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "Charlie" }));
+  });
+});
+
+describe("Tree — focus recovery", () => {
+  /* Three cases, because losing the tab stop silently ejects the user from the widget and the ways a
+   * row can vanish are open-ended. */
+
+  it("collapsing the focused row's ANCESTOR moves focus to that ancestor", async () => {
+    const user = userEvent.setup();
+    setup({ options: { defaultExpanded: ["docs", "notes"] } });
+    screen.getByRole("treeitem", { name: "deep.md" }).focus();
+
+    // Collapse `docs` from its own chevron — `deep.md` is two levels inside it.
+    await user.click(row("Documents").querySelector("[aria-hidden='true']")!);
+    expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "Documents" }));
+  });
+
+  it("DELETING the focused row moves focus to the nearest visible ancestor", () => {
+    render(<Deletable />);
+    /* `act`, because React classifies focus as a CONTINUOUS event and batches it — a bare `.focus()`
+     * leaves the tab-stop state update pending, so the next synchronous read still sees the old row
+     * and the recovery this test is about never gets a chance to run. (A browser flushes promptly,
+     * and `userEvent` acts for you; a raw `.focus()` in a test does not.) */
+    act(() => screen.getByRole("treeitem", { name: "Child" }).focus());
+    expect(document.activeElement).toHaveAttribute("data-tree-id", "child");
+    expect(screen.getByRole("treeitem", { name: "Child" })).toHaveAttribute("tabindex", "0");
+
+    /* `fireEvent`, not `userEvent`, and the difference IS the scenario. A real click moves focus to
+     * the button first, which means the user deliberately left the tree — recovery must not fire
+     * then, and it doesn't. What this asserts is the other case: the tree still holds focus and the
+     * row under it disappears (a delete from elsewhere, a websocket update, a filter). */
+    fireEvent.click(screen.getByRole("button", { name: "delete" }));
+
+    // Not `<body>` — that is the ejection this exists to prevent.
+    expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "Parent" }));
+    expect(screen.getByRole("treeitem", { name: "Parent" })).toHaveAttribute("tabindex", "0");
+  });
+
+  it("but a user who deliberately left the tree KEEPS their focus", async () => {
+    const user = userEvent.setup();
+    render(<Deletable />);
+    act(() => screen.getByRole("treeitem", { name: "Child" }).focus());
+
+    const button = screen.getByRole("button", { name: "delete" });
+    await user.click(button);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("a tree nobody has touched does NOT steal focus when its data changes", async () => {
+    const user = userEvent.setup();
+    render(<Shrinking />);
+    const button = screen.getByRole("button", { name: "shrink" });
+
+    await user.click(button);
+    expect(document.activeElement).toBe(button);
+  });
+});
+
 describe("Tree — accessibility", () => {
   it("warns when it has no accessible name", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const tree = renderNameless();
+      const nameless = render(<Nameless />);
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("accessible name"));
-      tree.unmount();
+      nameless.unmount();
     } finally {
       warn.mockRestore();
     }
@@ -241,12 +477,10 @@ describe("Tree — accessibility", () => {
     const { container } = setup({ options: { defaultExpanded: ["docs", "notes", "empty"] } });
     expect(await axe(container)).toHaveNoViolations();
   });
-});
 
-function renderNameless() {
-  function Nameless() {
-    const tree = useTree<string>({ nodes: NODES });
-    return <Tree tree={tree} />;
-  }
-  return render(<Nameless />);
-}
+  it("has no axe violations with a focused node", async () => {
+    const { container } = setup({ options: { defaultExpanded: ["docs"] } });
+    screen.getByRole("treeitem", { name: "spec.md" }).focus();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

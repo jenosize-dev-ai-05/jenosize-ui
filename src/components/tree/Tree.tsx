@@ -5,9 +5,11 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { warnNeedsName } from "../../lib/dev-warn";
 import { Slot } from "../../lib/slot";
+import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
 import { ChevronRightIcon } from "../icons";
 
-import { isBranch as nodeIsBranch, type TreeNode, type TreeNodeState, type TreeSlot } from "./nodes";
+import { treeKeydown } from "./keyboard";
+import { ancestorIds, isBranch as nodeIsBranch, type TreeNode, type TreeNodeState, type TreeSlot } from "./nodes";
 import { type UseTreeResult } from "./use-tree";
 
 /* The public surface, listed rather than `export *`: `buildNodeMap` / `buildParentMap` /
@@ -197,6 +199,10 @@ interface RowContext<Id extends string> {
   size: TreeSize;
   guide: TreeGuide;
   emptyMessage: React.ReactNode;
+  /** Which node holds the single tab stop. VIEW state — see the note in {@link Tree}. */
+  focusedId: Id | null;
+  /** Pointer focus reporting back, so clicking then arrowing continues from where the pointer was. */
+  onRowFocus: (id: Id) => void;
 }
 
 /** Resolve the function form of a slot. DATA → NODE, evaluated before `<Slot>` sees it. */
@@ -324,8 +330,19 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
       // does not exist. Only a branch has a state to report.
       aria-expanded={branch ? open : undefined}
       aria-disabled={tree.isDisabled(node.id) || undefined}
-      // Phase 3 replaces this wholesale with ONE roving tab stop.
-      tabIndex={-1}
+      /* ONE tab stop for the whole widget — every other treeitem is -1. That is the contract APG
+       * requires, and it is why neither the chevron nor the checkbox marker may be a button. */
+      tabIndex={ctx.focusedId === node.id ? 0 : -1}
+      /* The handle the root's focus effect finds this row by. An id-keyed lookup rather than an index
+       * one, because a move or a filter renumbers the rows out from under an index. */
+      data-tree-id={node.id}
+      /* Pointer focus reports back so clicking a row then arrowing continues from THERE. It fires on
+       * programmatic focus too, which is harmless: the id is already the focused one. */
+      onFocus={(event) => {
+        // Only the treeitem's own focus, never a bubbled focus from the retry button inside it
+        // (phase 5) — that would drag the tab stop onto a row the user did not navigate to.
+        if (event.target === event.currentTarget) ctx.onRowFocus(node.id);
+      }}
       className="group/item outline-none"
     >
       <TreeRow node={node} depth={depth} ctx={ctx} reserve={reserve} rowId={rowId} />
@@ -400,7 +417,195 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
   // would be a second spelling of an attribute the DOM already has.
   warnNeedsName("Tree", rest["aria-label"] != null || rest["aria-labelledby"] != null, "`aria-label` or `aria-labelledby`");
 
-  const ctx = React.useMemo<RowContext<Id>>(() => ({ tree, size, guide, emptyMessage }), [tree, size, guide, emptyMessage]);
+  const rootRef = React.useRef<HTMLUListElement | null>(null);
+
+  /* ── the tab stop ─────────────────────────────────────────────────────────
+   * `focusedId` is VIEW state, not hook state. It is presentation — which row currently holds the
+   * single tab stop — and putting it in `useTree` would make it a sixth axis a caller could desync
+   * from the DOM's real `document.activeElement`.
+   *
+   * The typeahead buffer is a mutable ref for the same reason plus one more: it changes on every
+   * keystroke and nothing renders from it, so state would mean a render per letter typed. */
+  const [focusedId, setFocusedId] = React.useState<Id | null>(null);
+  const typeahead = React.useRef({ buffer: "", at: 0 });
+  /** The anchor a `Shift`-range runs from. Presentation, like `focusedId`. */
+  const anchorRef = React.useRef<Id | null>(null);
+  /** Set when WE move focus, so the layout effect knows to pull the DOM along. */
+  const pendingFocus = React.useRef<Id | null>(null);
+
+  /* ── the initial tab stop, and recovery ───────────────────────────────────
+   * The single most likely bug in this component is losing the tab stop: when the focused node is
+   * collapsed away, filtered out, deleted or moved, focus must land somewhere DELIBERATE. Landing
+   * nowhere silently drops the user out of the widget with no way back in except Tab-cycling the
+   * whole page.
+   *
+   * Resolved from `tree.visible` on every render rather than patched at each event site, because the
+   * ways a row can vanish are open-ended (five axes, and the caller's own data too) and every one of
+   * them shows up here as "the id is no longer in the list". */
+  const resolvedFocus = React.useMemo<Id | null>(() => {
+    const landable = tree.visible.filter((v) => !tree.isDisabled(v.node.id));
+    if (landable.length === 0) return null;
+    if (focusedId !== null && tree.visible.some((v) => v.node.id === focusedId)) return focusedId;
+
+    // The nearest still-visible ANCESTOR first: a collapse is the common case, and the ancestor that
+    // swallowed the row is where the user's attention already is.
+    if (focusedId !== null) {
+      for (const ancestor of ancestorIds(tree.nodes, focusedId)) {
+        if (tree.visible.some((v) => v.node.id === ancestor) && !tree.isDisabled(ancestor)) return ancestor;
+      }
+    }
+    // Otherwise the first SELECTED row, then the first landable one — the APG order for entering a
+    // tree that has never been focused.
+    const selected = landable.find((v) => tree.selected.has(v.node.id));
+    return selected?.node.id ?? landable[0]!.node.id;
+  }, [focusedId, tree]);
+
+  /** Move the tab stop, and remember that the DOM has to follow. */
+  const moveFocus = React.useCallback((id: Id) => {
+    pendingFocus.current = id;
+    setFocusedId(id);
+  }, []);
+
+  /** Has the user's focus been inside this tree? Gates recovery, so a tree nobody has touched never
+   *  steals focus just because its data changed. */
+  const hadFocus = React.useRef(false);
+  /** The id that held the tab stop on the previous commit — the only way to see one VANISH. */
+  const prevFocus = React.useRef<Id | null>(null);
+
+  /* Pull the DOM along AFTER the tab stop moves, in a layout effect so it commits before paint and
+   * the focus ring never flashes on the old row.
+   *
+   * Two reasons to move DOM focus, and they are not the same:
+   *
+   *   1. WE moved the tab stop (an arrow key, a committed reorder). A pointer focus is deliberately
+   *      NOT in this set — focus is already there and re-focusing would fight the browser.
+   *   2. RECOVERY: the row that held focus is gone from the DOM. When a focused element is removed
+   *      the browser drops focus to `<body>`, which silently ejects the user from the widget with no
+   *      way back in except Tab-cycling the whole page. This is the single most likely bug in the
+   *      component, so it is handled from the one place that can see every cause — a collapse, a
+   *      filter, a delete and a move all look identical here: the id left `visible`.
+   *
+   * `block: "nearest"`, never `"center"`: centring yanks the whole list on every keypress. */
+  useIsomorphicLayoutEffect(() => {
+    const root = rootRef.current;
+    const explicit = pendingFocus.current !== null && pendingFocus.current === resolvedFocus;
+    pendingFocus.current = null;
+
+    const previous = prevFocus.current;
+    prevFocus.current = resolvedFocus;
+
+    if (!root || resolvedFocus === null) return;
+
+    const rowFor = (id: Id) => [...root.querySelectorAll<HTMLElement>('[role="treeitem"]')].find((el) => el.dataset.treeId === id);
+
+    const active = document.activeElement;
+    const treeHasFocus = active instanceof HTMLElement && root.contains(active);
+    const vanished = hadFocus.current && !treeHasFocus && previous !== null && previous !== resolvedFocus && rowFor(previous) === undefined;
+
+    if (!explicit && !vanished) return;
+
+    const row = rowFor(resolvedFocus);
+    row?.focus();
+    row?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [resolvedFocus]);
+
+  const onRowFocus = React.useCallback((id: Id) => {
+    hadFocus.current = true;
+    setFocusedId(id);
+  }, []);
+
+  /* Focus LEAVING for somewhere real clears the recovery flag. A blur whose `relatedTarget` is null
+   * is the removal case (or a click on dead space) and must NOT clear it — that is precisely when
+   * recovery is owed. `isConnected` separates the two where the browser lets us see it. */
+  const handleBlur = React.useCallback((event: React.FocusEvent<HTMLUListElement>) => {
+    const next = event.relatedTarget as Node | null;
+    const leaving = next !== null && !event.currentTarget.contains(next);
+    if (leaving || (next === null && event.target instanceof HTMLElement && event.target.isConnected)) {
+      hadFocus.current = false;
+    }
+  }, []);
+
+  const handleKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLUListElement>) => {
+      // Typeahead must not fire while a text input inside the tree has focus (a rename field, an
+      // inline search box), and neither must the arrows — the caret owns them there.
+      const target = event.target as HTMLElement | null;
+      if (target && target !== event.currentTarget && target.closest("input, textarea, select, [contenteditable='true']")) return;
+
+      const intent = treeKeydown(event.nativeEvent, {
+        visible: tree.visible,
+        expanded: tree.expanded,
+        focusedId: resolvedFocus,
+        selection: tree.selection,
+        reorderEnabled: tree.reorderEnabled,
+        isDisabled: tree.isDisabled,
+        isBranch: tree.isBranch,
+        hasSelection: tree.selected.size > 0,
+        typeahead: typeahead.current,
+        now: Date.now(),
+      });
+
+      // `null` means the key is NOT ours, and the early return is the whole point: calling
+      // preventDefault here would eat browser shortcuts and the page's own bindings.
+      if (intent === null) return;
+      event.preventDefault();
+
+      switch (intent.kind) {
+        case "focus": {
+          moveFocus(intent.id);
+          if (intent.extend) tree.toggleSelected(intent.id, { range: true });
+          else anchorRef.current = intent.id;
+          return;
+        }
+        case "expand": {
+          tree.expand(intent.id);
+          return;
+        }
+        case "collapse": {
+          tree.collapse(intent.id);
+          return;
+        }
+        case "expandSiblings": {
+          /* ONE call, not a loop over `expand()`. The loop was the first implementation and it
+           * expanded exactly one sibling: each call rebuilt the set from the same rendered value, so
+           * the last write discarded the others. The hook owns set-level expansion for that reason. */
+          tree.expandSiblings(intent.id);
+          return;
+        }
+        case "activate": {
+          const node = tree.nodeById(intent.id);
+          if (!node) return;
+          // Under `single`, Enter selects AND activates — the same rule the pointer model uses, kept
+          // in one place so the two can never disagree about the order.
+          if (tree.selection === "single") tree.toggleSelected(intent.id);
+          tree.onActivate?.(node);
+          return;
+        }
+        case "toggleSelect": {
+          tree.toggleSelected(intent.id, { range: intent.range, additive: intent.additive });
+          anchorRef.current = intent.id;
+          return;
+        }
+        case "clearSelection": {
+          tree.clearSelected();
+          anchorRef.current = null;
+          return;
+        }
+        case "move": {
+          tree.move(intent.move);
+          // Focus STAYS on the moved node; `resolvedFocus` carries it into the new position.
+          moveFocus(intent.move.id);
+          return;
+        }
+      }
+    },
+    [moveFocus, resolvedFocus, tree]
+  );
+
+  const ctx = React.useMemo<RowContext<Id>>(
+    () => ({ tree, size, guide, emptyMessage, focusedId: resolvedFocus, onRowFocus }),
+    [tree, size, guide, emptyMessage, resolvedFocus, onRowFocus]
+  );
 
   // The FIRST of three empty states (`.claude/plans/tree/02-render.md`): nothing to show at all.
   // Phase 6 splits the filtered case out of it — "No matches for …" is a different sentence.
@@ -415,6 +620,9 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
         // `treeitem`/`group` children, so an empty one is an aria-required-children violation — and
         // an empty tree is not a tree. Without the role it is an honest one-item list saying so.
         role: empty ? undefined : "tree",
+        ref: rootRef,
+        onKeyDown: handleKeyDown,
+        onBlur: handleBlur,
         className: cn("font-sans", className),
         children: empty ? (
           <li role="none" className={EMPTY_ROW[size]}>

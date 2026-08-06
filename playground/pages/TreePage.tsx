@@ -78,13 +78,16 @@ const NODES_SOURCE = `const NODES = [
 ] as const;`;
 
 function buildTreeCode(state: { size: TreeSize; guide: TreeGuide; emptyMessage: string; expanded: readonly string[] }) {
-  const view = ["<Tree"];
-  view.push(`  aria-label="Project files"`);
-  view.push("  tree={tree}");
-  if (state.size !== "md") view.push(`  size="${state.size}"`);
-  if (state.guide !== "line") view.push(`  guide="${state.guide}"`);
-  if (state.emptyMessage) view.push(`  emptyMessage="${state.emptyMessage}"`);
-  view.push("/>");
+  // Serialized from the SAME state the preview renders from, so the two cannot drift.
+  const view = [
+    "<Tree",
+    `  aria-label="Project files"`,
+    "  tree={tree}",
+    state.size === "md" ? null : `  size="${state.size}"`,
+    state.guide === "line" ? null : `  guide="${state.guide}"`,
+    state.emptyMessage ? `  emptyMessage="${state.emptyMessage}"` : null,
+    "/>",
+  ].filter((line) => line !== null);
 
   const seed = state.expanded.length > 0 ? `, defaultExpanded: [${state.expanded.map((id) => `"${id}"`).join(", ")}]` : "";
 

@@ -121,6 +121,45 @@ describe("useTree — expansion actions", () => {
     expect([...result.current.expanded]).toEqual(["real"]);
   });
 
+  it("7c · `expandSiblings()` expands the whole level in ONE commit", () => {
+    /* The regression test for a bug that only showed up in a browser: `*` was a loop over `expand()`,
+     * and each call rebuilt the set from the same rendered value, so the last write discarded the
+     * rest. Asserting the SET (not just "something expanded") is what makes it visible, and asserting
+     * the commit COUNT is what keeps it one keystroke → one callback. */
+    const onExpandedChange = vi.fn();
+    const { result } = setup({ defaultExpanded: ["a"], onExpandedChange });
+    act(() => result.current.expandSiblings("a1"));
+
+    // `a1` is a leaf, `a2` is a branch — both are siblings, and only a branch can expand.
+    expect(sortedIds(result.current.expanded)).toEqual(["a", "a2"]);
+    expect(onExpandedChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("7d · `expandSiblings()` leaves the PARENT's siblings alone", () => {
+    const { result } = setup({ defaultExpanded: ["a"] });
+    act(() => result.current.expandSiblings("a2"));
+    // `b` is a branch at the root level and must stay closed — that is what makes `*` level-scoped.
+    expect(result.current.expanded.has("b")).toBe(false);
+  });
+
+  it("7e · `expandSiblings()` on an unknown or invisible id is a no-op", () => {
+    const onExpandedChange = vi.fn();
+    const { result } = setup({ onExpandedChange });
+    act(() => result.current.expandSiblings("a1"));
+    expect(onExpandedChange).not.toHaveBeenCalled();
+  });
+
+  it("7f · two granular `expand()` calls in ONE tick both survive", () => {
+    // The general form of the same bug. Every mutation builds from the last COMMIT, not the last
+    // render, so a caller looping over the granular actions is no longer silently lossy.
+    const { result } = setup();
+    act(() => {
+      result.current.expand("a");
+      result.current.expand("b");
+    });
+    expect(sortedIds(result.current.expanded)).toEqual(["a", "b"]);
+  });
+
   it("8 · `collapseAll()` empties the set and leaves `nodes` untouched", () => {
     const { result } = setup({ defaultExpanded: ["a", "b"] });
     act(() => result.current.collapseAll());

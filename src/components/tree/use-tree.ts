@@ -134,6 +134,8 @@ export interface UseTreeResult<Id extends string = string> {
   /** Every branch whose children are LOADED. Fires zero fetches — see the note on the impl. */
   expandAll: () => void;
   collapseAll: () => void;
+  /** Expand `id` and every RENDERED sibling at its level — the `*` key. ONE commit. */
+  expandSiblings: (id: Id) => void;
   /** Expand every ancestor of `id` so it becomes visible. Does NOT expand `id` itself. */
   revealNode: (id: Id) => void;
 
@@ -197,6 +199,18 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
   const [expandedState, setExpandedState] = React.useState<ReadonlySet<Id>>(() => toSet(options.defaultExpanded) ?? emptySet<Id>());
   const expanded = toSet(options.expanded) ?? expandedState;
 
+  /* The set as of the LAST COMMIT, not the last render — the baseline every mutation builds from.
+   *
+   * Without it, two `expand()` calls in one tick both start from the same rendered `expanded` and the
+   * second silently discards the first. That is not hypothetical: `*` (expand siblings) was written
+   * as a loop over `expand()` and, in the browser, expanded exactly one sibling and dropped the rest.
+   * jsdom reproduced it too — the state was simply never asserted at the set level.
+   *
+   * Re-synced to the authoritative value on every render, so drift is bounded to a single tick even
+   * for a controlled tree that ignores `onExpandedChange`. */
+  const latestExpanded = React.useRef(expanded);
+  latestExpanded.current = expanded;
+
   const commitExpanded = React.useCallback(
     (next: ReadonlySet<Id>) => {
       // Drop ids that no longer exist. Expansion survives a data reload on purpose (ids that are
@@ -209,6 +223,7 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
           break;
         }
       }
+      latestExpanded.current = pruned;
       if (options.expanded === undefined) setExpandedState(pruned);
       onExpandedChange?.(pruned);
     },
@@ -217,30 +232,32 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
 
   const expand = React.useCallback(
     (id: Id) => {
-      if (expanded.has(id)) return;
-      commitExpanded(new Set(expanded).add(id));
+      const base = latestExpanded.current;
+      if (base.has(id)) return;
+      commitExpanded(new Set(base).add(id));
     },
-    [commitExpanded, expanded]
+    [commitExpanded]
   );
 
   const collapse = React.useCallback(
     (id: Id) => {
-      if (!expanded.has(id)) return;
-      const next = new Set(expanded);
+      const base = latestExpanded.current;
+      if (!base.has(id)) return;
+      const next = new Set(base);
       next.delete(id);
       commitExpanded(next);
     },
-    [commitExpanded, expanded]
+    [commitExpanded]
   );
 
   const toggleExpanded = React.useCallback(
     (id: Id) => {
-      const next = new Set(expanded);
+      const next = new Set(latestExpanded.current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       commitExpanded(next);
     },
-    [commitExpanded, expanded]
+    [commitExpanded]
   );
 
   const expandAll = React.useCallback(() => {
@@ -255,23 +272,24 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
   }, [commitExpanded, nodeMap]);
 
   const collapseAll = React.useCallback(() => {
-    if (expanded.size === 0) return;
+    if (latestExpanded.current.size === 0) return;
     commitExpanded(emptySet<Id>());
-  }, [commitExpanded, expanded.size]);
+  }, [commitExpanded]);
 
   const revealNode = React.useCallback(
     (id: Id) => {
       if (!nodeMap.has(id)) return;
+      const base = latestExpanded.current;
       const trail = ancestorIds(nodes, id);
-      const missing = trail.filter((ancestor) => !expanded.has(ancestor));
+      const missing = trail.filter((ancestor) => !base.has(ancestor));
       // A root node has no ancestors, and re-committing an unchanged set would fire
       // `onExpandedChange` for a call that changed nothing.
       if (missing.length === 0) return;
-      const next = new Set(expanded);
+      const next = new Set(base);
       for (const ancestor of missing) next.add(ancestor);
       commitExpanded(next);
     },
-    [commitExpanded, expanded, nodeMap, nodes]
+    [commitExpanded, nodeMap, nodes]
   );
 
   /* ── the visible list ─────────────────────────────────────────────────────── */
@@ -292,6 +310,34 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     step(nodes, 0, null);
     return out;
   }, [expanded, nodes]);
+
+  /**
+   * `id` and every RENDERED sibling at its level, in ONE commit.
+   *
+   * A set-level operation rather than a loop over `expand()` in the view, for the same reason
+   * `expandAll` and `revealNode` are: one commit means one `onExpandedChange`, so a caller persisting
+   * expansion writes once per keystroke instead of once per sibling.
+   *
+   * "Rendered siblings" reads `visible`, so under a filter it means the siblings the user can
+   * actually see — and the parent's own siblings are untouched, which is what makes `*` a
+   * level-scoped key rather than a second `expandAll`.
+   */
+  const expandSiblings = React.useCallback(
+    (id: Id) => {
+      const row = visible.find((v) => v.node.id === id);
+      if (!row) return;
+      const next = new Set(latestExpanded.current);
+      const before = next.size;
+      for (const candidate of visible) {
+        if (candidate.parentId !== row.parentId || candidate.depth !== row.depth) continue;
+        const node = nodeMap.get(candidate.node.id);
+        if (node && nodeIsBranch(node)) next.add(candidate.node.id);
+      }
+      if (next.size === before) return;
+      commitExpanded(next);
+    },
+    [commitExpanded, nodeMap, visible]
+  );
 
   /* ── lookups ──────────────────────────────────────────────────────────────── */
 
@@ -336,6 +382,7 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     collapse,
     expandAll,
     collapseAll,
+    expandSiblings,
     revealNode,
 
     selection: options.selection ?? "none",
