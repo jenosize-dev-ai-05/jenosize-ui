@@ -104,6 +104,41 @@
   --color-bg-subtle: var(--color-gray-50);
   --color-bg-muted: var(--color-gray-100);
   --color-bg-muted-hover: var(--color-gray-200);
+  /* A GHOST control's hover wash — the one surface role that is deliberately TRANSLUCENT, because
+   * it is the only one whose correct value depends on what it is sitting on. A ghost rests with no
+   * fill, so its hover has to read as one step above its HOST, and its host is unknown at authoring
+   * time: a card (`bg`), a hovered menu/table row (`bg-subtle`), a zebra stripe (`bg-subtle`), a
+   * hovered stripe (`bg-muted`), a selected row (`bg-brand-soft`). Every fixed stop collides with
+   * one of them — `bg-subtle` matched the plain row hover, then `bg-muted` matched the STRIPED row
+   * hover exactly, so a row-action icon washed to the same colour as the row under it and appeared
+   * dead. An alpha wash composites instead of replacing, so it steps relative to all five (and
+   * keeps the host's hue on the brand-soft selected row rather than painting gray over it).
+   * Tuned so a ghost on a PLAIN surface is unchanged — 6% of `fg` (gray-900) over white measures
+   * #f1f1f2 against the old `bg-muted` #f2f4f7: the same lightness step, minus gray-100's faint cool
+   * tint (a 6% mix carries 6% of the chroma, and chasing the tint would mean a non-neutral wash).
+   * On a striped table's hovered row it now measures a 14/255 step where it used to be 0.
+   * Used by: `ButtonUtility` `tertiary` (`src/components/button/ButtonUtility.tsx`). */
+  --color-bg-ghost-hover: color-mix(in oklab, var(--color-fg) 6%, transparent);
+  /* A NEUTRAL selected row, and its own hover. Translucent for the ghost wash's reason (it must step
+   * off an unknown host) plus one it cannot avoid: **every fixed gray stop collides with a border
+   * role, and which one differs per theme.** `--color-border` is gray-200 in light but gray-800 in
+   * dark, while `bg-muted` is gray-100/gray-800 — so `bg-muted` equals `border` exactly in DARK and
+   * `bg-muted-hover` equals it exactly in LIGHT. A row that draws its own guide rules cannot fill
+   * itself from the stop it must not hide, and in light there is no stop between the ghost wash
+   * (#f1f1f2) and `border` (#eaecf0) to escape to.
+   *
+   * The WEIGHT is measured off the reference, not reasoned about: its selected band samples #f8f8f8
+   * (relative luminance 0.9387), which `fg @3%` reproduces at #f8f8f9 / 0.9393. That is LIGHTER than
+   * our own 6% hover wash — so a selected row is deliberately NOT the heaviest fill in the tree. The
+   * state is carried by the checkbox and by the fact that the band is there at all; a fill heavy
+   * enough to out-shout hover reads as a pressed button, which is what `fg @10%` (0.800) looked like.
+   *
+   * Ladder, measured over a white card: idle 1.000 · selected 0.939 · hover 0.880 · selected+hover
+   * 0.846. Four distinct values, and all of them well clear of the guide rule — which is why the rule
+   * is `border-strong` (0.662) rather than `border`: it has to stay legible under the LIGHTEST of
+   * them, and the reference's own rule is darker too (#dfdfdf / 0.738). Used by: `Tree`. */
+  --color-bg-selected: color-mix(in oklab, var(--color-fg) 3%, transparent);
+  --color-bg-selected-hover: color-mix(in oklab, var(--color-fg) 8%, transparent);
   --color-bg-brand: var(--color-brand-600);
   --color-bg-brand-hover: var(--color-brand-700);
   --color-bg-brand-soft: var(--color-brand-50);
@@ -433,6 +468,13 @@
   /* Inverse surface stays lighter than the dark page so it reads as a raised chip
    * (UUI dark bg-primary-solid = bg-secondary = neutral-900). */
   --color-bg-inverse: var(--color-gray-900);
+  /* One stop up from `bg` — the fill IS the elevation here; the drop shadow does nothing on dark. */
+  --color-bg-raised: var(--color-gray-900);
+  /* One stop DOWN from `bg`, which is why gray-975 had to exist: `bg` is already the ramp's floor,
+   * so before it a "sunken" surface could only borrow gray-900 and came out lighter than the page
+   * it was supposed to sink into. Note this is the opposite direction from `bg-subtle` below —
+   * deliberately, see the light-mode comment. */
+  --color-bg-sunken: var(--color-gray-975);
   --color-fg-on-inverse: #ffffff;
   /* Supporting text on the inverse surface — matches UUI's constant tooltip-supporting-text. */
   --color-fg-on-inverse-muted: var(--color-gray-300);

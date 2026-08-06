@@ -104,6 +104,9 @@ theme layer). Component specs reference token **names** only — never hardcoded
   --color-bg-subtle: var(--color-gray-50); /* secondary surface, zebra rows   */
   --color-bg-muted: var(--color-gray-100); /* hovered rows, inset wells       */
   --color-bg-muted-hover: var(--color-gray-200); /* hover on a muted fill (Switch off-track) */
+  --color-bg-ghost-hover: color-mix(in oklab, var(--color-fg) 6%, transparent); /* ghost hover — relative to its host */
+  --color-bg-selected: color-mix(in oklab, var(--color-fg) 3%, transparent); /* a NEUTRAL selected row   */
+  --color-bg-selected-hover: color-mix(in oklab, var(--color-fg) 8%, transparent); /* …and its hover     */
   --color-bg-brand: var(--color-brand-600); /* solid brand fill (buttons)      */
   --color-bg-brand-hover: var(--color-brand-700); /* brand fill, hover               */
   --color-bg-brand-soft: var(--color-brand-50); /* tinted brand surface / badges   */
@@ -164,6 +167,9 @@ theme layer). Component specs reference token **names** only — never hardcoded
   --color-bg-subtle: var(--color-gray-900);
   --color-bg-muted: var(--color-gray-800);
   --color-bg-muted-hover: var(--color-gray-700);
+  --color-bg-ghost-hover: color-mix(in oklab, var(--color-fg) 7%, transparent); /* re-tuned, not copied */
+  --color-bg-selected: color-mix(in oklab, var(--color-fg) 4%, transparent); /* re-tuned, not copied     */
+  --color-bg-selected-hover: color-mix(in oklab, var(--color-fg) 10%, transparent);
   --color-bg-brand: var(--color-brand-600);
   --color-bg-brand-hover: var(--color-brand-500);
   --color-bg-brand-soft: oklch(0.345 0.135 272 / 0.3); /* brand-900 @ 30% */
@@ -209,37 +215,83 @@ theme layer). Component specs reference token **names** only — never hardcoded
 
 ## 2. Semantic role → primitive mapping
 
-| Role token                | Light         | Dark               | Use                                                             |
-| ------------------------- | ------------- | ------------------ | --------------------------------------------------------------- |
-| `--color-bg`              | `#ffffff`     | `gray-950`         | Page / card surface                                             |
-| `--color-bg-subtle`       | `gray-50`     | `gray-900`         | Secondary surface, table stripes                                |
-| `--color-bg-muted`        | `gray-100`    | `gray-800`         | Hover rows, inset wells                                         |
-| `--color-bg-muted-hover`  | `gray-200`    | `gray-700`         | Hover on a muted fill (Switch off-track hover)                  |
-| `--color-bg-brand`        | `brand-600`   | `brand-600`        | Solid brand fill (primary button)                               |
-| `--color-bg-brand-hover`  | `brand-700`   | `brand-500`        | Brand fill hover                                                |
-| `--color-bg-brand-soft`   | `brand-50`    | `brand-900 @30%`   | Tinted brand chips / selected rows                              |
-| `--color-fg`              | `gray-900`    | `gray-50`          | Primary text/icon                                               |
-| `--color-fg-muted`        | `gray-600`    | `gray-400`         | Secondary / helper text                                         |
-| `--color-fg-subtle`       | `gray-500`    | `gray-500`         | Placeholder text                                                |
-| `--color-fg-disabled`     | `gray-400`    | `gray-600`         | Disabled text/icon                                              |
-| `--color-fg-brand`        | `brand-700`   | `brand-300`        | Links, brand text                                               |
-| `--color-fg-on-brand`     | `#ffffff`     | `#ffffff`          | Text/icon on a brand fill                                       |
-| `--color-border`          | `gray-200`    | `gray-800`         | Default hairline borders/dividers                               |
-| `--color-border-strong`   | `gray-300`    | `gray-700`         | Checkbox/radio rest border, input hover border, strong dividers |
-| `--color-border-brand`    | `brand-500`   | `brand-400`        | Active/focused control border                                   |
-| `--color-border-error`    | `error-300`   | `error-700`        | Invalid input border                                            |
-| `--color-border-success`  | `success-300` | `success-700`      | Success outline badge border                                    |
-| `--color-border-warning`  | `warning-300` | `warning-700`      | Warning outline badge border                                    |
-| `--color-ring`            | `brand-500`   | `brand-400`        | `focus-visible` ring                                            |
-| `--color-ring-error`      | `error-500`   | `error-500`        | Focus ring on invalid control                                   |
-| `--color-fg-success`      | `success-600` | `success-400`      | Success text/icon                                               |
-| `--color-fg-warning`      | `warning-700` | `warning-400`      | Warning text/icon                                               |
-| `--color-fg-error`        | `error-600`   | `error-400`        | Error text/icon                                                 |
-| `--color-bg-success-soft` | `success-50`  | `success-900 @30%` | Success banner/badge fill                                       |
-| `--color-bg-warning-soft` | `warning-50`  | `warning-900 @30%` | Warning banner/badge fill                                       |
-| `--color-bg-error-soft`   | `error-50`    | `error-900 @30%`   | Error banner/badge fill                                         |
-| `--color-bg-error`        | `error-600`   | `error-600`        | Solid error fill (destructive button, solid-error badge)        |
-| `--color-bg-error-hover`  | `error-700`   | `error-500`        | Solid error fill hover                                          |
+| Role token                  | Light      | Dark       | Use                                                          |
+| --------------------------- | ---------- | ---------- | ------------------------------------------------------------ |
+| `--color-bg`                | `#ffffff`  | `gray-950` | Page / card surface                                          |
+| `--color-bg-subtle`         | `gray-50`  | `gray-900` | Secondary surface, table stripes                             |
+| `--color-bg-muted`          | `gray-100` | `gray-800` | Hover rows, inset wells                                      |
+| `--color-bg-muted-hover`    | `gray-200` | `gray-700` | Hover on a muted fill (Switch off-track hover)               |
+| `--color-bg-ghost-hover`    | `fg @6%`   | `fg @7%`   | A ghost's hover wash — translucent, so it steps off any host |
+| `--color-bg-selected`       | `fg @3%`   | `fg @4%`   | A NEUTRAL selected row (Tree). No gray STOP fits — see below |
+| `--color-bg-selected-hover` | `fg @8%`   | `fg @10%`  | Hover on that selected row                                   |
+
+> **Why `bg-selected` is a wash and not a stop.** `--color-bg-muted` and `--color-border` are the same
+> ramp stop, and **which one differs per theme** — `border` is gray-200 in light but gray-800 in dark,
+> so `bg-muted` equals `border` exactly in dark while `bg-muted-hover` equals it exactly in light. A
+> component that fills a row AND draws hairlines inside it (Tree's guide rules) cannot take both from
+> the same stop, and in light there is no stop between the ghost wash (`#f1f1f2`) and `border`
+> (`#eaecf0`). That collision is now gated: `pnpm contrast` fails if `border-strong` comes within
+> 1.2:1 of any row fill (pointed back at `border`, it reports **1.006:1** against
+> `bg-selected-hover` — the same colour).
+>
+> **The weight is sampled, not reasoned.** The reference's selected band measures `#f8f8f8`
+> (luminance 0.9387); `fg @3%` reproduces it at `#f8f8f9` / 0.9393. That is **lighter than the 6%
+> ghost hover** — a selected row is deliberately not the heaviest fill, because the checkbox carries
+> the state and a fill that out-shouts hover reads as a pressed button (`fg @10%`, 0.800, looked
+> exactly like that). Measured ladder over a white card: idle 1.000 · selected 0.939 · hover 0.880 ·
+> selected+hover 0.846. Dark has no reference to sample, so it keeps the same RELATIONSHIP: idle
+> `#0c111d` · selected `#151a25` · hover `#1d212c` · selected+hover `#232834`. Every value measured in
+> the browser, not derived on paper.
+> | `--color-bg-brand` | `brand-600` | `brand-600` | Solid brand fill (primary button) |
+> | `--color-bg-brand-hover` | `brand-700` | `brand-500` | Brand fill hover |
+> | `--color-bg-brand-soft` | `brand-50` | `brand-900 @30%` | Tinted brand chips / selected rows |
+> | `--color-fg` | `gray-900` | `gray-50` | Primary text/icon |
+> | `--color-fg-muted` | `gray-600` | `gray-400` | Secondary / helper text |
+> | `--color-fg-subtle` | `gray-500` | `gray-500` | Placeholder text |
+> | `--color-fg-disabled` | `gray-400` | `gray-600` | Disabled text/icon |
+> | `--color-fg-brand` | `brand-700` | `brand-300` | Links, brand text |
+> | `--color-fg-on-brand` | `#ffffff` | `#ffffff` | Text/icon on a brand fill |
+> | `--color-border` | `gray-200` | `gray-800` | Default hairline borders/dividers |
+> | `--color-border-strong` | `gray-300` | `gray-700` | Checkbox/radio rest border, input hover border, strong dividers |
+> | `--color-border-brand` | `brand-500` | `brand-400` | Active/focused control border |
+> | `--color-border-error` | `error-300` | `error-700` | Invalid input border |
+> | `--color-border-success` | `success-300` | `success-700` | Success outline badge border |
+> | `--color-border-warning` | `warning-300` | `warning-700` | Warning outline badge border |
+> | `--color-ring` | `brand-500` | `brand-400` | `focus-visible` ring |
+> | `--color-ring-error` | `error-500` | `error-500` | Focus ring on invalid control |
+> | `--color-fg-success` | `success-600` | `success-400` | Success text/icon |
+> | `--color-fg-warning` | `warning-700` | `warning-400` | Warning text/icon |
+> | `--color-fg-error` | `error-600` | `error-400` | Error text/icon |
+> | `--color-bg-success-soft` | `success-50` | `success-900 @30%` | Success banner/badge fill |
+> | `--color-bg-warning-soft` | `warning-50` | `warning-900 @30%` | Warning banner/badge fill |
+> | `--color-bg-error-soft` | `error-50` | `error-900 @30%` | Error banner/badge fill |
+> | `--color-bg-error` | `error-600` | `error-600` | Solid error fill (destructive button, solid-error badge) |
+> | `--color-bg-error-hover` | `error-700` | `error-500` | Solid error fill hover |
+
+### The illustration ramp
+
+`--color-illustration-gray-{1,2,3,4}` — the four **opaque** fill steps a line-art `Illustration` is
+drawn from: 1 the lit face, 2 the backdrop disc and confetti, 3 the shaded face, 4 the deepest
+detail. `Illustration` binds them to `--art-1`…`--art-4` on its wrapper, so the artwork itself names
+no colour and the theme flip happens in one place.
+
+| Step        | Light          | Dark            |
+| ----------- | -------------- | --------------- |
+| `-1` … `-4` | 50/100/200/300 | 900/800/700/600 |
+
+**Gray is the only family, and that is a decision.** A per-tone ramp shipped here briefly and was
+reverted: a drawing is not a status signal, so `Illustration` has no `tone` prop and `Callout`
+excludes `tone` from its illustration branch at the type level.
+
+Two things this layer exists to get right, neither of which `utility-gray-*` can — despite inverting
+the same way:
+
+- **Opaque.** A badge wash is `color-mix(… N%, transparent)` in dark, and a drawing's shapes overlap
+  (a box's front face over its side face, over the backdrop disc) — a translucent fill lets the
+  layer beneath show through and the object stops reading as solid.
+- **Four steps, not three.** `utility-*` stops at soft/soft-hover/border. A drawing needs a fourth,
+  and the source's own answer collapses -200 and -300 onto the same dark stop, which merges a credit
+  card's two overlapping chip circles into one blob. Step 4 carries down to -600 instead.
 
 **Rule for component specs:** consume **semantic roles** (`--color-bg`, `--color-fg-muted`,
 `--color-ring`, …). Reach for a raw ramp stop (`--color-brand-600`) only when no semantic role fits;
