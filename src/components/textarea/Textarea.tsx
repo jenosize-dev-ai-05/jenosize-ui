@@ -169,8 +169,8 @@ export function Textarea(props: TextareaProps) {
     // Untitled UI: the resting edge IS an inset ring; focus widens it to 2px and recolors it to
     // brand — one clean line, no gray border underneath. Animated via transition-shadow.
     // `scroll-py-3` keeps text off the top/bottom edge when the content overflows.
-    "w-full scroll-py-3 bg-bg font-sans text-fg shadow-xs ring-1 transition-shadow duration-100 ease-linear outline-none ring-inset",
-    "placeholder:text-fg-subtle autofill:rounded-md autofill:text-fg",
+    "w-full scroll-py-3 bg-primary font-sans text-primary shadow-xs ring-1 transition-shadow duration-100 ease-linear outline-none ring-inset",
+    "placeholder:text-quaternary autofill:rounded-md autofill:text-primary",
     "focus-visible:ring-2",
     // Custom resize grip drawn into the native ::-webkit-resizer corner (webkit only),
     // replacing the OS default handle — the SVG glyph token lives in theme.css and only
@@ -184,27 +184,27 @@ export function Textarea(props: TextareaProps) {
     // visible, faded to 50% with the rest of the control (no resize-none).
     // Ring COLOUR and the disabled fade are independent clauses, exactly as FieldShell composes
     // them. As one ternary the disabled branch REPLACED the colour — and `ring-1` is still in the
-    // base, so `--tw-ring-color` fell back to `currentcolor` (= `text-fg`): a disabled field drew
+    // base, so `--tw-ring-color` fell back to `currentcolor` (= `text-primary`): a disabled field drew
     // its edge in the TEXT colour. Light: gray-900 at 50%, darker than an enabled field. Dark:
-    // `--color-fg` is gray-50, so a near-WHITE ring. It also made `invalid + disabled` unreachable,
+    // `--color-text-primary` is gray-50, so a near-WHITE ring. It also made `invalid + disabled` unreachable,
     // since that branch could never be taken — the one control in the family that re-derived this
     // composition is the one that got it wrong.
-    isInvalid ? "ring-border-error focus-visible:ring-ring-error" : "ring-border-strong focus-visible:ring-ring",
+    isInvalid ? "ring-error_subtle focus-visible:ring-focus-ring-error" : "ring-primary focus-visible:ring-focus-ring",
     disabled && "cursor-not-allowed opacity-50"
   );
 
   // scrollFade path: move the chrome (ring/shadow/bg/radius) onto a wrapper so masking the bare
   // <textarea> fades overflowing text without eating the border.
   const chrome = cn(
-    "bg-bg shadow-xs ring-1 transition-shadow duration-100 ease-linear ring-inset focus-within:ring-2",
+    "bg-primary shadow-xs ring-1 transition-shadow duration-100 ease-linear ring-inset focus-within:ring-2",
     CONTROL_RADIUS,
-    isInvalid ? "ring-border-error focus-within:ring-ring-error" : "ring-border-strong focus-within:ring-ring",
+    isInvalid ? "ring-error_subtle focus-within:ring-focus-ring-error" : "ring-primary focus-within:ring-focus-ring",
     disabled && "cursor-not-allowed opacity-50"
   );
   const controlBare = cn(
     // `block` removes the inline-block descender gap under the textarea inside the wrapper.
-    "block w-full scroll-py-3 overflow-y-auto bg-transparent font-sans text-fg outline-none",
-    "placeholder:text-fg-subtle autofill:text-fg",
+    "block w-full scroll-py-3 overflow-y-auto bg-transparent font-sans text-primary outline-none",
+    "placeholder:text-quaternary autofill:text-primary",
     "[&::-webkit-resizer]:bg-[image:var(--textarea-resize-handle)] [&::-webkit-resizer]:bg-contain",
     PAD_TEXT[size],
     resizeClass,

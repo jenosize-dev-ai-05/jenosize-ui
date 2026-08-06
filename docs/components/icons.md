@@ -30,7 +30,7 @@ import { PaymentVisaIcon } from "jenosizeui/icons/payment";
 import { FileTypeIcon } from "jenosizeui/icons/file";
 
 // Colour comes from the parent — an icon inherits `currentColor`.
-<SearchLgIcon className="size-5 text-fg-muted" />;
+<SearchLgIcon className="size-5 text-tertiary" />;
 
 // A non-square trademark sizes on ONE axis, so it keeps its aspect.
 <PaymentVisaIcon className="h-6" />;
@@ -69,7 +69,7 @@ Enforced by `pnpm icons:check`.
 Icons inherit `currentColor`, so colour comes from the parent's `text-*`:
 
 ```tsx
-<SearchLgIcon className="size-5 text-fg-muted" />
+<SearchLgIcon className="size-5 text-tertiary" />
 <SearchLgIcon className="size-4" strokeWidth={1.5} />
 ```
 

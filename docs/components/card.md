@@ -72,11 +72,11 @@ tooltip attribute and ours is a `ReactNode`, so it is replaced rather than shado
 - **`variant`** — **`elevated`** (default) · `outlined` · `subtle`. **Each member differs from its
   neighbours by FILL**, never by shadow alone:
 
-  | Value      | Recipe                                                 | Use it for                                                                                                                                       |
-  | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | `elevated` | `bg-bg-raised shadow-sm ring-1 ring-border ring-inset` | the default page card — a surface lifted off its host                                                                                            |
-  | `outlined` | `bg-bg ring-1 ring-border ring-inset`                  | a card nested in an already-elevated surface, or repeated in a dense list where a shadow per item would be noise (was the `bordered` option row) |
-  | `subtle`   | `bg-bg-sunken ring-1 ring-border ring-inset`           | a recessed well that reads as background, not as an object (a control panel, a detail block)                                                     |
+  | Value      | Recipe                                                      | Use it for                                                                                                                                       |
+  | ---------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `elevated` | `bg-primary_alt shadow-sm ring-1 ring-secondary ring-inset` | the default page card — a surface lifted off its host                                                                                            |
+  | `outlined` | `bg-primary ring-1 ring-secondary ring-inset`               | a card nested in an already-elevated surface, or repeated in a dense list where a shadow per item would be noise (was the `bordered` option row) |
+  | `subtle`   | `bg-sunken ring-1 ring-secondary ring-inset`                | a recessed well that reads as background, not as an object (a control panel, a detail block)                                                     |
 
   Which direction each theme moves is the token layer's job, because the two themes cannot render
   elevation the same way:
@@ -110,11 +110,11 @@ puts in `children` / `footer` keeps its own states unchanged.
 
 ## Tokens used
 
-- `bg-bg-raised` (`elevated`) · `bg-bg` (`outlined`) · `bg-bg-sunken` (`subtle`) — surface fill
-- `ring-border` — the inset hairline, at every variant
+- `bg-primary_alt` (`elevated`) · `bg-primary` (`outlined`) · `bg-sunken` (`subtle`) — surface fill
+- `ring-secondary` — the inset hairline, at every variant
 - `shadow-sm` — `elevated` only (and it does the work in light only; dark elevates by fill)
-- `border-border` — the `dividers` hairlines
-- `text-fg` (title, body) · `text-fg-muted` (description)
+- `border-secondary` — the `dividers` hairlines
+- `text-primary` (title, body) · `text-tertiary` (description)
 - `rounded-xl` — the corner, constant across variants and paddings
 
 ## Accessibility
@@ -144,11 +144,11 @@ puts in `children` / `footer` keeps its own states unchanged.
 
 ## Do / Don't
 
-- ✅ Reach for `<Card>` instead of hand-rolling `rounded-xl border border-border bg-bg p-6 shadow-xs`
+- ✅ Reach for `<Card>` instead of hand-rolling `rounded-xl border border-secondary bg-primary p-6 shadow-xs`
   — that string had drifted into ~14 padding/shadow combinations before this component existed.
 - ✅ Use `padding="none"` for content that must reach the radius, and clip at the call site.
 - ✅ Nest `subtle` inside `elevated` for a well; don't nest `elevated` in `elevated`.
 - ❌ Don't use it for an overlay. Dialog / Drawer / Toast / popups are a **separate** recipe
-  (`ring-border-alt` + `shadow-lg`/`xl`) — floating elevation is a different concern.
+  (`ring-secondary_alt` + `shadow-lg`/`xl`) — floating elevation is a different concern.
 - ❌ Don't restyle the surface through `className`. It is layout/spacing only; if a colour is
   missing, add a semantic role to `theme.css`.

@@ -72,7 +72,7 @@ describe("Tooltip", () => {
   it("popup carries the fixed dark-surface recipe (size-independent parts)", () => {
     renderTooltip();
     const popup = getPopup();
-    for (const cls of ["bg-bg-inverse", "rounded-md", "shadow-lg", "max-w-xs", "gap-1", "flex-col", "items-start"]) {
+    for (const cls of ["bg-primary-solid", "rounded-md", "shadow-lg", "max-w-xs", "gap-1", "flex-col", "items-start"]) {
       expect(classes(popup)).toContain(cls);
     }
     expect(popup.className).not.toContain("border");
@@ -116,10 +116,10 @@ describe("Tooltip", () => {
     expect(classes(getPopup())).toEqual(expect.arrayContaining(["px-3", "py-2", "rounded-md", "max-w-xs", "gap-1"]));
   });
 
-  it("title span: text-xs font-semibold text-fg-on-inverse", () => {
+  it("title span: text-xs font-semibold text-fg-white", () => {
     renderTooltip();
     const title = screen.getByText("Tooltip title");
-    for (const cls of ["text-xs", "font-semibold", "text-fg-on-inverse"]) {
+    for (const cls of ["text-xs", "font-semibold", "text-fg-white"]) {
       expect(title.className).toContain(cls);
     }
   });
@@ -127,7 +127,7 @@ describe("Tooltip", () => {
   it("description renders the muted supporting line", () => {
     renderTooltip({ description: "Supporting line" });
     const description = screen.getByText("Supporting line");
-    for (const cls of ["text-xs", "font-medium", "text-fg-on-inverse-muted"]) {
+    for (const cls of ["text-xs", "font-medium", "text-tooltip-supporting-text"]) {
       expect(description.className).toContain(cls);
     }
   });
@@ -143,7 +143,7 @@ describe("Tooltip", () => {
     expect(svg).not.toBeNull();
     expect(svg.getAttribute("aria-hidden")).toBe("true");
     expect(svg.getAttribute("class")).toContain("size-2.5");
-    expect(svg.querySelector("path")?.getAttribute("fill")).toBe("var(--color-bg-inverse)");
+    expect(svg.querySelector("path")?.getAttribute("fill")).toBe("var(--color-bg-primary-solid)");
   });
 
   it("arrow sits 9px (not 10px) off the popup edge so its base overlaps by 1px — no hairline seam", () => {

@@ -20,8 +20,8 @@ describe("Button", () => {
   it("resolves variant + size to the expected token classes", () => {
     render(<Button variant="primary">Go</Button>);
     const btn = screen.getByRole("button", { name: "Go" });
-    expect(btn.className).toContain("bg-bg-brand");
-    expect(btn.className).toContain("text-fg-on-brand");
+    expect(btn.className).toContain("bg-brand-solid");
+    expect(btn.className).toContain("text-fg-white");
     expect(btn.className).toContain("h-10"); // md default
   });
 
@@ -42,11 +42,11 @@ describe("Button", () => {
       </div>
     );
     const outlined = screen.getByRole("button", { name: "Outlined" });
-    expect(outlined.className).toContain("ring-border-strong");
-    expect(outlined.className).toContain("text-fg-secondary");
+    expect(outlined.className).toContain("ring-primary");
+    expect(outlined.className).toContain("text-secondary");
     const ghost = screen.getByRole("button", { name: "Ghost" });
-    expect(ghost.className).toContain("text-fg-muted");
-    expect(ghost.className).toContain("hover:bg-bg-subtle");
+    expect(ghost.className).toContain("text-tertiary");
+    expect(ghost.className).toContain("hover:bg-secondary");
   });
 
   it("color='error' recolors each variant to the error roles (variant × color)", () => {
@@ -64,14 +64,14 @@ describe("Button", () => {
       </div>
     );
     const outlined = screen.getByRole("button", { name: "Outlined" });
-    expect(outlined.className).toContain("text-fg-error");
-    expect(outlined.className).toContain("ring-border-error");
+    expect(outlined.className).toContain("text-error-primary");
+    expect(outlined.className).toContain("ring-error_subtle");
     expect(outlined.className).toContain("shadow-skeuomorphic");
-    expect(outlined.className).toContain("outline-ring-error");
+    expect(outlined.className).toContain("outline-focus-ring-error");
     const ghost = screen.getByRole("button", { name: "Ghost" });
-    expect(ghost.className).toContain("hover:bg-bg-error-soft");
+    expect(ghost.className).toContain("hover:bg-error-primary");
     const link = screen.getByRole("button", { name: "Link" });
-    expect(link.className).toContain("text-fg-error");
+    expect(link.className).toContain("text-error-primary");
     expect(link.className).not.toContain("h-10"); // links have no box
   });
 
@@ -82,7 +82,7 @@ describe("Button", () => {
       </Button>
     );
     const btn = screen.getByRole("button", { name: "Learn more" });
-    expect(btn.className).toContain("text-fg-muted");
+    expect(btn.className).toContain("text-tertiary");
     expect(btn.className).not.toContain("h-10");
     // the label span carries the fade-in underline with the gray-400 decoration hover
     const label = screen.getByText("Learn more");
@@ -98,11 +98,11 @@ describe("Button", () => {
         <Button color="info">Info</Button>
       </div>
     );
-    expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-bg-success-solid");
-    expect(screen.getByRole("button", { name: "Warn" }).className).toContain("bg-bg-warning-solid");
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-success-solid");
+    expect(screen.getByRole("button", { name: "Warn" }).className).toContain("bg-warning-solid");
     const info = screen.getByRole("button", { name: "Info" });
-    expect(info.className).toContain("bg-bg-info");
-    expect(info.className).toContain("text-fg-on-brand");
+    expect(info.className).toContain("bg-info");
+    expect(info.className).toContain("text-fg-white");
   });
 
   it("tints icons lighter than the label per variant (UUI data-icon layer)", () => {
@@ -114,7 +114,7 @@ describe("Button", () => {
       </div>
     );
     expect(screen.getByRole("button", { name: "Gray" }).className).toContain("[&_svg]:text-fg-quaternary");
-    expect(screen.getByRole("button", { name: "Solid" }).className).toContain("[&_svg]:text-fg-on-brand/60");
+    expect(screen.getByRole("button", { name: "Solid" }).className).toContain("[&_svg]:text-fg-white/60");
     expect(screen.getByRole("button", { name: "Brand" }).className).toContain("[&_svg]:text-fg-brand-secondary");
   });
 
@@ -207,7 +207,7 @@ describe("Button", () => {
     const link = screen.getByRole("link", { name: "Docs" });
     expect(link.tagName).toBe("A");
     expect(link).toHaveAttribute("href", "/docs");
-    expect(link.className).toContain("bg-bg-brand"); // styling still applied
+    expect(link.className).toContain("bg-brand-solid"); // styling still applied
   });
 
   it("warns in dev when iconOnly has no accessible name", () => {
@@ -492,15 +492,15 @@ const classesOf = (name: string) => screen.getByRole("button", { name }).classNa
 
 describe("Button — `seamless` on a fill-coupled variant", () => {
   it("drops `primary`'s on-fill foreground, which the box recipe never conflicted with", () => {
-    // `seamless` strips the box, and `bg-transparent` beats `bg-bg-brand` because they conflict.
-    // `text-fg-on-brand` conflicts with NOTHING in the box recipe, so it survived the fill it
+    // `seamless` strips the box, and `bg-transparent` beats `bg-brand-solid` because they conflict.
+    // `text-fg-white` conflicts with NOTHING in the box recipe, so it survived the fill it
     // depends on — a near-white label on the field's white background, on the DEFAULT variant.
     // Asserting the resolved class list is asserting the real mechanism here: the defect was a
     // class surviving `cn()`'s merge, not a layout the environment would have to render.
     render(<Button seamless>Browse</Button>);
     const cls = classesOf("Browse");
-    expect(cls).not.toContain("text-fg-on-brand");
-    expect(cls).not.toContain("[&_svg]:text-fg-on-brand/60");
+    expect(cls).not.toContain("text-fg-white");
+    expect(cls).not.toContain("[&_svg]:text-fg-white/60");
     expect(cls).toContain("text-inherit");
   });
 
@@ -511,7 +511,7 @@ describe("Button — `seamless` on a fill-coupled variant", () => {
     render(<Button seamless>Browse</Button>);
     expect(classesOf("Browse")).toContain("before:hidden");
     expect(classesOf("Browse")).toContain("data-[loading]:bg-transparent");
-    expect(classesOf("Browse")).not.toContain("data-[loading]:bg-bg-brand-hover");
+    expect(classesOf("Browse")).not.toContain("data-[loading]:bg-brand-solid_hover");
   });
 
   it("leaves `secondary` — the shipped add-on look — its own foreground", () => {
@@ -523,14 +523,14 @@ describe("Button — `seamless` on a fill-coupled variant", () => {
       </Button>
     );
     const cls = classesOf("Pick");
-    expect(cls).toContain("text-fg-secondary");
+    expect(cls).toContain("text-secondary");
     expect(cls).not.toContain("text-inherit");
   });
 
   it("changes nothing when not seamless", () => {
     render(<Button>Save</Button>);
     const cls = classesOf("Save");
-    expect(cls).toContain("text-fg-on-brand");
+    expect(cls).toContain("text-fg-white");
     expect(cls).not.toContain("before:hidden");
   });
 });

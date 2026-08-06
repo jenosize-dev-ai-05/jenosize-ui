@@ -89,8 +89,8 @@ const DASH_SIZE: Record<CheckboxSize, string> = {
 // `relative group/box` anchors the two always-mounted glyphs (UUI keeps both svgs
 // absolute inside the box and crossfades them — see GLYPH_BASE).
 const BOX_BASE =
-  "group/box relative inline-flex shrink-0 items-center justify-center ring-1 ring-inset text-fg-on-brand " +
-  "transition-colors duration-100 ease-linear select-none outline-ring " +
+  "group/box relative inline-flex shrink-0 items-center justify-center ring-1 ring-inset text-fg-white " +
+  "transition-colors duration-100 ease-linear select-none outline-focus-ring " +
   "focus-visible:outline-2 focus-visible:outline-offset-2";
 
 // UUI CheckboxBase keeps BOTH the dash and check svgs mounted (`pointer-events-none
@@ -152,14 +152,14 @@ export function Checkbox(props: CheckboxProps) {
   // checked, not swapped to gray); unchecked-disabled gets a muted surface but keeps
   // the gray-300 rim (UUI leaves the ring untouched on disabled).
   const boxState = cn(
-    "bg-bg",
-    "data-[checked]:bg-bg-brand data-[indeterminate]:bg-bg-brand",
-    "data-[checked]:ring-border-brand-solid data-[indeterminate]:ring-border-brand-solid",
+    "bg-primary",
+    "data-[checked]:bg-brand-solid data-[indeterminate]:bg-brand-solid",
+    "data-[checked]:ring-brand-solid data-[indeterminate]:ring-brand-solid",
     disabled
-      ? "cursor-not-allowed opacity-50 ring-border-strong data-[unchecked]:bg-bg-muted"
+      ? "cursor-not-allowed opacity-50 ring-primary data-[unchecked]:bg-tertiary"
       : isInvalid
-        ? "cursor-pointer ring-border-error outline-ring-error"
-        : "cursor-pointer ring-border-strong"
+        ? "cursor-pointer ring-error_subtle outline-focus-ring-error"
+        : "cursor-pointer ring-primary"
   );
 
   // UUI fades ONLY the control on disabled (opacity-50); the label/hint text keep
@@ -199,7 +199,7 @@ export function Checkbox(props: CheckboxProps) {
     <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", className)}>
       {body}
       {showError ? (
-        <Field.Error match className="font-sans text-sm text-fg-error">
+        <Field.Error match className="font-sans text-sm text-error-primary">
           {error}
         </Field.Error>
       ) : null}

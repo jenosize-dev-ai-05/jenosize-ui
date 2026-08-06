@@ -6,8 +6,8 @@ import type * as React from "react";
  *  co-vary: a rule above a heading needs room above it, a rule below needs room below. Splitting
  *  them into two props would let a caller ask for a top rule with bottom padding. */
 const DIVIDER = {
-  top: "border-t border-border pt-10",
-  bottom: "border-b border-border pb-3",
+  top: "border-t border-secondary pt-10",
+  bottom: "border-b border-secondary pb-3",
 } as const;
 
 export interface CategoryProps {
@@ -34,8 +34,8 @@ export interface CategoryProps {
 export function Category({ title, description, divider = "top" }: CategoryProps) {
   return (
     <div className={cn("flex flex-col gap-1", DIVIDER[divider])}>
-      <h2 className="text-xl font-semibold text-fg">{title}</h2>
-      {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
+      <h2 className="text-xl font-semibold text-primary">{title}</h2>
+      {description ? <p className="text-sm text-tertiary">{description}</p> : null}
     </div>
   );
 }

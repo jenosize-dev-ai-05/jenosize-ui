@@ -76,7 +76,7 @@ Tight set — four axes only:
 - **`size`** — **`"md"`** (default) | `"lg"`. A **geometry** ladder: padding is the only thing that moves. Both steps keep `--text-xs` and `--radius-md`, so `lg` is a roomier box, not a second look.
 - **`side`** — **`"top"`** (default) | `"right"` | `"bottom"` | `"left"`. Drives popup placement, the `data-side` enter-translation direction, and the arrow edge.
 - **`align`** — `"start"` | **`"center"`** (default) | `"end"`. Cross-axis alignment; `side × align` reproduces UUI's 8 placements (top/bottom × start/center/end + left/right centered). Non-center alignments shift the popup 12px outward (UUI's corner balance) so the trigger sits slightly inside the popup edge.
-- **`showArrow`** — `true` | **`false`** (default). Toggles the arrow; a 10×10 round-tipped dark triangle, single fill = `--color-bg-inverse` (no edge).
+- **`showArrow`** — `true` | **`false`** (default). Toggles the arrow; a 10×10 round-tipped dark triangle, single fill = `--color-bg-primary-solid` (no edge).
 
 ### The size ladder
 
@@ -99,20 +99,20 @@ highest ratio in the library, where every other small surface sits at 30–40% (
 at `sm` is 6px on 20px). That made a 12px-text tooltip render 34px tall, taller than a menu row
 whose text is 2px bigger. `md` at 33% puts it back in the band.
 
-No color/semantic variants — always the dark inverse surface (`--color-bg-inverse`), both modes.
+No color/semantic variants — always the dark inverse surface (`--color-bg-primary-solid`), both modes.
 
 ## States
 
-- **open** — `data-open` / `data-starting-style`: fade + zoom-95 + ~2px slide-in from `data-side` (150ms ease-out). Surface = `--color-bg-inverse` (gray-950 light / gray-900 dark), no border, `--shadow-lg`, `--radius-md`; title = `--color-fg-on-inverse`, description = `--color-fg-on-inverse-muted`.
+- **open** — `data-open` / `data-starting-style`: fade + zoom-95 + ~2px slide-in from `data-side` (150ms ease-out). Surface = `--color-bg-primary-solid` (gray-950 light / gray-900 dark), no border, `--shadow-lg`, `--radius-md`; title = `--color-fg-white`, description = `--color-tooltip-supporting-text`.
 - **closed** — `data-closed` / `data-ending-style`: fade + zoom + slide-out (ease-in), then unmount.
 - **disabled** — `disabled`: the trigger shows no tooltip; no popup mounts.
 - **trigger hover / focus-visible** — opens after the open delay (hover; 300ms default) or immediately (keyboard focus). The trigger element is the consumer's own; the tooltip does not style its focus ring.
 
 ## Tokens used
 
-- `--color-bg-inverse`
-- `--color-fg-on-inverse`
-- `--color-fg-on-inverse-muted`
+- `--color-bg-primary-solid`
+- `--color-fg-white`
+- `--color-tooltip-supporting-text`
 - `--shadow-lg`
 - `--radius-md`
 - `--text-xs`
@@ -130,7 +130,7 @@ No color/semantic variants — always the dark inverse surface (`--color-bg-inve
 
 - **No raw `Root`/`Trigger`/`Content` compound** — the flat `<Tooltip>` is fully expressive, so a compound would be redundant and give two inconsistent ways to write the same tooltip. Only `Tooltip.Provider` (a distinct app-level concern) is a sub-export.
 - No `size` axis — one fixed small size.
-- No color / semantic variants — single dark inverse surface only (both modes; light/dark handled by the `--color-bg-inverse` token pair).
+- No color / semantic variants — single dark inverse surface only (both modes; light/dark handled by the `--color-bg-primary-solid` token pair).
 - `delay` / `closeDelay` are tunable per-trigger (or grouped on `Tooltip.Provider`), but the surface, arrow, and layout stay fixed.
 - No `sideOffset` / `alignOffset` props — a fixed 6px side gap, and the fixed 12px outward balance on non-center `align`.
 - No cursor-following (`trackCursor`) and no `hoverable` toggle.

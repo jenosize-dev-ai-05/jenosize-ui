@@ -222,7 +222,7 @@ export function Drawer(props: DrawerProps) {
             frame, so `display: none` cancelled the fade and the scrim blinked off while the panel
             was still sliding. The resting state is now spelled as opacity + pointer-events inside
             `BACKDROP_MOTION`, which the drawer's clock/curve override extends. */}
-        <BaseDrawer.Backdrop className={cn(anchor, "inset-0 z-50 bg-bg-overlay", DRAWER_BACKDROP_MOTION)} />
+        <BaseDrawer.Backdrop className={cn(anchor, "inset-0 z-50 bg-overlay", DRAWER_BACKDROP_MOTION)} />
 
         {/* Viewport is the positioning layer AND where Base UI hangs swipe handling +
             touch scroll locking — omitting it dev-warns and silently disables both.
@@ -243,8 +243,8 @@ export function Drawer(props: DrawerProps) {
               // Floating-surface edge: an alpha hairline (border-alt) on the ONE side
               // facing the page (`SIDE_EDGE`) — the other three are flush to the viewport,
               // so a ring there draws a stray rule along the screen edge. No radius, same reason.
-              "border-border-alt bg-bg shadow-xl",
-              "font-sans text-fg",
+              "border-secondary_alt bg-primary shadow-xl",
+              "font-sans text-primary",
               SIDE_POSITION[side],
               SIDE_EDGE[side],
               horizontal ? SIZE_INLINE[size] : SIZE_BLOCK[size],

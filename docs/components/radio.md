@@ -85,7 +85,7 @@ Grouped options — pass nested `{ label, options }` entries to render titled cl
 | `hint`                  | `React.ReactNode`                       | —            | Helper text under the group; hidden while an `error` shows.                                                                                                                                                                                        |
 | `bordered`              | `boolean`                               | `false`      | Render each row as a full-width card whose border turns brand (`--color-border-brand`) + ring when selected.                                                                                                                                       |
 | `fullWidth`             | `boolean`                               | `true`       | Whether the group column takes `w-full`. Only **observable** where the parent would otherwise let the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either way. Bound the group with a width in `className`. |
-| `invalid`               | `boolean`                               | `false`      | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                                                                                                                                |
+| `invalid`               | `boolean`                               | `false`      | Error state: red border (`--color-border-error_subtle`) + error focus ring (`--color-focus-ring-error`) and sets `aria-invalid`.                                                                                                                   |
 | `error`                 | `string`                                | `undefined`  | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.                                                                                                               |
 | `className`             | `string`                                | —            | Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`; never restyles internals.                                                                                                                                             |
 
@@ -108,34 +108,34 @@ For titled clusters, pass nested `{ label: string, options: RadioOption[] }` ent
 - **`size`** — **`md`** (default) | `lg` — controls the circle, dot, text, and gap.
   - `md`: control 16px (`h-4 w-4`), dot 6px, label + hint `--text-sm`, row `gap-2`. (Untitled UI's `sm` — their default, and ours.)
   - `lg`: control 20px (`h-5 w-5`), dot 8px, label + hint `--text-md`, row `gap-3`, label↔hint `gap-0.5`. (Untitled UI's `md`.)
-  - Both: control radius `--radius-full`; unselected resting: 1px inset ring `--color-border-strong`, fill `--color-bg`; selected fill `--color-bg-brand` with a seamless `--color-border-brand-solid` rim, inner dot `--color-fg-on-brand`; label `--color-fg-secondary` + `--font-weight-medium`, hint `--color-fg-muted` + `--font-weight-normal`.
+  - Both: control radius `--radius-full`; unselected resting: 1px inset ring `--color-border-primary`, fill `--color-bg-primary`; selected fill `--color-bg-brand-solid` with a seamless `--color-border-brand-solid` rim, inner dot `--color-fg-white`; label `--color-text-secondary` + `--font-weight-medium`, hint `--color-text-tertiary` + `--font-weight-normal`.
 - **`orientation`** — **`vertical`** | `horizontal` — `vertical` stacks rows in a column (`gap-4`); `horizontal` lays them in a wrapping row (`gap-x-6 gap-y-3`). No token impact; layout only.
-- **`bordered`** — `false` (default) | `true` — wraps each row in a full-width card (`rounded-xl border border-border`, `p-3` at md / `p-4` at lg). The selected row's card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill (UUI radio-button card default). The card container is shared with Switch via `field/option-row`.
+- **`bordered`** — `false` (default) | `true` — wraps each row in a full-width card (`rounded-xl border border-secondary`, `p-3` at md / `p-4` at lg). The selected row's card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill (UUI radio-button card default). The card container is shared with Switch via `field/option-row`.
 
 ## States
 
 - **hover / active:** none — the control changes only on selection (Untitled UI has no hover or pressed styling on the circle; Checkbox and Switch match).
-- **focus-visible:** a true 2px CSS outline `--color-ring` at a 2px transparent offset (outset, never clipped); on the control, not the text; keyboard-only.
-- **selected:** control fill `--color-bg-brand`, rim `--color-border-brand-solid` (same brand-600 as the fill — seamless edge), inner dot `--color-fg-on-brand`. The dot is always mounted and fades in via `opacity-0 → opacity-100` (100ms linear).
-- **disabled:** only the control fades (`opacity-50`) — label and hint keep their resting colors (Untitled UI). Unselected-disabled fill `--color-bg-muted`, keeping the `--color-border-strong` ring; selected-disabled keeps the (dimmed) brand fill; cursor `not-allowed`.
-- **invalid (group-level):** when `invalid` (or a truthy `error`) is set, the group's controls show an error ring `--color-border-error` and the focus outline becomes `--color-ring-error`; the `error` message is rendered below the group.
+- **focus-visible:** a true 2px CSS outline `--color-focus-ring` at a 2px transparent offset (outset, never clipped); on the control, not the text; keyboard-only.
+- **selected:** control fill `--color-bg-brand-solid`, rim `--color-border-brand-solid` (same brand-600 as the fill — seamless edge), inner dot `--color-fg-white`. The dot is always mounted and fades in via `opacity-0 → opacity-100` (100ms linear).
+- **disabled:** only the control fades (`opacity-50`) — label and hint keep their resting colors (Untitled UI). Unselected-disabled fill `--color-bg-tertiary`, keeping the `--color-border-primary` ring; selected-disabled keeps the (dimmed) brand fill; cursor `not-allowed`.
+- **invalid (group-level):** when `invalid` (or a truthy `error`) is set, the group's controls show an error ring `--color-border-error_subtle` and the focus outline becomes `--color-focus-ring-error`; the `error` message is rendered below the group.
 
 ## Tokens used
 
-- `--color-bg`
-- `--color-bg-muted`
-- `--color-bg-brand`
-- `--color-fg-secondary`
-- `--color-fg-muted`
-- `--color-fg-on-brand`
-- `--color-fg-error` (error message)
-- `--color-border` (bordered card)
-- `--color-border-strong`
+- `--color-bg-primary`
+- `--color-bg-tertiary`
+- `--color-bg-brand-solid`
+- `--color-text-secondary`
+- `--color-text-tertiary`
+- `--color-fg-white`
+- `--color-text-error-primary` (error message)
+- `--color-border-secondary` (bordered card)
+- `--color-border-primary`
 - `--color-border-brand` (bordered card, selected)
 - `--color-border-brand-solid` (selected rim)
-- `--color-border-error`
-- `--color-ring`
-- `--color-ring-error`
+- `--color-border-error_subtle`
+- `--color-focus-ring`
+- `--color-focus-ring-error`
 - `--radius-full`
 - `--radius-xl` (bordered card)
 - `--text-sm` (+ `--text-sm--line-height`)
@@ -146,7 +146,7 @@ For titled clusters, pass nested `{ label: string, options: RadioOption[] }` ent
 ## Accessibility
 
 - **From the primitive (Base UI):** `role="radiogroup"` on the root and `role="radio"` + `aria-checked` on each option; roving tabindex (only the selected — or first — option is tabbable); Arrow Up/Down/Left/Right move and select between enabled options; Space selects the focused option; disabled options are skipped; hidden form input wired via `name`; `required` propagation.
-- **What we add:** the styled circle's resting ring uses `--color-border-strong` so the control is perceivable against `--color-bg`; we link each `label` to its control via `aria-labelledby` and, when present, `hint` via `aria-describedby`; the focus outline is `focus-visible`-only (keyboard), never on mouse click. Titled clusters render as `role="group"` with an `aria-label`.
+- **What we add:** the styled circle's resting ring uses `--color-border-primary` so the control is perceivable against `--color-bg-primary`; we link each `label` to its control via `aria-labelledby` and, when present, `hint` via `aria-describedby`; the focus outline is `focus-visible`-only (keyboard), never on mouse click. Titled clusters render as `role="group"` with an `aria-label`.
 - The group needs an accessible name: pass `aria-label` or `aria-labelledby` on `RadioGroup`.
 
 ## Fixed by design (what we deliberately do NOT expose)

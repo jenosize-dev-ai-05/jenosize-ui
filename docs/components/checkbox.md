@@ -94,7 +94,7 @@ export function Example() {
 | `onCheckedChange` | `(checked: boolean, event: Event) => void` | `undefined` | Fires on toggle with the next checked value.                                                                                                                                                                                                                        |
 | `disabled`        | `boolean`                                  | `false`     | Non-interactive + muted styling.                                                                                                                                                                                                                                    |
 | `required`        | `boolean`                                  | `false`     | Marks the field required for form submission (`aria-required`).                                                                                                                                                                                                     |
-| `invalid`         | `boolean`                                  | `false`     | Error state: red inset ring (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                                                                                                                                             |
+| `invalid`         | `boolean`                                  | `false`     | Error state: red inset ring (`--color-border-error_subtle`) + error focus ring (`--color-focus-ring-error`) and sets `aria-invalid`.                                                                                                                                |
 | `error`           | `string`                                   | `undefined` | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.                                                                                                                                |
 | `bordered`        | `boolean`                                  | `false`     | Wrap the box + text in a full-width card whose border turns brand (`--color-border-brand`) + ring when checked. Shared with RadioGroup / Switch via `field/option-row`.                                                                                             |
 | `name`            | `string`                                   | `undefined` | Form field name for the hidden native input.                                                                                                                                                                                                                        |
@@ -141,22 +141,22 @@ Shared state for a set of checkboxes (Base UI `CheckboxGroup`): one `value` stri
 ## Variants
 
 - **`size`** — **`md`** (default) | `lg`
-  - `md`: 16px box (`size-4`), `--radius-xs` corners, 12px check icon, gap-2 to text, label `--color-fg-secondary` / `--text-sm` / `--font-weight-medium`, hint `--text-sm` / `--font-weight-normal` / `--color-fg-muted`, no label↔hint gap. (Untitled UI's `sm` — their default, and ours.)
-  - `lg`: 20px box (`size-5`), `--radius-sm` corners, 14px check icon, gap-3 to text, label `--color-fg-secondary` / `--text-md` / `--font-weight-medium`, hint `--text-md` / `--font-weight-normal` / `--color-fg-muted`, label↔hint gap `gap-0.5`. (Untitled UI's `md`.)
+  - `md`: 16px box (`size-4`), `--radius-xs` corners, 12px check icon, gap-2 to text, label `--color-text-secondary` / `--text-sm` / `--font-weight-medium`, hint `--text-sm` / `--font-weight-normal` / `--color-text-tertiary`, no label↔hint gap. (Untitled UI's `sm` — their default, and ours.)
+  - `lg`: 20px box (`size-5`), `--radius-sm` corners, 14px check icon, gap-3 to text, label `--color-text-secondary` / `--text-md` / `--font-weight-medium`, hint `--text-md` / `--font-weight-normal` / `--color-text-tertiary`, label↔hint gap `gap-0.5`. (Untitled UI's `md`.)
 
 Size is the only variant axis. Checked / indeterminate / invalid are **states**, not variants, and the fill is always brand — there is no color or shape variant.
 
-- **`bordered`** — `false` (default) | `true` — wraps the box + text in a full-width card (`rounded-xl border border-border`, `p-3` at md / `p-4` at lg). When checked, the card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill. The whole card is clickable. The card wrapper (`OptionRow`) is shared with RadioGroup and Switch via `field/option-row`.
+- **`bordered`** — `false` (default) | `true` — wraps the box + text in a full-width card (`rounded-xl border border-secondary`, `p-3` at md / `p-4` at lg). When checked, the card highlights via `has-[[data-checked]]`: border → `--color-border-brand` plus a 1px brand ring. No background fill. The whole card is clickable. The card wrapper (`OptionRow`) is shared with RadioGroup and Switch via `field/option-row`.
 
 ## States
 
-| State                   | Visual change                                                                                                                                                          | Token(s)                                                                |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| unchecked (rest)        | White box, 1px strong-gray inset ring — **no hover state** (matches Untitled UI)                                                                                       | `--color-bg`, `--color-border-strong`                                   |
-| checked / indeterminate | Brand fill + brand-600 inset ring (seamless rim), white glyph                                                                                                          | `--color-bg-brand`, `--color-border-brand-solid`, `--color-fg-on-brand` |
-| focus-visible           | 2px brand outline offset 2px outside the box (CSS `outline`, outset)                                                                                                   | `--color-ring`                                                          |
-| disabled                | Only the box fades (`opacity-50`); checked keeps the (dimmed) brand fill, unchecked gets a muted surface; gray-300 ring kept; label + hint keep full color; no pointer | `--color-bg-muted`, `--color-border-strong`                             |
-| invalid (error)         | Red inset ring; focus outline switches to the error ring                                                                                                               | `--color-border-error`, `--color-ring-error`                            |
+| State                   | Visual change                                                                                                                                                          | Token(s)                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| unchecked (rest)        | White box, 1px strong-gray inset ring — **no hover state** (matches Untitled UI)                                                                                       | `--color-bg-primary`, `--color-border-primary`                             |
+| checked / indeterminate | Brand fill + brand-600 inset ring (seamless rim), white glyph                                                                                                          | `--color-bg-brand-solid`, `--color-border-brand-solid`, `--color-fg-white` |
+| focus-visible           | 2px brand outline offset 2px outside the box (CSS `outline`, outset)                                                                                                   | `--color-focus-ring`                                                       |
+| disabled                | Only the box fades (`opacity-50`); checked keeps the (dimmed) brand fill, unchecked gets a muted surface; gray-300 ring kept; label + hint keep full color; no pointer | `--color-bg-tertiary`, `--color-border-primary`                            |
+| invalid (error)         | Red inset ring; focus outline switches to the error ring                                                                                                               | `--color-border-error_subtle`, `--color-focus-ring-error`                  |
 
 **Invalid is an unchecked-only state (AGENTS §6).** A boolean checkbox is invalid only while it is `required && !checked` — a ticked box has satisfied its requirement, so it can never be invalid. Drive `invalid`/`error` from the form layer onto the **unchecked** state only; the checked brand ring intentionally covers the error ring, so a "checked + invalid" combination renders no red (correct — it must not exist). Never author that contradictory pairing in code or demos.
 
@@ -166,18 +166,18 @@ Indeterminate uses the same brand fill as checked but renders a dash glyph inste
 
 ## Tokens used
 
-- `--color-bg`
-- `--color-bg-muted`
-- `--color-bg-brand`
-- `--color-fg-secondary`
-- `--color-fg-muted`
-- `--color-fg-on-brand`
-- `--color-fg-error`
-- `--color-border-strong`
+- `--color-bg-primary`
+- `--color-bg-tertiary`
+- `--color-bg-brand-solid`
+- `--color-text-secondary`
+- `--color-text-tertiary`
+- `--color-fg-white`
+- `--color-text-error-primary`
+- `--color-border-primary`
 - `--color-border-brand-solid`
-- `--color-border-error`
-- `--color-ring`
-- `--color-ring-error`
+- `--color-border-error_subtle`
+- `--color-focus-ring`
+- `--color-focus-ring-error`
 - `--radius-xs`
 - `--radius-sm`
 - `--font-weight-medium`
@@ -205,7 +205,7 @@ Indeterminate uses the same brand fill as checked but renders a dash glyph inste
 - **The hint is clickable too — clicking it toggles the box.** This deliberately diverges from Untitled UI (which `stopPropagation`s hint clicks): whole-row/whole-card clickability is the locked house `OptionRow` decision shared with Radio and Switch (`bordered` requires the entire card to toggle), and the contract test asserts it.
 - `aria-describedby` wiring the `hint` to the input.
 - `aria-invalid` driven by the `invalid` prop (or the group's).
-- A `focus-visible` ring (keyboard-only) using `--color-ring` (or `--color-ring-error` when invalid).
+- A `focus-visible` ring (keyboard-only) using `--color-focus-ring` (or `--color-focus-ring-error` when invalid).
 - When no `label` is provided, the consumer is expected to pass `aria-label` / `aria-labelledby` (documented, not enforced); `CheckboxGroup` dev-warns when it has no accessible name.
 
 ## Fixed by design (what we deliberately do NOT expose)

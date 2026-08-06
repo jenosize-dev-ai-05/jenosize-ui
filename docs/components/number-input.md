@@ -60,7 +60,7 @@ export function QuantityFields() {
 | `hideRequiredIndicator` | `boolean`                                  | `false`      | Suppress the label's visual `*` while keeping `required` semantics (UUI parity).                                                                                                                                                                                        |
 | `fullWidth`             | `boolean`                                  | `true`       | Whether the field column takes `w-full`. Only **observable** where the parent would otherwise let the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either way. Bound the field with a width in `className` (`w-64`, `max-w-56`). |
 | `scrollFade`            | `boolean`                                  | `false`      | Fade the overflowing edge of the value as a scroll hint instead of a hard clip (border stays on the shell). Uses the shared `useControlScrollFade` / `useScrollFade` (src/lib/scroll-fade).                                                                             |
-| `placeholder`           | `string`                                   | —            | Placeholder shown when empty. Colored `--color-fg-subtle`.                                                                                                                                                                                                              |
+| `placeholder`           | `string`                                   | —            | Placeholder shown when empty. Colored `--color-text-quaternary`.                                                                                                                                                                                                        |
 | `value`                 | `number \| null`                           | —            | Controlled numeric value (`null` = empty).                                                                                                                                                                                                                              |
 | `defaultValue`          | `number`                                   | —            | Uncontrolled initial value.                                                                                                                                                                                                                                             |
 | `min` / `max`           | `number`                                   | —            | Clamp bounds for stepping (arrows, buttons). Wheel scrubbing needs Base UI's `allowWheelScrub`, which this component does not expose.                                                                                                                                   |     |
@@ -80,38 +80,38 @@ export function QuantityFields() {
 ## Variants
 
 - **variant** — **`"vertical"`** (default) · `"horizontal"`
-  - `vertical`: the input sits left (left-aligned value); a 28px (`w-7`, `w-7.5` at lg) chevron column on the right (`border-l`) stacks Increment over Decrement (divided by `border-t`), quaternary chevrons (`--color-fg-quaternary`, hover `--color-fg-quaternary-hover`) with a thick 3px stroke (`size-3`; `size-3.5` + 2.57px stroke at lg).
-  - `horizontal`: full-height icon-only Minus and Plus buttons flank the left-aligned input with **no divider** — UUI's tertiary look (`--color-fg-muted`, hover `--color-bg-subtle`), `size-5` icons, size-keyed padding `px-2` / `px-2.5` / `px-3`.
+  - `vertical`: the input sits left (left-aligned value); a 28px (`w-7`, `w-7.5` at lg) chevron column on the right (`border-l`) stacks Increment over Decrement (divided by `border-t`), quaternary chevrons (`--color-fg-quaternary`, hover `--color-fg-quaternary_hover`) with a thick 3px stroke (`size-3`; `size-3.5` + 2.57px stroke at lg).
+  - `horizontal`: full-height icon-only Minus and Plus buttons flank the left-aligned input with **no divider** — UUI's tertiary look (`--color-text-tertiary`, hover `--color-bg-secondary`), `size-5` icons, size-keyed padding `px-2` / `px-2.5` / `px-3`.
 - **size** — `"sm"` (`h-9`, `text-sm`) · **`"md"`** (`h-10`, `text-md`) · `"lg"` (`h-11`, `text-md`, `px-3.5`). All use `--radius-md` (8px).
-- **state** — **`"default"`** · `"error"` (border `--color-border-error`, ring `--color-ring-error`; set via `invalid`/`error`).
+- **state** — **`"default"`** · `"error"` (border `--color-border-error_subtle`, ring `--color-focus-ring-error`; set via `invalid`/`error`).
 
 ## States
 
-- **hover** — stepper buttons fill `--color-bg-subtle` and brighten one step (chevrons `--color-fg-quaternary` → `--color-fg-quaternary-hover`; Minus/Plus `--color-fg-muted` → `--color-fg-secondary`), pinned to 100ms linear; the field outline is unchanged.
-- **focus-within** — the whole group widens its inset outline to 2px `--color-ring` (`--color-ring-error` in error state). Base UI steppers are `tabIndex={-1}` (never keyboard-focused), so this group affordance is the sole focus treatment.
+- **hover** — stepper buttons fill `--color-bg-secondary` and brighten one step (chevrons `--color-fg-quaternary` → `--color-fg-quaternary_hover`; Minus/Plus `--color-text-tertiary` → `--color-text-secondary`), pinned to 100ms linear; the field outline is unchanged.
+- **focus-within** — the whole group widens its inset outline to 2px `--color-focus-ring` (`--color-focus-ring-error` in error state). Base UI steppers are `tabIndex={-1}` (never keyboard-focused), so this group affordance is the sole focus treatment.
 - **disabled** — the whole control fades via `opacity-50` + `cursor-not-allowed` (resting colors retained), driven by Field.
 - **read-only** — value visible but not editable.
 - **min/max reached** — Base UI disables the relevant stepper button; it dims via `disabled:opacity-50` and shows `cursor-not-allowed`.
-- **error** — red border/ring; `Field.Error` text uses `--color-fg-error`; the required `*` turns red.
-- **label** — `--font-sans`, `--font-weight-medium`, `--text-sm`; required `*` is `--color-fg-brand-tertiary` (→ `--color-fg-error` when invalid); `hideRequiredIndicator` suppresses it.
-- **hint** — `Field.Description` uses `--color-fg-muted` at `--text-sm`.
+- **error** — red border/ring; `Field.Error` text uses `--color-text-error-primary`; the required `*` turns red.
+- **label** — `--font-sans`, `--font-weight-medium`, `--text-sm`; required `*` is `--color-text-brand-tertiary` (→ `--color-text-error-primary` when invalid); `hideRequiredIndicator` suppresses it.
+- **hint** — `Field.Description` uses `--color-text-tertiary` at `--text-sm`.
 
 ## Tokens used
 
-- `--color-bg`
-- `--color-fg`
-- `--color-fg-muted`
-- `--color-fg-secondary`
-- `--color-fg-subtle`
+- `--color-bg-primary`
+- `--color-text-primary`
+- `--color-text-tertiary`
+- `--color-text-secondary`
+- `--color-text-quaternary`
 - `--color-fg-quaternary`
-- `--color-fg-quaternary-hover`
-- `--color-fg-brand`
-- `--color-fg-error`
-- `--color-bg-subtle`
-- `--color-border-strong`
-- `--color-border-error`
-- `--color-ring`
-- `--color-ring-error`
+- `--color-fg-quaternary_hover`
+- `--color-text-brand-secondary`
+- `--color-text-error-primary`
+- `--color-bg-secondary`
+- `--color-border-primary`
+- `--color-border-error_subtle`
+- `--color-focus-ring`
+- `--color-focus-ring-error`
 - `--radius-md`
 - `--shadow-xs`
 - `--font-sans`

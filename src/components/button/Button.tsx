@@ -101,10 +101,10 @@ const BASE_CORE =
   "[&_svg]:shrink-0 [&_svg]:transition-colors [&_svg]:duration-100 [&_svg]:ease-linear";
 
 // Default focus: UUI's OUTSET outline (2px brand at a 2px transparent offset — never clipped).
-const FOCUS_OUTSET = "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2";
+const FOCUS_OUTSET = "outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2";
 // Seamless-standalone focus: the same ring but INSET, so a boxless button is never
 // focus-invisible and nothing pokes outside a host that clips its corners.
-const FOCUS_INSET = "outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2";
+const FOCUS_INSET = "outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2";
 
 // Untitled UI's white top-gloss on SOLID fills: a 1px white inner border that fades
 // downward via a mask, inset 1px inside the 8px corner (so rounded-[7px]).
@@ -115,56 +115,56 @@ const GLOSS =
 // Icon tints (UUI `*:data-icon:text-*`): icons rest one step LIGHTER than the label
 // and darken on hover. Solid fills use a constant white/60→white/70 (fg-on-brand is
 // #fff); the boxed non-solid tiers tint per tone (BOX_ICON).
-const ICON_SOLID = "[&_svg]:text-fg-on-brand/60 hover:[&_svg]:text-fg-on-brand/70";
+const ICON_SOLID = "[&_svg]:text-fg-white/60 hover:[&_svg]:text-fg-white/70";
 const BOX_ICON: Record<SemanticColor, string> = {
-  neutral: "[&_svg]:text-fg-quaternary hover:[&_svg]:text-fg-quaternary-hover",
-  brand: "[&_svg]:text-fg-brand-secondary hover:[&_svg]:text-fg-brand-secondary-hover",
-  success: "[&_svg]:text-utility-success-accent hover:[&_svg]:text-utility-success-fg",
-  warning: "[&_svg]:text-utility-warning-accent hover:[&_svg]:text-utility-warning-fg",
-  error: "[&_svg]:text-fg-error-secondary hover:[&_svg]:text-fg-error",
-  info: "[&_svg]:text-utility-info-accent hover:[&_svg]:text-utility-info-fg",
+  neutral: "[&_svg]:text-fg-quaternary hover:[&_svg]:text-fg-quaternary_hover",
+  brand: "[&_svg]:text-fg-brand-secondary hover:[&_svg]:text-fg-brand-secondary_hover",
+  success: "[&_svg]:text-utility-green-500 hover:[&_svg]:text-utility-green-700",
+  warning: "[&_svg]:text-utility-amber-500 hover:[&_svg]:text-utility-amber-700",
+  error: "[&_svg]:text-fg-error-secondary hover:[&_svg]:text-error-primary",
+  info: "[&_svg]:text-utility-info-500 hover:[&_svg]:text-utility-info-700",
 };
 
 // The `secondary` box ring per tone. Only `error` recolors the focus outline
 // (FOCUS_TONE); every other tone inherits the brand FOCUS_OUTSET.
 const BOX_RING: Record<SemanticColor, string> = {
-  neutral: "ring-border-strong",
-  brand: "ring-border-brand",
-  success: "ring-border-success",
-  warning: "ring-border-warning",
-  error: "ring-border-error",
-  info: "ring-utility-info-border",
+  neutral: "ring-primary",
+  brand: "ring-brand",
+  success: "ring-success",
+  warning: "ring-warning",
+  error: "ring-error_subtle",
+  info: "ring-utility-info-200",
 };
-const FOCUS_TONE: Partial<Record<SemanticColor, string>> = { error: "outline-ring-error" };
+const FOCUS_TONE: Partial<Record<SemanticColor, string>> = { error: "outline-focus-ring-error" };
 
 // Label text (rest → hover) for the `secondary` boxed tier — `neutral` is UUI's gray
 // secondary (fg-secondary), NOT the muted ghost text. `hover:text-utility-*-fg` maps
 // UUI `text-*-primary_hover` (the on-wash -700 stop).
 const SECONDARY_TEXT: Record<SemanticColor, string> = {
-  neutral: "text-fg-secondary hover:text-fg-secondary-hover",
-  brand: "text-fg-brand hover:text-fg-brand-hover",
-  success: "text-fg-success hover:text-utility-success-fg",
-  warning: "text-fg-warning hover:text-utility-warning-fg",
-  error: "text-fg-error hover:text-utility-error-fg",
-  info: "text-fg-info hover:text-utility-info-fg",
+  neutral: "text-secondary hover:text-secondary_hover",
+  brand: "text-brand-secondary hover:text-brand-secondary_hover",
+  success: "text-success-primary hover:text-utility-green-700",
+  warning: "text-warning-primary hover:text-utility-amber-700",
+  error: "text-error-primary hover:text-utility-red-700",
+  info: "text-info-primary hover:text-utility-info-700",
 };
 // Label text for the ghost `tertiary` + inline `link` tiers — `neutral` is muted→secondary.
 const GHOST_TEXT: Record<SemanticColor, string> = {
-  neutral: "text-fg-muted hover:text-fg-secondary",
-  brand: "text-fg-brand hover:text-fg-brand-hover",
-  success: "text-fg-success hover:text-utility-success-fg",
-  warning: "text-fg-warning hover:text-utility-warning-fg",
-  error: "text-fg-error hover:text-utility-error-fg",
-  info: "text-fg-info hover:text-utility-info-fg",
+  neutral: "text-tertiary hover:text-secondary",
+  brand: "text-brand-secondary hover:text-brand-secondary_hover",
+  success: "text-success-primary hover:text-utility-green-700",
+  warning: "text-warning-primary hover:text-utility-amber-700",
+  error: "text-error-primary hover:text-utility-red-700",
+  info: "text-info-primary hover:text-utility-info-700",
 };
 // The soft hover / data-loading wash for the boxed `secondary` + ghost `tertiary` tiers.
 const SOFT_WASH: Record<SemanticColor, string> = {
-  neutral: "hover:bg-bg-subtle data-[loading]:bg-bg-subtle",
-  brand: "hover:bg-bg-brand-soft data-[loading]:bg-bg-brand-soft",
-  success: "hover:bg-bg-success-soft data-[loading]:bg-bg-success-soft",
-  warning: "hover:bg-bg-warning-soft data-[loading]:bg-bg-warning-soft",
-  error: "hover:bg-bg-error-soft data-[loading]:bg-bg-error-soft",
-  info: "hover:bg-utility-info-soft data-[loading]:bg-utility-info-soft",
+  neutral: "hover:bg-secondary data-[loading]:bg-secondary",
+  brand: "hover:bg-brand-primary data-[loading]:bg-brand-primary",
+  success: "hover:bg-success-primary data-[loading]:bg-success-primary",
+  warning: "hover:bg-warning-primary data-[loading]:bg-warning-primary",
+  error: "hover:bg-error-primary data-[loading]:bg-error-primary",
+  info: "hover:bg-utility-info-50 data-[loading]:bg-utility-info-50",
 };
 
 // Link tier takes no box: `group` anchors the label's group-hover underline fade-in
@@ -191,7 +191,14 @@ function variantClasses(variant: ButtonVariant, color: SemanticColor): string {
       return cn(SOLID[color], SOLID_HOVER[color], "shadow-skeuomorphic ring-1 ring-transparent ring-inset", FOCUS_TONE[color], ICON_SOLID, GLOSS);
     }
     case "secondary": {
-      return cn("bg-bg shadow-skeuomorphic ring-1 ring-inset", BOX_RING[color], SECONDARY_TEXT[color], SOFT_WASH[color], FOCUS_TONE[color], BOX_ICON[color]);
+      return cn(
+        "bg-primary shadow-skeuomorphic ring-1 ring-inset",
+        BOX_RING[color],
+        SECONDARY_TEXT[color],
+        SOFT_WASH[color],
+        FOCUS_TONE[color],
+        BOX_ICON[color]
+      );
     }
     case "tertiary": {
       return cn(GHOST_TEXT[color], SOFT_WASH[color], FOCUS_TONE[color], BOX_ICON[color]);
@@ -355,12 +362,12 @@ export function Button(props: ButtonProps) {
   // standalone it keeps a visible inset ring.
   const focusCls = !seamless ? FOCUS_OUTSET : seamlessSlot ? "outline-hidden" : FOCUS_INSET;
   // `tailwind-merge` collapses the box classes (rounded-md → rounded-none, ring-1 → ring-0,
-  // shadow-skeuomorphic → shadow-none, bg-bg → bg-transparent, h-10 → h-auto) so they are
+  // shadow-skeuomorphic → shadow-none, bg-primary → bg-transparent, h-10 → h-auto) so they are
   // physically absent. The divider + bleed are the HOST slot's job (Button is `position:relative`,
   // so a divider on it would paint over the field's outline) — so seamless is the same in-slot or not.
   // Two clauses, because `seamless` has to undo two different things. The BOX classes conflict with
   // the variant's and win through `cn()`. The variant's FOREGROUND conflicts with nothing in the box
-  // recipe, so `primary`'s `text-fg-on-brand` survived the fill it depends on being dropped — a
+  // recipe, so `primary`'s `text-fg-white` survived the fill it depends on being dropped — a
   // near-white label on the field's white background, on the DEFAULT variant.
   const seamlessCls = seamless ? cn(SEAMLESS_CONTROL, SEAMLESS_FILL_COUPLED_FG.has(variant) && SEAMLESS_INHERIT_FG) : undefined;
 

@@ -65,15 +65,15 @@ export function SignUpFields() {
 | `tooltip`                                                     | `string`                          | —           | Help-circle tooltip trigger after the label (the tooltip's title line). Stays reachable even when the field is `disabled`.                                                                                                                                              |
 | `tooltipDescription`                                          | `string`                          | —           | Optional secondary line under `tooltip` in the tooltip surface.                                                                                                                                                                                                         |
 | `hint`                                                        | `ReactNode`                       | —           | Helper text under the field (`Field.Description`, rendered as a `<div>` so rich content like a validation checklist is valid). Hidden while an `error` is shown.                                                                                                        |
-| `invalid`                                                     | `boolean`                         | `false`     | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                                                                                                                                                     |
+| `invalid`                                                     | `boolean`                         | `false`     | Error state: red border (`--color-border-error_subtle`) + error focus ring (`--color-focus-ring-error`) and sets `aria-invalid`.                                                                                                                                        |
 | `error`                                                       | `string`                          | `undefined` | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.                                                                                                                                    |
 | `leading`                                                     | `ReactNode`                       | —           | Start slot. A **node** renders as an icon (sized + `fg-quaternary`); a **string** renders as a muted text affix (e.g. `"https://"`, `"$"`).                                                                                                                             |
 | `trailing`                                                    | `ReactNode`                       | —           | End slot. A **node** renders as an icon; a **string** as a muted text affix (`"USD"`). Ignored when `type="password"` (reveal toggle owns that slot).                                                                                                                   |
 | `leadingAddon`                                                | `ReactNode`                       | —           | Bordered/interactive segment flush to the **start** edge — a unit, a `<select>`, or an icon `<Button>`. Wrap static content in `<InputAddon>`.                                                                                                                          |
 | `trailingAddon`                                               | `ReactNode`                       | —           | Bordered/interactive segment flush to the **end** edge (Copy button, currency `<select>`, …). See `InputAddon`.                                                                                                                                                         |
-| `placeholder`                                                 | `string`                          | —           | Native placeholder. Colored with `--color-fg-subtle`.                                                                                                                                                                                                                   |
+| `placeholder`                                                 | `string`                          | —           | Native placeholder. Colored with `--color-text-quaternary`.                                                                                                                                                                                                             |
 | `disabled`                                                    | `boolean`                         | `false`     | Disables the control via Field (propagates to label + control).                                                                                                                                                                                                         |
-| `required`                                                    | `boolean`                         | `false`     | Marks the field required; Field wires `aria-required` and the label shows a decorative `*` (`--color-fg-brand-tertiary`, turning `--color-fg-error` red when invalid).                                                                                                  |
+| `required`                                                    | `boolean`                         | `false`     | Marks the field required; Field wires `aria-required` and the label shows a decorative `*` (`--color-text-brand-tertiary`, turning `--color-text-error-primary` red when invalid).                                                                                      |
 | `hideRequiredIndicator`                                       | `boolean`                         | `false`     | Suppresses the visual `*` while keeping `required` semantics — for forms where every field is required and the asterisks become noise.                                                                                                                                  |
 | `scrollFade`                                                  | `boolean`                         | `false`     | Fades the overflowing edge of the text horizontally as a scroll hint instead of a hard clip (border is on the wrapper, so it stays crisp). Uses `useScrollFade` (`src/lib/scroll-fade`).                                                                                |
 | `value` / `defaultValue`                                      | `string \| number`                | —           | Controlled / uncontrolled value, passed to `Field.Control`.                                                                                                                                                                                                             |
@@ -97,7 +97,7 @@ self-derives the divider + bleed from the same slot context (never a hand-rolled
 | Prop        | Type                   | Default            | Description                                                                                       |
 | ----------- | ---------------------- | ------------------ | ------------------------------------------------------------------------------------------------- |
 | `size`      | `"sm" \| "md" \| "lg"` | host slot / `"md"` | Matches the sibling `<Input size>` so the bleed cancels its padding. Defaults from the host slot. |
-| `children`  | `ReactNode`            | —                  | A unit/currency label, icon, or short static text (rendered `--color-fg-muted`).                  |
+| `children`  | `ReactNode`            | —                  | A unit/currency label, icon, or short static text (rendered `--color-text-tertiary`).             |
 | `className` | `string`               | —                  | Layout/spacing only, merged via `cn()`.                                                           |
 
 ## Variants
@@ -109,39 +109,39 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
   - `md` (**default**): `h-10`, `px-3`, `text-md`, 20px icon, `gap-2`, `--radius-md`.
   - `lg`: `h-11`, `px-3.5`, `text-md`, 20px icon (icons never grow past md), `gap-2`, `--radius-md`.
 - **state** — **`"default"`** · `"error"`
-  - `default`: background `--color-bg`, edge `--color-border-strong` (the inset outline — see States), text `--color-fg`, `--shadow-xs`.
-  - `error`: border `--color-border-error`, error text/icon `--color-fg-error`, focus ring `--color-ring-error`. Set via the `invalid` prop (or a truthy `error`) or Field validity — never styled directly.
+  - `default`: background `--color-bg-primary`, edge `--color-border-primary` (the inset outline — see States), text `--color-text-primary`, `--shadow-xs`.
+  - `error`: border `--color-border-error_subtle`, error text/icon `--color-text-error-primary`, focus ring `--color-focus-ring-error`. Set via the `invalid` prop (or a truthy `error`) or Field validity — never styled directly.
 
 ## States
 
-- **resting** — the edge is a 1px **inset outline** `--color-border-strong` (`outline-1 -outline-offset-1`). Untitled UI: the resting border IS the focus ring widened, so there is no separate hover state. It is an _outline_ rather than a ring/inset box-shadow because an outline paints **above** children — a full-height add-on divider therefore cannot cover it (the "eaten border" bug). Same treatment as NumberInput.
-- **focus-within** — the outline widens to 2px and recolors to `--color-ring` (brand): `focus-within:outline-2 focus-within:-outline-offset-2`; in error state it is `--color-ring-error`. Animated via `transition-all duration-100 ease-linear`; shadow stays `--shadow-xs`.
-- **disabled** — the whole control fades via `opacity-50` (resting colors retained) with `cursor-not-allowed` — matching Untitled UI, **not** a gray `bg-bg-muted` / `text-fg-disabled` swap. Driven by Field.
+- **resting** — the edge is a 1px **inset outline** `--color-border-primary` (`outline-1 -outline-offset-1`). Untitled UI: the resting border IS the focus ring widened, so there is no separate hover state. It is an _outline_ rather than a ring/inset box-shadow because an outline paints **above** children — a full-height add-on divider therefore cannot cover it (the "eaten border" bug). Same treatment as NumberInput.
+- **focus-within** — the outline widens to 2px and recolors to `--color-focus-ring` (brand): `focus-within:outline-2 focus-within:-outline-offset-2`; in error state it is `--color-focus-ring-error`. Animated via `transition-all duration-100 ease-linear`; shadow stays `--shadow-xs`.
+- **disabled** — the whole control fades via `opacity-50` (resting colors retained) with `cursor-not-allowed` — matching Untitled UI, **not** a gray `bg-tertiary` / `text-fg-disabled` swap. Driven by Field.
 - **read-only** — visually identical to default; value not editable.
-- **error** — see error variant above; `Field.Error` text uses `--color-fg-error`.
-- **label** — `Field.Label` uses `--font-sans`, `--font-weight-medium`, and `--text-sm`. When `required`, a decorative `*` (`aria-hidden`) follows the label text: `--color-fg-brand-tertiary` normally (grays out in dark mode, matching UUI), switching to `--color-fg-error` when the field is invalid.
-- **hint** — `Field.Description` text uses `--color-fg-muted` at `--text-sm` (`--text-xs` at `sm`).
-- **placeholder** — placeholder text uses `--color-fg-subtle`.
-- **autofill** — Chrome's autofill overlay keeps the 8px radius and `--color-fg` text (`autofill:rounded-md autofill:text-fg`), mirroring UUI's `autofill:rounded-lg autofill:text-primary`.
-- **password reveal toggle** — resting `--color-fg-quaternary`, hover/focus-visible `--color-fg-quaternary-hover` (`transition duration-100 ease-linear`, no outline). The eye glyph is pinned to 16px / 2.25 stroke at every size.
+- **error** — see error variant above; `Field.Error` text uses `--color-text-error-primary`.
+- **label** — `Field.Label` uses `--font-sans`, `--font-weight-medium`, and `--text-sm`. When `required`, a decorative `*` (`aria-hidden`) follows the label text: `--color-text-brand-tertiary` normally (grays out in dark mode, matching UUI), switching to `--color-text-error-primary` when the field is invalid.
+- **hint** — `Field.Description` text uses `--color-text-tertiary` at `--text-sm` (`--text-xs` at `sm`).
+- **placeholder** — placeholder text uses `--color-text-quaternary`.
+- **autofill** — Chrome's autofill overlay keeps the 8px radius and `--color-text-primary` text (`autofill:rounded-md autofill:text-primary`), mirroring UUI's `autofill:rounded-lg autofill:text-primary`.
+- **password reveal toggle** — resting `--color-fg-quaternary`, hover/focus-visible `--color-fg-quaternary_hover` (`transition duration-100 ease-linear`, no outline). The eye glyph is pinned to 16px / 2.25 stroke at every size.
 
 (No loading, active, open, or selected states — not applicable to a text input.)
 
 ## Tokens used
 
-- `--color-bg`
-- `--color-fg`
-- `--color-fg-muted`
-- `--color-fg-subtle`
-- `--color-fg-quaternary` (+ `--color-fg-quaternary-hover`)
-- `--color-fg-brand-tertiary`
-- `--color-fg-error`
-- `--color-fg-secondary` (label, via `FieldFrame`)
-- `--color-border` (shortcut chip ring)
-- `--color-border-strong`
-- `--color-border-error`
-- `--color-ring`
-- `--color-ring-error`
+- `--color-bg-primary`
+- `--color-text-primary`
+- `--color-text-tertiary`
+- `--color-text-quaternary`
+- `--color-fg-quaternary` (+ `--color-fg-quaternary_hover`)
+- `--color-text-brand-tertiary`
+- `--color-text-error-primary`
+- `--color-text-secondary` (label, via `FieldFrame`)
+- `--color-border-secondary` (shortcut chip ring)
+- `--color-border-primary`
+- `--color-border-error_subtle`
+- `--color-focus-ring`
+- `--color-focus-ring-error`
 - `--radius-md`
 - `--shadow-xs`
 - `--font-sans`
@@ -162,7 +162,7 @@ Two visual axes. `type` and the affix slots are configuration, not visual varian
 **What we add:**
 
 - Visible focus ring via `:focus-visible` (token-driven), distinct from the always-on border.
-- `leading` / `trailing` are wrapped by tone, not blanket-hidden. A **string** affix (`"https://"`, `"USD"`) is decorative: the wrapper gets `aria-hidden` and `--color-fg-muted`, so it is never announced — meaningful context must live in `label` or `hint`. A **node** slot is neither `aria-hidden` nor pointer-inert: a bare `<svg>` has no accessible name so AT ignores it anyway, while an **interactive** node (a search-clear `<button aria-label="Clear search">`) stays reachable — that is the supported way to carry an inline control without a bordered add-on.
+- `leading` / `trailing` are wrapped by tone, not blanket-hidden. A **string** affix (`"https://"`, `"USD"`) is decorative: the wrapper gets `aria-hidden` and `--color-text-tertiary`, so it is never announced — meaningful context must live in `label` or `hint`. A **node** slot is neither `aria-hidden` nor pointer-inert: a bare `<svg>` has no accessible name so AT ignores it anyway, while an **interactive** node (a search-clear `<button aria-label="Clear search">`) stays reachable — that is the supported way to carry an inline control without a bordered add-on.
 - The `type="password"` reveal toggle is a real `<button type="button">` with `aria-label` "Show password" / "Hide password", reachable in tab order after the input (matching UUI's focusable AriaButton); its focus affordance is the quaternary→quaternary-hover text recolor, not an outline.
 - A `<Badge variant="outline" size="sm" className="pointer-events-none">` chip in `trailing` is decorative (`pointer-events-none`, `select-none`) and never announced as interactive; the real key binding is the app's responsibility.
 - The label `tooltip` help-circle is a focusable button that stays enabled even when the field is `disabled`, so the hint remains reachable. (House decision: the tooltip lives at the **label** level — UUI's alternative in-field trailing HelpCircle was declined family-wide.)

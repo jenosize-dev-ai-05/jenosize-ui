@@ -258,17 +258,17 @@ const LABEL_SIZE: Record<DropdownMenuSize, string> = {
 // focus to the highlighted item, so `focus-visible:` fires on keyboard only).
 const ITEM_BASE =
   "group relative mx-1.5 my-px flex cursor-pointer select-none items-center font-sans " +
-  "outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2 " +
+  "outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2 " +
   "transition duration-100 ease-linear " +
   "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50";
 
 const ITEM_VARIANT: Record<DropdownMenuItemVariant, string> = {
-  default: "text-fg-secondary data-[highlighted]:bg-bg-subtle data-[highlighted]:text-fg-secondary-hover",
+  default: "text-secondary data-[highlighted]:bg-secondary data-[highlighted]:text-secondary_hover",
   // Resting: error text on the neutral menu surface (fg-error / -600). Highlighted:
   // the row background flips to the error soft wash, so the text flips to the on-tint
   // token (utility-error-fg / -700) to stay ≥AA on that wash — same fg-follows-bg move
   // Button's destructive variants make on hover.
-  destructive: "text-fg-error data-[highlighted]:bg-bg-error-soft data-[highlighted]:text-utility-error-fg",
+  destructive: "text-error-primary data-[highlighted]:bg-error-primary data-[highlighted]:text-utility-red-700",
 };
 
 // The current-destination mark, for a menu doing navigation (a collapsed `<SidebarNavigation>`
@@ -276,23 +276,23 @@ const ITEM_VARIANT: Record<DropdownMenuItemVariant, string> = {
 //
 // Always BRAND, with no accent axis of its own — deliberately, even though SidebarNavigation's
 // column has one: the menu's own hover/keyboard highlight already owns the neutral
-// `bg-bg-subtle` fill, so a neutral current row would be indistinguishable from the row
+// `bg-secondary` fill, so a neutral current row would be indistinguishable from the row
 // the pointer happens to be over. Weight can't carry it either — every menu row is
 // already `font-semibold` (`LABEL_SLOT`), which is exactly the signal the column spends
 // on its current row.
 //
 // The highlighted state must restate BOTH properties: leaving either out drops the
 // current row back to the neutral highlight the moment you point at it.
-const ITEM_ACTIVE = "bg-bg-brand-soft text-fg-brand data-[highlighted]:bg-utility-brand-soft-hover data-[highlighted]:text-fg-brand";
+const ITEM_ACTIVE = "bg-brand-primary text-brand-secondary data-[highlighted]:bg-utility-brand-100 data-[highlighted]:text-brand-secondary";
 
 // Tone of a row's glyphs — the leading slot, and the submenu chevron. A named union
 // rather than a `destructive`/`active` boolean pair, because they answer one question.
 const ICON_TONE = {
   default: "text-fg-quaternary",
-  destructive: "text-fg-error",
+  destructive: "text-error-primary",
   // The caret and the leading icon follow the ROW, never keeping a resting gray on a
   // row whose label has gone brand — that reads as a disabled control on the current row.
-  active: "text-fg-brand",
+  active: "text-brand-secondary",
 } as const;
 
 type IconTone = keyof typeof ICON_TONE;
@@ -301,9 +301,9 @@ const LABEL_SLOT = "min-w-0 flex-1 truncate text-left font-semibold";
 
 // UUI addon: ml-1 + 4px extra right inset, text-xs @ 500, text-quaternary
 // (gray-500) = our fg-subtle. tabular-nums is a visually inert house nicety.
-const SHORTCUT_SLOT = "ml-1 shrink-0 pr-1 text-xs font-medium text-fg-subtle tabular-nums";
+const SHORTCUT_SLOT = "ml-1 shrink-0 pr-1 text-xs font-medium text-quaternary tabular-nums";
 
-const GROUP_LABEL = "font-sans text-xs font-semibold text-fg-subtle select-none";
+const GROUP_LABEL = "font-sans text-xs font-semibold text-quaternary select-none";
 
 /** Leading-slot wrapper for the item's caller-supplied node; resting-icon tone (`fg-quaternary`),
  *  error tone when destructive, brand on the current row. Adds no `aria-hidden` — the node owns
@@ -325,7 +325,7 @@ function CheckmarkIndicator({ kind, trailing = false }: { kind: "checkbox" | "ra
     <Indicator
       keepMounted
       aria-hidden="true"
-      className={cn("inline-flex shrink-0 text-fg-brand opacity-0 transition-opacity data-[checked]:opacity-100 [&_svg]:size-4", trailing && "ml-1")}
+      className={cn("inline-flex shrink-0 text-brand-secondary opacity-0 transition-opacity data-[checked]:opacity-100 [&_svg]:size-4", trailing && "ml-1")}
     >
       <CheckIcon strokeWidth={2.25} />
     </Indicator>
@@ -339,12 +339,12 @@ function CheckboxBoxIndicator({ trailing = false }: { trailing?: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        "relative inline-flex size-4 shrink-0 items-center justify-center rounded-xs bg-bg ring-1 ring-border-strong transition-colors duration-100 ease-linear ring-inset",
-        "group-data-[checked]:bg-bg-brand group-data-[checked]:ring-border-brand-solid",
+        "relative inline-flex size-4 shrink-0 items-center justify-center rounded-xs bg-primary ring-1 ring-primary transition-colors duration-100 ease-linear ring-inset",
+        "group-data-[checked]:bg-brand-solid group-data-[checked]:ring-brand-solid",
         trailing && "ml-1"
       )}
     >
-      <CheckSmIcon className="size-3 text-fg-on-brand opacity-0 transition-opacity group-data-[checked]:opacity-100" />
+      <CheckSmIcon className="size-3 text-fg-white opacity-0 transition-opacity group-data-[checked]:opacity-100" />
     </span>
   );
 }
@@ -449,7 +449,7 @@ function SubmenuRow({ item, size }: { item: DropdownMenuSubmenuItem; size: Dropd
           // An open submenu takes the neutral highlight — unless it is the branch you
           // are IN, which keeps its brand mark the whole time it is open: the trail is
           // the only thing saying where the current row lives once it is a level down.
-          active ? ITEM_ACTIVE : "data-[popup-open]:bg-bg-subtle",
+          active ? ITEM_ACTIVE : "data-[popup-open]:bg-secondary",
           ITEM_SIZE[size],
           className
         )}
@@ -500,7 +500,7 @@ function SubmenuRow({ item, size }: { item: DropdownMenuSubmenuItem; size: Dropd
  *  In a FRAMED popup the box is the wrapper, so `header`/`footer` now participate in the intrinsic
  *  width too — a caller node with unbounded text (a long email in an `AvatarLabelGroup` title, which
  *  truncates its subtitle but not its title) should pin a width, as the account-menu demo does. */
-const POPUP_BOX = "w-fit max-w-[min(var(--available-width),22rem)] min-w-48 rounded-md bg-bg shadow-lg ring-1 ring-border-alt ring-inset";
+const POPUP_BOX = "w-fit max-w-[min(var(--available-width),22rem)] min-w-48 rounded-md bg-primary shadow-lg ring-1 ring-secondary_alt ring-inset";
 
 function ItemList({ items, size }: { items: readonly DropdownMenuItem[]; size: DropdownMenuSize }) {
   return (
@@ -511,7 +511,7 @@ function ItemList({ items, size }: { items: readonly DropdownMenuItem[]; size: D
         // prefixed apart so a caller's `id` of `"0"` can never collide with an un-id'd sibling.
         const id = "separator" in item ? undefined : item.id;
         const key = id === undefined ? `ix:${i}` : `id:${id}`;
-        if ("separator" in item) return <Menu.Separator key={key} className="my-1 h-px w-full bg-border" />;
+        if ("separator" in item) return <Menu.Separator key={key} className="my-1 h-px w-full bg-border-secondary" />;
         if ("type" in item)
           return item.type === "checkbox" ? <CheckboxRow key={key} item={item} size={size} /> : <RadioCluster key={key} item={item} size={size} />;
         if ("group" in item) return <GroupCluster key={key} item={item} size={size} />;
@@ -566,8 +566,8 @@ function MenuPopup({
            * behaviour it owns; only our own box moves out. */
           <div className={cn(POPUP_BOX, "overflow-hidden", POPUP_MOTION_HOST, className)}>
             {/* Pinned header (e.g. a profile card) — stays put while the item list scrolls. */}
-            {header != null ? <div className="border-b border-border p-3">{header}</div> : null}
-            <Menu.Popup className={cn("font-sans text-fg outline-none", POPUP_MOTION)}>
+            {header != null ? <div className="border-b border-secondary p-3">{header}</div> : null}
+            <Menu.Popup className={cn("font-sans text-primary outline-none", POPUP_MOTION)}>
               {/* Scroll + fade live on an inner viewport so the box's ring/shadow aren't masked.
                   flex-col so the rows' my-px margins never collapse. */}
               <PopupScrollViewport max="var(--available-height)" className="flex flex-col py-1">
@@ -577,10 +577,10 @@ function MenuPopup({
             {/* Pinned footer (e.g. an action button) — stays put below the item list, and OUTSIDE
                 the menu, so a control here is a normal focusable element rather than an
                 unreachable non-row inside `role="menu"`. */}
-            {footer != null ? <div className="border-t border-border p-3">{footer}</div> : null}
+            {footer != null ? <div className="border-t border-secondary p-3">{footer}</div> : null}
           </div>
         ) : (
-          <Menu.Popup className={cn(POPUP_BOX, "font-sans text-fg outline-none", POPUP_MOTION, className)}>
+          <Menu.Popup className={cn(POPUP_BOX, "font-sans text-primary outline-none", POPUP_MOTION, className)}>
             <PopupScrollViewport max="var(--available-height)" className="flex flex-col py-1">
               <ItemList items={items} size={size} />
             </PopupScrollViewport>

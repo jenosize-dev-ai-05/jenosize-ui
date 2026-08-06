@@ -4,7 +4,7 @@
  * semantic-token equivalent, so it carries literal brand hex — the sanctioned exception to the
  * token rule. No `raw-ramp-ok` annotation is needed: these are SVG fill/stroke ATTRIBUTES, not
  * Tailwind ramp classes, so neither the eslint rule nor the edit-time hook looks at them. The
- * chrome that IS ours stays tokenised (`stroke-border`, `fill-fg-subtle`). */
+ * chrome that IS ours stays tokenised (`stroke-border-secondary`, `fill-text-quaternary`). */
 
 import type { BrandIconProps } from "../shared";
 
@@ -17,7 +17,7 @@ export function PaymentShopeePayIcon({ className }: BrandIconProps) {
       />
       <path
         d="M4 0.5H30C31.933 0.5 33.5 2.067 33.5 4V20C33.5 21.933 31.933 23.5 30 23.5H4C2.067 23.5 0.5 21.933 0.5 20V4C0.5 2.067 2.067 0.5 4 0.5Z"
-        className="stroke-border"
+        className="stroke-border-secondary"
       />
       <path
         d="M12.1095 6.56665L4.3434 7.60168C4.3434 7.60168 4 7.64316 4 8.05505V15.4315C4 15.4315 4.04534 16.2948 5.0331 16.2948H13.8352C13.8352 16.2948 14.6194 16.1067 14.6194 15.3225V9.23381C14.6194 9.23381 14.6349 8.37048 13.5998 8.37048H5.1122C5.1122 8.37048 4.7823 8.3155 4.69838 7.96824C4.6733 7.83126 4.72732 7.81679 4.87298 7.81679H12.6671V6.97758C12.6671 6.97758 12.6401 6.52614 12.1105 6.56569L12.1095 6.56665Z"

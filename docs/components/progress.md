@@ -75,15 +75,15 @@ Two axes, both tight.
 - **`valuePosition`** — `**none**` · `right` · `bottom` · `top-floating` · `bottom-floating`.
   `none` renders the track alone. `right` puts a `text-sm` muted percentage beside it on one line;
   `bottom` right-aligns the same text underneath. The two `*-floating` members put it in an elevated
-  bubble (`--color-bg-raised` + `--color-border-alt` + `shadow-lg`) that tracks the fill's leading
+  bubble (`--color-bg-primary_alt` + `--color-border-secondary_alt` + `shadow-lg`) that tracks the fill's leading
   edge via `left: <percent>%`.
   A floating readout is positioned off the **track**, not off the wrapper, so it overflows its own box
   by roughly 44px — give it that much vertical room or it will land on whatever sits directly above
   (or below) the bar.
 - **`size`** — `sm` (`h-1.5`) · `**md**` (`h-2`). Height only; the corner stays a pill at both steps.
 
-Neither axis changes the colour: the track is always `--color-bg-muted` and the fill always
-`--color-bg-brand`. Progress is not a status — a failed operation is a `Callout` or an error
+Neither axis changes the colour: the track is always `--color-bg-tertiary` and the fill always
+`--color-bg-brand-solid`. Progress is not a status — a failed operation is a `Callout` or an error
 `toast`, not a red bar. **`overage` does not change it either** — the fill is brand on both sides of
 the notch, and the notch's position is the whole signal.
 
@@ -113,15 +113,15 @@ the notch, and the notch's position is the whole signal.
 
 ## Tokens used
 
-- `--color-bg-muted` — the track.
-- `--color-bg` — the overage notch. Deliberately the page surface and **not** `--color-bg-muted`,
+- `--color-bg-tertiary` — the track.
+- `--color-bg-primary` — the overage notch. Deliberately the page surface and **not** `--color-bg-tertiary`,
   which is what "the track showing through" would literally mean: that pairing measures **2.96:1**
   against the brand fill in dark (`gray-800` vs `brand-600`), under the 3:1 WCAG 1.4.11 asks of a
-  non-text indicator. `--color-bg` clears both themes — 4.96:1 light, 3.80:1 dark.
-- `--color-bg-brand` — the fill, on both sides of the notch.
-- `--color-fg-muted` — the readout text (inline and in the bubble).
-- `--color-bg-raised` — the floating bubble's surface.
-- `--color-border-alt` — the floating bubble's hairline (the overlay-family edge, per `src/lib/surface.ts`).
+  non-text indicator. `--color-bg-primary` clears both themes — 4.96:1 light, 3.80:1 dark.
+- `--color-bg-brand-solid` — the fill, on both sides of the notch.
+- `--color-text-tertiary` — the readout text (inline and in the bubble).
+- `--color-bg-primary_alt` — the floating bubble's surface.
+- `--color-border-secondary_alt` — the floating bubble's hairline (the overlay-family edge, per `src/lib/surface.ts`).
 
 ## Accessibility
 

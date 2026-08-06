@@ -98,7 +98,7 @@ const TooltipTrigger = React.forwardRef<HTMLButtonElement, TooltipTriggerProps>(
 TooltipTrigger.displayName = "Tooltip.Trigger";
 
 /* -------------------------------------------------------------------------- */
-/*  Arrow (fixed by design — single dark fill = --color-bg-inverse, no edge).   */
+/*  Arrow (fixed by design — single dark fill = --color-bg-primary-solid, no edge).   */
 /*  UUI geometry: a 10×10 box (`size-2.5`, viewBox 0 0 100 100) whose visible   */
 /*  shape is a ~10px-wide × ~5px-tall round-tipped triangle in the top half.    */
 /* -------------------------------------------------------------------------- */
@@ -106,7 +106,7 @@ TooltipTrigger.displayName = "Tooltip.Trigger";
 function ArrowSvg() {
   return (
     <svg viewBox="0 0 100 100" className="size-2.5" aria-hidden="true">
-      <path d="M0,0 L35.858,35.858 Q50,50 64.142,35.858 L100,0 Z" fill="var(--color-bg-inverse)" />
+      <path d="M0,0 L35.858,35.858 Q50,50 64.142,35.858 L100,0 Z" fill="var(--color-bg-primary-solid)" />
     </svg>
   );
 }
@@ -126,7 +126,7 @@ const POPUP = cn(
   // Surface (fixed): a DARK tooltip — inverse surface, no border. Column layout so a
   // title + optional supporting line stack left-aligned. Padding is NOT here: it is the
   // one thing `size` owns, so it comes from SIZE below.
-  "flex max-w-xs flex-col items-start gap-1 rounded-md bg-bg-inverse shadow-lg",
+  "flex max-w-xs flex-col items-start gap-1 rounded-md bg-primary-solid shadow-lg",
   "font-sans",
   // Enter/exit: fade + zoom-95 + ~2px slide-in from the `data-side` direction.
   TOOLTIP_MOTION
@@ -226,8 +226,8 @@ function TooltipContent(props: TooltipContentProps) {
               <ArrowSvg />
             </BaseTooltip.Arrow>
           ) : null}
-          <span className="text-xs font-semibold text-fg-on-inverse">{children}</span>
-          {description ? <span className="text-xs font-medium text-fg-on-inverse-muted">{description}</span> : null}
+          <span className="text-xs font-semibold text-fg-white">{children}</span>
+          {description ? <span className="text-xs font-medium text-tooltip-supporting-text">{description}</span> : null}
         </BaseTooltip.Popup>
       </BaseTooltip.Positioner>
     </BaseTooltip.Portal>

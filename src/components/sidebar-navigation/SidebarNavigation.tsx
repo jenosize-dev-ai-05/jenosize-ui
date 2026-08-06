@@ -78,10 +78,10 @@ const ROW_WRAP = "group/row relative flex items-center";
 // UUI nav-item.tsx `styles.root`, mapped to our roles.
 const ROW_BASE =
   "relative flex min-w-0 flex-1 cursor-pointer items-center rounded-md p-2 text-left " +
-  "outline-ring transition-colors duration-100 ease-linear select-none " +
+  "outline-focus-ring transition-colors duration-100 ease-linear select-none " +
   "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2";
 
-const ROW_IDLE = "group-hover/row:bg-bg-subtle";
+const ROW_IDLE = "group-hover/row:bg-secondary";
 const ROW_DISABLED = "cursor-not-allowed opacity-50";
 
 // The current row. `brand` is the default and a deliberate deviation from Untitled
@@ -89,8 +89,8 @@ const ROW_DISABLED = "cursor-not-allowed opacity-50";
 // in dark mode (gray-900 on gray-950) it is very nearly invisible. `neutral` keeps
 // UUI's exact recipe for callers who want the quieter admin-shell look.
 const ROW_ACTIVE: Record<SidebarNavigationAccent, string> = {
-  brand: "bg-bg-brand-soft group-hover/row:bg-utility-brand-soft-hover",
-  neutral: "bg-bg-subtle group-hover/row:bg-bg-muted",
+  brand: "bg-brand-primary group-hover/row:bg-utility-brand-100",
+  neutral: "bg-secondary group-hover/row:bg-tertiary",
 };
 
 // WEIGHT IS PART OF THE ACTIVE MARK — a deliberate deviation from Untitled UI, which
@@ -110,10 +110,10 @@ const ROW_LABEL = "min-w-0 truncate text-sm font-medium";
 const ROW_MAIN = "flex min-w-0 flex-1 items-center gap-2";
 const TEXT_TRANSITION = "transition-colors duration-100 ease-linear";
 
-const TEXT_IDLE = "text-fg-secondary group-hover/row:text-fg-secondary-hover";
+const TEXT_IDLE = "text-secondary group-hover/row:text-secondary_hover";
 const TEXT_ACTIVE: Record<SidebarNavigationAccent, string> = {
-  brand: "font-semibold text-fg-brand",
-  neutral: "font-semibold text-fg-secondary-hover",
+  brand: "font-semibold text-brand-secondary",
+  neutral: "font-semibold text-secondary_hover",
 };
 
 // `fg-quaternary`, and NOT the `line` guide's `border-strong`. Tree's chevron and dot DO spend the
@@ -122,10 +122,10 @@ const TEXT_ACTIVE: Record<SidebarNavigationAccent, string> = {
 // COLLAPSED rail row, so it is closer to content than to furniture — at `border-strong` (1.47:1 on
 // white, below the 3:1 floor for a UI affordance) the whole column washed out. A tree's chevron has no
 // such job: the label carries the row, and the chevron only has to be findable on hover.
-const ICON_IDLE = "text-fg-quaternary group-hover/row:text-fg-quaternary-hover";
+const ICON_IDLE = "text-fg-quaternary group-hover/row:text-fg-quaternary_hover";
 const ICON_ACTIVE: Record<SidebarNavigationAccent, string> = {
-  brand: "text-fg-brand",
-  neutral: "text-fg-quaternary-hover",
+  brand: "text-brand-secondary",
+  neutral: "text-fg-quaternary_hover",
 };
 
 // Component-owned glyphs (§4 Slots): never routed through `<Slot>`, they keep the
@@ -168,7 +168,7 @@ const NEST: Record<SidebarNavigationGuide, string> = {
   // `border-strong`, not `border`: the trunk, the dot and the row's glyphs are one tone (`ICON_IDLE`),
   // and `border` is the hairline every CARD and divider in the library draws — a nesting guide that
   // shares it reads as a container edge rather than as part of the row.
-  line: "ml-[1.125rem] border-l border-border-strong pl-[calc(0.5rem+1px)]",
+  line: "ml-[1.125rem] border-l border-primary pl-[calc(0.5rem+1px)]",
   dot: "ml-7",
   none: "ml-7",
 };
@@ -211,13 +211,13 @@ const GUIDE_DOT_ROW = "-ml-7 pl-9";
 // The 1px height difference against `line` is real but only lands when the caller
 // opts in, and a 2px box is the smallest one a 2px dot fits in.
 const SEPARATOR_VARIANT: Record<NavSeparatorVariant, string> = {
-  line: "h-px bg-border",
-  dot: "h-0.5 bg-[image:radial-gradient(circle,var(--color-border)_1px,transparent_1px)] bg-[length:5px_2px] bg-repeat-x",
+  line: "h-px bg-border-secondary",
+  dot: "h-0.5 bg-[image:radial-gradient(circle,var(--color-border-secondary)_1px,transparent_1px)] bg-[length:5px_2px] bg-repeat-x",
 };
 
-// `hover:bg-bg-ghost-hover`, a translucent wash, NOT a ramp stop: this is a ghost inside a row that
-// has three different fills, and `bg-bg-muted` was one of them. `ROW_ACTIVE.neutral` hovers to
-// `bg-bg-muted` exactly, so on the CURRENT row of a `accent="neutral"` sidebar this button washed to
+// `hover:bg-ghost-hover`, a translucent wash, NOT a ramp stop: this is a ghost inside a row that
+// has three different fills, and `bg-tertiary` was one of them. `ROW_ACTIVE.neutral` hovers to
+// `bg-tertiary` exactly, so on the CURRENT row of a `accent="neutral"` sidebar this button washed to
 // the row's own colour and looked dead — and always, not rarely: `ACTION_REVEAL.hover` only shows the
 // button while the row is hovered, so the collided state was the only state you could ever hover it in.
 // The wash composites instead of replacing, so it steps off all three (idle `bg-subtle`, neutral-active
@@ -229,12 +229,12 @@ const SEPARATOR_VARIANT: Record<NavSeparatorVariant, string> = {
 // a third element with its own status. Hard-coded at `text-fg-quaternary` it stayed gray on a current
 // brand row whose icon, label and caret had all gone brand.
 //
-// Its OWN `hover:text-fg-secondary` still wins over the tone's `group-hover/row:` step — Tailwind emits
+// Its OWN `hover:text-secondary` still wins over the tone's `group-hover/row:` step — Tailwind emits
 // `hover:` after `group-hover/row:`, so pointing at the button darkens it out of the row's colour.
 const ACTION_BUTTON =
   "absolute top-1/2 right-1 z-10 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-sm " +
-  "outline-ring transition-[opacity,color,background-color] duration-100 ease-linear " +
-  "hover:bg-bg-ghost-hover hover:text-fg-secondary focus-visible:outline-2 focus-visible:outline-offset-1";
+  "outline-focus-ring transition-[opacity,color,background-color] duration-100 ease-linear " +
+  "hover:bg-ghost-hover hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-1";
 
 // The row already reserves the slot (`pr-8`), so `always` shifts no layout — it
 // only drops the fade. `hover` is hidden until the row is hovered, but ALWAYS
@@ -497,7 +497,7 @@ function NavRows({ links, ctx, nested = false, className }: { links: NavLink[]; 
 
 const RAIL_ROW = cn(
   "group/row relative flex size-9 cursor-pointer items-center justify-center rounded-md",
-  "outline-ring transition-colors duration-100 ease-linear select-none",
+  "outline-focus-ring transition-colors duration-100 ease-linear select-none",
   "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2"
 );
 
@@ -682,7 +682,7 @@ export function SidebarNavigation(props: SidebarNavigationProps) {
       {/* Collapsed, a subheading has no room and no rail equivalent — the cluster
           survives as a separator so the grouping still reads as a grouping. */}
       {collapsed ? (
-        <hr className="mx-auto my-2 h-px w-6 border-none bg-border" />
+        <hr className="mx-auto my-2 h-px w-6 border-none bg-border-secondary" />
       ) : (
         <div className="px-2 pb-1">
           {/* Same token as an idle row icon (UUI's `text-quaternary`) — a subheading
@@ -699,7 +699,7 @@ export function SidebarNavigation(props: SidebarNavigationProps) {
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
       className={cn(
-        "relative flex h-full flex-col bg-bg font-sans",
+        "relative flex h-full flex-col bg-primary font-sans",
         // `shrink-0` because the width below is a DECLARED width, not a suggestion.
         // A sidebar is a flex child of the app shell, and the page beside it is a
         // flex item with the default `min-width: auto` — so one unbreakable token in
@@ -776,9 +776,12 @@ export function SidebarNavigation(props: SidebarNavigationProps) {
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
           onClick={sidebar.toggle}
-          className="group/handle absolute inset-y-0 right-0 z-20 flex w-3 cursor-pointer items-center justify-center outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2"
+          className="group/handle absolute inset-y-0 right-0 z-20 flex w-3 cursor-pointer items-center justify-center outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2"
         >
-          <span aria-hidden="true" className="h-8 w-0.5 rounded-full bg-border transition-colors duration-100 ease-linear group-hover/handle:bg-bg-brand" />
+          <span
+            aria-hidden="true"
+            className="h-8 w-0.5 rounded-full bg-border-secondary transition-colors duration-100 ease-linear group-hover/handle:bg-brand-solid"
+          />
         </button>
       ) : null}
     </nav>

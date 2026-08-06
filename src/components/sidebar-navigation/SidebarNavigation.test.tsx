@@ -58,11 +58,11 @@ function current(): HTMLElement | null {
 /** Is this row painted with the current-row fill?
  *
  *  Splits on whitespace and compares WHOLE class tokens. A substring test would
- *  false-positive on every idle row, whose recipe contains `bg-bg-subtle` as the
- *  variant `group-hover/row:bg-bg-subtle`. */
+ *  false-positive on every idle row, whose recipe contains `bg-secondary` as the
+ *  variant `group-hover/row:bg-secondary`. */
 function isFilled(el: Element | null | undefined): boolean {
   const tokens = new Set((el?.className ?? "").split(/\s+/));
-  return tokens.has("bg-bg-brand-soft") || tokens.has("bg-bg-subtle");
+  return tokens.has("bg-brand-primary") || tokens.has("bg-secondary");
 }
 
 /** Whole class tokens, split on whitespace — NEVER `toContain`, which matches variants as substrings. */
@@ -70,17 +70,22 @@ function classes(el: Element | null | undefined): Set<string> {
   return new Set((el?.className ?? "").split(/\s+/).filter(Boolean));
 }
 
-/** Every background-FILL class on an element, variants included (`group-hover/row:bg-bg-muted`), so a
+/** Every background-FILL class on an element, variants included (`group-hover/row:bg-tertiary`), so a
  *  row's fills and a ghost's hover wash can be compared as whole tokens. */
 function fills(el: Element): string[] {
-  return el.className.split(/\s+/).filter((c) => /(^|:)bg-bg-|(^|:)bg-utility-/.test(c));
+  // Surface + wash fills. This used to key on the `bg-bg-` / `bg-utility-` stems; under the mirror
+  // layer a surface fill is spelled `bg-<role>` with no shared stem, so the test would have found
+  // ZERO fills and `toEqual([])` would have passed for the wrong reason on the negative assertions
+  // below. Match any `bg-` class that is not a Tailwind keyword instead.
+  const KEYWORD = /^bg-(transparent|current|inherit|white|black|none|clip-|origin-|\[)/;
+  return el.className.split(/\s+/).filter((c) => /(^|:)bg-/.test(c) && !KEYWORD.test(c.replace(/^.*:/, "")));
 }
 
 /** Does this row's LABEL carry the accent colour? (The trail treatment: accented
  *  text with no fill, so it is `isFilled === false` but still visibly active.) */
 function isAccented(label: string): boolean {
   const tokens = new Set(screen.getByText(label).className.split(/\s+/));
-  return tokens.has("text-fg-brand");
+  return tokens.has("text-brand-secondary");
 }
 
 /** The disclosure panel's list — the one `<ul>` that wears the nesting indent.
@@ -294,14 +299,14 @@ describe("SidebarNavigation", () => {
 
   it("paints the current row with the brand accent by default", () => {
     render(<SidebarNavigation items={BASIC} activeHref="/settings" />);
-    expect(current()?.className).toContain("bg-bg-brand-soft");
+    expect(current()?.className).toContain("bg-brand-primary");
   });
 
   it("falls back to the neutral fill when asked", () => {
     render(<SidebarNavigation items={BASIC} activeHref="/settings" accent="neutral" />);
     const row = current();
-    expect(row?.className).toContain("bg-bg-subtle");
-    expect(row?.className).not.toContain("bg-bg-brand-soft");
+    expect(row?.className).toContain("bg-secondary");
+    expect(row?.className).not.toContain("bg-brand-primary");
   });
 
   /* ------------------------------------------------------------------ guide */
@@ -341,14 +346,14 @@ describe("SidebarNavigation", () => {
    * see `ICON_IDLE`).
    *
    * TOKEN-matched, not `toContain`: `"text-fg-quaternary"` is a substring of the hover class
-   * `group-hover/row:text-fg-quaternary-hover`, so the old assertion could not fail — it passed on a
+   * `group-hover/row:text-fg-quaternary_hover`, so the old assertion could not fail — it passed on a
    * row whose rest tone had been changed out from under it. */
   it("colours the current row's dot with the accent, and an idle one with the row's icon tone", () => {
     const { container } = render(<SidebarNavigation items={NESTED} activeHref="/employee/create" guide="dot" />);
     const [idle, active] = [...dots(container)];
     expect(classes(idle)).toContain("text-fg-quaternary");
-    expect(classes(idle)).not.toContain("text-border-strong");
-    expect(classes(active)).toContain("text-fg-brand");
+    expect(classes(idle)).not.toContain("text-border-primary");
+    expect(classes(active)).toContain("text-brand-secondary");
   });
 
   // The mark belongs to the row, so the row's box has to reach back over it —
@@ -404,7 +409,7 @@ describe("SidebarNavigation", () => {
       <SidebarNavigation items={[{ label: "Home", href: "/" }, { separator: true }, { label: "Settings", href: "/settings" }]} />
     );
     const line = container.querySelector("hr");
-    expect(line?.className).toContain("bg-border");
+    expect(line?.className).toContain("bg-border-secondary");
     expect(line?.className).not.toContain("radial-gradient");
 
     rerender(
@@ -418,8 +423,8 @@ describe("SidebarNavigation", () => {
     );
     const dotted = container.querySelector("hr");
     // Same token either way — the variant changes the texture, never the color.
-    expect(dotted?.className).toContain("radial-gradient(circle,var(--color-border)");
-    expect(dotted?.className).not.toContain("bg-border");
+    expect(dotted?.className).toContain("radial-gradient(circle,var(--color-border-secondary)");
+    expect(dotted?.className).not.toContain("bg-border-secondary");
   });
 
   it("resolves the active row inside a group", () => {
@@ -535,7 +540,7 @@ describe("SidebarNavigation", () => {
 
   /* The action is a ghost, so its hover wash must differ from every fill the row can have — and
    * `reveal: "hover"` means the row is ALWAYS in its hover state whenever the button is reachable, so
-   * the fill it has to beat is the row's HOVER fill, not its resting one. `hover:bg-bg-muted` was
+   * the fill it has to beat is the row's HOVER fill, not its resting one. `hover:bg-tertiary` was
    * exactly `ROW_ACTIVE.neutral`'s hover, so on the current row of a `accent="neutral"` sidebar the ✕
    * washed to the row's own colour — in the only state it could ever be hovered in. */
   it("gives the row action a hover wash no row fill can match", () => {
@@ -548,11 +553,11 @@ describe("SidebarNavigation", () => {
     );
 
     const action = screen.getByRole("button", { name: "New project" });
-    expect(fills(action)).toEqual(["hover:bg-bg-ghost-hover"]);
+    expect(fills(action)).toEqual(["hover:bg-ghost-hover"]);
     // The current row's own fills — resting AND its group-hover step — share nothing with the wash.
     const row = screen.getByRole("link", { name: "Projects" });
-    expect(fills(row)).toContain("group-hover/row:bg-bg-muted"); // the stop that used to collide
-    expect(fills(row).some((c) => c.endsWith("bg-bg-ghost-hover"))).toBe(false);
+    expect(fills(row)).toContain("group-hover/row:bg-tertiary"); // the stop that used to collide
+    expect(fills(row).some((c) => c.endsWith("bg-ghost-hover"))).toBe(false);
 
     // Same on the brand accent, whose active hover is a brand tint rather than a gray.
     rerender(
@@ -562,8 +567,8 @@ describe("SidebarNavigation", () => {
         items={[{ label: "Projects", href: "/projects", action: { label: "New project", icon: <PlusIcon /> } }]}
       />
     );
-    expect(fills(screen.getByRole("button", { name: "New project" }))).toEqual(["hover:bg-bg-ghost-hover"]);
-    expect(fills(screen.getByRole("link", { name: "Projects" })).some((c) => c.endsWith("bg-bg-ghost-hover"))).toBe(false);
+    expect(fills(screen.getByRole("button", { name: "New project" }))).toEqual(["hover:bg-ghost-hover"]);
+    expect(fills(screen.getByRole("link", { name: "Projects" })).some((c) => c.endsWith("bg-ghost-hover"))).toBe(false);
   });
 
   /* ------------------------------------------------------------ interaction */

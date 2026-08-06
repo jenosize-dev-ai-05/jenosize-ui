@@ -65,7 +65,7 @@ export function SectionNav({ sections }: SectionNavProps) {
   return (
     // `-mx-6 px-6` bleeds the rule to the content column's edges instead of stopping short of the
     // page gutter. Translucent + blur mirrors the Topbar it docks against.
-    <nav aria-label="On this page" className="sticky top-14 z-10 -mx-6 border-b border-border bg-bg/85 px-6 py-2 backdrop-blur">
+    <nav aria-label="On this page" className="sticky top-14 z-10 -mx-6 border-b border-secondary bg-primary/85 px-6 py-2 backdrop-blur">
       <ul className="scrollbar-none flex gap-1 overflow-x-auto">
         {sections.map((section) => {
           const current = section.id === active;
@@ -78,9 +78,9 @@ export function SectionNav({ sections }: SectionNavProps) {
                 // is a long ride through content nobody asked to see.
                 onClick={() => document.querySelector(`#${section.id}`)?.scrollIntoView({ behavior: "auto", block: "start" })}
                 className={cn(
-                  "block cursor-pointer rounded-md px-2.5 py-1 text-sm font-medium whitespace-nowrap outline-ring transition-colors",
+                  "block cursor-pointer rounded-md px-2.5 py-1 text-sm font-medium whitespace-nowrap outline-focus-ring transition-colors",
                   "focus-visible:outline-2",
-                  current ? "bg-bg-brand-soft text-fg-brand" : "text-fg-muted hover:bg-bg-subtle hover:text-fg"
+                  current ? "bg-brand-primary text-brand-secondary" : "text-tertiary hover:bg-secondary hover:text-primary"
                 )}
               >
                 {section.label}

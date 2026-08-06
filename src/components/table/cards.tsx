@@ -98,7 +98,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
 
   if (loading) {
     return (
-      <ul aria-busy="true" className="divide-y divide-border">
+      <ul aria-busy="true" className="divide-y divide-border-secondary">
         {Array.from({ length: loadingRows }, (_, index) => (
           <li key={index} className={cn("flex flex-col gap-3", pad)}>
             <SkeletonBar className="h-5 w-1/2" />
@@ -119,13 +119,13 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
     <>
       {/* The header row is gone, so sorting needs somewhere else to live. */}
       {sortable.length > 0 ? (
-        <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-          <label className="flex items-center gap-2 text-sm text-fg-muted">
+        <div className="flex items-center gap-2 border-b border-secondary px-4 py-3">
+          <label className="flex items-center gap-2 text-sm text-tertiary">
             <span className="whitespace-nowrap">Sort by</span>
             <select
               value={table.sort?.key ?? ""}
               onChange={(event) => table.setSort(event.target.value ? { key: event.target.value as K, dir: table.sort?.dir ?? "asc" } : null)}
-              className="h-9 rounded-md bg-bg px-3 text-sm text-fg ring-1 ring-border outline-ring ring-inset focus-visible:outline-2"
+              className="h-9 rounded-md bg-primary px-3 text-sm text-primary ring-1 ring-secondary outline-focus-ring ring-inset focus-visible:outline-2"
             >
               <option value="">None</option>
               {sortable.map((column) => (
@@ -139,10 +139,10 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
             <button
               type="button"
               onClick={() => table.setSort({ key: table.sort!.key, dir: table.sort!.dir === "asc" ? "desc" : "asc" })}
-              /* A ghost, so the hover wash is the translucent `bg-bg-ghost-hover` rather than a ramp
+              /* A ghost, so the hover wash is the translucent `bg-ghost-hover` rather than a ramp
                * stop — same reason as the row actions in `cells.tsx`: it has to step off whatever the
                * card stack is sitting on. See `--color-bg-ghost-hover` in `theme.css`. */
-              className="rounded-md px-2 py-1 text-sm text-fg-muted outline-ring hover:bg-bg-ghost-hover focus-visible:outline-2"
+              className="rounded-md px-2 py-1 text-sm text-tertiary outline-focus-ring hover:bg-ghost-hover focus-visible:outline-2"
             >
               {table.sort.dir === "asc" ? "Ascending" : "Descending"}
             </button>
@@ -150,7 +150,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
         </div>
       ) : null}
 
-      <ul className="divide-y divide-border">
+      <ul className="divide-y divide-border-secondary">
         {table.rows.map((row) => {
           const id = getRowId(row);
           const depth = table.rowDepth.get(id) ?? 0;
@@ -174,7 +174,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
               key={id}
               // Tree children are nested visually by indent, exactly as in the table path.
               style={depth > 0 ? { paddingLeft: `calc(1rem + ${depth * 16}px)` } : undefined}
-              className={cn("flex flex-col gap-3", pad, selected && "bg-bg-brand-soft", disabled && "opacity-50")}
+              className={cn("flex flex-col gap-3", pad, selected && "bg-brand-primary", disabled && "opacity-50")}
             >
               <div className="flex items-start gap-3">
                 {selection !== "none" ? (
@@ -187,15 +187,15 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
                       checked={selected}
                       disabled={disabled}
                       onChange={() => table.selectOnly(id)}
-                      className="mt-0.5 size-4 cursor-pointer accent-bg-brand"
+                      className="mt-0.5 size-4 cursor-pointer accent-bg-brand-solid"
                     />
                   )
                 ) : null}
 
                 <div
                   className={cn(
-                    "min-w-0 flex-1 text-sm font-medium text-fg",
-                    clickable && "cursor-pointer rounded-xs outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+                    "min-w-0 flex-1 text-sm font-medium text-primary",
+                    clickable && "cursor-pointer rounded-xs outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
                   )}
                   onClick={clickable ? activateRow : undefined}
                   // Same WCAG 2.1.1 split as the desktop row: a FUNCTION member has no other
@@ -222,7 +222,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
                     aria-label={isOpen ? "Collapse row" : "Expand row"}
                     aria-expanded={isOpen}
                     onClick={() => table.toggleExpanded(id)}
-                    className="flex size-6 shrink-0 items-center justify-center rounded-xs text-fg-quaternary outline-ring hover:text-fg focus-visible:outline-2"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-xs text-fg-quaternary outline-focus-ring hover:text-primary focus-visible:outline-2"
                   >
                     <ChevronRightIcon className={cn("size-4 transition-transform", isOpen && "rotate-90")} />
                   </button>
@@ -233,15 +233,15 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
                 {body.map((column) => (
                   <div key={column.key} className="flex items-start justify-between gap-4 text-sm">
                     <dt className="shrink-0 text-fg-quaternary">{label(column)}</dt>
-                    <dd className={cn("min-w-0 text-right text-fg-muted", column.align === "end" && "tabular-nums")}>{cellValue(column, row)}</dd>
+                    <dd className={cn("min-w-0 text-right text-tertiary", column.align === "end" && "tabular-nums")}>{cellValue(column, row)}</dd>
                   </div>
                 ))}
               </dl>
 
-              {detail && isOpen ? <div className="rounded-md bg-bg-subtle p-3">{detail}</div> : null}
+              {detail && isOpen ? <div className="rounded-md bg-secondary p-3">{detail}</div> : null}
 
               {rowActions ? (
-                <div className="flex justify-end border-t border-border pt-3">
+                <div className="flex justify-end border-t border-secondary pt-3">
                   <CardActions row={row} config={rowActions} size={size} onConfirm={onConfirm} />
                 </div>
               ) : null}

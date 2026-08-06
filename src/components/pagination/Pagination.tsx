@@ -110,14 +110,14 @@ const ALIGN: Record<PaginationAlign, string> = {
 
 const PAGE_BUTTON =
   "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-sm font-medium " +
-  "outline-ring transition duration-100 ease-linear " +
+  "outline-focus-ring transition duration-100 ease-linear " +
   "focus-visible:z-1 focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "disabled:pointer-events-none disabled:opacity-50";
 
 /* The ONE colour table for the strip — page numbers, arrows and first/last all read it, so `color`
  * cannot tint half the control (AGENTS §4: the member owns EVERY behaviour derived from it, in one
  * table). Two rows, IDLE and ACTIVE, each carrying its own `hover:` pair rather than sharing one in
- * BASE: a shared `hover:bg-bg-muted` would repaint the current page gray on hover — invisible while
+ * BASE: a shared `hover:bg-tertiary` would repaint the current page gray on hover — invisible while
  * active was also gray, a regression the moment `brand` existed.
  *
  * `brand` is the default and says "you are here" the way the rest of the library does (SidebarNavigation's
@@ -127,27 +127,27 @@ const PAGE_BUTTON =
  *
  * Colour only, no weight step (Tabs' rule for a row of peers): every square is a fixed `size-9` so
  * a bolder glyph would not reflow, but the fill is already the mark. */
-/* IDLE is a GHOST — no fill at rest — so its wash is the translucent `bg-bg-ghost-hover` in BOTH
+/* IDLE is a GHOST — no fill at rest — so its wash is the translucent `bg-ghost-hover` in BOTH
  * colours, not a ramp stop: it has to step off whatever the pager is sitting on (a page, a table's
  * card footer, a toolbar's `bg-subtle`), and every fixed stop is one of those somewhere. See
  * `--color-bg-ghost-hover` in `theme.css`.
  *
- * `brand` carries its colour on the TEXT, not the fill, and that is load-bearing: `bg-bg-brand-soft`
+ * `brand` carries its colour on the TEXT, not the fill, and that is load-bearing: `bg-brand-primary`
  * on hover here was byte-identical to ACTIVE's RESTING look below, so pointing at any page painted
  * "you are here" — two identical purple chips at once, one of them a lie. The fill is the mark and
  * the mark belongs to `aria-current` alone; a hover previews, it does not impersonate. `color` still
- * reaches every square (numbers AND arrows) through `hover:text-fg-brand`.
+ * reaches every square (numbers AND arrows) through `hover:text-brand-secondary`.
  *
- * ACTIVE below stays absolute, deliberately: `bg-bg-muted` there is an opaque STATE fill ("you are
+ * ACTIVE below stays absolute, deliberately: `bg-tertiary` there is an opaque STATE fill ("you are
  * here"), not a wash over a host. */
 const PAGE_BUTTON_IDLE: Record<PaginationColor, string> = {
-  brand: "text-fg-quaternary hover:bg-bg-ghost-hover hover:text-fg-brand",
-  neutral: "text-fg-quaternary hover:bg-bg-ghost-hover hover:text-fg-secondary",
+  brand: "text-fg-quaternary hover:bg-ghost-hover hover:text-brand-secondary",
+  neutral: "text-fg-quaternary hover:bg-ghost-hover hover:text-secondary",
 };
 
 const PAGE_BUTTON_ACTIVE: Record<PaginationColor, string> = {
-  brand: "bg-bg-brand-soft text-fg-brand hover:bg-utility-brand-soft-hover",
-  neutral: "bg-bg-muted text-fg-secondary hover:bg-bg-muted",
+  brand: "bg-brand-primary text-brand-secondary hover:bg-utility-brand-100",
+  neutral: "bg-tertiary text-secondary hover:bg-tertiary",
 };
 
 /* The arrows carry the same recipe as the numbers — one square, one colour table, one focus ring.
@@ -171,12 +171,12 @@ const ARROW_ICON = "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:pointer-events-none"
  * header, which measured 200×50 against 200×48).
  *
  * REST STATE ONLY — no `hover:` of its own, unlike every other spelling of this box (they all carry
- * `hover:bg-bg-subtle`). tailwind-merge would collapse `PAGE_BUTTON_IDLE[color]`'s wash into such a
+ * `hover:bg-secondary`). tailwind-merge would collapse `PAGE_BUTTON_IDLE[color]`'s wash into such a
  * hover and `color` would stop reaching the arrows: exactly the regression they left ButtonUtility
- * to fix. The box says "this is a control"; the colour table still says what colour it is. `bg-bg`
- * and `hover:bg-bg-ghost-hover` are different modifiers, so they do not collide — the wash simply
+ * to fix. The box says "this is a control"; the colour table still says what colour it is. `bg-primary`
+ * and `hover:bg-ghost-hover` are different modifiers, so they do not collide — the wash simply
  * replaces the box's opaque fill for as long as the pointer is on it. */
-const ARROW_BOX = "bg-bg shadow-skeuomorphic ring-1 ring-inset ring-border-strong disabled:shadow-xs";
+const ARROW_BOX = "bg-primary shadow-skeuomorphic ring-1 ring-inset ring-primary disabled:shadow-xs";
 
 /** The container width, in rem, at which a metadata member appears. */
 type MetadataTier = 30 | 42 | 46;
@@ -338,7 +338,7 @@ export function Pagination({
   const readoutBody = (
     <>
       {showReadoutWords ? <span>Page</span> : null}
-      {goto ? pageField : <span className="font-medium text-fg">{current}</span>}
+      {goto ? pageField : <span className="font-medium text-primary">{current}</span>}
       {showReadoutWords ? <span>of {total}</span> : null}
     </>
   );
@@ -357,7 +357,7 @@ export function Pagination({
     metadata.push({
       id: "goto",
       tier: 46,
-      node: (tierClass) => <div className={cn("items-center gap-1.5 text-sm whitespace-nowrap text-fg-muted", tierClass)}>{readoutBody}</div>,
+      node: (tierClass) => <div className={cn("items-center gap-1.5 text-sm whitespace-nowrap text-tertiary", tierClass)}>{readoutBody}</div>,
     });
   }
 
@@ -372,7 +372,7 @@ export function Pagination({
       id: "size",
       tier: 30,
       node: (tierClass) => (
-        <div className={cn("items-center gap-2 text-sm text-fg-muted", tierClass)}>
+        <div className={cn("items-center gap-2 text-sm text-tertiary", tierClass)}>
           <span className="whitespace-nowrap">Rows per page</span>
           <NativeSelect
             size="sm"
@@ -392,7 +392,7 @@ export function Pagination({
       id: "total",
       tier: 42,
       node: (tierClass) => (
-        <span className={cn("text-sm whitespace-nowrap text-fg-muted", tierClass)}>
+        <span className={cn("text-sm whitespace-nowrap text-tertiary", tierClass)}>
           {totalItems.toLocaleString()} {totalItems === 1 ? "result" : "results"}
         </span>
       ),
@@ -421,7 +421,10 @@ export function Pagination({
                     `text-sm` line box) rather than `self-stretch`: the row also holds a 36px
                     `NativeSelect`, and a 36px rule against 20px text reads as a table border. */}
                 {previous ? (
-                  <span aria-hidden="true" className={cn("h-5 w-px shrink-0 bg-border", TIER_SHOW[Math.max(previous.tier, member.tier) as MetadataTier])} />
+                  <span
+                    aria-hidden="true"
+                    className={cn("h-5 w-px shrink-0 bg-border-secondary", TIER_SHOW[Math.max(previous.tier, member.tier) as MetadataTier])}
+                  />
                 ) : null}
                 {member.node(TIER_SHOW[member.tier])}
               </React.Fragment>
@@ -473,7 +476,7 @@ export function Pagination({
             <div className="hidden items-center gap-0.5 @[46rem]:flex">
               {pageWindow(current, total, siblingCount).map((entry, index) =>
                 entry === ELLIPSIS ? (
-                  <span key={`gap-${index}`} aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center text-fg-muted">
+                  <span key={`gap-${index}`} aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center text-tertiary">
                     {ELLIPSIS}
                   </span>
                 ) : (
@@ -498,7 +501,7 @@ export function Pagination({
                <div> — illegal inside phrasing content. */
             <div
               className={cn(
-                "flex items-center gap-1.5 px-2 text-sm whitespace-nowrap text-fg-muted",
+                "flex items-center gap-1.5 px-2 text-sm whitespace-nowrap text-tertiary",
                 // The strip stands in for this whole cluster at the wide tier — including the
                 // `goto` field, which moves to the metadata group up there.
                 variant === "numbered" && "@[46rem]:hidden"

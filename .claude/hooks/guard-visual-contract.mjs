@@ -81,7 +81,7 @@ if (asLine !== -1) {
 const rampLine = lines.findIndex((l) => RAMP_RE.test(l) && !l.includes("raw-ramp-ok"));
 if (rampLine !== -1) {
   emit({
-    systemMessage: `⚠️ jenosizeui: raw Tailwind ramp stop in ${filePath}:${rampLine + 1} ("${lines[rampLine].trim().slice(0, 80)}"). Use a semantic @theme role (bg-bg-*, text-fg-*, …) or add one to src/styles/theme.css. eslint will block this in CI. Deliberate exception: annotate the line /* raw-ramp-ok: reason */.`,
+    systemMessage: `⚠️ jenosizeui: raw Tailwind ramp stop in ${filePath}:${rampLine + 1} ("${lines[rampLine].trim().slice(0, 80)}"). Use a semantic @theme role (bg-primary, text-secondary, border-secondary, bg-utility-<hue>-<stop>, …) or add one to src/styles/theme.css. eslint will block this in CI. Deliberate exception: annotate the line /* raw-ramp-ok: reason */.`,
   });
   process.exit(0);
 }

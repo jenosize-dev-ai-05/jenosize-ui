@@ -44,7 +44,7 @@ export function TeamCalendar() {
     <div className="flex h-[640px] flex-col">
       {/* The date identifies the period, so it takes the start; everything that ACTS on it
           flushes to the end. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-secondary p-3">
         <div className="flex min-w-0 items-center gap-3">
           {/* A jump control, not decoration — wired to today() and reading `now`, so it does
               not move as you navigate. */}
@@ -52,22 +52,22 @@ export function TeamCalendar() {
             type="button"
             onClick={cal.today}
             aria-label={`Go to today, ${cal.todayLabel.month} ${cal.todayLabel.day}`}
-            className="w-13 shrink-0 overflow-hidden rounded-lg border border-border text-center"
+            className="w-13 shrink-0 overflow-hidden rounded-lg border border-secondary text-center"
           >
-            <span className="block border-b border-border bg-bg-sunken px-2.5 py-0.5 text-[0.625rem] font-semibold text-fg-muted uppercase">
+            <span className="block border-b border-secondary bg-sunken px-2.5 py-0.5 text-[0.625rem] font-semibold text-tertiary uppercase">
               {cal.todayLabel.month}
             </span>
-            <span className="block px-2.5 py-0 text-md font-semibold text-fg-brand tabular-nums">{cal.todayLabel.day}</span>
+            <span className="block px-2.5 py-0 text-md font-semibold text-brand-secondary tabular-nums">{cal.todayLabel.day}</span>
           </button>
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="truncate text-md font-semibold text-fg">{cal.monthLabel}</h2>
+              <h2 className="truncate text-md font-semibold text-primary">{cal.monthLabel}</h2>
               <Badge size="sm" color="neutral" variant="outline">
                 {cal.weekLabel}
               </Badge>
             </div>
-            <p className="text-sm text-fg-muted tabular-nums">{cal.rangeLabel}</p>
+            <p className="text-sm text-tertiary tabular-nums">{cal.rangeLabel}</p>
           </div>
         </div>
 
@@ -162,7 +162,7 @@ The layout contract. **Extend it** with your own fields; the generic carries the
 | `onEventClick`        | `(event: E) => void`                                                                | —                     | A chip was activated. Receives your own type.                                                                                                                            |
 | `onSlotClick`         | `(range: { start: Date; end: Date; allDay: boolean }) => void`                      | —                     | An empty slot / day cell was activated. Bounds are **snapped**; a month cell emits the whole day with `allDay: true`.                                                    |
 | `onEventChange`       | `(event: E, next: { start: Date; end: Date }) => void`                              | —                     | A reschedule committed.                                                                                                                                                  |
-| `canPlace`            | `(draft: { event: E \| null; start: Date; end: Date; allDay: boolean }) => boolean` | `() => true`          | Veto a destination. A refused slot **is shaded** (`bg-bg-muted`), is `disabled`, says so in its accessible name, and does not fire.                                      |
+| `canPlace`            | `(draft: { event: E \| null; start: Date; end: Date; allDay: boolean }) => boolean` | `() => true`          | Veto a destination. A refused slot **is shaded** (`bg-tertiary`), is `disabled`, says so in its accessible name, and does not fire.                                      |
 
 ### `UseCalendarResult`
 
@@ -424,11 +424,11 @@ A `disabled` event is neither draggable, resizable, nor grabbable.
 
 ## States
 
-- **today** — the day number goes `--color-fg-brand` + semibold, with a `--color-bg-brand` dot beside it. Absent when the focused period does not contain `now`.
-- **outside month** — `--color-bg-sunken` + `--color-fg-subtle`. `bg-sunken`, **not** `bg-subtle`: that role is the hover wash at ~21 call sites, and a hover must go lighter in dark while a well must go darker. One token cannot do both.
+- **today** — the day number goes `--color-text-brand-secondary` + semibold, with a `--color-bg-brand-solid` dot beside it. Absent when the focused period does not contain `now`.
+- **outside month** — `--color-bg-sunken` + `--color-text-quaternary`. `bg-sunken`, **not** `bg-subtle`: that role is the hover wash at ~21 call sites, and a hover must go lighter in dark while a well must go darker. One token cannot do both.
 - **slot hover** — `--color-bg-ghost-hover`, the one deliberately translucent surface role, because a slot rests with no fill and must step off an unknown host.
-- **focus-visible** — the house 2px `--color-ring` outline. **Inset** inside a grid cell (`-outline-offset-2`), because a cell's edge is its neighbour's too and an offset outline would paint over the grid line as a 2px rule.
-- **now-line** — a 1px `--color-bg-brand` rule spanning every column, capped by a dot at the grid's left edge, at `z-0` — **behind the events**. It marks a time, not a thing, so it must never cut across the chip you are reading; it still clears the empty grid and the slot hover wash, which are positioned with an auto z-index earlier in the DOM. The dot marks the axis, not the day: the header's brand disc already names today. Absent when `now` is outside the `hours` window or the visible range.
+- **focus-visible** — the house 2px `--color-focus-ring` outline. **Inset** inside a grid cell (`-outline-offset-2`), because a cell's edge is its neighbour's too and an offset outline would paint over the grid line as a 2px rule.
+- **now-line** — a 1px `--color-bg-brand-solid` rule spanning every column, capped by a dot at the grid's left edge, at `z-0` — **behind the events**. It marks a time, not a thing, so it must never cut across the chip you are reading; it still clears the empty grid and the slot hover wash, which are positioned with an auto z-index earlier in the DOM. The dot marks the axis, not the day: the header's brand disc already names today. Absent when `now` is outside the `hours` window or the visible range.
 - **disabled event** — `--color-fg-disabled` + `pointer-events-none`. **No `opacity-*`**: a child's opacity composites _above_ the parent `outline`, so it eats an inset focus ring.
 - **refused slot** (`canPlace` false) — `cursor-not-allowed`, `disabled`, and "(unavailable)" appended to the accessible name. It never fires.
 
@@ -436,21 +436,21 @@ A `disabled` event is neither draggable, resizable, nor grabbable.
 
 ## Tokens used
 
-- `--color-bg` — the all-day row and the hour gutter's own fill (so content scrolls under them)
+- `--color-bg-primary` — the all-day row and the hour gutter's own fill (so content scrolls under them)
 - `--color-bg-sunken` — an outside-month cell
 - `--color-bg-ghost-hover` — an empty slot's hover
-- `--color-bg-brand` — today's dot
-- `--color-bg-brand` — the now-line, and today's disc
-- `--color-border-subtle` — the sub-hour rule, one stop softer than `--color-border`
-- `--color-border` — every grid hairline
+- `--color-bg-brand-solid` — today's dot
+- `--color-bg-brand-solid` — the now-line, and today's disc
+- `--color-border-tertiary` — the sub-hour rule, one stop softer than `--color-border-secondary`
+- `--color-border-secondary` — every grid hairline
 - `--color-border-brand` — the drag ghost's ring and the grab-mode held ring
-- `--color-fg` — a title
-- `--color-fg-muted` — a day number
-- `--color-fg-subtle` — the weekday header, the hour labels, an outside-month day number
-- `--color-fg-brand` — today's day number
+- `--color-text-primary` — a title
+- `--color-text-tertiary` — a day number
+- `--color-text-quaternary` — the weekday header, the hour labels, an outside-month day number
+- `--color-text-brand-secondary` — today's day number
 - `--color-fg-disabled` — a disabled chip
-- `--color-border-error` — a `canPlace`-refused ghost
-- `--color-ring` — the focus-visible outline
+- `--color-border-error_subtle` — a `canPlace`-refused ghost
+- `--color-focus-ring` — the focus-visible outline
 - `--color-utility-*-soft` / `-fg` / `-border` / `-accent` — the six-tone chip fill, label, hairline and dot, from the shared axis
 - `--radius-sm` — chip corners
 - `--shadow-lg` — the drag ghost

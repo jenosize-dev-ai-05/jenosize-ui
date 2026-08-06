@@ -96,11 +96,11 @@ describe("views", () => {
   it("month marks today, and does NOT when the focused month is elsewhere", () => {
     const { unmount } = render(<Harness />);
     // `today` shows as a brand dot beside the day number.
-    expect(document.querySelectorAll(".bg-bg-brand")).toHaveLength(1);
+    expect(document.querySelectorAll(".bg-brand-solid")).toHaveLength(1);
     unmount();
 
     render(<Harness focusedDate={new Date("2026-10-15T00:00:00Z")} />);
-    expect(document.querySelectorAll(".bg-bg-brand")).toHaveLength(0);
+    expect(document.querySelectorAll(".bg-brand-solid")).toHaveLength(0);
   });
 
   it.each(["month", "week", "day", "agenda"] as const)("%s renders an event", (view) => {
@@ -316,22 +316,22 @@ describe("config", () => {
 
   it("showNowLine={false} removes the line; it is absent when `now` is outside the range", () => {
     const { unmount } = render(<Harness view="week" showNowLine={false} />);
-    expect(document.querySelector(".h-px.bg-bg-brand")).toBeNull();
+    expect(document.querySelector(".h-px.bg-brand-solid")).toBeNull();
     unmount();
 
     const shown = render(<Harness view="week" />);
-    expect(document.querySelector(".h-px.bg-bg-brand")).not.toBeNull();
+    expect(document.querySelector(".h-px.bg-brand-solid")).not.toBeNull();
     shown.unmount();
 
     // Navigate away: `now` is still Aug 5, so a November week has no line.
     render(<Harness view="week" focusedDate={new Date("2026-11-04T00:00:00Z")} />);
-    expect(document.querySelector(".h-px.bg-bg-brand")).toBeNull();
+    expect(document.querySelector(".h-px.bg-brand-solid")).toBeNull();
   });
 
   it("the now-line is absent when `now` falls outside the hours window", () => {
     // now is 14:30; the window closes at 12:00.
     render(<Harness view="week" hours={[8, 12]} />);
-    expect(document.querySelector(".h-px.bg-bg-brand")).toBeNull();
+    expect(document.querySelector(".h-px.bg-brand-solid")).toBeNull();
   });
 
   it("an UNPINNED `now` advances every minute; a pinned one never moves", async () => {
@@ -346,7 +346,7 @@ describe("config", () => {
         const cal = useCalendar({ events: [], view: "day", timeZone: "UTC", now });
         return <Calendar instance={cal} />;
       }
-      const top = () => document.querySelector<HTMLElement>(".h-px.bg-bg-brand")?.style.top;
+      const top = () => document.querySelector<HTMLElement>(".h-px.bg-brand-solid")?.style.top;
 
       const live = render(<Live />);
       const before = top();
@@ -450,7 +450,7 @@ describe("className", () => {
     expect(tokens(wrapper)).toContain("h-[640px]");
     expect(tokens(wrapper)).toContain("max-w-4xl");
     // The chip keeps its own tone roles; a layout override never reaches internals.
-    expect(tokens(screen.getByRole("button", { name: /Trip/ })).join(" ")).toContain("bg-utility-brand-soft");
+    expect(tokens(screen.getByRole("button", { name: /Trip/ })).join(" ")).toContain("bg-utility-brand-50");
   });
 
   it("the container query lives on a WRAPPER, never on the grid itself", () => {

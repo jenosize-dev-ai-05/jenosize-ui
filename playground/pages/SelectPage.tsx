@@ -307,8 +307,8 @@ function SkeletonRows({ rows = 3 }: { rows?: number }) {
     <div aria-hidden="true" className="flex flex-col gap-0.5 p-1">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-2 px-1 py-2">
-          <span className="size-6 shrink-0 animate-pulse rounded-full bg-bg-muted" />
-          <span className={`h-2.5 animate-pulse rounded bg-bg-muted ${widths[i % widths.length]}`} />
+          <span className="size-6 shrink-0 animate-pulse rounded-full bg-tertiary" />
+          <span className={`h-2.5 animate-pulse rounded bg-tertiary ${widths[i % widths.length]}`} />
         </div>
       ))}
     </div>
@@ -408,7 +408,7 @@ function SelectPlayground() {
   // The trailing ⌘K is per-option metadata now (mirrored on the trigger too) —
   // in the data-first form it lives on the option's `trailing` node.
   const options: SelectOption[] = cfg.trailing
-    ? data.map((o) => ({ ...o, trailing: <kbd className="rounded border border-border px-1 font-sans text-xs text-fg-quaternary">⌘K</kbd> }))
+    ? data.map((o) => ({ ...o, trailing: <kbd className="rounded border border-secondary px-1 font-sans text-xs text-fg-quaternary">⌘K</kbd> }))
     : data;
 
   const shared = {
@@ -446,8 +446,8 @@ function SelectPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Select playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Select playground</h3>
+        <p className="text-sm text-tertiary">
           Configure every prop and copy the generated code. Switch the option style to see icon / avatar / dot / supporting-text rows. Click the trigger to open
           the listbox.
         </p>
@@ -517,15 +517,15 @@ function AssigneeStory() {
       description="The everyday people-picker: each row's leading node is an <Avatar> and supporting is an @handle, and the pick mirrors both onto the trigger. Change the assignee and watch the task card update."
       preview={
         <Card padding="none" className="w-full max-w-sm p-5">
-          <p className="text-xs font-medium tracking-wide text-fg-muted uppercase">Task</p>
-          <h4 className="mt-1 text-md font-semibold text-fg">Design review — checkout flow</h4>
+          <p className="text-xs font-medium tracking-wide text-tertiary uppercase">Task</p>
+          <h4 className="mt-1 text-md font-semibold text-primary">Design review — checkout flow</h4>
           <div className="mt-4">
             <Select label="Assignee" value={assignee} onValueChange={(v) => setAssignee(v)} options={PEOPLE} placeholder="Assign to…" />
           </div>
-          <p className="mt-3 text-sm text-fg-muted">
+          <p className="mt-3 text-sm text-tertiary">
             {selected ? (
               <>
-                Assigned to <span className="font-medium text-fg">{txt(selected.label)}</span> ({txt(selected.supporting)}).
+                Assigned to <span className="font-medium text-primary">{txt(selected.label)}</span> ({txt(selected.supporting)}).
               </>
             ) : (
               "Unassigned — pick a teammate above."
@@ -543,8 +543,8 @@ function AssigneeStory() {
               onChange={(v) => setAssignee(v === "none" ? null : v)}
             />
           </Field>
-          <p className="text-xs text-fg-muted">
-            Selecting a row and this segmented control both drive the same controlled <code className="rounded bg-bg-muted px-1">value</code>.
+          <p className="text-xs text-tertiary">
+            Selecting a row and this segmented control both drive the same controlled <code className="rounded bg-tertiary px-1">value</code>.
           </p>
         </>
       }
@@ -641,9 +641,9 @@ const EMPTY_NOTE: Record<EmptyScenario, string> = {
 
 /** An empty-state node with a CTA — proves `emptyMessage` takes any ReactNode. */
 const EMPTY_CTA = (
-  <div className="px-3 py-6 text-center text-sm text-fg-muted">
+  <div className="px-3 py-6 text-center text-sm text-tertiary">
     No teammates found.{" "}
-    <button type="button" className="cursor-pointer font-medium text-fg-brand outline-none hover:underline focus-visible:underline">
+    <button type="button" className="cursor-pointer font-medium text-brand-secondary outline-none hover:underline focus-visible:underline">
       Invite by email →
     </button>
   </div>
@@ -662,9 +662,9 @@ function buildEmptyCode(scenario: EmptyScenario): string {
   options={[]}
   placeholder="Search teammates…"
   emptyMessage={
-    <div className="px-3 py-6 text-center text-sm text-fg-muted">
+    <div className="px-3 py-6 text-center text-sm text-tertiary">
       No teammates found.{" "}
-      <button className="font-medium text-fg-brand hover:underline">Invite by email →</button>
+      <button className="font-medium text-brand-secondary hover:underline">Invite by email →</button>
     </div>
   }
 />`;
@@ -697,7 +697,7 @@ function EmptyPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{EMPTY_NOTE[scenario]}</p>
+          <p className="text-sm text-tertiary">{EMPTY_NOTE[scenario]}</p>
           <CodeBlock code={buildEmptyCode(scenario)} />
         </div>
       }
@@ -721,8 +721,8 @@ function buildAsyncCode(result: AsyncResult): string {
     '  <div aria-hidden className="flex flex-col gap-0.5 p-1">',
     "    {Array.from({ length: 3 }, (_, i) => (",
     '      <div key={i} className="flex items-center gap-2 px-1 py-2">',
-    '        <span className="size-6 shrink-0 animate-pulse rounded-full bg-bg-muted" />',
-    '        <span className="h-2.5 w-2/3 animate-pulse rounded bg-bg-muted" />',
+    '        <span className="size-6 shrink-0 animate-pulse rounded-full bg-tertiary" />',
+    '        <span className="h-2.5 w-2/3 animate-pulse rounded bg-tertiary" />',
     "      </div>",
     "    ))}",
     "  </div>",
@@ -813,7 +813,7 @@ function AsyncPlayground() {
             type="button"
             onClick={reset}
             disabled={status === "idle"}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted disabled:opacity-50"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary disabled:opacity-50"
           >
             Re-arm fetch
           </button>
@@ -821,7 +821,7 @@ function AsyncPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {status === "idle"
               ? "Idle — open the trigger to start the fetch."
               : status === "loading"
@@ -929,8 +929,8 @@ const opts = countries.slice(0, loaded);
     case "emptyCta": {
       return `<Select label="Assignee" options={[]} placeholder="Search teammates…"
   emptyMessage={                                          // 6 · any ReactNode
-    <div className="px-3 py-6 text-center text-sm text-fg-muted">
-      No teammates found. <button className="font-medium text-fg-brand hover:underline">Invite by email →</button>
+    <div className="px-3 py-6 text-center text-sm text-tertiary">
+      No teammates found. <button className="font-medium text-brand-secondary hover:underline">Invite by email →</button>
     </div>
   }
 />`;
@@ -1023,8 +1023,8 @@ function FooterPlayground() {
                 type="button"
                 onClick={() => selectConfig(o.value)}
                 className={cn(
-                  "rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  config === o.value ? "bg-bg-brand text-fg-on-brand" : "text-fg-secondary hover:bg-bg-muted"
+                  "rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  config === o.value ? "bg-brand-solid text-fg-white" : "text-secondary hover:bg-tertiary"
                 )}
               >
                 {o.label}
@@ -1035,7 +1035,7 @@ function FooterPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{FOOTER_NOTE[config]}</p>
+          <p className="text-sm text-tertiary">{FOOTER_NOTE[config]}</p>
           <CodeBlock code={buildFooterCode(config, loaded, total)} />
         </div>
       }
@@ -1168,7 +1168,7 @@ function ValueOverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {display === "count"
               ? 'display="count" sidesteps overflow entirely — "N selected" is one line at any selection size, so the trigger keeps the same fixed bar height as every other control. The exact members stop being visible, which is the trade.'
               : maxRows === 0
@@ -1322,18 +1322,18 @@ function ErrorFormPlayground() {
           />
           <button
             type="submit"
-            className="cursor-pointer rounded-md bg-bg-brand px-3 py-2 font-sans text-sm font-semibold text-fg-on-brand shadow-xs hover:bg-bg-brand-hover"
+            className="cursor-pointer rounded-md bg-brand-solid px-3 py-2 font-sans text-sm font-semibold text-fg-white shadow-xs hover:bg-brand-solid_hover"
           >
             Add teammate
           </button>
           {added ? (
-            <p className="font-sans text-sm text-fg-success">Added with role “{txt(ROLE_DESCRIPTIONS.find((r) => r.value === added)?.label)}”.</p>
+            <p className="font-sans text-sm text-success-primary">Added with role “{txt(ROLE_DESCRIPTIONS.find((r) => r.value === added)?.label)}”.</p>
           ) : null}
         </form>
       }
       controls={
-        <p className="text-sm text-fg-muted">
-          This story is driven by the form itself — submit empty, then pick a role. The <code className="rounded bg-bg-muted px-1">error</code> string is the
+        <p className="text-sm text-tertiary">
+          This story is driven by the form itself — submit empty, then pick a role. The <code className="rounded bg-tertiary px-1">error</code> string is the
           only thing toggling validity.
         </p>
       }
@@ -1375,14 +1375,14 @@ function InteractionPlayground() {
             options={ROLE_OPTS}
             placeholder="Select a role"
           />
-          <dl className="flex gap-4 font-mono text-xs text-fg-muted">
+          <dl className="flex gap-4 font-mono text-xs text-tertiary">
             <div className="flex gap-1">
               <dt>open:</dt>
-              <dd className="font-medium text-fg">{String(open)}</dd>
+              <dd className="font-medium text-primary">{String(open)}</dd>
             </div>
             <div className="flex gap-1">
               <dt>value:</dt>
-              <dd className="font-medium text-fg">{JSON.stringify(value)}</dd>
+              <dd className="font-medium text-primary">{JSON.stringify(value)}</dd>
             </div>
           </dl>
         </div>
@@ -1393,7 +1393,7 @@ function InteractionPlayground() {
           <button
             type="button"
             onClick={() => setValue(null)}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Clear selection
           </button>
@@ -1585,7 +1585,7 @@ function OpenToggle({ open, onToggle }: { open: boolean; onToggle: () => void })
     <button
       type="button"
       onClick={onToggle}
-      className="w-fit rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+      className="w-fit rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
     >
       {open ? "Close the list" : "Open the list"}
     </button>
@@ -2163,7 +2163,7 @@ const items = [
                 value: "archive",
                 label: "Archive",
                 leading: <ArchiveIcon />,
-                trailing: <kbd className="rounded border border-border px-1 font-sans text-xs text-fg-quaternary">⌘A</kbd>,
+                trailing: <kbd className="rounded border border-secondary px-1 font-sans text-xs text-fg-quaternary">⌘A</kbd>,
               },
             ]}
           />

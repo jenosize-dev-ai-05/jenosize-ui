@@ -242,7 +242,7 @@ export function DatePicker(props: DatePickerProps) {
   }, [fullWidth, displayFormat, locale, era, placeholder]);
 
   const valueNode = (
-    <span id={valueId} className={cn(sizingCandidates.length > 0 && INTRINSIC_CELL, "truncate", printed == null ? "text-fg-subtle" : "font-medium")}>
+    <span id={valueId} className={cn(sizingCandidates.length > 0 && INTRINSIC_CELL, "truncate", printed == null ? "text-quaternary" : "font-medium")}>
       {printed ?? placeholder}
     </span>
   );
@@ -317,7 +317,7 @@ export function DatePicker(props: DatePickerProps) {
           // reads it with `has-*` rather than owning a variant it can never match. `focus-within`
           // already covers plain focus; this keeps the ring lit while the popover is open.
           "has-[[data-popup-open]]:outline-2 has-[[data-popup-open]]:-outline-offset-2",
-          isInvalid ? "has-[[data-popup-open]]:outline-ring-error" : "has-[[data-popup-open]]:outline-ring"
+          isInvalid ? "has-[[data-popup-open]]:outline-focus-ring-error" : "has-[[data-popup-open]]:outline-focus-ring"
         )}
         onMouseDown={(event) => {
           // The trigger fills the shell's CONTENT box, so the h-padding strip is not inside the

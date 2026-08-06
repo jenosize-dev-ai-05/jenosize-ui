@@ -98,7 +98,7 @@ describe("DateInput", () => {
 
   it("error marks the group invalid and reddens the asterisk", () => {
     render(<DateInput label="Date" required error="Enter a valid date" />);
-    expect(screen.getByText("*").className).toContain("text-fg-error");
+    expect(screen.getByText("*").className).toContain("text-error-primary");
   });
 
   it("hideRequiredIndicator hides the asterisk but keeps required semantics", () => {
@@ -124,19 +124,19 @@ describe("DateInput", () => {
     // The edge is an inset OUTLINE, not a ring (shared `FieldShell` recipe) — it paints on top of
     // children so a full-height add-on divider can't cover it.
     const { container, rerender } = render(<DateInput label="Date" />);
-    expect(container.querySelector('[class*="outline-border-strong"]')).not.toBeNull();
+    expect(container.querySelector('[class*="outline-primary"]')).not.toBeNull();
     rerender(<DateInput label="Date" error="Required" />);
-    expect(container.querySelector('[class*="outline-border-error"]')).not.toBeNull();
-    expect(container.querySelector('[class*="focus-within:outline-ring-error"]')).not.toBeNull();
+    expect(container.querySelector('[class*="outline-error_subtle"]')).not.toBeNull();
+    expect(container.querySelector('[class*="focus-within:outline-focus-ring-error"]')).not.toBeNull();
   });
 
   it("segments carry the brand focus treatment + placeholder tint classes", () => {
     render(<DateInput label="Date" />);
     const month = seg("Month");
-    expect(month.className).toContain("focus:bg-bg-brand");
+    expect(month.className).toContain("focus:bg-brand-solid");
     expect(month.className).toContain("focus:font-medium");
-    expect(month.className).toContain("focus:text-fg-on-brand");
-    expect(month.className).toContain("text-fg-subtle"); // empty → placeholder tint
+    expect(month.className).toContain("focus:text-fg-white");
+    expect(month.className).toContain("text-quaternary"); // empty → placeholder tint
   });
 
   it("disabled fades the shell and removes the segments from the tab order", () => {

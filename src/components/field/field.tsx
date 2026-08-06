@@ -46,7 +46,7 @@ export function useFieldValidity(invalid = false, error?: string): FieldValidity
 
 /** Label row styling — shared by both frames (and by `Form.Array`, whose row
  *  group is a field group like any other). */
-export const FIELD_LABEL_CLASS = "flex items-center gap-0.5 font-sans text-sm font-medium text-fg-secondary";
+export const FIELD_LABEL_CLASS = "flex items-center gap-0.5 font-sans text-sm font-medium text-secondary";
 
 interface LabelInnerProps {
   label: React.ReactNode;
@@ -64,7 +64,7 @@ function LabelInner({ label, required, hideRequiredIndicator, isInvalid, tooltip
     <>
       {label}
       {required && !hideRequiredIndicator ? (
-        <span aria-hidden="true" className={isInvalid ? "text-fg-error" : "text-fg-brand-tertiary"}>
+        <span aria-hidden="true" className={isInvalid ? "text-error-primary" : "text-brand-tertiary"}>
           *
         </span>
       ) : null}
@@ -77,7 +77,7 @@ function LabelInner({ label, required, hideRequiredIndicator, isInvalid, tooltip
             // this button out of Field's disabled propagation.
             disabled={false}
             aria-label={tooltip}
-            className="flex cursor-pointer text-fg-quaternary transition-colors duration-200 outline-none hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover"
+            className="flex cursor-pointer text-fg-quaternary transition-colors duration-200 outline-none hover:text-fg-quaternary_hover focus-visible:text-fg-quaternary_hover"
           >
             <HelpCircleIcon className="size-4" />
           </button>
@@ -111,12 +111,12 @@ function FieldMessages({ hint, error, showError, size, hintId, errorId }: FieldM
   return (
     <>
       {hint && !showError ? (
-        <Field.Description id={hintId} render={<div />} className={cn("font-sans text-fg-muted", HINT_TEXT[size])}>
+        <Field.Description id={hintId} render={<div />} className={cn("font-sans text-tertiary", HINT_TEXT[size])}>
           {hint}
         </Field.Description>
       ) : null}
       {showError ? (
-        <Field.Error id={errorId} match className={cn("font-sans text-fg-error", HINT_TEXT[size])}>
+        <Field.Error id={errorId} match className={cn("font-sans text-error-primary", HINT_TEXT[size])}>
           {error}
         </Field.Error>
       ) : null}

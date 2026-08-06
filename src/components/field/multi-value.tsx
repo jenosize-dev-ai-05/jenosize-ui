@@ -22,8 +22,8 @@ export type MultiDisplay = "count" | "tags";
 export function MultiValueCount({ count, supportingText }: { count: number; supportingText?: React.ReactNode }): React.ReactElement {
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <span className="truncate font-medium text-fg">{count} selected</span>
-      {supportingText ? <span className="shrink-0 truncate text-fg-muted">{supportingText}</span> : null}
+      <span className="truncate font-medium text-primary">{count} selected</span>
+      {supportingText ? <span className="shrink-0 truncate text-tertiary">{supportingText}</span> : null}
     </span>
   );
 }

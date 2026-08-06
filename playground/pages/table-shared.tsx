@@ -105,8 +105,8 @@ export function MemberIdentity({ row }: { row: Member }) {
     <span className="flex items-center gap-3">
       <Avatar size="sm" name={row.name} />
       <span className="min-w-0">
-        <span className="block truncate font-medium text-fg">{row.name}</span>
-        <span className="block truncate text-fg-muted">{row.email}</span>
+        <span className="block truncate font-medium text-primary">{row.name}</span>
+        <span className="block truncate text-tertiary">{row.email}</span>
       </span>
     </span>
   );
@@ -365,29 +365,29 @@ export function TableStory({ stageClassName, ...props }: React.ComponentProps<ty
 /** A labelled number beside a live demo — "what the engine thinks right now". */
 export function Readout({ label, value }: { label: string; value: string }) {
   return (
-    <span className="flex items-center justify-between gap-3 rounded-md bg-bg-muted px-3 py-2">
-      <span className="text-fg-muted">{label}</span>
-      <span className="font-medium text-fg tabular-nums">{value}</span>
+    <span className="flex items-center justify-between gap-3 rounded-md bg-tertiary px-3 py-2">
+      <span className="text-tertiary">{label}</span>
+      <span className="font-medium text-primary tabular-nums">{value}</span>
     </span>
   );
 }
 
 /** A one-line note under a preview, for the sentence that explains what just happened. */
 export function Note({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <p className={cn("text-sm text-fg-muted", className)}>{children}</p>;
+  return <p className={cn("text-sm text-tertiary", className)}>{children}</p>;
 }
 
 /** Inline code inside prose. Spelled once here because the page needs it ~40 times. */
 export function C({ children }: { children: React.ReactNode }) {
-  return <code className="rounded bg-bg-muted px-1 font-mono text-[0.9em]">{children}</code>;
+  return <code className="rounded bg-tertiary px-1 font-mono text-[0.9em]">{children}</code>;
 }
 
 /** A short "why" aside: a titled, muted card that is not a demo stage. */
 export function Aside({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <Card variant="subtle" padding="md" className="flex flex-col gap-1.5">
-      <p className="text-sm font-semibold text-fg">{title}</p>
-      <div className="flex flex-col gap-2 text-sm text-fg-muted">{children}</div>
+      <p className="text-sm font-semibold text-primary">{title}</p>
+      <div className="flex flex-col gap-2 text-sm text-tertiary">{children}</div>
     </Card>
   );
 }

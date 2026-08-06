@@ -104,13 +104,13 @@ export function Appointment() {
 
 ## States
 
-- **focus (segment)** — the focused segment highlights with `--color-bg-brand` fill + `--color-fg-on-brand` text and bumps to `font-medium` (UUI 1:1); the caret is transparent (segments are spinbuttons, not text carets).
-- **focus-within (field)** — the shell shows a 2px ring `--color-ring` (`--color-ring-error` in error).
-- **empty / placeholder** — unfilled segments show `MM`/`DD`/`YYYY` (and `--`/`AM` for time) in `--color-fg-subtle` (uppercase). Separators (`/`, `,`, `:`) render one stop lighter in `--color-fg-quaternary`.
+- **focus (segment)** — the focused segment highlights with `--color-bg-brand-solid` fill + `--color-fg-white` text and bumps to `font-medium` (UUI 1:1); the caret is transparent (segments are spinbuttons, not text carets).
+- **focus-within (field)** — the shell shows a 2px ring `--color-focus-ring` (`--color-focus-ring-error` in error).
+- **empty / placeholder** — unfilled segments show `MM`/`DD`/`YYYY` (and `--`/`AM` for time) in `--color-text-quaternary` (uppercase). Separators (`/`, `,`, `:`) render one stop lighter in `--color-fg-quaternary`.
 - **min/max** — the year segment clamps to the min/max years; day rolls within the month's length; month wraps 1↔12; hour/minute/second wrap within their range.
 - **overflow (long formats)** — a long format (date + time + seconds + AM/PM) can exceed a bounded field; the segment row always scrolls horizontally (`min-w-0 overflow-x-auto`, native scrollbar hidden) with a top/edge fade (`useScrollFade`) instead of spilling past the border. The shell keeps its ring/border crisp (the fade masks only the inner segment row).
 - **disabled** — fades via `opacity-50` + `cursor-not-allowed`; segments are not focusable.
-- **error** — red border/ring; `Field.Error` uses `--color-fg-error`; required `*` turns red.
+- **error** — red border/ring; `Field.Error` uses `--color-text-error-primary`; required `*` turns red.
 
 ## Clipboard
 
@@ -134,19 +134,19 @@ Ambiguity rules worth knowing: a day/month pair is read in the FORMAT's order an
 
 ## Tokens used
 
-- `--color-bg`
-- `--color-bg-brand` (focused segment)
-- `--color-fg`
-- `--color-fg-on-brand`
-- `--color-fg-secondary`
-- `--color-fg-subtle`
+- `--color-bg-primary`
+- `--color-bg-brand-solid` (focused segment)
+- `--color-text-primary`
+- `--color-fg-white`
+- `--color-text-secondary`
+- `--color-text-quaternary`
 - `--color-fg-quaternary` (leading icon)
-- `--color-fg-brand`
-- `--color-fg-error`
-- `--color-border-strong`
-- `--color-border-error`
-- `--color-ring`
-- `--color-ring-error`
+- `--color-text-brand-secondary`
+- `--color-text-error-primary`
+- `--color-border-primary`
+- `--color-border-error_subtle`
+- `--color-focus-ring`
+- `--color-focus-ring-error`
 - `--radius-md`
 - `--shadow-xs`
 - `--font-sans`

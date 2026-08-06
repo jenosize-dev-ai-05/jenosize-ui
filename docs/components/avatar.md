@@ -70,14 +70,14 @@ export function Example() {
 | `name`            | `string`                                                 | `undefined`     | Person's name. Drives the derived **initials** (up to 2 letters, uppercased) and the root `aria-label`.                                                                                                                                                                                                                                                                                                                        |
 | `size`            | `"xxs" \| "xs" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl"` | **`"md"`**      | Fixed pixel size of the avatar (see Variants).                                                                                                                                                                                                                                                                                                                                                                                 |
 | `shape`           | `"circle" \| "square"`                                   | **`"circle"`**  | Outer corner radius.                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `border`          | `boolean`                                                | `false`         | Outer hairline frame: a `ring-1` of `--color-border-alt` plus per-size inner padding (`p-px` xxs–md · `1.5px` lg · `p-0.5` xl/2xl). `AvatarLabelGroup` applies it automatically (Untitled UI's `border`).                                                                                                                                                                                                                      |
+| `border`          | `boolean`                                                | `false`         | Outer hairline frame: a `ring-1` of `--color-border-secondary_alt` plus per-size inner padding (`p-px` xxs–md · `1.5px` lg · `p-0.5` xl/2xl). `AvatarLabelGroup` applies it automatically (Untitled UI's `border`).                                                                                                                                                                                                            |
 | `status`          | `"online" \| "offline"`                                  | `undefined`     | Presence dot in the bottom-right slot. Hidden when `verified` or `badge` is set.                                                                                                                                                                                                                                                                                                                                               |
 | `verified`        | `boolean`                                                | `false`         | Untitled UI's scalloped verification **seal** in the bottom-right slot, filled with `--color-verified` (a conventional "verified blue" — not the brand purple). Wins over `status`/`count`; hidden when `badge` is set.                                                                                                                                                                                                        |
-| `count`           | `number`                                                 | `undefined`     | Numeric badge on `--color-bg-error`, bottom-right — shares the verified/badge slot geometry (per-size box + page-bg cutout ring), so it sits and scales like the other indicators. **Lowest priority** — any of `badge`/`verified`/`status` wins.                                                                                                                                                                              |
+| `count`           | `number`                                                 | `undefined`     | Numeric badge on `--color-bg-error-solid`, bottom-right — shares the verified/badge slot geometry (per-size box + page-bg cutout ring), so it sits and scales like the other indicators. **Lowest priority** — any of `badge`/`verified`/`status` wins.                                                                                                                                                                        |
 | `placeholderIcon` | `ReactNode`                                              | `<UserIcon />`  | Overrides the default icon fallback (shown when there is no image **and** no initials). Auto-sized to the avatar's icon box; forced `aria-hidden`.                                                                                                                                                                                                                                                                             |
 | `placeholder`     | `ReactNode`                                              | `undefined`     | Free-form fallback node — replaces the **entire** fallback content. Lowest fallback priority (initials and `placeholderIcon` win). Renders as-is; the node controls its own look.                                                                                                                                                                                                                                              |
 | `badge`           | `ReactNode`                                              | `undefined`     | Custom node (e.g. a company logo) in the bottom-right slot. **Highest priority** — wins over `verified`/`status`/`count`. The slot only positions + clips (circle) + contrast-rings it; **the node fully controls its own background/fill**. `aria-hidden`.                                                                                                                                                                    |
-| `focusable`       | `boolean`                                                | `false`         | Draws the focus-visible outline on the avatar itself (`outline-2` + 2px offset, `--color-ring`) when a wrapping link/button marked `group` is focused — for clickable avatars.                                                                                                                                                                                                                                                 |
+| `focusable`       | `boolean`                                                | `false`         | Draws the focus-visible outline on the avatar itself (`outline-2` + 2px offset, `--color-focus-ring`) when a wrapping link/button marked `group` is focused — for clickable avatars.                                                                                                                                                                                                                                           |
 | `imageProps`      | `Omit<ComponentPropsWithoutRef<"img">, "src" \| "alt">`  | `undefined`     | Extra attributes spread onto the underlying `<img>` — e.g. `loading="lazy"`, `decoding`, `sizes`, `referrerPolicy`, `crossOrigin`, `fetchPriority`. For lazy-loading and image-CDN needs; `className` is merged. **`src`/`alt` are excluded**: they have dedicated props that also drive the fallback wiring, so a second channel for the same thing would just quietly lose ([type-safety policy](../type-safety-policy.md)). |
 | `className`       | `string`                                                 | `undefined`     | **Layout/spacing only** (margins, positioning), merged via `cn()`. Not for restyling internals.                                                                                                                                                                                                                                                                                                                                |
 
@@ -163,41 +163,41 @@ At `xxs` (16px) there is no legible room for two-letter initials, so the avatar 
 
 **`status`** — `online` | `offline` (default: none)
 
-- `online`: dot filled with `--color-status-online` (success-500) + Untitled UI's skeuomorphic sheen (three stacked radial white-alpha gradients + a top reflection ellipse — pure white alphas, theme-agnostic).
-- `offline`: same treatment on `--color-border-strong` (light neutral).
-- Dot always wears a `1.5px` ring of `--color-bg` to separate it from the avatar edge.
+- `online`: dot filled with `--color-fg-success-secondary` (success-500) + Untitled UI's skeuomorphic sheen (three stacked radial white-alpha gradients + a top reflection ellipse — pure white alphas, theme-agnostic).
+- `offline`: same treatment on `--color-border-primary` (light neutral).
+- Dot always wears a `1.5px` ring of `--color-bg-primary` to separate it from the avatar edge.
 
-**`border`** — `false` (default) | `true` — outer `ring-1` of `--color-border-alt` + per-size inner padding; the image/fallback shrinks into an inner circle so the ring reads as a frame.
+**`border`** — `false` (default) | `true` — outer `ring-1` of `--color-border-secondary_alt` + per-size inner padding; the image/fallback shrinks into an inner circle so the ring reads as a frame.
 
-**`AvatarProfilePhoto` size** — `sm` 72px · **`md`** 96px · `lg` 160px. Untitled UI's two-layer frame: root is a page-background (`--color-bg`) circle with a `ring-1` `--color-border-alt` hairline and per-size padding (3 / 4 / 6px, widening to 4 / 5 / 7px around a fallback); the inner circle carries the photo, elevation (none / `shadow-xl` / `shadow-2xl`), and the contrast treatment (hairline `0.75px` + gloss `1.5px` at md/lg). Initials use the display scale: `--text-3xl` (30px) · `--text-4xl` (36/44) · `--text-6xl` (60/72), both display steps at −0.02em tracking.
+**`AvatarProfilePhoto` size** — `sm` 72px · **`md`** 96px · `lg` 160px. Untitled UI's two-layer frame: root is a page-background (`--color-bg-primary`) circle with a `ring-1` `--color-border-secondary_alt` hairline and per-size padding (3 / 4 / 6px, widening to 4 / 5 / 7px around a fallback); the inner circle carries the photo, elevation (none / `shadow-xl` / `shadow-2xl`), and the contrast treatment (hairline `0.75px` + gloss `1.5px` at md/lg). Initials use the display scale: `--text-3xl` (30px) · `--text-4xl` (36/44) · `--text-6xl` (60/72), both display steps at −0.02em tracking.
 
-Initials font weight is fixed at `--font-weight-semibold`. Fallback surface is `--color-bg-muted`; initials use `--color-fg-subtle`; the fallback icon uses `--color-fg-quaternary`.
+Initials font weight is fixed at `--font-weight-semibold`. Fallback surface is `--color-bg-tertiary`; initials use `--color-text-quaternary`; the fallback icon uses `--color-fg-quaternary`.
 
 ## States
 
 Avatar is **non-interactive** by default — only image lifecycle states (driven by Base UI):
 
-- **loading** — while `src` is fetching, the fallback (initials/icon on `--color-bg-muted`) is shown. A short fixed `delay` on the fallback prevents a flash when the image is cached and resolves instantly.
+- **loading** — while `src` is fetching, the fallback (initials/icon on `--color-bg-tertiary`) is shown. A short fixed `delay` on the fallback prevents a flash when the image is cached and resolves instantly.
 - **loaded** — `Avatar.Image` becomes visible and covers the fallback (`object-cover`). Only now does the white gloss render (and only at `sm`+) — it is gated on the image having actually **loaded**, mirroring UUI's `canShowImage`, so a broken `src` never shows a spurious gloss over initials.
 - **error** — if `src` fails, the image stays hidden and the fallback persists (no broken-image glyph, no gloss).
 - A hairline dark outline (`0.5px` `black/16`, inset) is drawn over the avatar in all states so light images/initials stay separated from the page background; the gloss is a top/bottom-masked `white/32` border.
-- **focus-visible** (opt-in via `focusable`) — when a wrapping link/button marked `group` is focused, the avatar itself draws a 2px `--color-ring` outline with a 2px transparent offset (the OUTSET focus convention).
+- **focus-visible** (opt-in via `focusable`) — when a wrapping link/button marked `group` is focused, the avatar itself draws a 2px `--color-focus-ring` outline with a 2px transparent offset (the OUTSET focus convention).
 
-`AvatarAddButton` is interactive: **hover** `--color-bg-subtle` surface + `--color-fg-quaternary-hover` icon; **focus-visible** 2px `--color-ring` outline, 2px offset; **disabled** `opacity-50` + `cursor-not-allowed`; the tooltip shows its `title` on hover/focus.
+`AvatarAddButton` is interactive: **hover** `--color-bg-secondary` surface + `--color-fg-quaternary_hover` icon; **focus-visible** 2px `--color-focus-ring` outline, 2px offset; **disabled** `opacity-50` + `cursor-not-allowed`; the tooltip shows its `title` on hover/focus.
 
 ## Tokens used
 
-- `--color-bg-muted` — fallback surface (behind initials/icon); also the "+N" overflow tile
-- `--color-fg-subtle` — initials text (+ "+N" tile text)
+- `--color-bg-tertiary` — fallback surface (behind initials/icon); also the "+N" overflow tile
+- `--color-text-quaternary` — initials text (+ "+N" tile text)
 - `--color-fg-quaternary` — default fallback icon; `AvatarAddButton` icon (`-hover` on hover)
-- `--color-border-alt` — `border` frame ring, profile-photo frame + placeholder ring
-- `--color-bg` — indicator cutout ring, group stack ring, profile frame surface, add-button surface
-- `--color-bg-subtle` — add-button hover surface
-- `--color-status-online` — `online` dot fill
-- `--color-border-strong` — `offline` dot fill; add-button dashed border
+- `--color-border-secondary_alt` — `border` frame ring, profile-photo frame + placeholder ring
+- `--color-bg-primary` — indicator cutout ring, group stack ring, profile frame surface, add-button surface
+- `--color-bg-secondary` — add-button hover surface
+- `--color-fg-success-secondary` — `online` dot fill
+- `--color-border-primary` — `offline` dot fill; add-button dashed border
 - `--color-verified` — verified seal fill
-- `--color-bg-error` + `--color-fg-on-brand` — `count` micro-badge
-- `--color-ring` — `focusable` / add-button focus outline
+- `--color-bg-error-solid` + `--color-fg-white` — `count` micro-badge
+- `--color-focus-ring` — `focusable` / add-button focus outline
 - `--radius-full` / `--radius-sm` (square) / `--radius-2xl` (profile square)
 - `--font-weight-semibold` — initials weight
 - `--text-xs` … `--text-2xl` — initials size per `size`; `--text-3xl` / `--text-4xl` / `--text-6xl` — profile-photo initials

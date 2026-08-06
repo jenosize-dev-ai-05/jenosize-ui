@@ -94,7 +94,7 @@ const FAMILIES: Family[] = [
 
 /** The snippet a reader copies once they have found their icon. */
 function usageCode(family: Family, name: string): string {
-  const sizing = family.slug === "payment" || family.slug === "flag" ? 'className="h-6"' : 'className="size-5 text-fg-muted"';
+  const sizing = family.slug === "payment" || family.slug === "flag" ? 'className="h-6"' : 'className="size-5 text-tertiary"';
   return `import { ${name} } from "${family.importPath}";\n\n<${name} ${sizing} />`;
 }
 
@@ -117,9 +117,9 @@ function IconTile({
       onClick={onSelect}
       title={name}
       className={[
-        "flex cursor-pointer flex-col items-center gap-2 rounded-lg px-2 py-3 text-fg-muted transition",
-        "outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2",
-        selected ? "bg-bg-brand-soft text-fg-brand" : "hover:bg-bg-ghost-hover hover:text-fg",
+        "flex cursor-pointer flex-col items-center gap-2 rounded-lg px-2 py-3 text-tertiary transition",
+        "outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2",
+        selected ? "bg-brand-primary text-brand-secondary" : "hover:bg-ghost-hover hover:text-primary",
       ].join(" ")}
     >
       <Icon className={tileClass} />
@@ -142,7 +142,7 @@ function FamilyGrid({ family }: { family: Family }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-2xl text-sm text-fg-muted">{family.blurb}</p>
+      <p className="max-w-2xl text-sm text-tertiary">{family.blurb}</p>
 
       <div className="flex items-center gap-3">
         <Input
@@ -161,7 +161,7 @@ function FamilyGrid({ family }: { family: Family }) {
       {chosen ? <CodeBlock code={usageCode(family, chosen)} /> : null}
 
       {matches.length === 0 ? (
-        <Card variant="outlined" padding="lg" className="text-center text-sm text-fg-muted">
+        <Card variant="outlined" padding="lg" className="text-center text-sm text-tertiary">
           No icon in this family matches “{query}”.
         </Card>
       ) : (
@@ -194,7 +194,7 @@ function FileGrid() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-2xl text-sm text-fg-muted">
+      <p className="max-w-2xl text-sm text-tertiary">
         File-format marks. One component with a closed <code className="font-mono text-xs">type</code> union — a typo is a compile error, not a blank box.
       </p>
 
@@ -237,12 +237,12 @@ function FileGrid() {
               title={type}
               className={[
                 "flex cursor-pointer flex-col items-center gap-2 rounded-lg px-2 py-3 transition",
-                "outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2",
-                type === chosen ? "bg-bg-brand-soft" : "hover:bg-bg-ghost-hover",
+                "outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2",
+                type === chosen ? "bg-brand-primary" : "hover:bg-ghost-hover",
               ].join(" ")}
             >
               <FileTypeIcon type={type} tone={tone} className="size-8" />
-              <span className="w-full truncate text-center font-mono text-[10px] leading-tight text-fg-muted">{type}</span>
+              <span className="w-full truncate text-center font-mono text-[10px] leading-tight text-tertiary">{type}</span>
             </button>
           ))}
         </div>

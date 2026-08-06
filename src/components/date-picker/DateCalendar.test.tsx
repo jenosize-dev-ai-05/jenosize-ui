@@ -241,7 +241,7 @@ describe("DateCalendar — appearance", () => {
   it("draws NO box — the surface belongs to whoever places it", () => {
     render(<DateCalendar defaultMonth={AUG} />);
     const root = tokens(screen.getByRole("group"));
-    for (const boxy of ["border", "rounded-xl", "shadow-lg", "p-4", "bg-bg-raised"]) {
+    for (const boxy of ["border", "rounded-xl", "shadow-lg", "p-4", "bg-primary_alt"]) {
       expect(root).not.toContain(boxy);
     }
   });
@@ -254,7 +254,7 @@ describe("DateCalendar — appearance", () => {
     // A brand dot and the weight — and NO fill of its own. The grid's two neutral washes are spent on
     // the hover and the range band; a third static one made today read as a permanently-hovered cell.
     const resting = tokens(cell("2026-08-05"));
-    expect(resting).toContain("[--dot:var(--color-fg-brand)]");
+    expect(resting).toContain("[--dot:var(--color-text-brand-secondary)]");
     expect(resting.some((t) => /^\[&.*\]:bg-/.test(t))).toBe(false);
     unmount();
 
@@ -264,10 +264,10 @@ describe("DateCalendar — appearance", () => {
     render(<DateCalendar defaultMonth={AUG} value={new Date(2026, 7, 5)} />);
     const cls = tokens(cell("2026-08-05"));
     expect(cls).toContain("[&>button]:after:bg-(color:--dot)");
-    expect(cls).toContain("[&>button]:[--dot:var(--color-fg-on-brand)]");
+    expect(cls).toContain("[&>button]:[--dot:var(--color-fg-white)]");
     expect(cls).not.toContain("[&>button]:after:hidden");
     // …and the numeral beside it is the on-brand one.
-    expect(cls).toContain("[&>button]:text-fg-on-brand");
+    expect(cls).toContain("[&>button]:text-fg-white");
   });
 });
 
@@ -333,16 +333,16 @@ describe("DateRangeCalendar", () => {
 
     // The band is neutral and the brand belongs to the two ENDS alone — a purple band next to purple
     // endpoints left the only two days the user actually chose with nothing to stand out against.
-    expect(tokens(cell("2026-08-05"))).toEqual(expect.arrayContaining(["rounded-l-md", "bg-bg-ghost-hover", "[&>button]:bg-bg-brand"]));
-    expect(tokens(cell("2026-08-07"))).toEqual(expect.arrayContaining(["bg-bg-ghost-hover", "[&>button]:hover:bg-bg-selected"]));
-    expect(tokens(cell("2026-08-09"))).toEqual(expect.arrayContaining(["rounded-r-md", "bg-bg-ghost-hover", "[&>button]:bg-bg-brand"]));
+    expect(tokens(cell("2026-08-05"))).toEqual(expect.arrayContaining(["rounded-l-md", "bg-ghost-hover", "[&>button]:bg-brand-solid"]));
+    expect(tokens(cell("2026-08-07"))).toEqual(expect.arrayContaining(["bg-ghost-hover", "[&>button]:hover:bg-selected"]));
+    expect(tokens(cell("2026-08-09"))).toEqual(expect.arrayContaining(["rounded-r-md", "bg-ghost-hover", "[&>button]:bg-brand-solid"]));
     // Nothing in the band is brand-tinted any more.
-    expect(tokens(cell("2026-08-07"))).not.toContain("bg-bg-brand-soft");
+    expect(tokens(cell("2026-08-07"))).not.toContain("bg-brand-primary");
 
     // The reason `selected` is empty in range mode: rdp puts it on the range's cells TOO, and joins
     // its class strings without tailwind-merge — so a middle cell carrying both a brand fill and a
     // transparent override would be decided by Tailwind's emission order, not by our map.
-    expect(tokens(cell("2026-08-07"))).not.toContain("[&>button]:bg-bg-brand");
+    expect(tokens(cell("2026-08-07"))).not.toContain("[&>button]:bg-brand-solid");
   });
 
   it("paints the start day while the range is still HALF-OPEN", async () => {
@@ -355,12 +355,12 @@ describe("DateRangeCalendar", () => {
     await user.click(dayButton("2026-08-05")!);
 
     const start = tokens(cell("2026-08-05"));
-    expect(start).toContain("[&>button]:bg-bg-brand");
+    expect(start).toContain("[&>button]:bg-brand-solid");
     // …and it is the plain chip, not half a band: no range class exists yet to round one side only.
     expect(start).not.toContain("rounded-l-md");
-    expect(start).not.toContain("bg-bg-ghost-hover");
+    expect(start).not.toContain("bg-ghost-hover");
     // No other cell is painted — `isSelected` on a half-open range matches the start day alone.
-    expect(tokens(cell("2026-08-06"))).not.toContain("[&>button]:bg-bg-brand");
+    expect(tokens(cell("2026-08-06"))).not.toContain("[&>button]:bg-brand-solid");
   });
 
   it("a single-day range takes BOTH end classes and renders one rounded square", async () => {
@@ -370,7 +370,7 @@ describe("DateRangeCalendar", () => {
     await user.click(dayButton("2026-08-05")!);
 
     const only = tokens(cell("2026-08-05"));
-    expect(only).toEqual(expect.arrayContaining(["rounded-l-md", "rounded-r-md", "[&>button]:bg-bg-brand"]));
+    expect(only).toEqual(expect.arrayContaining(["rounded-l-md", "rounded-r-md", "[&>button]:bg-brand-solid"]));
   });
 
   it("`minNights` counts NIGHTS — a 1-night range is accepted at minNights={1}", async () => {

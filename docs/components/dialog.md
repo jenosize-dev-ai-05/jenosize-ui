@@ -177,24 +177,24 @@ The gutters are **deliberately asymmetric**: 24px above/below the **body** (the 
 
 ## States
 
-- **open** — On enter: the backdrop fades in (`BACKDROP_MOTION`, 200ms ease-out — and it now fades on the way OUT too: the `data-[closed]:hidden` that used to sit beside it made the scrim `display: none` from frame 1 of every dismissal, cancelling the transition, because Base UI stamps `data-closed` on the same frame as `data-ending-style`. The resting-closed state a `keepMounted` scrim needs is spelled as `opacity-0` + `pointer-events-none` instead) and the popup fades + rises 8px + zooms from 95% (`DIALOG_POPUP_MOTION` from `src/components/overlay/motion.ts` — the overlay-motion source of truth), driven by Base UI `data-[starting-style]` / `data-[ending-style]`. Exit reverses. Surface = `--color-bg`, scrim = `--color-bg-overlay`, edge = 1px inset ring in `--color-border-alt` (the locked floating-surface recipe shared with the Select/Combobox popups).
-- **close icon — hover** — Icon color goes `--color-fg-quaternary` → `--color-fg-subtle`; background becomes `--color-bg-subtle`. Motion is pinned `duration-100 ease-linear` (UUI CloseButton).
-- **close icon — focus-visible** — the locked outset CSS outline: 2px `--color-ring` outline at 2px offset (`outline-ring focus-visible:outline-2 focus-visible:outline-offset-2`, Button parity — no box-shadow ring, no painted offset). Keyboard-only.
+- **open** — On enter: the backdrop fades in (`BACKDROP_MOTION`, 200ms ease-out — and it now fades on the way OUT too: the `data-[closed]:hidden` that used to sit beside it made the scrim `display: none` from frame 1 of every dismissal, cancelling the transition, because Base UI stamps `data-closed` on the same frame as `data-ending-style`. The resting-closed state a `keepMounted` scrim needs is spelled as `opacity-0` + `pointer-events-none` instead) and the popup fades + rises 8px + zooms from 95% (`DIALOG_POPUP_MOTION` from `src/components/overlay/motion.ts` — the overlay-motion source of truth), driven by Base UI `data-[starting-style]` / `data-[ending-style]`. Exit reverses. Surface = `--color-bg-primary`, scrim = `--color-bg-overlay`, edge = 1px inset ring in `--color-border-secondary_alt` (the locked floating-surface recipe shared with the Select/Combobox popups).
+- **close icon — hover** — Icon color goes `--color-fg-quaternary` → `--color-text-quaternary`; background becomes `--color-bg-secondary`. Motion is pinned `duration-100 ease-linear` (UUI CloseButton).
+- **close icon — focus-visible** — the locked outset CSS outline: 2px `--color-focus-ring` outline at 2px offset (`outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2`, Button parity — no box-shadow ring, no painted offset). Keyboard-only.
 - **close icon — no pressed/active restyle** — matches UUI free tier (no `active:` classes anywhere).
 - **body — scroll** — When content overflows, the body scrolls internally (with a scroll-fade mask) while header/footer stay pinned; page scroll is locked by the primitive.
 
 ## Tokens used
 
-- `--color-bg` — popup surface
+- `--color-bg-primary` — popup surface
 - `--color-bg-overlay` — backdrop scrim (gray-950 @ 50%, constant in both themes)
-- `--color-border-alt` — 1px **inset ring** popup edge (black/10% light, gray-800 dark)
-- `--color-border` — header / footer divider hairline (`dividers`)
-- `--color-fg` — title text
-- `--color-fg-muted` — description and default body text
+- `--color-border-secondary_alt` — 1px **inset ring** popup edge (black/10% light, gray-800 dark)
+- `--color-border-secondary` — header / footer divider hairline (`dividers`)
+- `--color-text-primary` — title text
+- `--color-text-tertiary` — description and default body text
 - `--color-fg-quaternary` — close icon rest
-- `--color-fg-subtle` — close icon hover text
-- `--color-bg-subtle` — close icon hover background
-- `--color-ring` — close-button focus-visible outline
+- `--color-text-quaternary` — close icon hover text
+- `--color-bg-secondary` — close icon hover background
+- `--color-focus-ring` — close-button focus-visible outline
 - `--radius-2xl` — popup corner radius
 - `--shadow-xl` — popup elevation
 - `--text-lg`, `--text-lg--line-height`, `--text-lg--letter-spacing` — title (H3)
@@ -217,7 +217,7 @@ Provided for free by Base UI Dialog:
 
 What we add:
 
-- Visible `focus-visible` ring (`--color-ring`) on the close icon button.
+- Visible `focus-visible` ring (`--color-focus-ring`) on the close icon button.
 - `aria-label="Close"` on the auto close icon button (it is icon-only).
 - Always give the dialog an accessible name: a `title`, or `aria-label` for a chromeless dialog. A `description` is encouraged for context.
 

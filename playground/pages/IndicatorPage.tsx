@@ -133,10 +133,10 @@ function IndicatorPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Indicator playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Indicator playground</h3>
+        <p className="text-sm text-tertiary">
           Content (dot · icon · count), a shape (round · scalloped), and a tone are three orthogonal knobs — a verified seal is just{" "}
-          <code className="rounded bg-bg-muted px-1 py-0.5 font-mono text-xs">shape=&quot;scalloped&quot; color=&quot;info&quot; icon</code>.
+          <code className="rounded bg-tertiary px-1 py-0.5 font-mono text-xs">shape=&quot;scalloped&quot; color=&quot;info&quot; icon</code>.
         </p>
       </div>
 
@@ -200,8 +200,8 @@ function ServiceStatusList() {
       {STATUS_ROWS.map((s) => (
         <li key={s.name} className="flex items-center gap-3">
           <Indicator color={s.tone} label={s.label} />
-          <span className="text-sm font-medium text-fg">{s.name}</span>
-          <span className="ml-auto text-xs text-fg-muted">{s.note}</span>
+          <span className="text-sm font-medium text-primary">{s.name}</span>
+          <span className="ml-auto text-xs text-tertiary">{s.note}</span>
         </li>
       ))}
     </ul>
@@ -227,9 +227,9 @@ function NavMarkersDemo() {
       label: "Inbox",
       leading: <Inbox01Icon />,
       trailing: <Indicator color="brand" />,
-      content: <p className="pt-1 text-sm text-fg-muted">3 new messages.</p>,
+      content: <p className="pt-1 text-sm text-tertiary">3 new messages.</p>,
     },
-    { value: "chat", label: "Chat", leading: <MessageSquare01Icon />, content: <p className="pt-1 text-sm text-fg-muted">No unread chats.</p> },
+    { value: "chat", label: "Chat", leading: <MessageSquare01Icon />, content: <p className="pt-1 text-sm text-tertiary">No unread chats.</p> },
   ];
   return (
     <div className="flex w-full max-w-md flex-col items-start gap-6">
@@ -237,12 +237,12 @@ function NavMarkersDemo() {
         <button
           type="button"
           aria-label="Notifications (5 unread)"
-          className="relative rounded-lg p-2 text-fg-muted outline-none hover:bg-bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative rounded-lg p-2 text-tertiary outline-none hover:bg-tertiary focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <Bell01Icon className="size-5" />
           <Indicator count={5} bordered className="absolute -top-0.5 -right-0.5" />
         </button>
-        <span className="text-sm text-fg-muted">A count overlaid on an icon button</span>
+        <span className="text-sm text-tertiary">A count overlaid on an icon button</span>
       </div>
       <Tabs aria-label="Messages" items={tabs} className="w-full" />
     </div>
@@ -269,11 +269,11 @@ function PulsePlayground() {
         <div className="flex items-center gap-10">
           <div className="flex flex-col items-center gap-2">
             <Indicator color={tone} />
-            <span className="text-xs text-fg-muted">static</span>
+            <span className="text-xs text-tertiary">static</span>
           </div>
           <div className="flex flex-col items-center gap-2">
             <Indicator color={tone} pulse={pulse} />
-            <span className="text-xs text-fg-muted">{pulse ? "pulse" : "static"}</span>
+            <span className="text-xs text-tertiary">{pulse ? "pulse" : "static"}</span>
           </div>
         </div>
       }
@@ -285,7 +285,7 @@ function PulsePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{pulse ? "Live — the ring pings outward continuously." : "Static — a plain status dot."}</p>
+          <p className="text-sm text-tertiary">{pulse ? "Live — the ring pings outward continuously." : "Static — a plain status dot."}</p>
           <CodeBlock code={buildPulseCode(pulse, tone)} />
         </div>
       }
@@ -315,7 +315,7 @@ function CountPlayground() {
       preview={
         <div className="flex items-center gap-6">
           <Indicator count={count} max={max || undefined} />
-          <span className="font-mono text-sm text-fg-muted">renders “{display}”</span>
+          <span className="font-mono text-sm text-tertiary">renders “{display}”</span>
         </div>
       }
       controls={
@@ -331,7 +331,7 @@ function CountPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {count > 9 ? "Multi-digit counts widen into a pill so they never clip." : "A one-digit count stays a clean circle."}
           </p>
           <CodeBlock code={buildCountCode(count, max)} />
@@ -349,9 +349,9 @@ const SURFACE_OPTIONS = [
 ] as const;
 type Surface = (typeof SURFACE_OPTIONS)[number]["value"];
 const SURFACE_CLASS: Record<Surface, string> = {
-  page: "bg-bg",
-  subtle: "bg-bg-subtle",
-  brand: "bg-bg-brand",
+  page: "bg-primary",
+  subtle: "bg-secondary",
+  brand: "bg-brand-solid",
   photo: "bg-[linear-gradient(135deg,#f97316,#a855f7,#0ea5e9)]",
 };
 
@@ -371,11 +371,11 @@ function BorderedPlayground() {
         <div className={`flex items-center gap-8 rounded-lg p-8 ${SURFACE_CLASS[surface]}`}>
           <div className="flex flex-col items-center gap-2">
             <Indicator color="success" size="lg" />
-            <span className={`text-xs ${surface === "brand" || surface === "photo" ? "text-white/80" : "text-fg-muted"}`}>no ring</span>
+            <span className={`text-xs ${surface === "brand" || surface === "photo" ? "text-white/80" : "text-tertiary"}`}>no ring</span>
           </div>
           <div className="flex flex-col items-center gap-2">
             <Indicator color="success" size="lg" bordered={bordered} />
-            <span className={`text-xs ${surface === "brand" || surface === "photo" ? "text-white/80" : "text-fg-muted"}`}>
+            <span className={`text-xs ${surface === "brand" || surface === "photo" ? "text-white/80" : "text-tertiary"}`}>
               {bordered ? "bordered" : "no ring"}
             </span>
           </div>
@@ -389,7 +389,7 @@ function BorderedPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {surface === "page"
               ? "On the page background the cutout ring blends in — that is intended (a plain surface needs no separation)."
               : "Over color/photo the page-bg ring reads as a crisp gap around the marker."}

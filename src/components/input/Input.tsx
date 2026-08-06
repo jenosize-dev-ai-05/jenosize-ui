@@ -165,7 +165,7 @@ export function Input(props: InputProps) {
                 // to fight (see SLOT_ICON).
                 className={cn(
                   "inline-flex shrink-0 cursor-pointer text-fg-quaternary transition duration-100 ease-linear outline-none disabled:cursor-not-allowed",
-                  "hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover",
+                  "hover:text-fg-quaternary_hover focus-visible:text-fg-quaternary_hover",
                   "[&_svg]:size-4 [&_svg]:[stroke-width:2.25px]"
                 )}
               >
@@ -184,7 +184,7 @@ export function Input(props: InputProps) {
           // must keep the 8px radius and the fg text color instead of the UA defaults.
           className={cn(
             "min-w-0 flex-1 bg-transparent outline-none",
-            "placeholder:text-fg-subtle autofill:rounded-md autofill:text-fg disabled:cursor-not-allowed"
+            "placeholder:text-quaternary autofill:rounded-md autofill:text-primary disabled:cursor-not-allowed"
           )}
           {...rest}
           // MERGED, and deliberately AFTER `{...rest}`. The scroll-fade mask is ours; a caller

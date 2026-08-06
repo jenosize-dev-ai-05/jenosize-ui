@@ -38,7 +38,7 @@ export type SeamlessSize = "sm" | "md" | "lg";
  * A color-inherit `seamless` control's WHOLE recipe (today: `Badge`) — the host dictates the color.
  * Mirrors `NativeSelect seamless`'s `text-inherit`: the tone lives in ONE place (the host slot), not
  * in a per-host recipe. A tab strip already tints itself per variant AND state
- * (`text-fg-muted` → `data-[active]:text-fg-brand` underline / `data-[active]:text-fg` pill) and a
+ * (`text-tertiary` → `data-[active]:text-brand-secondary` underline / `data-[active]:text-primary` pill) and a
  * tag pill tints its content, so the chip tracks the host with **no provider and no context**. The
  * soft fill and hairline derive from that inherited color instead of a token pair, which is the
  * whole point — one recipe serves every host.
@@ -134,12 +134,12 @@ export function seamlessBleed(side: SeamlessSide, size: SeamlessSize): string {
 
 /** Placement-aware 1px divider drawn against the field body. */
 export function seamlessDivider(side: SeamlessSide): string {
-  return side === "leading" ? "border-r border-border-strong" : "border-l border-border-strong";
+  return side === "leading" ? "border-r border-primary" : "border-l border-primary";
 }
 
 /**
  * Neutralize a control's OWN box so it sits flush. No `border-0`: our controls draw their
- * edge with `ring`, so `tailwind-merge` collapses `rounded-md`/`shadow-*`/`ring-1`/`bg-bg`
+ * edge with `ring`, so `tailwind-merge` collapses `rounded-md`/`shadow-*`/`ring-1`/`bg-primary`
  * to these, leaving them physically absent. (`shadow-none` beating the custom
  * `shadow-skeuomorphic` relies on the tailwind-merge shadow-group registration in `cn.ts`.)
  */
@@ -159,7 +159,7 @@ export const SEAMLESS_CONTROL = `h-auto self-stretch hover:bg-transparent data-[
 
 /**
  * Variants whose FOREGROUND only reads on their own fill, and so cannot survive the fill being
- * dropped. `bg-transparent` conflicts with `bg-*` and wins; `text-fg-on-brand` conflicts with
+ * dropped. `bg-transparent` conflicts with `bg-*` and wins; `text-fg-white` conflicts with
  * nothing in {@link SEAMLESS_BOX} and survived — so `<Button seamless>` (and `seamless` is
  * spelled on the DEFAULT variant more often than any other) rendered a near-white label on the
  * field's white background. Measured on the resolved class list, not inferred.
@@ -184,7 +184,7 @@ export const SEAMLESS_INHERIT_FG = "text-inherit [&_svg]:text-inherit hover:text
  * focus outline. `items-stretch` makes the child fill the field height.
  */
 export function addonSlotClasses(side: SeamlessSide, size: SeamlessSize): string {
-  return cn("flex shrink-0 items-stretch self-stretch text-fg-muted", seamlessDivider(side), seamlessBleed(side, size));
+  return cn("flex shrink-0 items-stretch self-stretch text-tertiary", seamlessDivider(side), seamlessBleed(side, size));
 }
 
 /**

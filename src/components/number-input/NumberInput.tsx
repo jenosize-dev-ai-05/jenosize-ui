@@ -106,8 +106,8 @@ const STEP_GAP: Record<NumberInputSize, string> = { sm: "gap-3", md: "gap-3", lg
 // pale-purple-corner bug. Hover is `enabled:`-guarded too: `:hover` still matches a
 // disabled button, so the resting fill used to appear on a dead stepper.
 const STEP_BTN =
-  "inline-flex shrink-0 cursor-pointer items-center justify-center self-stretch text-fg-muted outline-none " +
-  "transition-colors duration-100 ease-linear enabled:hover:bg-bg-subtle enabled:hover:text-fg-secondary " +
+  "inline-flex shrink-0 cursor-pointer items-center justify-center self-stretch text-tertiary outline-none " +
+  "transition-colors duration-100 ease-linear enabled:hover:bg-secondary enabled:hover:text-secondary " +
   "disabled:cursor-not-allowed disabled:[&_svg]:opacity-50 [&_svg]:size-5";
 const STEP_PX: Record<NumberInputSize, string> = { sm: "px-2", md: "px-2.5", lg: "px-3" };
 
@@ -117,7 +117,7 @@ const STEP_PX: Record<NumberInputSize, string> = { sm: "px-2", md: "px-2.5", lg:
 // layer would lift over the Group's outline as a gray notch in the focus ring.
 const CHEVRON_BTN =
   "flex flex-1 cursor-pointer items-center justify-center text-fg-quaternary outline-none transition-colors duration-100 ease-linear " +
-  "enabled:hover:bg-bg-subtle enabled:hover:text-fg-quaternary-hover disabled:cursor-not-allowed disabled:[&_svg]:opacity-50";
+  "enabled:hover:bg-secondary enabled:hover:text-fg-quaternary_hover disabled:cursor-not-allowed disabled:[&_svg]:opacity-50";
 const CHEVRON_ICON: Record<NumberInputSize, string> = {
   sm: "[&_svg]:size-3 [&_svg]:[stroke-width:3px]",
   md: "[&_svg]:size-3 [&_svg]:[stroke-width:3px]",
@@ -175,7 +175,7 @@ export function NumberInput(props: NumberInputProps) {
   const { ref: fadeRef, style: fadeStyle } = useControlScrollFade<HTMLInputElement>(scrollFade);
 
   // No padding of its own — the shell supplies the outer padding and the stepper stand-off (gap).
-  const input = "min-w-0 flex-1 bg-transparent outline-none placeholder:text-fg-subtle autofill:rounded-md autofill:text-fg disabled:cursor-not-allowed";
+  const input = "min-w-0 flex-1 bg-transparent outline-none placeholder:text-quaternary autofill:rounded-md autofill:text-primary disabled:cursor-not-allowed";
 
   return (
     <FieldFrame
@@ -241,7 +241,7 @@ export function NumberInput(props: NumberInputProps) {
                 <NumberField.Increment aria-label="Increase" className={cn(CHEVRON_BTN, CHEVRON_ICON[size])}>
                   <ChevronUpIcon />
                 </NumberField.Increment>
-                <NumberField.Decrement aria-label="Decrease" className={cn(CHEVRON_BTN, "border-t border-border-strong", CHEVRON_ICON[size])}>
+                <NumberField.Decrement aria-label="Decrease" className={cn(CHEVRON_BTN, "border-t border-primary", CHEVRON_ICON[size])}>
                   <ChevronDownIcon />
                 </NumberField.Decrement>
               </div>

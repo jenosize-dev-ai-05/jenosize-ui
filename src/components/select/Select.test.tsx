@@ -183,7 +183,7 @@ describe("Select", () => {
     // cover it (a ring is an inset box-shadow child borders paint over). Same recipe as Input.
     expect(cls).toContain("outline-1");
     expect(cls).toContain("-outline-offset-1");
-    expect(cls).toContain("outline-border-strong");
+    expect(cls).toContain("outline-primary");
     expect(cls).toContain("shadow-xs");
     // The outline IS the border now — no `outline-none` reset may survive.
     expect(cls).not.toContain("outline-none");
@@ -191,8 +191,8 @@ describe("Select", () => {
     // UUI `(isFocused || isOpen) && "ring-2 ring-brand"` — any focus, not just focus-visible.
     expect(cls).toContain("focus-within:outline-2");
     expect(cls).toContain("has-[[data-popup-open]]:outline-2");
-    expect(cls).toContain("focus-within:outline-ring");
-    expect(cls).toContain("has-[[data-popup-open]]:outline-ring");
+    expect(cls).toContain("focus-within:outline-focus-ring");
+    expect(cls).toContain("has-[[data-popup-open]]:outline-focus-ring");
     expect(cls).toContain("transition-all");
     expect(cls).toContain("duration-100");
     expect(cls).toContain("ease-linear");
@@ -221,9 +221,9 @@ describe("Select", () => {
     const trigger = screen.getByRole("combobox", { name: "Role" });
     expect(trigger).toHaveAttribute("aria-invalid", "true");
     const cls = shellOf(trigger).className;
-    expect(cls).toContain("outline-border-error");
-    expect(cls).toContain("focus-within:outline-ring-error");
-    expect(cls).toContain("has-[[data-popup-open]]:outline-ring-error");
+    expect(cls).toContain("outline-error_subtle");
+    expect(cls).toContain("focus-within:outline-focus-ring-error");
+    expect(cls).toContain("has-[[data-popup-open]]:outline-focus-ring-error");
   });
 
   it("chevron is static fg-quaternary, 16px at md (no rotation, no disabled color swap)", () => {
@@ -252,7 +252,7 @@ describe("Select", () => {
 
   it("required renders a brand asterisk; hideRequiredIndicator suppresses it while staying required", () => {
     const { rerender } = render(<Select label="Role" required options={ROLES} />);
-    expect(screen.getByText("*").className).toContain("text-fg-brand-tertiary");
+    expect(screen.getByText("*").className).toContain("text-brand-tertiary");
 
     rerender(<Select label="Role" required hideRequiredIndicator options={ROLES} />);
     expect(screen.queryByText("*")).not.toBeInTheDocument();
@@ -263,7 +263,7 @@ describe("Select", () => {
     // (the trigger is a <button>, so a span query only matches row markers).
     const markerOf = (label: string) => {
       const row = screen.getByText(label).closest('[class*="group"]')!;
-      return row.querySelector('span[aria-hidden="true"][class*="ring-border-strong"]')!;
+      return row.querySelector('span[aria-hidden="true"][class*="ring-primary"]')!;
     };
 
     // Default (left): the marker precedes the label on every row.
@@ -322,7 +322,7 @@ describe("Select", () => {
     render(<Select defaultOpen label="Country" options={ROLES} meta="Showing 3 of 42" actions={[{ label: "Load 5 more", onClick: () => {} }]} />);
 
     const meta = screen.getByText("Showing 3 of 42");
-    expect(meta.className).toContain("text-fg-muted");
+    expect(meta.className).toContain("text-tertiary");
     expect(meta.closest("button")).toBeNull();
     // meta precedes the action rows.
     expect(meta.compareDocumentPosition(screen.getByRole("button", { name: "Load 5 more" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -361,9 +361,9 @@ describe("Select", () => {
     const trigger = screen.getByRole("combobox");
     expect(trigger.className).toContain("ring-0");
     expect(trigger.className).toContain("shadow-none");
-    expect(trigger.className).not.toContain("ring-border-strong");
+    expect(trigger.className).not.toContain("ring-primary");
     // The standalone box is now an outline — seamless must drop that too, not just the old ring.
-    expect(trigger.className).not.toContain("outline-border-strong");
+    expect(trigger.className).not.toContain("outline-primary");
     // no FieldFrame label chrome in seamless mode
     expect(container.querySelector("label")).toBeNull();
   });
@@ -401,20 +401,20 @@ describe("NativeSelect", () => {
     expect(select.className).not.toContain("ring-1");
 
     // `.grid` wrapper (select + overlaid chevron) sits inside the shell.
-    const shell = select.closest('[class*="outline-border-strong"]') as HTMLElement;
+    const shell = select.closest('[class*="outline-primary"]') as HTMLElement;
     expect(shell).not.toBeNull();
     expect(shell.className).toContain("outline-1");
     expect(shell.className).toContain("-outline-offset-1");
     expect(shell.className).toContain("shadow-xs");
     expect(shell.className).toContain("focus-within:outline-2");
-    expect(shell.className).toContain("focus-within:outline-ring");
+    expect(shell.className).toContain("focus-within:outline-focus-ring");
     expect(shell.className).toContain("rounded-md");
     // The fade is on the shell: a child's opacity composites ABOVE the inset outline.
     expect(shell.className).toContain("has-[:disabled]:opacity-50");
   });
 
   it("sizes step the height/padding/text — now via the shared bar geometry on the shell", () => {
-    const shellFor = () => getRoleByLabel().closest('[class*="outline-border-strong"]') as HTMLElement;
+    const shellFor = () => getRoleByLabel().closest('[class*="outline-primary"]') as HTMLElement;
     const { rerender } = render(<NativeSelect label="Role" size="sm" options={OPTS} />);
     expect(shellFor().className).toContain("h-9");
     expect(shellFor().className).toContain("px-3");
@@ -437,9 +437,9 @@ describe("NativeSelect", () => {
     expect(screen.queryByText("Pick one")).not.toBeInTheDocument();
     const select = screen.getByLabelText("Role");
     expect(select).toHaveAttribute("aria-invalid", "true");
-    const shell = select.closest('[class*="outline-border-error"]') as HTMLElement;
+    const shell = select.closest('[class*="outline-error_subtle"]') as HTMLElement;
     expect(shell).not.toBeNull();
-    expect(shell.className).toContain("focus-within:outline-ring-error");
+    expect(shell.className).toContain("focus-within:outline-focus-ring-error");
   });
 
   it("seamless drops its own box and inherits the host slot's tone (divider/bleed are host-owned)", () => {

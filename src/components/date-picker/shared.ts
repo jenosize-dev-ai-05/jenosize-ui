@@ -26,8 +26,8 @@
  * (gray-100 / neutral-800). So a hover, a today pill and a range band are one colour there, and
  * their hovers are the other.
  *
- * We cannot use our matching FIXED roles (`bg-bg-subtle` / `bg-bg-muted`), even though they resolve
- * to those exact stops: **in dark `bg-bg-subtle` IS `bg-bg-raised`** (both gray-900), so the band and
+ * We cannot use our matching FIXED roles (`bg-secondary` / `bg-tertiary`), even though they resolve
+ * to those exact stops: **in dark `bg-secondary` IS `bg-primary_alt`** (both gray-900), so the band and
  * the pill would disappear on every `<Card variant="elevated">` — the surface the in-flow calendars
  * are placed on. UUI never hits this because its calendar only ever floats on `bg-primary`.
  *
@@ -36,8 +36,8 @@
  *
  * | | role | vs UUI |
  * |---|---|---|
- * | hover · today pill · range band | `bg-bg-ghost-hover` (6%) | their gray-50 step |
- * | their hovers | `bg-bg-selected` (10%) | their gray-100 step |
+ * | hover · today pill · range band | `bg-ghost-hover` (6%) | their gray-50 step |
+ * | their hovers | `bg-selected` (10%) | their gray-100 step |
  *
  * ## Four things NOT to reach for
  *
@@ -78,7 +78,7 @@ export const MONTHS_GAP: Record<DateCalendarSize, string> = { sm: "gap-4", md: "
 /** The house focus recipe — an OFFSET outline, matching every control in the library. Sits on the
  *  day BUTTON, and the negative offset is what keeps it inside its own square rather than under the
  *  neighbouring cell's fill. */
-const FOCUS_RING = "outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2";
+const FOCUS_RING = "outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2";
 
 /** A day cell's radius. `rounded-md` is `CONTROL_RADIUS` (8px) — the same corner every bar control in
  *  the library uses, so a grid inside a popover matches the trigger that opened it. */
@@ -101,9 +101,9 @@ const DAY_RADIUS = "rounded-md";
  *  `.hover\:bg-x:hover`, so the state fill wins over the resting hover wash by specificity rather than
  *  by emission order. */
 const SELECTED_FILL = cn(
-  "text-fg-on-brand",
-  "[&>button]:bg-bg-brand [&>button]:font-medium [&>button]:text-fg-on-brand [&>button]:hover:bg-bg-brand-hover",
-  "[&>button]:[--dot:var(--color-fg-on-brand)]"
+  "text-fg-white",
+  "[&>button]:bg-brand-solid [&>button]:font-medium [&>button]:text-fg-white [&>button]:hover:bg-brand-solid_hover",
+  "[&>button]:[--dot:var(--color-fg-white)]"
 );
 
 /** The nav arrow: the house's BARE ghost square, taken from `Pagination`'s neutral page button
@@ -115,7 +115,7 @@ const SELECTED_FILL = cn(
  *  the arrows sit off-centre. Same size Untitled UI's calendar header uses. */
 const NAV_BUTTON = cn(
   "absolute top-0 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md",
-  "text-fg-quaternary transition-colors duration-100 ease-linear hover:bg-bg-ghost-hover hover:text-fg-secondary",
+  "text-fg-quaternary transition-colors duration-100 ease-linear hover:bg-ghost-hover hover:text-secondary",
   // See the header: rdp uses `aria-disabled`, never the attribute.
   "aria-disabled:pointer-events-none aria-disabled:text-fg-disabled",
   "[&>svg]:size-5 [&>svg]:shrink-0",
@@ -196,7 +196,7 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
        inheritance — a `text-*` on `day_button` would out-specify every one of them. A calendar reads
        as a field of values to choose between, not as body copy; gray-900 numerals made the whole grid
        shout, and it is the one colour Untitled UI's grid and ours had genuinely different. */
-    root: "font-sans text-fg-secondary",
+    root: "font-sans text-secondary",
 
     /* Two months sit side by side and **wrap** when their parent is too narrow — plain `flex-wrap`,
        deliberately NOT a container query.
@@ -225,7 +225,7 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
     month_caption: cn("flex h-8 items-center justify-center px-8", CAPTION_TEXT[size]),
     /* Shared by the plain caption AND the dropdown's visible label (which appends its own chevron),
        so it has to be a flex line rather than plain text. */
-    caption_label: "inline-flex items-center gap-1 font-semibold text-fg-secondary",
+    caption_label: "inline-flex items-center gap-1 font-semibold text-secondary",
 
     button_previous: cn(NAV_BUTTON, "left-0"),
     button_next: cn(NAV_BUTTON, "right-0"),
@@ -235,7 +235,7 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
        the visible chrome, the select carries the hit area and the keyboard. */
     dropdowns: cn("flex items-center gap-1", CAPTION_TEXT[size]),
     dropdown_root:
-      "relative inline-flex cursor-pointer items-center rounded-md px-1.5 hover:bg-bg-ghost-hover has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-ring",
+      "relative inline-flex cursor-pointer items-center rounded-md px-1.5 hover:bg-ghost-hover has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-focus-ring",
     dropdown: "absolute inset-0 cursor-pointer appearance-none bg-transparent opacity-0",
 
     /* `w-max`, not `w-full`: the rows are fixed-width flex lines (7 cells), so the table must size to
@@ -249,7 +249,7 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
        block. It is a MARGIN, not a `gap`, precisely so the band stays gapless HORIZONTALLY. */
     weekdays: "mb-1 flex",
     weekday: cn(
-      "flex items-center justify-center font-medium text-fg-secondary",
+      "flex items-center justify-center font-medium text-secondary",
       CELL_SIZE[size],
       // Tracks the day type scale: the initials head their columns, so a smaller step made the header
       // read as a caption floating above the grid rather than as part of it.
@@ -273,7 +273,7 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
       // A ghost's hover wash: the one deliberately TRANSLUCENT surface role, because a day rests with
       // no fill and must step off an unknown host (a card, a popover, a range band). See the header's
       // ladder — this is the same 6% step today's pill and the band wear.
-      "hover:bg-bg-ghost-hover hover:font-medium",
+      "hover:bg-ghost-hover hover:font-medium",
       FOCUS_RING
     ),
 
@@ -293,7 +293,7 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
        `bg-current` used to do this job and can no longer: it followed the numeral, and the numeral is
        now the grid's plain gray rather than brand. */
     today: cn(
-      "[--dot:var(--color-fg-brand)] [&>button]:font-medium",
+      "[--dot:var(--color-text-brand-secondary)] [&>button]:font-medium",
       "[&>button]:after:absolute [&>button]:after:bottom-1 [&>button]:after:left-1/2 [&>button]:after:size-1",
       "[&>button]:after:-translate-x-1/2 [&>button]:after:rounded-full [&>button]:after:bg-(color:--dot)"
     ),
@@ -304,7 +304,7 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
        other control's text. `fg-subtle` (gray-500) is the faintest stop in the ramp that clears it, at
        4.98:1, and there is nothing between it and the failing one. (An `opacity-*` was never available
        either — see the header: it would fade the focus ring with it.) */
-    outside: "text-fg-subtle",
+    outside: "text-quaternary",
     /* No `opacity-*` — see the header. */
     disabled: "pointer-events-none text-fg-disabled",
     hidden: "invisible",
@@ -322,8 +322,8 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
        a purple band next to purple endpoints left the ends — the only two days the user actually
        chose — with nothing to stand out against. A gray run under two brand chips says "these two, and
        everything between" in one read. The wash and its hover are the header's 6% / 10% ladder. */
-    range_start: cn("rounded-l-md bg-bg-ghost-hover", SELECTED_FILL),
-    range_end: cn("rounded-r-md bg-bg-ghost-hover", SELECTED_FILL),
-    range_middle: "bg-bg-ghost-hover [&>button]:font-medium [&>button]:hover:bg-bg-selected",
+    range_start: cn("rounded-l-md bg-ghost-hover", SELECTED_FILL),
+    range_end: cn("rounded-r-md bg-ghost-hover", SELECTED_FILL),
+    range_middle: "bg-ghost-hover [&>button]:font-medium [&>button]:hover:bg-selected",
   };
 }

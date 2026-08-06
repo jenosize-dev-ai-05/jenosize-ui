@@ -148,7 +148,7 @@ const FILTERS_CODE = `<Drawer
 
     {/* a checkbox cluster — the drawer body is a plain scroll region */}
     <fieldset className="flex flex-col gap-3">
-      <legend className="pb-2 text-sm font-medium text-fg-secondary">Availability</legend>
+      <legend className="pb-2 text-sm font-medium text-secondary">Availability</legend>
       <Checkbox label="In stock" defaultChecked />
       <Checkbox label="Pre-order" />
       <Checkbox label="Discontinued" />
@@ -190,7 +190,7 @@ function FiltersStory() {
         <div className="flex flex-col gap-5">
           <Input label="Keyword" placeholder="Search products" />
           <fieldset className="flex flex-col gap-3">
-            <legend className="pb-2 text-sm font-medium text-fg-secondary">Availability</legend>
+            <legend className="pb-2 text-sm font-medium text-secondary">Availability</legend>
             <Checkbox label="In stock" defaultChecked />
             <Checkbox label="Pre-order" />
             <Checkbox label="Discontinued" />
@@ -214,13 +214,13 @@ const MOBILE_NAV_CODE = `{/* The mobile navigation pattern: the Drawer owns the 
   className="p-0 md:p-0"
 >
   <nav className="flex flex-col gap-1 p-4">
-    <a href="#dashboard" className="rounded-md px-3 py-2 text-sm font-semibold text-fg">
+    <a href="#dashboard" className="rounded-md px-3 py-2 text-sm font-semibold text-primary">
       Dashboard
     </a>
-    <a href="#projects" className="rounded-md px-3 py-2 text-sm font-semibold text-fg-muted">
+    <a href="#projects" className="rounded-md px-3 py-2 text-sm font-semibold text-tertiary">
       Projects
     </a>
-    <a href="#settings" className="rounded-md px-3 py-2 text-sm font-semibold text-fg-muted">
+    <a href="#settings" className="rounded-md px-3 py-2 text-sm font-semibold text-tertiary">
       Settings
     </a>
   </nav>
@@ -242,13 +242,13 @@ function MobileNavStory() {
         className="p-0 md:p-0"
       >
         <nav className="flex flex-col gap-1 p-4">
-          <a href="#dashboard" className="rounded-md px-3 py-2 text-sm font-semibold text-fg">
+          <a href="#dashboard" className="rounded-md px-3 py-2 text-sm font-semibold text-primary">
             Dashboard
           </a>
-          <a href="#projects" className="rounded-md px-3 py-2 text-sm font-semibold text-fg-muted">
+          <a href="#projects" className="rounded-md px-3 py-2 text-sm font-semibold text-tertiary">
             Projects
           </a>
-          <a href="#settings" className="rounded-md px-3 py-2 text-sm font-semibold text-fg-muted">
+          <a href="#settings" className="rounded-md px-3 py-2 text-sm font-semibold text-tertiary">
             Settings
           </a>
         </nav>
@@ -267,9 +267,9 @@ const OVERFLOW_CODE = `{/* Long body — header and footer stay pinned while onl
 >
   <ul className="flex flex-col gap-3">
     {Array.from({ length: 24 }, (_, i) => (
-      <li key={i} className="flex items-center justify-between gap-3 border-b border-border pb-3">
-        <span className="text-sm text-fg">Item {i + 1}</span>
-        <span className="text-sm font-medium text-fg-muted">\${(i + 1) * 7}.00</span>
+      <li key={i} className="flex items-center justify-between gap-3 border-b border-secondary pb-3">
+        <span className="text-sm text-primary">Item {i + 1}</span>
+        <span className="text-sm font-medium text-tertiary">\${(i + 1) * 7}.00</span>
       </li>
     ))}
   </ul>
@@ -294,9 +294,9 @@ function OverflowStory() {
       >
         <ul className="flex flex-col gap-3">
           {Array.from({ length: 24 }, (_, i) => (
-            <li key={i} className="flex items-center justify-between gap-3 border-b border-border pb-3">
-              <span className="text-sm text-fg">Item {i + 1}</span>
-              <span className="text-sm font-medium text-fg-muted">${(i + 1) * 7}.00</span>
+            <li key={i} className="flex items-center justify-between gap-3 border-b border-secondary pb-3">
+              <span className="text-sm text-primary">Item {i + 1}</span>
+              <span className="text-sm font-medium text-tertiary">${(i + 1) * 7}.00</span>
             </li>
           ))}
         </ul>
@@ -351,9 +351,9 @@ function ContainedStory() {
         {/* surface-ok: NOT a <Card> — this is the drawer's containment host. `relative` +
             `overflow-hidden` + the fixed height must sit on the very element `setPanel` measures,
             so the surface cannot move out to a wrapper. */}
-        <section ref={setPanel} className="relative h-[320px] overflow-hidden rounded-lg border border-border bg-bg">
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <p className="text-sm font-semibold text-fg">Orders</p>
+        <section ref={setPanel} className="relative h-[320px] overflow-hidden rounded-lg border border-secondary bg-primary">
+          <div className="flex items-center justify-between border-b border-secondary px-4 py-3">
+            <p className="text-sm font-semibold text-primary">Orders</p>
             <Drawer
               container={panel}
               side="right"
@@ -374,15 +374,15 @@ function ContainedStory() {
               <p>Line items, payment, and fulfilment for this order — scoped to the panel it was opened from.</p>
             </Drawer>
           </div>
-          <div className="flex flex-col divide-y divide-border">
+          <div className="flex flex-col divide-y divide-border-secondary">
             {["#4021 · Olivia Rhye", "#4020 · Phoenix Baker", "#4019 · Lana Steiner"].map((row) => (
-              <p key={row} className="px-4 py-3 text-sm text-fg-muted">
+              <p key={row} className="px-4 py-3 text-sm text-tertiary">
                 {row}
               </p>
             ))}
           </div>
         </section>
-        <p className="text-sm text-fg-muted">This paragraph sits outside the container — it stays selectable while the drawer is open.</p>
+        <p className="text-sm text-tertiary">This paragraph sits outside the container — it stays selectable while the drawer is open.</p>
       </div>
     </ExampleBlock>
   );
@@ -516,8 +516,8 @@ export function DrawerPage() {
 
       <section className="flex flex-col gap-8">
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold text-fg">Stories</h2>
-          <p className="text-sm text-fg-muted">What the drawer is for, and how it behaves under real conditions.</p>
+          <h2 className="text-xl font-semibold text-primary">Stories</h2>
+          <p className="text-sm text-tertiary">What the drawer is for, and how it behaves under real conditions.</p>
         </div>
         <FiltersStory />
         <MobileNavStory />
@@ -528,9 +528,9 @@ export function DrawerPage() {
 
       <section className="flex flex-col gap-8">
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold text-fg">Reference</h2>
-          <p className="text-sm text-fg-muted">
-            Every variant and state. Flip each block to <code className="text-fg">Code</code>, and use the per-block theme toggle to check dark.
+          <h2 className="text-xl font-semibold text-primary">Reference</h2>
+          <p className="text-sm text-tertiary">
+            Every variant and state. Flip each block to <code className="text-primary">Code</code>, and use the per-block theme toggle to check dark.
           </p>
         </div>
 

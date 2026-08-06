@@ -96,41 +96,41 @@ We deliberately do **not** use 100/200/300/800/900.
 ## 4. Named text styles
 
 Compose each style from the tokens above. Color comes from a semantic role
-(default `--color-fg`; muted variants use `--color-fg-muted`).
+(default `--color-text-primary`; muted variants use `--color-text-tertiary`).
 
-| Style          | Size token   | Weight         | Tracking   | Default color      | Typical use                         |
-| -------------- | ------------ | -------------- | ---------- | ------------------ | ----------------------------------- |
-| **Display**    | `--text-3xl` | semibold (600) | `-0.02em`  | `--color-fg`       | Page hero / marketing headline      |
-| **H1**         | `--text-2xl` | semibold (600) | `-0.018em` | `--color-fg`       | Page title                          |
-| **H2**         | `--text-xl`  | semibold (600) | `-0.01em`  | `--color-fg`       | Section title                       |
-| **H3**         | `--text-lg`  | semibold (600) | `-0.01em`  | `--color-fg`       | Subsection / card title             |
-| **H4**         | `--text-md`  | semibold (600) | `0`        | `--color-fg`       | Dense heading / list group          |
-| **Body**       | `--text-md`  | normal (400)   | `0`        | `--color-fg`       | Default paragraph copy              |
-| **Body Small** | `--text-sm`  | normal (400)   | `0`        | `--color-fg-muted` | Secondary copy, helper text         |
-| **Label**      | `--text-sm`  | medium (500)   | `0`        | `--color-fg`       | Form labels, buttons, table headers |
-| **Caption**    | `--text-xs`  | normal (400)   | `0`        | `--color-fg-muted` | Timestamps, meta, footnotes         |
+| Style          | Size token   | Weight         | Tracking   | Default color           | Typical use                         |
+| -------------- | ------------ | -------------- | ---------- | ----------------------- | ----------------------------------- |
+| **Display**    | `--text-3xl` | semibold (600) | `-0.02em`  | `--color-text-primary`  | Page hero / marketing headline      |
+| **H1**         | `--text-2xl` | semibold (600) | `-0.018em` | `--color-text-primary`  | Page title                          |
+| **H2**         | `--text-xl`  | semibold (600) | `-0.01em`  | `--color-text-primary`  | Section title                       |
+| **H3**         | `--text-lg`  | semibold (600) | `-0.01em`  | `--color-text-primary`  | Subsection / card title             |
+| **H4**         | `--text-md`  | semibold (600) | `0`        | `--color-text-primary`  | Dense heading / list group          |
+| **Body**       | `--text-md`  | normal (400)   | `0`        | `--color-text-primary`  | Default paragraph copy              |
+| **Body Small** | `--text-sm`  | normal (400)   | `0`        | `--color-text-tertiary` | Secondary copy, helper text         |
+| **Label**      | `--text-sm`  | medium (500)   | `0`        | `--color-text-primary`  | Form labels, buttons, table headers |
+| **Caption**    | `--text-xs`  | normal (400)   | `0`        | `--color-text-tertiary` | Timestamps, meta, footnotes         |
 
 ### Utility recipes (copy-paste)
 
 ```html
 <!-- Display -->
-<h1 class="font-sans text-3xl font-semibold text-fg">…</h1>
+<h1 class="font-sans text-3xl font-semibold text-primary">…</h1>
 <!-- H1 -->
-<h1 class="font-sans text-2xl font-semibold text-fg">…</h1>
+<h1 class="font-sans text-2xl font-semibold text-primary">…</h1>
 <!-- H2 -->
-<h2 class="font-sans text-xl font-semibold text-fg">…</h2>
+<h2 class="font-sans text-xl font-semibold text-primary">…</h2>
 <!-- H3 -->
-<h3 class="font-sans text-lg font-semibold text-fg">…</h3>
+<h3 class="font-sans text-lg font-semibold text-primary">…</h3>
 <!-- H4 -->
-<h4 class="font-sans text-md font-semibold text-fg">…</h4>
+<h4 class="font-sans text-md font-semibold text-primary">…</h4>
 <!-- Body -->
-<p class="font-sans text-md font-normal text-fg">…</p>
+<p class="font-sans text-md font-normal text-primary">…</p>
 <!-- Body Sm -->
-<p class="font-sans text-sm font-normal text-fg-muted">…</p>
+<p class="font-sans text-sm font-normal text-tertiary">…</p>
 <!-- Label -->
-<span class="font-sans text-sm font-medium text-fg">…</span>
+<span class="font-sans text-sm font-medium text-primary">…</span>
 <!-- Caption -->
-<span class="font-sans text-xs font-normal text-fg-muted">…</span>
+<span class="font-sans text-xs font-normal text-tertiary">…</span>
 ```
 
 ---

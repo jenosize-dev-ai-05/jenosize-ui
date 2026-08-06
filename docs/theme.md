@@ -48,7 +48,7 @@ mode works by re-pointing ROLES at different stops.
 
 ## 2. Semantic roles
 
-108 roles. The **light** / **dark** columns give what the role POINTS AT; the two
+106 roles. The **light** / **dark** columns give what the role POINTS AT; the two
 `resolves to` columns give the composited sRGB value, so a translucent role shows the pixel a
 reader would sample rather than its recipe. A dark cell reading _constant_ means the role has no
 `.dark` override **on purpose** — that is declared by absence plus an allowlist entry in
@@ -59,130 +59,133 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 
 ### Surfaces (28)
 
-| role                             | light           | dark               | light resolves to | dark resolves to |
-| -------------------------------- | --------------- | ------------------ | ----------------- | ---------------- |
-| `--color-bg`                     | `#ffffff`       | `gray-950`         | `#ffffff`         | `#0c111d`        |
-| `--color-bg-raised`              | `#ffffff`       | `gray-900`         | `#ffffff`         | `#101828`        |
-| `--color-bg-sunken`              | `gray-50`       | `gray-975`         | `#f9fafb`         | `#080b12`        |
-| `--color-bg-subtle`              | `gray-50`       | `gray-900`         | `#f9fafb`         | `#101828`        |
-| `--color-bg-muted`               | `gray-100`      | `gray-800`         | `#f2f4f7`         | `#1d2939`        |
-| `--color-bg-muted-hover`         | `gray-200`      | `gray-700`         | `#eaecf0`         | `#344054`        |
-| `--color-bg-ghost-hover`         | `fg` @6%        | `fg` @7%           | `#1018280f`       | `#f9fafb12`      |
-| `--color-bg-selected`            | `fg` @3%        | `fg` @4%           | `#10182808`       | `#f9fafb0a`      |
-| `--color-bg-selected-hover`      | `fg` @8%        | `fg` @10%          | `#10182814`       | `#f9fafb1a`      |
-| `--color-bg-brand`               | `brand-600`     | `brand-600`        | `#7f56d9`         | `#7f56d9`        |
-| `--color-bg-brand-hover`         | `brand-700`     | `brand-700`        | `#6941c6`         | `#6941c6`        |
-| `--color-bg-brand-soft`          | `brand-50`      | `brand-500` @24%   | `#f9f5ff`         | `#9e77ed3d`      |
-| `--color-bg-inverse`             | `gray-950`      | `gray-900`         | `#0c111d`         | `#101828`        |
-| `--color-bg-success-soft`        | `success-50`    | `success-500` @24% | `#ecfdf3`         | `#17b26a3d`      |
-| `--color-bg-warning-soft`        | `warning-50`    | `warning-500` @24% | `#fffaeb`         | `#f790093d`      |
-| `--color-bg-error-soft`          | `error-50`      | `error-500` @24%   | `#fef3f2`         | `#f044383d`      |
-| `--color-bg-error`               | `error-600`     | `error-600`        | `#d92d20`         | `#d92d20`        |
-| `--color-bg-error-hover`         | `error-700`     | `error-700`        | `#b42318`         | `#b42318`        |
-| `--color-bg-neutral-solid`       | `gray-600`      | _constant_         | `#475467`         | `#475467`        |
-| `--color-bg-neutral-solid-hover` | `gray-700`      | _constant_         | `#344054`         | `#344054`        |
-| `--color-bg-success-solid`       | `success-700`   | _constant_         | `#067647`         | `#067647`        |
-| `--color-bg-success-solid-hover` | `success-800`   | _constant_         | `#085d3a`         | `#085d3a`        |
-| `--color-bg-warning-solid`       | `warning-700`   | _constant_         | `#b54708`         | `#b54708`        |
-| `--color-bg-warning-solid-hover` | `warning-800`   | _constant_         | `#93370d`         | `#93370d`        |
-| `--color-bg-info-solid`          | `verified`      | _constant_         | `#2e90fa`         | `#2e90fa`        |
-| `--color-bg-info`                | `#1570ef`       | _constant_         | `#1570ef`         | `#1570ef`        |
-| `--color-bg-info-hover`          | `#175cd3`       | _constant_         | `#175cd3`         | `#175cd3`        |
-| `--color-bg-overlay`             | `gray-950` @50% | _constant_         | `#0c111d80`       | `#0c111d80`      |
+| role                               | light              | dark                | light resolves to | dark resolves to |
+| ---------------------------------- | ------------------ | ------------------- | ----------------- | ---------------- |
+| `--color-bg-primary`               | `#ffffff`          | `gray-950`          | `#ffffff`         | `#0c111d`        |
+| `--color-bg-primary_alt`           | `#ffffff`          | `gray-900`          | `#ffffff`         | `#101828`        |
+| `--color-bg-sunken`                | `gray-50`          | `gray-975`          | `#f9fafb`         | `#080b12`        |
+| `--color-bg-secondary`             | `gray-50`          | `gray-900`          | `#f9fafb`         | `#101828`        |
+| `--color-bg-tertiary`              | `gray-100`         | `gray-800`          | `#f2f4f7`         | `#1d2939`        |
+| `--color-bg-quaternary`            | `gray-200`         | `gray-700`          | `#eaecf0`         | `#344054`        |
+| `--color-bg-ghost-hover`           | `text-primary` @6% | `text-primary` @7%  | `#1018280f`       | `#f9fafb12`      |
+| `--color-bg-selected`              | `text-primary` @3% | `text-primary` @4%  | `#10182808`       | `#f9fafb0a`      |
+| `--color-bg-selected-hover`        | `text-primary` @8% | `text-primary` @10% | `#10182814`       | `#f9fafb1a`      |
+| `--color-bg-brand-solid`           | `brand-600`        | `brand-600`         | `#7f56d9`         | `#7f56d9`        |
+| `--color-bg-brand-solid_hover`     | `brand-700`        | `brand-700`         | `#6941c6`         | `#6941c6`        |
+| `--color-bg-brand-primary`         | `brand-50`         | `brand-500` @24%    | `#f9f5ff`         | `#9e77ed3d`      |
+| `--color-bg-primary-solid`         | `gray-950`         | `gray-900`          | `#0c111d`         | `#101828`        |
+| `--color-bg-success-primary`       | `success-50`       | `success-500` @24%  | `#ecfdf3`         | `#17b26a3d`      |
+| `--color-bg-warning-primary`       | `warning-50`       | `warning-500` @24%  | `#fffaeb`         | `#f790093d`      |
+| `--color-bg-error-primary`         | `error-50`         | `error-500` @24%    | `#fef3f2`         | `#f044383d`      |
+| `--color-bg-error-solid`           | `error-600`        | `error-600`         | `#d92d20`         | `#d92d20`        |
+| `--color-bg-error-solid_hover`     | `error-700`        | `error-700`         | `#b42318`         | `#b42318`        |
+| `--color-bg-secondary-solid`       | `gray-600`         | _constant_          | `#475467`         | `#475467`        |
+| `--color-bg-secondary-solid_hover` | `gray-700`         | _constant_          | `#344054`         | `#344054`        |
+| `--color-bg-success-solid`         | `success-700`      | _constant_          | `#067647`         | `#067647`        |
+| `--color-bg-success-solid_hover`   | `success-800`      | _constant_          | `#085d3a`         | `#085d3a`        |
+| `--color-bg-warning-solid`         | `warning-700`      | _constant_          | `#b54708`         | `#b54708`        |
+| `--color-bg-warning-solid_hover`   | `warning-800`      | _constant_          | `#93370d`         | `#93370d`        |
+| `--color-bg-info-solid`            | `verified`         | _constant_          | `#2e90fa`         | `#2e90fa`        |
+| `--color-bg-info`                  | `#1570ef`          | _constant_          | `#1570ef`         | `#1570ef`        |
+| `--color-bg-info-hover`            | `#175cd3`          | _constant_          | `#175cd3`         | `#175cd3`        |
+| `--color-bg-overlay`               | `gray-950` @50%    | _constant_          | `#0c111d80`       | `#0c111d80`      |
 
-### Foreground (text + icons) (21)
+### Text (type) (12)
 
-| role                               | light         | dark          | light resolves to | dark resolves to |
-| ---------------------------------- | ------------- | ------------- | ----------------- | ---------------- |
-| `--color-fg`                       | `gray-900`    | `gray-50`     | `#101828`         | `#f9fafb`        |
-| `--color-fg-muted`                 | `gray-600`    | `gray-400`    | `#475467`         | `#98a2b3`        |
-| `--color-fg-subtle`                | `gray-500`    | `gray-400`    | `#667085`         | `#98a2b3`        |
-| `--color-fg-disabled`              | `gray-400`    | `gray-600`    | `#98a2b3`         | `#475467`        |
-| `--color-fg-brand`                 | `brand-700`   | `brand-300`   | `#6941c6`         | `#d6bbfb`        |
-| `--color-fg-on-brand`              | `#ffffff`     | `#ffffff`     | `#ffffff`         | `#ffffff`        |
-| `--color-fg-secondary`             | `gray-700`    | `gray-300`    | `#344054`         | `#d0d5dd`        |
-| `--color-fg-quaternary`            | `gray-400`    | `gray-500`    | `#98a2b3`         | `#667085`        |
-| `--color-fg-secondary-hover`       | `gray-800`    | `gray-200`    | `#1d2939`         | `#eaecf0`        |
-| `--color-fg-brand-hover`           | `brand-800`   | `brand-200`   | `#53389e`         | `#e9d7fe`        |
-| `--color-fg-quaternary-hover`      | `gray-500`    | `gray-400`    | `#667085`         | `#98a2b3`        |
-| `--color-fg-brand-secondary-hover` | `brand-600`   | `brand-300`   | `#7f56d9`         | `#d6bbfb`        |
-| `--color-fg-brand-tertiary`        | `brand-600`   | `gray-400`    | `#7f56d9`         | `#98a2b3`        |
-| `--color-fg-on-inverse`            | `#ffffff`     | `#ffffff`     | `#ffffff`         | `#ffffff`        |
-| `--color-fg-on-inverse-muted`      | `gray-300`    | `gray-300`    | `#d0d5dd`         | `#d0d5dd`        |
-| `--color-fg-success`               | `success-700` | `success-400` | `#067647`         | `#47cd89`        |
-| `--color-fg-warning`               | `warning-700` | `warning-400` | `#b54708`         | `#fdb022`        |
-| `--color-fg-error`                 | `error-600`   | `error-400`   | `#d92d20`         | `#f97066`        |
-| `--color-fg-info`                  | `#1570ef`     | `#53b1fd`     | `#1570ef`         | `#53b1fd`        |
-| `--color-fg-brand-secondary`       | `brand-500`   | `brand-400`   | `#9e77ed`         | `#b692f6`        |
-| `--color-fg-error-secondary`       | `error-500`   | `error-400`   | `#f04438`         | `#f97066`        |
+| role                                 | light         | dark          | light resolves to | dark resolves to |
+| ------------------------------------ | ------------- | ------------- | ----------------- | ---------------- |
+| `--color-text-primary`               | `gray-900`    | `gray-50`     | `#101828`         | `#f9fafb`        |
+| `--color-text-tertiary`              | `gray-600`    | `gray-400`    | `#475467`         | `#98a2b3`        |
+| `--color-text-quaternary`            | `gray-500`    | `gray-400`    | `#667085`         | `#98a2b3`        |
+| `--color-text-brand-secondary`       | `brand-700`   | `brand-300`   | `#6941c6`         | `#d6bbfb`        |
+| `--color-text-secondary`             | `gray-700`    | `gray-300`    | `#344054`         | `#d0d5dd`        |
+| `--color-text-secondary_hover`       | `gray-800`    | `gray-200`    | `#1d2939`         | `#eaecf0`        |
+| `--color-text-brand-secondary_hover` | `brand-800`   | `brand-200`   | `#53389e`         | `#e9d7fe`        |
+| `--color-text-brand-tertiary`        | `brand-600`   | `gray-400`    | `#7f56d9`         | `#98a2b3`        |
+| `--color-text-success-primary`       | `success-700` | `success-400` | `#067647`         | `#47cd89`        |
+| `--color-text-warning-primary`       | `warning-700` | `warning-400` | `#b54708`         | `#fdb022`        |
+| `--color-text-error-primary`         | `error-600`   | `error-400`   | `#d92d20`         | `#f97066`        |
+| `--color-text-info-primary`          | `#1570ef`     | `#53b1fd`     | `#1570ef`         | `#53b1fd`        |
 
-### Borders (9)
+### Foreground (icons, dots, bars) (8)
 
-| role                         | light                | dark          | light resolves to | dark resolves to |
-| ---------------------------- | -------------------- | ------------- | ----------------- | ---------------- |
-| `--color-border`             | `gray-200`           | `gray-800`    | `#eaecf0`         | `#1d2939`        |
-| `--color-border-strong`      | `gray-300`           | `gray-700`    | `#d0d5dd`         | `#344054`        |
-| `--color-border-subtle`      | `gray-100`           | `gray-900`    | `#f2f4f7`         | `#101828`        |
-| `--color-border-alt`         | `oklch(0 0 0 / 0.1)` | `gray-800`    | `#0000001a`       | `#1d2939`        |
-| `--color-border-brand`       | `brand-500`          | `brand-400`   | `#9e77ed`         | `#b692f6`        |
-| `--color-border-brand-solid` | `brand-600`          | `brand-600`   | `#7f56d9`         | `#7f56d9`        |
-| `--color-border-error`       | `error-300`          | `error-700`   | `#fda29b`         | `#b42318`        |
-| `--color-border-success`     | `success-300`        | `success-700` | `#75e0a7`         | `#067647`        |
-| `--color-border-warning`     | `warning-300`        | `warning-700` | `#fec84b`         | `#b54708`        |
+| role                               | light         | dark        | light resolves to | dark resolves to |
+| ---------------------------------- | ------------- | ----------- | ----------------- | ---------------- |
+| `--color-fg-disabled`              | `gray-400`    | `gray-600`  | `#98a2b3`         | `#475467`        |
+| `--color-fg-white`                 | `#ffffff`     | _constant_  | `#ffffff`         | `#ffffff`        |
+| `--color-fg-quaternary`            | `gray-400`    | `gray-500`  | `#98a2b3`         | `#667085`        |
+| `--color-fg-quaternary_hover`      | `gray-500`    | `gray-400`  | `#667085`         | `#98a2b3`        |
+| `--color-fg-brand-secondary_hover` | `brand-600`   | `brand-300` | `#7f56d9`         | `#d6bbfb`        |
+| `--color-fg-success-secondary`     | `success-500` | _constant_  | `#17b26a`         | `#17b26a`        |
+| `--color-fg-brand-secondary`       | `brand-500`   | `brand-400` | `#9e77ed`         | `#b692f6`        |
+| `--color-fg-error-secondary`       | `error-500`   | `error-400` | `#f04438`         | `#f97066`        |
+
+### Borders (8)
+
+| role                           | light                | dark          | light resolves to | dark resolves to |
+| ------------------------------ | -------------------- | ------------- | ----------------- | ---------------- |
+| `--color-border-secondary`     | `gray-200`           | `gray-800`    | `#eaecf0`         | `#1d2939`        |
+| `--color-border-primary`       | `gray-300`           | `gray-700`    | `#d0d5dd`         | `#344054`        |
+| `--color-border-tertiary`      | `gray-100`           | `gray-900`    | `#f2f4f7`         | `#101828`        |
+| `--color-border-secondary_alt` | `oklch(0 0 0 / 0.1)` | `gray-800`    | `#0000001a`       | `#1d2939`        |
+| `--color-border-brand`         | `brand-500`          | `brand-400`   | `#9e77ed`         | `#b692f6`        |
+| `--color-border-error_subtle`  | `error-300`          | `error-700`   | `#fda29b`         | `#b42318`        |
+| `--color-border-success`       | `success-300`        | `success-700` | `#75e0a7`         | `#067647`        |
+| `--color-border-warning`       | `warning-300`        | `warning-700` | `#fec84b`         | `#b54708`        |
 
 ### Focus ring (2)
 
-| role                 | light       | dark        | light resolves to | dark resolves to |
-| -------------------- | ----------- | ----------- | ----------------- | ---------------- |
-| `--color-ring`       | `brand-500` | `brand-500` | `#9e77ed`         | `#9e77ed`        |
-| `--color-ring-error` | `error-500` | `error-500` | `#f04438`         | `#f04438`        |
+| role                       | light       | dark       | light resolves to | dark resolves to |
+| -------------------------- | ----------- | ---------- | ----------------- | ---------------- |
+| `--color-focus-ring`       | `brand-500` | _constant_ | `#9e77ed`         | `#9e77ed`        |
+| `--color-focus-ring-error` | `error-500` | _constant_ | `#f04438`         | `#f04438`        |
 
-### Utility (per-tone badge/tag layer) (42)
+### Utility (per-hue badge/tag ramp) (42)
 
-| role                                   | light                       | dark                        | light resolves to | dark resolves to |
-| -------------------------------------- | --------------------------- | --------------------------- | ----------------- | ---------------- |
-| `--color-utility-blue-soft`            | `#f5faff`                   | `#2e90fa` @24%              | `#f5faff`         | `#2e90fa3d`      |
-| `--color-utility-blue-fg`              | `#175cd3`                   | `#84d4ff`                   | `#175cd3`         | `#84d4ff`        |
-| `--color-utility-blue-border`          | `#b2ddff`                   | `#2e90fa` @40%              | `#b2ddff`         | `#2e90fa66`      |
-| `--color-utility-gray-soft`            | `gray-50`                   | `gray-900`                  | `#f9fafb`         | `#101828`        |
-| `--color-utility-gray-fg`              | `gray-700`                  | `gray-300`                  | `#344054`         | `#d0d5dd`        |
-| `--color-utility-gray-border`          | `gray-200`                  | `gray-700`                  | `#eaecf0`         | `#344054`        |
-| `--color-utility-brand-soft`           | `brand-50`                  | `brand-500` @24%            | `#f9f5ff`         | `#9e77ed3d`      |
-| `--color-utility-brand-fg`             | `brand-700`                 | `brand-300`                 | `#6941c6`         | `#d6bbfb`        |
-| `--color-utility-brand-border`         | `brand-200`                 | `brand-500` @40%            | `#e9d7fe`         | `#9e77ed66`      |
-| `--color-utility-success-soft`         | `success-50`                | `success-500` @24%          | `#ecfdf3`         | `#17b26a3d`      |
-| `--color-utility-success-fg`           | `success-700`               | `success-300`               | `#067647`         | `#75e0a7`        |
-| `--color-utility-success-border`       | `success-200`               | `success-500` @40%          | `#abefc6`         | `#17b26a66`      |
-| `--color-utility-warning-soft`         | `warning-50`                | `warning-500` @24%          | `#fffaeb`         | `#f790093d`      |
-| `--color-utility-warning-fg`           | `warning-700`               | `warning-300`               | `#b54708`         | `#fec84b`        |
-| `--color-utility-warning-border`       | `warning-200`               | `warning-500` @40%          | `#fedf89`         | `#f7900966`      |
-| `--color-utility-error-soft`           | `error-50`                  | `error-500` @24%            | `#fef3f2`         | `#f044383d`      |
-| `--color-utility-error-fg`             | `error-700`                 | `error-300`                 | `#b42318`         | `#fda29b`        |
-| `--color-utility-error-border`         | `error-200`                 | `error-500` @40%            | `#fecdca`         | `#f0443866`      |
-| `--color-utility-gray-accent`          | `gray-500`                  | _constant_                  | `#667085`         | `#667085`        |
-| `--color-utility-brand-accent`         | `brand-500`                 | _constant_                  | `#9e77ed`         | `#9e77ed`        |
-| `--color-utility-success-accent`       | `success-500`               | _constant_                  | `#17b26a`         | `#17b26a`        |
-| `--color-utility-warning-accent`       | `warning-500`               | _constant_                  | `#f79009`         | `#f79009`        |
-| `--color-utility-error-accent`         | `error-500`                 | _constant_                  | `#f04438`         | `#f04438`        |
-| `--color-utility-blue-accent`          | `#2e90fa`                   | _constant_                  | `#2e90fa`         | `#2e90fa`        |
-| `--color-utility-gray-accent-muted`    | `gray-500`                  | `gray-400`                  | `#667085`         | `#98a2b3`        |
-| `--color-utility-brand-accent-muted`   | `brand-500`                 | `brand-400`                 | `#9e77ed`         | `#b692f6`        |
-| `--color-utility-success-accent-muted` | `success-600`               | `success-400`               | `#079455`         | `#47cd89`        |
-| `--color-utility-warning-accent-muted` | `warning-600`               | `warning-400`               | `#dc6803`         | `#fdb022`        |
-| `--color-utility-error-accent-muted`   | `error-500`                 | `error-400`                 | `#f04438`         | `#f97066`        |
-| `--color-utility-blue-accent-muted`    | `#2e90fa`                   | `#53b1fd`                   | `#2e90fa`         | `#53b1fd`        |
-| `--color-utility-gray-soft-hover`      | `gray-100`                  | `gray-800`                  | `#f2f4f7`         | `#1d2939`        |
-| `--color-utility-brand-soft-hover`     | `brand-100`                 | `brand-500` @32%            | `#f4ebff`         | `#9e77ed52`      |
-| `--color-utility-success-soft-hover`   | `success-100`               | `success-500` @32%          | `#dcfae6`         | `#17b26a52`      |
-| `--color-utility-warning-soft-hover`   | `warning-100`               | `warning-500` @32%          | `#fef0c7`         | `#f7900952`      |
-| `--color-utility-error-soft-hover`     | `error-100`                 | `error-500` @32%            | `#fee4e2`         | `#f0443852`      |
-| `--color-utility-blue-soft-hover`      | `#d1e9ff`                   | `#2e90fa` @32%              | `#d1e9ff`         | `#2e90fa52`      |
-| `--color-utility-info-soft`            | `utility-blue-soft`         | `utility-blue-soft`         | `#f5faff`         | `#2e90fa3d`      |
-| `--color-utility-info-fg`              | `utility-blue-fg`           | `utility-blue-fg`           | `#175cd3`         | `#84d4ff`        |
-| `--color-utility-info-border`          | `utility-blue-border`       | `utility-blue-border`       | `#b2ddff`         | `#2e90fa66`      |
-| `--color-utility-info-accent`          | `utility-blue-accent`       | _constant_                  | `#2e90fa`         | `#2e90fa`        |
-| `--color-utility-info-accent-muted`    | `utility-blue-accent-muted` | `utility-blue-accent-muted` | `#2e90fa`         | `#53b1fd`        |
-| `--color-utility-info-soft-hover`      | `utility-blue-soft-hover`   | `utility-blue-soft-hover`   | `#d1e9ff`         | `#2e90fa52`      |
+| role                          | light              | dark               | light resolves to | dark resolves to |
+| ----------------------------- | ------------------ | ------------------ | ----------------- | ---------------- |
+| `--color-utility-blue-50`     | `#f5faff`          | `#2e90fa` @24%     | `#f5faff`         | `#2e90fa3d`      |
+| `--color-utility-blue-700`    | `#175cd3`          | `#84d4ff`          | `#175cd3`         | `#84d4ff`        |
+| `--color-utility-blue-200`    | `#b2ddff`          | `#2e90fa` @40%     | `#b2ddff`         | `#2e90fa66`      |
+| `--color-utility-neutral-50`  | `gray-50`          | `gray-900`         | `#f9fafb`         | `#101828`        |
+| `--color-utility-neutral-700` | `gray-700`         | `gray-300`         | `#344054`         | `#d0d5dd`        |
+| `--color-utility-neutral-200` | `gray-200`         | `gray-700`         | `#eaecf0`         | `#344054`        |
+| `--color-utility-brand-50`    | `brand-50`         | `brand-500` @24%   | `#f9f5ff`         | `#9e77ed3d`      |
+| `--color-utility-brand-700`   | `brand-700`        | `brand-300`        | `#6941c6`         | `#d6bbfb`        |
+| `--color-utility-brand-200`   | `brand-200`        | `brand-500` @40%   | `#e9d7fe`         | `#9e77ed66`      |
+| `--color-utility-green-50`    | `success-50`       | `success-500` @24% | `#ecfdf3`         | `#17b26a3d`      |
+| `--color-utility-green-700`   | `success-700`      | `success-300`      | `#067647`         | `#75e0a7`        |
+| `--color-utility-green-200`   | `success-200`      | `success-500` @40% | `#abefc6`         | `#17b26a66`      |
+| `--color-utility-amber-50`    | `warning-50`       | `warning-500` @24% | `#fffaeb`         | `#f790093d`      |
+| `--color-utility-amber-700`   | `warning-700`      | `warning-300`      | `#b54708`         | `#fec84b`        |
+| `--color-utility-amber-200`   | `warning-200`      | `warning-500` @40% | `#fedf89`         | `#f7900966`      |
+| `--color-utility-red-50`      | `error-50`         | `error-500` @24%   | `#fef3f2`         | `#f044383d`      |
+| `--color-utility-red-700`     | `error-700`        | `error-300`        | `#b42318`         | `#fda29b`        |
+| `--color-utility-red-200`     | `error-200`        | `error-500` @40%   | `#fecdca`         | `#f0443866`      |
+| `--color-utility-neutral-500` | `gray-500`         | _constant_         | `#667085`         | `#667085`        |
+| `--color-utility-brand-500`   | `brand-500`        | _constant_         | `#9e77ed`         | `#9e77ed`        |
+| `--color-utility-green-500`   | `success-500`      | _constant_         | `#17b26a`         | `#17b26a`        |
+| `--color-utility-amber-500`   | `warning-500`      | _constant_         | `#f79009`         | `#f79009`        |
+| `--color-utility-red-500`     | `error-500`        | _constant_         | `#f04438`         | `#f04438`        |
+| `--color-utility-blue-500`    | `#2e90fa`          | _constant_         | `#2e90fa`         | `#2e90fa`        |
+| `--color-utility-neutral-600` | `gray-500`         | `gray-400`         | `#667085`         | `#98a2b3`        |
+| `--color-utility-brand-600`   | `brand-500`        | `brand-400`        | `#9e77ed`         | `#b692f6`        |
+| `--color-utility-green-600`   | `success-600`      | `success-400`      | `#079455`         | `#47cd89`        |
+| `--color-utility-amber-600`   | `warning-600`      | `warning-400`      | `#dc6803`         | `#fdb022`        |
+| `--color-utility-red-600`     | `error-500`        | `error-400`        | `#f04438`         | `#f97066`        |
+| `--color-utility-blue-600`    | `#2e90fa`          | `#53b1fd`          | `#2e90fa`         | `#53b1fd`        |
+| `--color-utility-neutral-100` | `gray-100`         | `gray-800`         | `#f2f4f7`         | `#1d2939`        |
+| `--color-utility-brand-100`   | `brand-100`        | `brand-500` @32%   | `#f4ebff`         | `#9e77ed52`      |
+| `--color-utility-green-100`   | `success-100`      | `success-500` @32% | `#dcfae6`         | `#17b26a52`      |
+| `--color-utility-amber-100`   | `warning-100`      | `warning-500` @32% | `#fef0c7`         | `#f7900952`      |
+| `--color-utility-red-100`     | `error-100`        | `error-500` @32%   | `#fee4e2`         | `#f0443852`      |
+| `--color-utility-blue-100`    | `#d1e9ff`          | `#2e90fa` @32%     | `#d1e9ff`         | `#2e90fa52`      |
+| `--color-utility-info-50`     | `utility-blue-50`  | `utility-blue-50`  | `#f5faff`         | `#2e90fa3d`      |
+| `--color-utility-info-700`    | `utility-blue-700` | `utility-blue-700` | `#175cd3`         | `#84d4ff`        |
+| `--color-utility-info-200`    | `utility-blue-200` | `utility-blue-200` | `#b2ddff`         | `#2e90fa66`      |
+| `--color-utility-info-500`    | `utility-blue-500` | _constant_         | `#2e90fa`         | `#2e90fa`        |
+| `--color-utility-info-600`    | `utility-blue-600` | `utility-blue-600` | `#2e90fa`         | `#53b1fd`        |
+| `--color-utility-info-100`    | `utility-blue-100` | `utility-blue-100` | `#d1e9ff`         | `#2e90fa52`      |
 
 ### Illustration (4)
 
@@ -195,10 +198,10 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 
 ### Component (2)
 
-| role                    | light         | dark       | light resolves to | dark resolves to |
-| ----------------------- | ------------- | ---------- | ----------------- | ---------------- |
-| `--color-status-online` | `success-500` | _constant_ | `#17b26a`         | `#17b26a`        |
-| `--color-verified`      | `#2e90fa`     | _constant_ | `#2e90fa`         | `#2e90fa`        |
+| role                              | light      | dark       | light resolves to | dark resolves to |
+| --------------------------------- | ---------- | ---------- | ----------------- | ---------------- |
+| `--color-tooltip-supporting-text` | `gray-300` | _constant_ | `#d0d5dd`         | `#d0d5dd`        |
+| `--color-verified`                | `#2e90fa`  | _constant_ | `#2e90fa`         | `#2e90fa`        |
 
 ### Radii · shadows · motion
 

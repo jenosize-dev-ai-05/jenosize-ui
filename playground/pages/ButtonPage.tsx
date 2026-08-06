@@ -139,8 +139,8 @@ function ButtonPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Button playground</h3>
-        <p className="text-sm text-fg-muted">Configure one button and copy the code.</p>
+        <h3 className="text-lg font-semibold text-primary">Button playground</h3>
+        <p className="text-sm text-tertiary">Configure one button and copy the code.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -226,8 +226,8 @@ function ActionRowCard() {
   return (
     <Card padding="none" className="flex w-full max-w-md flex-col gap-5 p-5">
       <div className="flex flex-col gap-0.5">
-        <h4 className="text-md font-semibold text-fg">Workspace settings</h4>
-        <p className="text-sm text-fg-muted">Rename or remove this workspace. Saving is simulated (~1.8s).</p>
+        <h4 className="text-md font-semibold text-primary">Workspace settings</h4>
+        <p className="text-sm text-tertiary">Rename or remove this workspace. Saving is simulated (~1.8s).</p>
       </div>
 
       <form
@@ -255,11 +255,11 @@ function ActionRowCard() {
       </form>
 
       <div className="min-h-5 text-sm">
-        {result === "saved" ? <span className="text-fg-success">Saved — the primary spinner cleared and the row is interactive again.</span> : null}
-        {result === "failed" ? <span className="text-fg-error">Couldn’t save. Try again — the button reset out of its pending state.</span> : null}
+        {result === "saved" ? <span className="text-success-primary">Saved — the primary spinner cleared and the row is interactive again.</span> : null}
+        {result === "failed" ? <span className="text-error-primary">Couldn’t save. Try again — the button reset out of its pending state.</span> : null}
       </div>
 
-      <div className="border-t border-border pt-4">
+      <div className="border-t border-secondary pt-4">
         <Field label="Simulated outcome">
           <SegmentedControl aria-label="Simulated outcome" value={outcome} options={OUTCOME_OPTIONS} onChange={(v) => setOutcome(v)} />
         </Field>
@@ -273,17 +273,17 @@ function ActionRowCard() {
 const TOOLBAR_CODE = `<Card variant="outlined" padding="none" role="toolbar" aria-label="Text formatting" className="flex items-center gap-1 p-1">
   <ButtonUtility variant="tertiary" icon={<ReverseLeftIcon />} tooltip="Undo" />
   <ButtonUtility variant="tertiary" icon={<ReverseRightIcon />} tooltip="Redo" />
-  <span className="mx-1 h-5 w-px bg-border" />
+  <span className="mx-1 h-5 w-px bg-border-secondary" />
   <ButtonUtility variant="tertiary" icon={<Bold01Icon />} tooltip="Bold" />
   <ButtonUtility variant="tertiary" icon={<Italic01Icon />} tooltip="Italic" />
   <ButtonUtility variant="tertiary" icon={<Underline01Icon />} tooltip="Underline" />
-  <span className="mx-1 h-5 w-px bg-border" />
+  <span className="mx-1 h-5 w-px bg-border-secondary" />
   <ButtonUtility variant="tertiary" icon={<Link01Icon />} tooltip="Insert link" />
   <ButtonUtility variant="tertiary" icon={<Dotpoints01Icon />} tooltip="Numbered list" />
   <ButtonUtility variant="tertiary" icon={<AlignLeftIcon />} tooltip="Align left" />
 </Card>`;
 
-const Divider = () => <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />;
+const Divider = () => <span aria-hidden="true" className="mx-1 h-5 w-px bg-border-secondary" />;
 
 function EditorToolbar() {
   return (
@@ -306,15 +306,15 @@ function EditorToolbar() {
 
 const BANNER_CODE = `{/* light announcement banner */}
 <Card className="flex items-center gap-3">
-  <Stars01Icon className="text-fg-brand" />
-  <p className="flex-1 text-sm text-fg-secondary">We’ve shipped a redesigned dashboard.</p>
+  <Stars01Icon className="text-brand-secondary" />
+  <p className="flex-1 text-sm text-secondary">We’ve shipped a redesigned dashboard.</p>
   <Button variant="link" size="sm" trailing={<ArrowRightIcon />}>See what’s new</Button>
   <CloseButton size="sm" label="Dismiss announcement" onClick={dismiss} />
 </Card>
 
 {/* dark promo banner — CloseButton theme="dark" for a constant-dark surface */}
-<div className="flex items-center gap-3 rounded-xl bg-bg-inverse p-4">
-  <p className="flex-1 text-sm text-fg-on-inverse">Upgrade before Friday for 20% off.</p>
+<div className="flex items-center gap-3 rounded-xl bg-primary-solid p-4">
+  <p className="flex-1 text-sm text-fg-white">Upgrade before Friday for 20% off.</p>
   <CloseButton theme="dark" size="sm" label="Dismiss promo" onClick={dismiss} />
 </div>`;
 
@@ -325,7 +325,7 @@ function DismissibleBanners() {
   if (!light && !dark) {
     return (
       <div className="flex w-full max-w-lg flex-col items-center gap-3 py-4">
-        <p className="text-sm text-fg-muted">Both banners dismissed.</p>
+        <p className="text-sm text-tertiary">Both banners dismissed.</p>
         <Button
           variant="secondary"
           size="sm"
@@ -344,8 +344,8 @@ function DismissibleBanners() {
     <div className="flex w-full max-w-lg flex-col gap-3">
       {light ? (
         <Card className="flex items-center gap-3">
-          <Stars01Icon className="size-5 shrink-0 text-fg-brand" />
-          <p className="flex-1 text-sm text-fg-secondary">We’ve shipped a redesigned dashboard.</p>
+          <Stars01Icon className="size-5 shrink-0 text-brand-secondary" />
+          <p className="flex-1 text-sm text-secondary">We’ve shipped a redesigned dashboard.</p>
           <Button variant="link" size="sm" trailing={<ArrowRightIcon />} className="shrink-0">
             See what’s new
           </Button>
@@ -353,8 +353,8 @@ function DismissibleBanners() {
         </Card>
       ) : null}
       {dark ? (
-        <div className="flex items-center gap-3 rounded-xl bg-bg-inverse p-4">
-          <p className="flex-1 text-sm text-fg-on-inverse">Upgrade before Friday for 20% off.</p>
+        <div className="flex items-center gap-3 rounded-xl bg-primary-solid p-4">
+          <p className="flex-1 text-sm text-fg-white">Upgrade before Friday for 20% off.</p>
           <CloseButton theme="dark" size="sm" label="Dismiss promo" onClick={() => setDark(false)} />
         </div>
       ) : null}
@@ -428,7 +428,7 @@ function LoadingPlayground() {
             type="button"
             onClick={start}
             disabled={loading}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Submitting…" : "Trigger submit"}
           </button>
@@ -436,7 +436,7 @@ function LoadingPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{LOADING_NOTE[mode]}</p>
+          <p className="text-sm text-tertiary">{LOADING_NOTE[mode]}</p>
           <CodeBlock code={buildLoadingCode(mode)} />
         </div>
       }
@@ -484,7 +484,7 @@ function DisabledPlayground() {
           <button
             type="button"
             onClick={() => setEmail("")}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Clear (re-disable)
           </button>
@@ -492,7 +492,7 @@ function DisabledPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {valid ? "Valid email → the submit is enabled." : "Empty / invalid email → the submit is disabled (faded, cursor-not-allowed)."} `loading` disables
             the same way.
           </p>
@@ -570,7 +570,7 @@ function OverflowPlayground() {
       preview={
         /* The dashed box IS the container — without a visible boundary "it overflows" is
            invisible, which is exactly how the old version of this story read as a bug. */
-        <div className="rounded-lg border border-dashed border-border-strong p-2" style={{ width: WIDTH_PX[width] }}>
+        <div className="rounded-lg border border-dashed border-primary p-2" style={{ width: WIDTH_PX[width] }}>
           <Button fullWidth={fullWidth} overflow={overflow} trailing={<ArrowRightIcon />}>
             {longLabel ? LONG_LABEL : SHORT_LABEL}
           </Button>
@@ -588,7 +588,7 @@ function OverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{overflowNote(fullWidth, longLabel, overflow)}</p>
+          <p className="text-sm text-tertiary">{overflowNote(fullWidth, longLabel, overflow)}</p>
           <CodeBlock code={buildOverflowCode(width, fullWidth, longLabel, overflow)} />
         </div>
       }
@@ -624,12 +624,12 @@ function IconOnlyPlayground() {
           {/* No children: `aria-label` is the ONLY labelling channel an iconOnly button has —
               matching buildIconOnlyCode's self-closing `<Button … />` exactly. */}
           <Button variant={variant} size={size} iconOnly leading={<PlusIcon />} aria-label={labelled ? "Add item" : undefined} />
-          <p className="text-xs text-fg-muted">
+          <p className="text-xs text-tertiary">
             Accessible name:{" "}
             {labelled ? (
-              <code className="rounded bg-bg-muted px-1 text-fg-secondary">“Add item”</code>
+              <code className="rounded bg-tertiary px-1 text-secondary">“Add item”</code>
             ) : (
-              <span className="font-medium text-fg-error">(none — console warning)</span>
+              <span className="font-medium text-error-primary">(none — console warning)</span>
             )}
           </p>
         </div>
@@ -645,7 +645,7 @@ function IconOnlyPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {labelled
               ? "Labelled — the button is announced as a “Add item” button."
               : "Unlabelled — open the console: [jenosizeui] <Button iconOnly> requires an `aria-label`."}
@@ -721,8 +721,8 @@ function UtilityPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">ButtonUtility playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">ButtonUtility playground</h3>
+        <p className="text-sm text-tertiary">
           The compact icon-only utility (used inside cards, tags, and toolbars). Its tooltip doubles as the aria-label — clear it and pass your own aria-label
           instead.
         </p>
@@ -799,19 +799,19 @@ function ClosePlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">CloseButton playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">CloseButton playground</h3>
+        <p className="text-sm text-tertiary">
           The standard dismiss well (dialogs, banners, slideouts). The X glyph is built in; the dark theme is a constant-white treatment for always-dark
           surfaces.
         </p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        {/* surface-ok: the dark branch is `bg-bg-inverse`, an always-dark stage Card has no variant
+        {/* surface-ok: the dark branch is `bg-primary-solid`, an always-dark stage Card has no variant
             for. Splitting this into a Card for light and a bare div for dark would swap the element
             under CloseButton on every toggle, remounting the very control being demoed. */}
         <div
-          className={`flex min-h-[160px] items-center justify-center rounded-lg border ${isDark ? "border-transparent bg-bg-inverse" : "border-border bg-bg"}`}
+          className={`flex min-h-[160px] items-center justify-center rounded-lg border ${isDark ? "border-transparent bg-primary-solid" : "border-secondary bg-primary"}`}
         >
           <CloseButton size={cfg.size} theme={cfg.theme} label={cfg.label || "Close"} disabled={cfg.disabled} />
         </div>
@@ -942,7 +942,7 @@ export function ButtonPage() {
         <div className="flex w-full flex-col gap-5">
           {EMPHASES.map((v) => (
             <div key={v} className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-fg-muted">{titleCase(v)}</span>
+              <span className="text-xs font-medium text-tertiary">{titleCase(v)}</span>
               <div className="flex flex-wrap items-center gap-4">
                 {SEMANTIC_COLORS.map((c) => (
                   <Button key={c} variant={v} color={c}>
@@ -1249,8 +1249,8 @@ export function ButtonPage() {
 <CloseButton disabled label="Close (disabled)" />
 
 {/* dark theme — constant-white glyph on an always-dark surface */}
-<div className="flex items-center gap-2 rounded-lg bg-bg-inverse p-2">
-  <span className="px-1 text-sm font-medium text-fg-on-inverse">Dark surface</span>
+<div className="flex items-center gap-2 rounded-lg bg-primary-solid p-2">
+  <span className="px-1 text-sm font-medium text-fg-white">Dark surface</span>
   <CloseButton theme="dark" size="xs" label="Close (xs)" />
   <CloseButton theme="dark" size="sm" label="Close (sm)" />
   <CloseButton theme="dark" size="md" label="Close (md)" />
@@ -1263,8 +1263,8 @@ export function ButtonPage() {
           ))}
           <CloseButton disabled label="Close (disabled)" />
         </div>
-        <div className="flex items-center gap-2 rounded-lg bg-bg-inverse p-2">
-          <span className="px-1 text-sm font-medium text-fg-on-inverse">Dark surface</span>
+        <div className="flex items-center gap-2 rounded-lg bg-primary-solid p-2">
+          <span className="px-1 text-sm font-medium text-fg-white">Dark surface</span>
           {(["xs", "sm", "md", "lg"] as const).map((s) => (
             <CloseButton key={s} theme="dark" size={s} label={`Close (${s})`} />
           ))}

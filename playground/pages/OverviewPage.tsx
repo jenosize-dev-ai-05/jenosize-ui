@@ -13,7 +13,7 @@ export function OverviewPage() {
 
       {REGISTRY.map((group) => (
         <section key={group.label} className="flex flex-col gap-4">
-          <h2 className="text-sm font-semibold tracking-wide text-fg-subtle uppercase">{group.label}</h2>
+          <h2 className="text-sm font-semibold tracking-wide text-quaternary uppercase">{group.label}</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {group.items.map((item) => (
               // The Card is the surface; the Link is the hit area and carries the gutter, so the
@@ -21,9 +21,9 @@ export function OverviewPage() {
               <Card key={item.slug} variant="outlined" padding="none">
                 <Link
                   to={`/components/${item.slug}`}
-                  className="flex items-center justify-between gap-2 rounded-[inherit] p-4 transition-colors hover:bg-bg-subtle"
+                  className="flex items-center justify-between gap-2 rounded-[inherit] p-4 transition-colors hover:bg-secondary"
                 >
-                  <span className="font-medium text-fg">{item.title}</span>
+                  <span className="font-medium text-primary">{item.title}</span>
                   {item.status === "ready" ? (
                     <Badge color="success" variant="subtle" size="sm">
                       ready

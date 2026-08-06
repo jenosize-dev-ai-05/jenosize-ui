@@ -59,8 +59,8 @@ describe("Table — rendering", () => {
   it("styles from semantic tokens only — no raw ramp stops", () => {
     const { container } = render(<Demo options={base} />);
     const html = container.innerHTML;
-    expect(html).not.toMatch(/-(gray|brand|success|warning|error)-\d{2,3}\b/);
-    expect(container.querySelector("table")?.closest("div")?.parentElement?.className).toMatch(/bg-bg/);
+    expect(html).not.toMatch(/(?<!utility)-(gray|brand|success|warning|error)-\d{2,3}\b/);
+    expect(container.querySelector("table")?.closest("div")?.parentElement?.className).toMatch(/bg-primary/);
   });
 
   it("applies tabular-nums to an end-aligned column, because it holds quantities", () => {
@@ -159,7 +159,7 @@ describe("Table — selection", () => {
     const row = screen.getByText("Olivia Rhye").closest("tr");
     expect(row).toHaveAttribute("data-selected");
     // The selected fill is the brand wash, NOT the same subtle surface hover uses.
-    expect(row?.className).toMatch(/bg-bg-brand-soft/);
+    expect(row?.className).toMatch(/bg-brand-primary/);
   });
 
   it("renders no selection column when selection is none", () => {
@@ -252,12 +252,12 @@ describe("Table — row actions", () => {
 
     const button = screen.getAllByRole("button", { name: "Edit" })[0]!;
     // A TRANSLUCENT wash, so it steps relative to whatever row fill is under it. Every fixed ramp
-    // stop collides with one of them: `bg-subtle` is ROW_HOVER, and `bg-bg-muted` is
+    // stop collides with one of them: `bg-subtle` is ROW_HOVER, and `bg-tertiary` is
     // ROW_HOVER_STRIPED — that one washed the icon to the exact colour of the row it sat on.
     const classes = button.className.split(/\s+/);
-    expect(classes).toContain("hover:bg-bg-ghost-hover");
-    expect(classes).not.toContain("hover:bg-bg-subtle");
-    expect(classes).not.toContain("hover:bg-bg-muted");
+    expect(classes).toContain("hover:bg-ghost-hover");
+    expect(classes).not.toContain("hover:bg-secondary");
+    expect(classes).not.toContain("hover:bg-tertiary");
     expect(button.className).not.toContain("group-hover/row:");
     // No box at rest either — a ghost is a ghost until the pointer is on it.
     expect(button.className).not.toMatch(/(^|\s)ring-1/);
@@ -389,8 +389,8 @@ describe("Table — row actions", () => {
     await user.click(screen.getAllByRole("button", { name: /row actions/i })[0]!);
 
     const destructive = await screen.findByRole("menuitem", { name: "Delete" });
-    expect(destructive.className).toContain("text-fg-error");
-    expect(screen.getByRole("menuitem", { name: "Edit" }).className).not.toContain("text-fg-error");
+    expect(destructive.className).toContain("text-error-primary");
+    expect(screen.getByRole("menuitem", { name: "Edit" }).className).not.toContain("text-error-primary");
   });
 });
 
@@ -631,10 +631,10 @@ describe("Table — banded headers", () => {
 
     for (const cell of band!) {
       const reachesBottom = cell.rowSpan === 2;
-      expect(cell.className.includes("after:bg-border")).toBe(reachesBottom);
+      expect(cell.className.includes("after:bg-border-secondary")).toBe(reachesBottom);
     }
     // The leaf row draws its own via the row-level divider, so every column ends on one rule.
-    expect(leaves![0]!.parentElement!.className).toContain("[&>th]:after:bg-border");
+    expect(leaves![0]!.parentElement!.className).toContain("[&>th]:after:bg-border-secondary");
   });
 
   it("freezes the selection gutter with the pinned run — and only then", () => {
@@ -651,10 +651,10 @@ describe("Table — banded headers", () => {
 
   it("takes the row's own fill on a pinned cell, so selection stays visible under it", () => {
     const { container } = render(<Demo options={{ rows: USAGE, columns: banded(true), getRowId: (r) => r.id, selection: "multiple" }} />);
-    // `bg-inherit`, never a literal fill: a hard `bg-bg` here painted over hover, stripe and the
+    // `bg-inherit`, never a literal fill: a hard `bg-primary` here painted over hover, stripe and the
     // selected wash for exactly the frozen columns.
     for (const cell of container.querySelectorAll(":scope tbody td.sticky")) expect(cell.className).toContain("bg-inherit");
-    expect(container.querySelector(":scope tbody tr")!.className).toContain("bg-bg");
+    expect(container.querySelector(":scope tbody tr")!.className).toContain("bg-primary");
   });
 });
 
@@ -671,7 +671,7 @@ describe("Table — the card edge survives the fills that reach it", () => {
     const cls = shell!.className;
 
     expect(cls).toContain("after:ring-1"); // the edge exists as an overlay at all
-    expect(cls).toContain("after:ring-border");
+    expect(cls).toContain("after:ring-secondary");
     expect(cls).toContain("after:inset-0");
     expect(cls).toContain("after:z-4"); // above the sticky header below
     expect(cls).toContain("after:pointer-events-none"); // an edge must never eat a click

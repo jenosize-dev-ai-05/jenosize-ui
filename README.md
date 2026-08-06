@@ -44,7 +44,7 @@ import { Button } from "jenosizeui";
 
 export default function Page() {
   return (
-    <main className="min-h-dvh bg-bg p-8 text-fg">
+    <main className="min-h-dvh bg-primary p-8 text-primary">
       <Button variant="primary">Get started</Button>
     </main>
   );

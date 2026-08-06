@@ -36,7 +36,7 @@ const SIZE_OPTIONS: ReadonlyArray<{ label: string; value: ProgressSize }> = [
 function Row({ label, children, roomFor }: { label: string; children: React.ReactNode; roomFor?: "bubble" }) {
   return (
     <div className={cn("flex w-full flex-col", roomFor === "bubble" ? "gap-12 pb-8" : "gap-2")}>
-      <p className="font-mono text-xs text-fg-muted">{label}</p>
+      <p className="font-mono text-xs text-tertiary">{label}</p>
       {children}
     </div>
   );
@@ -122,10 +122,10 @@ function ProgressPlayground() {
 
 const UPLOAD_CODE = `{/* the heading already says what is loading, so the bar borrows it
     rather than repeating itself in an aria-label */}
-<h3 id="upload-heading" className="text-sm font-semibold text-fg">
+<h3 id="upload-heading" className="text-sm font-semibold text-primary">
   Uploading website-FINAL06.fig
 </h3>
-<p className="text-sm text-fg-muted">Please wait while we upload your file.</p>
+<p className="text-sm text-tertiary">Please wait while we upload your file.</p>
 
 <Progress value={percent} valuePosition="right" aria-labelledby="upload-heading" />
 
@@ -172,14 +172,14 @@ function UploadStory() {
     >
       <Card variant="outlined" className="flex w-full max-w-md flex-col gap-3">
         <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-bg-brand-soft text-fg-brand">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-primary text-brand-secondary">
             {done ? <CheckIcon className="size-5" /> : <File02Icon className="size-5" />}
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <h3 id="upload-heading" className="text-sm font-semibold text-fg">
+            <h3 id="upload-heading" className="text-sm font-semibold text-primary">
               Uploading website-FINAL06.fig
             </h3>
-            <p className="text-sm text-fg-muted">{done ? "Upload complete." : "Please wait while we upload your file."}</p>
+            <p className="text-sm text-tertiary">{done ? "Upload complete." : "Please wait while we upload your file."}</p>
           </div>
         </div>
 
@@ -239,11 +239,11 @@ function NestedStory() {
     >
       <Card variant="outlined" className="flex w-full max-w-md flex-col gap-3">
         <div className="flex items-baseline justify-between">
-          <p className="text-sm font-medium text-fg">Storage</p>
-          <p className="text-sm text-fg-muted tabular-nums">4.5 GB of 10 GB</p>
+          <p className="text-sm font-medium text-primary">Storage</p>
+          <p className="text-sm text-tertiary tabular-nums">4.5 GB of 10 GB</p>
         </div>
         <Progress value={45} size="sm" aria-label="Storage used" />
-        <p className="text-xs text-fg-muted">Upgrade for another 40 GB.</p>
+        <p className="text-xs text-tertiary">Upgrade for another 40 GB.</p>
       </Card>
     </ExampleBlock>
   );
@@ -349,18 +349,18 @@ function buildNeighbourCode(c: NeighbourCfg): string {
   // into the index expression once it has been `&&`-ed with something else.
   const reserve = isFloating(c.position) && c.reserve ? ` ${FLOAT_RESERVE[c.position]}` : "";
 
-  return `<h3 id="reindex-heading" className="text-sm font-semibold text-fg">
+  return `<h3 id="reindex-heading" className="text-sm font-semibold text-primary">
   Rebuilding search index
 </h3>
 
 ${note}
 {/* the dashed outline is this doc's own — it draws the bar's real layout box,
     and an outline (not a border) is what keeps that box honest */}
-<div className="outline-1 outline-dashed outline-border-strong${reserve}">
+<div className="outline-1 outline-dashed outline-primary${reserve}">
   ${bar}
 </div>
 
-<p className="text-sm text-fg-muted">Started 4 minutes ago · 12 shards</p>`;
+<p className="text-sm text-tertiary">Started 4 minutes ago · 12 shards</p>`;
 }
 
 function NeighbourStory() {
@@ -377,13 +377,13 @@ function NeighbourStory() {
       stageClassName="min-h-[240px] items-center px-8"
       preview={
         <div className="flex w-full max-w-md flex-col gap-2">
-          <h3 id="reindex-heading" className="text-sm font-semibold text-fg">
+          <h3 id="reindex-heading" className="text-sm font-semibold text-primary">
             Rebuilding search index
           </h3>
-          <div className={cn("outline-1 outline-border-strong outline-dashed", floating && cfg.reserve && floatReserve(cfg.position))}>
+          <div className={cn("outline-1 outline-primary outline-dashed", floating && cfg.reserve && floatReserve(cfg.position))}>
             <Progress value={cfg.value} valuePosition={cfg.position} aria-labelledby="reindex-heading" />
           </div>
-          <p className="text-sm text-fg-muted">Started 4 minutes ago · 12 shards</p>
+          <p className="text-sm text-tertiary">Started 4 minutes ago · 12 shards</p>
         </div>
       }
       controls={
@@ -653,8 +653,8 @@ export function ProgressPage() {
           </Row>
           <Row label="aria-labelledby — borrows the heading">
             <div className="flex flex-col gap-2">
-              <h3 id="job-name" className="flex items-center gap-2 text-sm font-semibold text-fg">
-                <Upload01Icon className="size-4 text-fg-muted" aria-hidden="true" />
+              <h3 id="job-name" className="flex items-center gap-2 text-sm font-semibold text-primary">
+                <Upload01Icon className="size-4 text-tertiary" aria-hidden="true" />
                 Rebuilding search index
               </h3>
               <Progress value={40} valuePosition="right" aria-labelledby="job-name" />

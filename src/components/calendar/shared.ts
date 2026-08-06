@@ -99,22 +99,22 @@ export const BAR_GAP_PX = 2;
 /* ── the shell ────────────────────────────────────────────────────────────────────────────────── */
 
 /** The root: **no box.** The box is the caller's (`Card`) or the `Popover`'s. */
-export const ROOT = "flex min-w-0 flex-col font-sans text-fg";
+export const ROOT = "flex min-w-0 flex-col font-sans text-primary";
 
 /**
  * The weekday label, in all four views.
  *
  * **Identical to the shipped `DateCalendar`'s** (`date-picker/shared.ts` → `weekday`): 12px,
- * `font-medium`, `text-fg-subtle`, **no `uppercase`, no `tracking-wide`**. This library ships two
+ * `font-medium`, `text-quaternary`, **no `uppercase`, no `tracking-wide`**. This library ships two
  * calendars and they must not disagree about what a weekday looks like — the uppercase form here was
  * the only one of its kind in `src/components` apart from a `SidebarNavigation` group heading, and it
  * made the two grids read as coming from different libraries when placed on one page.
  */
-export const WEEKDAY_HEADER = "text-fg-subtle text-xs font-medium";
+export const WEEKDAY_HEADER = "text-quaternary text-xs font-medium";
 
-/** Grid lines are hairlines in `border-border`; the OUTER edge is a `ring-1 ring-inset`, never a
+/** Grid lines are hairlines in `border-secondary`; the OUTER edge is a `ring-1 ring-inset`, never a
  *  `border` — a border grows the box 2px where an inset ring does not. */
-export const GRID_LINE = "border-border";
+export const GRID_LINE = "border-secondary";
 
 /**
  * The **sub-hour** rule in week/day view — one stop softer than {@link GRID_LINE}.
@@ -125,7 +125,7 @@ export const GRID_LINE = "border-border";
  * consequence was an hour box with no internal reference at all, so an event landing on the half hour
  * had nothing to land ON.
  */
-export const GRID_LINE_SUBTLE = "border-border-subtle";
+export const GRID_LINE_SUBTLE = "border-tertiary";
 
 /**
  * How many slots apart the {@link GRID_LINE_SUBTLE} rules fall: every slot, but **never finer than
@@ -146,12 +146,12 @@ export function slotRuleEvery(slotDuration: number): number {
  * the numeral shifting: give the box only to today and every other cell's number jumps two pixels
  * the moment you navigate onto the current month.
  */
-export const DAY_NUMBER = "inline-flex size-6 items-center justify-center rounded-full text-sm tabular-nums text-fg";
+export const DAY_NUMBER = "inline-flex size-6 items-center justify-center rounded-full text-sm tabular-nums text-primary";
 
 /**
  * An **outside-month** numeral. Applied to the numeral itself, never inherited.
  *
- * `OUTSIDE_CELL` used to carry `text-fg-subtle` and that never landed: `DAY_NUMBER` re-declares its
+ * `OUTSIDE_CELL` used to carry `text-quaternary` and that never landed: `DAY_NUMBER` re-declares its
  * own colour on the numeral, so the cell's inherited value lost every time and an outside numeral
  * measured `gray-600` — pixel-identical to an in-month one. The wash was the only thing telling the
  * two apart. `text-fg-quaternary` is what `DateCalendar` dims its outside days to.
@@ -164,33 +164,33 @@ export const DAY_NUMBER_OUTSIDE = "text-fg-quaternary";
  * Not the agenda's, which prints `"5 Aug"` — a disc around a two-token string reads as a pill, so
  * that view keeps {@link DAY_NUMBER_TODAY}'s brand text.
  */
-export const DAY_NUMBER_DISC = "bg-bg-brand font-semibold text-fg-on-brand";
+export const DAY_NUMBER_DISC = "bg-brand-solid font-semibold text-fg-white";
 
 /** Today as TEXT, for the agenda's `"5 Aug"` heading where a disc cannot fit. */
-export const DAY_NUMBER_TODAY = "text-fg-brand font-semibold";
+export const DAY_NUMBER_TODAY = "text-brand-secondary font-semibold";
 
-/** An outside-month cell is a WELL, so `bg-bg-sunken` — **not** `bg-bg-subtle`. That role is the
+/** An outside-month cell is a WELL, so `bg-sunken` — **not** `bg-secondary`. That role is the
  *  hover/highlight wash at ~21 call sites, and a hover must go lighter in dark while a well must go
  *  darker; one token cannot do both. */
-export const OUTSIDE_CELL = "bg-bg-sunken";
+export const OUTSIDE_CELL = "bg-sunken";
 
 /**
  * A slot or day the caller's `canPlace` refuses.
  *
  * Until now this was `cursor-not-allowed` and nothing else — a blackout hour rendered pixel-identical
  * to a free one, so the only reader who learned about it was the one already holding a mouse over it
- * (or a screen-reader user, from the `(unavailable)` in the label). `bg-bg-muted` sits one stop
+ * (or a screen-reader user, from the `(unavailable)` in the label). `bg-tertiary` sits one stop
  * STRONGER than the outside-month well, so "blocked" and "another month" stay distinguishable in
  * month view, where a cell can be either.
  */
-export const SLOT_UNAVAILABLE = "cursor-not-allowed bg-bg-muted";
+export const SLOT_UNAVAILABLE = "cursor-not-allowed bg-tertiary";
 
 /** An empty slot's hover: the one deliberately TRANSLUCENT surface role, because a slot rests with
  *  no fill and must step off an unknown host (a card, a striped row, a selected row). */
-export const SLOT_HOVER = "hover:bg-bg-ghost-hover";
+export const SLOT_HOVER = "hover:bg-ghost-hover";
 
 /** The house focus recipe — an OFFSET outline, matching every control in the library. */
-export const FOCUS_RING = "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2";
+export const FOCUS_RING = "outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2";
 
 /**
  * The now-line: a 1px **brand** rule spanning every column, capped by a dot at the grid's left edge.
@@ -214,15 +214,15 @@ export const FOCUS_RING = "outline-ring focus-visible:outline-2 focus-visible:ou
  * second marker for it was redundant. `left-0` rather than the old `-left-1`: a negative offset hangs
  * the dot over the gutter's own hairline and reads as a smudge on the rule.
  */
-export const NOW_LINE = "pointer-events-none absolute inset-x-0 z-0 h-px bg-bg-brand";
+export const NOW_LINE = "pointer-events-none absolute inset-x-0 z-0 h-px bg-brand-solid";
 
 /** The dot capping the rule. `-top-1` centres it on the 1px line; `left-0` keeps it off the gutter. */
-export const NOW_DOT = "absolute -top-1 left-0 size-2 rounded-full bg-bg-brand";
+export const NOW_DOT = "absolute -top-1 left-0 size-2 rounded-full bg-brand-solid";
 
 /** The all-day row and the hour gutter both stick. Sticky resolves against the nearest ancestor
  *  SCROLLPORT, which is why both call sites route through `warnStickyNoScrollport`. */
-export const ALL_DAY_ROW = "sticky top-0 z-3 border-b border-border bg-bg";
-export const HOUR_GUTTER = "sticky left-0 z-3 shrink-0 bg-bg text-fg-subtle text-xs tabular-nums";
+export const ALL_DAY_ROW = "sticky top-0 z-3 border-b border-secondary bg-primary";
+export const HOUR_GUTTER = "sticky left-0 z-3 shrink-0 bg-primary text-quaternary text-xs tabular-nums";
 
 /** The scrollport is a CHILD of the host, never the `Card` itself — a full-bleed Card that IS the
  *  scroller slides its `::after` hairline across the content. */
@@ -328,11 +328,11 @@ export const RESIZE_ZONE = "absolute inset-x-0 z-1 h-1.5 cursor-ns-resize touch-
 
 /** The drag ghost: same box as the source, brand ring, `z-4`, and `transition-none` — a transition on
  *  a snapping element reads as lag. */
-export const GHOST = "pointer-events-none absolute z-4 rounded-sm ring-2 ring-border-brand shadow-lg transition-none";
-export const GHOST_INVALID = "ring-border-error cursor-not-allowed";
+export const GHOST = "pointer-events-none absolute z-4 rounded-sm ring-2 ring-brand shadow-lg transition-none";
+export const GHOST_INVALID = "ring-error_subtle cursor-not-allowed";
 
 /** The muted "+N more" trigger a month cell shows past its lane budget. */
-export const MORE_TRIGGER = "w-full rounded-sm px-1 text-left text-xs font-medium text-fg-muted hover:bg-bg-ghost-hover hover:text-fg";
+export const MORE_TRIGGER = "w-full rounded-sm px-1 text-left text-xs font-medium text-tertiary hover:bg-ghost-hover hover:text-primary";
 
 /** The tone-coloured text used by an agenda row's time column. */
 export function agendaTime(color: SemanticColor | undefined): string {

@@ -173,8 +173,8 @@ const COLUMNS_WITH_FILTERS = `const columns = [
       <span className="flex items-center gap-3">
         <Avatar size="sm" name={r.name} />
         <span className="min-w-0">
-          <span className="block truncate font-medium text-fg">{r.name}</span>
-          <span className="block truncate text-fg-muted">{r.email}</span>
+          <span className="block truncate font-medium text-primary">{r.name}</span>
+          <span className="block truncate text-tertiary">{r.email}</span>
         </span>
       </span>
     ) },
@@ -199,8 +199,8 @@ const columns = [
       <span className="flex items-center gap-3">
         <Avatar size="sm" name={r.name} />
         <span className="min-w-0">
-          <span className="block truncate font-medium text-fg">{r.name}</span>
-          <span className="block truncate text-fg-muted">{r.email}</span>
+          <span className="block truncate font-medium text-primary">{r.name}</span>
+          <span className="block truncate text-tertiary">{r.email}</span>
         </span>
       </span>
     ) },
@@ -341,7 +341,7 @@ function KitchenSink() {
       state.rowClick === "expand"
         ? (row: Member) => ({
             detail: (
-              <p className="text-sm text-fg-muted">
+              <p className="text-sm text-tertiary">
                 Last active {row.lastActive} · {row.plan} plan
               </p>
             ),
@@ -660,7 +660,7 @@ function InvariantsBlock() {
               clearFilters()
             </Button>
           </div>
-          <ol className="col-span-full flex list-decimal flex-col gap-1 pl-5 text-sm text-fg-muted">
+          <ol className="col-span-full flex list-decimal flex-col gap-1 pl-5 text-sm text-tertiary">
             {INVARIANTS.map((line) => (
               <li key={line}>{line}</li>
             ))}

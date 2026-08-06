@@ -121,7 +121,7 @@ const CHEVRON: Record<SelectSize, string> = {
  *  `<Avatar>`'s name or a count `<Badge>` joins the row's accessible name while a decorative node
  *  (`<Indicator>`, a bare `<svg>`) stays silent on its own. See `docs/slot-policy.md`. */
 function Slot({ node, size, className }: { node: React.ReactNode; size: SelectSize; className?: string }) {
-  return <NodeSlot className={cn("items-center text-fg-muted", SLOT_ICON[size], className)}>{node}</NodeSlot>;
+  return <NodeSlot className={cn("items-center text-tertiary", SLOT_ICON[size], className)}>{node}</NodeSlot>;
 }
 
 const CB_BOX: Record<SelectSize, string> = { sm: "size-4 rounded-xs", md: "size-4 rounded-xs", lg: "size-5 rounded-sm" };
@@ -135,14 +135,14 @@ function SelectItemCheckbox({ size, className }: { size: SelectSize; className?:
     <span
       aria-hidden="true"
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center bg-bg ring-1 ring-border-strong transition-colors duration-100 ease-linear ring-inset",
+        "relative inline-flex shrink-0 items-center justify-center bg-primary ring-1 ring-primary transition-colors duration-100 ease-linear ring-inset",
         CB_BOX[size],
-        "group-data-[selected]:bg-bg-brand group-data-[selected]:ring-border-brand-solid",
+        "group-data-[selected]:bg-brand-solid group-data-[selected]:ring-brand-solid",
         // (the disabled row fades the whole item via opacity-50 — no per-marker fade needed)
         className
       )}
     >
-      <CheckSmIcon className={cn("text-fg-on-brand opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
+      <CheckSmIcon className={cn("text-fg-white opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
     </span>
   );
 }
@@ -338,8 +338,8 @@ function TriggerOption({ opt, value, size }: { opt?: SelectOption; value: unknow
       {/* Label keeps priority: with supporting text it's capped (and truncates only past the
           cap) so the label stays legible while the supporting text gives up width first; alone,
           the label fills the row and truncates. */}
-      <span className={cn("truncate font-medium text-fg", opt?.supporting ? "max-w-[60%] shrink-0" : "min-w-0 flex-1")}>{label}</span>
-      {opt?.supporting ? <span className="min-w-0 flex-1 truncate text-fg-muted">{opt.supporting}</span> : null}
+      <span className={cn("truncate font-medium text-primary", opt?.supporting ? "max-w-[60%] shrink-0" : "min-w-0 flex-1")}>{label}</span>
+      {opt?.supporting ? <span className="min-w-0 flex-1 truncate text-tertiary">{opt.supporting}</span> : null}
     </span>
   );
 }
@@ -385,12 +385,12 @@ function TriggerChips({ values, ctx }: { values: unknown[]; ctx: RenderValueCtx 
 
 function renderTriggerValue(v: unknown, c: RenderValueCtx): React.ReactNode {
   if (!c.multiple) {
-    if (v == null || v === "") return <span className="text-fg-subtle">{c.placeholder}</span>;
+    if (v == null || v === "") return <span className="text-quaternary">{c.placeholder}</span>;
     return <TriggerOption opt={c.optionMap.get(String(v))} value={v} size={c.size} />;
   }
 
   const values = Array.isArray(v) ? v : [];
-  if (values.length === 0) return <span className="text-fg-subtle">{c.placeholder}</span>;
+  if (values.length === 0) return <span className="text-quaternary">{c.placeholder}</span>;
 
   if (c.display === "tags") {
     return <TriggerChips values={values} ctx={c} />;
@@ -404,7 +404,7 @@ function renderTriggerValue(v: unknown, c: RenderValueCtx): React.ReactNode {
 /* -------------------------------------------------------------------------- */
 
 interface SelectTriggerProps extends Omit<BaseSelect.Trigger.Props, "render" | "className" | "children"> {
-  /** Text shown (in `--color-fg-subtle`) when no value is selected. @default "Select…" */
+  /** Text shown (in `--color-text-quaternary`) when no value is selected. @default "Select…" */
   placeholder?: string;
   /** Multi-select trigger layout: one pill per value, or a compact `"N selected"` count.
    *  @default "tags" */
@@ -443,8 +443,8 @@ function SelectTrigger(props: SelectTriggerProps) {
   }, [fullWidth, multiple, optionMap, placeholder]);
 
   const triggerClass = cn(
-    "group inline-flex cursor-pointer items-center justify-between font-sans text-fg select-none",
-    "data-[placeholder]:text-fg-subtle",
+    "group inline-flex cursor-pointer items-center justify-between font-sans text-primary select-none",
+    "data-[placeholder]:text-quaternary",
     seamless
       ? // Flush inside an Input add-on: drop the box structurally (a focus ring can't be cancelled
         // by an override) and keep the bar geometry, since there is no FieldShell around it here.
@@ -454,7 +454,7 @@ function SelectTrigger(props: SelectTriggerProps) {
           "transition-all duration-100 ease-linear",
           "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
           SEAMLESS_CONTROL,
-          slot ? "outline-hidden" : "outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2"
+          slot ? "outline-hidden" : "outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2"
         )
       : // Inside a FieldShell: the SHELL owns the box, the padding, the height and the disabled
         // fade, so the trigger is a bare, boxless click target that fills it. It must NOT carry
@@ -524,7 +524,7 @@ function SelectTrigger(props: SelectTriggerProps) {
         // so the shell reads them with `has-*` instead of owning variants it can never match.
         // `focus-within` already covers plain focus; this keeps the ring lit while the popup is open.
         "has-[[data-popup-open]]:outline-2 has-[[data-popup-open]]:-outline-offset-2",
-        invalid ? "has-[[data-popup-open]]:outline-ring-error" : "has-[[data-popup-open]]:outline-ring",
+        invalid ? "has-[[data-popup-open]]:outline-focus-ring-error" : "has-[[data-popup-open]]:outline-focus-ring",
         "has-[[data-disabled]]:cursor-not-allowed has-[[data-disabled]]:opacity-50"
         // No width of its own: the shell's base `flex w-full` fills the field column, exactly like
         // Input / Combobox / NativeSelect. Select used to hug instead (`inline-flex w-auto` here,
@@ -596,8 +596,8 @@ function SelectContent(props: SelectContentProps) {
             "w-fit max-w-[var(--available-width)] min-w-[var(--anchor-width)]",
             // UUI popover: 8px corner + a translucent inset hairline (border-secondary_alt),
             // not a solid gray border. `rounded-md` = our 8px (= UUI `rounded-lg`).
-            "rounded-md bg-bg p-1 shadow-lg ring-1 ring-border-alt ring-inset",
-            "font-sans text-sm text-fg",
+            "rounded-md bg-primary p-1 shadow-lg ring-1 ring-secondary_alt ring-inset",
+            "font-sans text-sm text-primary",
             POPUP_MOTION,
             className
           )}
@@ -665,16 +665,16 @@ function SelectItem(props: SelectItemProps) {
     <BaseSelect.Item
       value={value}
       className={cn(
-        "group relative flex w-full cursor-pointer items-center rounded-sm text-fg transition-colors outline-none select-none",
-        "data-[highlighted]:bg-bg-subtle",
+        "group relative flex w-full cursor-pointer items-center rounded-sm text-primary transition-colors outline-none select-none",
+        "data-[highlighted]:bg-secondary",
         // UUI select-item.tsx: keyboard-focused rows carry a 2px inset brand ring. Base UI keeps
         // DOM focus on the trigger, so this only fires if a row ever receives real focus-visible —
         // harmless if it never does (documented as a Base UI structural limitation).
-        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset",
         // UUI gates the selected-row fill on the indicator: in checkmark mode the selected row
         // takes the same gray hover surface (the brand affordance is the checkmark itself); in
         // checkbox mode the row stays un-tinted (only the box fills).
-        !isCheckbox && "data-[selected]:bg-bg-subtle",
+        !isCheckbox && "data-[selected]:bg-secondary",
         // Disabled fades the whole row uniformly (LOCKED: opacity-50 everywhere), not a text swap.
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         ITEM_SIZE[size],
@@ -687,14 +687,14 @@ function SelectItem(props: SelectItemProps) {
       {rLeading ? <Slot node={rLeading} size={size} /> : null}
 
       <span className={cn("flex min-w-0 flex-1 flex-wrap items-baseline", ITEM_TEXT_GAP[size])}>
-        <BaseSelect.ItemText className="truncate font-medium whitespace-nowrap text-fg">{children}</BaseSelect.ItemText>
-        {rSupporting ? <span className="truncate whitespace-nowrap text-fg-muted">{rSupporting}</span> : null}
+        <BaseSelect.ItemText className="truncate font-medium whitespace-nowrap text-primary">{children}</BaseSelect.ItemText>
+        {rSupporting ? <span className="truncate whitespace-nowrap text-tertiary">{rSupporting}</span> : null}
       </span>
 
       {rTrailing ? <Slot node={rTrailing} size={size} className="ml-auto" /> : null}
 
       {!isCheckbox ? (
-        <BaseSelect.ItemIndicator className={cn("inline-flex shrink-0 text-fg-brand", !rTrailing && "ml-auto", CONTROL_ICON[size])}>
+        <BaseSelect.ItemIndicator className={cn("inline-flex shrink-0 text-brand-secondary", !rTrailing && "ml-auto", CONTROL_ICON[size])}>
           <CheckIcon />
         </BaseSelect.ItemIndicator>
       ) : null}
@@ -729,7 +729,7 @@ interface SelectGroupLabelProps extends Omit<BaseSelect.GroupLabel.Props, "rende
 
 function SelectGroupLabel(props: SelectGroupLabelProps) {
   const { className, ...rest } = props;
-  return <BaseSelect.GroupLabel className={cn("px-2 py-1.5 font-sans text-sm font-medium text-fg-muted", className)} {...rest} />;
+  return <BaseSelect.GroupLabel className={cn("px-2 py-1.5 font-sans text-sm font-medium text-tertiary", className)} {...rest} />;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -748,7 +748,7 @@ export interface SelectProps<Value extends string = string, Multiple extends boo
 > {
   /** The rows to render — a flat list or nested `{ label, options }` groups. */
   options: OptionList<SelectOption<Value>>;
-  /** Text shown (in `--color-fg-subtle`) when nothing is selected. @default "Select…" */
+  /** Text shown (in `--color-text-quaternary`) when nothing is selected. @default "Select…" */
   placeholder?: string;
   /** Multi-select trigger layout — the same contract as `Combobox`: `"tags"` renders one
    *  (view-only) pill per selected value, `"count"` a compact `"N selected"` summary.
@@ -822,7 +822,7 @@ function SelectFlat<Value extends string = string, Multiple extends boolean | un
         trailingAddon={trailingAddon}
       />
       <SelectContent
-        empty={isEmpty && emptyMessage ? <div className="px-2.5 py-6 text-center text-sm text-fg-muted">{emptyMessage}</div> : null}
+        empty={isEmpty && emptyMessage ? <div className="px-2.5 py-6 text-center text-sm text-tertiary">{emptyMessage}</div> : null}
         footer={<ListboxFooter meta={meta} actions={actions} size={size} />}
       >
         {mapOptions(options, {

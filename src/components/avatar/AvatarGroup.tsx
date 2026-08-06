@@ -93,7 +93,7 @@ export function AvatarGroup(props: AvatarGroupProps) {
   const overlap = OVERLAP[size][spacing];
   const sizing = AVATAR_SIZE[size];
 
-  const tile = cn("inline-flex items-center justify-center bg-bg-muted font-semibold text-fg-subtle select-none", sizing.box, sizing.text, radius);
+  const tile = cn("inline-flex items-center justify-center bg-tertiary font-semibold text-quaternary select-none", sizing.box, sizing.text, radius);
 
   return (
     <ul role="list" aria-label={ariaLabel} className={cn("flex items-center", className)}>
@@ -101,19 +101,19 @@ export function AvatarGroup(props: AvatarGroupProps) {
         <li
           key={i}
           style={{ zIndex: items.length - i }}
-          className={cn("relative inline-flex ring-[1.5px] ring-bg transition-transform focus-within:z-10 hover:z-10", radius, i > 0 && overlap)}
+          className={cn("relative inline-flex ring-[1.5px] ring-bg-primary transition-transform focus-within:z-10 hover:z-10", radius, i > 0 && overlap)}
         >
           {React.cloneElement(child, { size, shape })}
         </li>
       ))}
 
       {overflow > 0 ? (
-        <li style={{ zIndex: 0 }} className={cn("relative inline-flex ring-[1.5px] ring-bg", radius, visible.length > 0 && overlap)}>
+        <li style={{ zIndex: 0 }} className={cn("relative inline-flex ring-[1.5px] ring-bg-primary", radius, visible.length > 0 && overlap)}>
           {canReveal ? (
             <Popover.Root onOpenChange={(open) => open && onReveal?.()}>
               <Popover.Trigger
                 aria-label={`Show ${overflow} more`}
-                className={cn(tile, "cursor-pointer transition-colors outline-none hover:bg-bg-muted-hover focus-visible:ring-2 focus-visible:ring-ring")}
+                className={cn(tile, "cursor-pointer transition-colors outline-none hover:bg-quaternary focus-visible:ring-2 focus-visible:ring-focus-ring")}
               >
                 +{overflow}
               </Popover.Trigger>
@@ -121,7 +121,7 @@ export function AvatarGroup(props: AvatarGroupProps) {
                 <Popover.Positioner side="top" sideOffset={8} className="z-50 outline-none">
                   <Popover.Popup
                     className={cn(
-                      "max-h-72 min-w-48 overflow-auto rounded-md bg-bg p-1 font-sans text-sm text-fg shadow-lg ring-1 ring-border-alt ring-inset",
+                      "max-h-72 min-w-48 overflow-auto rounded-md bg-primary p-1 font-sans text-sm text-primary shadow-lg ring-1 ring-secondary_alt ring-inset",
                       POPUP_MOTION
                     )}
                   >
@@ -129,19 +129,19 @@ export function AvatarGroup(props: AvatarGroupProps) {
                       {revealing ? (
                         Array.from({ length: pendingRows }, (_, i) => (
                           <li key={i} className="flex items-center gap-2 rounded-sm px-2 py-1.5">
-                            <span className={cn("animate-pulse bg-bg-muted", AVATAR_SIZE.sm.box, radius)} />
-                            <span className="h-3 w-24 animate-pulse rounded-full bg-bg-muted" />
+                            <span className={cn("animate-pulse bg-tertiary", AVATAR_SIZE.sm.box, radius)} />
+                            <span className="h-3 w-24 animate-pulse rounded-full bg-tertiary" />
                           </li>
                         ))
                       ) : hidden.length > 0 ? (
                         hidden.map((child, i) => (
                           <li key={i} className="flex items-center gap-2 rounded-sm px-2 py-1.5">
                             {React.cloneElement(child, { size: "sm", shape })}
-                            <span className="truncate text-fg-secondary">{child.props.name ?? "Unknown"}</span>
+                            <span className="truncate text-secondary">{child.props.name ?? "Unknown"}</span>
                           </li>
                         ))
                       ) : (
-                        <li className="px-2 py-1.5 text-fg-muted">No one to show</li>
+                        <li className="px-2 py-1.5 text-tertiary">No one to show</li>
                       )}
                     </ul>
                   </Popover.Popup>

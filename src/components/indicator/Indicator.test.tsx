@@ -11,18 +11,18 @@ describe("Indicator", () => {
     expect(visual).toBeInTheDocument();
     expect(container.innerHTML).toContain("rounded-full");
     // default tone = neutral
-    expect(container.innerHTML).toContain("bg-border-strong");
+    expect(container.innerHTML).toContain("bg-border-primary");
   });
 
   it("maps tone to the right semantic fill (success = the online status token)", () => {
     const { container } = render(<Indicator color="success" />);
-    expect(container.innerHTML).toContain("bg-status-online");
+    expect(container.innerHTML).toContain("bg-fg-success-secondary");
     expect(container.innerHTML).not.toMatch(/bg-(gray|success|brand|error)-\d{2,3}\b/); // no raw ramp
   });
 
   it("the info tone maps to the verified-blue solid fill", () => {
     const { container } = render(<Indicator color="info" />);
-    expect(container.innerHTML).toContain("bg-bg-info-solid");
+    expect(container.innerHTML).toContain("bg-info-solid");
   });
 
   it("exposes an accessible name via `label` (a visually-hidden sibling), keeping the visual decorative", () => {
@@ -47,9 +47,9 @@ describe("Indicator", () => {
 
   it("bordered draws the contrast cutout ring; unbordered does not", () => {
     const { container: b } = render(<Indicator bordered />);
-    expect(b.innerHTML).toContain("ring-bg");
+    expect(b.innerHTML).toContain("ring-bg-primary");
     const { container: n } = render(<Indicator />);
-    expect(n.innerHTML).not.toContain("ring-bg");
+    expect(n.innerHTML).not.toContain("ring-bg-primary");
   });
 
   it("a scalloped icon marker is the composed 'verified seal' (masked flower + tone + glyph)", () => {
@@ -57,7 +57,7 @@ describe("Indicator", () => {
     expect(screen.getByTestId("check")).toBeInTheDocument();
     // masked, not rounded; tone fill applied; contrast ring suppressed for the seal
     expect(container.innerHTML).not.toContain("rounded-full");
-    expect(container.innerHTML).toContain("bg-bg-info-solid");
+    expect(container.innerHTML).toContain("bg-info-solid");
     expect(screen.getByText("Verified")).toHaveClass("sr-only");
   });
 
@@ -66,7 +66,7 @@ describe("Indicator", () => {
     const box = screen.getByTestId("mark").parentElement!;
     expect(box).toHaveClass("rounded-full");
     expect(box.className).toContain("overflow-hidden");
-    expect(box.className).toContain("bg-bg-brand"); // default icon tone
+    expect(box.className).toContain("bg-brand-solid"); // default icon tone
   });
 
   it("count renders the number; a single digit is a square, multiple digits grow into a pill", () => {
@@ -114,20 +114,20 @@ describe("Indicator — a fill that carries content must be able to hold it", ()
   it("a COUNT never sits on a fill below the text bar", () => {
     for (const color of ["neutral", "success", "info"] as const) {
       const { container, unmount } = render(<Indicator count={5} color={color} />);
-      expect(container.innerHTML).not.toContain("bg-border-strong"); // 1.47
-      expect(container.innerHTML).not.toContain("bg-status-online"); // 2.76
-      expect(container.innerHTML).not.toContain("bg-bg-info-solid"); // 3.24
+      expect(container.innerHTML).not.toContain("bg-border-primary"); // 1.47
+      expect(container.innerHTML).not.toContain("bg-fg-success-secondary"); // 2.76
+      expect(container.innerHTML).not.toContain("bg-info-solid"); // 3.24
       unmount();
     }
   });
 
   it("a GLYPH swaps only the hues under the non-text bar", () => {
     const neutral = render(<Indicator icon={<svg />} color="neutral" />);
-    expect(neutral.container.innerHTML).not.toContain("bg-border-strong");
+    expect(neutral.container.innerHTML).not.toContain("bg-border-primary");
     neutral.unmount();
 
     const success = render(<Indicator icon={<svg />} color="success" />);
-    expect(success.container.innerHTML).not.toContain("bg-status-online");
+    expect(success.container.innerHTML).not.toContain("bg-fg-success-secondary");
     success.unmount();
   });
 
@@ -135,13 +135,13 @@ describe("Indicator — a fill that carries content must be able to hold it", ()
     // `--color-verified` is a deliberate brand mark. Recolouring it to blue-600 to satisfy a bar
     // that does not apply to a glyph would change what the seal IS.
     const { container } = render(<Indicator icon={<svg />} color="info" shape="scalloped" />);
-    expect(container.innerHTML).toContain("bg-bg-info-solid");
+    expect(container.innerHTML).toContain("bg-info-solid");
   });
 
   it("leaves a BARE DOT on its status hue — nothing is printed on it", () => {
     // The online green is how a presence dot is recognised; swapping it for the darker label-safe
     // stop would change its meaning, and there is no text-contrast requirement to satisfy.
     const { container } = render(<Indicator color="success" />);
-    expect(container.innerHTML).toContain("bg-status-online");
+    expect(container.innerHTML).toContain("bg-fg-success-secondary");
   });
 });

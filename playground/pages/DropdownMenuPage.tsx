@@ -188,7 +188,7 @@ function deepMenu(level: number, max: number): DropdownMenuItem[] {
 /** One behavioral story = a live preview + the controls that drive it (+ note/code footer). */
 /** Live-state readout under a preview — what the menu's stateful rows currently hold. */
 function StateLine({ children }: { children: React.ReactNode }) {
-  return <span className="font-mono text-xs text-fg-muted">{children}</span>;
+  return <span className="font-mono text-xs text-tertiary">{children}</span>;
 }
 
 /* ---------------------------------------------------------------- code-gen helpers */
@@ -233,7 +233,7 @@ const TRIGGER_CODE: Record<TriggerKind, string> = {
   utility: '<ButtonUtility variant="tertiary" icon={<DotsVerticalIcon />} aria-label="Open menu" />',
   avatar:
     '<button type="button" aria-label="Open account menu" className="rounded-full outline-none"><Avatar size="sm" src={olivia} name="Olivia Rhye" status="online" /></button>',
-  text: '<button type="button" className="text-sm font-semibold text-fg-secondary outline-none">More</button>',
+  text: '<button type="button" className="text-sm font-semibold text-secondary outline-none">More</button>',
 };
 
 function triggerNode(kind: TriggerKind, size: DropdownMenuSize): React.ReactElement {
@@ -250,7 +250,7 @@ function triggerNode(kind: TriggerKind, size: DropdownMenuSize): React.ReactElem
     }
     case "text": {
       return (
-        <button type="button" className="text-sm font-semibold text-fg-secondary outline-none">
+        <button type="button" className="text-sm font-semibold text-secondary outline-none">
           More
         </button>
       );
@@ -443,9 +443,9 @@ function DropdownMenuPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Dropdown menu playground</h3>
-        <p className="text-sm text-fg-muted">
-          Every prop in one place. The whole menu is the <code className="rounded bg-bg-muted px-1 text-xs">items</code> array — flip the row kinds on to watch
+        <h3 className="text-lg font-semibold text-primary">Dropdown menu playground</h3>
+        <p className="text-sm text-tertiary">
+          Every prop in one place. The whole menu is the <code className="rounded bg-tertiary px-1 text-xs">items</code> array — flip the row kinds on to watch
           actions, a group heading, a checkbox row, a radio cluster, a submenu and a destructive row assemble into it. Click the trigger to open the popup.
         </p>
       </div>
@@ -588,10 +588,10 @@ function AppBar() {
   return (
     <Card padding="none" className="flex w-full max-w-2xl items-center justify-between px-5 py-3">
       <div className="flex items-center gap-2">
-        <span className="flex size-8 items-center justify-center rounded-md bg-bg-brand text-fg-on-brand">
+        <span className="flex size-8 items-center justify-center rounded-md bg-brand-solid text-fg-white">
           <BoxIcon className="size-4" />
         </span>
-        <span className="text-sm font-semibold text-fg">Untitled UI</span>
+        <span className="text-sm font-semibold text-primary">Untitled UI</span>
       </div>
       <div className="flex items-center gap-3">
         <Button variant="secondary" size="sm" leading={<UserPlus01Icon />}>
@@ -683,14 +683,14 @@ function RowActionsPlayground() {
       description={
         <>
           The overflow menu every data table needs: a compact ⋮ trigger pinned to the row's right edge, opening{" "}
-          <code className="rounded bg-bg-muted px-1 text-xs">align=&quot;end&quot;</code> so the popup hugs the table instead of spilling off it. Delete sits
+          <code className="rounded bg-tertiary px-1 text-xs">align=&quot;end&quot;</code> so the popup hugs the table instead of spilling off it. Delete sits
           below a separator in the destructive tone. Drive the trigger, alignment and density here.
         </>
       }
       preview={
         <Card variant="outlined" padding="none" className="w-full max-w-xl overflow-hidden">
           <table className="w-full text-left text-sm">
-            <thead className="bg-bg-subtle text-xs font-semibold text-fg-muted">
+            <thead className="bg-secondary text-xs font-semibold text-tertiary">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Project</th>
                 <th className="px-4 py-2.5 font-semibold">Owner</th>
@@ -702,10 +702,10 @@ function RowActionsPlayground() {
             </thead>
             <tbody>
               {PROJECTS.map((p) => (
-                <tr key={p.name} className="border-t border-border">
-                  <td className="px-4 py-3 font-medium text-fg">{p.name}</td>
+                <tr key={p.name} className="border-t border-secondary">
+                  <td className="px-4 py-3 font-medium text-primary">{p.name}</td>
                   <td className="px-4 py-3">
-                    <span className="flex items-center gap-2 whitespace-nowrap text-fg-muted">
+                    <span className="flex items-center gap-2 whitespace-nowrap text-tertiary">
                       <Avatar size="xs" src={photo(p.img)} name={p.owner} />
                       {p.owner}
                     </span>
@@ -751,7 +751,7 @@ function RowActionsPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {cfg.align === "end"
               ? 'align="end" keeps the popup inside the table\'s right edge — the correct default for a right-pinned ⋮.'
               : 'align="start" grows the popup rightwards from the trigger, so it can overhang a right-pinned column.'}
@@ -820,12 +820,12 @@ const DOC_ACTION_ITEMS: DropdownMenuItem[] = [
 function DocumentCard() {
   return (
     <Card className="flex w-full max-w-md items-center gap-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-bg-brand-soft text-fg-brand">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-primary text-brand-secondary">
         <File02Icon className="size-5" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-semibold text-fg">Q3 product strategy.pdf</span>
-        <span className="text-xs text-fg-muted">Edited 2 hours ago · 4.2 MB</span>
+        <span className="truncate text-sm font-semibold text-primary">Q3 product strategy.pdf</span>
+        <span className="text-xs text-tertiary">Edited 2 hours ago · 4.2 MB</span>
       </div>
       <DropdownMenu
         align="end"
@@ -904,11 +904,11 @@ function OpenKeyboardPlayground() {
       title="Open & keyboard interaction"
       description={
         <>
-          A menu is a keyboard-first control. Open it with <kbd className="rounded bg-bg-muted px-1 text-xs">Enter</kbd> /{" "}
-          <kbd className="rounded bg-bg-muted px-1 text-xs">Space</kbd> or <kbd className="rounded bg-bg-muted px-1 text-xs">↓</kbd>, walk the rows with the
+          A menu is a keyboard-first control. Open it with <kbd className="rounded bg-tertiary px-1 text-xs">Enter</kbd> /{" "}
+          <kbd className="rounded bg-tertiary px-1 text-xs">Space</kbd> or <kbd className="rounded bg-tertiary px-1 text-xs">↓</kbd>, walk the rows with the
           arrows (Base UI moves real DOM focus, so the highlighted row also draws the 2px inset outline), jump with{" "}
-          <kbd className="rounded bg-bg-muted px-1 text-xs">Home</kbd>/<kbd className="rounded bg-bg-muted px-1 text-xs">End</kbd>, type-ahead to a label, and
-          close with <kbd className="rounded bg-bg-muted px-1 text-xs">Esc</kbd> — focus returns to the trigger. Drive open-state ownership and the
+          <kbd className="rounded bg-tertiary px-1 text-xs">Home</kbd>/<kbd className="rounded bg-tertiary px-1 text-xs">End</kbd>, type-ahead to a label, and
+          close with <kbd className="rounded bg-tertiary px-1 text-xs">Esc</kbd> — focus returns to the trigger. Drive open-state ownership and the
           close-on-click contract here.
         </>
       }
@@ -946,7 +946,7 @@ function OpenKeyboardPlayground() {
               setNonce((n) => n + 1);
               setClicks(0);
             }}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Remount (re-arm defaultOpen)
           </button>
@@ -954,7 +954,7 @@ function OpenKeyboardPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {cfg.mode === "controlled"
               ? "Controlled: the menu only opens when your state says so — the outside button and the trigger both go through setOpen."
               : cfg.mode === "defaultOpen"
@@ -1048,10 +1048,10 @@ function OverflowPlayground() {
       description={
         <>
           Two directions of overflow. <strong>Vertically</strong>, the popup caps at Base UI's{" "}
-          <code className="rounded bg-bg-muted px-1 text-xs">--available-height</code> and the rows scroll inside an inner viewport, with a soft edge-fade
+          <code className="rounded bg-tertiary px-1 text-xs">--available-height</code> and the rows scroll inside an inner viewport, with a soft edge-fade
           masking whichever edge is clipped — the surface never grows past the viewport. <strong>Horizontally</strong>, the popup is content-width (
-          <code className="rounded bg-bg-muted px-1 text-xs">w-fit</code>): the widest row is the width, floored at 192px so a three-row menu still reads as a
-          panel, and capped at <code className="rounded bg-bg-muted px-1 text-xs">min(--available-width, 22rem)</code> — where a long label finally truncates
+          <code className="rounded bg-tertiary px-1 text-xs">w-fit</code>): the widest row is the width, floored at 192px so a three-row menu still reads as a
+          panel, and capped at <code className="rounded bg-tertiary px-1 text-xs">min(--available-width, 22rem)</code> — where a long label finally truncates
           with an ellipsis while its shortcut stays pinned right.
         </>
       }
@@ -1071,7 +1071,7 @@ function OverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {cfg.longLabels
               ? "Long labels: the popup grows to the longest row until the 22rem cap, then each row truncates to one line — the shortcut never gets pushed out. Pin a narrower width to force the ellipsis sooner."
               : cfg.count === 0
@@ -1164,7 +1164,7 @@ function DisabledPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {count === 0
               ? "Nothing is gated — every row is active. Toggle a switch to see the faded, non-activatable state."
               : `${count} row${count === 1 ? "" : "s"} gated. Open the menu and arrow onto one: it highlights and takes focus, but Enter does nothing${cfg.submenu ? ", and the disabled submenu refuses to open" : ""}.`}
@@ -1247,7 +1247,7 @@ function CheckboxPlayground() {
       title="Checkbox rows"
       description={
         <>
-          <code className="rounded bg-bg-muted px-1 text-xs">type: &quot;checkbox&quot;</code> rows are multi-select toggles that keep the menu open on click.
+          <code className="rounded bg-tertiary px-1 text-xs">type: &quot;checkbox&quot;</code> rows are multi-select toggles that keep the menu open on click.
           The selection marker moves with the leading slot: with no icon it sits <strong>leading</strong>, with one it moves <strong>trailing</strong> — and its
           space is reserved while unchecked so rows never jump. Switch the marker between the brand checkmark and a real checkbox box.
         </>
@@ -1270,7 +1270,7 @@ function CheckboxPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {cfg.controlled
               ? "Controlled: every toggle round-trips through your state, so the readout below the menu stays in sync."
               : "Uncontrolled: defaultChecked seeds each row and the menu owns the state from there — the readout no longer follows it."}{" "}
@@ -1351,8 +1351,8 @@ function RadioPlayground() {
       title="Radio cluster"
       description={
         <>
-          A <code className="rounded bg-bg-muted px-1 text-xs">type: &quot;radio&quot;</code> entry is a single-select cluster: exactly one option is checked,
-          and the whole cluster shares one <code className="rounded bg-bg-muted px-1 text-xs">value</code>. Like checkbox rows, the checkmark sits leading until
+          A <code className="rounded bg-tertiary px-1 text-xs">type: &quot;radio&quot;</code> entry is a single-select cluster: exactly one option is checked,
+          and the whole cluster shares one <code className="rounded bg-tertiary px-1 text-xs">value</code>. Like checkbox rows, the checkmark sits leading until
           a leading icon claims the slot. A disabled option stays reachable by arrow keys but can never be selected.
         </>
       }
@@ -1372,7 +1372,7 @@ function RadioPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {cfg.controlled
               ? `Controlled — the selection lives in your state (currently “${sort}”), so the trigger label or a table sort can read it.`
               : "Uncontrolled — defaultValue seeds the cluster and the menu keeps the value internally."}{" "}
@@ -1416,7 +1416,7 @@ const TRIGGERS_CODE = `${ACCOUNT_ITEMS_CODE}
 
 {/* Bare text button — any element works; the menu composes onto it via Base UI's render */}
 <DropdownMenu
-  trigger={<button type="button" className="text-sm font-semibold text-fg-secondary outline-none">Bare text trigger</button>}
+  trigger={<button type="button" className="text-sm font-semibold text-secondary outline-none">Bare text trigger</button>}
   items={items}
 />`;
 
@@ -1623,7 +1623,7 @@ export function DropdownMenuPage() {
 
         <DropdownMenu
           trigger={
-            <button type="button" className="text-sm font-semibold text-fg-secondary outline-none">
+            <button type="button" className="text-sm font-semibold text-secondary outline-none">
               Bare text trigger
             </button>
           }

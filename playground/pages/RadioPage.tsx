@@ -132,12 +132,12 @@ function radioGroupSource(props: string[]): string {
  *  treats it as a scaffold — the concrete playground supplies its own code footer. */
 /** A small column label above a reference example group. */
 function ColLabel({ children }: { children: React.ReactNode }) {
-  return <span className="font-sans text-sm font-medium text-fg-muted">{children}</span>;
+  return <span className="font-sans text-sm font-medium text-tertiary">{children}</span>;
 }
 
 /** The reset button shape the behavioral playgrounds share (a plain control, not a library Button —
  *  it drives the demo, it is not part of what's being documented). */
-const RESET_BUTTON_CLASS = "rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted";
+const RESET_BUTTON_CLASS = "rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary";
 
 /* ============================================================ 1 · KITCHEN-SINK */
 
@@ -203,8 +203,8 @@ function RadioPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Radio group playground</h3>
-        <p className="text-sm text-fg-muted">Configure one group, click an option to select it, and copy the code — every prop is a control.</p>
+        <h3 className="text-lg font-semibold text-primary">Radio group playground</h3>
+        <p className="text-sm text-tertiary">Configure one group, click an option to select it, and copy the code — every prop is a control.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -322,8 +322,8 @@ function UpgradePanel() {
         className="flex flex-col gap-5"
       >
         <div className="flex flex-col gap-1">
-          <h4 className="text-lg font-semibold text-fg">Upgrade your workspace</h4>
-          <p className="text-sm text-fg-muted">Pick the plan that fits your team. Change or cancel anytime.</p>
+          <h4 className="text-lg font-semibold text-primary">Upgrade your workspace</h4>
+          <p className="text-sm text-tertiary">Pick the plan that fits your team. Change or cancel anytime.</p>
         </div>
 
         <RadioGroup
@@ -342,12 +342,12 @@ function UpgradePanel() {
         />
 
         <div className="flex items-center justify-between gap-4">
-          <p className="text-sm text-fg-muted">{selected ? `${selected.label} · billed monthly` : "No plan selected yet"}</p>
+          <p className="text-sm text-tertiary">{selected ? `${selected.label} · billed monthly` : "No plan selected yet"}</p>
           <Button type="submit" size="sm">
             Continue
           </Button>
         </div>
-        {confirmed && selected ? <p className="text-sm text-fg-success">Plan updated — you’re on {selected.label}.</p> : null}
+        {confirmed && selected ? <p className="text-sm text-success-primary">Plan updated — you’re on {selected.label}.</p> : null}
       </form>
     </Card>
   );
@@ -378,8 +378,8 @@ function SettingsPlayground() {
       preview={
         <Card padding="lg" className="flex w-full max-w-md flex-col gap-5">
           <div className="flex flex-col gap-1">
-            <h4 className="text-md font-semibold text-fg">Notifications</h4>
-            <p className="text-sm text-fg-muted">Choose how often we email you about workspace activity.</p>
+            <h4 className="text-md font-semibold text-primary">Notifications</h4>
+            <p className="text-sm text-tertiary">Choose how often we email you about workspace activity.</p>
           </div>
           <RadioGroup label="Email frequency" size={cfg.size} bordered={cfg.bordered} options={options} value={value} onValueChange={setValue} />
         </Card>
@@ -395,11 +395,11 @@ function SettingsPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {cfg.bordered
               ? "Bordered turns each option into a card; the selected card's border goes brand with a matching ring — the right weight when the choice is the point of the screen."
               : "Plain rows keep the setting compact — the right weight inside a dense settings list. Selection is the only painted state (no hover, no pressed)."}{" "}
-            Current value: <code className="font-mono text-fg">{value}</code>
+            Current value: <code className="font-mono text-primary">{value}</code>
           </p>
           <CodeBlock code={buildSettingsCode(cfg, options)} />
         </div>
@@ -495,7 +495,7 @@ function ValidationPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {error
               ? cfg.hint
                 ? "error is non-empty → the group is invalid: red rings on every control, a red required *, and the message REPLACES the hint."
@@ -558,7 +558,7 @@ function DisabledPlayground() {
       controls={<ControlSelect label="Scope" value={c} options={DISABLED_OPTIONS} onChange={(v) => setCase(v)} />}
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{DISABLED_NOTE[c]}</p>
+          <p className="text-sm text-tertiary">{DISABLED_NOTE[c]}</p>
           <CodeBlock code={buildDisabledCode(c, options)} />
         </div>
       }
@@ -593,8 +593,8 @@ function KeyboardPlayground() {
       preview={
         <div className="flex w-full max-w-sm flex-col gap-4">
           <RadioGroup label="Accent colour" orientation={cfg.orientation} bordered={cfg.bordered} options={options} value={value} onValueChange={setValue} />
-          <p className="font-sans text-sm text-fg-muted">
-            Selected: <code className="font-mono text-fg">{value || "—"}</code>
+          <p className="font-sans text-sm text-tertiary">
+            Selected: <code className="font-mono text-primary">{value || "—"}</code>
           </p>
         </div>
       }
@@ -616,7 +616,7 @@ function KeyboardPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {value
               ? "Something is selected, so Tab enters the group directly on that option — the unselected siblings are not tab stops."
               : "Nothing is selected, so Tab enters on the FIRST option; the first arrow press then selects as it moves."}{" "}
@@ -690,7 +690,7 @@ function OverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {OVERFLOW_NOTE[c]}
             {bordered ? " As cards, each option also carries its own padding — the pressure compounds." : ""}
           </p>
@@ -913,8 +913,8 @@ function ControlledDemo() {
     <div className="flex flex-col gap-3">
       <ColLabel>Controlled (value + onValueChange)</ColLabel>
       <RadioGroup aria-label="Shipping speed, controlled" value={value} onValueChange={setValue} options={SHIPPING} />
-      <p className="font-sans text-sm text-fg-muted">
-        Current value: <code className="font-mono text-fg">{value}</code>
+      <p className="font-sans text-sm text-tertiary">
+        Current value: <code className="font-mono text-primary">{value}</code>
       </p>
     </div>
   );
@@ -939,10 +939,10 @@ function InFormDemo() {
           Submit
         </Button>
       </form>
-      <p className="font-sans text-sm text-fg-muted">
+      <p className="font-sans text-sm text-tertiary">
         {submitted ? (
           <>
-            FormData <code className="font-mono text-fg">shipping</code> = <code className="font-mono text-fg">{submitted}</code>
+            FormData <code className="font-mono text-primary">shipping</code> = <code className="font-mono text-primary">{submitted}</code>
           </>
         ) : (
           "Submit to read the hidden input via FormData."

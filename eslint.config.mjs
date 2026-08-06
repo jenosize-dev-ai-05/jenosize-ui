@@ -26,10 +26,14 @@ const PROP = "(?:bg|text|border|ring|from|via|to|fill|stroke|outline|divide|acce
 const STOP = "(?:25|50|100|200|300|400|500|600|700|800|900|950)";
 // Matches a raw ramp stop anywhere inside a class string, e.g. `bg-gray-600`,
 // `text-brand-500`, `bg-gray-950/50`. Does NOT match our semantic roles
-// (`bg-bg-brand`, `bg-bg-success-solid`) because those have no numeric stop.
+// (`bg-brand-solid`, `bg-success-solid`) because those have no numeric stop —
+// and, usefully, does not match the `utility-<hue>-<stop>` ramp either, because
+// PROP and RAMP must be ADJACENT and `bg-utility-brand-600` interposes `utility-`.
+// That is what lets the tonal layer be stop-indexed while a typo that drops the
+// namespace (`bg-brand-600`) is still caught.
 const RAMP_RE = `${PROP}-${RAMP}-${STOP}`;
 const RAMP_MSG =
-  "Raw Tailwind ramp stop in a component. Use a semantic @theme role (bg-bg-*, text-fg-*, border-border-*, ring-ring) from src/styles/theme.css, or add a role there. Deliberate exception: annotate the line /* raw-ramp-ok: reason */ (eslint-disable-next-line no-restricted-syntax).";
+  "Raw Tailwind ramp stop in a component. Use a semantic @theme role (bg-primary, text-secondary, border-secondary, outline-focus-ring, bg-utility-<hue>-<stop>) from src/styles/theme.css, or add a role there. Deliberate exception: annotate the line /* raw-ramp-ok: reason */ (eslint-disable-next-line no-restricted-syntax).";
 const AS_MSG = "No `as` prop in jenosizeui components. Use Base UI's polymorphic `render` prop via useRender (see src/components/button/Button.tsx).";
 
 /** mof/4hw5 naming-convention, with trailingUnderscore allowed (for `className_`). */

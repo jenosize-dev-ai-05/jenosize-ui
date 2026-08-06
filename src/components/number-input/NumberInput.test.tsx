@@ -49,9 +49,9 @@ describe("NumberInput", () => {
 
   it("required asterisk is brand-colored normally and turns red when invalid", () => {
     const { rerender } = render(<NumberInput label="Amount" required />);
-    expect(screen.getByText("*").className).toContain("text-fg-brand");
+    expect(screen.getByText("*").className).toContain("text-brand-tertiary");
     rerender(<NumberInput label="Amount" required error="Required" />);
-    expect(screen.getByText("*").className).toContain("text-fg-error");
+    expect(screen.getByText("*").className).toContain("text-error-primary");
   });
 
   it("hideRequiredIndicator suppresses the asterisk but keeps the input required", () => {
@@ -71,7 +71,7 @@ describe("NumberInput", () => {
     render(<NumberInput label="Seats" defaultValue={1} />);
     const up = screen.getByRole("button", { name: "Increase" });
     expect(up.className).toContain("text-fg-quaternary");
-    expect(up.className).toContain("hover:text-fg-quaternary-hover");
+    expect(up.className).toContain("hover:text-fg-quaternary_hover");
     expect(up.className).toContain("duration-100");
     expect(up.className).toContain("ease-linear");
     expect(up.className).toContain("disabled:cursor-not-allowed");
@@ -89,8 +89,8 @@ describe("NumberInput", () => {
       expect(down).toBeDisabled();
       expect(classes).toContain("disabled:[&_svg]:opacity-50");
       expect(classes).not.toContain("disabled:opacity-50");
-      expect(classes).toContain("enabled:hover:bg-bg-subtle");
-      expect(classes).not.toContain("hover:bg-bg-subtle");
+      expect(classes).toContain("enabled:hover:bg-secondary");
+      expect(classes).not.toContain("hover:bg-secondary");
       unmount();
     }
   });
@@ -127,17 +127,17 @@ describe("NumberInput", () => {
     expect(input.className).not.toContain("text-center");
     expect(input.className).not.toContain("tabular-nums");
     expect(input.className).toContain("autofill:rounded-md");
-    expect(input.className).toContain("autofill:text-fg");
+    expect(input.className).toContain("autofill:text-primary");
   });
 
   it("group shell: inset outline, error recolor, focus-within widening", () => {
     const { container, rerender } = render(<NumberInput label="Qty" defaultValue={1} />);
-    const group = container.querySelector('[class*="outline-border-strong"]');
+    const group = container.querySelector('[class*="outline-primary"]');
     expect(group).not.toBeNull();
-    expect(group!.className).toContain("focus-within:outline-ring");
+    expect(group!.className).toContain("focus-within:outline-focus-ring");
     expect(group!.className).toContain("shadow-xs");
     rerender(<NumberInput label="Qty" defaultValue={1} invalid />);
-    expect(container.querySelector('[class*="outline-border-error"]')).not.toBeNull();
+    expect(container.querySelector('[class*="outline-error_subtle"]')).not.toBeNull();
   });
 
   it("size map drives the shell height (h-9 / h-10 / h-11)", () => {

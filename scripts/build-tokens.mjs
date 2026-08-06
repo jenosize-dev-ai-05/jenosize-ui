@@ -8,7 +8,7 @@
 // DIFFERENT FILE. Measured against the shipped `theme.css` at the moment this generator was written:
 // it documented 32 of 108 roles; every primitive value was `oklch()` where we ship hex (the header
 // even asserted "we ship oklch" — we do not); it listed 5 shadows where we ship 7, tinted cool gray
-// where ours are pure black; its §2 table was structurally broken from `--color-bg-brand` onward,
+// where ours are pure black; its §2 table was structurally broken from `--color-bg-brand-solid` onward,
 // 25 rows swallowed into a preceding blockquote so they did not render as a table at all; and NINE
 // of its values contradicted shipped, commented, gate-enforced a11y fixes — `fg-success` -600 (we
 // ship -700), dark `fg-subtle` gray-500 (we ship -400), dark `bg-brand-hover` brand-500 (we ship
@@ -44,15 +44,25 @@ const refuse = (why) => refusals.push(why);
 
 // ─────────────────────────── the model ───────────────────────────────────────
 
-/** Families, in document order. A role that matches no family is a REFUSAL, never an "other" bucket. */
+/**
+ * Families, in document order. A role that matches no family is a REFUSAL, never an "other" bucket.
+ *
+ * `text-*` and `fg-*` are two families, and the property prefix does NOT tell you which: `text-*` is
+ * TYPE (headings, labels, hints) and `fg-*` is NON-TEXT FOREGROUND (icons, dots, bars). An icon
+ * coloured with `text-fg-quaternary` belongs to `fg-*` — `text-` is the property, `fg-quaternary` is
+ * the role. The split is a colour fact, not a naming preference: the two families carry the same
+ * value at the same rank in LIGHT and diverge in DARK, so a mis-filed role is invisible in the light
+ * baseline and wrong in the dark one.
+ */
 const FAMILIES = [
-  ["Surfaces", (n) => n.startsWith("bg-") || n === "bg"],
-  ["Foreground (text + icons)", (n) => n.startsWith("fg-") || n === "fg"],
-  ["Borders", (n) => n.startsWith("border-") || n === "border"],
-  ["Focus ring", (n) => n === "ring" || n.startsWith("ring-")],
-  ["Utility (per-tone badge/tag layer)", (n) => n.startsWith("utility-")],
+  ["Surfaces", (n) => n.startsWith("bg-")],
+  ["Text (type)", (n) => n.startsWith("text-") && n !== "tooltip-supporting-text"],
+  ["Foreground (icons, dots, bars)", (n) => n.startsWith("fg-")],
+  ["Borders", (n) => n.startsWith("border-")],
+  ["Focus ring", (n) => n.startsWith("focus-ring")],
+  ["Utility (per-hue badge/tag ramp)", (n) => n.startsWith("utility-")],
   ["Illustration", (n) => n.startsWith("illustration-")],
-  ["Component", (n) => n === "status-online" || n === "verified"],
+  ["Component", (n) => n === "tooltip-supporting-text" || n === "verified"],
 ];
 
 const familyOf = (short) => FAMILIES.find(([, test]) => test(short))?.[0] ?? null;
@@ -80,6 +90,35 @@ function buildModel() {
   // Refusal 2: a property declared in `.dark` with no `@theme` counterpart has no light value at
   // all, so every consumer silently inherits the dark one.
   for (const name of dark.keys()) if (!light.has(name)) refuse(`\`${name}\` is declared in .dark but absent from @theme`);
+
+  /* Refusal 2b — MIRROR COMPLETENESS, in BOTH blocks.
+   *
+   * The property-scoped mirror layer (`--background-color-*`, `--text-color-*`, `--border-color-*`,
+   * `--ring-color-*`, `--outline-color-*`) is ~40% of this file's colour lines and carries not one
+   * value, which is exactly why it must be checked rather than trusted. Its two failure modes are
+   * both invisible:
+   *   · a MISSING alias silently drops the short spelling (`bg-secondary` compiles to nothing);
+   *   · an alias missing from `.dark` is worse — a custom property inherits its ALREADY-SUBSTITUTED
+   *     value, so the short spelling keeps painting its LIGHT colour in dark while the long spelling
+   *     flips correctly. Half the page gets the memo.
+   * Neither produces a build error, a lint error, or a failing test. */
+  const MIRRORS = [
+    ["bg-", ["--background-color-"]],
+    ["text-", ["--text-color-"]],
+    ["border-", ["--border-color-", "--ring-color-", "--outline-color-"]],
+  ];
+  for (const name of light.keys()) {
+    if (!name.startsWith("--color-")) continue;
+    const short = name.slice("--color-".length);
+    if (short === "tooltip-supporting-text") continue; // component token; long spelling by design
+    const fam = MIRRORS.find(([p]) => short.startsWith(p));
+    if (!fam) continue;
+    for (const ns of fam[1]) {
+      const alias = ns + short.slice(fam[0].length);
+      if (!light.has(alias)) refuse(`\`${name}\` has no \`${alias}\` mirror — its short spelling compiles to nothing`);
+      else if (!dark.has(alias)) refuse(`\`${alias}\` is missing from the .dark block — the short spelling would stay frozen at its LIGHT value in dark`);
+    }
+  }
 
   const ramps = new Map(); // family → Map(stop → hex)
   const roles = new Map(FAMILIES.map(([f]) => [f, []]));

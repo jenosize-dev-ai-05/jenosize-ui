@@ -51,21 +51,21 @@ const ADDON_BASE = cn("rounded-full ring-1 ring-inset", ELEVATION);
 // ── Colors (UUI colorClasses.light): root -50/-700/-200 + hover -100;
 // addon = white surface + current text + -200 ring; arrow = the -500 accent. ─────
 const LIGHT_ROOT: Record<BadgeGroupColor, string> = {
-  neutral: "bg-utility-gray-soft text-utility-gray-fg ring-utility-gray-border hover:bg-utility-gray-soft-hover",
-  brand: "bg-utility-brand-soft text-utility-brand-fg ring-utility-brand-border hover:bg-utility-brand-soft-hover",
-  success: "bg-utility-success-soft text-utility-success-fg ring-utility-success-border hover:bg-utility-success-soft-hover",
-  warning: "bg-utility-warning-soft text-utility-warning-fg ring-utility-warning-border hover:bg-utility-warning-soft-hover",
-  error: "bg-utility-error-soft text-utility-error-fg ring-utility-error-border hover:bg-utility-error-soft-hover",
-  info: "bg-utility-info-soft text-utility-info-fg ring-utility-info-border hover:bg-utility-info-soft-hover",
+  neutral: "bg-utility-neutral-50 text-utility-neutral-700 ring-utility-neutral-200 hover:bg-utility-neutral-100",
+  brand: "bg-utility-brand-50 text-utility-brand-700 ring-utility-brand-200 hover:bg-utility-brand-100",
+  success: "bg-utility-green-50 text-utility-green-700 ring-utility-green-200 hover:bg-utility-green-100",
+  warning: "bg-utility-amber-50 text-utility-amber-700 ring-utility-amber-200 hover:bg-utility-amber-100",
+  error: "bg-utility-red-50 text-utility-red-700 ring-utility-red-200 hover:bg-utility-red-100",
+  info: "bg-utility-info-50 text-utility-info-700 ring-utility-info-200 hover:bg-utility-info-100",
 };
 
 const LIGHT_ADDON: Record<BadgeGroupColor, string> = {
-  neutral: "bg-bg text-current ring-utility-gray-border",
-  brand: "bg-bg text-current ring-utility-brand-border",
-  success: "bg-bg text-current ring-utility-success-border",
-  warning: "bg-bg text-current ring-utility-warning-border",
-  error: "bg-bg text-current ring-utility-error-border",
-  info: "bg-bg text-current ring-utility-info-border",
+  neutral: "bg-primary text-current ring-utility-neutral-200",
+  brand: "bg-primary text-current ring-utility-brand-200",
+  success: "bg-primary text-current ring-utility-green-200",
+  warning: "bg-primary text-current ring-utility-amber-200",
+  error: "bg-primary text-current ring-utility-red-200",
+  info: "bg-primary text-current ring-utility-info-200",
 };
 
 // The leading/arrow tint reuses the shared -500 ACCENT map (src/lib/color.ts).

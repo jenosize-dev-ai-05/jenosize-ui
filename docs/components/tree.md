@@ -203,7 +203,7 @@ rather than eyeballed.
   further down, so a rule never runs past the subtree it belongs to.
 - `dot` marks a nested **leaf** with a bullet in the row's own chevron column, so the mark sits beside
   the item. A branch never carries one: that column already holds its chevron. It draws
-  **`bg-border-strong` — the trunk's own token** — because it is the `line` guide's stand-in, so it owes
+  **`bg-border-primary` — the trunk's own token** — because it is the `line` guide's stand-in, so it owes
   the same tone; it deliberately does **not** track the row's state, for the same reason a trunk doesn't.
 - `none` leaves the column empty and lets the indent carry the nesting.
 
@@ -214,7 +214,7 @@ quieter layer behind it rather than as three competing weights. The chevron was 
 which put it between the label and the rule and made it the loudest thing in a collapsed tree.
 
 The cost is stated rather than hidden: **`border-strong` is 1.47:1 on white**, below WCAG's 3:1 for a
-UI affordance. What carries the chevron is `group-hover/row:text-fg` plus the row's focus ring — a
+UI affordance. What carries the chevron is `group-hover/row:text-primary` plus the row's focus ring — a
 two-stop jump on hover, deliberately not softened to "match" the rest state.
 
 **SidebarNavigation deliberately does NOT follow this** — its glyphs stay `fg-quaternary`. A nav row's
@@ -251,20 +251,20 @@ where a border on the group cannot, and the `dot` lands in the row's own chevron
 
 Every one is owed in light **and** dark.
 
-| State                | Treatment                                                                              |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| Idle                 | no fill; `text-fg`                                                                     |
-| Hover                | `bg-bg-ghost-hover` — the translucent ghost wash                                       |
-| Focus-visible        | `outline-2 outline-ring -outline-offset-2` on the row, drawn from the focused treeitem |
-| Selected             | `bg-bg-selected` — a NEUTRAL wash spanning the whole row; the label stays `text-fg`    |
-| Selected **+** hover | `bg-bg-selected-hover`, one step stronger                                              |
-| Disabled             | `opacity-50 cursor-not-allowed`; children stay reachable                               |
-| Expanded             | chevron rotates 90°; the group slides open (`grid-rows-[0fr]→[1fr]`)                   |
-| Loading              | spinner replaces the chevron, `aria-busy` on the treeitem, two skeleton rows inside    |
-| Failed               | error glyph on the chevron; a retry `<button>` in `<li role="none">` inside the group  |
+| State                | Treatment                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| Idle                 | no fill; `text-primary`                                                                      |
+| Hover                | `bg-ghost-hover` — the translucent ghost wash                                                |
+| Focus-visible        | `outline-2 outline-focus-ring -outline-offset-2` on the row, drawn from the focused treeitem |
+| Selected             | `bg-selected` — a NEUTRAL wash spanning the whole row; the label stays `text-primary`        |
+| Selected **+** hover | `bg-selected-hover`, one step stronger                                                       |
+| Disabled             | `opacity-50 cursor-not-allowed`; children stay reachable                                     |
+| Expanded             | chevron rotates 90°; the group slides open (`grid-rows-[0fr]→[1fr]`)                         |
+| Loading              | spinner replaces the chevron, `aria-busy` on the treeitem, two skeleton rows inside          |
+| Failed               | error glyph on the chevron; a retry `<button>` in `<li role="none">` inside the group        |
 
-**A neutral selection needs its own role — the gray ramp has no stop that fits.** `--color-bg-muted`
-and `--color-border` are the _same ramp stop_, and **which one differs per theme**: `border` is gray-200
+**A neutral selection needs its own role — the gray ramp has no stop that fits.** `--color-bg-tertiary`
+and `--color-border-secondary` are the _same ramp stop_, and **which one differs per theme**: `border` is gray-200
 in light but gray-800 in dark, so `bg-muted` equals `border` exactly in dark and `bg-muted-hover`
 equals it exactly in light. A row that draws its own guide rules cannot fill itself from the stop it
 must not hide, and in light there is nothing between the ghost wash (`#f1f1f2`) and `border`
@@ -319,19 +319,19 @@ The focus ring is **inset**. A positive offset gets eaten at depth ≥ 1 by the 
 
 ## Tokens used
 
-| Part            | Token                                                              |
-| --------------- | ------------------------------------------------------------------ |
-| Row hover       | `bg-bg-ghost-hover`                                                |
-| Selected row    | `bg-bg-selected` → `bg-bg-selected-hover` on hover                 |
-| Label           | `text-fg`; empty / placeholder / failure rows `text-fg-quaternary` |
-| Chevron         | `text-border-strong` → `text-fg` on hover (the guide's tone)       |
-| Guide rule      | `bg-border-strong` / `border-border-strong`; dot the same token    |
-| Drag grip       | `text-fg-subtle`                                                   |
-| Focus ring      | `outline-ring`                                                     |
-| Match highlight | `bg-bg-warning-soft` + `text-fg`                                   |
-| Skeleton        | `bg-bg-muted` (via `src/lib/skeleton.tsx`)                         |
-| Drag preview    | `bg-bg-raised` + `shadow-md`                                       |
-| Drop indicator  | `bg-bg-brand` (line) · `ring-ring` (into)                          |
+| Part            | Token                                                                   |
+| --------------- | ----------------------------------------------------------------------- |
+| Row hover       | `bg-ghost-hover`                                                        |
+| Selected row    | `bg-selected` → `bg-selected-hover` on hover                            |
+| Label           | `text-primary`; empty / placeholder / failure rows `text-fg-quaternary` |
+| Chevron         | `text-border-primary` → `text-primary` on hover (the guide's tone)      |
+| Guide rule      | `bg-border-primary` / `border-primary`; dot the same token              |
+| Drag grip       | `text-quaternary`                                                       |
+| Focus ring      | `outline-focus-ring`                                                    |
+| Match highlight | `bg-warning-primary` + `text-primary`                                   |
+| Skeleton        | `bg-tertiary` (via `src/lib/skeleton.tsx`)                              |
+| Drag preview    | `bg-primary_alt` + `shadow-md`                                          |
+| Drop indicator  | `bg-brand-solid` (line) · `ring-focus-ring` (into)                      |
 
 ## Accessibility
 

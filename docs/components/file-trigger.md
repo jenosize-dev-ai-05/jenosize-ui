@@ -102,8 +102,8 @@ Everything else spreads onto the trigger element (`type` defaults to `"button"`)
 - **hover / focus-visible / active** — the trigger element's own (e.g. `Button`'s).
 - **disabled** — there is no `disabled` prop here; disable the **element** (`<Button disabled>`), and
   in the picker field also drop the `Input`'s `onClick`, or dead-looking text still opens the dialog.
-- **filled vs empty** (picker field) — the `Input` shows the filename in `--color-fg`, the placeholder
-  in `--color-fg-subtle`; more than one file collapses to an "N files selected" summary you build.
+- **filled vs empty** (picker field) — the `Input` shows the filename in `--color-text-primary`, the placeholder
+  in `--color-text-quaternary`; more than one file collapses to an "N files selected" summary you build.
 - **invalid / error** (picker field) — the `Input`'s Field contract: `invalid` reddens the ring, a
   non-empty `error` also replaces the hint. File rules (type, size, required) are app logic — check
   them in `onFilesChange`.
@@ -115,14 +115,14 @@ Everything else spreads onto the trigger element (`type` defaults to `"button"`)
 None — the component ships no classes at all. The picker-field composition inherits its tokens from
 `Input` and `Button`:
 
-- `--color-bg`
-- `--color-fg`
-- `--color-fg-subtle`
-- `--color-fg-error`
-- `--color-border-strong`
-- `--color-border-error`
-- `--color-ring`
-- `--color-ring-error`
+- `--color-bg-primary`
+- `--color-text-primary`
+- `--color-text-quaternary`
+- `--color-text-error-primary`
+- `--color-border-primary`
+- `--color-border-error_subtle`
+- `--color-focus-ring`
+- `--color-focus-ring-error`
 - `--radius-md`
 - `--shadow-xs`
 - `--text-sm` / `--text-md`

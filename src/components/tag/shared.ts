@@ -4,10 +4,10 @@
  * the style maps stay internal; only the public `TagSize` type is re-exported (from
  * Tag.tsx). Every value is a 1:1 map of Untitled UI's Tag onto
  * our semantic @theme roles (see docs/components/tag.md "Tokens used"):
- *   bg-primary→bg-bg · text-secondary→fg-secondary · ring-primary→border-strong
+ *   bg-primary→bg-primary · text-secondary→fg-secondary · ring-primary→border-strong
  *   fg-quaternary→fg-quaternary · fg-quaternary_hover→fg-subtle
  *   bg-primary_hover→bg-subtle · bg-tertiary→bg-muted
- *   checkbox selected: bg-brand-solid→bg-bg-brand · ring-brand-solid→border-brand-solid
+ *   checkbox selected: bg-brand-solid→bg-brand-solid · ring-brand-solid→border-brand-solid
  *   rounded-md(6px)→rounded-sm · checkbox rounded(4px)→rounded-xs · close/count rounded-[3px]
  */
 
@@ -23,8 +23,8 @@ export type TagSize = "sm" | "md" | "lg";
 // `whitespace-nowrap` is NOT here — it comes from the `overflow` table
 // (`src/lib/overflow.ts`) via `tagRootClass`, since a wrapping pill drops it.
 export const TAG_BASE =
-  "group/tag inline-flex items-center gap-0.75 rounded-sm bg-bg text-fg-secondary " +
-  "ring-1 ring-inset ring-border-strong font-sans font-medium select-none " +
+  "group/tag inline-flex items-center gap-0.75 rounded-sm bg-primary text-secondary " +
+  "ring-1 ring-inset ring-primary font-sans font-medium select-none " +
   "transition duration-50 ease-linear";
 
 interface TagSizeStyle {
@@ -137,7 +137,7 @@ export function tagRootClass(size: TagSize, flags: TagRootFlags): string {
  *  keyed off the Toggle's `data-pressed` — soft brand surface + brand border + brand
  *  text (same roles as Badge `brand` subtle). With the checkbox hidden, this is the
  *  only remaining selection indicator. Never applied while the checkbox shows. */
-export const TAG_SELECTED = "data-[pressed]:bg-bg-brand-soft data-[pressed]:text-fg-brand data-[pressed]:ring-border-brand";
+export const TAG_SELECTED = "data-[pressed]:bg-brand-primary data-[pressed]:text-brand-secondary data-[pressed]:ring-brand";
 
 /** Inner content wrapper (checkbox·leading·label·count) — the close button is a
  *  sibling OUTSIDE this wrapper (UUI structure). Pass `shrink` (any bounded `overflow` mode)
@@ -169,11 +169,11 @@ export function tagLabelClass(overflow: OverflowMode): string {
  *  opacity-50 + a `bg-tertiary` wash while unselected. */
 export function tagCheckboxBoxClass(size: TagSize): string {
   return cn(
-    "flex shrink-0 cursor-pointer appearance-none items-center justify-center rounded-xs bg-bg ring-1 ring-border-strong ring-inset",
+    "flex shrink-0 cursor-pointer appearance-none items-center justify-center rounded-xs bg-primary ring-1 ring-primary ring-inset",
     "transition duration-50 ease-linear",
-    "group-data-[pressed]/tag:bg-bg-brand group-data-[pressed]/tag:ring-border-brand-solid",
+    "group-data-[pressed]/tag:bg-brand-solid group-data-[pressed]/tag:ring-brand-solid",
     "group-data-[disabled]/tag:cursor-not-allowed group-data-[disabled]/tag:opacity-50",
-    "group-data-[disabled]/tag:not-group-data-[pressed]/tag:bg-bg-muted",
+    "group-data-[disabled]/tag:not-group-data-[pressed]/tag:bg-tertiary",
     TAG_SIZE[size].checkboxBox
   );
 }
@@ -182,7 +182,7 @@ export function tagCheckboxBoxClass(size: TagSize): string {
  *  `data-pressed` (UUI `transition-inherit-all` on a white check). */
 export function tagCheckboxGlyphClass(size: TagSize): string {
   return cn(
-    "pointer-events-none absolute text-fg-on-brand opacity-0 transition duration-50 ease-linear",
+    "pointer-events-none absolute text-fg-white opacity-0 transition duration-50 ease-linear",
     "group-data-[pressed]/tag:opacity-100",
     TAG_SIZE[size].checkIcon
   );
@@ -196,8 +196,8 @@ export function tagCloseClass(size: TagSize): string {
   const s = TAG_SIZE[size];
   return cn(
     "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[3px] text-fg-quaternary outline-none",
-    "transition duration-100 ease-linear hover:bg-bg-subtle hover:text-fg-subtle",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    "transition duration-100 ease-linear hover:bg-secondary hover:text-quaternary",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
     "disabled:cursor-not-allowed",
     s.closeRoot,
     s.closeIcon

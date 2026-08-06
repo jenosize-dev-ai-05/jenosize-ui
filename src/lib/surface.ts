@@ -3,8 +3,8 @@
  * document flow, so the library stops shipping three spellings of the same box.
  *
  * Before this table there were three, and they disagreed on the edge technique alone:
- * `table/shared.ts` used `ring-1 ring-border` + `shadow-xs`, `field/option-row.tsx` used
- * `border border-border` + no shadow, and the playground had ~88 distinct strings approximating
+ * `table/shared.ts` used `ring-1 ring-secondary` + `shadow-xs`, `field/option-row.tsx` used
+ * `border border-secondary` + no shadow, and the playground had ~88 distinct strings approximating
  * both. Each `SURFACE_VARIANT` member below reproduces one of those, so the axis is derived from
  * what already shipped rather than invented.
  *
@@ -16,7 +16,7 @@
  * changes weight — and a heavier selected edge cannot bleed onto whatever sits next to it.
  *
  * **Not the overlay family.** Dialog / Drawer / Toast / the four listbox popups are a separate,
- * already-consistent recipe — `ring-1 ring-border-alt ring-inset` + `shadow-lg`/`xl`, where the
+ * already-consistent recipe — `ring-1 ring-secondary_alt ring-inset` + `shadow-lg`/`xl`, where the
  * alpha `border-alt` hairline reads correctly over whatever the popup floats above. Floating
  * elevation is a different concern from an in-flow card; do not merge them into this table.
  *
@@ -64,9 +64,9 @@ export const SURFACE_BASE = "rounded-xl";
  * negative spread so it is not swallowed by the hairline the way `xs` was.
  */
 export const SURFACE_VARIANT: Record<SurfaceVariant, string> = {
-  elevated: "bg-bg-raised shadow-sm ring-1 ring-border ring-inset",
-  outlined: "bg-bg ring-1 ring-border ring-inset",
-  subtle: "bg-bg-sunken ring-1 ring-border ring-inset",
+  elevated: "bg-primary_alt shadow-sm ring-1 ring-secondary ring-inset",
+  outlined: "bg-primary ring-1 ring-secondary ring-inset",
+  subtle: "bg-sunken ring-1 ring-secondary ring-inset",
 };
 
 /**
@@ -91,7 +91,7 @@ export const SURFACE_VARIANT: Record<SurfaceVariant, string> = {
  * leave the subtree entirely.
  */
 export const SURFACE_EDGE_OVERLAY =
-  "relative isolate after:pointer-events-none after:absolute after:inset-0 after:z-4 after:rounded-[inherit] after:ring-1 after:ring-border after:ring-inset";
+  "relative isolate after:pointer-events-none after:absolute after:inset-0 after:z-4 after:rounded-[inherit] after:ring-1 after:ring-secondary after:ring-inset";
 
 /** Measured from real usage: `p-3` is the option row's, `p-4` the default, `p-6` the page card's. */
 export const SURFACE_PADDING: Record<SurfacePadding, string> = {

@@ -39,12 +39,12 @@ export type IndicatorSize = "sm" | "md" | "lg";
  * MEANS. Nothing is printed on top, so there is no text-contrast requirement to satisfy.
  */
 const DOT_FILL: Record<SemanticColor, string> = {
-  neutral: "bg-border-strong",
-  brand: "bg-bg-brand",
-  success: "bg-status-online",
-  warning: "bg-bg-warning-solid",
-  error: "bg-bg-error",
-  info: "bg-bg-info-solid",
+  neutral: "bg-border-primary",
+  brand: "bg-brand-solid",
+  success: "bg-fg-success-secondary",
+  warning: "bg-warning-solid",
+  error: "bg-error-solid",
+  info: "bg-info-solid",
 };
 
 // Standalone box dimensions; a host (Avatar) overrides these via `className`
@@ -59,14 +59,14 @@ const COUNT_TEXT: Record<IndicatorSize, string> = { sm: "text-[0.625rem]", md: "
 
 // Contrast cutout painted in the page background so the marker reads on any
 // surface (a busy photo, a colored tab). Off by default (a plain surface needs none).
-const RING = "ring-[1.5px] ring-bg";
+const RING = "ring-[1.5px] ring-bg-primary";
 
 // The icon glyph renders at a fraction of the box so every icon marker (a verified
 // check, a company mark, an arbitrary glyph) is the same relative size regardless of
 // the source SVG's own viewBox. Images fill the box (a logo). The fraction is
 // shape-aware: a scalloped seal's usable inner area is smaller than the round box,
 // so its glyph stays a touch smaller to clear the flower's bumps.
-const ICON_GLYPH = "text-fg-on-brand [&_img]:size-full [&_img]:object-cover";
+const ICON_GLYPH = "text-fg-white [&_img]:size-full [&_img]:object-cover";
 const ICON_GLYPH_SIZE: Record<IndicatorShape, string> = { round: "[&_svg]:size-[68%]", scalloped: "[&_svg]:size-[58%]" };
 
 /** Untitled UI's exact VerifiedTick outline — a scalloped 10×10 "flower". Used as a
@@ -184,7 +184,7 @@ export function Indicator(props: IndicatorProps) {
         <span
           aria-hidden="true"
           style={shapeStyle}
-          className={cn("inline-flex items-center justify-center rounded-full font-bold text-fg-on-brand", box, fill, ring, className)}
+          className={cn("inline-flex items-center justify-center rounded-full font-bold text-fg-white", box, fill, ring, className)}
         >
           <span className={cn("leading-none", COUNT_TEXT[size])}>{display}</span>
         </span>

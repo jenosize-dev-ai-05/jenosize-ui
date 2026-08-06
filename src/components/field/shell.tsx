@@ -72,7 +72,7 @@ export function Affix({ size, tone = "node", children }: { size: ControlSize; to
         // The slot owns its icon cap — the shell carries no `[&_svg]` rule (see SLOT_ICON). Direct-child
         // form, so an <Avatar>/<Badge> the caller composed keeps the size the caller gave it.
         tone === "node" && SLOT_ICON[size],
-        tone === "text" ? "text-fg-muted" : "text-fg-quaternary"
+        tone === "text" ? "text-tertiary" : "text-fg-quaternary"
       )}
     >
       {children}
@@ -163,7 +163,7 @@ export function FieldShell(props: FieldShellProps) {
   const hasAddon = hasLeadingAddon || hasTrailingAddon;
 
   const className_ = cn(
-    "flex w-full items-center bg-bg font-sans text-fg shadow-xs transition-all duration-100 ease-linear",
+    "flex w-full items-center bg-primary font-sans text-primary shadow-xs transition-all duration-100 ease-linear",
     // See the file header: an OUTLINE (not a ring) is what lets a full-height add-on divider sit
     // under the edge instead of eating it. Focus widens it to 2px brand — one clean line.
     "outline-1 -outline-offset-1 focus-within:outline-2 focus-within:-outline-offset-2",
@@ -171,13 +171,13 @@ export function FieldShell(props: FieldShellProps) {
     // the edge survives). This is also what squares off a nested add-on's inner corner for free.
     hasAddon && "overflow-hidden",
     fluid ? SHELL_SIZE[size] : BAR_SIZE[size],
-    invalid ? "outline-border-error focus-within:outline-ring-error" : "outline-border-strong focus-within:outline-ring",
+    invalid ? "outline-error_subtle focus-within:outline-focus-ring-error" : "outline-primary focus-within:outline-focus-ring",
     disabled && "cursor-not-allowed opacity-50",
     // Data-attribute forms for hosts whose shell element is a Base UI part that sets them itself
     // (Combobox's `InputGroup`, NumberInput's `Group`). Harmless on a plain <div> — the selector
     // simply never matches — and they are VARIANT classes, so tailwind-merge keeps them alongside
     // the boolean-driven base colors above rather than collapsing one into the other.
-    "data-[invalid]:outline-border-error data-[invalid]:focus-within:outline-ring-error",
+    "data-[invalid]:outline-error_subtle data-[invalid]:focus-within:outline-focus-ring-error",
     "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
     className,
     // AFTER `className` on purpose — an edge that carries an add-on belongs to the SHELL, not the

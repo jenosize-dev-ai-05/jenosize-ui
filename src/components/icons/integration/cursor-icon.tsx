@@ -4,7 +4,7 @@
  * semantic-token equivalent, so it carries literal brand hex — the sanctioned exception to the
  * token rule. No `raw-ramp-ok` annotation is needed: these are SVG fill/stroke ATTRIBUTES, not
  * Tailwind ramp classes, so neither the eslint rule nor the edit-time hook looks at them. The
- * chrome that IS ours stays tokenised (`stroke-border`, `fill-fg-subtle`). */
+ * chrome that IS ours stays tokenised (`stroke-border-secondary`, `fill-text-quaternary`). */
 
 import type { BrandIconProps } from "../shared";
 
@@ -13,7 +13,7 @@ export function IntegrationCursorIcon({ className, tone = "color" }: BrandIconPr
     <svg aria-hidden="true" className={className} viewBox="0 0 20 20" fill="none">
       <path
         d="M16.9301 5.52368L10.1245 1.59453C9.90599 1.46833 9.63633 1.46833 9.4178 1.59453L2.61256 5.52368C2.42885 5.62975 2.31543 5.82592 2.31543 6.03838V13.9615C2.31543 14.174 2.42885 14.3702 2.61256 14.4762L9.41812 18.4054C9.63665 18.5316 9.90631 18.5316 10.1248 18.4054L16.9304 14.4762C17.1141 14.3702 17.2275 14.174 17.2275 13.9615V6.03838C17.2275 5.82592 17.1141 5.62975 16.9304 5.52368H16.9301ZM16.5026 6.35596L9.93283 17.7351C9.88842 17.8118 9.77116 17.7805 9.77116 17.6916V10.2407C9.77116 10.0918 9.69161 9.95411 9.56253 9.87935L3.11001 6.15404C3.03333 6.10963 3.06465 5.99237 3.15346 5.99237H16.293C16.4796 5.99237 16.5962 6.19461 16.5029 6.35628H16.5026V6.35596Z"
-        className={tone === "mono" ? "fill-fg-subtle" : "fill-[#000]"}
+        className={tone === "mono" ? "fill-text-quaternary" : "fill-[#000]"}
       />
     </svg>
   );

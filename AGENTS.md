@@ -33,35 +33,36 @@ Distributed as a **git dependency pinned by tag** — never published to npm.
 
 ## 3. Commands
 
-| Command                                     | What                                                                             |
-| ------------------------------------------- | -------------------------------------------------------------------------------- |
-| `pnpm dev`                                  | Vite playground (http://localhost:5173)                                          |
-| `pnpm typecheck`                            | `tsc --noEmit`                                                                   |
-| `pnpm build`                                | `tsup` + `build:css` → `dist/`                                                   |
-| `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                                                          |
-| `pnpm test:run`                             | Vitest (unit + a11y)                                                             |
-| `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill)                             |
-| `pnpm check:component <name>`               | the deterministic component gate                                                 |
-| `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)                           |
-| `pnpm play:check`                           | playground "always show the code" gate                                           |
-| `pnpm snippet:check`                        | playground "code is self-contained" gate (no opaque refs shown)                  |
-| `pnpm surface:check`                        | playground "no hand-rolled card surface" gate (every in-flow panel is `<Card>`)  |
-| `pnpm compound:check`                       | opinionated-compound-API gate (flat default + dotted displayName)                |
-| `pnpm slots:check`                          | slot-naming gate (`leading`/`trailing`, never `*Icon`)                           |
-| `pnpm seamless:check`                       | seamless-affordance gate (boxless `seamless` prop; bans the hack)                |
-| `pnpm field:check`                          | Field-family parity gate (every Field control ships the whole frame chrome)      |
-| `pnpm props:check`                          | prop type-safety gate (no open `string`/`number` prop without a written reason)  |
-| `pnpm state:check`                          | one-state-owner gate (a `Use*Result` prop is required, and excludes its options) |
-| `pnpm gen:icons`                            | regenerate the Tier-2 icon catalogue (see the `icons` rule below)                |
-| `pnpm icons:check`                          | icon naming + generation-freshness + no-stray-glyph gate                         |
-| `pnpm treeshake:check`                      | proves one icon imports one icon (FULL-only — reads `dist/`)                     |
+| Command                                     | What                                                                              |
+| ------------------------------------------- | --------------------------------------------------------------------------------- |
+| `pnpm dev`                                  | Vite playground (http://localhost:5173)                                           |
+| `pnpm typecheck`                            | `tsc --noEmit`                                                                    |
+| `pnpm build`                                | `tsup` + `build:css` → `dist/`                                                    |
+| `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                                                           |
+| `pnpm test:run`                             | Vitest (unit + a11y)                                                              |
+| `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill)                              |
+| `pnpm check:component <name>`               | the deterministic component gate                                                  |
+| `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)                            |
+| `pnpm play:check`                           | playground "always show the code" gate                                            |
+| `pnpm snippet:check`                        | playground "code is self-contained" gate (no opaque refs shown)                   |
+| `pnpm surface:check`                        | playground "no hand-rolled card surface" gate (every in-flow panel is `<Card>`)   |
+| `pnpm compound:check`                       | opinionated-compound-API gate (flat default + dotted displayName)                 |
+| `pnpm slots:check`                          | slot-naming gate (`leading`/`trailing`, never `*Icon`)                            |
+| `pnpm seamless:check`                       | seamless-affordance gate (boxless `seamless` prop; bans the hack)                 |
+| `pnpm field:check`                          | Field-family parity gate (every Field control ships the whole frame chrome)       |
+| `pnpm props:check`                          | prop type-safety gate (no open `string`/`number` prop without a written reason)   |
+| `pnpm state:check`                          | one-state-owner gate (a `Use*Result` prop is required, and excludes its options)  |
+| `pnpm gen:icons`                            | regenerate the Tier-2 icon catalogue (see the `icons` rule below)                 |
+| `pnpm icons:check`                          | icon naming + generation-freshness + no-stray-glyph gate                          |
+| `pnpm tokens` / `pnpm tokens:check`         | regenerate `docs/theme.md` §1–§2 from `theme.css` (never hand-edit it) + its gate |
+| `pnpm treeshake:check`                      | proves one icon imports one icon (FULL-only — reads `dist/`)                      |
 
 ## 4. LOCKED conventions (verbatim from `docs/IMPLEMENTATION-PLAN.md`)
 
 Every component follows these — do not deviate:
 
-- **Styling:** Tailwind utilities over `@theme` semantic-role tokens only (`bg-bg-brand`,
-  `text-fg`, `ring-ring`, …); **no raw ramp stops in components**; no `tailwind.config.js`.
+- **Styling:** Tailwind utilities over `@theme` semantic-role tokens only (`bg-brand-solid`,
+  `text-primary`, `ring-focus-ring`, …); **no raw ramp stops in components**; no `tailwind.config.js`.
 - **Variants:** small `cva`-like map keyed by concrete unions; default in the type.
 - **`className`:** layout/spacing only, merged via `cn()`; **never restyles internals.**
 - **Validity:** `invalid?: boolean` (+ `error?: string`) wired through Base UI `Field`.
@@ -254,24 +255,54 @@ author that contradictory combination in code or demos.
 `src/styles/theme.css` declares the **primitive ramps** (`gray/brand/success/warning/error`
 `25`–`950`) and the **semantic roles**. Components use **semantic roles only**:
 
-- Surfaces `bg-bg`, `bg-bg-raised` (reads as sitting ABOVE a `bg` host — plain `bg` in light, one
-  stop up in dark, because a black shadow is invisible there), `bg-bg-sunken` (its mirror — reads as
-  sitting BELOW; `bg-subtle`'s gray in light, one stop DOWN in dark to `gray-975`. **It is not an
-  alias of `bg-bg-subtle`:** that role is the hover/highlight wash at ~21 call sites, and a hover in
-  dark must go lighter while a well must go darker — one token cannot do both), `bg-bg-subtle`,
-  `bg-bg-muted`(`-hover`), `bg-bg-ghost-hover` (a **ghost**'s hover wash — the one deliberately
+The role names are **Untitled UI v8's, 1:1** — `bg-primary`, `text-secondary`, `border-secondary`,
+`fg-quaternary`, `focus-ring`, `utility-<hue>-<stop>`, with the `_hover` / `_alt` / `_subtle` suffix
+grammar. A class string read off `.refs/untitledui-react` transfers **verbatim** for colour and type.
+House extensions keep a hyphen (`bg-ghost-hover`, `bg-selected-hover`) so the grammar itself says
+which roles are ours. The full generated table is `docs/theme.md` §2.
+
+- Surfaces `bg-primary`, `bg-primary_alt` (reads as sitting ABOVE a `bg-primary` host — plain white in
+  light, one stop up in dark, because a black shadow is invisible there), `bg-sunken` (its mirror —
+  reads as sitting BELOW; `bg-secondary`'s gray in light, one stop DOWN in dark to `gray-975`. **It is
+  not an alias of `bg-secondary`:** that role is the hover/highlight wash at ~21 call sites, and a
+  hover in dark must go lighter while a well must go darker — one token cannot do both), `bg-secondary`,
+  `bg-tertiary`, `bg-quaternary`, `bg-ghost-hover` (a **ghost**'s hover wash — the one deliberately
   TRANSLUCENT surface role, because a ghost rests with no fill so its wash must step relative to an
   unknown host: a card, a hovered row, a stripe, a hovered stripe, a selected row. Every fixed ramp
-  stop collides with one of those — `bg-bg-muted` was a striped row's hover exactly), `bg-bg-brand`(`-hover`/`-soft`),
-  solid fills `bg-bg-neutral-solid` / `bg-bg-success-solid` / `bg-bg-warning-solid` / `bg-bg-error`,
-  scrim `bg-bg-overlay`.
-- Foreground `text-fg`, `text-fg-muted`, `text-fg-subtle`, `text-fg-disabled`, `text-fg-brand`,
-  `text-fg-on-brand`, feedback `text-fg-success/-warning/-error`.
-- Borders `border-border`(`-strong`/`-brand`/`-error`/`-success`/`-warning`); ring `ring-ring`/`ring-ring-error`.
-- Soft surfaces `bg-bg-success-soft/-warning-soft/-error-soft`.
+  stop collides with one of those — `bg-tertiary` was a striped row's hover exactly),
+  `bg-brand-solid`(`_hover`) / `bg-brand-primary` (the brand wash),
+  solid fills `bg-secondary-solid` / `bg-success-solid` / `bg-warning-solid` / `bg-error-solid` (each `_hover`),
+  scrim `bg-overlay`.
+- Type `text-primary`, `text-secondary`(`_hover`), `text-tertiary`, `text-quaternary`,
+  `text-brand-secondary`(`_hover`), `text-brand-tertiary`, feedback
+  `text-success-primary` / `text-warning-primary` / `text-error-primary`.
+- Non-text foreground (icons, dots, bars) `text-fg-quaternary`(`_hover`), `text-fg-disabled`,
+  `text-fg-white`, `text-fg-brand-secondary`(`_hover`), `text-fg-error-secondary`, `text-fg-success-secondary`.
+- Borders `border-secondary` (the default edge) · `border-primary` (the STRONG one) · `border-tertiary` ·
+  `border-secondary_alt` · `border-brand` · `border-error_subtle` / `-success` / `-warning`;
+  focus ring `outline-focus-ring` / `ring-focus-ring-error`.
+- Washes `bg-success-primary` / `bg-warning-primary` / `bg-error-primary`, and the per-hue badge ramp
+  `bg-utility-<hue>-50` … `text-utility-<hue>-700`.
 
-> The Tailwind v4 utility for `--color-bg-brand` is `bg-bg-brand` (the `bg-bg-` prefix is correct,
-> not a typo). Same for `bg-bg-overlay`, `bg-bg-neutral-solid`, etc.
+> **`text-*` and `fg-*` are two families, and the property prefix does not tell you which.** `text-*`
+> is TYPE (headings, labels, hints); `fg-*` is NON-TEXT FOREGROUND (icons, dots, bars). An icon
+> coloured with `text-fg-quaternary` belongs to `fg-*` — `text-` is the property, `fg-quaternary` is
+> the role. This is a colour fact, not a preference: the two families carry the same value at the same
+> rank in LIGHT and diverge in DARK, so a mis-filed site is invisible in the light baseline and wrong
+> in the dark one.
+
+> **The border rank INVERTS relative to text.** `border-primary` is the STRONGEST edge (gray-300) and
+> `border-secondary` is the library default (gray-200) — the ramp number falls as the rank falls,
+> opposite to `text-primary` → `text-quaternary`. Read as backwards in a diff; it is not.
+
+> **Two spellings, one value.** `--color-bg-primary` emits the long `bg-bg-primary`; a property-scoped
+> mirror layer (`--background-color-*`, `--text-color-*`, `--border-color-*`/`--ring-color-*`/
+> `--outline-color-*`) emits the short `bg-primary`. Use the short one where it exists. `fg-*`,
+> `utility-*` and the component tokens have **no mirror on purpose** — their long spelling IS the
+> idiom. One hazard: `ring-primary` (the EDGE) and `ring-bg-primary` (the SURFACE) are different
+> values in the same tailwind-merge group, so `cn("ring-bg-primary", "ring-primary")` collapses to the
+> edge. The 3 live `ring-bg-primary` sites are the Avatar/Indicator halo; `className` being
+> layout-only is what keeps this theoretical.
 
 **Forbidden in `src/components/**`:** raw ramp stops (`bg-gray-600`, `text-brand-500`, …), hex/oklch
 literals, and a `tailwind.config.js`. If a needed color has no semantic role, **add the role to
@@ -355,7 +386,7 @@ elided surrounding layout) are fine — they don't misrepresent the component's 
 
 **Never hand-roll the card surface (enforced).** Every in-flow bordered/rounded panel a demo page
 draws — a story's stage, a well behind a control, a repeated list row, a code/output dump, a link tile
-— is a **`<Card>`**, never a hand-spelled `rounded-lg border border-border bg-bg p-4`. The recipe lives
+— is a **`<Card>`**, never a hand-spelled `rounded-lg border border-secondary bg-primary p-4`. The recipe lives
 in **`src/lib/surface.ts`** and `<Card variant="elevated|outlined|subtle" padding="none|sm|md|lg">` is
 its public face; a hand-rolled box teaches the wrong thing twice, because it renders an edge the
 library doesn't use (`border` grows the box 2px where `ring-1 ring-inset` doesn't — the defect that
@@ -399,7 +430,7 @@ The "no raw ramp" and "no `as` prop" rules are enforced at three layers sharing 
 - **Scaffold gate** (blocking): `pnpm check:component`.
 
 Escape hatch for a genuinely irreducible raw ramp: annotate the line `/* raw-ramp-ok: <reason> */`.
-Prefer adding a semantic token instead (that's what `bg-bg-overlay` / `bg-bg-*-solid` are).
+Prefer adding a semantic token instead (that's what `bg-overlay` / `bg-*-solid` are).
 
 **Prop typing** (§4 `Typing`) is guarded the same way, and the escape hatch is the same shape — an
 annotated decision rather than a silent one:

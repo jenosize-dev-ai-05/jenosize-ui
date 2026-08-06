@@ -120,7 +120,7 @@ function drag(el: Element, from: { x: number; y: number }, path: Array<{ x: numb
 }
 
 const chip = (name: RegExp | string) => screen.getByRole("button", { name });
-const ghost = () => document.querySelector('[class*="ring-border-brand"][aria-hidden="true"]') as HTMLElement | null;
+const ghost = () => document.querySelector('[class*="ring-brand"][aria-hidden="true"]') as HTMLElement | null;
 const anyGhost = () => document.querySelector('[aria-hidden="true"][class*="shadow-lg"]') as HTMLElement | null;
 
 afterEach(() => {

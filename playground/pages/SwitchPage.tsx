@@ -134,10 +134,10 @@ function SettingRow({
   return (
     <div className="flex items-start justify-between gap-6 py-4">
       <div className="flex flex-col gap-0.5">
-        <span id={titleId} className="text-sm font-medium text-fg">
+        <span id={titleId} className="text-sm font-medium text-primary">
           {title}
         </span>
-        <span className="text-sm text-fg-muted">{description}</span>
+        <span className="text-sm text-tertiary">{description}</span>
       </div>
       <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} aria-labelledby={titleId} className="mt-0.5" />
     </div>
@@ -153,15 +153,15 @@ function NotificationSettings() {
     <div className="flex w-full max-w-lg flex-col gap-4">
       <Card variant="outlined" padding="none" className="px-4">
         {/* Master switch — one step up (lg) from the default-md rows, and it disables them all when off. */}
-        <div className="flex items-start justify-between gap-6 border-b border-border py-4">
+        <div className="flex items-start justify-between gap-6 border-b border-secondary py-4">
           <div className="flex flex-col gap-0.5">
-            <span className="text-md font-semibold text-fg">Notifications</span>
-            <span className="text-sm text-fg-muted">Turn the master switch off to pause everything below.</span>
+            <span className="text-md font-semibold text-primary">Notifications</span>
+            <span className="text-sm text-tertiary">Turn the master switch off to pause everything below.</span>
           </div>
           <Switch size="lg" checked={enabled} onCheckedChange={setEnabled} aria-label="Enable notifications" className="mt-0.5" />
         </div>
 
-        <div className="divide-y divide-border">
+        <div className="divide-y divide-border-secondary">
           <SettingRow
             title="Email replies"
             description="Get an email when someone replies to you."
@@ -198,8 +198,8 @@ const SETTINGS_CODE = `function SettingRow({ title, description, checked, onChec
   return (
     <div className="flex items-start justify-between gap-6 py-4">
       <div className="flex flex-col gap-0.5">
-        <span id={titleId} className="text-sm font-medium text-fg">{title}</span>
-        <span className="text-sm text-fg-muted">{description}</span>
+        <span id={titleId} className="text-sm font-medium text-primary">{title}</span>
+        <span className="text-sm text-tertiary">{description}</span>
       </div>
       {/* standalone switch — the visible title is its accessible name */}
       <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} aria-labelledby={titleId} className="mt-0.5" />
@@ -261,9 +261,9 @@ function BillingPlayground() {
       preview={
         <Card variant="outlined" padding="none" className="flex w-full max-w-sm flex-col gap-4 p-5">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-md font-semibold text-fg">Pro plan</span>
-            <span className="text-sm text-fg-muted">
-              <span className="text-lg font-semibold text-fg">${price}</span> per user / month
+            <span className="text-md font-semibold text-primary">Pro plan</span>
+            <span className="text-sm text-tertiary">
+              <span className="text-lg font-semibold text-primary">${price}</span> per user / month
             </span>
           </div>
           <Switch
@@ -287,7 +287,7 @@ function BillingPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {bordered
               ? "Bordered wraps the row in a card whose border + ring turn brand while checked — the opt-in look."
               : "Without `bordered` the row is bare: control + text column only, so it drops straight into a list."}{" "}
@@ -371,7 +371,7 @@ function TogglingPlayground() {
           ) : (
             <Switch label="Airplane mode" hint="Turns off Wi-Fi and Bluetooth." defaultChecked onCheckedChange={(_next, event) => setLastEvent(event.type)} />
           )}
-          <p className="font-mono text-xs text-fg-muted">
+          <p className="font-mono text-xs text-tertiary">
             {mode === "controlled" ? `checked = ${String(on)}` : "checked = (owned by the switch)"} · last native event = {lastEvent}
           </p>
         </div>
@@ -388,7 +388,7 @@ function TogglingPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{MODE_NOTE[mode]}</p>
+          <p className="text-sm text-tertiary">{MODE_NOTE[mode]}</p>
           <CodeBlock code={buildTogglingCode(mode)} />
         </div>
       }
@@ -487,23 +487,23 @@ function OptimisticPlayground() {
           <p className="flex items-center gap-2 text-sm">
             {status === "saving" ? (
               <>
-                <Loading02Icon className="size-4 shrink-0 animate-spin text-fg-muted" />
-                <span className="text-fg-muted">Saving…</span>
+                <Loading02Icon className="size-4 shrink-0 animate-spin text-tertiary" />
+                <span className="text-tertiary">Saving…</span>
               </>
             ) : null}
             {status === "saved" ? (
               <>
-                <CheckIcon className="size-4 shrink-0 text-fg-success" />
-                <span className="text-fg-muted">Saved.</span>
+                <CheckIcon className="size-4 shrink-0 text-success-primary" />
+                <span className="text-tertiary">Saved.</span>
               </>
             ) : null}
             {status === "error" ? (
               <>
-                <AlertTriangleIcon className="size-4 shrink-0 text-fg-error" />
-                <span className="text-fg-error">Couldn’t save — reverted.</span>
+                <AlertTriangleIcon className="size-4 shrink-0 text-error-primary" />
+                <span className="text-error-primary">Couldn’t save — reverted.</span>
               </>
             ) : null}
-            {status === "idle" ? <span className="text-fg-subtle">No changes yet.</span> : null}
+            {status === "idle" ? <span className="text-quaternary">No changes yet.</span> : null}
           </p>
         </div>
       }
@@ -518,7 +518,7 @@ function OptimisticPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {outcome === "failure"
               ? "The switch flips at once, then snaps back when the request fails — the revert is yours to write, which is exactly why the control stays dumb."
               : "The switch flips at once and the confirmation lands later; the reader never waits on the network to see their intent registered."}{" "}
@@ -595,7 +595,7 @@ function LockPlayground() {
       controls={<ControlSelect label="Scenario" value={scenario} options={LOCK_OPTIONS} onChange={setScenario} />}
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{LOCK_NOTE[scenario]}</p>
+          <p className="text-sm text-tertiary">{LOCK_NOTE[scenario]}</p>
           <CodeBlock code={buildLockCode(scenario)} />
         </div>
       }
@@ -652,7 +652,7 @@ function FormPlayground() {
             </Button>
           </div>
           <Card variant="outlined" padding="none">
-            <output className="block rounded-[inherit] px-3 py-2 font-mono text-xs text-fg-secondary">FormData: {entries ?? "— submit to inspect —"}</output>
+            <output className="block rounded-[inherit] px-3 py-2 font-mono text-xs text-secondary">FormData: {entries ?? "— submit to inspect —"}</output>
           </Card>
         </form>
       }
@@ -664,7 +664,7 @@ function FormPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {required
               ? "`required` sets aria-required and marks the hidden checkbox required, so submitting with the terms switch off is blocked. It is aria-only visually — a toggle row never shows the field-label asterisk."
               : "Nothing is required: submit with everything off and the FormData comes back empty — an off switch submits no key at all, not `false`."}
@@ -727,7 +727,7 @@ function OverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             The label wraps onto as many lines as it needs; nothing truncates, because a setting the reader can’t finish reading is a setting they can’t decide
             on. {bordered ? "The card grows with the text while the pill stays pinned to the top-right." : "The pill stays pinned to the first line of text."}
           </p>

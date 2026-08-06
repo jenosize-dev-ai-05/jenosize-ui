@@ -406,7 +406,7 @@ function ToolbarStory() {
     >
       <Card variant="outlined" padding="md" className="flex w-full flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-fg">Revenue</span>
+          <span className="text-sm font-semibold text-primary">Revenue</span>
           <Badge color="success" variant="subtle" size="sm">
             +12%
           </Badge>
@@ -596,8 +596,8 @@ function CommitCounterStory() {
             }}
             defaultMonth={MONTH_START}
           />
-          <p className="text-sm text-fg-muted">
-            onValueChange fired <strong className="text-fg">{instantCount}×</strong>
+          <p className="text-sm text-tertiary">
+            onValueChange fired <strong className="text-primary">{instantCount}×</strong>
           </p>
         </Card>
 
@@ -612,8 +612,8 @@ function CommitCounterStory() {
             }}
             defaultMonth={MONTH_START}
           />
-          <p className="text-sm text-fg-muted">
-            onValueChange fired <strong className="text-fg">{confirmCount}×</strong>
+          <p className="text-sm text-tertiary">
+            onValueChange fired <strong className="text-primary">{confirmCount}×</strong>
           </p>
         </Card>
       </div>
@@ -781,7 +781,7 @@ function SizeRow() {
     <div className="flex flex-wrap items-start gap-6">
       {SIZE_OPTIONS.map((size) => (
         <div key={size} className="flex flex-col gap-2">
-          <span className="text-xs font-medium text-fg-subtle">
+          <span className="text-xs font-medium text-quaternary">
             {size} · {CELL_META[size]}
           </span>
           <DateCalendar size={size} defaultValue={DAY5} defaultMonth={MONTH_START} />

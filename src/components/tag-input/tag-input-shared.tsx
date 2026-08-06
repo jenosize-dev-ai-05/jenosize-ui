@@ -114,9 +114,9 @@ export const TAG_SHELL_SIZE: Record<TagInputSize, string> = {
 export const TAG_SHELL_PL_WITH_TAGS: Record<TagInputSize, string> = { sm: "pl-2", md: "pl-2", lg: "pl-2.5" };
 
 /** Focused-pill ring (UUI passes the same recipe into Tag from input-tags): merged with the pill's
- *  base `ring-1 ring-inset ring-border-strong`, focus-visible turns it into a 2px inset brand ring —
+ *  base `ring-1 ring-inset ring-primary`, focus-visible turns it into a 2px inset brand ring —
  *  the same look as UUI's `ring-2 ring-focus-ring ring-offset-[-2px]`. */
-export const TAG_PILL_FOCUS_RING = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
+export const TAG_PILL_FOCUS_RING = "outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
 
 function escapeRegExp(s: string): string {
   return s.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);

@@ -29,7 +29,7 @@ export const AVATAR_SHAPE: Record<AvatarShape, string> = {
 };
 
 /** Per-size inner padding for the `border` prop (Untitled UI `rootWithBorder`):
- *  the root gains a `ring-1 ring-border-alt` hairline and the content circle
+ *  the root gains a `ring-1 ring-secondary_alt` hairline and the content circle
  *  shrinks by this padding so the ring reads as an outer frame. */
 export const BORDER_PAD: Record<AvatarSize, string> = {
   xxs: "p-px",
@@ -42,11 +42,11 @@ export const BORDER_PAD: Record<AvatarSize, string> = {
 };
 
 export const STATUS: Record<AvatarStatus, { dot: string; label: string }> = {
-  // Untitled UI online dot = success-500 (the dedicated --color-status-online role,
+  // Untitled UI online dot = success-500 (the dedicated --color-fg-success-secondary role,
   // one step brighter than the success-600 solid fill).
-  online: { dot: "bg-status-online", label: "Online" },
+  online: { dot: "bg-fg-success-secondary", label: "Online" },
   // Light neutral dot (≈ gray-300) — a touch lighter than `fg-subtle`/gray-500.
-  offline: { dot: "bg-border-strong", label: "Offline" },
+  offline: { dot: "bg-border-primary", label: "Offline" },
 };
 
 /** Diameter of the bottom-right badge slot (verified check / custom badge), per

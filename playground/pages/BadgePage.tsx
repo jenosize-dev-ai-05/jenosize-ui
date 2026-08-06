@@ -156,8 +156,8 @@ function BadgePlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Badge playground</h3>
-        <p className="text-sm text-fg-muted">Configure one badge and copy the code.</p>
+        <h3 className="text-lg font-semibold text-primary">Badge playground</h3>
+        <p className="text-sm text-tertiary">Configure one badge and copy the code.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -189,7 +189,7 @@ function BadgePlayground() {
       </Card>
 
       <CodeBlock code={buildBadgeCode(cfg)} />
-      <p className="text-xs text-fg-muted">
+      <p className="text-xs text-tertiary">
         Six semantic tones (neutral · brand · success · warning · error · info), each working in every one of the three fill styles (<code>subtle</code> ·{" "}
         <code>solid</code> · <code>outline</code>). Leading slots are exclusive (icon &gt; image &gt; dot); clear the label with a leading icon on to get the
         icon-only square chip.
@@ -287,7 +287,7 @@ function StatusTable() {
     <Card variant="outlined" padding="none" className="w-full overflow-x-auto">
       <table className="w-full border-collapse text-left text-sm">
         <thead>
-          <tr className="border-b border-border text-xs font-medium text-fg-muted">
+          <tr className="border-b border-secondary text-xs font-medium text-tertiary">
             <th className="px-4 py-2.5 font-medium">Service</th>
             <th className="px-4 py-2.5 font-medium">Environment</th>
             <th className="px-4 py-2.5 font-medium">Status</th>
@@ -295,11 +295,11 @@ function StatusTable() {
             <th className="px-4 py-2.5 text-right font-medium">7-day trend</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-border-secondary">
           {DEPLOYS.map((r) => (
             <tr key={r.name}>
               <td className="px-4 py-3">
-                <code className="text-sm text-fg">{r.name}</code>
+                <code className="text-sm text-primary">{r.name}</code>
               </td>
               <td className="px-4 py-3">
                 <Badge color={r.env.color} size="sm">
@@ -311,7 +311,7 @@ function StatusTable() {
                   {r.status.label}
                 </Badge>
               </td>
-              <td className="px-4 py-3 text-fg-muted">{r.version}</td>
+              <td className="px-4 py-3 text-tertiary">{r.version}</td>
               <td className="px-4 py-3 text-right">
                 <Badge color={r.trend.up ? "success" : "error"} shape="pill" trailing={r.trend.up ? <ArrowUpIcon /> : <ArrowDownIcon />}>
                   {r.trend.value}
@@ -385,11 +385,11 @@ function NavWithCounts({ items, active }: { items: NavItem[]; active: string }) 
               key={item.label}
               type="button"
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                isActive ? "bg-bg-muted text-fg" : "text-fg-secondary hover:bg-bg-subtle hover:text-fg"
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                isActive ? "bg-tertiary text-primary" : "text-secondary hover:bg-secondary hover:text-primary"
               )}
             >
-              <span className={cn("[&_svg]:size-5", isActive ? "text-fg-brand" : "text-fg-quaternary")}>{item.icon}</span>
+              <span className={cn("[&_svg]:size-5", isActive ? "text-brand-secondary" : "text-fg-quaternary")}>{item.icon}</span>
               <span className="flex-1 text-left">{item.label}</span>
               {item.count > 0 ? (
                 <Badge color={isActive ? "brand" : "neutral"} shape="pill" size="sm">
@@ -494,7 +494,7 @@ const [tags, setTags] = React.useState([...initialTags]);
 ))}
 
 {/* nothing left to filter by */}
-{tags.length === 0 ? <span className="text-sm text-fg-muted">All filters cleared.</span> : null}
+{tags.length === 0 ? <span className="text-sm text-tertiary">All filters cleared.</span> : null}
 
 {/* restore the full set */}
 {tags.length < initialTags.length ? (
@@ -522,7 +522,7 @@ function DismissibleFilters() {
             </Badge>
           ))
         ) : (
-          <span className="text-sm text-fg-muted">All filters cleared.</span>
+          <span className="text-sm text-tertiary">All filters cleared.</span>
         )}
       </div>
       {tags.length < INITIAL_TAGS.length ? (
@@ -599,8 +599,8 @@ function BadgeGroupPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Badge group playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Badge group playground</h3>
+        <p className="text-sm text-tertiary">
           BadgeGroup — Untitled UI's badge-in-badge announcement pill: a white sub-badge nested inside a tinted pill. <code>align</code> picks whether the addon
           leads or trails the message; <code>leading</code> drops a decorative icon inside the addon and <code>trailing</code> is the trailing arrow (default →
           · off to hide).
@@ -848,10 +848,10 @@ export function BadgePage() {
             ).map((m) => (
               <div key={m.key} className="flex flex-col gap-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <code className="text-xs font-medium text-fg">{m.label}</code>
+                  <code className="text-xs font-medium text-primary">{m.label}</code>
                   <span className="text-xs text-fg-quaternary">{m.note}</span>
                 </div>
-                <div className="w-48 overflow-hidden rounded-lg border border-dashed border-border p-3">
+                <div className="w-48 overflow-hidden rounded-lg border border-dashed border-secondary p-3">
                   <Badge color="brand" shape="pill" dot overflow={m.key} className={m.key === "visible" ? undefined : "max-w-full"}>
                     Very long topic label in a narrow slot
                   </Badge>
@@ -860,7 +860,7 @@ export function BadgePage() {
             ))}
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-xs text-fg-muted">wrap keeps a leading image / trailing dismiss vertically centered:</span>
+            <span className="text-xs text-tertiary">wrap keeps a leading image / trailing dismiss vertically centered:</span>
             <div className="flex flex-wrap items-start gap-3">
               <Badge shape="pill" imageSrc={photo(1)} overflow="wrap" className="max-w-44">
                 Olivia Rhye — product design lead
@@ -891,20 +891,20 @@ export function BadgePage() {
       >
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-center gap-4">
-            <span className="w-28 text-sm text-fg-muted">Empty (avoid)</span>
-            <span className="rounded border border-dashed border-border">
+            <span className="w-28 text-sm text-tertiary">Empty (avoid)</span>
+            <span className="rounded border border-dashed border-secondary">
               <Badge color="neutral" />
             </span>
-            <span className="text-xs text-fg-muted">&lt;Badge /&gt; — no content</span>
+            <span className="text-xs text-tertiary">&lt;Badge /&gt; — no content</span>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <span className="w-28 text-sm text-fg-muted">Dot only</span>
+            <span className="w-28 text-sm text-tertiary">Dot only</span>
             {SEMANTIC_COLORS.map((c) => (
               <Badge key={c} color={c} shape="pill" dot aria-label={STATUS_LABEL[c]} />
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <span className="w-28 text-sm text-fg-muted">Icon only</span>
+            <span className="w-28 text-sm text-tertiary">Icon only</span>
             {SIZE_OPTIONS.map((s) => (
               <Badge key={s.value} size={s.value} color="brand" shape="pill" leading={<PlusIcon />} aria-label="Add" />
             ))}
@@ -939,13 +939,13 @@ export function BadgePage() {
         <div className="grid w-full grid-cols-[auto_repeat(3,minmax(0,1fr))] items-center gap-x-6 gap-y-4">
           <span aria-hidden="true" />
           {FILL_VARIANTS.map((v) => (
-            <span key={v} className="text-xs font-medium text-fg-muted">
+            <span key={v} className="text-xs font-medium text-tertiary">
               {cap(v)}
             </span>
           ))}
           {SEMANTIC_COLORS.map((color) => (
             <React.Fragment key={color}>
-              <span className="text-xs font-medium text-fg-muted">{cap(color)}</span>
+              <span className="text-xs font-medium text-tertiary">{cap(color)}</span>
               {FILL_VARIANTS.map((v) => (
                 <div key={v}>
                   <Badge color={color} variant={v}>
@@ -987,7 +987,7 @@ export function BadgePage() {
       >
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-center gap-4">
-            <span className="w-12 text-sm text-fg-muted">Badge</span>
+            <span className="w-12 text-sm text-tertiary">Badge</span>
             <Badge color="brand">Label</Badge>
             <Badge color="success" variant="solid">
               Active
@@ -997,7 +997,7 @@ export function BadgePage() {
             </Badge>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <span className="w-12 text-sm text-fg-muted">Pill</span>
+            <span className="w-12 text-sm text-tertiary">Pill</span>
             <Badge color="brand" shape="pill">
               Label
             </Badge>
@@ -1018,7 +1018,7 @@ export function BadgePage() {
         <div className="flex w-full flex-col gap-5">
           {SIZE_OPTIONS.map((s) => (
             <div key={s.value} className="flex flex-wrap items-center gap-4">
-              <span className="w-10 text-sm text-fg-muted">{s.label}</span>
+              <span className="w-10 text-sm text-tertiary">{s.label}</span>
               <Badge size={s.value}>Label</Badge>
               <Badge size={s.value} color="brand" variant="solid">
                 Label
@@ -1072,7 +1072,7 @@ export function BadgePage() {
       >
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="w-16 text-sm text-fg-muted">Leading</span>
+            <span className="w-16 text-sm text-tertiary">Leading</span>
             <Badge color="brand" leading={<Stars01Icon />}>
               New
             </Badge>
@@ -1090,7 +1090,7 @@ export function BadgePage() {
             </Badge>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="w-16 text-sm text-fg-muted">Trailing</span>
+            <span className="w-16 text-sm text-tertiary">Trailing</span>
             <Badge color="success" shape="pill" trailing={<ArrowUpIcon />}>
               12%
             </Badge>
@@ -1105,7 +1105,7 @@ export function BadgePage() {
             </Badge>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="w-16 text-sm text-fg-muted">Icon-only</span>
+            <span className="w-16 text-sm text-tertiary">Icon-only</span>
             {SIZE_OPTIONS.map((s) => (
               <Badge key={s.value} size={s.value} color="brand" shape="pill" leading={<PlusIcon />} />
             ))}

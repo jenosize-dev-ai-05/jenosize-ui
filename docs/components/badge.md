@@ -107,22 +107,22 @@ The library's six semantic tones (`SemanticColor` in `src/lib/color.ts`), the si
 
 `bg --color-utility-{c}-soft` / `text --color-utility-{c}-fg` / `ring --color-utility-{c}-border`
 
-`solid` and `outline` are house extensions (UUI ships neither by that name) and cover **all 6 tones** (from `src/lib/color.ts`'s `SOLID` / `OUTLINE` maps). Every `outline` cell also carries the `--color-bg` surface:
+`solid` and `outline` are house extensions (UUI ships neither by that name) and cover **all 6 tones** (from `src/lib/color.ts`'s `SOLID` / `OUTLINE` maps). Every `outline` cell also carries the `--color-bg-primary` surface:
 
-| color       | solid (bg / fg)                                    | outline (ring / fg)                                             |
-| ----------- | -------------------------------------------------- | --------------------------------------------------------------- |
-| **neutral** | `--color-bg-neutral-solid` / `--color-fg-on-brand` | `--color-border-strong` / `--color-fg-secondary`                |
-| brand       | `--color-bg-brand` / `--color-fg-on-brand`         | `--color-utility-brand-border` / `--color-utility-brand-fg`     |
-| success     | `--color-bg-success-solid` / `--color-fg-on-brand` | `--color-utility-success-border` / `--color-utility-success-fg` |
-| warning     | `--color-bg-warning-solid` / `--color-fg-on-brand` | `--color-utility-warning-border` / `--color-utility-warning-fg` |
-| error       | `--color-bg-error` / `--color-fg-on-brand`         | `--color-utility-error-border` / `--color-utility-error-fg`     |
-| info        | `--color-bg-info` / `--color-fg-on-brand`          | `--color-utility-info-border` / `--color-utility-info-fg`       |
+| color       | solid (bg / fg)                                   | outline (ring / fg)                                       |
+| ----------- | ------------------------------------------------- | --------------------------------------------------------- |
+| **neutral** | `--color-bg-secondary-solid` / `--color-fg-white` | `--color-border-primary` / `--color-text-secondary`       |
+| brand       | `--color-bg-brand-solid` / `--color-fg-white`     | `--color-utility-brand-200` / `--color-utility-brand-700` |
+| success     | `--color-bg-success-solid` / `--color-fg-white`   | `--color-utility-green-200` / `--color-utility-green-700` |
+| warning     | `--color-bg-warning-solid` / `--color-fg-white`   | `--color-utility-amber-200` / `--color-utility-amber-700` |
+| error       | `--color-bg-error-solid` / `--color-fg-white`     | `--color-utility-red-200` / `--color-utility-red-700`     |
+| info        | `--color-bg-info` / `--color-fg-white`            | `--color-utility-info-200` / `--color-utility-info-700`   |
 
-- **subtle** — tinted surface + a 1px **inset hairline ring** at the pale `-200` stop (Untitled UI's soft-badge signature). **outline** — the same chip **minus the fill**: a plain `--color-bg` surface, the same `-200` hairline, the same `-700` label. **solid** — filled, no border; maps to semantic `*-solid` roles only — **no raw ramp stops**.
+- **subtle** — tinted surface + a 1px **inset hairline ring** at the pale `-200` stop (Untitled UI's soft-badge signature). **outline** — the same chip **minus the fill**: a plain `--color-bg-primary` surface, the same `-200` hairline, the same `-700` label. **solid** — filled, no border; maps to semantic `*-solid` roles only — **no raw ramp stops**.
 - **Every variant edges with `ring-1 ring-inset`, never `border`.** A border grows the border-box by 1px per side, so an `outline` badge used to render 2px taller and wider than the `subtle`/`solid` chips beside it in the same row. An inset ring paints inside the padding box, so all three now measure identically. Do not reintroduce `border` in `OUTLINE`.
 - **Elevation is family-wide, not per-variant.** All three fills — plus **both** of `BadgeGroup`'s pills (the outer root and the nested addon sub-badge) — carry the same `--shadow-xs` the retired `modern` chip had (`ELEVATION` in `src/components/badge/shared.ts`), so a row that mixes fills sits on one plane. It is applied by the components rather than baked into the shared color maps, because `SOLID` is also Button's `primary` surface and already stacks `shadow-skeuomorphic`. **This is a deliberate deviation from Untitled UI**, which shadows only its `modern` type and leaves `pill-color`/`color` and the `light` badge group flat. `seamless` opts out — a count chip inside a host slot stays flat against it.
 
-> **Retired: `variant="modern"`** (removed 2026-08-01). Untitled UI's third badge type — a neutral chip for every color, with the tone surviving only on the dot/icon — is now just `<Badge variant="outline">` at the default `neutral` tone: identical surface, identical `--color-border-strong` hairline, identical `shadow-xs` (which every variant has since adopted). It was dropped because it was the one variant whose `color` prop was **inert on the box**: `variant="modern" color="error"` rendered pixel-identically to `color="neutral"`, so a red status silently wasn't red unless a dot happened to be present. `outline` keeps the look and makes every tone mean something. (`BadgeGroup`'s matching `theme="modern"` — the neutral card with a halo dot — went with it; the group is always the tinted pill now.)
+> **Retired: `variant="modern"`** (removed 2026-08-01). Untitled UI's third badge type — a neutral chip for every color, with the tone surviving only on the dot/icon — is now just `<Badge variant="outline">` at the default `neutral` tone: identical surface, identical `--color-border-primary` hairline, identical `shadow-xs` (which every variant has since adopted). It was dropped because it was the one variant whose `color` prop was **inert on the box**: `variant="modern" color="error"` rendered pixel-identically to `color="neutral"`, so a red status silently wasn't red unless a dot happened to be present. `outline` keeps the look and makes every tone mean something. (`BadgeGroup`'s matching `theme="modern"` — the neutral card with a halo dot — went with it; the group is always the tinted pill now.)
 
 ### dot / icon accent
 
@@ -153,7 +153,7 @@ The badge body is **non-interactive** — it has no hover, focus, active, disabl
 
 - **dismiss · resting** — the × glyph sits one stop **lighter** than the label: `--color-utility-{c}-accent-muted` (`-400`; dark `-600`) on `subtle`/`outline`. On `solid` it inherits `currentColor`.
 - **dismiss · hover** — the glyph regains the `-500` accent (`--color-utility-{c}-accent`) over a `-100` wash (`--color-utility-{c}-soft-hover`; dark 32 % mix). `solid` uses a `currentColor/10` overlay instead. Motion is `transition duration-100 ease-linear` (UUI's snappy standard).
-- **dismiss · focus-visible** — a 2px **CSS outline** in `--color-ring` with no offset (UUI's badge-button focus; not a box-shadow ring).
+- **dismiss · focus-visible** — a 2px **CSS outline** in `--color-focus-ring` with no offset (UUI's badge-button focus; not a box-shadow ring).
 - **dismiss · active** — no pressed restyle (UUI ships none).
 - **dismiss · radius** — `rounded-full` on `shape="pill"`; on the chip it is a tighter `rounded-[3px]` — Untitled UI's inner-button radius, deliberately smaller than the 6px chip it sits inside (the same value `tag/shared.ts` uses for its close button).
 
@@ -162,9 +162,9 @@ The badge body is **non-interactive** — it has no hover, focus, active, disabl
 ## Tokens used
 
 - Badge-grade utility layer (all 6 tones): `--color-utility-{c}-soft`, `--color-utility-{c}-fg`, `--color-utility-{c}-border`, `--color-utility-{c}-accent` (dot/icon, `-500` both modes), `--color-utility-{c}-accent-muted` + `--color-utility-{c}-soft-hover` (dismiss ×)
-- Solid fills: `--color-bg-neutral-solid`, `--color-bg-brand`, `--color-bg-success-solid`, `--color-bg-warning-solid`, `--color-bg-error`, `--color-bg-info`, text `--color-fg-on-brand`
-- Outline: surface `--color-bg` + the tone's `--color-utility-{c}-border` ring / `--color-utility-{c}-fg` label, with `--color-border-strong` + `--color-fg-secondary` at `neutral`
-- Focus outline: `--color-ring`
+- Solid fills: `--color-bg-secondary-solid`, `--color-bg-brand-solid`, `--color-bg-success-solid`, `--color-bg-warning-solid`, `--color-bg-error-solid`, `--color-bg-info`, text `--color-fg-white`
+- Outline: surface `--color-bg-primary` + the tone's `--color-utility-{c}-border` ring / `--color-utility-{c}-fg` label, with `--color-border-primary` + `--color-text-secondary` at `neutral`
+- Focus outline: `--color-focus-ring`
 - Elevation: `--shadow-xs` (every Badge variant + both BadgeGroup pills; `seamless` excepted)
 - Radius: `--radius-sm` (chip) / `--radius-md` (lg chip) / `rounded-full` (pill and both BadgeGroup pills)
 - Type: `--text-xs`, `--text-sm`, `--font-weight-medium`
@@ -175,7 +175,7 @@ The badge body is **non-interactive** — it has no hover, focus, active, disabl
 - The badge renders as a plain `<span>`; its label is read as ordinary inline text. No `role` is added to a **labelled** badge (it is content, not a live region — the one exception is the named slot-only form in the next bullet). If a caller needs live status announcements they should wrap the badge in their own `aria-live` region — we deliberately do not bake that in.
 - **Named slot-only badges get `role="img"` automatically.** A badge with **no text label** (a dot-only status chip, an icon-only chip) that carries an `aria-label`/`aria-labelledby` renders with `role="img"`, because those attributes are **prohibited** on a role-less `<span>` (`role=generic` — axe `aria-prohibited-attr`) and the name would simply be dropped. Labelled badges keep the plain role-less span, and an unnamed slot-only chip stays decorative.
 - The leading **dot** is the badge's OWN glyph, so it is always `aria-hidden="true"`; the **image** defaults to `alt=""` (decorative) — pass `imageAlt` only when the image carries meaning the label doesn't. A node the caller passes to `leading`/`trailing` is **not** hidden: the node owns its semantics (a bare `<svg>` is silent anyway, an `<Indicator>` hides itself, a count must be announced). See `docs/slot-policy.md`.
-- The **dismiss** control is a real `<button type="button">` with an explicit `aria-label` (from `dismissLabel`). It is keyboard-operable for free via native button semantics (Tab to focus, Enter/Space to activate) and shows a visible 2px `--color-ring` CSS outline on `focus-visible`.
+- The **dismiss** control is a real `<button type="button">` with an explicit `aria-label` (from `dismissLabel`). It is keyboard-operable for free via native button semantics (Tab to focus, Enter/Space to activate) and shows a visible 2px `--color-focus-ring` CSS outline on `focus-visible`.
 - **Icon-only and dot-only badges** carry no text, so they are decorative by default: never let an **unnamed** one be the sole carrier of status. If the chip _is_ the status, name it (`<Badge dot aria-label="Active" />`) — that promotes it to `role="img"` and the name is announced.
 - `BadgeGroup` renders a `<div>` of plain text (its own dot + the DEFAULT arrow are `aria-hidden`; a `trailing` node you pass is not); wrap it in a link/button when it navigates.
 - Color is never the only signal: status is expected to be reinforced by the label text (e.g. "Active", "Failed"), satisfying contrast/non-color-reliance guidance.

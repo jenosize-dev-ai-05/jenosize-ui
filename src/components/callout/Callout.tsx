@@ -110,7 +110,7 @@ const ICON_BOX: Record<CalloutSize, string> = {
  *
  * Two deliberate deviations from the reference, both value-level (AGENTS §8 — port the values, keep
  * our tokens, never fork the axis):
- *   · `bg-bg-raised`, not UUI's `bg-primary` (= our `bg-bg`). A Callout usually sits ON a `bg`
+ *   · `bg-primary_alt`, not UUI's `bg-primary` (= our `bg-primary`). A Callout usually sits ON a `bg`
  *     surface, and in dark an equal fill plus an invisible black shadow left the box merely
  *     outlined. `bg-raised` is `bg` in light and one stop up in dark, so elevation survives both.
  *   · the glyph runs on the shared `FG` axis (-700 light / -300 dark) rather than UUI's -600/-500.
@@ -118,7 +118,7 @@ const ICON_BOX: Record<CalloutSize, string> = {
  *     component would fork `src/lib/color.ts`.
  *
  * No `iconTreatment` prop: there is exactly one treatment, so there is nothing for a prop to pick. */
-const RAISED_BOX = "bg-bg-raised shadow-skeuomorphic ring-1 ring-inset ring-border-strong";
+const RAISED_BOX = "bg-primary_alt shadow-skeuomorphic ring-1 ring-inset ring-primary";
 
 /** Radius follows the BOX SIZE, 1:1 with UUI `modern` — 8 / 10 / 12px at 40 / 48 / 56px. (Our scale
  *  is `md` 8 · `lg` 10 · `xl` 12; UUI runs on Tailwind's defaults, which land on the same pixels one
@@ -129,9 +129,9 @@ const RADIUS: Record<CalloutSize, string> = {
   lg: "rounded-xl",
 };
 
-/** The glyph tint — the ONE thing `tone` still drives. `neutral` is `text-fg-secondary`
+/** The glyph tint — the ONE thing `tone` still drives. `neutral` is `text-secondary`
  *  (gray-700/300), which IS UUI `modern`'s gray; the five colours reuse the shared `FG` axis. */
-const GLYPH: Record<SemanticColor, string> = { ...FG, neutral: "text-fg-secondary" };
+const GLYPH: Record<SemanticColor, string> = { ...FG, neutral: "text-secondary" };
 
 /** The actions sit in the block's own type ramp, so they scale with it — a `lg` page-level Callout
  *  under a `text-lg` title must not hand back `sm` (h-9) buttons. */
@@ -169,8 +169,8 @@ export function Callout({ title, description, icon, illustration, tone = "neutra
       {/* The TEXT column is capped tighter than the block (which stays `max-w-md`, so the action row
           can breathe): a centred description reads badly once it runs the full 448px. */}
       <div className="flex max-w-88 flex-col gap-1">
-        <p className={cn("font-semibold text-fg", TITLE_SIZE[size])}>{title}</p>
-        {description ? <p className={cn("text-fg-muted", DESC_SIZE[size])}>{description}</p> : null}
+        <p className={cn("font-semibold text-primary", TITLE_SIZE[size])}>{title}</p>
+        {description ? <p className={cn("text-tertiary", DESC_SIZE[size])}>{description}</p> : null}
       </div>
 
       {actions && actions.length > 0 ? (

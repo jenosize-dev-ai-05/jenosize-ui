@@ -27,7 +27,7 @@ function resolveRoute(route: string): { title: string; slug: string; wide: boole
         wide: entry.wide ?? false,
         element: (
           <ErrorBoundary resetKey={slug}>
-            <React.Suspense fallback={<div className="text-sm text-fg-muted">Loading…</div>}>
+            <React.Suspense fallback={<div className="text-sm text-tertiary">Loading…</div>}>
               <Page />
             </React.Suspense>
           </ErrorBoundary>

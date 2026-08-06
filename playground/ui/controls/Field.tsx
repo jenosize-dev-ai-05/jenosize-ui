@@ -11,11 +11,11 @@ export interface FieldProps {
 export function Field({ label, htmlFor, hint, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="font-sans text-sm font-medium text-fg">
+      <label htmlFor={htmlFor} className="font-sans text-sm font-medium text-primary">
         {label}
       </label>
       {children}
-      {hint ? <span className="font-sans text-xs text-fg-muted">{hint}</span> : null}
+      {hint ? <span className="font-sans text-xs text-tertiary">{hint}</span> : null}
     </div>
   );
 }

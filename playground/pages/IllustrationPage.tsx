@@ -17,7 +17,7 @@ const TYPES: IllustrationType[] = [...ILLUSTRATION_TYPES];
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex w-full flex-col gap-2">
-      <p className="font-mono text-xs text-fg-muted">{label}</p>
+      <p className="font-mono text-xs text-tertiary">{label}</p>
       <Card variant="outlined" padding="lg" className="flex min-h-40 items-center justify-center">
         {children}
       </Card>
@@ -156,8 +156,8 @@ const NOT_FOUND_CODE = `// A 404 body: the drawing standalone, with your own lay
   <Illustration type="box" size="lg" />
 
   <div className="flex flex-col gap-2">
-    <p className="text-display-xs font-semibold text-fg">We can't find that page</p>
-    <p className="text-md text-fg-muted">
+    <p className="text-display-xs font-semibold text-primary">We can't find that page</p>
+    <p className="text-md text-tertiary">
       The link may be broken, or the page may have been moved.
     </p>
   </div>
@@ -180,8 +180,8 @@ function NotFoundStory() {
         <Illustration type="box" size="lg" />
 
         <div className="flex flex-col gap-2">
-          <p className="text-display-xs font-semibold text-fg">We can&apos;t find that page</p>
-          <p className="text-md text-fg-muted">The link may be broken, or the page may have been moved.</p>
+          <p className="text-display-xs font-semibold text-primary">We can&apos;t find that page</p>
+          <p className="text-md text-tertiary">The link may be broken, or the page may have been moved.</p>
         </div>
 
         <Button variant="primary" render={<a href="#/components/illustration" />}>
@@ -217,14 +217,14 @@ function IconOrDrawingStory() {
     >
       <div className="grid w-full gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <p className="font-mono text-xs text-fg-muted">page scale — illustration</p>
+          <p className="font-mono text-xs text-tertiary">page scale — illustration</p>
           <Card variant="outlined" padding="none" className="flex items-center justify-center">
             <Callout illustration="documents" size="lg" title="No invoices yet" description="Your first invoice will appear here once a customer pays." />
           </Card>
         </div>
 
         <div className="flex flex-col gap-2">
-          <p className="font-mono text-xs text-fg-muted">card scale — icon</p>
+          <p className="font-mono text-xs text-tertiary">card scale — icon</p>
           <Card variant="outlined" padding="none" className="flex items-center justify-center">
             <Callout icon={<File02Icon />} size="sm" title="No invoices yet" description="Your first invoice will appear here." />
           </Card>

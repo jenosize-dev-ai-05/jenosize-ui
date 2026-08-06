@@ -16,7 +16,7 @@
 import type * as React from "react";
 
 export interface IconProps {
-  /** Sizing/colour classes for the `<svg>` (e.g. `size-4 text-fg-subtle`). */
+  /** Sizing/colour classes for the `<svg>` (e.g. `size-4 text-quaternary`). */
   className?: string;
   /** Stroke weight. Default 2; components that need a heavier glyph pass their own. */
   strokeWidth?: number;

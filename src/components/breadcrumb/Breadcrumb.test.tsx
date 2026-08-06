@@ -229,12 +229,12 @@ describe("Breadcrumb", () => {
 
   it("the two variants differ in how the CURRENT page is marked (brand text vs a filled chip)", () => {
     const { rerender } = render(<Breadcrumb items={TRAIL} />);
-    expect(screen.getByText("Team").closest("[aria-current='page']")!.className).toContain("text-fg-brand");
+    expect(screen.getByText("Team").closest("[aria-current='page']")!.className).toContain("text-brand-secondary");
 
     rerender(<Breadcrumb variant="button" items={TRAIL} />);
     const chip = screen.getByText("Team").closest("[aria-current='page']")!.className;
-    expect(chip).toContain("bg-bg-subtle");
-    expect(chip).not.toContain("text-fg-brand");
+    expect(chip).toContain("bg-secondary");
+    expect(chip).not.toContain("text-brand-secondary");
   });
 
   it("dividers are the component's own glyphs — hidden from AT and absent after the current page", () => {

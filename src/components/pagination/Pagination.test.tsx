@@ -129,23 +129,23 @@ describe("Pagination", () => {
   it("marks the current page with the brand mark, not the idle hover fill", () => {
     render(<Pagination {...base} />);
     const currentPage = screen.getByRole("button", { name: "Page 3" });
-    expect(currentPage.className).toContain("bg-bg-brand-soft");
-    expect(currentPage.className).toContain("text-fg-brand");
+    expect(currentPage.className).toContain("bg-brand-primary");
+    expect(currentPage.className).toContain("text-brand-secondary");
     // A shared hover would repaint the current page gray — the mark has to survive the pointer.
     // Both spellings the idle row has ever used, so neither can leak in here.
     const classes = currentPage.className.split(/\s+/);
-    expect(classes).not.toContain("hover:bg-bg-muted");
-    expect(classes).not.toContain("hover:bg-bg-ghost-hover");
+    expect(classes).not.toContain("hover:bg-tertiary");
+    expect(classes).not.toContain("hover:bg-ghost-hover");
   });
 
   it("never lets an idle hover reach the current page's RESTING fill", () => {
     // The other direction of the test above, and the one that was missing: `brand`'s idle hover used
-    // to be `hover:bg-bg-brand-soft`, byte-identical to ACTIVE's rest, so pointing at any page
+    // to be `hover:bg-brand-primary`, byte-identical to ACTIVE's rest, so pointing at any page
     // painted "you are here" — two identical purple chips, one of them a lie. The fill is the mark
     // and it belongs to `aria-current` alone.
     for (const color of ["brand", "neutral"] as const) {
       const { unmount } = render(<Pagination {...base} color={color} />);
-      const activeFill = color === "brand" ? "bg-bg-brand-soft" : "bg-bg-muted";
+      const activeFill = color === "brand" ? "bg-brand-primary" : "bg-tertiary";
       expect(screen.getByRole("button", { name: "Page 3" }).className.split(/\s+/)).toContain(activeFill);
       for (const name of ["Page 4", "Previous page", "Next page"]) {
         expect(screen.getByRole("button", { name }).className.split(/\s+/)).not.toContain(`hover:${activeFill}`);
@@ -161,37 +161,37 @@ describe("Pagination", () => {
     for (const name of ["Previous page", "Next page", "First page", "Page 4"]) {
       // `brand` carries its colour on the TEXT, because the soft FILL is the current-page mark and a
       // hover must not impersonate it. The wash below is shared; this tint is what `color` moves.
-      expect(screen.getByRole("button", { name }).className).toContain("hover:text-fg-brand");
+      expect(screen.getByRole("button", { name }).className).toContain("hover:text-brand-secondary");
     }
 
     rerender(<Pagination {...base} color="neutral" />);
     for (const name of ["Previous page", "Next page", "First page", "Page 4"]) {
       // The neutral idle wash is the TRANSLUCENT ghost role, so it steps off whatever the pager sits
       // on (a page, a table's card footer, a `bg-subtle` toolbar) — a named stop is one of those.
-      expect(screen.getByRole("button", { name }).className).toContain("hover:bg-bg-ghost-hover");
+      expect(screen.getByRole("button", { name }).className).toContain("hover:bg-ghost-hover");
     }
     // ACTIVE stays an opaque state fill — "you are here" is not a wash over a host.
-    expect(screen.getByRole("button", { name: "Page 3" }).className).toContain("bg-bg-muted");
+    expect(screen.getByRole("button", { name: "Page 3" }).className).toContain("bg-tertiary");
   });
 
   it("boxes the arrows without letting the box's fill outrank the tone's hover", () => {
     // The four arrows are controls you press; the numbers are a value you pick. The box is what says
     // so — and it is REST STATE ONLY. Every other spelling of this recipe in the library carries
-    // `hover:bg-bg-subtle`, which tailwind-merge would collapse the tone's wash into, so `color`
-    // would silently stop reaching the arrows. Token matching, not `toContain`: "ring-border" is a
-    // substring of "ring-border-strong", so a substring assert passes on the wrong value.
+    // `hover:bg-secondary`, which tailwind-merge would collapse the tone's wash into, so `color`
+    // would silently stop reaching the arrows. Token matching, not `toContain`: "ring-secondary" is a
+    // substring of "ring-primary", so a substring assert passes on the wrong value.
     render(<Pagination {...base} />);
     for (const name of ["First page", "Previous page", "Next page", "Last page"]) {
       const classes = screen.getByRole("button", { name }).className.split(/\s+/);
       expect(classes).toContain("ring-1");
       expect(classes).toContain("ring-inset");
-      expect(classes).toContain("ring-border-strong");
+      expect(classes).toContain("ring-primary");
       expect(classes).toContain("shadow-skeuomorphic");
-      expect(classes).toContain("bg-bg");
+      expect(classes).toContain("bg-primary");
       // The tone still owns the hover — the wash replaces the box's opaque fill under the pointer.
-      expect(classes).toContain("hover:bg-bg-ghost-hover");
-      expect(classes).toContain("hover:text-fg-brand");
-      expect(classes).not.toContain("hover:bg-bg-subtle");
+      expect(classes).toContain("hover:bg-ghost-hover");
+      expect(classes).toContain("hover:text-brand-secondary");
+      expect(classes).not.toContain("hover:bg-secondary");
       // A ring, never a border: a border adds 2px and the strip's whole promise is that every
       // square measures the same, so the arrows do not move as you page.
       expect(classes.filter((c) => /^border(-|$)/.test(c))).toEqual([]);
@@ -199,7 +199,7 @@ describe("Pagination", () => {
 
     // …and the numbers stay bare, which is the contrast the box exists to draw.
     const number = screen.getByRole("button", { name: "Page 4" }).className.split(/\s+/);
-    expect(number).not.toContain("ring-border-strong");
+    expect(number).not.toContain("ring-primary");
     expect(number).not.toContain("shadow-skeuomorphic");
   });
 
@@ -300,7 +300,7 @@ describe("Pagination", () => {
 
   it("uses semantic tokens only", () => {
     const { container } = render(<Pagination {...base} />);
-    expect(container.innerHTML).not.toMatch(/-(gray|brand|success|warning|error)-\d{2,3}\b/);
+    expect(container.innerHTML).not.toMatch(/(?<!utility)-(gray|brand|success|warning|error)-\d{2,3}\b/);
   });
 
   it("has no axe violations", async () => {

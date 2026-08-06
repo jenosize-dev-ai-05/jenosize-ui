@@ -234,7 +234,7 @@ describe("Progress — overage", () => {
   it("paints the notch in the track's own token, with no raw ramp stop", () => {
     render(<Progress value={125} overage aria-label="Quota" />);
     const el = notch() as HTMLElement;
-    expect(tokens(el)).toContain("bg-bg");
+    expect(tokens(el)).toContain("bg-primary");
     expect(el.getAttribute("class") ?? "").not.toMatch(RAW_RAMP);
   });
 

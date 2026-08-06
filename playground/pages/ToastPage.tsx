@@ -57,7 +57,7 @@ function delay(ms: number): Promise<void> {
 /** One story = a live preview + the controls that drive it (+ note/code footer). */
 /** The muted "what the current selection means" line under a story playground. */
 function Note({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-fg-muted">{children}</p>;
+  return <p className="text-sm text-tertiary">{children}</p>;
 }
 
 /* ================================================================== */
@@ -244,16 +244,16 @@ function ToastPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Toast playground</h3>
-        <p className="text-sm text-fg-muted">Configure a toast, fire it from the button, and copy the exact imperative call.</p>
+        <h3 className="text-lg font-semibold text-primary">Toast playground</h3>
+        <p className="text-sm text-tertiary">Configure a toast, fire it from the button, and copy the exact imperative call.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
         <Card variant="outlined" padding="lg" className="flex min-h-[200px] flex-col items-center justify-center gap-4">
           <Button onClick={fire}>Fire toast</Button>
           {cfg.withOnClose ? (
-            <p className="text-sm text-fg-muted">
-              onClose fired <span className="font-semibold text-fg">{closed}</span> time{closed === 1 ? "" : "s"}
+            <p className="text-sm text-tertiary">
+              onClose fired <span className="font-semibold text-primary">{closed}</span> time{closed === 1 ? "" : "s"}
             </p>
           ) : null}
         </Card>
@@ -366,8 +366,8 @@ function ProfileSettingsCard() {
           void save();
         }}
       >
-        <h4 className="text-sm font-semibold text-fg">Profile</h4>
-        <p className="mt-1 text-sm text-fg-muted">This is how your name appears to your teammates.</p>
+        <h4 className="text-sm font-semibold text-primary">Profile</h4>
+        <p className="mt-1 text-sm text-tertiary">This is how your name appears to your teammates.</p>
         <div className="mt-4 flex flex-col gap-4">
           <Input label="Display name" value={name} onChange={(e) => setName(e.target.value)} />
           {/* data-hero-open: the gallery clicks this, waits for the portal, and shoots the
@@ -436,8 +436,8 @@ function ExportRowCard() {
   return (
     <Card variant="outlined" padding="none" className="flex w-full max-w-md items-center justify-between gap-4 p-5">
       <div className="min-w-0">
-        <h4 className="text-sm font-semibold text-fg">Transactions</h4>
-        <p className="mt-1 text-sm text-fg-muted">Q3 2026 · 8,412 rows</p>
+        <h4 className="text-sm font-semibold text-primary">Transactions</h4>
+        <p className="mt-1 text-sm text-tertiary">Q3 2026 · 8,412 rows</p>
       </div>
       <Button variant="secondary" leading={<Download01Icon />} onClick={exportCsv}>
         Export CSV
@@ -687,7 +687,7 @@ function UpdateOfferStory() {
         <Button variant="secondary" leading={<Rocket01Icon />} onClick={fire}>
           Offer the update
         </Button>
-        {installed ? <p className="text-sm text-fg-muted">Installed — fire it again to reset.</p> : null}
+        {installed ? <p className="text-sm text-tertiary">Installed — fire it again to reset.</p> : null}
       </div>
     </ExampleBlock>
   );
@@ -1206,8 +1206,8 @@ function AutoDismissPlayground() {
           <Button variant="secondary" onClick={fire}>
             Fire a {cfg.duration === "Infinity" ? "persistent" : `${Number(cfg.duration) / 1000}s`} toast
           </Button>
-          <p className="text-sm text-fg-muted">
-            open: <span className="font-semibold text-fg">{open}</span> · onClose fired: <span className="font-semibold text-fg">{closed}</span>
+          <p className="text-sm text-tertiary">
+            open: <span className="font-semibold text-primary">{open}</span> · onClose fired: <span className="font-semibold text-primary">{closed}</span>
           </p>
         </>
       }
@@ -1315,9 +1315,9 @@ function ProviderPlayground() {
               Clear
             </Button>
           </div>
-          <p className="max-w-xs text-center text-sm text-fg-muted">
-            Now at <span className="font-semibold text-fg">{config.position}</span> · {config.stacked ? "stacked" : "plain list"} · up to{" "}
-            <span className="font-semibold text-fg">{config.limit}</span> at once
+          <p className="max-w-xs text-center text-sm text-tertiary">
+            Now at <span className="font-semibold text-primary">{config.position}</span> · {config.stacked ? "stacked" : "plain list"} · up to{" "}
+            <span className="font-semibold text-primary">{config.limit}</span> at once
           </p>
         </>
       }
@@ -1590,8 +1590,8 @@ function OnCloseDemo() {
       <Button variant="secondary" leading={<RefreshCw01Icon />} onClick={fire}>
         Fire with onClose
       </Button>
-      <span className="text-sm text-fg-muted">
-        onClose fired: <span className="font-semibold text-fg">{closed}</span> time{closed === 1 ? "" : "s"}
+      <span className="text-sm text-tertiary">
+        onClose fired: <span className="font-semibold text-primary">{closed}</span> time{closed === 1 ? "" : "s"}
       </span>
     </div>
   );
@@ -1625,16 +1625,16 @@ function PositionDiagram() {
   ];
   return (
     <Card variant="outlined" padding="none" className="relative h-64 w-full max-w-2xl overflow-hidden">
-      <div className="absolute inset-x-0 top-0 flex h-8 items-center gap-1.5 border-b border-border bg-bg px-3">
-        <span className="size-2 rounded-full bg-bg-muted" />
-        <span className="size-2 rounded-full bg-bg-muted" />
-        <span className="size-2 rounded-full bg-bg-muted" />
-        <span className="ml-2 text-xs text-fg-subtle">your app — one viewport, six places it can live</span>
+      <div className="absolute inset-x-0 top-0 flex h-8 items-center gap-1.5 border-b border-secondary bg-primary px-3">
+        <span className="size-2 rounded-full bg-tertiary" />
+        <span className="size-2 rounded-full bg-tertiary" />
+        <span className="size-2 rounded-full bg-tertiary" />
+        <span className="ml-2 text-xs text-quaternary">your app — one viewport, six places it can live</span>
       </div>
       {cells.map((cell) => (
-        <div key={cell.position} className={cn("absolute flex w-40 flex-col gap-0.5 rounded-lg border border-dashed border-border-brand bg-bg p-2", cell.box)}>
-          <span className="text-xs font-semibold text-fg">{cell.position}</span>
-          <span className="text-[11px] text-fg-muted">{cell.label}</span>
+        <div key={cell.position} className={cn("absolute flex w-40 flex-col gap-0.5 rounded-lg border border-dashed border-brand bg-primary p-2", cell.box)}>
+          <span className="text-xs font-semibold text-primary">{cell.position}</span>
+          <span className="text-[11px] text-tertiary">{cell.label}</span>
         </div>
       ))}
     </Card>

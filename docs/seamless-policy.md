@@ -62,8 +62,8 @@ value: what it drops is orthogonal to color/variant unions (a seamless Copy butt
 `secondary`; Select / NativeSelect have no variant union to extend at all).
 
 **"Orthogonal" is a claim the recipe has to earn.** Dropping the box is a `cn()` conflict —
-`bg-transparent` beats `bg-bg-brand`, `rounded-none` beats `rounded-md` — and a variant's
-FOREGROUND conflicts with none of it. `Button`'s `primary` therefore kept `text-fg-on-brand`
+`bg-transparent` beats `bg-brand-solid`, `rounded-none` beats `rounded-md` — and a variant's
+FOREGROUND conflicts with none of it. `Button`'s `primary` therefore kept `text-fg-white`
 after the fill it depends on was gone: a near-white label on the field's white background, and on
 the DEFAULT variant, so `<Button seamless>` written with no `variant` at all was the broken
 spelling. Its `before:` gloss and its `data-[loading]:bg-*` fill survived the same way — a
@@ -107,7 +107,7 @@ export const SEAMLESS_CHIP_NUM = "tabular-nums";
 ```
 
 For the color, that is the whole mechanism. The host already tints its slot — a tab strip carries
-`text-fg-muted` → `data-[active]:text-fg-brand` (`underline`) / `data-[active]:text-fg` (`pill`), a tag
+`text-tertiary` → `data-[active]:text-brand-secondary` (`underline`) / `data-[active]:text-primary` (`pill`), a tag
 pill tints its content — so the chip tracks the host's **variant AND state** by plain CSS inheritance,
 with **no provider, no context, and no per-host recipe**. This mirrors `NativeSelect seamless`'s
 `text-inherit` ("the tone lives in ONE place — the host"). `color`/`variant` are ignored and log a dev

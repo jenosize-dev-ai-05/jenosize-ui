@@ -133,8 +133,8 @@ function CheckboxPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Checkbox playground</h3>
-        <p className="text-sm text-fg-muted">Configure one checkbox and copy the code — every prop is a control. Click the box in the preview to toggle it.</p>
+        <h3 className="text-lg font-semibold text-primary">Checkbox playground</h3>
+        <p className="text-sm text-tertiary">Configure one checkbox and copy the code — every prop is a control. Click the box in the preview to toggle it.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -265,8 +265,8 @@ function CreateAccountForm() {
     <Card padding="lg" className="w-full max-w-sm">
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <h4 className="text-lg font-semibold text-fg">Create your account</h4>
-          <p className="text-sm text-fg-muted">One last thing before we set you up.</p>
+          <h4 className="text-lg font-semibold text-primary">Create your account</h4>
+          <p className="text-sm text-tertiary">One last thing before we set you up.</p>
         </div>
 
         <Checkbox
@@ -281,11 +281,11 @@ function CreateAccountForm() {
           label={
             <>
               I agree to the{" "}
-              <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-fg-brand hover:underline">
+              <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-brand-secondary hover:underline">
                 Terms of Service
               </a>{" "}
               and{" "}
-              <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-fg-brand hover:underline">
+              <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-brand-secondary hover:underline">
                 Privacy Policy
               </a>
             </>
@@ -297,7 +297,7 @@ function CreateAccountForm() {
         <Button type="submit" fullWidth>
           Create account
         </Button>
-        {done ? <p className="text-center text-sm text-fg-success">Account created — welcome aboard.</p> : null}
+        {done ? <p className="text-center text-sm text-success-primary">Account created — welcome aboard.</p> : null}
       </form>
     </Card>
   );
@@ -338,11 +338,11 @@ function NotificationSettings() {
   return (
     <Card padding="lg" className="flex w-full max-w-md flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h4 className="text-md font-semibold text-fg">Notifications</h4>
-        <p className="text-sm text-fg-muted">Choose what we send you, and where.</p>
+        <h4 className="text-md font-semibold text-primary">Notifications</h4>
+        <p className="text-sm text-tertiary">Choose what we send you, and where.</p>
       </div>
       <CheckboxGroup label="Email" size="lg" hint="Sent to olivia@acme.com." options={EMAIL_TOPICS} defaultValue={["mentions", "security"]} />
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border-secondary" />
       <CheckboxGroup label="Push" options={PUSH_TOPICS} defaultValue={["mentions", "assigned"]} />
     </Card>
   );
@@ -424,7 +424,7 @@ function AddonPickerPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {selected.length === 0
               ? "Nothing selected — the value array is empty, so every card sits at its resting border."
               : `${selected.length} add-on${selected.length === 1 ? "" : "s"} selected — $${total} / month. The group holds one value array, not ${ADDONS.length} booleans.`}
@@ -463,31 +463,31 @@ function BulkSelectionTable() {
       <Card variant="outlined" padding="none" className="w-full overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-border bg-bg-subtle">
+            <tr className="border-b border-secondary bg-secondary">
               <th scope="col" className="w-11 px-4 py-3">
                 <Checkbox parent aria-label="Select all members" />
               </th>
-              <th scope="col" className="py-3 pr-4 text-left font-medium text-fg-muted">
+              <th scope="col" className="py-3 pr-4 text-left font-medium text-tertiary">
                 Name
               </th>
-              <th scope="col" className="px-4 py-3 text-left font-medium text-fg-muted">
+              <th scope="col" className="px-4 py-3 text-left font-medium text-tertiary">
                 Role
               </th>
             </tr>
           </thead>
           <tbody>
             {MEMBERS.map((m) => (
-              <tr key={m.id} className={cn("border-b border-border transition-colors last:border-b-0", selected.includes(m.id) && "bg-bg-subtle")}>
+              <tr key={m.id} className={cn("border-b border-secondary transition-colors last:border-b-0", selected.includes(m.id) && "bg-secondary")}>
                 <td className="px-4 py-3">
                   <Checkbox value={m.id} disabled={m.disabled ?? false} aria-label={`Select ${m.name}`} />
                 </td>
                 <td className="py-3 pr-4">
                   <div className="flex flex-col">
-                    <span className="font-medium text-fg-secondary">{m.name}</span>
-                    <span className="text-fg-muted">{m.handle}</span>
+                    <span className="font-medium text-secondary">{m.name}</span>
+                    <span className="text-tertiary">{m.handle}</span>
                   </div>
                 </td>
-                <td className={cn("px-4 py-3", m.disabled ? "text-fg-subtle" : "text-fg-muted")}>{m.role}</td>
+                <td className={cn("px-4 py-3", m.disabled ? "text-quaternary" : "text-tertiary")}>{m.role}</td>
               </tr>
             ))}
           </tbody>
@@ -495,7 +495,7 @@ function BulkSelectionTable() {
       </Card>
 
       <div className="flex items-center justify-between">
-        <span className="text-sm text-fg-muted">
+        <span className="text-sm text-tertiary">
           {selected.length} of {MEMBERS.length} selected
         </span>
         <Button size="sm" variant="secondary" disabled={selected.length === 0}>
@@ -604,7 +604,7 @@ function IndeterminatePlayground() {
       preview={
         <div className="flex w-full max-w-sm flex-col gap-6">
           <CheckboxGroup label="Permissions" selectAllLabel="Select all" size={size} options={PERMISSIONS} value={value} onValueChange={setValue} />
-          <div className="border-t border-border pt-4">
+          <div className="border-t border-secondary pt-4">
             <Checkbox size={size} indeterminate label="Partially selected" hint="The same glyph, set directly with the indeterminate prop." />
           </div>
         </div>
@@ -619,7 +619,7 @@ function IndeterminatePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{PRESET_NOTE[preset]}</p>
+          <p className="text-sm text-tertiary">{PRESET_NOTE[preset]}</p>
           <CodeBlock code={buildIndeterminateCode(size, value)} />
         </div>
       }
@@ -698,7 +698,7 @@ function FormErrorPlayground() {
               setAccepted(false);
               setAttempted(true);
             }}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Reset to invalid
           </button>
@@ -706,7 +706,7 @@ function FormErrorPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {!required
               ? "Not required — the box can sit unticked forever, so there is nothing to invalidate."
               : accepted
@@ -778,7 +778,7 @@ function DisabledPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {!disabled
               ? "Interactive — the whole row (and the card, when bordered) is clickable."
               : state === "unchecked"
@@ -858,7 +858,7 @@ function SelectAllPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {!lock
               ? `Every seat is selectable, so allValues is simply all ${SEATS.length} values — “select all” reaches the full check.`
               : exclude
@@ -1032,8 +1032,8 @@ function InFormDemo() {
           </Button>
         </div>
       </form>
-      <Card variant="outlined" padding="sm" className="font-mono text-xs text-fg-muted">
-        <span className="mb-1 block font-sans font-medium text-fg-secondary">FormData</span>
+      <Card variant="outlined" padding="sm" className="font-mono text-xs text-tertiary">
+        <span className="mb-1 block font-sans font-medium text-secondary">FormData</span>
         <pre className="whitespace-pre-wrap">{submitted ?? "— submit the form to see the entries —"}</pre>
       </Card>
     </div>
@@ -1071,7 +1071,7 @@ function onSubmit(event: React.FormEvent<HTMLFormElement>) {
 
 const REQUIRED_LABEL = (
   <>
-    I agree to the terms <span className="text-fg-error">*</span>
+    I agree to the terms <span className="text-error-primary">*</span>
   </>
 );
 
@@ -1228,7 +1228,7 @@ export function CheckboxPage() {
             </div>
           ))}
           <div className="flex items-center gap-8">
-            <span className="w-8 text-sm text-fg-muted">md</span>
+            <span className="w-8 text-sm text-tertiary">md</span>
             <Checkbox aria-label="Unchecked md" />
             <Checkbox defaultChecked aria-label="Checked md" />
             <Checkbox indeterminate aria-label="Indeterminate md" />
@@ -1353,7 +1353,7 @@ export function CheckboxPage() {
   required
   label={
     <>
-      I agree to the terms <span className="text-fg-error">*</span>
+      I agree to the terms <span className="text-error-primary">*</span>
     </>
   }
 />
@@ -1364,7 +1364,7 @@ export function CheckboxPage() {
   error="You must accept the terms to continue"
   label={
     <>
-      I agree to the terms <span className="text-fg-error">*</span>
+      I agree to the terms <span className="text-error-primary">*</span>
     </>
   }
 />`}

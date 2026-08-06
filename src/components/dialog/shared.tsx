@@ -117,7 +117,7 @@ export function DialogSurface(props: SurfaceRenderProps) {
     <BaseDialog.Portal keepMounted={keepMounted}>
       {/*
         Scrim: the semantic --color-bg-overlay role (gray-950 @ 50%, dark in both
-        themes). Utility name is `bg-bg-overlay` per the @theme color convention.
+        themes). Utility name is `bg-overlay` per the @theme color convention.
       */}
       {/* A `keepMounted` scrim must not blanket (or click-block) the page while closed. That was
           a `data-[closed]:hidden` here, on the belief that Base UI stamps `data-closed` on the
@@ -125,7 +125,7 @@ export function DialogSurface(props: SurfaceRenderProps) {
           does not: `data-closed` and `data-ending-style` arrive on the same frame, so the scrim
           was `display: none` from frame 1 and the fade never played at all. The resting state is
           now opacity + pointer-events, inside `BACKDROP_MOTION`. */}
-      <BaseDialog.Backdrop className={cn("fixed inset-0 z-50 bg-bg-overlay", BACKDROP_MOTION)} />
+      <BaseDialog.Backdrop className={cn("fixed inset-0 z-50 bg-overlay", BACKDROP_MOTION)} />
 
       {/* Centering layer — flex centers the popup and gives side gutters so it
           never goes edge-to-edge on small viewports. `pointer-events-none` so this
@@ -145,8 +145,8 @@ export function DialogSurface(props: SurfaceRenderProps) {
             "max-h-[calc(100dvh-2rem)]",
             // Floating-surface edge: inset alpha ring (border-alt), not a layout
             // border — the locked recipe shared with the Select/Combobox popups.
-            "rounded-2xl bg-bg shadow-xl ring-1 ring-border-alt ring-inset",
-            "font-sans text-fg",
+            "rounded-2xl bg-primary shadow-xl ring-1 ring-secondary_alt ring-inset",
+            "font-sans text-primary",
             DIALOG_POPUP_MOTION,
             DIALOG_SIZE[size],
             className

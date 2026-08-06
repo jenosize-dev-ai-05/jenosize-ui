@@ -1,182 +1,191 @@
 {
-  "_": "Role→role map for the colour-token restructure. Commit 1 applies this and MUST be value-preserving: `pnpm test:visual` has to pass with zero baseline updates. Every entry in `collapse` was proved value-identical in BOTH themes by resolving var() chains to literals — see `_verified`. Do not add a collapse by eye.",
-  "_verified": "2026-08-06. 12 of 20 candidate pairs proved safe. Two claims in the reviewed plan were FALSE and are recorded in `_corrections`.",
+  "_": "ours -> Untitled UI v8 semantic role names. ONE channel of truth: the ROLE map below. The utility-class channel (`text-fg-muted` -> `text-tertiary`) is DERIVED from it by scripts/rename-tokens.mjs, because the prefix->layer legality is not uniform: the short spelling comes from a property-scoped mirror layer that exists for only three families, so `ring-border` -> `ring-secondary` (mirrored) while `stroke-border` -> `stroke-border-secondary` (long) and `ring-bg` -> `ring-bg-primary` (long, and a DIFFERENT colour from ring-primary).",
+
+  "_supersedes": "The file at this path before 2026-08-06 encoded the ABANDONED bespoke vocabulary (surface/line/hue/tonal -> bg-surface, border-line, <hue>-soft, focus, brand-strong). Only 2 of its 11 `text` rows coincided with the UUI target. Its `_banned_cross_layer` list was worse than stale, it was INVERTED: it banned bg-primary, bg-secondary, border-primary and ring-primary, which are exactly the names adopted here. The measured value-equality findings below are salvaged from it verbatim; the naming is dead.",
+
+  "_zero_pixel_rule": "This map is applied in COMMIT 1, which must not move a pixel. So a row is a pure RENAME: every target role is declared with the SOURCE role's resolved value in both themes. Where the plan's target VALUE differs from ours (fg-quaternary's dark stop, the solid _hover steps, the info collapse, the stock ramps), the name lands here and the value moves in commit 2. Proof: `node scripts/rename-tokens.mjs --prove-values` diffs the {resolved colour} multiset before and after; it must be empty.",
+
+  "_verified": "2026-08-06. 12 of 20 candidate collapse pairs proved safe by resolving var() chains to literals in BOTH themes. Two claims in the reviewed plan were FALSE and are recorded in `_corrections`.",
 
   "_corrections": [
-    "fg-disabled == fg-quaternary is LIGHT-ONLY (dark: gray-600 vs gray-500). Deleting fg-disabled is NOT value-preserving — it survives as `disabled`, and its 5 Calendar/DatePicker sites move to opacity-50 in COMMIT 2, not commit 1.",
-    "utility-blue-* is NOT dead. It has zero utility-class usage but is the value SOURCE for all six utility-info-* roles (var() references). Same for `verified`, which bg-info-solid resolves through. Deleting either breaks `info`. They fold into their consumers instead — value-preserving, and it removes the private alias layer."
+    "fg-disabled == fg-quaternary is LIGHT-ONLY (dark: gray-600 vs gray-500). Collapsing them is NOT value-preserving, so fg-disabled keeps its own name.",
+    "utility-blue-* is NOT dead. It has zero utility-class usage but is the value SOURCE for all six utility-info-* roles (var() references). Same for `verified`, which bg-info-solid resolves through. Deleting either breaks `info` — which is why the info family survives commit 1 unchanged and folds onto the real blue ramp in commit 2."
   ],
-
-  "text": {
-    "fg": "primary",
-    "fg-secondary": "secondary",
-    "fg-secondary-hover": "secondary-hover",
-    "fg-muted": "muted",
-    "fg-subtle": "placeholder",
-    "fg-quaternary": "icon",
-    "fg-quaternary-hover": "icon-hover",
-    "fg-disabled": "disabled",
-    "fg-on-brand": "on-brand",
-    "fg-on-inverse": "on-inverse",
-    "fg-on-inverse-muted": "on-inverse-muted"
-  },
-
-  "surface": {
-    "bg": "surface",
-    "bg-raised": "surface-raised",
-    "bg-sunken": "surface-sunken",
-    "bg-subtle": "surface-subtle",
-    "bg-muted": "surface-muted",
-    "bg-muted-hover": "surface-muted-hover",
-    "bg-selected": "surface-selected",
-    "bg-selected-hover": "surface-selected-hover",
-    "bg-ghost-hover": "surface-ghost-hover",
-    "bg-inverse": "surface-inverse",
-    "bg-overlay": "scrim"
-  },
-
-  "line": {
-    "border": "line",
-    "border-strong": "line-strong",
-    "border-subtle": "line-subtle",
-    "border-alt": "line-alt",
-    "ring": "focus",
-    "ring-error": "focus-error"
-  },
-
-  "hue": {
-    "_pattern": "<hue> solid fill · <hue>-hover · <hue>-solid · <hue>-strong readable text on a NEUTRAL surface · on-<hue> text on the solid · <hue>-line edge on neutral · <hue>-soft wash · <hue>-soft-hover · on-<hue>-soft text on the wash · <hue>-soft-line the wash's edge · <hue>-accent",
-    "bg-brand": "brand",
-    "bg-brand-hover": "brand-hover",
-    "fg-brand": "brand-strong",
-    "fg-brand-hover": "brand-strong-hover",
-    "fg-brand-secondary": "brand-accent",
-    "fg-brand-secondary-hover": "brand-accent-hover",
-    "fg-brand-tertiary": "brand-muted",
-    "border-brand": "brand-line",
-    "border-brand-solid": "brand-line-solid",
-    "bg-error": "error",
-    "bg-error-hover": "error-hover",
-    "fg-error": "error-strong",
-    "fg-error-secondary": "error-accent",
-    "border-error": "error-line",
-    "fg-success": "success-strong",
-    "bg-success-solid": "success-solid",
-    "bg-success-solid-hover": "success-solid-hover",
-    "border-success": "success-line",
-    "fg-warning": "warning-strong",
-    "bg-warning-solid": "warning-solid",
-    "bg-warning-solid-hover": "warning-solid-hover",
-    "border-warning": "warning-line",
-    "bg-info": "info",
-    "bg-info-hover": "info-hover",
-    "bg-info-solid": "info-solid",
-    "fg-info": "info-strong",
-    "bg-neutral-solid": "neutral-solid",
-    "bg-neutral-solid-hover": "neutral-solid-hover",
-    "status-online": "online"
-  },
-
-  "tonal": {
-    "_pattern": "utility-<hue>-* was a tonal container. soft→<hue>-soft, soft-hover→<hue>-soft-hover, fg→on-<hue>-soft, border→<hue>-soft-line, accent→<hue>-accent-strong, accent-muted→<hue>-accent",
-    "utility-brand-soft": "brand-soft",
-    "utility-brand-soft-hover": "brand-soft-hover",
-    "utility-brand-fg": "on-brand-soft",
-    "utility-brand-border": "brand-soft-line",
-    "utility-brand-accent": "brand-accent-strong",
-    "utility-brand-accent-muted": "brand-accent",
-    "utility-error-soft": "error-soft",
-    "utility-error-soft-hover": "error-soft-hover",
-    "utility-error-fg": "on-error-soft",
-    "utility-error-border": "error-soft-line",
-    "utility-error-accent": "error-accent-strong",
-    "utility-error-accent-muted": "error-accent",
-    "utility-success-soft": "success-soft",
-    "utility-success-soft-hover": "success-soft-hover",
-    "utility-success-fg": "on-success-soft",
-    "utility-success-border": "success-soft-line",
-    "utility-success-accent": "success-accent-strong",
-    "utility-success-accent-muted": "success-accent",
-    "utility-warning-soft": "warning-soft",
-    "utility-warning-soft-hover": "warning-soft-hover",
-    "utility-warning-fg": "on-warning-soft",
-    "utility-warning-border": "warning-soft-line",
-    "utility-warning-accent": "warning-accent-strong",
-    "utility-warning-accent-muted": "warning-accent",
-    "utility-info-soft": "info-soft",
-    "utility-info-soft-hover": "info-soft-hover",
-    "utility-info-fg": "on-info-soft",
-    "utility-info-border": "info-soft-line",
-    "utility-info-accent": "info-accent-strong",
-    "utility-info-accent-muted": "info-accent"
-  },
-
-  "collapse": {
-    "_": "Each key is DELETED; its call-sites are rewritten to the value's NEW name. Proved value-identical in both themes.",
-    "bg-brand-soft": "brand-soft",
-    "bg-error-soft": "error-soft",
-    "bg-success-soft": "success-soft",
-    "bg-warning-soft": "warning-soft",
-    "fg-brand": "brand-strong",
-    "utility-brand-fg": "brand-strong",
-    "fg-brand-secondary": "brand-accent",
-    "utility-brand-accent-muted": "brand-accent",
-    "fg-error-secondary": "error-accent",
-    "utility-error-accent-muted": "error-accent",
-    "utility-gray-soft": "surface-subtle",
-    "utility-gray-soft-hover": "surface-muted",
-    "utility-gray-fg": "secondary",
-    "utility-gray-border": null,
-    "utility-gray-accent": null,
-    "utility-gray-accent-muted": null,
-    "verified": "info-accent-strong",
-    "utility-blue-accent": "info-accent-strong",
-    "utility-blue-accent-muted": "info-accent",
-    "utility-blue-border": "info-soft-line",
-    "utility-blue-fg": "on-info-soft",
-    "utility-blue-soft": "info-soft",
-    "utility-blue-soft-hover": "info-soft-hover"
-  },
 
   "_collapse_notes": [
-    "The whole utility-gray-* hue duplicates roles that already exist: soft==bg-subtle, soft-hover==bg-muted, fg==fg-secondary. utility-gray-border is LIGHT-ONLY equal to `border` (dark gray-700 vs gray-800) so it keeps a name (gray-soft-line); same for utility-gray-accent.",
-    "fg-brand == utility-brand-fg in both themes — brand text on a neutral surface and brand text on a brand wash are the same colour, so there is one role, not two.",
-    "fg-error != utility-error-fg (error-600 vs error-700, both themes). That difference is load-bearing and documented: error text on a NEUTRAL surface vs on a coloured wash. Both survive as error-strong / on-error-soft.",
-    "fg-success and fg-warning are light-only equal to their utility-*-fg twins, so all four survive."
+    "fg-brand == utility-brand-fg in both themes (brand-700/brand-300) — brand text on a neutral surface and on a brand wash are the same colour. They are NOT collapsed here: 01-target-token-spec picks the semantic route (text-brand-secondary) so the role keeps a name that says what it is for.",
+    "fg-error != utility-error-fg (error-600 vs error-700, BOTH themes). Load-bearing and documented: error text on a NEUTRAL surface vs on a coloured wash. Never collapse — a port that 'simplifies back to one error token' re-ships 4.44:1 on every Toast. The deliberate ABSENCE of that pair from `pnpm contrast` is as load-bearing as the tripwire that guards it.",
+    "fg-success / fg-warning are LIGHT-ONLY equal to their utility-*-fg twins (-700 both in light; -400 vs -300 in dark), so all four survive.",
+    "utility-gray-border is LIGHT-ONLY equal to `border` (dark gray-700 vs gray-800); utility-gray-accent is light-only equal to fg-subtle (constant -500 vs dark -400). Both keep their own names."
   ],
 
-  "_banned_cross_layer": [
-    "bg-primary",
-    "bg-secondary",
-    "bg-muted-text",
-    "text-surface",
-    "text-surface-subtle",
-    "text-line",
-    "text-line-strong",
-    "border-primary",
-    "ring-primary"
-  ],
-  "_banned_cross_layer_note": "Tailwind emits these from the new token names but they are category errors. Add to guard-visual-contract.mjs + eslint no-restricted-syntax in commit 1.",
-
-  "_also_update": {
-    "gates": ["scripts/check-styles.mjs", "scripts/check-contrast.mjs", "scripts/check-playground-surfaces.mjs", ".claude/hooks/guard-visual-contract.mjs"],
-    "templates": ["scripts/templates/component.pure.tsx.tmpl", "scripts/templates/component.render.tsx.tmpl", "scripts/templates/page.tsx.tmpl"],
-    "docs": ["AGENTS.md §7 (enumerates every role)", "docs/theme.md", "~53 per-component token tables in docs/components/"]
+  "_collapse": {
+    "fg-on-inverse": {
+      "into": "fg-on-brand",
+      "target": "fg-white",
+      "proof": "Both are the literal #ffffff in BOTH themes (theme.css @theme + .dark). UUI's fg-white (white/white) covers both jobs. Note the alternative target text-primary_on-brand is NOT equivalent — its dark value is neutral-50, not white."
+    }
   },
 
+  "role": {
+    "bg": "bg-primary",
+    "bg-raised": "bg-primary_alt",
+    "bg-subtle": "bg-secondary",
+    "bg-muted": "bg-tertiary",
+    "bg-muted-hover": "bg-quaternary",
+    "bg-brand": "bg-brand-solid",
+    "bg-brand-hover": "bg-brand-solid_hover",
+    "bg-brand-soft": "bg-brand-primary",
+    "bg-inverse": "bg-primary-solid",
+    "bg-success-soft": "bg-success-primary",
+    "bg-warning-soft": "bg-warning-primary",
+    "bg-error-soft": "bg-error-primary",
+    "bg-error": "bg-error-solid",
+    "bg-error-hover": "bg-error-solid_hover",
+    "bg-neutral-solid": "bg-secondary-solid",
+    "bg-neutral-solid-hover": "bg-secondary-solid_hover",
+    "bg-success-solid-hover": "bg-success-solid_hover",
+    "bg-warning-solid-hover": "bg-warning-solid_hover",
+
+    "fg": "text-primary",
+    "fg-muted": "text-tertiary",
+    "fg-subtle": "text-quaternary",
+    "fg-secondary": "text-secondary",
+    "fg-secondary-hover": "text-secondary_hover",
+    "fg-brand": "text-brand-secondary",
+    "fg-brand-hover": "text-brand-secondary_hover",
+    "fg-brand-tertiary": "text-brand-tertiary",
+    "fg-success": "text-success-primary",
+    "fg-warning": "text-warning-primary",
+    "fg-error": "text-error-primary",
+    "fg-info": "text-info-primary",
+    "fg-on-brand": "fg-white",
+    "fg-on-inverse": "fg-white",
+    "fg-on-inverse-muted": "tooltip-supporting-text",
+    "fg-quaternary-hover": "fg-quaternary_hover",
+    "fg-brand-secondary-hover": "fg-brand-secondary_hover",
+    "status-online": "fg-success-secondary",
+
+    "border": "border-secondary",
+    "border-strong": "border-primary",
+    "border-subtle": "border-tertiary",
+    "border-alt": "border-secondary_alt",
+    "border-error": "border-error_subtle",
+
+    "ring": "focus-ring",
+    "ring-error": "focus-ring-error",
+
+    "utility-gray-soft": "utility-neutral-50",
+    "utility-gray-soft-hover": "utility-neutral-100",
+    "utility-gray-border": "utility-neutral-200",
+    "utility-gray-accent": "utility-neutral-500",
+    "utility-gray-accent-muted": "utility-neutral-600",
+    "utility-gray-fg": "utility-neutral-700",
+
+    "utility-brand-soft": "utility-brand-50",
+    "utility-brand-soft-hover": "utility-brand-100",
+    "utility-brand-border": "utility-brand-200",
+    "utility-brand-accent": "utility-brand-500",
+    "utility-brand-accent-muted": "utility-brand-600",
+    "utility-brand-fg": "utility-brand-700",
+
+    "utility-success-soft": "utility-green-50",
+    "utility-success-soft-hover": "utility-green-100",
+    "utility-success-border": "utility-green-200",
+    "utility-success-accent": "utility-green-500",
+    "utility-success-accent-muted": "utility-green-600",
+    "utility-success-fg": "utility-green-700",
+
+    "utility-warning-soft": "utility-amber-50",
+    "utility-warning-soft-hover": "utility-amber-100",
+    "utility-warning-border": "utility-amber-200",
+    "utility-warning-accent": "utility-amber-500",
+    "utility-warning-accent-muted": "utility-amber-600",
+    "utility-warning-fg": "utility-amber-700",
+
+    "utility-error-soft": "utility-red-50",
+    "utility-error-soft-hover": "utility-red-100",
+    "utility-error-border": "utility-red-200",
+    "utility-error-accent": "utility-red-500",
+    "utility-error-accent-muted": "utility-red-600",
+    "utility-error-fg": "utility-red-700",
+
+    "utility-blue-soft": "utility-blue-50",
+    "utility-blue-soft-hover": "utility-blue-100",
+    "utility-blue-border": "utility-blue-200",
+    "utility-blue-accent": "utility-blue-500",
+    "utility-blue-accent-muted": "utility-blue-600",
+    "utility-blue-fg": "utility-blue-700",
+
+    "utility-info-soft": "utility-info-50",
+    "utility-info-soft-hover": "utility-info-100",
+    "utility-info-border": "utility-info-200",
+    "utility-info-accent": "utility-info-500",
+    "utility-info-accent-muted": "utility-info-600",
+    "utility-info-fg": "utility-info-700"
+  },
+
+  "_unmapped": {
+    "_": "Roles whose NAME is unchanged. Listed rather than written as identity rows, because an identity row makes invariant 1 (`no target is also a source`) fire on every one of them and trains a session to disable the check. NOTE: an unchanged ROLE can still change its UTILITY SPELLING — `bg-bg-sunken` becomes `bg-sunken`, because the short spelling comes from the mirror layer, not from the role name.",
+    "bg-sunken": "house extension. UUI has NOTHING that recedes: its bg-primary_hover goes LIGHTER in dark and bg-secondary_alt resolves to bg-primary — level, never below. Real gap.",
+    "bg-ghost-hover": "house extension. Every UUI hover is an absolute stop; this is the one deliberately TRANSLUCENT surface role, because a ghost rests with no fill so its wash must step off a host unknown at authoring time. Hyphen, not `_hover`: house extensions keep hyphens so the grammar itself says which roles are ours.",
+    "bg-selected": "house extension. UUI names `bg-active` in its docs but never DECLARES it, and it has no _hover sibling — porting a docs-only name loses the pair and gains no fidelity.",
+    "bg-selected-hover": "house extension, the pair `bg-active` does not have.",
+    "bg-success-solid": "name identical in both vocabularies. Its VALUE moves in commit 2 (the -700 a11y bump retires under the re-thresholded gate).",
+    "bg-warning-solid": "same.",
+    "bg-overlay": "name identical. We bake the 50% alpha into the token where UUI applies it at the call site; keeping ours avoids editing 13 sites to add a `/NN`.",
+    "bg-info": "the info family survives commit 1 UNCHANGED and folds onto the real blue ramp in commit 2 — collapsing it now would be a value change (bg-info is #1570ef, utility-blue-600 is #2e90fa).",
+    "bg-info-hover": "same.",
+    "bg-info-solid": "same. It resolves through `verified`, so both must move together.",
+    "verified": "same. Zero utility-class usage but it is bg-info-solid's value source — deleting it breaks info.",
+    "fg-disabled": "name identical, and NOT collapsible into fg-quaternary: the two are equal in light only (dark gray-600 vs gray-500).",
+    "fg-quaternary": "name identical. Its dark VALUE is a documented house deviation (one stop lighter than UUI, 3.79 vs 2.45) — see theme.css.",
+    "fg-brand-secondary": "name identical. No single UUI stop is brand-500 light / brand-400 dark, so the dark half stays house.",
+    "fg-error-secondary": "name identical.",
+    "border-brand": "name identical; only the utility SPELLING changes (border-border-brand -> border-brand via the mirror).",
+    "border-success": "house extension. UUI's only semantic border tone is error.",
+    "border-warning": "house extension, same reason.",
+    "illustration-gray-1": "house family. Renamed to track the ramp in commit 2, NOT here — and when that happens, Illustration.test.tsx:63,65 must be rewritten in the same edit: they are NEGATIVE assertions matching on the `illustration-` namespace, so renaming the prefix makes both pass vacuously and the 'no tone axis' guarantee evaporates with a green suite.",
+    "illustration-gray-2": "same.",
+    "illustration-gray-3": "same.",
+    "illustration-gray-4": "same."
+  },
+
+  "_deleted": {
+    "border-brand-solid": {
+      "valueSuccessor": "bg-brand-solid",
+      "why": "Duplicate of bg-brand-solid (brand-600, both themes, both roles). UUI does not declare it — it declares --border-color-brand-solid: var(--color-bg-brand-solid) plus the ring/outline twins, i.e. the CLASS comes from the mirror layer. Delete the role, keep the class: border-border-brand-solid -> border-brand-solid, ring-border-brand-solid -> ring-brand-solid."
+    },
+    "fg-on-inverse": {
+      "valueSuccessor": "fg-white",
+      "why": "Collapsed into fg-white — see _collapse."
+    }
+  },
+
+  "_also_update": [
+    "scripts/check-contrast.mjs — ~96 token-name literals, and its three UTIL.map template rows change SHAPE, not spelling (the tail stops being a role word and becomes a numeric stop). Hand-edit those three; a substitution pass correctly leaves them alone because they contain no source name.",
+    "scripts/check-playground-surfaces.mjs — EDGE_ROLE / FILL_ROLES (assertDeclared will fail loudly if missed).",
+    "scripts/build-tokens.mjs — the FAMILIES table gains the text-* / component families; an unfamilied role is a refusal, so this fails loudly rather than quietly.",
+    "scripts/templates/{component.render,component.pure,page}.tsx.tmpl — a stale template scaffolds a component whose class strings resolve to nothing, and check-component.mjs cannot see it (it bans raw RAMPS, not dead role names).",
+    "eslint.config.mjs RAMP_MSG + .claude/hooks/guard-visual-contract.mjs:84 — advisory copy naming the retired vocabulary is how the old names come back one component at a time.",
+    "src/lib/cn.ts — NOT for colours (169 keys x 19 prefixes measured, 0 misclassified: tailwind-merge resolves colour groups permissively). Only if --shadow-skeuomorphic / --shadow-3xl / --ease-drawer are renamed, which are SHAPE-validated and fail SILENTLY.",
+    "docs/components/*.md — all 37 carry a `## Tokens used` section; `pnpm docs:check` names no token and stays green whether or not they are updated.",
+    "catalog.json — regenerate with `pnpm catalog` AFTER the docs sweep; catalog:check is in FAST and blocks every commit until then."
+  ],
+
   "_commit_2_tones": {
-    "_": "NOT part of the rename. Applied after, so the baseline diff is exactly the intended visual change.",
-    "tree chevron": "line-strong → icon",
-    "tree dot": "line-strong (UNCHANGED — it is a guide, not a glyph)",
-    "tree grip": "placeholder → icon",
-    "tree label": "primary → secondary + font-medium",
-    "tree messages": "icon → placeholder (gray-400 → gray-500, back above AA)",
-    "sidebar row hover": "surface-subtle → surface-ghost-hover",
-    "header slots": "inherited (gray-700) → icon",
-    "select/combobox slots": "muted (gray-600) → icon",
-    "breadcrumb svg": "placeholder → icon",
+    "_": "NOT part of the rename. Applied after, so the baseline diff IS the intended visual change.",
+    "tree chevron": "border-strong -> the icon tone",
+    "tree dot": "border-strong (UNCHANGED — it is a guide, not a glyph)",
+    "tree grip": "placeholder -> icon",
+    "tree label": "primary -> secondary + font-medium",
+    "tree messages": "icon -> placeholder (gray-400 -> gray-500, back above AA)",
+    "sidebar row hover": "bg-secondary -> bg-ghost-hover",
+    "header slots": "inherited (gray-700) -> icon",
+    "select/combobox slots": "text-tertiary -> icon",
+    "breadcrumb svg": "placeholder -> icon",
     "+ 25 more glyph sites": "button, close-button, number-input, input, table, avatar x2, dropdown-menu, date-picker, native-select",
-    "placeholder dark": "gray-400 → gray-500 (breaks the muted==placeholder dark collision)",
-    "fg-disabled 5 sites": "→ opacity-50, then delete the role"
+    "fill-text-quaternary (110 icon sites)": "commit 1 lands the icon fills on the INK layer to stay value-preserving; commit 2 re-points them to fill-fg-quaternary and deletes the UUI->ours crosswalk in gen-icons.mjs. That crosswalk was ALREADY a one-stop value change (our fg-subtle is 500/400, UUI's fg-quaternary is 400/500 — swapped), so the icons were never 1:1 on that tone.",
+    "fg-disabled 5 sites": "-> opacity-50, then delete the role"
   }
 }

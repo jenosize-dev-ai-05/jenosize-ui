@@ -8,8 +8,8 @@
  * had already drifted in four places:
  *
  *   1. `Card` grew `leading`/`trailing` header slots; the two overlays never got them.
- *   2. The body was `text-fg` in `Card` and `text-fg-muted` in both overlays. Body copy is primary
- *      content — only the DESCRIPTION is muted — so the overlays were wrong and are now `text-fg`.
+ *   2. The body was `text-primary` in `Card` and `text-tertiary` in both overlays. Body copy is primary
+ *      content — only the DESCRIPTION is muted — so the overlays were wrong and are now `text-primary`.
  *   3. `Drawer` and `Toast` rendered the real `<CloseButton>`; `Dialog` reimplemented it inline as a
  *      7-class string whose own comment cited the same source the component was built from.
  *   4. The close-icon gutter (`pr-10` / `pr-14` / `pr-16`) was hand-computed per copy, so the two
@@ -123,20 +123,20 @@ const CLOSE_GUTTER_BLEED_MD: Record<PanelPadding, string> = { none: "", sm: "md:
 
 /* ── Type ────────────────────────────────────────────────────────────────────────────────────────
  *
- * The description is muted and the body is not: `text-fg-muted` names the supporting line under the
+ * The description is muted and the body is not: `text-tertiary` names the supporting line under the
  * headline, and body copy is primary content. The two overlays had the body muted as well, which is
  * finding (2) in the header note. The text column's own gap tracks the headline size — larger type
  * wants more leading — so it belongs in this table rather than as a fourth parameter. */
 
 const TITLE: Record<PanelTitleScale, string> = {
-  md: "text-md font-semibold text-fg",
-  lg: "text-lg font-semibold text-fg",
+  md: "text-md font-semibold text-primary",
+  lg: "text-lg font-semibold text-primary",
 };
 
 const TITLE_COLUMN_GAP: Record<PanelTitleScale, string> = { md: "gap-1", lg: "gap-1.5" };
 
-const DESCRIPTION = "text-sm font-normal text-fg-muted";
-const BODY = "text-sm font-normal text-fg";
+const DESCRIPTION = "text-sm font-normal text-tertiary";
+const BODY = "text-sm font-normal text-primary";
 
 /** Renders one chrome row's element. The overlays hand back their primitive's part; omit it and the
  *  scaffold renders a plain `<div>`. */
@@ -220,14 +220,14 @@ export function PanelChrome(props: PanelChromeProps) {
     // A lone title centers against its leading/trailing nodes; once a description makes the text
     // column two lines tall, centering would float the avatar into the gap between them.
     description != null ? "items-start" : "items-center",
-    dividers && cn("border-b border-border", BLEED[padding], HEADER_GUTTER[padding], paddingMd && cn(BLEED_MD[paddingMd], HEADER_GUTTER_MD[paddingMd])),
+    dividers && cn("border-b border-secondary", BLEED[padding], HEADER_GUTTER[padding], paddingMd && cn(BLEED_MD[paddingMd], HEADER_GUTTER_MD[paddingMd])),
     closeSlot && (dividers ? cn(CLOSE_GUTTER_BLEED[padding], paddingMd && CLOSE_GUTTER_BLEED_MD[paddingMd]) : CLOSE_GUTTER)
   );
 
   const footerClassName = cn(
     "flex shrink-0 flex-wrap items-center gap-3",
     footerAlign === "end" && "justify-end",
-    dividers && cn("border-t border-border", BLEED[padding], FOOTER_GUTTER[padding], paddingMd && cn(BLEED_MD[paddingMd], FOOTER_GUTTER_MD[paddingMd]))
+    dividers && cn("border-t border-secondary", BLEED[padding], FOOTER_GUTTER[padding], paddingMd && cn(BLEED_MD[paddingMd], FOOTER_GUTTER_MD[paddingMd]))
   );
 
   const content = (

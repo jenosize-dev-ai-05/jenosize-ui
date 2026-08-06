@@ -73,8 +73,8 @@ export function AvatarLabelGroup(props: AvatarLabelGroupProps) {
       />
       <div className="flex min-w-0 flex-col">
         {/* UUI truncates only the subtitle — the title wraps. */}
-        <span className={cn("font-semibold text-fg", text.title)}>{title}</span>
-        {subtitle != null ? <span className={cn("truncate font-normal text-fg-muted", text.subtitle)}>{subtitle}</span> : null}
+        <span className={cn("font-semibold text-primary", text.title)}>{title}</span>
+        {subtitle != null ? <span className={cn("truncate font-normal text-tertiary", text.subtitle)}>{subtitle}</span> : null}
       </div>
     </div>
   );

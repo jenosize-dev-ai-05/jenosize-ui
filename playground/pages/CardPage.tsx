@@ -63,8 +63,8 @@ function CardPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-semibold text-fg">Playground</h2>
-        <p className="text-sm text-fg-muted">Every prop, live. Clear the title and description to see the header disappear entirely.</p>
+        <h2 className="text-xl font-semibold text-primary">Playground</h2>
+        <p className="text-sm text-tertiary">Every prop, live. Clear the title and description to see the header disappear entirely.</p>
       </div>
 
       <Card variant="subtle" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -111,13 +111,13 @@ const BILLING_CODE = `<Card
   title="Payment method"
   description="Charged on the 1st of each month"
   trailing={<Button variant="tertiary" size="sm">Edit</Button>}
-  footer={<span className="text-sm text-fg-muted">Next invoice 1 Sep · $240.00</span>}
+  footer={<span className="text-sm text-tertiary">Next invoice 1 Sep · $240.00</span>}
 >
   <div className="flex items-center gap-3">
     <CreditCard01Icon className="size-8 text-fg-quaternary" />
     <div className="flex flex-col">
-      <span className="text-sm font-medium text-fg">Visa ending in 4242</span>
-      <span className="text-sm text-fg-muted">Expires 04/2027</span>
+      <span className="text-sm font-medium text-primary">Visa ending in 4242</span>
+      <span className="text-sm text-tertiary">Expires 04/2027</span>
     </div>
   </div>
 </Card>`;
@@ -133,14 +133,14 @@ function BillingCard() {
           Edit
         </Button>
       }
-      footer={<span className="text-sm text-fg-muted">Next invoice 1 Sep · $240.00</span>}
+      footer={<span className="text-sm text-tertiary">Next invoice 1 Sep · $240.00</span>}
       className="w-full max-w-md"
     >
       <div className="flex items-center gap-3">
         <CreditCard01Icon className="size-8 text-fg-quaternary" />
         <div className="flex flex-col">
-          <span className="text-sm font-medium text-fg">Visa ending in 4242</span>
-          <span className="text-sm text-fg-muted">Expires 04/2027</span>
+          <span className="text-sm font-medium text-primary">Visa ending in 4242</span>
+          <span className="text-sm text-tertiary">Expires 04/2027</span>
         </div>
       </div>
     </Card>
@@ -159,10 +159,10 @@ const SETTINGS_CODE = `const rows = [
     Card must clip — it does not do so by default (that would cut off a
     child's focus ring). */}
 <Card padding="none" className="w-full max-w-md overflow-hidden">
-  <ul className="divide-y divide-border">
+  <ul className="divide-y divide-border-secondary">
     {rows.map((row) => (
       <li key={row.label} className="flex items-center justify-between gap-4 px-4 py-3">
-        <span className="text-sm font-medium text-fg">{row.label}</span>
+        <span className="text-sm font-medium text-primary">{row.label}</span>
         <Switch defaultChecked={row.on} aria-label={row.label} />
       </li>
     ))}
@@ -178,10 +178,10 @@ const SETTINGS_ROWS = [
 function SettingsCard() {
   return (
     <Card padding="none" className="w-full max-w-md overflow-hidden">
-      <ul className="divide-y divide-border">
+      <ul className="divide-y divide-border-secondary">
         {SETTINGS_ROWS.map((row) => (
           <li key={row.label} className="flex items-center justify-between gap-4 px-4 py-3">
-            <span className="text-sm font-medium text-fg">{row.label}</span>
+            <span className="text-sm font-medium text-primary">{row.label}</span>
             <Switch defaultChecked={row.on} aria-label={row.label} />
           </li>
         ))}
@@ -265,8 +265,8 @@ export function CardPage() {
 
 {/* no chrome — the caller's grid applies to the children */}
 <Card variant="subtle" className="grid grid-cols-2 gap-4">
-  <div className="text-sm text-fg">Left</div>
-  <div className="text-sm text-fg">Right</div>
+  <div className="text-sm text-primary">Left</div>
+  <div className="text-sm text-primary">Right</div>
 </Card>`}
       >
         <div className="grid w-full gap-4 md:grid-cols-2">
@@ -274,8 +274,8 @@ export function CardPage() {
             Body sits between the header and the footer.
           </Card>
           <Card variant="subtle" className="grid grid-cols-2 gap-4">
-            <div className="text-sm text-fg">Left</div>
-            <div className="text-sm text-fg">Right</div>
+            <div className="text-sm text-primary">Left</div>
+            <div className="text-sm text-primary">Right</div>
           </Card>
         </div>
       </ExampleBlock>
@@ -319,7 +319,7 @@ export function CardPage() {
         description="A well inside a card recedes; an elevated card inside an elevated card just reads as a mistake."
         code={`<Card title="Deployment" description="main @ 4f2a19c">
   <Card variant="subtle" padding="sm">
-    <span className="font-mono text-xs text-fg-muted">
+    <span className="font-mono text-xs text-tertiary">
       build succeeded in 42s
     </span>
   </Card>
@@ -327,7 +327,7 @@ export function CardPage() {
       >
         <Card title="Deployment" description="main @ 4f2a19c" className="w-full max-w-md">
           <Card variant="subtle" padding="sm">
-            <span className="font-mono text-xs text-fg-muted">build succeeded in 42s</span>
+            <span className="font-mono text-xs text-tertiary">build succeeded in 42s</span>
           </Card>
         </Card>
       </ExampleBlock>
@@ -350,7 +350,7 @@ export function CardPage() {
         <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {PADDINGS.map((p) => (
             <Card key={p} variant="outlined" padding={p}>
-              <span className="text-sm font-medium text-fg">padding=&quot;{p}&quot;</span>
+              <span className="text-sm font-medium text-primary">padding=&quot;{p}&quot;</span>
             </Card>
           ))}
         </div>
@@ -388,7 +388,7 @@ export function CardPage() {
         <div className="grid w-full gap-4 sm:grid-cols-3">
           {VARIANTS.map((v) => (
             <Card key={v} variant={v}>
-              <span className="text-sm text-fg">A plain {v} box.</span>
+              <span className="text-sm text-primary">A plain {v} box.</span>
             </Card>
           ))}
         </div>

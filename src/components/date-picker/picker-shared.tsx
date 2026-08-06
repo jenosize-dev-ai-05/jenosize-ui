@@ -232,7 +232,7 @@ interface PresetRailProps {
 export function PresetRail({ presets, value, onPick }: PresetRailProps) {
   const active = activePresetLabel(presets, value);
   return (
-    <div className={cn("flex shrink-0 flex-col gap-0.5 border-border pr-3 sm:border-r")}>
+    <div className={cn("flex shrink-0 flex-col gap-0.5 border-secondary pr-3 sm:border-r")}>
       {presets.map((preset) => (
         <Button
           key={preset.label}

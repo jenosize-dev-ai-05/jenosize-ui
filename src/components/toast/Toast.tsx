@@ -539,9 +539,9 @@ const ICON_TINT: Record<ToastType, string> = {
   //
   // It is also the ONLY row with a ring, and that is the point rather than an inconsistency: the
   // other four delineate themselves by HUE, which this one does not have. Measured on the real card
-  // (canvas-normalised, both themes): `bg-bg-subtle` against `bg-bg` is 1.05:1 in light and 1.06:1 in
+  // (canvas-normalised, both themes): `bg-secondary` against `bg-primary` is 1.05:1 in light and 1.06:1 in
   // dark — no visible container at all, so the glyph floated where its four siblings sit in a circle.
-  // The ring lands at 1.18:1 / 1.28:1, which is not a new value to justify — it is `--color-border`,
+  // The ring lands at 1.18:1 / 1.28:1, which is not a new value to justify — it is `--color-border-secondary`,
   // the same hairline every outlined `Card` in the library draws — and `color.ts`'s `SUBTLE.neutral`
   // likewise ships one. The glyph itself reads at 7.36:1 / 6.89:1 against the wash, well past the
   // 3:1 that WCAG 1.4.11 asks of non-text.
@@ -549,11 +549,11 @@ const ICON_TINT: Record<ToastType, string> = {
   // (This used to cite `Callout` as agreeing. It no longer does, and the disagreement is the point:
   // Callout unified all six tones on ONE raised square, so its row has no round siblings to match.
   // Here four of five are circles, so the fifth must be too.)
-  neutral: "bg-bg-subtle text-fg-muted ring-1 ring-border ring-inset",
-  info: "bg-bg-brand-soft text-fg-brand",
-  success: "bg-bg-success-soft text-fg-success",
-  warning: "bg-bg-warning-soft text-fg-warning",
-  error: "bg-bg-error-soft text-utility-error-fg",
+  neutral: "bg-secondary text-tertiary ring-1 ring-secondary ring-inset",
+  info: "bg-brand-primary text-brand-secondary",
+  success: "bg-success-primary text-success-primary",
+  warning: "bg-warning-primary text-warning-primary",
+  error: "bg-error-primary text-utility-red-700",
 };
 
 /* The glyph per type. A `neutral` toast gets a BELL — the mark for "a notification", carrying no
@@ -662,11 +662,11 @@ const ROOT_BASE = cn(
   "w-full select-none",
   // The locked floating-surface edge (ring, not border, so the p-4 content box
   // keeps its exact interior sizing).
-  "rounded-xl bg-bg shadow-lg ring-1 ring-border-alt ring-inset",
+  "rounded-xl bg-primary shadow-lg ring-1 ring-secondary_alt ring-inset",
   // Card keyboard focus (reachable via F6 / arrow nav) — the house outset CSS
   // outline (an outline is never clipped-wrong or painted over page content the
   // way a ring-offset band is).
-  "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+  "outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
 );
 
 // The collapsed-stack geometry. `--dir` (+1 down / -1 up) flips every term that
@@ -777,18 +777,18 @@ const TEXT = "flex min-w-0 flex-1 flex-col gap-0.5 break-words";
 // a second column rather than a suffix, and a wrapping title left it stranded above its own text.
 const TITLE_ROW = "flex min-w-0 items-baseline gap-2";
 // `min-w-0` so the title can shrink instead of forcing the row wider than the card.
-const TITLE = "min-w-0 text-sm font-semibold text-fg";
+const TITLE = "min-w-0 text-sm font-semibold text-primary";
 // The TITLE is the message, so it wins the width argument: `meta` truncates rather than pushing it
 // aside. `shrink-0` here was wrong in exactly one case, and the "everything overflows" story is what
 // showed it — a long timestamp took the whole row, squeezed the title to a ~90px column of one-word
 // lines, and ran under the dismiss ✕ (the content box is `overflow-hidden`, so it was clipped, not
 // wrapped). The cap keeps it from claiming more than a third of a short row either.
-const META = "min-w-0 max-w-1/3 shrink truncate text-xs font-normal text-fg-muted tabular-nums";
+const META = "min-w-0 max-w-1/3 shrink truncate text-xs font-normal text-tertiary tabular-nums";
 // The trailing slot owns the right edge of the title row. `ml-auto` rather than `justify-between` so
 // it is the ONLY thing pushed right — with `justify-between` a missing trailing node handed the
 // right edge back to `meta`.
 const TRAILING_SLOT = "ml-auto self-center [&>svg]:size-4";
-const DESCRIPTION = "text-sm font-normal text-fg-muted";
+const DESCRIPTION = "text-sm font-normal text-tertiary";
 // The open body slot. The card owns only its PLACE and the gap above it; everything inside is the
 // caller's, including the intrinsic size that keeps the card's one height measurement honest (see
 // `ToastOptions.addOn`). `[&>img]:w-full` is the one concession — an image narrower than the column
@@ -804,18 +804,18 @@ const ACTION_ROW = "mt-2.5 flex flex-wrap items-center gap-3";
 // gray: it is the recipe a single toast action already shipped with, so moving from `action` to
 // `actions` changes no pixels for the common case. House style over resemblance (AGENTS §8).
 const ACTION = cn(
-  "inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-xs text-sm font-semibold text-fg-brand",
-  "transition-colors duration-100 ease-linear hover:text-fg-brand-hover",
-  "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+  "inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-xs text-sm font-semibold text-brand-secondary",
+  "transition-colors duration-100 ease-linear hover:text-brand-secondary_hover",
+  "outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
 );
 // Same SHAPE as the Dialog close-X (a ghost square that fills on hover), at size-7 — toast is the
-// denser card. Not the same token, though: this washes to `bg-bg-ghost-hover`, translucent, so it steps
-// off whatever the card's fill is instead of naming a stop. (It used to say `bg-bg-muted` and claim it
-// shared Dialog's recipe, which spells its own hover `bg-bg-subtle` — the comment was already wrong.)
+// denser card. Not the same token, though: this washes to `bg-ghost-hover`, translucent, so it steps
+// off whatever the card's fill is instead of naming a stop. (It used to say `bg-tertiary` and claim it
+// shared Dialog's recipe, which spells its own hover `bg-secondary` — the comment was already wrong.)
 const CLOSE = cn(
-  "-mr-1.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-subtle",
-  "transition-colors duration-100 ease-linear hover:bg-bg-ghost-hover hover:text-fg",
-  "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+  "-mr-1.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-quaternary",
+  "transition-colors duration-100 ease-linear hover:bg-ghost-hover hover:text-primary",
+  "outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
 );
 // Pulls the X up to the card's top-right corner — only on the tall shape, where the row
 // is top-aligned. On the compact shape it stays centered with the title.
@@ -854,12 +854,12 @@ const COUNTDOWN_FILL = cn(
  * card was draining a purple bar.
  */
 const COUNTDOWN_TINT: Record<SemanticColor, string> = {
-  neutral: "bg-bg-neutral-solid",
-  brand: "bg-bg-brand",
-  success: "bg-bg-success-solid",
-  warning: "bg-bg-warning-solid",
-  error: "bg-bg-error",
-  info: "bg-bg-info-solid",
+  neutral: "bg-secondary-solid",
+  brand: "bg-brand-solid",
+  success: "bg-success-solid",
+  warning: "bg-warning-solid",
+  error: "bg-error-solid",
+  info: "bg-info-solid",
 };
 
 /* -------------------------------------------------------------------------- */

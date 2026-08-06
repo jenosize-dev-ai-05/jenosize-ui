@@ -141,14 +141,14 @@ Color is **orthogonal to emphasis**: `variant` picks the shape/weight, `color` p
 
 | Value       | Use                        | Solid fill (primary)                                          |
 | ----------- | -------------------------- | ------------------------------------------------------------- |
-| `neutral`   | quiet / secondary actions  | `--color-bg-neutral-solid` (gray-600)                         |
-| **`brand`** | the primary call to action | `--color-bg-brand`                                            |
+| `neutral`   | quiet / secondary actions  | `--color-bg-secondary-solid` (gray-600)                       |
+| **`brand`** | the primary call to action | `--color-bg-brand-solid`                                      |
 | `success`   | confirm / positive         | `--color-bg-success-solid` (success-700, AA-safe on white)    |
 | `warning`   | caution                    | `--color-bg-warning-solid` (warning-700, AA-safe on white)    |
-| `error`     | destructive / irreversible | `--color-bg-error`                                            |
+| `error`     | destructive / irreversible | `--color-bg-error-solid`                                      |
 | `info`      | informational              | `--color-bg-info` (blue-600, AA-safe; distinct from the seal) |
 
-The tone tokens live in one place — `src/lib/color.ts` (`SOLID` · `SOLID_HOVER` · the utility soft/accent layers) — shared by `Button`, `Badge`, and `Indicator`. Only `error` recolors the focus outline (`--color-ring-error`); every other tone keeps the brand focus ring.
+The tone tokens live in one place — `src/lib/color.ts` (`SOLID` · `SOLID_HOVER` · the utility soft/accent layers) — shared by `Button`, `Badge`, and `Indicator`. Only `error` recolors the focus outline (`--color-focus-ring-error`); every other tone keeps the brand focus ring.
 
 **Axis 3 — `size`** (default **`md`**; link variants scale only text/gap/underline offset):
 
@@ -166,35 +166,35 @@ The box-variant label sits in a `px-0.5` span (UUI's `data-text` padding; suppre
 
 ## States
 
-| State         | Visual change                                                                                                                                                                                                                                    | Token                                                             |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| hover         | Fills darken / surfaces tint (see Variants); the label darkens one step; **icons darken one step separately** (they rest lighter than the label); link underline fades in                                                                        | per-variant `*-hover` roles                                       |
-| focus-visible | OUTSET 2px CSS outline at a 2px transparent offset; `color="error"` uses the error ring                                                                                                                                                          | `--color-ring` (`color="error"` → `--color-ring-error`)           |
-| active        | Slightly deeper fill/surface (pressed); no layout shift                                                                                                                                                                                          | same hover tokens                                                 |
-| disabled      | Faded to `opacity-50` (the variant's own color is retained — no gray-muted swap), `cursor-not-allowed`                                                                                                                                           | `disabled:opacity-50`                                             |
-| loading       | **Full opacity** + the variant's hover fill (`data-loading`); content turns `invisible` (width stable) behind a centered track+arc spinner; `aria-busy`, pointer locked. With `showTextWhileLoading`: label stays, spinner inline, icons hidden. | per-variant `data-[loading]:bg-*`; spinner inherits the icon tint |
+| State         | Visual change                                                                                                                                                                                                                                    | Token                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| hover         | Fills darken / surfaces tint (see Variants); the label darkens one step; **icons darken one step separately** (they rest lighter than the label); link underline fades in                                                                        | per-variant `*-hover` roles                                         |
+| focus-visible | OUTSET 2px CSS outline at a 2px transparent offset; `color="error"` uses the error ring                                                                                                                                                          | `--color-focus-ring` (`color="error"` → `--color-focus-ring-error`) |
+| active        | Slightly deeper fill/surface (pressed); no layout shift                                                                                                                                                                                          | same hover tokens                                                   |
+| disabled      | Faded to `opacity-50` (the variant's own color is retained — no gray-muted swap), `cursor-not-allowed`                                                                                                                                           | `disabled:opacity-50`                                               |
+| loading       | **Full opacity** + the variant's hover fill (`data-loading`); content turns `invisible` (width stable) behind a centered track+arc spinner; `aria-busy`, pointer locked. With `showTextWhileLoading`: label stays, spinner inline, icons hidden. | per-variant `data-[loading]:bg-*`; spinner inherits the icon tint   |
 
 ## Tokens used
 
 **Tone-independent** (geometry + the neutral chrome every emphasis shares):
 
-- `--color-bg` (the `secondary` surface), `--color-bg-subtle` (neutral soft wash), `--color-bg-inverse` (docs demo surface)
-- `--color-bg-ghost-hover` (`ButtonUtility` `tertiary`'s hover) — **translucent on purpose**: a ghost rests with no fill, so its wash has to read one step above whatever it sits on, and its host is unknown at authoring time. A fixed stop cannot do that; `bg-bg-muted` matched a striped table row's hover exactly and the icon looked dead. See `docs/theme.md`.
-- `--color-fg-on-brand` (the label on every solid fill), `--color-fg-secondary`(`-hover`), `--color-fg-muted`, `--color-fg-quaternary`(`-hover`) (the neutral icon tint)
-- `--color-ring`, `--color-ring-error` (only `color="error"` recolors the focus outline)
+- `--color-bg-primary` (the `secondary` surface), `--color-bg-secondary` (neutral soft wash), `--color-bg-primary-solid` (docs demo surface)
+- `--color-bg-ghost-hover` (`ButtonUtility` `tertiary`'s hover) — **translucent on purpose**: a ghost rests with no fill, so its wash has to read one step above whatever it sits on, and its host is unknown at authoring time. A fixed stop cannot do that; `bg-tertiary` matched a striped table row's hover exactly and the icon looked dead. See `docs/theme.md`.
+- `--color-fg-white` (the label on every solid fill), `--color-text-secondary`(`-hover`), `--color-text-tertiary`, `--color-fg-quaternary`(`-hover`) (the neutral icon tint)
+- `--color-focus-ring`, `--color-focus-ring-error` (only `color="error"` recolors the focus outline)
 - `--radius-md` (8px control), `--radius-sm` (6px ButtonUtility), `--radius-xs` (link focus corner)
 - `--shadow-skeuomorphic`, `--shadow-xs`
 - `--text-sm`, `--text-md`, `--font-weight-semibold`, `--font-sans`
 
 **Tone axis** — resolved per `color` through `src/lib/color.ts` (`SOLID` / `SOLID_HOVER`, shared with Badge/Indicator) plus Button's own per-tone maps, so the tone roles are listed as **families** rather than pinned one by one (they follow the color axis):
 
-| Layer                       | Role family                                                                                                                                                                                                     |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| solid fill (`primary`)      | `--color-bg-neutral-solid`(`-hover`), `--color-bg-brand`(`-hover`), `--color-bg-success-solid`(`-hover`), `--color-bg-warning-solid`(`-hover`), `--color-bg-error`(`-hover`), `--color-bg-info`(`-hover`)       |
-| soft wash (hover / loading) | `--color-bg-subtle`, `--color-bg-brand-soft`, `--color-bg-success-soft`, `--color-bg-warning-soft`, `--color-bg-error-soft`, `--color-utility-info-soft`                                                        |
-| ring (`secondary`)          | `--color-border-strong`/`-brand`/`-success`/`-warning`/`-error`, `--color-utility-info-border`                                                                                                                  |
-| label (rest → hover)        | `--color-fg-secondary`/`-brand`/`-success`/`-warning`/`-error` → `--color-fg-secondary-hover`/`-brand-hover` and `--color-utility-success-fg`/`-warning-fg`/`-error-fg`/`-info-fg` (UUI `text-*-primary_hover`) |
-| icon accent (rests lighter) | `--color-fg-quaternary`(`-hover`), `--color-fg-brand-secondary`(`-hover`), `--color-fg-error-secondary`, `--color-utility-success-accent`/`-warning-accent`/`-info-accent`                                      |
+| Layer                       | Role family                                                                                                                                                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| solid fill (`primary`)      | `--color-bg-secondary-solid`(`-hover`), `--color-bg-brand-solid`(`-hover`), `--color-bg-success-solid`(`-hover`), `--color-bg-warning-solid`(`-hover`), `--color-bg-error-solid`(`-hover`), `--color-bg-info`(`-hover`) |
+| soft wash (hover / loading) | `--color-bg-secondary`, `--color-bg-brand-primary`, `--color-bg-success-primary`, `--color-bg-warning-primary`, `--color-bg-error-primary`, `--color-utility-info-50`                                                   |
+| ring (`secondary`)          | `--color-border-primary`/`-brand`/`-success`/`-warning`/`-error`, `--color-utility-info-200`                                                                                                                            |
+| label (rest → hover)        | `--color-text-secondary`/`-brand`/`-success`/`-warning`/`-error` → `--color-text-secondary_hover`/`-brand-hover` and `--color-utility-green-700`/`-warning-fg`/`-error-fg`/`-info-fg` (UUI `text-*-primary_hover`)      |
+| icon accent (rests lighter) | `--color-fg-quaternary`(`-hover`), `--color-fg-brand-secondary`(`-hover`), `--color-fg-error-secondary`, `--color-utility-green-500`/`-warning-accent`/`-info-accent`                                                   |
 
 ## Accessibility
 

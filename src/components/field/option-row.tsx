@@ -1,6 +1,6 @@
 /* Shared "option row" primitives for the toggle-style controls — Radio, Switch,
  * Checkbox. These render a control beside a text column (a `font-medium
- * text-fg-secondary` label + an optional `text-fg-muted` hint), and — with the
+ * text-secondary` label + an optional `text-tertiary` hint), and — with the
  * `bordered` variant — wrap the whole option in a card that highlights its border
  * when the option is selected.
  *
@@ -48,12 +48,12 @@ export const OPTION_TEXT_SIZE: Record<OptionSize, string> = {
 
 /** Label class — the primary text of an option. */
 export function optionLabelClass(size: OptionSize): string {
-  return cn("font-sans font-medium text-fg-secondary", OPTION_TEXT_SIZE[size]);
+  return cn("font-sans font-medium text-secondary", OPTION_TEXT_SIZE[size]);
 }
 
 /** Hint/description class — the secondary text under an option's label. */
 export function optionHintClass(size: OptionSize): string {
-  return cn("font-sans font-normal text-fg-muted", OPTION_TEXT_SIZE[size]);
+  return cn("font-sans font-normal text-tertiary", OPTION_TEXT_SIZE[size]);
 }
 
 /**
@@ -67,7 +67,7 @@ export function optionHintClass(size: OptionSize): string {
  * `<Card>` and the table shell); only the checked treatment is this row's own.
  *
  * **Why the selected state is `ring-2` and not a border + ring.** It used to be
- * `border-border-brand` + a `ring-1` with NO `ring-inset` — a 1px border with a 1px
+ * `border-brand` + a `ring-1` with NO `ring-inset` — a 1px border with a 1px
  * ring painted OUTSIDE the border-box. A ring is a `box-shadow`, so that never
  * reflowed, but it did paint over whatever sat beside the card and was clippable by
  * any `overflow-hidden` ancestor. `ring-2 ring-inset` puts the same 2px brand edge
@@ -81,7 +81,7 @@ export function optionCardClasses(size: OptionSize, opts: { disabled?: boolean }
     SURFACE_VARIANT.outlined,
     "w-full transition-colors",
     size === "md" ? SURFACE_PADDING.sm : SURFACE_PADDING.md,
-    "has-[[data-checked]]:ring-2 has-[[data-checked]]:ring-border-brand",
+    "has-[[data-checked]]:ring-2 has-[[data-checked]]:ring-brand",
     opts.disabled && "cursor-not-allowed"
   );
 }

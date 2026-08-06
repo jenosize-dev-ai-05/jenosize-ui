@@ -56,7 +56,7 @@ dark-mode visual QA, CI build-on-tag, sync specs ↔ code (incl. the `@base-ui/r
 
 ### Conventions locked in Phase 1 (every later component follows these)
 
-- **Styling:** Tailwind utilities over `@theme` semantic-role tokens only (`bg-bg-brand`, `text-fg`, `ring-ring`, …); no raw ramp stops in components; no `tailwind.config.js`.
+- **Styling:** Tailwind utilities over `@theme` semantic-role tokens only (`bg-brand-solid`, `text-primary`, `ring-focus-ring`, …); no raw ramp stops in components; no `tailwind.config.js`.
 - **Variants:** small `cva`-like map keyed by concrete unions; default in the type.
 - **`className`:** layout/spacing only, merged via `cn()`; never restyles internals.
 - **Validity:** `invalid?: boolean` (+ `error?: string`) wired through Base UI `Field`.

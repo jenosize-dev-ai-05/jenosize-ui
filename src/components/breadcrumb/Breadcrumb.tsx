@@ -92,7 +92,7 @@ const OL_GAP: Record<BreadcrumbVariant, string> = {
 // far outside the trail and is invisible. Ours shrink-wraps in most layouts, which would leave the
 // last crumb flush against the rule's end. Symmetric padding is the same look in their layout and
 // the correct one in ours.
-const OL_BORDERED = "border-y border-border py-2 px-2";
+const OL_BORDERED = "border-y border-secondary py-2 px-2";
 
 const LI_BASE = "flex items-center";
 
@@ -104,7 +104,7 @@ const LI_BASE = "flex items-center";
 const CRUMB_BASE =
   "group inline-flex min-w-0 items-center justify-center gap-1 rounded-sm " +
   "font-sans text-sm/5 font-semibold whitespace-nowrap " +
-  "outline-ring transition-colors duration-100 ease-linear " +
+  "outline-focus-ring transition-colors duration-100 ease-linear " +
   "focus-visible:outline-2 focus-visible:outline-offset-2";
 
 // The `button` variant boxes each crumb in a chip (4px around a 20px line box → the 28px row
@@ -120,8 +120,8 @@ const CRUMB_VARIANT: Record<BreadcrumbVariant, string> = {
 // (`fg-muted` → `fg-secondary`) — the same one Button `tertiary` and an inactive Tab already use,
 // so a trail now matches the other quiet text in the system instead of sitting a step below it.
 const CRUMB_LINK: Record<BreadcrumbVariant, string> = {
-  text: "cursor-pointer text-fg-muted hover:text-fg-secondary",
-  button: "cursor-pointer text-fg-muted hover:bg-bg-subtle hover:text-fg-secondary",
+  text: "cursor-pointer text-tertiary hover:text-secondary",
+  button: "cursor-pointer text-tertiary hover:bg-secondary hover:text-secondary",
 };
 
 // The current page. `text` marks it with the brand color; `button` with a filled neutral chip
@@ -129,8 +129,8 @@ const CRUMB_LINK: Record<BreadcrumbVariant, string> = {
 // it still separates clearly now that the crumbs beside it sit at -600. The two variants disagree
 // here on purpose: it is the whole visual difference between them.
 const CRUMB_CURRENT: Record<BreadcrumbVariant, string> = {
-  text: "text-fg-brand",
-  button: "bg-bg-subtle text-fg",
+  text: "text-brand-secondary",
+  button: "bg-secondary text-primary",
 };
 
 const LABEL_TRUNCATE = "truncate";
@@ -145,7 +145,7 @@ const ELLIPSIS = "text-md font-normal";
  *  `<Indicator>`) keeps its own internal glyph sizes, AND a `<Badge seamless>` count chip keeps
  *  inheriting the CRUMB's color instead of being forced to the icon tint. Icons rest one step
  *  lighter than the label (-500 vs -600), the same relationship Button uses. */
-const SLOT_ICON = "[&>svg]:size-5 [&>svg]:text-fg-subtle group-hover:[&>svg]:text-fg-muted";
+const SLOT_ICON = "[&>svg]:size-5 [&>svg]:text-quaternary group-hover:[&>svg]:text-tertiary";
 
 // Lighter than both the label (-600) and the leading icon (-500): the separator is structure, not
 // content, and it is the only part of the trail that should recede.

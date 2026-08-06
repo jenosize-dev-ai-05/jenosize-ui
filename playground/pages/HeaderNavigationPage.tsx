@@ -97,8 +97,8 @@ const ALIGN_OPTIONS = [
 function Logo() {
   return (
     <span className="flex items-center gap-2">
-      <span className="grid size-7 place-items-center rounded-md bg-bg-brand text-sm font-bold text-fg-on-brand">A</span>
-      <span className="text-md font-semibold text-fg">Acme</span>
+      <span className="grid size-7 place-items-center rounded-md bg-brand-solid text-sm font-bold text-fg-white">A</span>
+      <span className="text-md font-semibold text-primary">Acme</span>
     </span>
   );
 }
@@ -130,7 +130,7 @@ function PageBody({ lines = 6 }: { lines?: number }) {
   return (
     <div className="flex flex-col gap-3 px-6 py-5">
       {Array.from({ length: lines }, (_, i) => (
-        <p key={i} className="max-w-prose text-sm text-fg-muted">
+        <p key={i} className="max-w-prose text-sm text-tertiary">
           Page content sits under the header. Scroll it to watch the bar stay put — and, with a tabs tier, to watch the strip dock underneath the bar instead of
           at the top of the viewport.
         </p>
@@ -177,8 +177,8 @@ const ITEMS_CODE = `const items = [
 // The brand mark is a node — the component never scales it.
 const AcmeLogo = () => (
   <span className="flex items-center gap-2">
-    <span className="grid size-7 place-items-center rounded-md bg-bg-brand text-sm font-bold text-fg-on-brand">A</span>
-    <span className="text-md font-semibold text-fg">Acme</span>
+    <span className="grid size-7 place-items-center rounded-md bg-brand-solid text-sm font-bold text-fg-white">A</span>
+    <span className="text-md font-semibold text-primary">Acme</span>
   </span>
 );`;
 
@@ -358,7 +358,7 @@ const STICKY_CODE = `${ITEMS_CODE}
 <Card variant="outlined" padding="none" className="h-80">
   <div className="h-full overflow-y-auto rounded-[inherit]">
     <HeaderNavigation items={items} activeHref="/reports/funnels" logo={<AcmeLogo />} logoHref="/" secondary="tabs" sticky />
-    <p className="p-6 text-sm text-fg-muted">…page content…</p>
+    <p className="p-6 text-sm text-tertiary">…page content…</p>
   </div>
 </Card>`;
 
@@ -535,7 +535,7 @@ export function HeaderNavigationPage() {
         <div className="flex w-full flex-col gap-6">
           {(["/reports", "/reports/funnels", "/settings/audit"] as const).map((route) => (
             <div key={route} className="flex flex-col gap-2">
-              <span className="font-mono text-sm text-fg-muted">{route}</span>
+              <span className="font-mono text-sm text-tertiary">{route}</span>
               <Stage>
                 <HeaderNavigation items={ITEMS} activeHref={route} logo={<Logo />} logoHref="/" />
               </Stage>
@@ -599,7 +599,7 @@ export function HeaderNavigationPage() {
         <div className="flex w-full flex-col gap-8">
           {MATRIX.map((cfg) => (
             <div key={cfg.label} className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-fg-muted">{cfg.label}</span>
+              <span className="text-sm font-medium text-tertiary">{cfg.label}</span>
               <Stage>
                 <HeaderNavigation items={ITEMS} activeHref="/settings/billing" logo={<Logo />} logoHref="/" secondary={cfg.secondary} align={cfg.align} />
               </Stage>
@@ -625,13 +625,13 @@ export function HeaderNavigationPage() {
       >
         <div className="flex w-full flex-col gap-8">
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">divider (default)</span>
+            <span className="text-sm font-medium text-tertiary">divider (default)</span>
             <Stage>
               <HeaderNavigation items={ITEMS} activeHref="/dashboard" logo={<Logo />} logoHref="/" />
             </Stage>
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">divider=&#123;false&#125;</span>
+            <span className="text-sm font-medium text-tertiary">divider=&#123;false&#125;</span>
             <Stage>
               <HeaderNavigation items={ITEMS} activeHref="/dashboard" logo={<Logo />} logoHref="/" divider={false} />
             </Stage>

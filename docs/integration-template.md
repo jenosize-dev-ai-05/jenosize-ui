@@ -41,19 +41,19 @@ emits the classes the library uses (it does not scan `node_modules` by default):
 The two systems mostly **do not collide** because their utilities live in different
 namespaces:
 
-|         | shadcn (template)                   | jenosizeui                   |
-| ------- | ----------------------------------- | ---------------------------- |
-| surface | `bg-background` / `text-foreground` | `bg-bg` / `text-fg`          |
-| brand   | `bg-primary`                        | `bg-bg-brand`                |
-| radius  | `rounded-[--radius]`                | `rounded-md` (`--radius-md`) |
+|         | shadcn (template)                   | jenosizeui                    |
+| ------- | ----------------------------------- | ----------------------------- |
+| surface | `bg-background` / `text-foreground` | `bg-primary` / `text-primary` |
+| brand   | `bg-primary`                        | `bg-brand-solid`              |
+| radius  | `rounded-[--radius]`                | `rounded-md` (`--radius-md`)  |
 
-The only real overlap is the generic **`border-border`** name (both define a
+The only real overlap is the generic **`border-secondary`** name (both define a
 `border` color). Whichever `@theme` is imported **last** wins for that one utility.
 Recommendation: treat **jenosizeui's `theme.css` as the source of truth** for any
 view built with jenosizeui, and swap the template's lone shadcn `Button` for
 jenosizeui's (next section) so you don't depend on two token systems in one tree.
 If you must keep both, import `jenosizeui/theme.css` last and verify the `* { @apply
-border-border }` base rule still looks right.
+border-secondary }` base rule still looks right.
 
 ## 3. Mount ThemeProvider + ThemeScript
 

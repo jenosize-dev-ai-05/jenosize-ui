@@ -72,43 +72,64 @@ function parseVars(body, prefix = "--") {
   return map;
 }
 
-let _theme = null;
-
-/**
- * `{ light, dark, stock, order }` for `src/styles/theme.css`.
- *
- * `light` is the `@theme` block, `dark` the `.dark` block, `order` the light block's declaration
- * order (what a generated doc should print). `stock` is Tailwind's own palette, parsed separately
- * and consulted ONLY as a resolution fallback — it must never be iterated by a theme-parity sweep,
- * or all ~242 stock stops get reported as "declared in light, missing a .dark pairing".
- */
-export function readTheme() {
-  if (_theme) return _theme;
-  const css = readFileSync(THEME_PATH, "utf8");
-  const light = parseVars(block(css, "@theme"));
-  const dark = parseVars(block(css, ".dark"));
-
+let _stock = null;
+function stockPalette() {
+  if (_stock) return _stock;
   // Tailwind's block header is `@theme default {`, so `block("@theme")` will not match it — sweep
   // the whole file instead.
-  let stock = new Map();
   try {
-    stock = parseVars(readFileSync(TAILWIND_THEME_PATH, "utf8"), "--color-");
+    _stock = parseVars(readFileSync(TAILWIND_THEME_PATH, "utf8"), "--color-");
   } catch {
-    /* Tailwind not installed (CI without node_modules) — local declarations still resolve. */
+    _stock = new Map(); // Tailwind not installed — local declarations still resolve.
   }
+  return _stock;
+}
 
-  _theme = { css, light, dark, stock, order: [...light.keys()] };
+/**
+ * Parse a `theme.css` TEXT into `{ light, dark, stock, order }`.
+ *
+ * Taking text rather than a path is what lets a caller resolve TWO versions of the file at once —
+ * which is the only way to prove a rename moved no pixels: resolve every role against `HEAD`'s
+ * theme.css and against the working tree's, then compare per role. `readTheme()` below is the
+ * on-disk instance every gate uses.
+ */
+export function parseThemeText(css) {
+  const light = parseVars(block(css, "@theme"));
+  const dark = parseVars(block(css, ".dark"));
+  // `stock` is Tailwind's own palette, consulted ONLY as a resolution fallback — it must never be
+  // iterated by a theme-parity sweep, or all ~242 stock stops get reported as "declared in light,
+  // missing a .dark pairing".
+  return { css, light, dark, stock: stockPalette(), order: [...light.keys()] };
+}
+
+let _theme = null;
+
+/** `{ light, dark, stock, order }` for `src/styles/theme.css`. */
+export function readTheme() {
+  if (!_theme) _theme = parseThemeText(readFileSync(THEME_PATH, "utf8"));
   return _theme;
 }
 
 const key = (name) => (name.startsWith("--") ? name : `--color-${name}`);
 
+/** A `{ valueOf, resolveValue, resolve }` triple bound to a parsed theme — see `parseThemeText`. */
+export function makeResolver(theme) {
+  const valueOfIn = (name, mode) => {
+    const k = key(name);
+    const local = mode === "dark" ? (theme.dark.get(k) ?? theme.light.get(k)) : theme.light.get(k);
+    return local ?? theme.stock.get(k);
+  };
+  const resolveValueIn = (value, mode, seen = new Set()) => resolveWith(valueOfIn, value, mode, seen);
+  return {
+    valueOf: valueOfIn,
+    resolveValue: resolveValueIn,
+    resolve: (name, mode) => resolveValueIn(valueOfIn(name, mode), mode),
+  };
+}
+
 /** The raw declared value of a custom property in a theme; dark falls back to light, then to Tailwind's stock palette. */
 export function valueOf(name, theme) {
-  const { light, dark, stock } = readTheme();
-  const k = key(name);
-  const local = theme === "dark" ? (dark.get(k) ?? light.get(k)) : light.get(k);
-  return local ?? stock.get(k);
+  return makeResolver(readTheme()).valueOf(name, theme);
 }
 
 // ─────────────────────────── colour resolution ───────────────────────────────
@@ -142,7 +163,7 @@ export function oklchToRgb(L, C, H, a = 1) {
 }
 
 /** Resolve a CSS colour VALUE string → `{ r, g, b, a }` in sRGB (`a` unmultiplied), or null. */
-export function resolveValue(value, theme, seen = new Set()) {
+function resolveWith(lookup, value, theme, seen = new Set()) {
   if (value == null) return null;
   const v = value.trim();
   if (v.startsWith("#")) return hexToRgb(v);
@@ -152,14 +173,14 @@ export function resolveValue(value, theme, seen = new Set()) {
     const ref = mm[1];
     if (seen.has(ref)) return null;
     seen.add(ref);
-    const rv = valueOf(ref, theme) ?? mm[2];
-    return rv ? resolveValue(rv, theme, seen) : null;
+    const rv = lookup(ref, theme) ?? mm[2];
+    return rv ? resolveWith(lookup, rv, theme, seen) : null;
   }
 
   // color-mix(in oklab|srgb, <color> P%, transparent) → base colour at alpha P%.
   mm = v.match(/^color-mix\(\s*in\s+\w+\s*,\s*(.+?)\s+([\d.]+)%\s*,\s*transparent\s*\)$/i);
   if (mm) {
-    const base = resolveValue(mm[1], theme, seen);
+    const base = resolveWith(lookup, mm[1], theme, seen);
     if (!base) return null;
     return { ...base, a: base.a * (parseFloat(mm[2]) / 100) };
   }
@@ -175,6 +196,8 @@ export function resolveValue(value, theme, seen = new Set()) {
 
   return null; // url(), keywords, unparseable
 }
+
+export const resolveValue = (value, theme, seen = new Set()) => resolveWith(valueOf, value, theme, seen);
 
 /** Resolve a token NAME (short `fg` or full `--color-fg`) in a theme. No compositing — see `over()`. */
 export const resolve = (name, theme) => resolveValue(valueOf(name, theme), theme);
@@ -288,6 +311,41 @@ export const PROPERTY_PREFIXES = [
   "to",
 ].sort((a, b) => b.length - a.length || a.localeCompare(b));
 
+/**
+ * The property-scoped mirror namespaces, and the utility prefixes each one emits.
+ *
+ * `--background-color-primary` emits ONLY `bg-primary` — one namespace, one prefix. The edge
+ * namespaces are three because UUI declares the same role into all of `--border-color-*`,
+ * `--ring-color-*` and `--outline-color-*`, so one role is legally spelled three ways.
+ */
+const MIRROR_NAMESPACES = [
+  ["--background-color-", ["bg"]],
+  ["--text-color-", ["text"]],
+  ["--border-color-", ["border"]],
+  ["--ring-color-", ["ring"]],
+  ["--outline-color-", ["outline"]],
+];
+
+/**
+ * Every SHORT class name the mirror layer makes legal (`bg-primary`, `text-secondary_hover`,
+ * `ring-brand-solid`), derived from what `theme.css` declares.
+ *
+ * Missing this is how `check-styles.mjs` went blind a SECOND time: after the rename most call sites
+ * use the short spelling, which is not a `--color-*` role at all, so a pattern built only from
+ * `roleNames()` matched 88 of 204 utilities and reported completeness over the 88.
+ */
+export function mirrorClasses() {
+  const { light } = readTheme();
+  const out = new Set();
+  for (const [ns, prefixes] of MIRROR_NAMESPACES) {
+    for (const name of light.keys()) {
+      if (!name.startsWith(ns)) continue;
+      for (const p of prefixes) out.add(`${p}-${name.slice(ns.length)}`);
+    }
+  }
+  return [...out];
+}
+
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -307,9 +365,29 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function semanticUtilityRe() {
   const prefixes = PROPERTY_PREFIXES.map(esc).join("|");
   const roles = roleNames().map(esc).join("|");
+  // Longest-first so `bg-secondary-solid` is offered before `bg-secondary`.
+  const short = mirrorClasses()
+    .sort((a, b) => b.length - a.length || a.localeCompare(b))
+    .map(esc)
+    .join("|");
   const variant = "(?:[a-z0-9-]+(?:\\/[a-z0-9-]+)?(?:\\[[^\\]\\s]*\\])?:)*";
   const opacity = "(?:\\/(?:\\d{1,3}|\\[[^\\]\\s]*\\]))?";
-  return new RegExp(`(?<![\\w:/\\-[])(${variant}(?:${prefixes})-(?:${roles})${opacity})(?![\\w-])`, "g");
+  // Two branches: the LONG spelling (any property prefix × any `--color-*` role) and the SHORT
+  // spelling the mirror layer emits. Both are live and both must be counted.
+  return new RegExp(`(?<![\\w:/\\-[])(${variant}(?:(?:${prefixes})-(?:${roles})|(?:${short}))${opacity})(?![\\w-])`, "g");
+}
+
+/**
+ * Every class name the token layer can legally produce — the regex's own vocabulary.
+ *
+ * Exists so a gate can SELF-TEST: run the pattern over this list and require every entry to match
+ * itself. `used.size === 0` catches total blindness; this catches PARTIAL blindness, which is the
+ * more dangerous kind because the gate still prints a plausible number.
+ */
+export function allSemanticClasses() {
+  const out = new Set(mirrorClasses());
+  for (const p of PROPERTY_PREFIXES) for (const r of roleNames()) out.add(`${p}-${r}`);
+  return [...out];
 }
 
 /**

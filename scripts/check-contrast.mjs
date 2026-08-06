@@ -32,7 +32,7 @@ const { light: LIGHT, dark: DARK } = readTheme();
 
 // resolve a role for a theme, compositing over the page bg so translucent fg roles
 // (rare) and translucent bg roles (soft surfaces in dark) get a real sRGB value.
-function role(name, theme, backdropName = "bg") {
+function role(name, theme, backdropName = "bg-primary") {
   const c = resolve(name, theme);
   if (!c) return null;
   if (c.a >= 1) return c;
@@ -48,7 +48,10 @@ const UI = 3.0;
 // The old categorical palette (indigo/purple/pink/orange/teal) is gone — `src/lib/color.ts` reduced
 // the axis to six semantic tones, and its 55 token declarations sat unread for as long. `blue` stays:
 // it is not a leftover but the indirection `utility-info-*` aliases.
-const UTIL = ["gray", "brand", "success", "warning", "error", "info", "blue"];
+// The utility layer is now a per-HUE ramp indexed by STOP, not a per-tone record of named slots, so
+// these are hue names and the rows below end in numbers. `info` is still here because it is still an
+// alias family in this commit; it folds onto the real `blue` ramp in the repalette.
+const UTIL = ["neutral", "brand", "green", "amber", "red", "blue", "info"];
 
 // Escape hatch for pairs we deliberately allow below AA (e.g. a color held at a value some
 // reference gave us). Such a pair is FROZEN at its current ratio — the gate still fails if
@@ -68,99 +71,107 @@ const WAIVERS = new Map();
 // here, never by re-declaring it identically, because a redundant restatement is invisible to this
 // check and reads as an accident.
 const CONSTANT_IN_DARK = new Set([
-  "status-online",
+  "fg-success-secondary",
   "verified",
-  "bg-neutral-solid",
-  "bg-neutral-solid-hover",
+  "bg-secondary-solid",
+  "bg-secondary-solid_hover",
   "bg-success-solid",
-  "bg-success-solid-hover",
+  "bg-success-solid_hover",
   "bg-warning-solid",
-  "bg-warning-solid-hover",
+  "bg-warning-solid_hover",
   "bg-info-solid",
   "bg-info",
   "bg-info-hover",
   "bg-overlay",
-  ...UTIL.map((c) => `utility-${c}-accent`),
+  // Newly declared-by-absence: these four used to restate their light value verbatim inside `.dark`,
+  // which changes nothing and makes "constant on purpose" indistinguishable from a forgotten pairing.
+  // A focus ring must read identically in both themes so the affordance is learnable; the surface
+  // under `tooltip-supporting-text` is always dark; white is white.
+  "fg-white",
+  "tooltip-supporting-text",
+  "focus-ring",
+  "focus-ring-error",
+  ...UTIL.map((c) => `utility-${c}-500`),
 ]);
 
 const PAIRS = [
-  ["fg", "bg", TEXT, "body text"],
-  ["fg", "bg-subtle", TEXT, "text on subtle surface"],
-  ["fg", "bg-muted", TEXT, "text on muted surface"],
-  // A neutral selected row (Tree) keeps `text-fg`, and both washes are translucent — the script
+  ["text-primary", "bg-primary", TEXT, "body text"],
+  ["text-primary", "bg-secondary", TEXT, "text on subtle surface"],
+  ["text-primary", "bg-tertiary", TEXT, "text on muted surface"],
+  // A neutral selected row (Tree) keeps `text-primary`, and both washes are translucent — the script
   // composites them over the page bg, so these two pairs measure the real pixels.
-  ["fg", "bg-selected", TEXT, "label on a selected row"],
-  ["fg", "bg-selected-hover", TEXT, "label on a selected+hovered row"],
-  ["fg-muted", "bg", TEXT, "secondary text"],
-  ["fg-secondary", "bg", TEXT, "form label"],
-  ["fg-subtle", "bg", TEXT, "subtle/placeholder text"],
-  ["fg-brand", "bg", TEXT, "link text"],
-  ["fg-on-brand", "bg-brand", TEXT, "primary button label"],
-  ["fg-error", "bg", TEXT, "error text"],
-  // NOTE: no ["fg-error","bg-error-soft"] pair — `fg-error` (-600) is for error text on
+  ["text-primary", "bg-selected", TEXT, "label on a selected row"],
+  ["text-primary", "bg-selected-hover", TEXT, "label on a selected+hovered row"],
+  ["text-tertiary", "bg-primary", TEXT, "secondary text"],
+  ["text-secondary", "bg-primary", TEXT, "form label"],
+  ["text-quaternary", "bg-primary", TEXT, "subtle/placeholder text"],
+  ["text-brand-secondary", "bg-primary", TEXT, "link text"],
+  ["fg-white", "bg-brand-solid", TEXT, "primary button label"],
+  ["text-error-primary", "bg-primary", TEXT, "error text"],
+  // NOTE: no ["text-error-primary","bg-error-primary"] pair — `fg-error` (-600) is for error text on
   // the NEUTRAL surface only. Error text on a colored soft wash uses `utility-error-fg`
   // (-700), whose contrast on the wash is covered by the badge `utility-error-fg` pair
   // below. That the two never mix is enforced by the error-on-wash tripwire (bottom).
-  ["fg-on-brand", "bg-error", TEXT, "destructive button label"],
+  ["fg-white", "bg-error-solid", TEXT, "destructive button label"],
   // Solid-fill button labels — Button `primary` (and Badge `solid`) in every color: a
   // WHITE label on the -600/-700 solid fill. success/warning are the -700 stops (bumped
   // from -600, which was sub-AA); `info` is the label-safe blue-600 `bg-info` (NOT the
   // sub-AA verified seal `bg-info-solid`). No waivers — each must clear AA for real.
-  ["fg-on-brand", "bg-neutral-solid", TEXT, "neutral solid button label"],
-  ["fg-on-brand", "bg-success-solid", TEXT, "success solid button label"],
-  ["fg-on-brand", "bg-warning-solid", TEXT, "warning solid button label"],
-  ["fg-on-brand", "bg-info", TEXT, "info solid button label"],
+  ["fg-white", "bg-secondary-solid", TEXT, "neutral solid button label"],
+  ["fg-white", "bg-success-solid", TEXT, "success solid button label"],
+  ["fg-white", "bg-warning-solid", TEXT, "warning solid button label"],
+  ["fg-white", "bg-info", TEXT, "info solid button label"],
   /* The HOVER halves of the same pairs. A label has to stay legible for the whole gesture, and
    * these were missing — which is how `.dark`'s `bg-brand-hover` sat at 3.33:1 with this gate
    * green. `data-[loading]` uses the hover fill as well, so each of these is also a submit-in-
    * progress state, not just a transient one. */
-  ["fg-on-brand", "bg-brand-hover", TEXT, "primary button label, hovered"],
-  ["fg-on-brand", "bg-error-hover", TEXT, "destructive button label, hovered"],
-  ["fg-on-brand", "bg-neutral-solid-hover", TEXT, "neutral solid button label, hovered"],
-  ["fg-on-brand", "bg-success-solid-hover", TEXT, "success solid button label, hovered"],
-  ["fg-on-brand", "bg-warning-solid-hover", TEXT, "warning solid button label, hovered"],
-  ["fg-on-brand", "bg-info-hover", TEXT, "info solid button label, hovered"],
-  ["fg-success", "bg", TEXT, "success text"],
-  ["fg-success", "bg-success-soft", TEXT, "success text on success surface"],
-  ["fg-warning", "bg", TEXT, "warning text"],
-  ["fg-warning", "bg-warning-soft", TEXT, "warning text on warning surface"],
+  ["fg-white", "bg-brand-solid_hover", TEXT, "primary button label, hovered"],
+  ["fg-white", "bg-error-solid_hover", TEXT, "destructive button label, hovered"],
+  ["fg-white", "bg-secondary-solid_hover", TEXT, "neutral solid button label, hovered"],
+  ["fg-white", "bg-success-solid_hover", TEXT, "success solid button label, hovered"],
+  ["fg-white", "bg-warning-solid_hover", TEXT, "warning solid button label, hovered"],
+  ["fg-white", "bg-info-hover", TEXT, "info solid button label, hovered"],
+  ["text-success-primary", "bg-primary", TEXT, "success text"],
+  ["text-success-primary", "bg-success-primary", TEXT, "success text on success surface"],
+  ["text-warning-primary", "bg-primary", TEXT, "warning text"],
+  ["text-warning-primary", "bg-warning-primary", TEXT, "warning text on warning surface"],
   // Like fg-error: `fg-info` is info text on the NEUTRAL surface only (the on-wash
   // context uses the -700 `utility-info-fg`, covered by the badge pair below).
-  ["fg-info", "bg", TEXT, "info text"],
-  ["fg-on-inverse", "bg-inverse", TEXT, "tooltip text"],
-  ["fg-on-inverse-muted", "bg-inverse", TEXT, "tooltip supporting text"],
-  ["fg-brand-tertiary", "bg", UI, "required asterisk"],
-  ["ring", "bg", UI, "focus ring"],
-  ...UTIL.map((c) => [`utility-${c}-fg`, `utility-${c}-soft`, TEXT, `badge ${c} text`]),
+  ["text-info-primary", "bg-primary", TEXT, "info text"],
+  ["fg-white", "bg-primary-solid", TEXT, "tooltip text"],
+  ["tooltip-supporting-text", "bg-primary-solid", TEXT, "tooltip supporting text"],
+  ["text-brand-tertiary", "bg-primary", UI, "required asterisk"],
+  ["focus-ring", "bg-primary", UI, "focus ring"],
+  ...UTIL.map((c) => [`utility-${c}-700`, `utility-${c}-50`, TEXT, `badge ${c} text`]),
   // Badge / Tag DISMISS GLYPH on its own soft wash — an interactive non-text control, so WCAG
   // 1.4.11 wants 3:1. `src/lib/color.ts` renders it `text-utility-*-accent-muted` over
   // `utility-*-soft`. Never measured before, which is how it shipped: the gate only had the -700
   // `utility-*-fg` LABEL pair on the same wash, and a label and a 12px ✕ are different requirements.
-  ...UTIL.map((c) => [`utility-${c}-accent-muted`, `utility-${c}-soft`, UI, `${c} badge dismiss glyph`]),
+  ...UTIL.map((c) => [`utility-${c}-600`, `utility-${c}-50`, UI, `${c} badge dismiss glyph`]),
   // Callout's featured icon — a non-text glyph (WCAG 1.4.11 → 3:1) on the RAISED box, which is the
   // one treatment every tone now takes. `bg-raised` is `bg` in light, so these only differ from the
   // `fg-*`/`bg` pairs above in DARK, where the box sits one stop up from the page. Neutral rides
   // `fg-secondary`, the five colours the shared `FG` axis in `src/lib/color.ts`.
-  ["fg-secondary", "bg-raised", UI, "callout neutral glyph"],
-  ["fg-brand", "bg-raised", UI, "callout brand glyph"],
-  ["fg-success", "bg-raised", UI, "callout success glyph"],
-  ["fg-warning", "bg-raised", UI, "callout warning glyph"],
-  ["fg-error", "bg-raised", UI, "callout error glyph"],
-  ["fg-info", "bg-raised", UI, "callout info glyph"],
+  ["text-secondary", "bg-primary_alt", UI, "callout neutral glyph"],
+  ["text-brand-secondary", "bg-primary_alt", UI, "callout brand glyph"],
+  ["text-success-primary", "bg-primary_alt", UI, "callout success glyph"],
+  ["text-warning-primary", "bg-primary_alt", UI, "callout warning glyph"],
+  ["text-error-primary", "bg-primary_alt", UI, "callout error glyph"],
+  ["text-info-primary", "bg-primary_alt", UI, "callout info glyph"],
 ];
 
 /* ── guide-rule-vs-row-fill tripwire ─────────────────────────────────────────
  *
  * `Tree` draws its guide rules as children of the row, ON TOP of the row's own fill, so the rule and
  * every fill it can be drawn over must stay distinguishable. This is not a text-contrast question and
- * it bit twice: `bg-muted` is byte-identical to `--color-border` in dark (both gray-800) and
+ * it bit twice: `bg-muted` is byte-identical to `--color-border-secondary` in dark (both gray-800) and
  * `bg-muted-hover` is byte-identical to it in light (both gray-200) — so the rules vanished exactly
  * where a fill covered them, in one theme each, with every other gate green.
  *
  * 1.2:1 is a deliberately low bar: a 1px hairline needs separation, not AA. The point is to fail LOUD
  * on "these two are the same colour", which no other check in the repo can see. */
-const RULE_ROLE = "border-strong";
-const RULE_OVER = ["bg", "bg-selected", "bg-selected-hover", "bg-ghost-hover"];
+const RULE_ROLE = "border-primary";
+const RULE_OVER = ["bg-primary", "bg-selected", "bg-selected-hover", "bg-ghost-hover"];
 const RULE_MIN = 1.2;
 
 /* Every role this gate NAMES must actually be declared. Without this, a rename that misses the gate
@@ -232,12 +243,12 @@ if (report) {
 // the right token for their background. `fg-error` (-600) clears AA on the neutral
 // surface but only 4.44 on the error soft wash — so error text sitting on the wash must
 // use the on-tint `utility-error-fg` (-700) instead. We scan component sources for a
-// className that puts `text-fg-error` on a `*bg-error-soft` surface WITHOUT the
-// `text-utility-error-fg` override on the same line. Per-line (class maps here are
+// className that puts `text-error-primary` on a `*bg-error-soft` surface WITHOUT the
+// `text-utility-red-700` override on the same line. Per-line (class maps here are
 // one-line-per-variant); a legitimately multi-line cn() could slip past, but the check
 // only ever under-reports — it never false-positives on correct code.
 const COMPONENTS_DIR = join(ROOT, "src/components");
-const FG_ERROR = /text-fg-error(?![\w-])/; // not text-fg-error-secondary
+const FG_ERROR = /text-error-primary(?![\w-])/; // not text-fg-error-secondary
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
@@ -248,7 +259,7 @@ const washViolations = [];
 for (const file of walk(COMPONENTS_DIR)) {
   const lines = readFileSync(file, "utf8").split("\n");
   lines.forEach((line, i) => {
-    if (line.includes("bg-error-soft") && FG_ERROR.test(line) && !line.includes("text-utility-error-fg")) {
+    if (line.includes("bg-error-primary") && FG_ERROR.test(line) && !line.includes("text-utility-red-700")) {
       washViolations.push({ file: file.replace(ROOT + "/", ""), line: i + 1 });
     }
   });
@@ -275,7 +286,7 @@ if (ruleCollisions.length) {
 }
 if (washViolations.length) {
   ok = false;
-  console.error("✖ error text on a soft wash must use `text-utility-error-fg` (-700), not `text-fg-error` (-600 → 4.44 on the wash):");
+  console.error("✖ error text on a soft wash must use `text-utility-red-700` (-700), not `text-error-primary` (-600 → 4.44 on the wash):");
   for (const v of washViolations) console.error(`  ${v.file}:${v.line}`);
   console.error("");
 }

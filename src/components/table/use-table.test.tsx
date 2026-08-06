@@ -636,8 +636,8 @@ describe("Table — Escape-to-clear belongs to THIS table", () => {
 });
 
 /** The `hover:bg-*` utilities on an element — a hover FILL, so the row's and the ghost's can be
- *  compared directly. Token-split, not `toContain`: "hover:bg-bg-muted" is a substring of
- *  "hover:bg-bg-muted-hover". */
+ *  compared directly. Token-split, not `toContain`: "hover:bg-tertiary" is a substring of
+ *  "hover:bg-quaternary". */
 const hoverFills = (el: Element) => el.className.split(/\s+/).filter((c) => c.startsWith("hover:bg-"));
 
 describe("Table — zebra parity survives an expanded detail row", () => {
@@ -649,7 +649,7 @@ describe("Table — zebra parity survives an expanded detail row", () => {
   const noteCols = [{ key: "text", header: "Text", value: (n: Note) => n.text }];
 
   it("stripes by row index, not by `odd:` over tbody children", () => {
-    // `ROW_STRIPED` was `odd:bg-bg-subtle`, evaluated against `<tbody>`'s ELEMENT children — and an
+    // `ROW_STRIPED` was `odd:bg-secondary`, evaluated against `<tbody>`'s ELEMENT children — and an
     // expanded detail row is one of them. So opening a panel inverted the cadence for every row
     // below it, and the panel took the next value in the sequence instead of its parent's, despite a
     // comment claiming it inherited it.
@@ -666,27 +666,27 @@ describe("Table — zebra parity survives an expanded detail row", () => {
     );
     const bodyRows = [...container.querySelectorAll(":scope tbody tr")];
     // Row 0 striped, row 1 not, row 2 striped, row 3 not — regardless of any detail row between.
-    expect(bodyRows.slice(0, 4).map((r) => r.className.includes("bg-bg-subtle"))).toEqual([true, false, true, false]);
+    expect(bodyRows.slice(0, 4).map((r) => r.className.includes("bg-secondary"))).toEqual([true, false, true, false]);
   });
 
   it("hovers to a colour that is not the stripe", () => {
-    // `ROW_HOVER` is `hover:bg-bg-subtle`, which IS the stripe — so on a striped table half the rows
+    // `ROW_HOVER` is `hover:bg-secondary`, which IS the stripe — so on a striped table half the rows
     // had no hover feedback whatsoever.
     const { container } = render(<Demo options={{ rows: notes, columns: noteCols, getRowId: (n) => n.id }} treatment="striped" />);
     const first = container.querySelector(":scope tbody tr")!;
-    expect(first.className).toContain("hover:bg-bg-muted");
-    expect(first.className).not.toContain("hover:bg-bg-subtle");
+    expect(first.className).toContain("hover:bg-tertiary");
+    expect(first.className).not.toContain("hover:bg-secondary");
   });
 
   it("keeps the divided treatment hovering to subtle", () => {
     const { container } = render(<Demo options={{ rows: notes, columns: noteCols, getRowId: (n) => n.id }} treatment="divided" />);
-    expect(container.querySelector(":scope tbody tr")!.className).toContain("hover:bg-bg-subtle");
+    expect(container.querySelector(":scope tbody tr")!.className).toContain("hover:bg-secondary");
   });
 
   /* The same collision as the two tests above, one level in: a row-action icon is a ghost, so ITS
    * hover wash also has to differ from the fill of the row it sits on — and the button is inside the
    * row, so whenever the button is hovered the row is hovered too, i.e. the wash it must beat is
-   * the row's HOVER fill, not its resting one. `ButtonUtility` `tertiary` washed to `bg-bg-muted`,
+   * the row's HOVER fill, not its resting one. `ButtonUtility` `tertiary` washed to `bg-tertiary`,
    * which is exactly `ROW_HOVER_STRIPED` — on a striped table the icon painted the row's own colour
    * and read as doing nothing. The fix is a translucent wash, which cannot equal any of them. */
   it.each(["divided", "striped"] as const)("gives a row action a hover wash the %s row's own hover cannot match", (treatment) => {
@@ -699,8 +699,8 @@ describe("Table — zebra parity survives an expanded detail row", () => {
     );
     const row = container.querySelector(":scope tbody tr")!;
     const button = screen.getAllByRole("button", { name: "Edit" })[0]!;
-    expect(hoverFills(button)).toEqual(["hover:bg-bg-ghost-hover"]);
-    expect(hoverFills(row)).not.toContain("hover:bg-bg-ghost-hover");
+    expect(hoverFills(button)).toEqual(["hover:bg-ghost-hover"]);
+    expect(hoverFills(row)).not.toContain("hover:bg-ghost-hover");
     // And it is genuinely disjoint from the row's, whichever treatment is in play.
     expect(hoverFills(button).some((c) => hoverFills(row).includes(c))).toBe(false);
   });
@@ -710,16 +710,16 @@ describe("Table — zebra parity survives an expanded detail row", () => {
   it.each(["divided", "striped"] as const)('`rowHover="none"` drops the wash on a %s table without touching the resting fill', (treatment) => {
     const { container } = render(<Demo options={{ rows: notes, columns: noteCols, getRowId: (n) => n.id }} treatment={treatment} rowHover="none" />);
     const first = container.querySelector(":scope tbody tr")!;
-    expect(first.className).not.toContain("hover:bg-bg");
+    expect(first.className).not.toContain("hover:bg-primary");
     // The stripe (or the divider hairline) is untouched — only the hover went away.
-    expect(first.className).toContain(treatment === "striped" ? "bg-bg-subtle" : "[&>td]:after:bg-border");
+    expect(first.className).toContain(treatment === "striped" ? "bg-secondary" : "[&>td]:after:bg-border-secondary");
   });
 
   it('still tints a SELECTED row under `rowHover="none"` — that wash is state, not feedback', () => {
     const { container } = render(
       <Demo options={{ rows: notes, columns: noteCols, getRowId: (n) => n.id, selection: "multiple", defaultSelectedRows: [notes[0]!.id] }} rowHover="none" />
     );
-    expect(container.querySelector(":scope tbody tr")!.className).toContain("bg-bg-brand-soft");
+    expect(container.querySelector(":scope tbody tr")!.className).toContain("bg-brand-primary");
   });
 });
 

@@ -115,7 +115,7 @@ use the nested `{ label, options }` shape.
 | `loading`                 | `boolean`                                        | `false`                               | Show the loading row instead of results (async pending).                                                                                                                                                                                                                                            |
 | `loadingMessage`          | `ReactNode`                                      | `"Loading…"`                          | Copy for the loading row.                                                                                                                                                                                                                                                                           |
 | `emptyMessage`            | `ReactNode`                                      | `"No results found."`                 | Copy for the no-results row (auto-shown when the filtered list is empty and not loading).                                                                                                                                                                                                           |
-| `placeholder`             | `string`                                         | `"Search…"`                           | Field placeholder shown (`--color-fg-subtle`) when empty.                                                                                                                                                                                                                                           |
+| `placeholder`             | `string`                                         | `"Search…"`                           | Field placeholder shown (`--color-text-quaternary`) when empty.                                                                                                                                                                                                                                     |
 | `leading`                 | `ReactNode`                                      | —                                     | Start slot: a **node** renders as an icon, a **string** as a muted text affix. Empty by default — Combobox owns no leading glyph, so a magnifier is `leading={<SearchIcon />}`.                                                                                                                     |
 | `trailing`                | `ReactNode`                                      | —                                     | End slot; sits **outside** the chevron/clear, which shift inward.                                                                                                                                                                                                                                   |
 | `leadingAddon`            | `ReactNode`                                      | —                                     | Bordered/interactive segment flush to the **start** edge — a unit, a `<NativeSelect seamless>`, or an icon `<Button seamless>`. Wrap static content in `<InputAddon>`.                                                                                                                              |
@@ -147,7 +147,7 @@ use the nested `{ label, options }` shape.
 | `defaultOpen`             | `boolean`                                        | `false`                               | Uncontrolled initial open state.                                                                                                                                                                                                                                                                    |
 | `onOpenChange`            | `(open, event) => void`                          | —                                     | Fires when the popup opens/closes.                                                                                                                                                                                                                                                                  |
 | `clearable`               | `boolean`                                        | `false`                               | Show the clear button when there is a value.                                                                                                                                                                                                                                                        |
-| `invalid`                 | `boolean`                                        | `false`                               | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                                                                                                                                                                                 |
+| `invalid`                 | `boolean`                                        | `false`                               | Error state: red border (`--color-border-error_subtle`) + error focus ring (`--color-focus-ring-error`) and sets `aria-invalid`.                                                                                                                                                                    |
 | `error`                   | `string`                                         | —                                     | Optional error message, associated via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.                                                                                                                                                                               |
 | `hint`                    | `ReactNode`                                      | —                                     | Helper text under the field (`Field.Description`). Hidden while an `error` shows.                                                                                                                                                                                                                   |
 | `tooltip`                 | `string`                                         | —                                     | Help-circle tooltip title shown after the label.                                                                                                                                                                                                                                                    |
@@ -171,8 +171,8 @@ Fixed axes, all declared as props on the flat `<Combobox>` — no per-part overr
   - `lg`: `min-h-11`, `px-3.5`, `--text-md`, 20px icons (UUI does not grow the icon for `lg`), `gap-2`, popup cap `20rem`.
   - Every size uses the uniform 8px corner (`--radius-md`); the popup cap is `min(var(--available-height), cap)` so the real viewport still wins.
 - **`invalid`** — `boolean` (default **`false`**). Affects the field only; a truthy `error` message also implies `invalid`.
-  - `false`: resting inset ring `--color-border-strong`, focus ring `--color-ring`.
-  - `true`: resting inset ring `--color-border-error`, focus ring `--color-ring-error`; sets `aria-invalid`.
+  - `false`: resting inset ring `--color-border-primary`, focus ring `--color-focus-ring`.
+  - `true`: resting inset ring `--color-border-error_subtle`, focus ring `--color-focus-ring-error`; sets `aria-invalid`.
 - **`selectionIndicator`** — `"checkmark" | "checkbox"` (default **`checkmark`** for single, **`checkbox`** for `multiple`). `checkmark` = trailing brand check + a gray selected-row tint; `checkbox` = leading brand checkbox, no row tint.
 - **`selectionIndicatorAlign`** — `"left" | "right"` (default **`left`**). Root-level and uniform: moves the `checkbox` marker to the row's trailing edge; the `checkmark` is always trailing (as in UUI).
 
@@ -182,7 +182,7 @@ Pass `options` on a single-select combobox and the input completes inline as you
 ComboBox). The real input stays **opaque** — it is the source of truth, so it always shows the live
 value (including a preselected value, rendered as its **label** via the automatic `itemToStringLabel`)
 and scrolls its own overflow natively. An overlay adds ONLY the muted autocomplete remainder
-(`--color-fg-muted`), pushed into place by an invisible copy of the typed query. The typed/selected
+(`--color-text-tertiary`), pushed into place by an invisible copy of the typed query. The typed/selected
 value renders at `font-medium` (UUI `text-primary font-medium`) while the placeholder stays normal
 weight. Accepting the highlighted item fills the value. Multi-select uses a plain input (no ghost-text
 — its reference is UUI TagSelect).
@@ -223,9 +223,9 @@ data-driven: by default each pill reads its `label` + avatar from the value's `o
 />
 ```
 
-The field surface itself has no visual variants: one fixed look (white surface, `--color-border-strong`
+The field surface itself has no visual variants: one fixed look (white surface, `--color-border-primary`
 inset ring, `--shadow-xs`, `--radius-md`); the popup is the fixed shared menu surface shared 1:1 with
-`Select` (`--color-bg`, a translucent `--color-border-alt` inset hairline, `--shadow-lg`, `--radius-md`).
+`Select` (`--color-bg-primary`, a translucent `--color-border-secondary_alt` inset hairline, `--shadow-lg`, `--radius-md`).
 
 ### Creatable (suggest, then coin)
 
@@ -267,40 +267,40 @@ value — but pushing it is what gives it a label, `leading` node and `supportin
 
 ## States
 
-- **resting** (field): inset ring `--color-border-strong` (no hover step — text-entry controls react only on focus). (`invalid` rests at `--color-border-error`.)
-- **focus-within** (field): the inset ring widens to 2px and recolors to `--color-ring` (or `--color-ring-error` when `invalid`), animated via `transition-shadow`; resting shadow `--shadow-xs`.
-- **ghost-text** (single + `options`): the opaque input shows the typed/selected value at `font-medium` (`--color-fg`); the overlay adds only the suggested remainder in `--color-fg-muted`; caret stays `--color-fg`.
+- **resting** (field): inset ring `--color-border-primary` (no hover step — text-entry controls react only on focus). (`invalid` rests at `--color-border-error_subtle`.)
+- **focus-within** (field): the inset ring widens to 2px and recolors to `--color-focus-ring` (or `--color-focus-ring-error` when `invalid`), animated via `transition-shadow`; resting shadow `--shadow-xs`.
+- **ghost-text** (single + `options`): the opaque input shows the typed/selected value at `font-medium` (`--color-text-primary`); the overlay adds only the suggested remainder in `--color-text-tertiary`; caret stays `--color-text-primary`.
 - **chips overflow** (`multiple`, `display="tags"`): governed by `maxRows` through the shared `useTagRow` (`src/components/field/tag-row.tsx`) — the same three modes as `TagInput` and `Select`. Unset, the chips + caret row `flex-wrap`s and the field grows into its `SHELL_SIZE` `min-h-*` headroom; `maxRows={1}` keeps ONE sideways-scrolling line so the field holds its bar height however many values are selected; `maxRows={n>1}` wraps into n measured rows then scrolls vertically, top-packed (the shell's own glyphs top-align with the first row). In every mode the chips stay `shrink-0` at their natural width (no shrink, no wrap, no ellipsis) and the row is `overflow-x-auto`, so a chip wider than the field is reached by scrolling instead of crossing the ring. Both scroll modes use a `useScrollFade` edge fade with `scrollbar-none`; focusing the input scrolls the caret back into view. The mask rides the inner row, never the ring-bearing shell.
-- **count summary** (`multiple`, `display="count"`): `"N selected"` at `font-medium` `--color-fg` (plus `supportingText` in `--color-fg-muted`) sits `shrink-0` before the caret; the field keeps its bar height and stays typeable, and no chips render.
-- **⌘K chip**: a `<Badge variant="outline" size="sm" className="pointer-events-none">` passed to `trailing` (`--color-fg-subtle`, `--color-border` ring, `--radius-xs` 4px corner); add `className="hidden md:inline-flex"` for UUI's below-`md` hiding.
-- **trailing icons** (chevron / clear): rest at `--color-fg-quaternary`, step to `--color-fg-quaternary-hover` on hover/focus-visible; no disabled color swap (the shell's `opacity-50` fades them).
+- **count summary** (`multiple`, `display="count"`): `"N selected"` at `font-medium` `--color-text-primary` (plus `supportingText` in `--color-text-tertiary`) sits `shrink-0` before the caret; the field keeps its bar height and stays typeable, and no chips render.
+- **⌘K chip**: a `<Badge variant="outline" size="sm" className="pointer-events-none">` passed to `trailing` (`--color-text-quaternary`, `--color-border-secondary` ring, `--radius-xs` 4px corner); add `className="hidden md:inline-flex"` for UUI's below-`md` hiding.
+- **trailing icons** (chevron / clear): rest at `--color-fg-quaternary`, step to `--color-fg-quaternary_hover` on hover/focus-visible; no disabled color swap (the shell's `opacity-50` fades them).
 - **open**: the chevron rotates 180°; the popup appears with `--shadow-lg`, capped at `min(var(--available-height), 14|16|20rem)` per size.
 - **typing / filtering**: list narrows to matches as the user types; first match is auto-highlighted for Enter-to-select.
 - **clear visible**: rendered only when `clearable` + value present; on activate it empties the value/input and refocuses the field.
 - **disabled** (field): faded `opacity-50` on the whole group — uniform, color preserved (LOCKED); no pointer events.
-- **read-only** (field): selection shown, caret blocked, no popup; ring stays `--color-border-strong`.
-- **highlighted** (item — pointer hover or keyboard): background `--color-bg-subtle`, text stays `--color-fg`.
-- **leading piece** (item): optional `avatar` > `leading` (`--color-fg-muted`) > `dot` (success dot, `--color-fg-success-secondary`); `supportingText` trails the label in `--color-fg-muted`.
-- **selected** (item, `checkmark`): background `--color-bg-subtle` (same gray as highlighted — the brand affordance is the check itself), trailing check in `--color-fg-brand`.
-- **selected** (item, `checkbox`): leading checkbox fills `--color-bg-brand` with a `--color-border-brand-solid` rim and a white glyph; the row is **not** tinted.
+- **read-only** (field): selection shown, caret blocked, no popup; ring stays `--color-border-primary`.
+- **highlighted** (item — pointer hover or keyboard): background `--color-bg-secondary`, text stays `--color-text-primary`.
+- **leading piece** (item): optional `avatar` > `leading` (`--color-text-tertiary`) > `dot` (success dot, `--color-fg-success-secondary`); `supportingText` trails the label in `--color-text-tertiary`.
+- **selected** (item, `checkmark`): background `--color-bg-secondary` (same gray as highlighted — the brand affordance is the check itself), trailing check in `--color-text-brand-secondary`.
+- **selected** (item, `checkbox`): leading checkbox fills `--color-bg-brand-solid` with a `--color-border-brand-solid` rim and a white glyph; the row is **not** tinted.
 - **disabled** (item): faded `opacity-50`, not focusable, skipped by keyboard nav.
-- **empty**: centered muted row (`--color-fg-muted`) shown only when the filtered list is empty and not loading (`emptyMessage`).
-- **loading**: muted row (`--color-fg-muted`) with a spinner glyph, announced via the live region (`loading` + `loadingMessage`).
-- **create action** (`actions`): a pinned brand-text row (`--color-fg-brand`) under the results with a leading plus glyph; hover/focus tint `--color-bg-subtle`.
-- **create row** (`creatable`): a real listbox option appended after the matches — the standard item recipe (leading plus glyph in `--color-fg-muted`, label in `--color-fg`), highlighted like any other row; auto-highlighted when it is the only row, so `Enter` coins the query.
+- **empty**: centered muted row (`--color-text-tertiary`) shown only when the filtered list is empty and not loading (`emptyMessage`).
+- **loading**: muted row (`--color-text-tertiary`) with a spinner glyph, announced via the live region (`loading` + `loadingMessage`).
+- **create action** (`actions`): a pinned brand-text row (`--color-text-brand-secondary`) under the results with a leading plus glyph; hover/focus tint `--color-bg-secondary`.
+- **create row** (`creatable`): a real listbox option appended after the matches — the standard item recipe (leading plus glyph in `--color-text-tertiary`, label in `--color-text-primary`), highlighted like any other row; auto-highlighted when it is the only row, so `Enter` coins the query.
 
 ## Tokens used
 
-- Surfaces: `--color-bg`, `--color-bg-subtle`, `--color-bg-muted`, `--color-bg-brand` (checkbox marker)
-- Foreground: `--color-fg`, `--color-fg-muted`, `--color-fg-subtle`, `--color-fg-brand` (check + create row), `--color-fg-on-brand` (checkbox glyph), `--color-fg-quaternary` / `--color-fg-quaternary-hover` (trailing chevron/clear icons), `--color-fg-success-secondary` (item status dot)
-- Borders: `--color-border` (shortcut chip), `--color-border-strong`, `--color-border-alt` (popup hairline), `--color-border-error`, `--color-border-brand-solid` (checkbox rim)
-- Focus ring: `--color-ring`, `--color-ring-error`
+- Surfaces: `--color-bg-primary`, `--color-bg-secondary`, `--color-bg-tertiary`, `--color-bg-brand-solid` (checkbox marker)
+- Foreground: `--color-text-primary`, `--color-text-tertiary`, `--color-text-quaternary`, `--color-text-brand-secondary` (check + create row), `--color-fg-white` (checkbox glyph), `--color-fg-quaternary` / `--color-fg-quaternary_hover` (trailing chevron/clear icons), `--color-fg-success-secondary` (item status dot)
+- Borders: `--color-border-secondary` (shortcut chip), `--color-border-primary`, `--color-border-secondary_alt` (popup hairline), `--color-border-error_subtle`, `--color-border-brand-solid` (checkbox rim)
+- Focus ring: `--color-focus-ring`, `--color-focus-ring-error`
 - Chips (multiple mode): reuse the shared `Tag` tokens — pill fill/label + the 16px chip avatar; no Combobox-specific chip token.
 - Radii: `--radius-xs` (shortcut chip — UUI's 4px `rounded`), `--radius-sm` (chips + item rows), `--radius-md` (field + popup — uniform 8px at every size)
 - Shadows: `--shadow-xs` (field), `--shadow-lg` (popup)
 - Typography: `--font-sans`, `--font-weight-normal` (placeholder + supporting text), `--font-weight-medium` (typed/selected value, item labels, group labels, shortcut chip), `--text-sm`, `--text-md`, `--text-xs` (shortcut chip)
 
-_One new token — `--color-border-alt` (Untitled UI `border-secondary_alt`: black/10% light, gray-800 dark), the translucent popup hairline shared with `Select`. The checkbox marker and status dot reuse existing semantic roles._
+_One new token — `--color-border-secondary_alt` (Untitled UI `border-secondary_alt`: black/10% light, gray-800 dark), the translucent popup hairline shared with `Select`. The checkbox marker and status dot reuse existing semantic roles._
 
 ## Accessibility
 
@@ -312,7 +312,7 @@ to move, Enter to select the highlighted item, Esc to close/clear, Backspace to 
 `aria-disabled` on disabled items, a polite live region for result counts and loading announcements, a
 hidden native `<input>` for `name`/`required` form submission, and collision-aware positioning.
 
-**We add:** the fixed-styled visible focus ring (`--color-ring` / `--color-ring-error`), the
+**We add:** the fixed-styled visible focus ring (`--color-focus-ring` / `--color-focus-ring-error`), the
 selected-state check, styled empty/loading rows wired into the live region, accessible labels on the
 chevron (`aria-label="Show options"`), clear, and chip-remove buttons, and `aria-invalid` reflected
 from `invalid` (or a truthy `error`). A **string** `leading`/`trailing` affix is `aria-hidden` (decorative); a **node** one is not — the node owns its semantics (`docs/slot-policy.md`)
@@ -325,7 +325,7 @@ supplied via the `label` prop (associated to the input via `aria-labelledby`).
 - **No `children` / render-prop slot.** An append action is the bounded `actions` slot, not arbitrary JSX interleaved between rows.
 - **No style props** — appearance comes solely from the `size` enum + `invalid` flag and theme tokens; no color/radius/shadow knobs.
 - **No `xl` size** — `sm` | `md` | `lg` only.
-- **No custom surface** — the field and popup looks are fixed (field: inset `--color-border-strong` ring + `--shadow-xs` + `--radius-md`; popup: `--color-bg` + translucent `--color-border-alt` inset hairline + `--shadow-lg` + `--radius-md`).
+- **No custom surface** — the field and popup looks are fixed (field: inset `--color-border-primary` ring + `--shadow-xs` + `--radius-md`; popup: `--color-bg-primary` + translucent `--color-border-secondary_alt` inset hairline + `--shadow-lg` + `--radius-md`).
 - **No positioning offsets** — side/align/offset are fixed (opens below, start-aligned, width matched to the field).
 - **Multi-select only via the documented `multiple` mode** — no ad-hoc value arrays. Chip **style** is fixed (the shared `Tag` pill); only chip **content** is configurable, via `renderChip` (label + optional avatar). The two bounded layout knobs are `display` (chips vs count) and `maxRows` (wrap vs scroll) — both shared verbatim with `Select`, so a caller moving between the two controls never relearns them.
 - **No custom check / chevron / clear / remove icons** — the indicator, chevron, clear, and chip-remove glyphs are fixed. The leading edge is NOT in this list: it is the caller's `leading` slot, empty by default.

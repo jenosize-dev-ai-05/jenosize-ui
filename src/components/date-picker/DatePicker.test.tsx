@@ -604,10 +604,10 @@ describe("DateRangePicker", () => {
     await openPopover(user);
     await user.click(railButton("This month"));
     // `secondary` is the outlined box — the distinction that survives both themes with no colour hook.
-    expect(tokens(railButton("This month"))).toContain("ring-border-strong");
+    expect(tokens(railButton("This month"))).toContain("ring-primary");
 
     await user.click(dayButton("2026-08-12")!);
-    expect(tokens(railButton("This month"))).not.toContain("ring-border-strong");
+    expect(tokens(railButton("This month"))).not.toContain("ring-primary");
   });
 
   it("has NO `presets` on the single-date picker — a lone `Today` is a button, not a rail", () => {

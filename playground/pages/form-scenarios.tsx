@@ -106,7 +106,7 @@ function Panel({
     <Card padding="lg" className="flex w-full max-w-lg flex-col gap-4">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h4 className="text-sm font-semibold text-fg">{title}</h4>
+          <h4 className="text-sm font-semibold text-primary">{title}</h4>
           {onFill ? (
             <Button variant="tertiary" size="sm" leading={<MagicWand01Icon />} loading={filling} showTextWhileLoading onClick={fill}>
               Fill sample data
@@ -115,7 +115,7 @@ function Panel({
         </div>
         {mode && onModeChange ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-fg-muted">Validate on</span>
+            <span className="text-xs font-medium text-tertiary">Validate on</span>
             <SegmentedControl value={mode} options={VALIDATION_MODES} onChange={onModeChange} aria-label="When the rules run" />
           </div>
         ) : null}
@@ -130,7 +130,7 @@ function Payload({ value }: { value: unknown }) {
   if (value === undefined) return null;
   return (
     <Card variant="outlined" padding="none">
-      <pre className="overflow-x-auto rounded-[inherit] p-3 text-xs leading-relaxed text-fg">{JSON.stringify(value, null, 2)}</pre>
+      <pre className="overflow-x-auto rounded-[inherit] p-3 text-xs leading-relaxed text-primary">{JSON.stringify(value, null, 2)}</pre>
     </Card>
   );
 }
@@ -857,10 +857,10 @@ function OrderScenario({ mode, onModeChange }: ScenarioProps) {
           )}
         </Form.Array>
         <div className="flex items-baseline justify-between text-sm">
-          <span className="text-fg-muted">
-            Total <span className="text-fg-subtle">· try SKU XX-999</span>
+          <span className="text-tertiary">
+            Total <span className="text-quaternary">· try SKU XX-999</span>
           </span>
-          <span className={total > budget ? "font-semibold text-fg-error" : "font-semibold text-fg"}>
+          <span className={total > budget ? "font-semibold text-error-primary" : "font-semibold text-primary"}>
             {money(total)} / {money(budget)}
           </span>
         </div>
@@ -1053,9 +1053,9 @@ function ProfileFields({
         <Form.Submit fullWidth>Save profile</Form.Submit>
       </Form>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <span className="text-xs font-medium text-fg-muted">What the FORM holds right now</span>
+        <span className="text-xs font-medium text-tertiary">What the FORM holds right now</span>
         <Card variant="outlined" padding="none">
-          <pre className="overflow-x-auto rounded-[inherit] p-3 text-xs leading-relaxed text-fg">{JSON.stringify(values, null, 2)}</pre>
+          <pre className="overflow-x-auto rounded-[inherit] p-3 text-xs leading-relaxed text-primary">{JSON.stringify(values, null, 2)}</pre>
         </Card>
       </div>
     </>
@@ -1107,8 +1107,8 @@ function ProfileSkeleton() {
     <div role="status" aria-label="Loading profile" className="flex animate-pulse flex-col gap-4">
       {[0, 1, 2].map((row) => (
         <div key={row} className="flex flex-col gap-1.5">
-          <div className="h-3 w-20 rounded bg-bg-muted" />
-          <div className="h-10 w-full rounded-lg bg-bg-muted" />
+          <div className="h-3 w-20 rounded bg-tertiary" />
+          <div className="h-10 w-full rounded-lg bg-tertiary" />
         </div>
       ))}
     </div>
@@ -1220,8 +1220,8 @@ function ProfileSkeleton() {
     <div role="status" aria-label="Loading profile" className="flex animate-pulse flex-col gap-4">
       {[0, 1, 2].map((row) => (
         <div key={row} className="flex flex-col gap-1.5">
-          <div className="h-3 w-20 rounded bg-bg-muted" />
-          <div className="h-10 w-full rounded-lg bg-bg-muted" />
+          <div className="h-3 w-20 rounded bg-tertiary" />
+          <div className="h-10 w-full rounded-lg bg-tertiary" />
         </div>
       ))}
     </div>
@@ -1254,7 +1254,7 @@ function AsyncLoadScenario({ strategy, keepDirty }: { strategy: LoadStrategy; ke
     <Card padding="lg" className="flex w-full max-w-lg flex-col gap-4">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h4 className="text-sm font-semibold text-fg">Edit profile</h4>
+          <h4 className="text-sm font-semibold text-primary">Edit profile</h4>
           <Button variant="tertiary" size="sm" leading={<RefreshCcw01Icon />} onClick={() => setRunId((n) => n + 1)}>
             Replay the load
           </Button>
@@ -1266,7 +1266,7 @@ function AsyncLoadScenario({ strategy, keepDirty }: { strategy: LoadStrategy; ke
           {/* What the wait LOOKS like is the whole difference between the branches: two of them
               already have the form on screen (which is why they can blink), the gated one does
               not. Saying "already on screen" under a skeleton would describe the wrong branch. */}
-          <span className="text-xs text-fg-muted">
+          <span className="text-xs text-tertiary">
             {loading ? (strategy === "gate" ? "no form yet — a skeleton holds the room" : "the form is already on screen") : "record delivered"}
           </span>
         </div>
@@ -1320,7 +1320,7 @@ function AsyncLoadBlock() {
       controls={
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-fg-muted">The record reaches the form via</span>
+            <span className="text-xs font-medium text-tertiary">The record reaches the form via</span>
             <SegmentedControl value={strategy} options={LOAD_STRATEGIES} onChange={setStrategy} aria-label="How the fetched record reaches the form" />
           </div>
           {strategy === "values" ? (
@@ -1393,8 +1393,8 @@ export function FormScenarios() {
       <AsyncLoadBlock />
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold text-fg">The whole vocabulary these six used</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">The whole vocabulary these six used</h3>
+        <p className="text-sm text-tertiary">
           Six forms, no schema, no `superRefine`, no per-scenario escape hatch — every rule above is one of these five moves, and WHEN they run is a sixth thing
           entirely: one option on the form, never a setting on a rule.
         </p>

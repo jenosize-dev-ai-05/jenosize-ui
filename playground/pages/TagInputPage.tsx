@@ -217,8 +217,8 @@ function FullPlayground({ layout, title, description }: { layout: Layout; title:
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
+        <h3 className="text-lg font-semibold text-primary">{title}</h3>
+        <p className="text-sm text-tertiary">{description}</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -322,7 +322,7 @@ function ComposeStory() {
         }}
         className="flex flex-col gap-5"
       >
-        <h4 className="text-lg font-semibold text-fg">New message</h4>
+        <h4 className="text-lg font-semibold text-primary">New message</h4>
 
         <TagInput
           label="To"
@@ -345,7 +345,7 @@ function ComposeStory() {
           <Button type="submit" leading={<Send01Icon />}>
             Send
           </Button>
-          {sent ? <p className="truncate font-mono text-xs text-fg-success">to: {sent}</p> : null}
+          {sent ? <p className="truncate font-mono text-xs text-success-primary">to: {sent}</p> : null}
         </div>
       </form>
     </Card>
@@ -380,7 +380,7 @@ function KeywordsPlayground() {
       description="The other job this control does: a bounded taxonomy field in a publishing sidebar. max caps the list, and the hint doubles as a live counter — once the cap is hit, new entries are simply ignored."
       preview={
         <Card padding="none" className="flex w-full max-w-sm flex-col gap-4 p-5">
-          <h4 className="text-md font-semibold text-fg">Article settings</h4>
+          <h4 className="text-md font-semibold text-primary">Article settings</h4>
           <TagInput
             label="Keywords"
             size={size}
@@ -415,7 +415,7 @@ function KeywordsPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {full
               ? `The cap is reached (${keywords.length}/${max}) — typing another keyword and pressing Enter does nothing, and the draft stays put.`
               : `${max - keywords.length} slot${max - keywords.length === 1 ? "" : "s"} left — add one to watch the counter hint follow the value.`}
@@ -466,7 +466,7 @@ function AddRemovePlayground() {
             onTagAdded={(t) => setLog((l) => [`added “${t}”`, ...l].slice(0, 4))}
             onTagRemoved={(t) => setLog((l) => [`removed “${t}”`, ...l].slice(0, 4))}
           />
-          <ul className="flex flex-col gap-1 font-mono text-xs text-fg-muted">
+          <ul className="flex flex-col gap-1 font-mono text-xs text-tertiary">
             {log.length === 0 ? <li>— no events yet, add or remove a tag —</li> : log.map((line, i) => <li key={`${line}-${i}`}>{line}</li>)}
           </ul>
         </div>
@@ -490,9 +490,9 @@ function AddRemovePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {/* The names ARE readable — no `" " → "space"` translation table needed. */}
-            Committing keys right now: <span className="font-mono text-fg">{SEPARATORS[sep].join(" · ")}</span>.{" "}
+            Committing keys right now: <span className="font-mono text-primary">{SEPARATORS[sep].join(" · ")}</span>.{" "}
             {allowDuplicates
               ? "Duplicates are allowed — re-adding “react” appends a second pill."
               : "Duplicates are rejected — re-adding “react” is silently ignored (the draft stays)."}
@@ -567,8 +567,8 @@ function PastePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
-            This field splits on <span className="font-mono text-fg">{SPLIT_CHARS[sep]}</span> —{" "}
+          <p className="text-sm text-tertiary">
+            This field splits on <span className="font-mono text-primary">{SPLIT_CHARS[sep]}</span> —{" "}
             {splits
               ? "so the sample lands as three separate pills."
               : "which this sample does not contain — so the paste is not intercepted at all and the whole string sits in the draft, becoming one tag only once you press a separator key. The set you configure is the contract; nothing is guessed."}
@@ -649,7 +649,7 @@ function OverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {!capped
               ? "No cap — the pills wrap and the control grows as tall as it needs to (auto-resize). Fine for a handful of tags, a problem for twenty."
               : maxRows === 1
@@ -711,7 +711,7 @@ function EmptyPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {!hasTags
               ? "Empty — the placeholder shows in both layouts, and the field is exactly one row tall."
               : layout === "inner"
@@ -802,7 +802,7 @@ function ErrorFormPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {error
               ? "error is non-empty → invalid: red ring on the shell, red asterisk, and the message replaces the hint. Note the pills themselves keep their normal styling — the field is invalid, not each tag."
               : `${recipients.length} recipient${recipients.length === 1 ? "" : "s"} → the requirement is satisfied, so the ring and asterisk return to rest and the hint comes back. (accept still silently rejects anything that isn’t an email.)`}
@@ -836,8 +836,8 @@ function FormReferenceDemo() {
           Submit
         </Button>
       </div>
-      <p className="font-mono text-xs text-fg-muted">
-        FormData.getAll(&quot;skills&quot;) → <span className="text-fg-success">{submitted ?? "—"}</span>
+      <p className="font-mono text-xs text-tertiary">
+        FormData.getAll(&quot;skills&quot;) → <span className="text-success-primary">{submitted ?? "—"}</span>
       </p>
     </form>
   );
@@ -1058,9 +1058,10 @@ export function TagInputPage() {
         title="Compose a message"
         description={
           <>
-            The clearest picture of the job: a recipients field. Paste <code className="text-fg">demi@acme.com, drew@acme.com</code> — it splits into two pills
-            (comma AND space commit here). Type <code className="text-fg">not-an-email</code> + Enter — rejected by <code className="text-fg">accept</code>, and
-            the text stays in the draft so it can be fixed. Keep adding and the field caps at two rows and scrolls. Send prints the FormData list.
+            The clearest picture of the job: a recipients field. Paste <code className="text-primary">demi@acme.com, drew@acme.com</code> — it splits into two
+            pills (comma AND space commit here). Type <code className="text-primary">not-an-email</code> + Enter — rejected by{" "}
+            <code className="text-primary">accept</code>, and the text stays in the draft so it can be fixed. Keep adding and the field caps at two rows and
+            scrolls. Send prints the FormData list.
           </>
         }
         code={COMPOSE_CODE}
@@ -1149,10 +1150,10 @@ export function TagInputPage() {
         title="Separators"
         description={
           <>
-            separators (default <code className="text-fg">{'["enter", "comma"]'}</code>) is a named set — <code className="text-fg">enter</code> ·{" "}
-            <code className="text-fg">comma</code> · <code className="text-fg">semicolon</code> · <code className="text-fg">space</code> ·{" "}
-            <code className="text-fg">tab</code>. Each name owns one commit key AND one paste-split character (<code className="text-fg">enter</code> is the
-            newline, <code className="text-fg">tab</code> the tab).
+            separators (default <code className="text-primary">{'["enter", "comma"]'}</code>) is a named set — <code className="text-primary">enter</code> ·{" "}
+            <code className="text-primary">comma</code> · <code className="text-primary">semicolon</code> · <code className="text-primary">space</code> ·{" "}
+            <code className="text-primary">tab</code>. Each name owns one commit key AND one paste-split character (<code className="text-primary">enter</code>{" "}
+            is the newline, <code className="text-primary">tab</code> the tab).
           </>
         }
         code={REF_SEPARATORS_CODE}

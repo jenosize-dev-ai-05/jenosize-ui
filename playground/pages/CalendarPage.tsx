@@ -322,7 +322,7 @@ function CalendarPlayground() {
 
           {/* The other direction: what the CALENDAR wrote into the panel. `border-t` is a rule, not a
               surface — a bordered/rounded panel here would owe a <Card> (pnpm surface:check). */}
-          <div className="flex flex-col gap-3 border-t border-border pt-4">
+          <div className="flex flex-col gap-3 border-t border-secondary pt-4">
             {/* No `hint` — a Field prints it AFTER the children, which would strand a caption under
                 the Remove button. The empty state carries the instruction instead. */}
             <Field label="Selected event">
@@ -330,7 +330,7 @@ function CalendarPlayground() {
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center gap-2">
                     <Indicator color={selected.color ?? "brand"} />
-                    <span className="min-w-0 truncate text-sm font-medium text-fg">{selected.title}</span>
+                    <span className="min-w-0 truncate text-sm font-medium text-primary">{selected.title}</span>
                     <Badge size="sm" color={selected.allDay === true ? "warning" : "brand"}>
                       {selected.allDay === true ? "all-day" : hhmm(selected.start)}
                     </Badge>
@@ -360,7 +360,7 @@ function CalendarPlayground() {
                   </Button>
                 </div>
               ) : (
-                <span className="text-sm text-fg-muted">Click a chip in the calendar.</span>
+                <span className="text-sm text-tertiary">Click a chip in the calendar.</span>
               )}
             </Field>
             <Button
@@ -398,7 +398,7 @@ function CalendarPlayground() {
  */
 function DemoToolbar({ instance }: { instance: ReturnType<typeof useCalendar<CalendarEvent>> }) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border p-3">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-secondary p-3">
       <div className="flex min-w-0 items-center gap-3">
         {/* The today chip — a JUMP control, so it is a real `<button>` wired to `today()`, not a
             decorative box. Its own box, which is why it is hand-drawn rather than a `<Card>`: the
@@ -408,7 +408,7 @@ function DemoToolbar({ instance }: { instance: ReturnType<typeof useCalendar<Cal
           type="button"
           onClick={instance.today}
           aria-label={`Go to today, ${instance.todayLabel.month} ${instance.todayLabel.day}`}
-          className="w-13 shrink-0 overflow-hidden rounded-lg border border-border text-center outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="w-13 shrink-0 overflow-hidden rounded-lg border border-secondary text-center outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           {/* A real `border`, NOT `ring-1 ring-inset`. An inset ring is a box-shadow, and an inset
               box-shadow paints BELOW the element's descendants — so this band's opaque fill covered
@@ -423,10 +423,10 @@ function DemoToolbar({ instance }: { instance: ReturnType<typeof useCalendar<Cal
           {/* The divider is the BAND's own `border-b`, not a `border-t` on the day below it. Same
               reason the outer edge is a border: it belongs to the element whose box it bounds, so
               nothing can paint over it and the two halves stay independently restyleable. */}
-          <span className="block border-b border-border bg-bg-sunken px-2.5 py-0.5 text-[0.625rem] font-semibold text-fg-muted uppercase">
+          <span className="block border-b border-secondary bg-sunken px-2.5 py-0.5 text-[0.625rem] font-semibold text-tertiary uppercase">
             {instance.todayLabel.month}
           </span>
-          <span className="block px-2.5 py-0 text-md font-semibold text-fg-brand tabular-nums">{instance.todayLabel.day}</span>
+          <span className="block px-2.5 py-0 text-md font-semibold text-brand-secondary tabular-nums">{instance.todayLabel.day}</span>
         </button>
 
         <div className="min-w-0">
@@ -434,12 +434,12 @@ function DemoToolbar({ instance }: { instance: ReturnType<typeof useCalendar<Cal
               name-over-span. `periodLabel` spans in week/agenda ("Aug 3 – 9, 2026"), which made the
               two lines restate each other. */}
           <div className="flex items-center gap-2">
-            <h3 className="truncate text-md font-semibold text-fg">{instance.monthLabel}</h3>
+            <h3 className="truncate text-md font-semibold text-primary">{instance.monthLabel}</h3>
             <Badge size="sm" color="neutral" variant="outline">
               {instance.weekLabel}
             </Badge>
           </div>
-          <p className="text-sm text-fg-muted tabular-nums">{instance.rangeLabel}</p>
+          <p className="text-sm text-tertiary tabular-nums">{instance.rangeLabel}</p>
         </div>
       </div>
 
@@ -474,7 +474,7 @@ const TOOLBAR_CODE = `{/* There is no built-in header. The hook echoes everythin
     locale-, era- and timezone-aware. */}
 const cal = useCalendar({ events });
 
-<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
+<div className="flex flex-wrap items-center justify-between gap-3 border-b border-secondary p-3">
   {/* the date identifies the period — it takes the start */}
   <div className="flex min-w-0 items-center gap-3">
     {/* the today chip is a JUMP control, wired to today() and reading cal.now,
@@ -483,25 +483,25 @@ const cal = useCalendar({ events });
       type="button"
       onClick={cal.today}
       aria-label={\`Go to today, \${cal.todayLabel.month} \${cal.todayLabel.day}\`}
-      className="w-13 shrink-0 overflow-hidden rounded-lg border border-border text-center"
+      className="w-13 shrink-0 overflow-hidden rounded-lg border border-secondary text-center"
     >
       {/* a real border, not ring-inset: an inset box-shadow paints BELOW descendants, so the
           band's opaque fill would cover the edges it touches. no hover treatment — the
           Today button beside it already carries one for the same action */}
-      <span className="block border-b border-border bg-bg-sunken px-2.5 py-0.5 text-[0.625rem] font-semibold text-fg-muted uppercase">
+      <span className="block border-b border-secondary bg-sunken px-2.5 py-0.5 text-[0.625rem] font-semibold text-tertiary uppercase">
         {cal.todayLabel.month}
       </span>
-      <span className="block px-2.5 py-0 text-md font-semibold text-fg-brand tabular-nums">{cal.todayLabel.day}</span>
+      <span className="block px-2.5 py-0 text-md font-semibold text-brand-secondary tabular-nums">{cal.todayLabel.day}</span>
     </button>
 
     {/* monthLabel is always the NAME ("August 2026"), so the pair reads name-over-span.
         periodLabel would SPAN in week view and restate the line below it. */}
     <div className="min-w-0">
       <div className="flex items-center gap-2">
-        <h3 className="truncate text-md font-semibold text-fg">{cal.monthLabel}</h3>
+        <h3 className="truncate text-md font-semibold text-primary">{cal.monthLabel}</h3>
         <Badge size="sm" color="neutral" variant="outline">{cal.weekLabel}</Badge>
       </div>
-      <p className="text-sm text-fg-muted tabular-nums">{cal.rangeLabel}</p>
+      <p className="text-sm text-tertiary tabular-nums">{cal.rangeLabel}</p>
     </div>
   </div>
 
@@ -795,18 +795,18 @@ function GestureLog({ lines, idle }: { lines: readonly string[]; idle: string })
     <Card variant="subtle" padding="sm" className="flex min-w-0 flex-col gap-1">
       <div className="flex items-center gap-2">
         <Indicator color={lines.length > 0 ? "success" : "neutral"} />
-        <span className="text-sm font-medium text-fg">{lines.length > 0 ? "Committed" : idle}</span>
+        <span className="text-sm font-medium text-primary">{lines.length > 0 ? "Committed" : idle}</span>
       </div>
       {lines.length > 0 ? (
         <ul className="flex flex-col gap-0.5">
           {lines.map((line, i) => (
-            <li key={i} className="text-xs text-fg-muted tabular-nums">
+            <li key={i} className="text-xs text-tertiary tabular-nums">
               {line}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-fg-muted">
+        <p className="text-xs text-tertiary">
           Or focus a chip and press <kbd>Enter</kbd>, then the arrow keys.
         </p>
       )}
@@ -903,12 +903,12 @@ function WireDemo() {
           <Card key={event.id} variant="subtle" padding="md" className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <Indicator color={event.allDay === true ? "warning" : "brand"} />
-              <span className="text-sm font-medium text-fg">{event.title}</span>
+              <span className="text-sm font-medium text-primary">{event.title}</span>
               <Badge color={event.allDay === true ? "warning" : "brand"} size="sm">
                 {event.allDay === true ? "all-day → a DATE" : "timed → an INSTANT"}
               </Badge>
             </div>
-            <code className="text-xs text-fg-muted">
+            <code className="text-xs text-tertiary">
               start: {JSON.stringify(wire.start)} · end: {JSON.stringify(wire.end)}
             </code>
           </Card>
@@ -975,7 +975,7 @@ function ClinicScene() {
       </Card>
       <Card variant="subtle" padding="sm" className="flex items-center gap-2">
         <Indicator color={last ? "success" : "neutral"} />
-        <span className="text-sm text-fg-muted">{last ? `Booked ${last}. The 12:00 hour refuses every slot.` : "Click an empty slot to book it."}</span>
+        <span className="text-sm text-tertiary">{last ? `Booked ${last}. The 12:00 hour refuses every slot.` : "Click an empty slot to book it."}</span>
       </Card>
     </div>
   );

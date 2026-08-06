@@ -28,7 +28,7 @@ export function AgendaView<E extends CalendarEvent>({ instance, size, focusRef }
     return (
       <div ref={focusRef} className="min-w-0">
         <Card variant="subtle" padding="lg" className="text-center">
-          <p className="text-sm text-fg-muted">Nothing scheduled this week.</p>
+          <p className="text-sm text-tertiary">Nothing scheduled this week.</p>
         </Card>
       </div>
     );
@@ -45,13 +45,13 @@ export function AgendaView<E extends CalendarEvent>({ instance, size, focusRef }
                   `WEEKDAY_HEADER` is shared, so the de-uppercasing lands here for free. */}
               <dt className="flex shrink-0 items-baseline gap-2 sm:w-32 sm:flex-col sm:gap-0.5">
                 <span className={WEEKDAY_HEADER}>{formatIn(group.date, config.timeZone, "EEE", config.locale)}</span>
-                <span className={cn("text-md font-semibold text-fg tabular-nums", group.key === todayKey(instance) && DAY_NUMBER_TODAY)}>
+                <span className={cn("text-md font-semibold text-primary tabular-nums", group.key === todayKey(instance) && DAY_NUMBER_TODAY)}>
                   {formatIn(group.date, config.timeZone, "d MMM", config.locale)}
                 </span>
               </dt>
               <dd className="m-0 flex min-w-0 flex-1 flex-col gap-1">
                 {group.events.length === 0 ? (
-                  <p className="text-sm text-fg-subtle">—</p>
+                  <p className="text-sm text-quaternary">—</p>
                 ) : (
                   group.events.map((event) => (
                     // `row`: the one variant that WRAPS rather than truncating, because an agenda has

@@ -102,7 +102,7 @@ export interface TabsProps<V extends string = string> {
    *    a scroll container; under an app header it is that header's height:
    *    `className="[--tabs-sticky-top:3.5rem]"`. Stacked chrome adds up (a 56px topbar + a 44px
    *    sub-bar ⇒ `6.25rem`).
-   *  - **`--tabs-sticky-bg`** (@default `var(--color-bg)`) — the backdrop the pinned strip paints so
+   *  - **`--tabs-sticky-bg`** (@default `var(--color-bg-primary)`) — the backdrop the pinned strip paints so
    *    panel content does not show through it. The default is the page surface; on any other host
    *    hand it that host's role (`className="[--tabs-sticky-bg:var(--color-bg-sunken)]"`), or the
    *    seam shows where the two surfaces meet.
@@ -151,15 +151,15 @@ const LIST_OUTER: Record<TabsVariant, Record<TabsOrientation, string>> = {
     // sliver under the active tab. An inset shadow draws the 1px line just INSIDE the bottom/left
     // edge (within the indicator's reach) and behind the List content, so the active indicator paints
     // over it (no sliver) while it still shows as the baseline under inactive tabs.
-    horizontal: "shadow-[inset_0_-1px_0_0_var(--color-border)]",
+    horizontal: "shadow-[inset_0_-1px_0_0_var(--color-border-secondary)]",
     // `flex` establishes a height context so a `max-h-*` on the root bounds the inner scroll
     // viewport — without it the block wrapper clips but the list can't scroll.
     // (The pill outers are already `inline-flex`, so only underline-vertical needs this.)
-    vertical: "flex shadow-[inset_1px_0_0_0_var(--color-border)]",
+    vertical: "flex shadow-[inset_1px_0_0_0_var(--color-border-secondary)]",
   },
   pill: {
-    horizontal: "inline-flex rounded-lg bg-bg-muted p-1",
-    vertical: "inline-flex rounded-lg bg-bg-muted p-1",
+    horizontal: "inline-flex rounded-lg bg-tertiary p-1",
+    vertical: "inline-flex rounded-lg bg-tertiary p-1",
   },
 };
 
@@ -196,7 +196,7 @@ const NO_SCROLLBAR = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 /*                                                                             */
 /*  The chrome above (LIST_OUTER) is load-bearing: the underline's inset-shadow */
 /*  baseline, the pill's muted track. Putting `position:sticky` + a fill on     */
-/*  that element would mean the fill overrides `bg-bg-muted` and the pill loses */
+/*  that element would mean the fill overrides `bg-tertiary` and the pill loses */
 /*  its track. So `sticky` adds one wrapper whose only job is to position and   */
 /*  back the strip, and the chrome element is untouched — the strip renders     */
 /*  identically pinned or not.                                                 */
@@ -217,7 +217,7 @@ const NO_SCROLLBAR = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 /* -------------------------------------------------------------------------- */
 
 const STICKY_WRAP: Record<TabsOrientation, string> = {
-  horizontal: "sticky top-[var(--tabs-sticky-top,0px)] z-4 flex flex-col bg-[var(--tabs-sticky-bg,var(--color-bg))]",
+  horizontal: "sticky top-[var(--tabs-sticky-top,0px)] z-4 flex flex-col bg-[var(--tabs-sticky-bg,var(--color-bg-primary))]",
   // No fill: a vertical rail sits BESIDE the panel, so nothing ever scrolls under it — and an
   // opaque patch the exact size of the rail would be the wrong surface on any host that is not
   // `bg` (a Card in dark, a well), which is a defect you only see once it ships.
@@ -245,14 +245,14 @@ const INDICATOR: Record<TabsVariant, Record<TabsOrientation, string>> = {
     // container that clips BOTH axes. A 1px overhang then gets sheared off, so the 2px accent renders
     // as 1px on overflowing strips and a full 2px on fitting ones. Sitting flush on the box edge (on
     // top of the static divider) keeps it a consistent, un-clipped 2px everywhere.
-    horizontal: "left-0 bottom-0 h-0.5 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] bg-bg-brand",
-    vertical: "top-0 left-0 w-0.5 h-[var(--active-tab-height)] translate-y-[var(--active-tab-top)] bg-bg-brand",
+    horizontal: "left-0 bottom-0 h-0.5 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] bg-brand-solid",
+    vertical: "top-0 left-0 w-0.5 h-[var(--active-tab-height)] translate-y-[var(--active-tab-top)] bg-brand-solid",
   },
   pill: {
     horizontal:
-      "top-0 left-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-md bg-bg shadow-sm",
+      "top-0 left-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-md bg-primary shadow-sm",
     vertical:
-      "top-0 left-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-md bg-bg shadow-sm",
+      "top-0 left-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-md bg-primary shadow-sm",
   },
 };
 
@@ -264,7 +264,7 @@ const INDICATOR: Record<TabsVariant, Record<TabsOrientation, string>> = {
 // rather than a gray-muted swap.
 const TAB_BASE =
   "group relative z-10 inline-flex items-center justify-center font-sans font-semibold " +
-  "whitespace-nowrap select-none cursor-pointer outline-ring transition-colors duration-100 ease-linear " +
+  "whitespace-nowrap select-none cursor-pointer outline-focus-ring transition-colors duration-100 ease-linear " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50";
 
@@ -278,7 +278,7 @@ const TAB_SIZE: Record<TabsSize, string> = {
 };
 
 // Hover moves ONE ramp step (fg-muted gray-600 → fg-secondary gray-700, Button tertiary
-// parity) — never to `text-fg`, which would erase the pill active/inactive distinction.
+// parity) — never to `text-primary`, which would erase the pill active/inactive distinction.
 /** Bare-`<svg>` cap for the `leading`/`trailing` slots — **direct-child** form on the SLOT, not a
  *  blanket `[&_svg]` on the tab (which is a descendant rule of equal specificity and therefore
  *  resized svgs nested inside a composed node — an `<Indicator content="icon">`'s check, an
@@ -290,11 +290,11 @@ const TAB_SLOT_ICON: Record<TabsSize, string> = {
 };
 
 const TAB_VARIANT: Record<TabsVariant, string> = {
-  underline: "rounded-sm text-fg-muted enabled:not-data-[active]:hover:text-fg-secondary data-[active]:text-fg-brand",
-  pill: "rounded-md text-fg-muted enabled:not-data-[active]:hover:bg-bg-subtle enabled:not-data-[active]:hover:text-fg-secondary data-[active]:text-fg",
+  underline: "rounded-sm text-tertiary enabled:not-data-[active]:hover:text-secondary data-[active]:text-brand-secondary",
+  pill: "rounded-md text-tertiary enabled:not-data-[active]:hover:bg-secondary enabled:not-data-[active]:hover:text-secondary data-[active]:text-primary",
 };
 
-const PANEL_CLASS = cn("font-sans text-fg outline-ring", "focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2");
+const PANEL_CLASS = cn("font-sans text-primary outline-focus-ring", "focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2");
 
 /** Wraps a lazy `content` fn so it only runs when Base UI actually mounts the panel
  *  (on activation, unless `keepMounted`) — a bare `fn()` in JSX would run every render. */

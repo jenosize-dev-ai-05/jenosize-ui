@@ -133,8 +133,8 @@ function AttachmentRows({ files, onRemove }: { files: readonly Attachment[]; onR
         <li key={f.name}>
           <Card variant="outlined" padding="none" className="flex items-center gap-3 px-3 py-2">
             <PaperclipIcon className="size-4 shrink-0 text-fg-quaternary" />
-            <span className="min-w-0 flex-1 truncate text-sm text-fg">{f.name}</span>
-            <span className="shrink-0 text-sm text-fg-muted tabular-nums">{fmtSize(f.size)}</span>
+            <span className="min-w-0 flex-1 truncate text-sm text-primary">{f.name}</span>
+            <span className="shrink-0 text-sm text-tertiary tabular-nums">{fmtSize(f.size)}</span>
             {onRemove ? (
               <Button variant="tertiary" size="sm" iconOnly aria-label={`Remove ${f.name}`} leading={<Trash01Icon />} onClick={() => onRemove(f)} />
             ) : null}
@@ -151,7 +151,7 @@ function ControlButton({ label, onClick }: { label: string; onClick: () => void 
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+      className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
     >
       {label}
     </button>
@@ -252,8 +252,8 @@ function TriggerPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">File trigger playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">File trigger playground</h3>
+        <p className="text-sm text-tertiary">
           Configure the opener and copy the code — every prop is a control. The trigger element itself is yours; FileTrigger only supplies the dialog.
         </p>
       </div>
@@ -272,7 +272,7 @@ function TriggerPlayground() {
           </FileTrigger>
           <div className="w-full max-w-sm">
             <AttachmentRows files={files.slice(0, 3)} />
-            {files.length > 3 ? <p className="mt-2 text-sm text-fg-muted">+{files.length - 3} more</p> : null}
+            {files.length > 3 ? <p className="mt-2 text-sm text-tertiary">+{files.length - 3} more</p> : null}
           </div>
         </Card>
 
@@ -411,14 +411,14 @@ function FieldPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {files.length === 0
               ? `Empty — the field shows the placeholder “${cfg.placeholder}” in fg-subtle.`
               : files.length === 1
                 ? `One file — the field shows its name (“${files[0]?.name}”).`
                 : `${files.length} files — the field summarises; render your own rows if the names matter.`}{" "}
-            The add-on Button is <code className="text-fg">seamless</code>, so it drops its own box and inherits the field&apos;s shell: one ring around the
-            pair, a hairline divider between them.
+            The add-on Button is <code className="text-primary">seamless</code>, so it drops its own box and inherits the field&apos;s shell: one ring around
+            the pair, a hairline divider between them.
           </p>
           <CodeBlock code={buildFieldCode(cfg)} />
         </div>
@@ -445,7 +445,7 @@ const PROFILE_CODE = `function ProfileSettings() {
   return (
     <Card padding="lg" className="w-full max-w-md">
       <form className="flex flex-col gap-5">
-        <h4 className="text-md font-semibold text-fg">Personal info</h4>
+        <h4 className="text-md font-semibold text-primary">Personal info</h4>
   
         {/* an avatar upload needs no field at all — the Avatar IS the preview and the empty state */}
         <div className="flex items-center gap-4">
@@ -512,7 +512,7 @@ function ProfileSettingsStory() {
   return (
     <Card padding="lg" className="w-full max-w-md">
       <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
-        <h4 className="text-md font-semibold text-fg">Personal info</h4>
+        <h4 className="text-md font-semibold text-primary">Personal info</h4>
 
         <div className="flex items-center gap-4">
           <Avatar size="xl" src={photo} name="Olivia Rhye" />
@@ -612,8 +612,8 @@ ${picker}
     <li key={f.name}>
       <Card variant="outlined" padding="none" className="flex items-center gap-3 px-3 py-2">
         <PaperclipIcon className="size-4 shrink-0 text-fg-quaternary" />
-        <span className="min-w-0 flex-1 truncate text-sm text-fg">{f.name}</span>
-        <span className="shrink-0 text-sm tabular-nums text-fg-muted">{Math.round(f.size / 1024)} KB</span>
+        <span className="min-w-0 flex-1 truncate text-sm text-primary">{f.name}</span>
+        <span className="shrink-0 text-sm tabular-nums text-tertiary">{Math.round(f.size / 1024)} KB</span>
         <Button variant="tertiary" size="sm" iconOnly aria-label={\`Remove \${f.name}\`} leading={<Trash01Icon />} onClick={() => setFiles((prev) => prev.filter((p) => p !== f))} />
       </Card>
     </li>
@@ -635,7 +635,7 @@ function AttachmentsPlayground() {
       description="What a real uploader looks like: the trigger PICKS, and the list you render from onFilesChange is the state. Because your array is the source of truth, a per-row Remove works — and the picker itself can be a full field or just a button, depending on whether a filename needs its own line."
       preview={
         <Card padding="none" className="flex w-full max-w-md flex-col gap-4 p-5">
-          <h4 className="text-md font-semibold text-fg">New message</h4>
+          <h4 className="text-md font-semibold text-primary">New message</h4>
           {cfg.shape === "field" ? (
             <PickerField
               files={[]}
@@ -672,7 +672,7 @@ function AttachmentsPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {files.length === 0
               ? "The list is empty — only the picker shows. Attach something to grow it."
               : `${files.length} attachment${files.length === 1 ? "" : "s"} in your state.`}{" "}
@@ -708,21 +708,21 @@ function Dropzone({ onFiles }: { onFiles: (files: File[]) => void }) {
       }}
       className={
         "flex flex-col items-center gap-3 rounded-xl border px-6 py-5 text-center transition-colors " +
-        (over ? "border-border-brand bg-bg-brand-soft" : "border-border bg-bg")
+        (over ? "border-brand bg-brand-primary" : "border-secondary bg-primary")
       }
     >
-      <span className="flex size-10 items-center justify-center rounded-lg border border-border bg-bg shadow-xs">
-        <UploadCloud01Icon className="size-5 text-fg-secondary" />
+      <span className="flex size-10 items-center justify-center rounded-lg border border-secondary bg-primary shadow-xs">
+        <UploadCloud01Icon className="size-5 text-secondary" />
       </span>
 
       {/* the click path — the same OS dialog, wrapped around a link Button */}
-      <p className="text-sm text-fg-muted">
+      <p className="text-sm text-tertiary">
         <FileTrigger accept="image/*" multiple onFilesChange={onFiles} render={<Button variant="link" size="sm" />}>
           Click to upload
         </FileTrigger>{" "}
         or drag and drop
       </p>
-      <p className="text-xs text-fg-muted">SVG, PNG or JPG (max. 800×400px)</p>
+      <p className="text-xs text-tertiary">SVG, PNG or JPG (max. 800×400px)</p>
     </div>
   );
 }`;
@@ -756,19 +756,19 @@ function DropzonePlayground() {
                on drag-over, which is a state Card has no variant for. */
             className={cn(
               "flex flex-col items-center gap-3 rounded-xl border px-6 py-5 text-center transition-colors",
-              over ? "border-border-brand bg-bg-brand-soft" : "border-border bg-bg"
+              over ? "border-brand bg-brand-primary" : "border-secondary bg-primary"
             )}
           >
-            <span className="flex size-10 items-center justify-center rounded-lg border border-border bg-bg shadow-xs">
-              <UploadCloud01Icon className="size-5 text-fg-secondary" />
+            <span className="flex size-10 items-center justify-center rounded-lg border border-secondary bg-primary shadow-xs">
+              <UploadCloud01Icon className="size-5 text-secondary" />
             </span>
-            <p className="text-sm text-fg-muted">
+            <p className="text-sm text-tertiary">
               <FileTrigger accept="image/*" multiple={multiple} onFilesChange={setFiles} render={<Button variant="link" size="sm" />}>
                 Click to upload
               </FileTrigger>{" "}
               or drag and drop
             </p>
-            <p className="text-xs text-fg-muted">SVG, PNG or JPG (max. 800×400px)</p>
+            <p className="text-xs text-tertiary">SVG, PNG or JPG (max. 800×400px)</p>
           </div>
           <AttachmentRows files={files.slice(0, 3)} />
         </div>
@@ -782,7 +782,7 @@ function DropzonePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {over
               ? "Drag-over — the surface recolours to the brand soft wash with a brand border. Nothing about this state is built in: it is your own boolean, so it can be as loud or as quiet as your product needs."
               : "Resting — a neutral card. Remember to preventDefault on BOTH dragover and drop, or the browser navigates to the dropped file instead."}
@@ -842,7 +842,7 @@ function DisplayPlayground() {
       preview={
         <div className="flex w-full max-w-sm flex-col gap-3">
           <PickerField files={files} onFiles={setFiles} label="Design file" placeholder={placeholder} multiple={multiple} />
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {files.length === 0 ? "onFilesChange has not fired — nothing selected." : `onFilesChange: ${files.map((f) => f.name).join(", ")}`}
           </p>
         </div>
@@ -856,7 +856,7 @@ function DisplayPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {files.length === 0
               ? `Empty — the field renders the placeholder “${placeholder}” in fg-subtle.`
               : files.length === 1
@@ -889,8 +889,8 @@ function buildUploadCode(showBar: boolean, speed: Speed): string {
     ? `hint={
         phase === "uploading" ? (
           <span className="flex flex-col gap-1.5">
-            <span className="block h-1.5 w-full overflow-hidden rounded-full bg-bg-muted">
-              <span className="block h-full rounded-full bg-bg-brand transition-[width] duration-200" style={{ width: \`\${progress}%\` }} />
+            <span className="block h-1.5 w-full overflow-hidden rounded-full bg-tertiary">
+              <span className="block h-full rounded-full bg-brand-solid transition-[width] duration-200" style={{ width: \`\${progress}%\` }} />
             </span>
             <span>Uploading — {progress}%</span>
           </span>
@@ -976,8 +976,8 @@ function UploadingPlayground() {
   const hint = showBar ? (
     phase === "uploading" ? (
       <span className="flex flex-col gap-1.5">
-        <span className="block h-1.5 w-full overflow-hidden rounded-full bg-bg-muted">
-          <span className="block h-full rounded-full bg-bg-brand transition-[width] duration-200" style={{ width: `${progress}%` }} />
+        <span className="block h-1.5 w-full overflow-hidden rounded-full bg-tertiary">
+          <span className="block h-full rounded-full bg-brand-solid transition-[width] duration-200" style={{ width: `${progress}%` }} />
         </span>
         <span>Uploading — {progress}%</span>
       </span>
@@ -1029,7 +1029,7 @@ function UploadingPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {phase === "uploading"
               ? "Uploading — the hint carries the bar and the add-on switches to “Replace”. Both surfaces still open the dialog: nothing is locked mid-flight."
               : phase === "done"
@@ -1182,7 +1182,7 @@ function RejectionPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{REJECTION_NOTE[rejection]}</p>
+          <p className="text-sm text-tertiary">{REJECTION_NOTE[rejection]}</p>
           <CodeBlock code={buildRejectionCode(rejection)} />
         </div>
       }
@@ -1267,8 +1267,8 @@ ${fieldSnippet(['label="Attachments"', 'placeholder="6 files selected"'], " mult
     <li key={f.name}>
       <Card variant="outlined" padding="none" className="flex items-center gap-3 px-3 py-2">
         <PaperclipIcon className="size-4 shrink-0 text-fg-quaternary" />
-        <span className="min-w-0 flex-1 truncate text-sm text-fg">{f.name}</span>
-        <span className="shrink-0 text-sm tabular-nums text-fg-muted">{Math.round(f.size / 1024)} KB</span>
+        <span className="min-w-0 flex-1 truncate text-sm text-primary">{f.name}</span>
+        <span className="shrink-0 text-sm tabular-nums text-tertiary">{Math.round(f.size / 1024)} KB</span>
       </Card>
     </li>
   ))}
@@ -1330,7 +1330,7 @@ function OverflowPlayground() {
       controls={<ControlSelect label="Case" value={c} options={OVERFLOW_OPTIONS} onChange={(v) => setCase(v)} />}
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{OVERFLOW_NOTE[c]}</p>
+          <p className="text-sm text-tertiary">{OVERFLOW_NOTE[c]}</p>
           <CodeBlock code={buildOverflowCode(c)} />
         </div>
       }
@@ -1401,7 +1401,7 @@ function DisabledPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {disabled
               ? shape === "field"
                 ? "Locked — the shell fades once and takes the seamless add-on with it (a seamless child has no box of its own to double-fade), and neither surface opens the dialog."
@@ -1600,8 +1600,8 @@ function NativeFormDemo() {
       <div className="flex items-center gap-3">
         <Button type="submit">Submit</Button>
         {result ? (
-          <span className="flex items-center gap-1.5 text-sm text-fg-muted">
-            {result.startsWith("FormData") ? <CheckIcon className="size-4 text-fg-success" /> : <AlertCircleIcon className="size-4 text-fg-error" />}
+          <span className="flex items-center gap-1.5 text-sm text-tertiary">
+            {result.startsWith("FormData") ? <CheckIcon className="size-4 text-success-primary" /> : <AlertCircleIcon className="size-4 text-error-primary" />}
             {result}
           </span>
         ) : null}

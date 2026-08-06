@@ -30,7 +30,7 @@ export interface ButtonUtilityProps extends useRender.ComponentProps<"button"> {
 // (UUI rounded-md 6px = our rounded-sm), outset focus outline, opacity-50 disabled.
 const BASE =
   "group relative inline-flex h-max cursor-pointer items-center justify-center rounded-sm p-1.5 " +
-  "outline-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 " +
+  "outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "disabled:cursor-not-allowed disabled:opacity-50 " +
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:transition-colors [&_svg]:duration-100 [&_svg]:ease-linear";
 
@@ -43,8 +43,8 @@ const BASE =
 // every control in the row it crossed — `tertiary`'s own hover already says exactly that.
 const VARIANT: Record<ButtonUtilityVariant, string> = {
   secondary:
-    "bg-bg text-fg-quaternary shadow-skeuomorphic ring-1 ring-inset ring-border-strong " +
-    "hover:bg-bg-subtle hover:text-fg-quaternary-hover disabled:shadow-xs",
+    "bg-primary text-fg-quaternary shadow-skeuomorphic ring-1 ring-inset ring-primary " +
+    "hover:bg-secondary hover:text-fg-quaternary_hover disabled:shadow-xs",
   // A TRANSLUCENT wash, not a ramp stop — the one role in the token layer that has to be, because
   // a ghost rests with no fill and its hover must read as one step above whatever it sits ON.
   // Chasing that with fixed stops does not converge: `bg-subtle` (gray-50) matched the hover fill
@@ -54,7 +54,7 @@ const VARIANT: Record<ButtonUtilityVariant, string> = {
   // again. `bg-ghost-hover` composites instead of replacing, so it steps relative to all of them,
   // and on a selected row it deepens the brand wash instead of painting gray over it. Over a
   // resting surface it lands on gray-100, i.e. exactly where this used to be.
-  tertiary: "text-fg-quaternary hover:bg-bg-ghost-hover hover:text-fg-quaternary-hover",
+  tertiary: "text-fg-quaternary hover:bg-ghost-hover hover:text-fg-quaternary_hover",
 };
 
 const SIZE: Record<ButtonUtilitySize, string> = {

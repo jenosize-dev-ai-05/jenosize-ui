@@ -30,11 +30,11 @@ export interface __NAME__Props extends useRender.ComponentProps<"button"> {
 // survives being placed in an add-on slot (see src/components/field/shell.tsx). Matches Button's
 // FOCUS_OUTSET exactly; a scaffold emitting the pre-migration recipe re-seeds the drift.
 const BASE =
-  "inline-flex items-center justify-center font-sans font-medium transition-colors outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"; // TODO
+  "inline-flex items-center justify-center font-sans font-medium transition-colors outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"; // TODO
 
 const VARIANT: Record<__NAME__Variant, string> = {
-  primary: "bg-bg-brand text-fg-on-brand hover:bg-bg-brand-hover", // TODO
-  secondary: "bg-bg text-fg border border-border-strong hover:bg-bg-subtle", // TODO
+  primary: "bg-brand-solid text-fg-white hover:bg-brand-solid_hover", // TODO
+  secondary: "bg-primary text-primary border border-primary hover:bg-secondary", // TODO
 };
 
 const SIZE: Record<__NAME__Size, string> = {

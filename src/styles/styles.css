@@ -16,7 +16,7 @@
  * (SOLID / SOLID_HOVER / SUBTLE / the dismiss tints) and `../lib/skeleton.tsx` holds the width
  * steps — none of which appear in ../components, because the point of those modules is that a
  * component imports the class string rather than spelling it. Omitting this glob shipped a
- * dist/styles.css with no `hover:bg-bg-brand-hover`, no `bg-bg-neutral-solid`, no solid hover
+ * dist/styles.css with no `hover:bg-brand-solid_hover`, no `bg-secondary-solid`, no solid hover
  * fills, no `text-utility-*-accent` and no skeleton widths: a primary Button with no hover fill
  * for every consumer on the precompiled path. Invisible in dev, where Vite scans the whole repo. */
 @source "../lib";

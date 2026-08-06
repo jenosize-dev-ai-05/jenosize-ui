@@ -87,16 +87,16 @@ describe("Tabs", () => {
 
     // semibold at every state (no weight-change reflow), outset outline focus, brand active color
     expect(tab.className).toContain("font-semibold");
-    expect(tab.className).toContain("outline-ring");
+    expect(tab.className).toContain("outline-focus-ring");
     expect(tab.className).toContain("focus-visible:outline-2");
-    expect(tab.className).toContain("data-[active]:text-fg-brand");
+    expect(tab.className).toContain("data-[active]:text-brand-secondary");
     // motion pinned to the house recipe (Button/Checkbox/Radio parity), not the Tailwind default
     expect(tab.className).toContain("transition-colors");
     expect(tab.className).toContain("duration-100");
     expect(tab.className).toContain("ease-linear");
-    // hover moves ONE ramp step (fg-muted -> fg-secondary), never all the way to text-fg
-    expect(tab.className).toContain("enabled:not-data-[active]:hover:text-fg-secondary");
-    expect(tab.className).not.toContain("hover:text-fg ");
+    // hover moves ONE ramp step (fg-muted -> fg-secondary), never all the way to text-primary
+    expect(tab.className).toContain("enabled:not-data-[active]:hover:text-secondary");
+    expect(tab.className).not.toContain("hover:text-primary ");
     // disabled fades via opacity (keeps the label color), not a gray swap
     expect(tab.className).toContain("data-[disabled]:cursor-not-allowed");
     expect(tab.className).toContain("data-[disabled]:opacity-50");
@@ -172,20 +172,20 @@ describe("Tabs", () => {
     expect(badge.className).toContain("bg-current/10");
     expect(badge.className).toContain("ring-current/20");
     // …and it never carries a token color pair of its own (that is the host's job now)
-    expect(badge.className).not.toContain("bg-utility-gray-soft");
-    expect(badge.className).not.toContain("text-utility-gray-fg");
+    expect(badge.className).not.toContain("bg-utility-neutral-50");
+    expect(badge.className).not.toContain("text-utility-neutral-700");
   });
 
   it("the tab itself carries the color the seamless chip inherits — brand on underline, fg on pill", () => {
     const { rerender } = render(<Harness />);
     const underline = screen.getByRole("tab", { name: "Members, 8 people" }).className;
-    expect(underline).toContain("text-fg-muted");
-    expect(underline).toContain("data-[active]:text-fg-brand");
+    expect(underline).toContain("text-tertiary");
+    expect(underline).toContain("data-[active]:text-brand-secondary");
 
     rerender(<Harness variant="pill" />);
     const pill = screen.getByRole("tab", { name: "Members, 8 people" }).className;
-    expect(pill).toContain("text-fg-muted");
-    expect(pill).toContain("data-[active]:text-fg");
+    expect(pill).toContain("text-tertiary");
+    expect(pill).toContain("data-[active]:text-primary");
   });
 
   it("the slots never hide the caller's node; a bare <svg> still contributes no name", () => {
@@ -356,7 +356,7 @@ describe("Tabs — sticky strip", () => {
     const { container } = render(<Tabs aria-label="Sections" sticky items={ITEMS} />);
     const { above } = stripChain();
 
-    for (const cls of ["sticky", "top-[var(--tabs-sticky-top,0px)]", "z-4", "bg-[var(--tabs-sticky-bg,var(--color-bg))]"]) {
+    for (const cls of ["sticky", "top-[var(--tabs-sticky-top,0px)]", "z-4", "bg-[var(--tabs-sticky-bg,var(--color-bg-primary))]"]) {
       expect(tokens(above)).toContain(cls);
     }
     // The wrapper mirrors the root's axis so the extra flex level cannot change the strip's width.
@@ -380,9 +380,9 @@ describe("Tabs — sticky strip", () => {
     render(<Tabs aria-label="Sections" variant="pill" sticky items={ITEMS} />);
     const { chrome, above } = stripChain();
 
-    expect(tokens(chrome)).toContain("bg-bg-muted");
+    expect(tokens(chrome)).toContain("bg-tertiary");
     expect(tokens(chrome)).not.toContain("sticky");
-    expect(tokens(above)).toContain("bg-[var(--tabs-sticky-bg,var(--color-bg))]");
+    expect(tokens(above)).toContain("bg-[var(--tabs-sticky-bg,var(--color-bg-primary))]");
   });
 
   it("a vertical rail pins with `self-start` and NO backdrop", () => {
@@ -394,7 +394,7 @@ describe("Tabs — sticky strip", () => {
     expect(tokens(above)).toContain("self-start");
     // A fill here would be an opaque patch the size of the rail, in the wrong surface role on any
     // host that isn't `bg` — and nothing scrolls under a rail that sits beside the panel.
-    expect(tokens(above)).not.toContain("bg-[var(--tabs-sticky-bg,var(--color-bg))]");
+    expect(tokens(above)).not.toContain("bg-[var(--tabs-sticky-bg,var(--color-bg-primary))]");
   });
 
   it("warns in dev when a clipped ancestor captures the strip, so it can never pin", () => {

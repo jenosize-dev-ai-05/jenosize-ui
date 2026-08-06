@@ -201,18 +201,18 @@ describe("Combobox", () => {
 
   it("field shell carries the UUI edge recipe (inset OUTLINE, focus-within 2px, error swap, no hover step)", () => {
     const { container } = render(<Combobox label="Fruit" options={[]} />);
-    const shell = container.querySelector('[class*="outline-border-strong"]')!;
+    const shell = container.querySelector('[class*="outline-primary"]')!;
     const cls = shell.className;
     // An outline, not a ring: it paints on TOP of children so a full-height add-on divider can't
     // cover it (a ring is an inset box-shadow child borders paint over). Same recipe as Input.
     expect(cls).toContain("outline-1");
     expect(cls).toContain("-outline-offset-1");
-    expect(cls).toContain("outline-border-strong");
+    expect(cls).toContain("outline-primary");
     expect(cls).toContain("shadow-xs");
     expect(cls).toContain("focus-within:outline-2");
-    expect(cls).toContain("focus-within:outline-ring");
-    expect(cls).toContain("data-[invalid]:outline-border-error");
-    expect(cls).toContain("data-[invalid]:focus-within:outline-ring-error");
+    expect(cls).toContain("focus-within:outline-focus-ring");
+    expect(cls).toContain("data-[invalid]:outline-error_subtle");
+    expect(cls).toContain("data-[invalid]:focus-within:outline-focus-ring-error");
     expect(cls).toContain("transition-all");
     expect(cls).toContain("duration-100");
     expect(cls).toContain("ease-linear");
@@ -231,7 +231,7 @@ describe("Combobox", () => {
     ["lg", ["min-h-11", "px-3.5", "gap-2", "text-md"]],
   ] as const)("size %s shell geometry (sm = asymmetric listbox padding)", (size, expected) => {
     const { container } = render(<Combobox label="Fruit" size={size} options={PEOPLE_ITEMS} />);
-    const cls = container.querySelector('[class*="outline-border-strong"]')!.className;
+    const cls = container.querySelector('[class*="outline-primary"]')!.className;
     for (const c of expected) expect(cls).toContain(c);
   });
 
@@ -244,7 +244,7 @@ describe("Combobox", () => {
     // `leading` is supplied explicitly — Combobox ships no glyph on that edge, and the caller-slot
     // half of this guard needs a caller node to measure.
     const { container } = render(<Combobox label="Fruit" size={size} clearable defaultValue="ada" leading={<MagnifierIcon />} options={PEOPLE_ITEMS} />);
-    const shell = container.querySelector('[class*="outline-border-strong"]')!;
+    const shell = container.querySelector('[class*="outline-primary"]')!;
     expect(shell.className).not.toContain("[&_svg]");
 
     // Component-OWNED glyphs (the chevron, the clear ✕) size via CONTROL_ICON on their own button.
@@ -289,8 +289,8 @@ describe("Combobox", () => {
     for (const el of [trigger!, clear!]) {
       const cls = el.className;
       expect(cls).toContain("text-fg-quaternary");
-      expect(cls).toContain("hover:text-fg-quaternary-hover");
-      expect(cls).not.toContain("text-fg-muted");
+      expect(cls).toContain("hover:text-fg-quaternary_hover");
+      expect(cls).not.toContain("text-tertiary");
       expect(cls).not.toContain("text-fg-disabled");
     }
   });
@@ -327,7 +327,7 @@ describe("Combobox", () => {
     render(<Combobox label="People" options={PEOPLE_ITEMS} selectionIndicator="checkbox" selectionIndicatorAlign="right" defaultValue="alan" />);
     await user.click(screen.getByRole("combobox", { name: "People" }));
     const option = await screen.findByRole("option", { name: /Alan Turing/ });
-    const marker = option.querySelector('span[aria-hidden="true"][class*="ring-border-strong"]')!;
+    const marker = option.querySelector('span[aria-hidden="true"][class*="ring-primary"]')!;
     expect(option.lastElementChild).toBe(marker);
     expect(marker.className).toContain("ml-auto");
   });

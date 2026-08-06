@@ -28,35 +28,35 @@ export function isSemanticColor(x: unknown): x is SemanticColor {
  * white label (success/warning are the -700 stops; `info` is the label-safe blue-600
  * `bg-info`, NOT the sub-AA verified seal). Proven by `pnpm contrast`. */
 export const SOLID: Record<SemanticColor, string> = {
-  neutral: "bg-bg-neutral-solid text-fg-on-brand",
-  brand: "bg-bg-brand text-fg-on-brand",
-  success: "bg-bg-success-solid text-fg-on-brand",
-  warning: "bg-bg-warning-solid text-fg-on-brand",
-  error: "bg-bg-error text-fg-on-brand",
-  info: "bg-bg-info text-fg-on-brand",
+  neutral: "bg-secondary-solid text-fg-white",
+  brand: "bg-brand-solid text-fg-white",
+  success: "bg-success-solid text-fg-white",
+  warning: "bg-warning-solid text-fg-white",
+  error: "bg-error-solid text-fg-white",
+  info: "bg-info text-fg-white",
 };
 
 /** The `hover:` + `data-[loading]:` fill for a SOLID surface — Button `primary` (a
  *  loading button takes its hover surface, UUI parity). */
 export const SOLID_HOVER: Record<SemanticColor, string> = {
-  neutral: "hover:bg-bg-neutral-solid-hover data-[loading]:bg-bg-neutral-solid-hover",
-  brand: "hover:bg-bg-brand-hover data-[loading]:bg-bg-brand-hover",
-  success: "hover:bg-bg-success-solid-hover data-[loading]:bg-bg-success-solid-hover",
-  warning: "hover:bg-bg-warning-solid-hover data-[loading]:bg-bg-warning-solid-hover",
-  error: "hover:bg-bg-error-hover data-[loading]:bg-bg-error-hover",
-  info: "hover:bg-bg-info-hover data-[loading]:bg-bg-info-hover",
+  neutral: "hover:bg-secondary-solid_hover data-[loading]:bg-secondary-solid_hover",
+  brand: "hover:bg-brand-solid_hover data-[loading]:bg-brand-solid_hover",
+  success: "hover:bg-success-solid_hover data-[loading]:bg-success-solid_hover",
+  warning: "hover:bg-warning-solid_hover data-[loading]:bg-warning-solid_hover",
+  error: "hover:bg-error-solid_hover data-[loading]:bg-error-solid_hover",
+  info: "hover:bg-info-hover data-[loading]:bg-info-hover",
 };
 
 /* ── SUBTLE — a soft-wash chip (bg · text · hairline ring) ───────────────────────
  * Badge `subtle`; the soft hover wash for Button `secondary`/`tertiary` derives from
  * the same `utility-*-soft` layer. */
 export const SUBTLE: Record<SemanticColor, string> = {
-  neutral: "bg-utility-gray-soft text-utility-gray-fg ring-1 ring-inset ring-utility-gray-border",
-  brand: "bg-utility-brand-soft text-utility-brand-fg ring-1 ring-inset ring-utility-brand-border",
-  success: "bg-utility-success-soft text-utility-success-fg ring-1 ring-inset ring-utility-success-border",
-  warning: "bg-utility-warning-soft text-utility-warning-fg ring-1 ring-inset ring-utility-warning-border",
-  error: "bg-utility-error-soft text-utility-error-fg ring-1 ring-inset ring-utility-error-border",
-  info: "bg-utility-info-soft text-utility-info-fg ring-1 ring-inset ring-utility-info-border",
+  neutral: "bg-utility-neutral-50 text-utility-neutral-700 ring-1 ring-inset ring-utility-neutral-200",
+  brand: "bg-utility-brand-50 text-utility-brand-700 ring-1 ring-inset ring-utility-brand-200",
+  success: "bg-utility-green-50 text-utility-green-700 ring-1 ring-inset ring-utility-green-200",
+  warning: "bg-utility-amber-50 text-utility-amber-700 ring-1 ring-inset ring-utility-amber-200",
+  error: "bg-utility-red-50 text-utility-red-700 ring-1 ring-inset ring-utility-red-200",
+  info: "bg-utility-info-50 text-utility-info-700 ring-1 ring-inset ring-utility-info-200",
 };
 
 /* ── OUTLINE — a card chip: `bg` surface + a 1px INSET RING + tone text, no fill ─
@@ -75,12 +75,12 @@ export const SUBTLE: Record<SemanticColor, string> = {
  * the same row. `ring-inset` paints inside the padding box — every variant is now
  * pixel-identical in size. Do not reintroduce `border` here. */
 export const OUTLINE: Record<SemanticColor, string> = {
-  neutral: "bg-bg text-fg-secondary ring-1 ring-inset ring-border-strong",
-  brand: "bg-bg text-utility-brand-fg ring-1 ring-inset ring-utility-brand-border",
-  success: "bg-bg text-utility-success-fg ring-1 ring-inset ring-utility-success-border",
-  warning: "bg-bg text-utility-warning-fg ring-1 ring-inset ring-utility-warning-border",
-  error: "bg-bg text-utility-error-fg ring-1 ring-inset ring-utility-error-border",
-  info: "bg-bg text-utility-info-fg ring-1 ring-inset ring-utility-info-border",
+  neutral: "bg-primary text-secondary ring-1 ring-inset ring-primary",
+  brand: "bg-primary text-utility-brand-700 ring-1 ring-inset ring-utility-brand-200",
+  success: "bg-primary text-utility-green-700 ring-1 ring-inset ring-utility-green-200",
+  warning: "bg-primary text-utility-amber-700 ring-1 ring-inset ring-utility-amber-200",
+  error: "bg-primary text-utility-red-700 ring-1 ring-inset ring-utility-red-200",
+  info: "bg-primary text-utility-info-700 ring-1 ring-inset ring-utility-info-200",
 };
 
 /* ── FG — the on-neutral-surface text color for a tone ────────────────
@@ -89,23 +89,23 @@ export const OUTLINE: Record<SemanticColor, string> = {
  * Only `brand` has a dedicated darker `-hover` fg role; the others darken via the
  * on-tint `-700` (`utility-*-fg`) token, which is also what a hover wash sits under. */
 export const FG: Record<SemanticColor, string> = {
-  neutral: "text-fg-muted",
-  brand: "text-fg-brand",
-  success: "text-fg-success",
-  warning: "text-fg-warning",
-  error: "text-fg-error",
-  info: "text-fg-info",
+  neutral: "text-tertiary",
+  brand: "text-brand-secondary",
+  success: "text-success-primary",
+  warning: "text-warning-primary",
+  error: "text-error-primary",
+  info: "text-info-primary",
 };
 
 /* ── ACCENT — the saturated -500 dot / leading-icon tint (soft surfaces) ─────────
  * Badge leading dot/icon, Indicator, any status glyph. */
 export const ACCENT: Record<SemanticColor, string> = {
-  neutral: "text-utility-gray-accent",
-  brand: "text-utility-brand-accent",
-  success: "text-utility-success-accent",
-  warning: "text-utility-warning-accent",
-  error: "text-utility-error-accent",
-  info: "text-utility-info-accent",
+  neutral: "text-utility-neutral-500",
+  brand: "text-utility-brand-500",
+  success: "text-utility-green-500",
+  warning: "text-utility-amber-500",
+  error: "text-utility-red-500",
+  info: "text-utility-info-500",
 };
 
 /* ── DISMISS — a Badge/Tag dismiss-X tint (UUI addonButton) ──────────────────────
@@ -120,10 +120,10 @@ export const ACCENT: Record<SemanticColor, string> = {
  * stays monotonic in both, and its contrast on the same wash is already gated as the badge LABEL
  * pair. */
 export const DISMISS: Record<SemanticColor, string> = {
-  neutral: "text-utility-gray-accent-muted hover:text-utility-gray-fg hover:bg-utility-gray-soft-hover",
-  brand: "text-utility-brand-accent-muted hover:text-utility-brand-fg hover:bg-utility-brand-soft-hover",
-  success: "text-utility-success-accent-muted hover:text-utility-success-fg hover:bg-utility-success-soft-hover",
-  warning: "text-utility-warning-accent-muted hover:text-utility-warning-fg hover:bg-utility-warning-soft-hover",
-  error: "text-utility-error-accent-muted hover:text-utility-error-fg hover:bg-utility-error-soft-hover",
-  info: "text-utility-info-accent-muted hover:text-utility-info-fg hover:bg-utility-info-soft-hover",
+  neutral: "text-utility-neutral-600 hover:text-utility-neutral-700 hover:bg-utility-neutral-100",
+  brand: "text-utility-brand-600 hover:text-utility-brand-700 hover:bg-utility-brand-100",
+  success: "text-utility-green-600 hover:text-utility-green-700 hover:bg-utility-green-100",
+  warning: "text-utility-amber-600 hover:text-utility-amber-700 hover:bg-utility-amber-100",
+  error: "text-utility-red-600 hover:text-utility-red-700 hover:bg-utility-red-100",
+  info: "text-utility-info-600 hover:text-utility-info-700 hover:bg-utility-info-100",
 };

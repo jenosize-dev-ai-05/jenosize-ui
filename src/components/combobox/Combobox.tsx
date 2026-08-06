@@ -269,7 +269,7 @@ function ComboboxRoot<Value extends string = string, Multiple extends boolean | 
 /* Input (internal) — field shell (Base UI InputGroup + Input + chips)        */
 /* -------------------------------------------------------------------------- */
 
-const INNER_INPUT = "min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed read-only:cursor-default";
+const INNER_INPUT = "min-w-0 flex-1 bg-transparent text-primary outline-none placeholder:text-quaternary disabled:cursor-not-allowed read-only:cursor-default";
 
 // Multi-select chips reuse the shared Tag pill (removable mode), capped at md like
 // TagInput's in-field pills. Behavior stays Base UI's Chip/ChipRemove.
@@ -285,7 +285,7 @@ export interface ComboboxChip {
 }
 
 interface ComboboxInputProps {
-  /** Placeholder shown (`--color-fg-subtle`) when the field is empty. @default "Search…" */
+  /** Placeholder shown (`--color-text-quaternary`) when the field is empty. @default "Search…" */
   placeholder?: string;
   /** Start slot: a **node** renders as an icon, a **string** as a muted text affix. Empty by
    *  default — Combobox owns no leading glyph, so a magnifier is `leading={<SearchIcon />}`. */
@@ -503,7 +503,7 @@ function ComboboxInput({
           {ghost && remainder ? (
             <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center overflow-hidden font-medium">
               <span className="invisible whitespace-pre">{query}</span>
-              <span className="whitespace-pre text-fg-muted">{remainder}</span>
+              <span className="whitespace-pre text-tertiary">{remainder}</span>
             </span>
           ) : null}
         </span>
@@ -521,7 +521,7 @@ function ComboboxInput({
 // fade only (LOCKED) — no color swap.
 const TRAILING_BTN =
   "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm text-fg-quaternary outline-none " +
-  "transition-colors hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover " +
+  "transition-colors hover:text-fg-quaternary_hover focus-visible:text-fg-quaternary_hover " +
   "data-[disabled]:cursor-not-allowed";
 
 interface ComboboxTriggerProps {
@@ -571,7 +571,7 @@ function ComboboxClear({ className }: ComboboxClearProps) {
 // The cap + scroll live on the inner List (below), so the Popup keeps its ring/shadow/motion
 // un-masked — a mask on the Popup would fade the ring and ride the open/close translate.
 // UUI popover: 8px corner + a translucent inset hairline (border-secondary_alt), not a solid border.
-const POPUP = cn("w-full rounded-md bg-bg p-1 font-sans text-fg shadow-lg ring-1 ring-border-alt outline-none ring-inset", POPUP_MOTION);
+const POPUP = cn("w-full rounded-md bg-primary p-1 font-sans text-primary shadow-lg ring-1 ring-secondary_alt outline-none ring-inset", POPUP_MOTION);
 // UUI popover height caps step with the field size (`max-h-56/64/80` = 14/16/20rem),
 // still bounded by the real viewport space via --available-height.
 const LIST_BASE = "overflow-y-auto overscroll-contain outline-none";
@@ -633,9 +633,9 @@ function ComboboxContent({ children, footer, className }: ComboboxContentProps) 
 // Uniform `rounded-sm` (6px) on the base = Select's item corner (UUI's item `rounded-md`
 // = Tailwind 6px), NOT the per-size 8px that had drifted from Select.
 const ITEM_BASE =
-  "group relative flex w-full cursor-pointer select-none items-center rounded-sm font-sans font-medium text-fg outline-none " +
+  "group relative flex w-full cursor-pointer select-none items-center rounded-sm font-sans font-medium text-primary outline-none " +
   "transition-colors scroll-my-1 " +
-  "data-[highlighted]:bg-bg-subtle " +
+  "data-[highlighted]:bg-secondary " +
   "data-[disabled]:opacity-50 data-[disabled]:pointer-events-none";
 
 // Height/padding/gap/text per size — 1:1 with Select's ITEM_SIZE (min-height so short
@@ -655,7 +655,7 @@ const ITEM_TEXT_GAP: Record<ComboboxSize, string> = { sm: "gap-x-1.5", md: "gap-
  *  The caller owns the node's size AND its semantics — no blanket `aria-hidden`. Mirrors Select's
  *  `Slot`; policy in `docs/slot-policy.md`. */
 function Slot({ node, size, className }: { node: React.ReactNode; size: ComboboxSize; className?: string }) {
-  return <NodeSlot className={cn("items-center text-fg-muted", SLOT_ICON[size], className)}>{node}</NodeSlot>;
+  return <NodeSlot className={cn("items-center text-tertiary", SLOT_ICON[size], className)}>{node}</NodeSlot>;
 }
 
 const CB_BOX: Record<ComboboxSize, string> = { sm: "size-4 rounded-xs", md: "size-4 rounded-xs", lg: "size-5 rounded-sm" };
@@ -669,13 +669,13 @@ function ComboboxItemCheckbox({ size, className }: { size: ComboboxSize; classNa
     <span
       aria-hidden="true"
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center bg-bg ring-1 ring-border-strong transition-colors duration-100 ease-linear ring-inset",
+        "relative inline-flex shrink-0 items-center justify-center bg-primary ring-1 ring-primary transition-colors duration-100 ease-linear ring-inset",
         CB_BOX[size],
-        "group-data-[selected]:bg-bg-brand group-data-[selected]:ring-border-brand-solid",
+        "group-data-[selected]:bg-brand-solid group-data-[selected]:ring-brand-solid",
         className
       )}
     >
-      <CheckSmIcon className={cn("text-fg-on-brand opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
+      <CheckSmIcon className={cn("text-fg-white opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
     </span>
   );
 }
@@ -722,7 +722,7 @@ function ComboboxItem({ value, leading, supporting, trailing, disabled = false, 
         ITEM_BASE,
         // Selected-row tint only in checkmark mode (UUI gates the fill on the indicator);
         // checkbox mode leaves the row un-tinted, the box carries the selected state.
-        !isCheckbox && "data-[selected]:bg-bg-subtle",
+        !isCheckbox && "data-[selected]:bg-secondary",
         ITEM_SIZE[size],
         className
       )}
@@ -733,7 +733,7 @@ function ComboboxItem({ value, leading, supporting, trailing, disabled = false, 
 
       <span className={cn("flex min-w-0 flex-1 flex-wrap items-baseline", ITEM_TEXT_GAP[size])}>
         <span className="truncate whitespace-nowrap">{children ?? opt?.label}</span>
-        {rSupporting ? <span className="truncate font-normal whitespace-nowrap text-fg-muted">{rSupporting}</span> : null}
+        {rSupporting ? <span className="truncate font-normal whitespace-nowrap text-tertiary">{rSupporting}</span> : null}
       </span>
 
       {rTrailing ? <Slot node={rTrailing} size={size} className="ml-auto" /> : null}
@@ -741,7 +741,7 @@ function ComboboxItem({ value, leading, supporting, trailing, disabled = false, 
       {checkboxRight ? <ComboboxItemCheckbox size={size} className={!rTrailing ? "ml-auto" : undefined} /> : null}
 
       {!isCheckbox && !hideIndicator ? (
-        <BaseCombobox.ItemIndicator className={cn("inline-flex shrink-0 text-fg-brand", !rTrailing && "ml-auto", CONTROL_ICON[size])}>
+        <BaseCombobox.ItemIndicator className={cn("inline-flex shrink-0 text-brand-secondary", !rTrailing && "ml-auto", CONTROL_ICON[size])}>
           <CheckIcon />
         </BaseCombobox.ItemIndicator>
       ) : null}
@@ -772,7 +772,7 @@ interface ComboboxGroupLabelProps {
 }
 
 function ComboboxGroupLabel({ children, className }: ComboboxGroupLabelProps) {
-  return <BaseCombobox.GroupLabel className={cn("px-2 py-1.5 font-sans text-sm font-medium text-fg-muted", className)}>{children}</BaseCombobox.GroupLabel>;
+  return <BaseCombobox.GroupLabel className={cn("px-2 py-1.5 font-sans text-sm font-medium text-tertiary", className)}>{children}</BaseCombobox.GroupLabel>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -787,7 +787,7 @@ interface ComboboxEmptyProps {
 }
 
 function ComboboxEmpty({ children, className }: ComboboxEmptyProps) {
-  return <BaseCombobox.Empty className={cn("px-3 py-6 text-center font-sans text-sm text-fg-muted", className)}>{children}</BaseCombobox.Empty>;
+  return <BaseCombobox.Empty className={cn("px-3 py-6 text-center font-sans text-sm text-tertiary", className)}>{children}</BaseCombobox.Empty>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -803,7 +803,7 @@ interface ComboboxLoadingProps {
 
 function ComboboxLoading({ children = "Loading…", className }: ComboboxLoadingProps) {
   return (
-    <BaseCombobox.Status className={cn("flex items-center justify-center gap-2 px-3 py-6 font-sans text-sm text-fg-muted [&_svg]:size-4", className)}>
+    <BaseCombobox.Status className={cn("flex items-center justify-center gap-2 px-3 py-6 font-sans text-sm text-tertiary [&_svg]:size-4", className)}>
       <SpinnerRingIcon />
       <span>{children}</span>
     </BaseCombobox.Status>
@@ -915,7 +915,7 @@ export interface ComboboxProps<
   loadingMessage?: React.ReactNode;
   /** Copy for the no-results row. @default "No results found." */
   emptyMessage?: React.ReactNode;
-  /** Placeholder shown (`--color-fg-subtle`) when the field is empty. @default "Search…" */
+  /** Placeholder shown (`--color-text-quaternary`) when the field is empty. @default "Search…" */
   placeholder?: string;
   /** Start slot: a **node** renders as an icon, a **string** as a muted text affix. Empty by
    *  default — Combobox owns no leading glyph, so a magnifier is `leading={<SearchIcon />}`. */

@@ -84,9 +84,9 @@ function LiveValues<TFieldValues extends FieldValues>({
   );
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-xs font-medium text-fg-muted">{label}</span>
+      <span className="text-xs font-medium text-tertiary">{label}</span>
       <Card variant="outlined" padding="none">
-        <pre className="overflow-x-auto rounded-[inherit] p-4 text-xs leading-relaxed text-fg">{json}</pre>
+        <pre className="overflow-x-auto rounded-[inherit] p-4 text-xs leading-relaxed text-primary">{json}</pre>
       </Card>
     </div>
   );
@@ -740,7 +740,7 @@ function DirtyStory() {
       preview={
         <div className="flex w-full max-w-md min-w-0 flex-col gap-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-fg">Profile</span>
+            <span className="text-sm font-medium text-primary">Profile</span>
             {dirty ? <Badge color="warning">Unsaved changes</Badge> : <Badge color="success">Saved</Badge>}
           </div>
           <Form>
@@ -754,8 +754,8 @@ function DirtyStory() {
               </Button>
             </div>
           </Form>
-          <p className="text-xs text-fg-muted">
-            Last PATCH body: <code className="text-fg">{patched}</code>
+          <p className="text-xs text-tertiary">
+            Last PATCH body: <code className="text-primary">{patched}</code>
           </p>
         </div>
       }
@@ -1005,19 +1005,19 @@ function RuleTable() {
   return (
     <Card variant="outlined" padding="none" className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="bg-bg-subtle text-fg-muted">
+        <thead className="bg-secondary text-tertiary">
           <tr>
             <th className="px-4 py-2.5 font-medium">payload</th>
             <th className="px-4 py-2.5 font-medium">control</th>
             <th className="px-4 py-2.5 font-medium">rules (plus `required` + `check` everywhere)</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-border-secondary">
           {rows.map(([payload, control, rules]) => (
             <tr key={control + payload}>
-              <td className="px-4 py-2.5 font-mono text-xs text-fg">{payload}</td>
-              <td className="px-4 py-2.5 text-fg-muted">{control}</td>
-              <td className="px-4 py-2.5 text-fg-muted">{rules}</td>
+              <td className="px-4 py-2.5 font-mono text-xs text-primary">{payload}</td>
+              <td className="px-4 py-2.5 text-tertiary">{control}</td>
+              <td className="px-4 py-2.5 text-tertiary">{rules}</td>
             </tr>
           ))}
         </tbody>
@@ -1038,19 +1038,19 @@ function EmptyTable() {
   return (
     <Card variant="outlined" padding="none" className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-left text-sm">
-        <thead className="bg-bg-subtle text-fg-muted">
+        <thead className="bg-secondary text-tertiary">
           <tr>
             <th className="px-4 py-2.5 font-medium">payload</th>
             <th className="px-4 py-2.5 font-medium">empty is</th>
             <th className="px-4 py-2.5 font-medium">why</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-border-secondary">
           {rows.map(([payload, empty, why]) => (
             <tr key={payload}>
-              <td className="px-4 py-2.5 font-mono text-xs text-fg">{payload}</td>
-              <td className="px-4 py-2.5 font-mono text-xs text-fg">{empty}</td>
-              <td className="px-4 py-2.5 text-fg-muted">{why}</td>
+              <td className="px-4 py-2.5 font-mono text-xs text-primary">{payload}</td>
+              <td className="px-4 py-2.5 font-mono text-xs text-primary">{empty}</td>
+              <td className="px-4 py-2.5 text-tertiary">{why}</td>
             </tr>
           ))}
         </tbody>
@@ -1249,8 +1249,8 @@ export function FormPage() {
       <Category title="Reference" description="What the compiler enforces, which rules a payload supports, what empty means, and the one escape." />
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold text-fg">Hard typing — what will not compile</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Hard typing — what will not compile</h3>
+        <p className="text-sm text-tertiary">
           The second tuple slot IS the type channel: a bound control cannot be written without a form to check it against, so there is no generic to forget and
           no untyped fallback. Field names, option values, array names, `unique` keys and the `empty` row are all checked against the values type you declared.
         </p>
@@ -1258,16 +1258,16 @@ export function FormPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold text-fg">Rule inventory</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Rule inventory</h3>
+        <p className="text-sm text-tertiary">
           A control prop like `maxLength` limits what can be TYPED; the `validate` bag decides what PASSES. They are deliberately separate.
         </p>
         <RuleTable />
       </section>
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold text-fg">Empty values</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Empty values</h3>
+        <p className="text-sm text-tertiary">
           `undefined` never belongs in form values. `null` exists only where the payload has no in-band empty — and strings are always trimmed before a rule
           sees them.
         </p>

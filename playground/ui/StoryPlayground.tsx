@@ -61,8 +61,8 @@ export function StoryPlayground({
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
+        <h3 className="text-lg font-semibold text-primary">{title}</h3>
+        <p className="text-sm text-tertiary">{description}</p>
       </div>
 
       {/* `outlined`, not `subtle`: the panel reads as the page's own surface rather than as a well.

@@ -326,7 +326,7 @@ function AsyncStory() {
             </Button>
           </div>
           <Card variant="subtle" padding="sm" className="flex items-center justify-between">
-            <span className="text-sm text-fg-muted">Fetches fired</span>
+            <span className="text-sm text-tertiary">Fetches fired</span>
             <Badge color="neutral">{fetches}</Badge>
           </Card>
         </>
@@ -427,10 +427,10 @@ function FilterStory() {
           />
           <ControlToggle label="Match on id" checked={byId} onChange={setById} hint="A custom `match`, for labels the default cannot read." />
           <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
-            <span className="text-xs text-fg-muted">Matched</span>
-            <span className="font-mono text-xs text-fg">{tree.matches.size === 0 ? "—" : [...tree.matches].join(", ")}</span>
-            <span className="mt-1 text-xs text-fg-muted">Expansion set (untouched)</span>
-            <span className="font-mono text-xs text-fg">{tree.expanded.size === 0 ? "—" : [...tree.expanded].join(", ")}</span>
+            <span className="text-xs text-tertiary">Matched</span>
+            <span className="font-mono text-xs text-primary">{tree.matches.size === 0 ? "—" : [...tree.matches].join(", ")}</span>
+            <span className="mt-1 text-xs text-tertiary">Expansion set (untouched)</span>
+            <span className="font-mono text-xs text-primary">{tree.expanded.size === 0 ? "—" : [...tree.expanded].join(", ")}</span>
           </Card>
         </>
       }
@@ -549,12 +549,12 @@ function ReorderStory() {
             Reset
           </Button>
           <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
-            <span className="text-xs text-fg-muted">Moves applied</span>
+            <span className="text-xs text-tertiary">Moves applied</span>
             {log.length === 0 ? (
-              <span className="text-xs text-fg-subtle">none yet</span>
+              <span className="text-xs text-quaternary">none yet</span>
             ) : (
               log.map((entry) => (
-                <span key={entry} className="font-mono text-xs text-fg">
+                <span key={entry} className="font-mono text-xs text-primary">
                   {entry}
                 </span>
               ))
@@ -644,13 +644,13 @@ function FileBrowserStory() {
       description="The folder glyph opens and closes because `leading` may be a function of the row's state — the component never assumes a branch is a folder. Single selection, and a SECOND click on the row you are already on activates it: selection says “this is the one I mean”, activation says “do the thing”. They are different events and both exist."
       controls={
         <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
-          <span className="text-xs text-fg-muted">Activated (onActivate)</span>
+          <span className="text-xs text-tertiary">Activated (onActivate)</span>
           {opened === null ? (
-            <span className="text-xs text-fg-subtle">click a row twice</span>
+            <span className="text-xs text-quaternary">click a row twice</span>
           ) : (
             <>
-              <span className="text-sm font-medium text-fg">{opened.label}</span>
-              <span className="font-mono text-xs text-fg-muted">{opened.id}</span>
+              <span className="text-sm font-medium text-primary">{opened.label}</span>
+              <span className="font-mono text-xs text-tertiary">{opened.id}</span>
             </>
           )}
         </Card>
@@ -747,14 +747,14 @@ function PermissionsStory() {
       controls={
         <>
           <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
-            <span className="text-xs text-fg-muted">selected — subtree claims, submit THIS</span>
-            <span className="font-mono text-xs text-fg">{tree.selected.size === 0 ? "—" : [...tree.selected].join(", ")}</span>
+            <span className="text-xs text-tertiary">selected — subtree claims, submit THIS</span>
+            <span className="font-mono text-xs text-primary">{tree.selected.size === 0 ? "—" : [...tree.selected].join(", ")}</span>
           </Card>
           <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
-            <span className="text-xs text-fg-muted">checkedLeaves — derived, LOADED only</span>
-            <span className="font-mono text-xs text-fg">{tree.checkedLeaves.size === 0 ? "—" : [...tree.checkedLeaves].join(", ")}</span>
+            <span className="text-xs text-tertiary">checkedLeaves — derived, LOADED only</span>
+            <span className="font-mono text-xs text-primary">{tree.checkedLeaves.size === 0 ? "—" : [...tree.checkedLeaves].join(", ")}</span>
           </Card>
-          <p className="text-xs text-fg-muted">`Audit log` is unfetched. Check it and the claim is stored anyway — its children will arrive already checked.</p>
+          <p className="text-xs text-tertiary">`Audit log` is unfetched. Check it and the claim is stored anyway — its children will arrive already checked.</p>
         </>
       }
       preview={
@@ -842,7 +842,7 @@ function OrgChartStory() {
     <StoryPlayground
       title="An org chart, on the caller's own nodes"
       description="Avatars in `leading`, head-counts in `trailing`. Both are nodes the caller composed, so they own their own size and their own a11y — a `<Badge seamless>` derives its fill from the inherited text colour, which is how the chip tracks the row's state with no context threaded to it. Shown with `guide=dot`, where a nested LEAF carries its mark in the column a chevron would occupy — beside the item, and never on a branch, which already has a chevron there."
-      controls={<p className="text-xs text-fg-muted">Hover a row: the count chip follows the row's colour, because it inherits it.</p>}
+      controls={<p className="text-xs text-tertiary">Hover a row: the count chip follows the row's colour, because it inherits it.</p>}
       preview={
         <Card variant="outlined" padding="sm" className="w-full min-w-0">
           <Tree aria-label="Reporting line" tree={tree} guide="dot" />
@@ -909,7 +909,7 @@ function EmptyStory() {
         <>
           <ControlSelect label="Case" value={which} options={Object.keys(EMPTY_CASES) as EmptyCase[]} onChange={setWhich} />
           <Card variant="subtle" padding="sm">
-            <p className="text-xs text-fg-muted">{EMPTY_NOTES[which]}</p>
+            <p className="text-xs text-tertiary">{EMPTY_NOTES[which]}</p>
           </Card>
         </>
       }
@@ -989,7 +989,7 @@ function OverflowStory() {
         <>
           <ControlSelect label="Scale" value={scale} options={["long labels", "500 nodes"]} onChange={setScale} />
           <Card variant="subtle" padding="sm">
-            <p className="text-xs text-fg-muted">
+            <p className="text-xs text-tertiary">
               No virtualization in v1 — the documented soft ceiling is ~1&ndash;2k visible nodes. Tab in and hold ↓ to see the scroll follow focus.
             </p>
           </Card>
@@ -1073,7 +1073,7 @@ function MatrixCell({ size, guide }: { size: TreeSize; guide: TreeGuide }) {
   const tree = useTree({ nodes: MATRIX_NODES, defaultExpanded: ["a", "a1"] });
   return (
     <div className="flex w-full flex-col gap-2">
-      <p className="font-mono text-xs text-fg-muted">
+      <p className="font-mono text-xs text-tertiary">
         size={size} · guide={guide}
       </p>
       <Card variant="outlined" padding="sm">

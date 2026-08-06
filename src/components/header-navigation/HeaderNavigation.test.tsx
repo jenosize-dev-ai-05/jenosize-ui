@@ -216,11 +216,11 @@ describe("HeaderNavigation", () => {
       const current = screen.getByRole("link", { name: "Dashboard" });
       const idle = screen.getByRole("link", { name: "Reports" });
 
-      expect(tokens(current)).toContain("bg-bg-brand-soft");
-      expect(tokens(current)).toContain("text-fg-brand");
+      expect(tokens(current)).toContain("bg-brand-primary");
+      expect(tokens(current)).toContain("text-brand-secondary");
       expect(tokens(current)).toContain("font-semibold");
       // A ghost's hover wash is the TRANSLUCENT role, so it steps off whatever the header sits on.
-      expect(tokens(idle)).toContain("hover:bg-bg-ghost-hover");
+      expect(tokens(idle)).toContain("hover:bg-ghost-hover");
       expect(tokens(idle)).toContain("font-medium");
       expect(current.className).not.toMatch(/(?:bg|text|border|ring|outline)-(?:gray|brand|success|warning|error)-\d{2,3}\b/);
     });

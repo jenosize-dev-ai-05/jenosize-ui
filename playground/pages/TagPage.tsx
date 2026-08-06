@@ -115,8 +115,8 @@ function TagPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Tag playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Tag playground</h3>
+        <p className="text-sm text-tertiary">
           Configure one Tag — a display or removable pill — and copy the code. (Selectable pills live in the TagGroup playground below.)
         </p>
       </div>
@@ -163,11 +163,11 @@ function RecipientsField() {
   const [to, setTo] = React.useState(RECIPIENTS);
   return (
     <div className="flex w-full max-w-lg flex-col gap-2">
-      <span className="text-sm font-medium text-fg">To</span>
+      <span className="text-sm font-medium text-primary">To</span>
       {/* surface-ok: NOT a <Card> — this mimics a FIELD SHELL, which layers a resting `border`
           UNDER a transparent ring that turns brand on focus. Card's edge is itself a `ring`, so the
           two collapse and tailwind-merge drops the resting edge entirely. */}
-      <div className="flex min-h-11 flex-wrap items-center gap-2 rounded-lg border border-border bg-bg px-2.5 py-2 ring-1 ring-transparent focus-within:ring-border-brand">
+      <div className="flex min-h-11 flex-wrap items-center gap-2 rounded-lg border border-secondary bg-primary px-2.5 py-2 ring-1 ring-transparent focus-within:ring-brand">
         {to.map((r) => (
           <Tag
             key={r.value}
@@ -177,10 +177,10 @@ function RecipientsField() {
             {r.label}
           </Tag>
         ))}
-        <span className="px-1 text-sm text-fg-muted">{to.length > 0 ? "Add another…" : "Add a recipient…"}</span>
+        <span className="px-1 text-sm text-tertiary">{to.length > 0 ? "Add another…" : "Add a recipient…"}</span>
       </div>
       {to.length === 0 ? (
-        <button type="button" onClick={() => setTo(RECIPIENTS)} className="self-start text-sm font-medium text-fg-brand hover:underline">
+        <button type="button" onClick={() => setTo(RECIPIENTS)} className="self-start text-sm font-medium text-brand-secondary hover:underline">
           Reset recipients
         </button>
       ) : null}
@@ -190,13 +190,13 @@ function RecipientsField() {
 
 const RECIPIENTS_CODE = `const [to, setTo] = React.useState(recipients);
 
-<div className="flex flex-wrap gap-2 rounded-lg border border-border …">
+<div className="flex flex-wrap gap-2 rounded-lg border border-secondary …">
   {to.map((r) => (
     <Tag key={r.value} leading={<Avatar size="xxs" src={r.src} name={r.label} alt="" />} onRemove={() => setTo((v) => v.filter((x) => x.value !== r.value))}>
       {r.label}
     </Tag>
   ))}
-  <span className="text-sm text-fg-muted">Add a recipient…</span>
+  <span className="text-sm text-tertiary">Add a recipient…</span>
 </div>`;
 
 /* ---------------------------------------------------------------- story: filter bar (killer demo) */
@@ -266,22 +266,22 @@ function TeamFilterBar() {
     <div className="flex w-full max-w-2xl flex-col gap-4">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="text-sm font-medium text-fg-muted">Assignee</span>
+          <span className="text-sm font-medium text-tertiary">Assignee</span>
           <TagGroup aria-label="Filter tasks by assignee" multiple value={people} onValueChange={setPeople} options={PEOPLE_OPTIONS} />
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="text-sm font-medium text-fg-muted">Status</span>
+          <span className="text-sm font-medium text-tertiary">Status</span>
           <TagGroup aria-label="Filter tasks by status" multiple value={statuses} onValueChange={setStatuses} options={STATUS_OPTIONS} />
         </div>
       </div>
 
-      <p className="text-sm text-fg-muted">
-        Showing <span className="font-medium text-fg">{Math.min(shown, TOTAL_TASKS)}</span> of {TOTAL_TASKS} tasks
+      <p className="text-sm text-tertiary">
+        Showing <span className="font-medium text-primary">{Math.min(shown, TOTAL_TASKS)}</span> of {TOTAL_TASKS} tasks
       </p>
 
       {applied.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-          <span className="text-xs font-medium text-fg-subtle uppercase">Applied</span>
+        <div className="flex flex-wrap items-center gap-2 border-t border-secondary pt-3">
+          <span className="text-xs font-medium text-quaternary uppercase">Applied</span>
           {applied.map((f) => (
             <Tag key={f.value} leading={f.leading} onRemove={f.onRemove}>
               {f.label}
@@ -401,7 +401,7 @@ function RemovableInteractionPlayground() {
             </Tag>
           ))
         ) : (
-          <span className="text-sm text-fg-muted">All removed — reset to try again.</span>
+          <span className="text-sm text-tertiary">All removed — reset to try again.</span>
         )}
       </div>
     ) : (
@@ -422,7 +422,7 @@ function RemovableInteractionPlayground() {
             <button
               type="button"
               onClick={() => setChips(["Design", "Research", "Product"])}
-              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+              className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
             >
               Reset chips
             </button>
@@ -431,7 +431,7 @@ function RemovableInteractionPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{INTERACTION_NOTE[mode]}</p>
+          <p className="text-sm text-tertiary">{INTERACTION_NOTE[mode]}</p>
           <CodeBlock code={buildInteractionCode(mode)} />
         </div>
       }
@@ -490,7 +490,7 @@ type RowOverflow = (typeof OVERFLOW_OPTIONS)[number]["value"];
 
 function buildOverflowCode(count: number, width: Width, behaviour: RowOverflow): string {
   const layout = behaviour === "wrap" ? "flex flex-wrap gap-2" : "flex gap-2 overflow-x-auto";
-  const container = `${WIDTH_CLASS[width]} w-full rounded-lg border border-dashed border-border bg-bg p-3 ${layout}`;
+  const container = `${WIDTH_CLASS[width]} w-full rounded-lg border border-dashed border-secondary bg-primary p-3 ${layout}`;
   const shown = KEYWORDS.slice(0, count);
   return [
     `const keywords = [${shown.map((k) => `"${k}"`).join(", ")}];`,
@@ -519,7 +519,7 @@ function OverflowPlayground() {
         <div
           className={cn(
             WIDTH_CLASS[width],
-            "w-full rounded-lg border border-dashed border-border bg-bg p-3",
+            "w-full rounded-lg border border-dashed border-secondary bg-primary p-3",
             behaviour === "wrap" ? "flex flex-wrap gap-2" : "flex gap-2 overflow-x-auto"
           )}
         >
@@ -543,7 +543,7 @@ function OverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {behaviour === "wrap"
               ? "flex-wrap lets the tags flow onto new lines — the container grows taller as more are added."
               : "overflow-x-auto keeps one row and scrolls horizontally — the container height stays fixed."}
@@ -574,7 +574,7 @@ const LABEL_MODE_NOTE: Record<LabelMode, string> = {
 };
 
 function buildLongLabelCode(mode: LabelMode, label: string, width: Width): string {
-  const base = `${WIDTH_CLASS[width]} w-full rounded-lg border border-dashed border-border bg-bg p-3`;
+  const base = `${WIDTH_CLASS[width]} w-full rounded-lg border border-dashed border-secondary bg-primary p-3`;
   const container = mode === "visible" ? `${base} overflow-x-auto` : base;
   const flag = mode === "visible" ? "" : ` overflow="${mode}"`;
   const cls = mode === "visible" ? "" : ' className="max-w-full"';
@@ -597,7 +597,9 @@ function LongLabelPlayground() {
       title="Long label — visible · truncate · wrap"
       description="A Tag's `overflow` defaults to `visible` — whitespace-nowrap, so it overflows. For unpredictable text, `wrap` lets it flow onto multiple lines and `truncate` clips it with an ellipsis — both need a bounded width (this container provides one)."
       preview={
-        <div className={cn(WIDTH_CLASS[width], "w-full rounded-lg border border-dashed border-border bg-bg p-3", mode === "visible" && "overflow-x-auto")}>
+        <div
+          className={cn(WIDTH_CLASS[width], "w-full rounded-lg border border-dashed border-secondary bg-primary p-3", mode === "visible" && "overflow-x-auto")}
+        >
           {/* An inline-flex pill isn't bounded by a block parent — `max-w-full` gives
               wrap/truncate a width to work against (see the Tag docs). */}
           <Tag
@@ -627,7 +629,7 @@ function LongLabelPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{LABEL_MODE_NOTE[mode]}</p>
+          <p className="text-sm text-tertiary">{LABEL_MODE_NOTE[mode]}</p>
           <CodeBlock code={buildLongLabelCode(mode, label, width)} />
         </div>
       }
@@ -669,7 +671,7 @@ const applied = categories.filter((o) => selected.includes(o.value));
 {applied.length > 0 ? (
   /* applied row — a removable Tag per selected category, same source of truth */
   <div className="flex flex-wrap items-center gap-2">
-    <span className="text-xs font-medium text-fg-subtle uppercase">Applied</span>
+    <span className="text-xs font-medium text-quaternary uppercase">Applied</span>
     {applied.map((o) => (
       <Tag key={o.value} leading={o.leading} onRemove={() => setSelected((v) => v.filter((x) => x !== o.value))}>
         {o.label}
@@ -680,8 +682,8 @@ const applied = categories.filter((o) => selected.includes(o.value));
   /* empty fallback — a labelled state instead of a bare gap */
   <div className="flex flex-col items-center gap-1 py-4 text-center">
     <FilterFunnel02Icon className="size-5 text-fg-quaternary" aria-hidden="true" />
-    <p className="text-sm font-medium text-fg">No filters applied</p>
-    <p className="text-xs text-fg-muted">Pick a tag above to narrow the list.</p>
+    <p className="text-sm font-medium text-primary">No filters applied</p>
+    <p className="text-xs text-tertiary">Pick a tag above to narrow the list.</p>
   </div>
 )}`;
 
@@ -696,10 +698,10 @@ function EmptyFilterPlayground() {
       preview={
         <div className="flex w-full max-w-md flex-col gap-4">
           <TagGroup aria-label="Filter by category" multiple value={selected} onValueChange={setSelected} options={CATEGORY_OPTIONS} />
-          <div className="border-t border-border pt-4">
+          <div className="border-t border-secondary pt-4">
             {applied.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-fg-subtle uppercase">Applied</span>
+                <span className="text-xs font-medium text-quaternary uppercase">Applied</span>
                 {applied.map((o) => (
                   <Tag key={o.value} leading={o.leading} onRemove={() => setSelected((v) => v.filter((x) => x !== o.value))}>
                     {o.label}
@@ -709,8 +711,8 @@ function EmptyFilterPlayground() {
             ) : (
               <div className="flex flex-col items-center gap-1 py-4 text-center">
                 <FilterFunnel02Icon className="size-5 text-fg-quaternary" aria-hidden="true" />
-                <p className="text-sm font-medium text-fg">No filters applied</p>
-                <p className="text-xs text-fg-muted">Pick a tag above to narrow the list.</p>
+                <p className="text-sm font-medium text-primary">No filters applied</p>
+                <p className="text-xs text-tertiary">Pick a tag above to narrow the list.</p>
               </div>
             )}
           </div>
@@ -721,7 +723,7 @@ function EmptyFilterPlayground() {
           <button
             type="button"
             onClick={() => setSelected(CATEGORY_OPTIONS.map((o) => o.value))}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Select all
           </button>
@@ -729,7 +731,7 @@ function EmptyFilterPlayground() {
             type="button"
             onClick={() => setSelected([])}
             disabled={selected.length === 0}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary disabled:cursor-not-allowed disabled:opacity-50"
           >
             Clear all
           </button>
@@ -737,7 +739,7 @@ function EmptyFilterPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             Removing the last chip returns to the empty state — the removable Tags and the TagGroup selection share one source of truth.
           </p>
           <CodeBlock code={EMPTY_FILTER_CODE} />
@@ -836,8 +838,8 @@ function GroupPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Tag group playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Tag group playground</h3>
+        <p className="text-sm text-tertiary">
           The selectable sibling: a data-first group of toggle pills. Arrow keys move focus; Space/Enter toggles; every pill carries a persistent mini checkbox.
           The last option is deliberately long (bounded by its own <code>className</code>) so the group-level wrap / truncate axis has something to act on.
         </p>

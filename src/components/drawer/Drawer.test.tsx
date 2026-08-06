@@ -223,7 +223,7 @@ describe("Drawer", () => {
 
   it("keepMounted: the closed scrim goes transparent + click-through, and still owns an exit fade", () => {
     render(persistedDrawer(false, true));
-    const backdrop = document.querySelector(".bg-bg-overlay") as HTMLElement;
+    const backdrop = document.querySelector(".bg-overlay") as HTMLElement;
     expect(backdrop).not.toBeNull();
     // The resting-closed scrim must not blanket (or click-block) the page. That was once a
     // `data-[closed]:hidden`, but `display: none` CANCELS a running transition and Base UI stamps

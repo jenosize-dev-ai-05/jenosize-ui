@@ -415,16 +415,16 @@ describe("Tree — geometry", () => {
    * state, for the same reason a trunk doesn't — the mark belongs to the level. */
   it("the dot and the chevron both wear the guide line's token, and the dot ignores row state", () => {
     setup({ guide: "dot", options: { defaultExpanded: ["docs"], selection: "single", defaultSelected: ["spec"] } });
-    expect(tokens(dot("spec.md")!)).toContain("bg-border-strong");
+    expect(tokens(dot("spec.md")!)).toContain("bg-border-primary");
     expect(tokens(dot("spec.md")!)).not.toContain("bg-current");
     // …on a SELECTED row too: the fill passes under the mark rather than recolouring it.
-    expect(tokens(row("spec.md"))).toContain("bg-bg-selected");
+    expect(tokens(row("spec.md"))).toContain("bg-selected");
 
-    expect(tokens(chevron("Documents"))).toContain("text-border-strong");
-    expect(tokens(chevron("Documents"))).not.toContain("text-fg-subtle");
+    expect(tokens(chevron("Documents"))).toContain("text-border-primary");
+    expect(tokens(chevron("Documents"))).not.toContain("text-quaternary");
     /* The strong hover is load-bearing, not decoration: `border-strong` is 1.47:1 on white, below the
      * 3:1 floor for a UI affordance, so hover is where the control becomes unambiguous. */
-    expect(tokens(chevron("Documents"))).toContain("group-hover/row:text-fg");
+    expect(tokens(chevron("Documents"))).toContain("group-hover/row:text-primary");
   });
 
   /* A message row — the empty-branch line, the in-flight placeholder, the failure line — has no chevron,
@@ -812,7 +812,7 @@ describe("Tree — selection", () => {
      * to survive the hover interaction, which is the whole risk of going neutral.
      *
      * The bug we refused to port from UUI's table: selected and hovered were the same fill, so
-     * selection vanished the moment the pointer moved. `bg-bg-ghost-hover` is TRANSLUCENT and
+     * selection vanished the moment the pointer moved. `bg-ghost-hover` is TRANSLUCENT and
      * `background-color` holds ONE value, so a hover wash REPLACES a selected fill rather than
      * layering over it. The selected row therefore takes the OPAQUE step and deepens from it.
      * Asserted here on the classes (jsdom computes no compositing); measured in the browser pass. */
@@ -820,20 +820,20 @@ describe("Tree — selection", () => {
     const selectedRow = tokens(row("spec.md"));
     const idleRow = tokens(row("readme.md"));
 
-    expect(selectedRow).toContain("bg-bg-selected");
+    expect(selectedRow).toContain("bg-selected");
     // The label is NOT recoloured — a neutral selection is a fill, not a tone.
-    expect(selectedRow).toContain("text-fg");
-    expect(selectedRow).not.toContain("text-fg-brand");
-    expect(selectedRow).toContain("hover:bg-bg-selected-hover");
-    expect(selectedRow).not.toContain("hover:bg-bg-ghost-hover");
-    /* NOT the muted stops, and this is the assertion that pins the measurement down: `bg-bg-muted`
+    expect(selectedRow).toContain("text-primary");
+    expect(selectedRow).not.toContain("text-brand-secondary");
+    expect(selectedRow).toContain("hover:bg-selected-hover");
+    expect(selectedRow).not.toContain("hover:bg-ghost-hover");
+    /* NOT the muted stops, and this is the assertion that pins the measurement down: `bg-tertiary`
      * reads 0.903 in light against a ghost hover of 0.880 — a selected row LIGHTER than a hovered
-     * one — and it is byte-identical to `--color-border` in dark, which erases the row's own guide
+     * one — and it is byte-identical to `--color-border-secondary` in dark, which erases the row's own guide
      * rules. `--color-bg-selected` is the role that exists to escape both. */
-    expect(selectedRow).not.toContain("bg-bg-muted");
-    expect(selectedRow).not.toContain("hover:bg-bg-muted-hover");
-    expect(idleRow).not.toContain("bg-bg-selected");
-    expect(idleRow).toContain("hover:bg-bg-ghost-hover");
+    expect(selectedRow).not.toContain("bg-tertiary");
+    expect(selectedRow).not.toContain("hover:bg-quaternary");
+    expect(idleRow).not.toContain("bg-selected");
+    expect(idleRow).toContain("hover:bg-ghost-hover");
   });
 
   it("an inherited row shows as checked under cascade, without being in the stored set", async () => {
@@ -886,7 +886,7 @@ describe("Tree — async chrome", () => {
     const item = screen.getByRole("treeitem", { name: /Remote/ });
     expect(item).not.toHaveAttribute("aria-busy");
     // The error mark rides the chevron slot, so a collapsed-again branch still reads as broken.
-    expect(tokens(chevron("Remote"))).toContain("text-fg-error");
+    expect(tokens(chevron("Remote"))).toContain("text-error-primary");
   });
 
   it("the retry button is tabbable but NOT reachable by ↓", async () => {
@@ -1158,7 +1158,7 @@ describe("Tree — reorder", () => {
       fireEvent.mouseDown(row("Two"), { clientX: 200, clientY: 154 });
       fireEvent.mouseMove(document, { clientX: 200, clientY: 190 });
       // No indicator at all for a drop that will be refused.
-      expect(document.querySelector(".bg-bg-brand")).toBeNull();
+      expect(document.querySelector(".bg-brand-solid")).toBeNull();
       fireEvent.mouseUp(document, { clientX: 200, clientY: 190 });
       expect(onMove).not.toHaveBeenCalled();
     } finally {

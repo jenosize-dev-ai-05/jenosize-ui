@@ -136,20 +136,20 @@ const INDICATOR_SIZE: Record<RadioGroupSize, string> = {
 // color) for a seamless edge; disabled is a faded opacity-50. `mt-0.5` + the row's
 // `items-start` top-aligns the control to the label cap height (UUI `RadioButtonBase`).
 const CONTROL_BASE =
-  "relative mt-0.5 inline-flex shrink-0 items-center justify-center rounded-full ring-1 ring-inset bg-bg " +
-  "transition-colors duration-100 ease-linear outline-ring focus-visible:outline-2 focus-visible:outline-offset-2 " +
-  "data-[checked]:bg-bg-brand";
+  "relative mt-0.5 inline-flex shrink-0 items-center justify-center rounded-full ring-1 ring-inset bg-primary " +
+  "transition-colors duration-100 ease-linear outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2 " +
+  "data-[checked]:bg-brand-solid";
 
 function controlClasses(size: RadioGroupSize, invalid: boolean, disabled: boolean): string {
   return cn(
     CONTROL_BASE,
     CONTROL_SIZE[size],
-    "data-[checked]:ring-border-brand-solid",
+    "data-[checked]:ring-brand-solid",
     // UUI has NO hover and NO active state on the control — the fill/rim change
     // only on selection (matching Checkbox / Switch).
     disabled
-      ? cn("cursor-not-allowed opacity-50 data-[unchecked]:bg-bg-muted", invalid ? "ring-border-error" : "ring-border-strong")
-      : cn("cursor-pointer", invalid ? "ring-border-error outline-ring-error" : "ring-border-strong")
+      ? cn("cursor-not-allowed opacity-50 data-[unchecked]:bg-tertiary", invalid ? "ring-error_subtle" : "ring-primary")
+      : cn("cursor-pointer", invalid ? "ring-error_subtle outline-focus-ring-error" : "ring-primary")
   );
 }
 
@@ -188,7 +188,7 @@ function RadioGroupItem(props: RadioGroupItemProps) {
           <Radio.Indicator
             keepMounted
             className={cn(
-              "rounded-full bg-fg-on-brand opacity-0 transition-opacity duration-100 ease-linear data-[checked]:opacity-100",
+              "rounded-full bg-fg-white opacity-0 transition-opacity duration-100 ease-linear data-[checked]:opacity-100",
               INDICATOR_SIZE[ctx.size]
             )}
           />
@@ -204,7 +204,7 @@ RadioGroupItem.displayName = "RadioGroupItem";
 /** Titled cluster heading for grouped `options` — a non-interactive section label
  *  (bounded: plain string, no arbitrary node). */
 function RadioGroupSectionLabel({ children }: { children: React.ReactNode }) {
-  return <span className="font-sans text-sm font-medium text-fg">{children}</span>;
+  return <span className="font-sans text-sm font-medium text-primary">{children}</span>;
 }
 
 function RadioGroupRoot<V extends string = string>(props: RadioGroupProps<V>) {

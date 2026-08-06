@@ -68,7 +68,7 @@ Extends `React.ComponentPropsWithoutRef<"textarea">` except `size` and the resty
 | `tooltip`               | `string`               | —            | Help-circle tooltip trigger after the label (the tooltip's title line). Stays interactive even when the field is `disabled`.                                                                                                                                                                                                                          |
 | `tooltipDescription`    | `string`               | —            | Optional secondary line under `tooltip` in the tooltip surface.                                                                                                                                                                                                                                                                                       |
 | `hint`                  | `string`               | —            | Helper text under the field (`Field.Description`). Hidden while an `error` is shown.                                                                                                                                                                                                                                                                  |
-| `invalid`               | `boolean`              | `false`      | Error state: red border (`--color-border-error`) + error focus ring (`--color-ring-error`) and sets `aria-invalid`.                                                                                                                                                                                                                                   |
+| `invalid`               | `boolean`              | `false`      | Error state: red border (`--color-border-error_subtle`) + error focus ring (`--color-focus-ring-error`) and sets `aria-invalid`.                                                                                                                                                                                                                      |
 | `error`                 | `string`               | `undefined`  | Optional error message, associated to the control via Base UI `Field` (`aria-describedby`). A truthy `error` also implies `invalid`.                                                                                                                                                                                                                  |
 | `autoResize`            | `boolean`              | `false`      | When `true`, the field grows to fit content and the manual resize handle is removed (forces `resize="none"`).                                                                                                                                                                                                                                         |
 | `resize`                | `"none" \| "vertical"` | `"vertical"` | Manual resize affordance. Ignored when `autoResize` is `true`.                                                                                                                                                                                                                                                                                        |
@@ -76,7 +76,7 @@ Extends `React.ComponentPropsWithoutRef<"textarea">` except `size` and the resty
 | `disabled`              | `boolean`              | `false`      | Disables the control; Field propagates the disabled state to label/styling.                                                                                                                                                                                                                                                                           |
 | `required`              | `boolean`              | `false`      | Marks the field required for native + Field validation.                                                                                                                                                                                                                                                                                               |
 | `hideRequiredIndicator` | `boolean`              | `false`      | Suppress the visual `*` while keeping `required` semantics — for forms where every field is required and the asterisks become noise (UUI parity).                                                                                                                                                                                                     |
-| `placeholder`           | `string`               | —            | Placeholder text, colored with `--color-fg-subtle`.                                                                                                                                                                                                                                                                                                   |
+| `placeholder`           | `string`               | —            | Placeholder text, colored with `--color-text-quaternary`.                                                                                                                                                                                                                                                                                             |
 | `name`                  | `string`               | —            | Form field name.                                                                                                                                                                                                                                                                                                                                      |
 | `maxLength`             | `number`               | —            | Native max length (no built-in counter — compose one in `hint`, see Fixed by design).                                                                                                                                                                                                                                                                 |
 | `readOnly`              | `boolean`              | `false`      | Read-only control; the attribute locks editing but the field keeps the default resting ring (Untitled UI does not style read-only distinctly).                                                                                                                                                                                                        |
@@ -91,18 +91,18 @@ Extends `React.ComponentPropsWithoutRef<"textarea">` except `size` and the resty
   - Min-height derives from the row count + line-height (override the count with the `rows` prop); width fills the container by default (`fullWidth`), so bound it with a `className` width.
   - The three height shapes are all reachable from `rows` + `resize`, and only the third needs `autoResize`: **fixed** (`rows={8} resize="none"` — locked, overflow scrolls), **draggable** (`rows={8}` with the default `resize="vertical"` — that height is the starting point), **grow-to-fit** (`autoResize`, where `rows` becomes the floor).
 - **state** — **`default`** · `error`
-  - `default`: border `--color-border`, focus ring `--color-ring`.
-  - `error`: border `--color-border-error`, focus ring `--color-ring-error`, message text `--color-fg-error`. Driven by the `invalid` prop (or a truthy `error`), reflected by Field as `aria-invalid`.
+  - `default`: border `--color-border-secondary`, focus ring `--color-focus-ring`.
+  - `error`: border `--color-border-error_subtle`, focus ring `--color-focus-ring-error`, message text `--color-text-error-primary`. Driven by the `invalid` prop (or a truthy `error`), reflected by Field as `aria-invalid`.
 
 ## States
 
-- **resting:** `--color-bg` fill, text `--color-fg`, base `--shadow-xs`, and an inset `ring-1` in `--color-border-strong` — the resting edge IS the ring (no separate border underneath).
+- **resting:** `--color-bg-primary` fill, text `--color-text-primary`, base `--shadow-xs`, and an inset `ring-1` in `--color-border-primary` — the resting edge IS the ring (no separate border underneath).
 - **no hover:** text-entry controls react only on focus (matching Untitled UI); there is no hover state.
-- **focus-visible:** the inset ring widens to `ring-2` and recolors to `--color-ring` (error → `--color-ring-error`), animated via `transition-shadow duration-100 ease-linear`.
+- **focus-visible:** the inset ring widens to `ring-2` and recolors to `--color-focus-ring` (error → `--color-focus-ring-error`), animated via `transition-shadow duration-100 ease-linear`.
 - **disabled:** `opacity-50` + `cursor-not-allowed` — the resting styling is retained, just faded (NOT a gray fill/text swap); the resize grip stays visible, faded with the rest of the control (UUI keeps it).
 - **read-only:** no distinct styling — identical to the resting state (Untitled UI does not style read-only); the `readOnly` attribute still locks editing.
-- **error:** inset ring `--color-border-error` → on focus `--color-ring-error`; `Field.Error` message in `--color-fg-error` (`text-sm` at md/lg, `text-xs` at sm).
-- **placeholder:** `--color-fg-subtle`.
+- **error:** inset ring `--color-border-error_subtle` → on focus `--color-focus-ring-error`; `Field.Error` message in `--color-text-error-primary` (`text-sm` at md/lg, `text-xs` at sm).
+- **placeholder:** `--color-text-quaternary`.
 - **resize grip:** a custom SVG glyph (two diagonal strokes in the `border-strong` color) drawn into the native `::-webkit-resizer` corner, replacing the OS default handle — shown only when `resize="vertical"` (webkit browsers).
 
 ## Height ownership
@@ -126,15 +126,15 @@ its old height until the next keystroke.
 
 ## Tokens used
 
-- Surfaces: `--color-bg`
-- Foreground: `--color-fg`, `--color-fg-secondary` (label), `--color-fg-muted` (hint), `--color-fg-subtle` (placeholder), `--color-fg-brand` (required `*`), `--color-fg-error`
-- Borders (inset ring): `--color-border-strong`, `--color-border-error`
-- Focus ring: `--color-ring`, `--color-ring-error`
+- Surfaces: `--color-bg-primary`
+- Foreground: `--color-text-primary`, `--color-text-secondary` (label), `--color-text-tertiary` (hint), `--color-text-quaternary` (placeholder), `--color-text-brand-secondary` (required `*`), `--color-text-error-primary`
+- Borders (inset ring): `--color-border-primary`, `--color-border-error_subtle`
+- Focus ring: `--color-focus-ring`, `--color-focus-ring-error`
 - Radii: `--radius-md`
 - Shadow: `--shadow-xs`
 - Resize grip: `--textarea-resize-handle` (custom `::-webkit-resizer` glyph, `border-strong` color, light/dark pair)
 - Typography: `--text-sm`, `--text-md`, `--text-xs`, `--font-weight-medium`
-- (Label = `text-sm`/500/`--color-fg-secondary`; hint = `text-sm` (md/lg) `--color-fg-muted`; error = `text-sm` (md/lg) `--color-fg-error`.)
+- (Label = `text-sm`/500/`--color-text-secondary`; hint = `text-sm` (md/lg) `--color-text-tertiary`; error = `text-sm` (md/lg) `--color-text-error-primary`.)
 
 ## Accessibility
 

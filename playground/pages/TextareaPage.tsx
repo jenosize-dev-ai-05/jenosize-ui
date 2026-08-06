@@ -125,8 +125,8 @@ function TextareaPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Textarea playground</h3>
-        <p className="text-sm text-fg-muted">Configure one textarea and copy the code — every prop is a control.</p>
+        <h3 className="text-lg font-semibold text-primary">Textarea playground</h3>
+        <p className="text-sm text-tertiary">Configure one textarea and copy the code — every prop is a control.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -260,8 +260,8 @@ function SupportReplyComposer() {
         className="flex flex-col gap-4"
       >
         <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-semibold text-fg">Ticket #4821 — CSV export fails</span>
-          <span className="text-xs text-fg-muted">Olivia Rhye · olivia@acme.com</span>
+          <span className="text-sm font-semibold text-primary">Ticket #4821 — CSV export fails</span>
+          <span className="text-xs text-tertiary">Olivia Rhye · olivia@acme.com</span>
         </div>
         <Textarea
           label="Reply"
@@ -283,7 +283,7 @@ function SupportReplyComposer() {
             Send reply
           </Button>
         </div>
-        {sent ? <p className="text-right text-sm text-fg-success">Reply sent to olivia@acme.com.</p> : null}
+        {sent ? <p className="text-right text-sm text-success-primary">Reply sent to olivia@acme.com.</p> : null}
       </form>
     </Card>
   );
@@ -318,7 +318,7 @@ ${p.map((s) => `  ${s}`).join("\n")}
 
 {/* the action row — Post stays disabled until there is something to post */}
 <div className="flex items-center justify-between gap-3">
-  <span className="text-xs text-fg-muted">Markdown supported</span>
+  <span className="text-xs text-tertiary">Markdown supported</span>
   <Button size="sm" disabled={!draft.trim()}>Post comment</Button>
 </div>`;
 }
@@ -334,12 +334,12 @@ function CommentComposerPlayground() {
       preview={
         <Card padding="none" className="flex w-full max-w-md flex-col gap-4 p-5">
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-fg">Design review — Homepage hero</span>
-            <span className="text-xs text-fg-muted">3 comments</span>
+            <span className="text-sm font-semibold text-primary">Design review — Homepage hero</span>
+            <span className="text-xs text-tertiary">3 comments</span>
           </div>
-          <div className="flex flex-col gap-1 rounded-lg bg-bg-subtle p-3">
-            <span className="text-xs font-semibold text-fg">Phoenix Baker</span>
-            <span className="text-sm text-fg-muted">Pushed the new spacing scale — take another look when you get a minute.</span>
+          <div className="flex flex-col gap-1 rounded-lg bg-secondary p-3">
+            <span className="text-xs font-semibold text-primary">Phoenix Baker</span>
+            <span className="text-sm text-tertiary">Pushed the new spacing scale — take another look when you get a minute.</span>
           </div>
           <Textarea
             aria-label="Add a comment"
@@ -351,7 +351,7 @@ function CommentComposerPlayground() {
             onChange={(e) => setDraft(e.target.value)}
           />
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-fg-muted">Markdown supported</span>
+            <span className="text-xs text-tertiary">Markdown supported</span>
             <Button size="sm" disabled={!draft.trim()}>
               Post comment
             </Button>
@@ -369,7 +369,7 @@ function CommentComposerPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {cfg.autoResize
               ? "Auto-grow is on: the box is exactly as tall as the draft — one line when empty, taller as you type. It never scrolls."
               : "Auto-grow is off: the box keeps its fixed height and a longer draft scrolls inside it."}
@@ -427,7 +427,7 @@ function ProfileBioSettings() {
 
   return (
     <Card padding="lg" className="flex w-full max-w-md flex-col gap-5">
-      <h4 className="text-md font-semibold text-fg">Public profile</h4>
+      <h4 className="text-md font-semibold text-primary">Public profile</h4>
       <Textarea
         label="Bio"
         required
@@ -555,7 +555,7 @@ function GrowthPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{growthNote(mode, content, rows, scrollFade)}</p>
+          <p className="text-sm text-tertiary">{growthNote(mode, content, rows, scrollFade)}</p>
           <CodeBlock code={buildGrowthCode(mode, content, rows, scrollFade)} />
         </div>
       }
@@ -623,7 +623,7 @@ function ValidationPlayground() {
               setReason("Too pricey");
               setSubmitted(true);
             }}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Reset to invalid
           </button>
@@ -631,7 +631,7 @@ function ValidationPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {error
               ? "error is non-empty → the field is invalid (red ring + red *), and the message takes the hint's place under the box."
               : "Long enough → no error, so the hint returns and the ring/asterisk go back to their resting colour."}
@@ -699,7 +699,7 @@ function StatePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{STATE_NOTE[state]}</p>
+          <p className="text-sm text-tertiary">{STATE_NOTE[state]}</p>
           <CodeBlock code={buildStateCode(state, hasValue)} />
         </div>
       }
@@ -773,7 +773,7 @@ function ResizePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{RESIZE_NOTE[autoResize ? "auto" : resize]}</p>
+          <p className="text-sm text-tertiary">{RESIZE_NOTE[autoResize ? "auto" : resize]}</p>
           <CodeBlock code={buildResizeCode(resize, autoResize, size, rows)} />
         </div>
       }
@@ -1022,23 +1022,23 @@ export function TextareaPage() {
       >
         <div className="grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-fg-muted">resize=&quot;vertical&quot;</span>
+            <span className="text-xs font-medium text-tertiary">resize=&quot;vertical&quot;</span>
             <Textarea aria-label="Vertical resize" resize="vertical" defaultValue="Drag the handle in the bottom-right corner to grow or shrink me." />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-fg-muted">resize=&quot;none&quot;</span>
+            <span className="text-xs font-medium text-tertiary">resize=&quot;none&quot;</span>
             <Textarea aria-label="No resize" resize="none" defaultValue="My height is locked — no drag handle is shown." />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-fg-muted">{'resize="none" + rows={8}'}</span>
+            <span className="text-xs font-medium text-tertiary">{'resize="none" + rows={8}'}</span>
             <Textarea aria-label="Locked at eight rows" resize="none" rows={8} defaultValue={LONG_TEXT} />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-fg-muted">autoResize (seeded)</span>
+            <span className="text-xs font-medium text-tertiary">autoResize (seeded)</span>
             <Textarea aria-label="Auto resize" autoResize defaultValue={MULTILINE} />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-fg-muted">autoResize (empty)</span>
+            <span className="text-xs font-medium text-tertiary">autoResize (empty)</span>
             <Textarea aria-label="Auto resize from empty" autoResize placeholder="Starts one row tall — type to grow" />
           </div>
         </div>
@@ -1051,11 +1051,11 @@ export function TextareaPage() {
       >
         <div className="grid w-full gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-fg-muted">default (hard clip)</span>
+            <span className="text-xs font-medium text-tertiary">default (hard clip)</span>
             <Textarea aria-label="Without scroll fade" defaultValue={LONG_TEXT} />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-fg-muted">scrollFade</span>
+            <span className="text-xs font-medium text-tertiary">scrollFade</span>
             <Textarea aria-label="With scroll fade" defaultValue={LONG_TEXT} scrollFade />
           </div>
         </div>

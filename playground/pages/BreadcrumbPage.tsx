@@ -85,8 +85,8 @@ function BreadcrumbPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Breadcrumb playground</h3>
-        <p className="text-sm text-fg-muted">Configure one trail and copy the code.</p>
+        <h3 className="text-lg font-semibold text-primary">Breadcrumb playground</h3>
+        <p className="text-sm text-tertiary">Configure one trail and copy the code.</p>
       </div>
 
       {/* Two columns only from `lg`: a 5-crumb trail needs real width, and at the `sm` breakpoint
@@ -135,8 +135,8 @@ const PAGE_HEADER_CODE = `<div className="flex flex-col gap-4">
 
   <div className="flex items-center justify-between gap-4">
     <div>
-      <h1 className="text-2xl font-semibold text-fg">Team members</h1>
-      <p className="text-sm text-fg-muted">Manage who can access this workspace.</p>
+      <h1 className="text-2xl font-semibold text-primary">Team members</h1>
+      <p className="text-sm text-tertiary">Manage who can access this workspace.</p>
     </div>
     <Button leading={<PlusIcon />}>Invite</Button>
   </div>
@@ -155,8 +155,8 @@ function PageHeaderStory() {
 
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-fg">Team members</h1>
-            <p className="text-sm text-fg-muted">Manage who can access this workspace.</p>
+            <h1 className="text-2xl font-semibold text-primary">Team members</h1>
+            <p className="text-sm text-tertiary">Manage who can access this workspace.</p>
           </div>
           <Button leading={<PlusIcon />}>Invite</Button>
         </div>

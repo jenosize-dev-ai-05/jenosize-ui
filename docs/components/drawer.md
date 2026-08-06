@@ -170,20 +170,20 @@ Same asymmetric gutters as `Dialog`: 24px above/below the **body** (the panel's 
 - **retuning it** — there is deliberately **no `duration` prop** (an opinionated component doesn't take an open `number`; AGENTS §1, §4 _Typing_). The three values are theme variables — `--drawer-duration-in`, `--drawer-duration-out`, `--ease-drawer` in `src/styles/theme.css` — so an app redeclares them in its own `:root` after the library stylesheet and every drawer follows. A new `--ease-*` token must also be registered in `src/lib/cn.ts`, or tailwind-merge won't treat it as conflicting with `ease-out` and the class will silently lose (that is a measured bug, not a hypothetical — it is how the scrim ended up on a different curve from the panel it moves with).
 - **the curve is load-bearing, and it is not `ease-*`** — the panel travels its full width, and at that distance the easing is what the eye reads. The pair this replaced both traced badly on a 400px panel: `ease-out` is `cubic-bezier(0, 0, 0.2, 1)`, whose `p1x = 0` gives **infinite initial velocity** (measured: 88px in the first painted frame, then the last 5% crawling for ~90ms), and `ease-in` on the exit moved only 27px in the first 40ms after the keypress, which reads as the panel hesitating after your input. The house curve keeps a fast-but-finite start and lands flat; on the exit its slow tail plays out past the viewport edge where nothing can see it.
 - **swiping** — Base UI stamps `data-swiping` and applies the drag as an inline `transform`. That is a **different CSS property** from the `translate` longhand our slide classes compile to, so drag and enter/exit compose instead of clobbering each other. Releasing past the threshold dismisses; releasing short springs back.
-- **close icon — hover / focus-visible** — inherited from `CloseButton`: icon `--color-fg-quaternary` → `--color-fg-quaternary-hover` on `--color-bg-subtle`; focus is the locked outset 2px `--color-ring` outline at 2px offset. No pressed/active restyle.
+- **close icon — hover / focus-visible** — inherited from `CloseButton`: icon `--color-fg-quaternary` → `--color-fg-quaternary_hover` on `--color-bg-secondary`; focus is the locked outset 2px `--color-focus-ring` outline at 2px offset. No pressed/active restyle.
 - **body — scroll** — When content overflows, the body scrolls internally (with a scroll-fade mask) while header/footer stay pinned; page scroll is locked by the primitive.
 
 ## Tokens used
 
-- `--color-bg` — panel surface
+- `--color-bg-primary` — panel surface
 - `--color-bg-overlay` — backdrop scrim (gray-950 @ 50%, constant in both themes)
-- `--color-border-alt` — 1px panel edge on the **one side facing the page** (`border-l` for `side="right"`, and so on — the other three sides are flush to the viewport, where a hairline would read as a stray rule along the screen edge). Black/10% light, gray-800 dark.
-- `--color-border` — header / footer divider hairline (`dividers`)
-- `--color-fg` — title text
-- `--color-fg-muted` — description and default body text
-- `--color-fg-quaternary` / `--color-fg-quaternary-hover` — close icon rest / hover
-- `--color-bg-subtle` — close icon hover background
-- `--color-ring` — close-button focus-visible outline
+- `--color-border-secondary_alt` — 1px panel edge on the **one side facing the page** (`border-l` for `side="right"`, and so on — the other three sides are flush to the viewport, where a hairline would read as a stray rule along the screen edge). Black/10% light, gray-800 dark.
+- `--color-border-secondary` — header / footer divider hairline (`dividers`)
+- `--color-text-primary` — title text
+- `--color-text-tertiary` — description and default body text
+- `--color-fg-quaternary` / `--color-fg-quaternary_hover` — close icon rest / hover
+- `--color-bg-secondary` — close icon hover background
+- `--color-focus-ring` — close-button focus-visible outline
 - `--shadow-xl` — panel elevation
 - `--text-lg`, `--text-lg--line-height`, `--text-lg--letter-spacing` — title (H3)
 - `--text-sm`, `--text-sm--line-height` — description / body

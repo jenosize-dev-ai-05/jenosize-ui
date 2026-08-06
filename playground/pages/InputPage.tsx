@@ -56,7 +56,7 @@ const PROTOCOLS = [
 const INLINE_ICON_BUTTON_CLASS =
   "inline-flex shrink-0 cursor-pointer rounded-md p-0.5 text-fg-quaternary transition duration-100 ease-linear outline-none " +
   // No `!` needed: Input's shell no longer ships a blanket `[&_svg]` rule (see SLOT_ICON).
-  "hover:text-fg-quaternary-hover focus-visible:text-fg-quaternary-hover [&_svg]:size-4 [&_svg]:[stroke-width:2.25px]";
+  "hover:text-fg-quaternary_hover focus-visible:text-fg-quaternary_hover [&_svg]:size-4 [&_svg]:[stroke-width:2.25px]";
 
 const PLACEHOLDER: Record<InputType, string> = {
   text: "Olivia Rhye",
@@ -84,8 +84,8 @@ function PasswordChecklist() {
     <ul className="mt-0.5 flex flex-col gap-1.5">
       {rules.map((r) => (
         <li key={r.text} className="flex items-center gap-2">
-          <CheckIcon className={cn("size-4 shrink-0", r.ok ? "text-fg-success" : "text-fg-subtle")} />
-          <span className={r.ok ? "text-fg" : "text-fg-muted"}>{r.text}</span>
+          <CheckIcon className={cn("size-4 shrink-0", r.ok ? "text-success-primary" : "text-quaternary")} />
+          <span className={r.ok ? "text-primary" : "text-tertiary"}>{r.text}</span>
         </li>
       ))}
     </ul>
@@ -171,8 +171,8 @@ function InputPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Input playground</h3>
-        <p className="text-sm text-fg-muted">Configure one input and copy the code — every prop is a control.</p>
+        <h3 className="text-lg font-semibold text-primary">Input playground</h3>
+        <p className="text-sm text-tertiary">Configure one input and copy the code — every prop is a control.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -299,8 +299,8 @@ function SignInForm() {
     <Card padding="lg" className="w-full max-w-sm">
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <h4 className="text-lg font-semibold text-fg">Sign in</h4>
-          <p className="text-sm text-fg-muted">Welcome back — enter your details.</p>
+          <h4 className="text-lg font-semibold text-primary">Sign in</h4>
+          <p className="text-sm text-tertiary">Welcome back — enter your details.</p>
         </div>
 
         <Input
@@ -319,7 +319,7 @@ function SignInForm() {
 
         <div className="flex flex-col gap-1.5">
           <Input type="password" label="Password" required leading={<Lock01Icon />} placeholder="••••••••" autoComplete="current-password" />
-          <a href="#" onClick={(e) => e.preventDefault()} className="self-end text-sm font-semibold text-fg-brand hover:underline">
+          <a href="#" onClick={(e) => e.preventDefault()} className="self-end text-sm font-semibold text-brand-secondary hover:underline">
             Forgot password?
           </a>
         </div>
@@ -327,10 +327,10 @@ function SignInForm() {
         <Button type="submit" fullWidth>
           Sign in
         </Button>
-        {done ? <p className="text-center text-sm text-fg-success">Signed in — welcome back, {email}.</p> : null}
-        <p className="text-center text-sm text-fg-muted">
+        {done ? <p className="text-center text-sm text-success-primary">Signed in — welcome back, {email}.</p> : null}
+        <p className="text-center text-sm text-tertiary">
           Don’t have an account?{" "}
-          <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-fg-brand hover:underline">
+          <a href="#" onClick={(e) => e.preventDefault()} className="font-semibold text-brand-secondary hover:underline">
             Sign up
           </a>
         </p>
@@ -403,7 +403,7 @@ function SearchPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {query
               ? "There is a value, so the clear button shows and the ⌘K hint is suppressed."
               : "The field is empty — the ⌘K hint shows and there is nothing to clear."}
@@ -435,7 +435,7 @@ const ADDONS_CODE = `<Input
 function AddonsComposition() {
   return (
     <Card padding="lg" className="flex w-full max-w-md flex-col gap-5">
-      <h4 className="text-md font-semibold text-fg">Workspace settings</h4>
+      <h4 className="text-md font-semibold text-primary">Workspace settings</h4>
       <Input
         label="Workspace URL"
         defaultValue="acme"
@@ -513,7 +513,7 @@ function ValidationPlayground() {
               setEmail("olivia");
               setSubmitted(true);
             }}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Reset to invalid
           </button>
@@ -521,7 +521,7 @@ function ValidationPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {error
               ? "error is non-empty → the field is invalid (red ring + red *), and the hint is hidden in favour of the message."
               : "Valid → no error, so the hint shows and the ring/asterisk return to their resting colour."}
@@ -590,7 +590,7 @@ function StatePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{STATE_NOTE[state]}</p>
+          <p className="text-sm text-tertiary">{STATE_NOTE[state]}</p>
           <CodeBlock code={buildStateCode(state, hasValue)} />
         </div>
       }
@@ -673,7 +673,7 @@ function OverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {OVERFLOW_NOTE[c]}
             {!fadeApplies && scrollFade ? " (Scroll fade only affects overflowing input text.)" : ""}
           </p>
@@ -715,8 +715,8 @@ React.useEffect(() => {
   onChange={(e) => setName(e.target.value)}
   trailing={
     status === "checking" ? <Loading02Icon className="animate-spin" />
-    : status === "available" ? <CheckIcon className="text-fg-success" />
-    : status === "taken" ? <XCloseIcon className="text-fg-error" />
+    : status === "available" ? <CheckIcon className="text-success-primary" />
+    : status === "taken" ? <XCloseIcon className="text-error-primary" />
     : undefined
   }
   hint={status === "available" ? "Nice — that one’s free." : "3–20 characters, letters and numbers."}
@@ -750,9 +750,9 @@ function LoadingPlayground() {
     status === "checking" ? (
       <Loading02Icon className="animate-spin" />
     ) : status === "available" ? (
-      <CheckIcon className="text-fg-success" />
+      <CheckIcon className="text-success-primary" />
     ) : status === "taken" ? (
-      <XCloseIcon className="text-fg-error" />
+      <XCloseIcon className="text-error-primary" />
     ) : undefined;
 
   return (
@@ -779,7 +779,7 @@ function LoadingPlayground() {
           <button
             type="button"
             onClick={() => setNonce((n) => n + 1)}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Re-check
           </button>
@@ -787,7 +787,7 @@ function LoadingPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {status === "checking"
               ? "Checking availability… the spinner holds the trailing slot until the request resolves."
               : status === "available"
@@ -883,7 +883,7 @@ function AddonPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {content === "unit"
               ? "InputAddon is static text/units; it reads {side, size} from the host slot — the sm/md (px-3) vs lg (px-3.5) bleed is automatic."
               : "Interactive add-ons drop their own box via the seamless prop and share the field's one outline; the divider, bleed, AND size all come from the host slot — the segment adopts the field size (sm→w-9 · md→w-10 · lg→w-11), no size prop needed."}
@@ -953,16 +953,16 @@ const REF_RICH_HINT_CODE = `<Input
   hint={
     <ul className="mt-0.5 flex flex-col gap-1.5">
       <li className="flex items-center gap-2">
-        <CheckIcon className="size-4 shrink-0 text-fg-success" />
-        <span className="text-fg">At least 8 characters</span>
+        <CheckIcon className="size-4 shrink-0 text-success-primary" />
+        <span className="text-primary">At least 8 characters</span>
       </li>
       <li className="flex items-center gap-2">
-        <CheckIcon className="size-4 shrink-0 text-fg-success" />
-        <span className="text-fg">One uppercase letter</span>
+        <CheckIcon className="size-4 shrink-0 text-success-primary" />
+        <span className="text-primary">One uppercase letter</span>
       </li>
       <li className="flex items-center gap-2">
-        <CheckIcon className="size-4 shrink-0 text-fg-subtle" />
-        <span className="text-fg-muted">One number</span>
+        <CheckIcon className="size-4 shrink-0 text-quaternary" />
+        <span className="text-tertiary">One number</span>
       </li>
     </ul>
   }

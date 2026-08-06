@@ -14,9 +14,9 @@ describe("Tag", () => {
   it("renders a neutral pill with semantic tokens (no raw ramp)", () => {
     render(<Tag>Design</Tag>);
     const el = screen.getByText("Design").closest("span")!.parentElement!;
-    expect(el.className).toContain("bg-bg");
-    expect(el.className).toContain("text-fg-secondary");
-    expect(el.className).toContain("ring-border-strong");
+    expect(el.className).toContain("bg-primary");
+    expect(el.className).toContain("text-secondary");
+    expect(el.className).toContain("ring-primary");
     expect(el.className).toContain("rounded-sm");
     expect(el.className).toContain("cursor-default");
     expect(el.className).not.toMatch(/-(gray|brand|success)-\d{2,3}\b/);
@@ -104,7 +104,7 @@ describe("Tag", () => {
     // `seamless` drops the Badge's own token pair; fill + hairline derive from the inherited color.
     expect(chip.className).toContain("text-inherit");
     expect(chip.className).toContain("bg-current/10");
-    expect(chip.className).not.toContain("bg-utility-gray-soft");
+    expect(chip.className).not.toContain("bg-utility-neutral-50");
   });
 
   it("the count chip cannot outgrow the pill's line box — no vertical padding of its own", () => {
@@ -142,7 +142,7 @@ describe("Tag", () => {
 
   it("a plain (non-seamless) <Badge> in a slot keeps its OWN color — the pill never overrides it", () => {
     render(<Tag leading={<Badge color="success">Live</Badge>}>Label</Tag>);
-    expect(screen.getByText("Live").className).toContain("bg-utility-success-soft");
+    expect(screen.getByText("Live").className).toContain("bg-utility-green-50");
   });
 
   it("places a leading node in a slot that does NOT hide it (the node owns its semantics)", () => {
@@ -326,14 +326,14 @@ describe("TagGroup", () => {
     expect(box).toBeInTheDocument();
     expect(box).toHaveAttribute("aria-hidden", "true");
     expect(box.className).toContain("rounded-xs");
-    expect(box.className).toContain("bg-bg");
-    expect(box.className).toContain("ring-border-strong");
+    expect(box.className).toContain("bg-primary");
+    expect(box.className).toContain("ring-primary");
     expect(box.className).toContain("size-4"); // md
     expect(box.className).toContain("cursor-pointer");
-    expect(box.className).toContain("group-data-[pressed]/tag:bg-bg-brand");
-    expect(box.className).toContain("group-data-[pressed]/tag:ring-border-brand-solid");
+    expect(box.className).toContain("group-data-[pressed]/tag:bg-brand-solid");
+    expect(box.className).toContain("group-data-[pressed]/tag:ring-brand-solid");
     const glyph = box.querySelector("svg")!;
-    expect(glyph.getAttribute("class")).toContain("text-fg-on-brand");
+    expect(glyph.getAttribute("class")).toContain("text-fg-white");
     expect(glyph.getAttribute("class")).toContain("opacity-0");
     expect(glyph.getAttribute("class")).toContain("group-data-[pressed]/tag:opacity-100");
   });
@@ -351,8 +351,8 @@ describe("TagGroup", () => {
   it("keeps the pill neutral (no brand tint, no hover) but pointer-cursored across the whole toggle when the checkbox shows", () => {
     render(<Group />);
     const item = screen.getByRole("button", { name: "Design", pressed: true });
-    expect(item.className).not.toContain("bg-bg-brand-soft");
-    expect(item.className).not.toContain("hover:bg-bg-subtle");
+    expect(item.className).not.toContain("bg-brand-primary");
+    expect(item.className).not.toContain("hover:bg-secondary");
     // The whole pill IS the toggle button, so the pointer cursor covers all of it.
     expect(item.className).toContain("cursor-pointer");
   });
@@ -361,8 +361,8 @@ describe("TagGroup", () => {
     render(<TagGroup aria-label="Filters" showCheck={false} value={["design"]} onValueChange={() => {}} options={[{ value: "design", label: "Design" }]} />);
     const item = screen.getByRole("button", { name: "Design" });
     expect(item.querySelector("[data-tag-checkbox]")).not.toBeInTheDocument();
-    expect(item.className).toContain("data-[pressed]:bg-bg-brand-soft");
-    expect(item.className).toContain("data-[pressed]:text-fg-brand");
+    expect(item.className).toContain("data-[pressed]:bg-brand-primary");
+    expect(item.className).toContain("data-[pressed]:text-brand-secondary");
   });
 
   it("showCheck={false} dims the pill itself when disabled (the checkbox that normally carries it is gone)", () => {
@@ -385,7 +385,7 @@ describe("TagGroup", () => {
     expect(item.className).toContain("cursor-not-allowed");
     const box = checkboxOf("Product")!;
     expect(box.className).toContain("group-data-[disabled]/tag:opacity-50");
-    expect(box.className).toContain("group-data-[disabled]/tag:not-group-data-[pressed]/tag:bg-bg-muted");
+    expect(box.className).toContain("group-data-[disabled]/tag:not-group-data-[pressed]/tag:bg-tertiary");
   });
 
   it("a disabled item is not toggleable", async () => {

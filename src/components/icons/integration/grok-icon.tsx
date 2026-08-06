@@ -4,7 +4,7 @@
  * semantic-token equivalent, so it carries literal brand hex — the sanctioned exception to the
  * token rule. No `raw-ramp-ok` annotation is needed: these are SVG fill/stroke ATTRIBUTES, not
  * Tailwind ramp classes, so neither the eslint rule nor the edit-time hook looks at them. The
- * chrome that IS ours stays tokenised (`stroke-border`, `fill-fg-subtle`). */
+ * chrome that IS ours stays tokenised (`stroke-border-secondary`, `fill-text-quaternary`). */
 
 import type { BrandIconProps } from "../shared";
 
@@ -15,7 +15,7 @@ export function IntegrationGrokIcon({ className, tone = "color" }: BrandIconProp
         fillRule="evenodd"
         clipRule="evenodd"
         d="M7.725 12.725L14.3733 7.81086C14.6992 7.56919 15.165 7.66336 15.3208 8.03752C16.1375 10.0117 15.7725 12.3834 14.1458 14.0117C12.52 15.64 10.2567 15.9967 8.18833 15.1834L5.92917 16.2309C9.17 18.4484 13.105 17.9 15.5642 15.4367C17.515 13.4834 18.1192 10.8209 17.5542 8.42002L17.5592 8.42586C16.74 4.89919 17.7608 3.48919 19.8508 0.606691C19.9008 0.538358 19.9508 0.470024 20 0.400024L17.2492 3.15419V3.14586L7.7225 12.7267M6.3525 13.9192C4.02583 11.6942 4.4275 8.25169 6.41167 6.26586C7.87917 4.79669 10.2842 4.19669 12.3833 5.07836L14.6375 4.03669C14.169 3.69204 13.6564 3.41176 13.1133 3.20336C11.7482 2.64461 10.2482 2.50202 8.80224 2.79353C7.35623 3.08505 6.02872 3.79764 4.98667 4.84169C2.87583 6.95502 2.21167 10.205 3.35167 12.9784C4.20333 15.0509 2.8075 16.5167 1.40167 17.9967C0.9025 18.5217 0.4025 19.0459 0 19.6009L6.35 13.9217"
-        className={tone === "mono" ? "fill-fg-subtle" : "fill-[#000]"}
+        className={tone === "mono" ? "fill-text-quaternary" : "fill-[#000]"}
       />
     </svg>
   );

@@ -86,28 +86,28 @@ Collapse a deep trail behind a `…`, and render crumbs through a router:
 ## Variants
 
 - **`variant`** — **`text`** (default): no box; crumbs rest at `--color-fg-quaternary` and the current
-  page is `--color-fg-brand`. `button`: each crumb gets `p-1 rounded-md` and a
-  `--color-bg-subtle` hover chip; the current page is a filled `--color-bg-subtle` chip with
-  `--color-fg` text. The two variants differ **only** in how the current page is marked.
+  page is `--color-text-brand-secondary`. `button`: each crumb gets `p-1 rounded-md` and a
+  `--color-bg-secondary` hover chip; the current page is a filled `--color-bg-secondary` chip with
+  `--color-text-primary` text. The two variants differ **only** in how the current page is marked.
 - **`divider`** — **`chevron`** (default) or `slash`. 16px, `--color-fg-quaternary`, always
   `aria-hidden` (it is the component's own glyph, not a slot).
-- **`bordered`** — **`false`** (default) or `true`, which adds `border-y` in `--color-border` plus
+- **`bordered`** — **`false`** (default) or `true`, which adds `border-y` in `--color-border-secondary` plus
   `py-2 pl-2`.
 
 There is **no `size` axis** — see _Fixed by design_.
 
 ## States
 
-- **hover** (interactive crumbs only) — `text`: `--color-fg-quaternary` → `--color-fg-quaternary-hover`.
-  `button`: the same text step plus a `--color-bg-subtle` chip.
-- **focus-visible** — the outset outline shared with `Button`: 2px `--color-ring` at a 2px offset,
+- **hover** (interactive crumbs only) — `text`: `--color-fg-quaternary` → `--color-fg-quaternary_hover`.
+  `button`: the same text step plus a `--color-bg-secondary` chip.
+- **focus-visible** — the outset outline shared with `Button`: 2px `--color-focus-ring` at a 2px offset,
   clipped by nothing.
 - **current** — the last crumb. Not focusable, not clickable, marked `aria-current="page"`; brand
   foreground (`text`) or a filled chip (`button`). It is the one crumb allowed to shrink, so a long
   leaf label truncates instead of pushing the trail out of its container.
 - **overflow** — with `maxItems`, the `…` is a button that **expands the trail in place**; the hidden
   crumbs return as ordinary crumbs and the `…` disappears. It renders at 16px/normal in
-  `--color-fg-muted`, deliberately unlike a 14px/semibold crumb label, so it reads as an affordance
+  `--color-text-tertiary`, deliberately unlike a 14px/semibold crumb label, so it reads as an affordance
   rather than a truncated name.
 
 There is no disabled, loading, or error state — a trail is either navigable or it is the current page.
@@ -119,15 +119,15 @@ is structure. The stops sit **one step darker than Untitled UI measures** — th
 separator read washed-out on our cooler gray ramp, so the trail steps down to the library's standard
 muted-interactive pair (the one `Button variant="tertiary"` and an inactive `Tab` already use).
 
-- `--color-fg-muted` → `--color-fg-secondary` — the crumb label, resting (-600) and hover (-700)
-- `--color-fg-subtle` → `--color-fg-muted` — a bare `<svg>` in `leading`/`trailing` (-500), one step
+- `--color-text-tertiary` → `--color-text-secondary` — the crumb label, resting (-600) and hover (-700)
+- `--color-text-quaternary` → `--color-text-tertiary` — a bare `<svg>` in `leading`/`trailing` (-500), one step
   lighter than the label
 - `--color-fg-quaternary` — the `›` / `/` separator glyph (-400), lighter than both
-- `--color-fg-brand` — the current page in `variant="text"`
-- `--color-fg` — the current page's text in `variant="button"`, the trail's darkest step
-- `--color-bg-subtle` — the hover chip and the current chip in `variant="button"` (-50/-900)
-- `--color-border` — the `bordered` rule (-200/-800)
-- `--color-ring` — the focus outline
+- `--color-text-brand-secondary` — the current page in `variant="text"`
+- `--color-text-primary` — the current page's text in `variant="button"`, the trail's darkest step
+- `--color-bg-secondary` — the hover chip and the current chip in `variant="button"` (-50/-900)
+- `--color-border-secondary` — the `bordered` rule (-200/-800)
+- `--color-focus-ring` — the focus outline
 - `--radius-sm` (6px) — the crumb chip / focus-outline corner. **Not** `rounded-md`: ours is 8px,
   Untitled UI's `rounded-md` is 6px, so this maps by value rather than by class name.
 

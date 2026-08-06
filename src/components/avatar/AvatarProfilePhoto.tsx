@@ -46,7 +46,7 @@ export interface AvatarProfilePhotoProps {
 const FALLBACK_DELAY = 600;
 
 /** Untitled UI's two-layer frame: the root is a page-background circle with a
- *  `--color-border-alt` hairline ring and per-size padding (wider around a
+ *  `--color-border-secondary_alt` hairline ring and per-size padding (wider around a
  *  placeholder); the INNER circle carries the photo + shadow + contrast
  *  treatment, or the muted placeholder surface with its own hairline ring. */
 const PROFILE: Record<
@@ -136,7 +136,7 @@ export function AvatarProfilePhoto(props: AvatarProfilePhotoProps) {
       className={cn(
         // UUI frame: bg-primary + ring-1 ring-secondary_alt + per-size padding
         // (wider when showing the placeholder).
-        "relative flex shrink-0 items-center justify-center bg-bg ring-1 ring-border-alt select-none",
+        "relative flex shrink-0 items-center justify-center bg-primary ring-1 ring-secondary_alt select-none",
         sizing.box,
         showImage ? sizing.pad : sizing.padPlaceholder,
         radius,
@@ -150,7 +150,7 @@ export function AvatarProfilePhoto(props: AvatarProfilePhotoProps) {
           "relative flex size-full items-center justify-center overflow-hidden",
           radius,
           sizing.shadow,
-          !showImage && "bg-bg-muted ring-1 ring-border-alt"
+          !showImage && "bg-tertiary ring-1 ring-secondary_alt"
         )}
       >
         {src ? (
@@ -165,7 +165,7 @@ export function AvatarProfilePhoto(props: AvatarProfilePhotoProps) {
 
         <AvatarPrimitive.Fallback
           delay={src ? FALLBACK_DELAY : undefined}
-          className={cn("absolute inset-0 flex items-center justify-center overflow-hidden font-semibold text-fg-subtle", sizing.text, radius)}
+          className={cn("absolute inset-0 flex items-center justify-center overflow-hidden font-semibold text-quaternary", sizing.text, radius)}
         >
           {initials ? (
             initials

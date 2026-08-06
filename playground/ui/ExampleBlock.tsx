@@ -78,8 +78,8 @@ export function ExampleBlock({ title, description, code, align = "start", classN
     <section className={cn("flex flex-col gap-3", className)}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h3 className="text-lg font-semibold text-fg">{title}</h3>
-          {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
+          <h3 className="text-lg font-semibold text-primary">{title}</h3>
+          {description ? <p className="text-sm text-tertiary">{description}</p> : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button
@@ -102,7 +102,7 @@ export function ExampleBlock({ title, description, code, align = "start", classN
           >
             Copy code
           </Button>
-          <div role="group" aria-label="View" className="inline-flex gap-0.5 rounded-lg border border-border p-0.5">
+          <div role="group" aria-label="View" className="inline-flex gap-0.5 rounded-lg border border-secondary p-0.5">
             {VIEWS.map((v) => {
               const active = v.value === view;
               return (
@@ -113,8 +113,8 @@ export function ExampleBlock({ title, description, code, align = "start", classN
                   onClick={() => setView(v.value)}
                   className={cn(
                     "cursor-pointer rounded-md px-2.5 py-1 font-sans text-sm font-medium transition-colors outline-none",
-                    "focus-visible:ring-2 focus-visible:ring-ring",
-                    active ? "bg-bg-muted text-fg shadow-sm" : "text-fg-muted hover:text-fg"
+                    "focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    active ? "bg-tertiary text-primary shadow-sm" : "text-tertiary hover:text-primary"
                   )}
                 >
                   {v.label}
@@ -146,7 +146,7 @@ export function ExampleBlock({ title, description, code, align = "start", classN
         </Card>
       ) : (
         <Card variant="outlined" padding="none">
-          <pre className="overflow-x-auto rounded-[inherit] p-4 font-mono text-sm leading-relaxed text-fg">
+          <pre className="overflow-x-auto rounded-[inherit] p-4 font-mono text-sm leading-relaxed text-primary">
             <code>{source}</code>
           </pre>
         </Card>

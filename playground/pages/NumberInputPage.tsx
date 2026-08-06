@@ -53,7 +53,7 @@ function num(s: string): number | undefined {
  *  own code footer). Same shell as InputPage — the Field-family pattern. */
 /** Keycap for the keyboard-stepping legend (page chrome — never part of a shown snippet). */
 function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="rounded-md border border-border bg-bg px-1.5 py-0.5 font-sans text-xs font-medium text-fg-secondary">{children}</kbd>;
+  return <kbd className="rounded-md border border-secondary bg-primary px-1.5 py-0.5 font-sans text-xs font-medium text-secondary">{children}</kbd>;
 }
 
 /* ============================================================ 1 · KITCHEN-SINK */
@@ -149,8 +149,8 @@ function NumberInputPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Number input playground</h3>
-        <p className="text-sm text-fg-muted">Configure one number input and copy the code — every prop is a control.</p>
+        <h3 className="text-lg font-semibold text-primary">Number input playground</h3>
+        <p className="text-sm text-tertiary">Configure one number input and copy the code — every prop is a control.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -282,7 +282,7 @@ const CART_CODE = `function CartRows() {
       {/* empty state — every line removed */}
       {visible.length === 0 ? <p>Your cart is empty.</p> : null}
 
-      <div className="flex items-center justify-between border-t border-border pt-4">
+      <div className="flex items-center justify-between border-t border-secondary pt-4">
         <span>Subtotal</span>
         <span>{usd.format(subtotal)}</span>
       </div>
@@ -299,14 +299,14 @@ function CartRows() {
 
   return (
     <Card padding="lg" className="flex w-full max-w-xl flex-col gap-5">
-      <h4 className="text-md font-semibold text-fg">Your cart</h4>
+      <h4 className="text-md font-semibold text-primary">Your cart</h4>
 
       {visible.map((line) => (
         <div key={line.id} className="flex items-center gap-4">
-          <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-bg-muted text-fg-quaternary [&_svg]:size-5">{line.icon}</div>
+          <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-tertiary text-fg-quaternary [&_svg]:size-5">{line.icon}</div>
           <div className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate font-sans text-sm font-semibold text-fg">{line.name}</span>
-            <span className="truncate font-sans text-sm text-fg-muted">{line.meta}</span>
+            <span className="truncate font-sans text-sm font-semibold text-primary">{line.name}</span>
+            <span className="truncate font-sans text-sm text-tertiary">{line.meta}</span>
           </div>
           <NumberInput
             aria-label={`Quantity for ${line.name}`}
@@ -318,20 +318,20 @@ function CartRows() {
             onValueChange={(v) => setQty((q) => ({ ...q, [line.id]: v }))}
             className="w-28"
           />
-          <span className="w-20 shrink-0 text-right font-sans text-sm font-medium text-fg">{USD.format((qty[line.id] ?? 0) * line.price)}</span>
+          <span className="w-20 shrink-0 text-right font-sans text-sm font-medium text-primary">{USD.format((qty[line.id] ?? 0) * line.price)}</span>
           <Button variant="tertiary" iconOnly leading={<Trash01Icon />} aria-label={`Remove ${line.name}`} onClick={() => setRemoved((r) => [...r, line.id])} />
         </div>
       ))}
 
       {visible.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-border py-6 text-center">
-          <p className="w-full font-sans text-sm text-fg-muted">Your cart is empty.</p>
+        <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-secondary py-6 text-center">
+          <p className="w-full font-sans text-sm text-tertiary">Your cart is empty.</p>
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between border-t border-border pt-4">
-        <span className="font-sans text-sm font-medium text-fg-secondary">Subtotal</span>
-        <span className="font-sans text-lg font-semibold text-fg">{USD.format(subtotal)}</span>
+      <div className="flex items-center justify-between border-t border-secondary pt-4">
+        <span className="font-sans text-sm font-medium text-secondary">Subtotal</span>
+        <span className="font-sans text-lg font-semibold text-primary">{USD.format(subtotal)}</span>
       </div>
 
       <div className="flex items-center justify-between gap-3">
@@ -447,9 +447,9 @@ function InvoicePlayground() {
             format={{ style: "percent" }}
             hint="Stored as 0.07 — displayed as 7%."
           />
-          <div className="flex items-center justify-between border-t border-border pt-4">
-            <span className="font-sans text-sm font-medium text-fg-secondary">Line total</span>
-            <span className="font-sans text-lg font-semibold text-fg">{total != null ? money.format(total) : "—"}</span>
+          <div className="flex items-center justify-between border-t border-secondary pt-4">
+            <span className="font-sans text-sm font-medium text-secondary">Line total</span>
+            <span className="font-sans text-lg font-semibold text-primary">{total != null ? money.format(total) : "—"}</span>
           </div>
         </form>
       }
@@ -466,7 +466,7 @@ function InvoicePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             The three controlled values feed the live total: {qty ?? "—"} × {price != null ? money.format(price) : "—"} +{" "}
             {tax != null ? `${Math.round(tax * 100)}%` : "0%"} tax.
           </p>
@@ -516,8 +516,8 @@ function ClampPlayground() {
             onValueChange={(v) => setQty(v)}
             hint="Stepping stops at the bounds — the stepper at the limit disables itself."
           />
-          <p className="font-sans text-sm text-fg-muted">
-            value: <span className="font-medium text-fg">{qty === null ? "null" : qty}</span>
+          <p className="font-sans text-sm text-tertiary">
+            value: <span className="font-medium text-primary">{qty === null ? "null" : qty}</span>
           </p>
         </div>
       }
@@ -531,14 +531,14 @@ function ClampPlayground() {
           <button
             type="button"
             onClick={() => setQty(lo ?? 0)}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Jump to min
           </button>
           <button
             type="button"
             onClick={() => setQty(hi ?? 100)}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Jump to max
           </button>
@@ -546,7 +546,7 @@ function ClampPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {atMax
               ? `At the maximum (${hi}) — the increment stepper is disabled (not-allowed cursor) and ↑ does nothing. Decrement still works.`
               : atMin
@@ -625,7 +625,7 @@ function ValidationPlayground() {
               setSeats(40);
               setSubmitted(true);
             }}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Reset to invalid (40)
           </button>
@@ -635,7 +635,7 @@ function ValidationPlayground() {
               setSeats(null);
               setSubmitted(true);
             }}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Clear the field
           </button>
@@ -643,7 +643,7 @@ function ValidationPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {error
               ? "error is non-empty → the field is invalid (red outline + red *), and the hint is hidden in favour of the message."
               : "Valid → no error, so the hint shows and the outline/asterisk return to their resting colour."}
@@ -713,7 +713,7 @@ function StatePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{STATE_NOTE[state]}</p>
+          <p className="text-sm text-tertiary">{STATE_NOTE[state]}</p>
           <CodeBlock code={buildStateCode(state, variant, hasValue)} />
         </div>
       }
@@ -762,8 +762,8 @@ function KeyboardPlayground() {
             value={amount}
             onValueChange={(v) => setAmount(v)}
           />
-          <p className="font-sans text-sm text-fg-muted">
-            value: <span className="font-medium text-fg">{amount === null ? "null" : amount}</span>
+          <p className="font-sans text-sm text-tertiary">
+            value: <span className="font-medium text-primary">{amount === null ? "null" : amount}</span>
           </p>
         </div>
       }
@@ -779,7 +779,7 @@ function KeyboardPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-fg-muted">
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-tertiary">
             <li className="flex items-center gap-2">
               <Kbd>↑</Kbd> <Kbd>↓</Kbd> step by {num(step) ?? 1}
             </li>
@@ -869,7 +869,7 @@ function OverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {OVERFLOW_NOTE[c]}
             {!fadeApplies && scrollFade ? " (Scroll fade only affects the overflowing value text.)" : ""}
           </p>
@@ -1047,7 +1047,7 @@ function ControlledDemo() {
         <Button variant="tertiary" size="sm" onClick={() => setSeats(null)}>
           Clear
         </Button>
-        <span className="font-sans text-sm text-fg-muted">value: {seats === null ? "null" : seats}</span>
+        <span className="font-sans text-sm text-tertiary">value: {seats === null ? "null" : seats}</span>
       </div>
     </div>
   );
@@ -1071,7 +1071,7 @@ function InAFormDemo() {
       </Button>
       {submitted ? (
         <Card variant="outlined" padding="none">
-          <pre className="overflow-x-auto rounded-[inherit] p-3 font-mono text-xs text-fg">{submitted}</pre>
+          <pre className="overflow-x-auto rounded-[inherit] p-3 font-mono text-xs text-primary">{submitted}</pre>
         </Card>
       ) : null}
     </form>

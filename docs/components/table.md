@@ -245,9 +245,9 @@ const counts = table.facetCounts("status");
 - **`rowHover`** — **`highlight`** · `none`. A union, not a `rowHover?: boolean`, for the reason
   `rowClick` is one: the OFF state gets a name (`"none"`, the same word on both props) instead of an
   unspellable `{false}`, and a third answer can join without a breaking change. On `striped` the
-  wash is `bg-bg-muted`, not the stripe's own `bg-bg-subtle` — otherwise half the rows show nothing.
+  wash is `bg-tertiary`, not the stripe's own `bg-secondary` — otherwise half the rows show nothing.
   A **row action** is a ghost sitting inside that wash, so its own hover has to clear it too: it uses
-  the translucent `bg-bg-ghost-hover`, because a fixed stop cannot ("`bg-bg-muted`" was the icon's
+  the translucent `bg-ghost-hover`, because a fixed stop cannot ("`bg-tertiary`" was the icon's
   wash _and_ the striped row's, so the icon painted the row's own colour and read as dead).
 - **`responsive`** — **`scroll`** · `cards`.
 - **`rowActions.variant`** — **`icons`** · `links` · `menu`. `RowActions` is a **union** on this
@@ -260,11 +260,11 @@ const counts = table.facetCounts("status");
 
 | State                       | Treatment                                                                                                |
 | --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| row hover                   | `bg-bg-subtle`                                                                                           |
-| row selected                | `bg-bg-brand-soft` — **deliberately not** the hover colour, so selection stays visible under the pointer |
+| row hover                   | `bg-secondary`                                                                                           |
+| row selected                | `bg-brand-primary` — **deliberately not** the hover colour, so selection stays visible under the pointer |
 | row disabled                | content faded to `opacity-50`; the row box is untouched so the focus ring does not fade with it          |
 | header sort                 | asc → desc → none, `aria-sort` on the `<th>`, arrow rotates 180° for ascending                           |
-| cell / header focus-visible | 2px `outline-ring`, inset; the row divider is suppressed underneath so the ring reads as one box         |
+| cell / header focus-visible | 2px `outline-focus-ring`, inset; the row divider is suppressed underneath so the ring reads as one box   |
 | loading                     | skeleton rows at the real row height; header/toolbar/footer stay mounted, `aria-busy` on the table       |
 | empty                       | a `<Callout>` — three messages: "no data", "nothing matched" and, when a query was typed, one naming it  |
 | error                       | error-tone `<Callout>` + optional retry                                                                  |
@@ -586,12 +586,12 @@ Four decisions worth knowing, because each one is a bug if you build this by han
 
 ## Tokens used
 
-- `bg-bg` (shell, cells) · `bg-bg-subtle` (header row, hover, detail panel, stripes) ·
-  `bg-bg-muted` (skeleton bars, striped-row hover) · `bg-bg-ghost-hover` (row-action icon hover) ·
-  `bg-bg-brand-soft` (selected row, bulk bar)
-- `text-fg` · `text-fg-muted` (cells) · `text-fg-quaternary` (header labels, sort glyphs)
-- `border-border` (dividers, card header/footer rules) · `ring-border` (shell hairline)
-- `outline-ring` (focus) · `shadow-xs` (shell)
+- `bg-primary` (shell, cells) · `bg-secondary` (header row, hover, detail panel, stripes) ·
+  `bg-tertiary` (skeleton bars, striped-row hover) · `bg-ghost-hover` (row-action icon hover) ·
+  `bg-brand-primary` (selected row, bulk bar)
+- `text-primary` · `text-tertiary` (cells) · `text-fg-quaternary` (header labels, sort glyphs)
+- `border-secondary` (dividers, card header/footer rules) · `ring-secondary` (shell hairline)
+- `outline-focus-ring` (focus) · `shadow-xs` (shell)
 
 ## Accessibility
 

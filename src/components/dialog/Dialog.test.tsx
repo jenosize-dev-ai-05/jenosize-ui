@@ -81,7 +81,7 @@ describe("Dialog", () => {
   it("popup carries the fixed surface recipe and the default md width", () => {
     renderDialog();
     const popup = screen.getByRole("dialog");
-    for (const cls of ["rounded-2xl", "bg-bg", "p-6", "shadow-xl", "ring-1", "ring-inset", "ring-border-alt", "max-w-lg"]) {
+    for (const cls of ["rounded-2xl", "bg-primary", "p-6", "shadow-xl", "ring-1", "ring-inset", "ring-secondary_alt", "max-w-lg"]) {
       expect(popup.className).toContain(cls);
     }
   });
@@ -94,9 +94,9 @@ describe("Dialog", () => {
     expect(screen.getByRole("dialog").className).toContain(cls);
   });
 
-  it("renders the scrim backdrop (fixed inset-0 bg-bg-overlay)", () => {
+  it("renders the scrim backdrop (fixed inset-0 bg-overlay)", () => {
     renderDialog();
-    const backdrop = document.querySelector(".bg-bg-overlay");
+    const backdrop = document.querySelector(".bg-overlay");
     expect(backdrop).not.toBeNull();
     expect((backdrop as HTMLElement).className).toContain("fixed");
     expect((backdrop as HTMLElement).className).toContain("inset-0");
@@ -110,11 +110,11 @@ describe("Dialog", () => {
       "rounded-md",
       "cursor-pointer",
       "text-fg-quaternary",
-      "hover:bg-bg-subtle",
-      "hover:text-fg-quaternary-hover",
+      "hover:bg-secondary",
+      "hover:text-fg-quaternary_hover",
       "duration-100",
       "ease-linear",
-      "outline-ring",
+      "outline-focus-ring",
       "focus-visible:outline-2",
       "focus-visible:outline-offset-2",
     ]) {
@@ -186,7 +186,7 @@ describe("Dialog", () => {
 
   it("keepMounted: the closed overlay never blankets the page (transparent scrim + click-through layer)", () => {
     render(persistedDialog(false, true));
-    const backdrop = document.querySelector(".bg-bg-overlay") as HTMLElement;
+    const backdrop = document.querySelector(".bg-overlay") as HTMLElement;
     expect(backdrop).not.toBeNull();
     // Resting transparency + click-through, NOT `data-[closed]:hidden`: `display: none` cancels a
     // running transition, and Base UI stamps `data-closed` on the same frame as
@@ -297,7 +297,7 @@ describe("AlertDialog", () => {
   it("renders role=alertdialog with the same styled surface as Dialog", () => {
     renderAlert();
     const dialog = screen.getByRole("alertdialog", { name: "Delete project" });
-    for (const cls of ["rounded-2xl", "bg-bg", "p-6", "shadow-xl", "ring-border-alt", "max-w-sm"]) {
+    for (const cls of ["rounded-2xl", "bg-primary", "p-6", "shadow-xl", "ring-secondary_alt", "max-w-sm"]) {
       expect(dialog.className).toContain(cls);
     }
   });

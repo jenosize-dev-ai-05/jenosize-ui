@@ -148,19 +148,19 @@ Like all sticky positioning it resolves against the nearest **scrollable ancesto
 
 ## States
 
-- **idle row:** `font-medium`, `text-fg-secondary`; a leading icon inherits the label's colour.
-- **hover (idle):** the translucent ghost wash `--color-bg-ghost-hover` plus `text-fg-secondary-hover` — translucent because a header may sit on the page, on a card, or on a colored band, and every fixed ramp stop collides with one of them.
-- **focus-visible:** a 2px outset outline in `--color-ring` at a 2px offset. Keyboard only.
-- **current:** `--color-bg-brand-soft` fill, `--color-fg-brand` label, `font-semibold`, plus `aria-current="page"`. A deliberate deviation from the reference's neutral gray fill, for the same reason `SidebarNavigation` deviates: a 1-step gray move is nearly invisible in dark mode. Hover deepens to `--color-utility-brand-soft-hover`.
+- **idle row:** `font-medium`, `text-secondary`; a leading icon inherits the label's colour.
+- **hover (idle):** the translucent ghost wash `--color-bg-ghost-hover` plus `text-secondary_hover` — translucent because a header may sit on the page, on a card, or on a colored band, and every fixed ramp stop collides with one of them.
+- **focus-visible:** a 2px outset outline in `--color-focus-ring` at a 2px offset. Keyboard only.
+- **current:** `--color-bg-brand-primary` fill, `--color-text-brand-secondary` label, `font-semibold`, plus `aria-current="page"`. A deliberate deviation from the reference's neutral gray fill, for the same reason `SidebarNavigation` deviates: a 1-step gray move is nearly invisible in dark mode. Hover deepens to `--color-utility-brand-100`.
 - **disabled:** renders an inert `<button>` (never a link), `opacity-50`, `cursor-not-allowed`, and `onNavigate` never fires. Still keyboard-reachable, so the label must say why it is there.
 - **overflow:** tier 1 **scrolls** sideways when the nav is wider than its space, and never wraps — wrapping would change the header's height under the app. Labels stay whole (`whitespace-nowrap`).
 
 ## Tokens used
 
-- Surfaces: `--color-bg`, `--color-bg-brand-soft`, `--color-bg-ghost-hover`, `--color-utility-brand-soft-hover`
-- Foreground: `--color-fg`, `--color-fg-secondary`, `--color-fg-secondary-hover`, `--color-fg-brand`
-- Borders: `--color-border` (the bottom hairline and the tier-2 rule)
-- Focus ring: `--color-ring`
+- Surfaces: `--color-bg-primary`, `--color-bg-brand-primary`, `--color-bg-ghost-hover`, `--color-utility-brand-100`
+- Foreground: `--color-text-primary`, `--color-text-secondary`, `--color-text-secondary_hover`, `--color-text-brand-secondary`
+- Borders: `--color-border-secondary` (the bottom hairline and the tier-2 rule)
+- Focus ring: `--color-focus-ring`
 - Radii: `--radius-md` (rows), `--radius-sm` (the logo link's focus box)
 - Typography: `--text-sm` (+ line height), `--font-weight-medium`, `--font-weight-semibold`
 

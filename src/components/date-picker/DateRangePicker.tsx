@@ -190,7 +190,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
       aria-invalid={isInvalid || undefined}
       className={TRIGGER_CLASS}
     >
-      <span id={valueId} className={cn("truncate", printed == null ? "text-fg-subtle" : "font-medium")}>
+      <span id={valueId} className={cn("truncate", printed == null ? "text-quaternary" : "font-medium")}>
         {printed ?? placeholder}
       </span>
       {/* `aria-required` is NOT a legal attribute on `role="button"` (axe `aria-allowed-attr`), so the
@@ -234,7 +234,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
         trailingAddon={trailingAddon}
         className={cn(
           "has-[[data-popup-open]]:outline-2 has-[[data-popup-open]]:-outline-offset-2",
-          isInvalid ? "has-[[data-popup-open]]:outline-ring-error" : "has-[[data-popup-open]]:outline-ring"
+          isInvalid ? "has-[[data-popup-open]]:outline-focus-ring-error" : "has-[[data-popup-open]]:outline-focus-ring"
         )}
         onMouseDown={(event) => {
           if (event.target !== event.currentTarget) return;

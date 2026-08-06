@@ -108,7 +108,7 @@ export interface DateInputProps {
 
 const SEG_BASE =
   // UUI DateSegment: the focused (brand-boxed) segment bumps to `font-medium` (500).
-  "rounded-xs px-0.5 tabular-nums caret-transparent outline-none cursor-default select-none focus:bg-bg-brand focus:font-medium focus:text-fg-on-brand";
+  "rounded-xs px-0.5 tabular-nums caret-transparent outline-none cursor-default select-none focus:bg-brand-solid focus:font-medium focus:text-fg-white";
 
 export function DateInput(props: DateInputProps) {
   const {
@@ -460,7 +460,7 @@ export function DateInput(props: DateInputProps) {
                   aria-valuemax={hi}
                   aria-valuetext={segValueText(seg, parts, cfg)}
                   onKeyDown={onSegKeyDown(seg, index)}
-                  className={cn(SEG_BASE, segEmpty(seg) ? "text-fg-subtle uppercase" : "text-fg")}
+                  className={cn(SEG_BASE, segEmpty(seg) ? "text-quaternary uppercase" : "text-primary")}
                 >
                   {segText(seg)}
                 </div>

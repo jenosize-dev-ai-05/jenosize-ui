@@ -183,7 +183,7 @@ describe("Popover", () => {
     const background = screen.getByRole("button", { name: "after" }).closest("[data-base-ui-inert]") as HTMLElement;
     expect(background).not.toHaveAttribute("aria-hidden");
     expect(document.querySelectorAll('[data-base-ui-focus-guard][data-type="outside"]').length).toBeGreaterThan(0);
-    expect(document.querySelector(".bg-bg-overlay")).toBeNull();
+    expect(document.querySelector(".bg-overlay")).toBeNull();
   });
 
   it("modal: background goes aria-hidden behind a pointer-blocking layer — still with no scrim", () => {
@@ -205,7 +205,7 @@ describe("Popover", () => {
     const blocker = document.querySelector('[data-base-ui-portal] [role="presentation"][data-base-ui-inert]') as HTMLElement;
     expect(blocker).not.toBeNull();
     expect(blocker.style.position).toBe("fixed");
-    expect(document.querySelector(".bg-bg-overlay")).toBeNull();
+    expect(document.querySelector(".bg-overlay")).toBeNull();
   });
 
   it("keepMounted keeps body state across a close/open cycle (default unmounts it)", () => {
@@ -239,7 +239,7 @@ describe("Popover", () => {
     // `rounded-md` + `shadow-lg` + an INSET alpha ring — deliberately different from the
     // in-flow `<Card>` recipe (`src/lib/surface.ts`) and from Dialog's `rounded-2xl`/`shadow-xl`.
     const tokens = popup("Filter results").className.split(/\s+/);
-    for (const cls of ["rounded-md", "bg-bg", "p-4", "shadow-lg", "ring-1", "ring-inset", "ring-border-alt", "max-w-80"]) {
+    for (const cls of ["rounded-md", "bg-primary", "p-4", "shadow-lg", "ring-1", "ring-inset", "ring-secondary_alt", "max-w-80"]) {
       expect(tokens).toContain(cls);
     }
     for (const cls of ["rounded-2xl", "shadow-xl", "border"]) expect(tokens).not.toContain(cls);
@@ -280,8 +280,8 @@ describe("Popover", () => {
     expect(tokens).toContain("mt-2");
     expect(tokens).toContain("w-72");
     // The surface roles survive — a layout override never restyles internals.
-    expect(tokens).toContain("bg-bg");
-    expect(tokens).toContain("ring-border-alt");
+    expect(tokens).toContain("bg-primary");
+    expect(tokens).toContain("ring-secondary_alt");
   });
 
   it("body is the scrolling region, bounded by --available-height", () => {

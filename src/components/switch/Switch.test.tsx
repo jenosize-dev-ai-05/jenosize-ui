@@ -68,7 +68,7 @@ describe("Switch", () => {
     expect(sw.className).toContain("cursor-not-allowed");
     const label = screen.getByText("Disabled");
     // UUI dims only the pill; the label keeps its color (never swapped to a disabled gray).
-    expect(label.className).toContain("text-fg-secondary");
+    expect(label.className).toContain("text-secondary");
     expect(label.className).not.toContain("text-fg-disabled");
   });
 
@@ -128,9 +128,9 @@ describe("Switch", () => {
     // Full-width bordered card with the selected-edge highlight wired via :has().
     expect(card.className).toContain("rounded-xl");
     // Inset ring, never a border — so checking the option cannot resize its card (src/lib/surface.ts).
-    expect(card.className).toContain("ring-1 ring-border ring-inset");
+    expect(card.className).toContain("ring-1 ring-secondary ring-inset");
     expect(card.className).toContain("has-[[data-checked]]:ring-2");
-    expect(card.className).toContain("has-[[data-checked]]:ring-border-brand");
+    expect(card.className).toContain("has-[[data-checked]]:ring-brand");
     // Toggling flips data-checked so the has-selector is reachable.
     expect(sw).not.toHaveAttribute("data-checked");
     await user.click(screen.getByText("Notifications"));

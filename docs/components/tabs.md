@@ -105,8 +105,8 @@ export function AccountTabs() {
 ## Variants
 
 - **`variant`** — **`underline`** | `pill`
-  - **`underline`** (default): the strip carries a 1px rule (`--color-border`) along the bottom edge (horizontal) / inline-start edge (vertical); the active tab text + icon are `--color-fg-brand`, and a 2px indicator bar in `--color-bg-brand` slides along that edge. No tab background.
-  - `pill`: the strip is a `--color-bg-muted` track with `--radius-lg` and inner padding; a `--color-bg` indicator pill (`--radius-md`, `--shadow-sm`) slides behind the active tab; active text + icon are `--color-fg`. No edge rule.
+  - **`underline`** (default): the strip carries a 1px rule (`--color-border-secondary`) along the bottom edge (horizontal) / inline-start edge (vertical); the active tab text + icon are `--color-text-brand-secondary`, and a 2px indicator bar in `--color-bg-brand-solid` slides along that edge. No tab background.
+  - `pill`: the strip is a `--color-bg-tertiary` track with `--radius-lg` and inner padding; a `--color-bg-primary` indicator pill (`--radius-md`, `--shadow-sm`) slides behind the active tab; active text + icon are `--color-text-primary`. No edge rule.
 - **`size`** — `sm` | **`md`** | `lg` (three visibly-distinct steps, ~32 / 40 / 48px tall; each step changes more than padding so they never blur)
   - `sm`: `text-sm` (14px), icon `size-4` (16px), `px-2.5 py-1.5`, `gap-1.5`, badge `text-xs`.
   - **`md`** (default): `text-sm` (14px), icon `size-5` (20px), `px-3.5 py-2.5`, `gap-2`, badge `text-xs`.
@@ -118,11 +118,11 @@ export function AccountTabs() {
 
 ## States
 
-- **idle (unselected):** label + icon `--color-fg-muted`; a trailing count `<Badge seamless>` inherits that color, so its fill is `bg-current/10` and its hairline `ring-current/20` of the SAME gray (the chip stays visible on the pill's `--color-bg-muted` track). Label weight is `--font-weight-semibold` at **every** state (selection never changes the weight, so an active tab never grows wider and shifts its neighbors).
-- **hover (unselected):** label + icon move **one ramp step** → `--color-fg-secondary` (Button-tertiary parity — never all the way to `--color-fg`, which would match the pill's selected text); `pill` variant adds a subtle `--color-bg-subtle` tab fill. Color changes ease with the house motion recipe (`transition-colors` 100ms linear) on both the tab and the badge.
-- **focus-visible:** a 2px outset outline in `--color-ring` at a 2px offset (a CSS `outline`, not a ring — never clipped and never paints a `--color-bg` gap over the `pill` track). Keyboard only.
+- **idle (unselected):** label + icon `--color-text-tertiary`; a trailing count `<Badge seamless>` inherits that color, so its fill is `bg-current/10` and its hairline `ring-current/20` of the SAME gray (the chip stays visible on the pill's `--color-bg-tertiary` track). Label weight is `--font-weight-semibold` at **every** state (selection never changes the weight, so an active tab never grows wider and shifts its neighbors).
+- **hover (unselected):** label + icon move **one ramp step** → `--color-text-secondary` (Button-tertiary parity — never all the way to `--color-text-primary`, which would match the pill's selected text); `pill` variant adds a subtle `--color-bg-secondary` tab fill. Color changes ease with the house motion recipe (`transition-colors` 100ms linear) on both the tab and the badge.
+- **focus-visible:** a 2px outset outline in `--color-focus-ring` at a 2px offset (a CSS `outline`, not a ring — never clipped and never paints a `--color-bg-primary` gap over the `pill` track). Keyboard only.
 - **active (pressing):** no token change beyond the press feedback.
-- **selected:** `underline` → label + icon `--color-fg-brand`, indicator bar `--color-bg-brand`; `pill` → label + icon `--color-fg`, indicator pill `--color-bg` + `--shadow-sm`; a trailing count `<Badge seamless>` follows automatically — it inherits the tab's active color (brand on `underline`, `--color-fg` on `pill`) and derives its fill/hairline from it (pure CSS inheritance, no context and no React state). (Weight is unchanged — see idle.)
+- **selected:** `underline` → label + icon `--color-text-brand-secondary`, indicator bar `--color-bg-brand-solid`; `pill` → label + icon `--color-text-primary`, indicator pill `--color-bg-primary` + `--shadow-sm`; a trailing count `<Badge seamless>` follows automatically — it inherits the tab's active color (brand on `underline`, `--color-text-primary` on `pill`) and derives its fill/hairline from it (pure CSS inheritance, no context and no React state). (Weight is unchanged — see idle.)
 - **disabled:** the whole tab (label, icon, and badge) fades to `opacity-50` while keeping its color, plus `cursor-not-allowed`. Arrow keys and Home/End DO land on a disabled tab — Base UI makes it `focusableWhenDisabled` on purpose, so it is reachable but not selectable. Give a disabled tab a clear label; reaching it and finding nothing happens is the intended behaviour, not a bug.
 - **overflow (scroll + fade):** when the strip is wider than its container it scrolls along the orientation axis (horizontal by default, vertical when `orientation="vertical"`) — **always on, no prop.** A soft edge fade appears on whichever side still has hidden tabs and retracts once you reach that end. Only the scrolling tabs (plus the moving indicator) are masked; the underline baseline / pill surface lives on a static outer wrapper, so the **border stays crisp** and never scrolls or fades. The native scrollbar is hidden — the fade is the sole affordance.
 
@@ -132,10 +132,10 @@ export function AccountTabs() {
 boolean, and everything about it that only the host can know arrives as a **CSS custom property** set
 through the root `className` (both inherit down to the strip):
 
-| Custom property     | Default           | What it is                                                                                                                          |
-| ------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `--tabs-sticky-top` | `0px`             | The offset the strip docks at — your sticky chrome's height. `[--tabs-sticky-top:3.5rem]` under a 56px topbar; stacked bars add up. |
-| `--tabs-sticky-bg`  | `var(--color-bg)` | The backdrop the pinned strip paints so panel content can't show through. Hand it the host's role on any surface that isn't `bg`.   |
+| Custom property     | Default                   | What it is                                                                                                                          |
+| ------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `--tabs-sticky-top` | `0px`                     | The offset the strip docks at — your sticky chrome's height. `[--tabs-sticky-top:3.5rem]` under a 56px topbar; stacked bars add up. |
+| `--tabs-sticky-bg`  | `var(--color-bg-primary)` | The backdrop the pinned strip paints so panel content can't show through. Hand it the host's role on any surface that isn't `bg`.   |
 
 ```tsx
 // page flow, under a 56px app header
@@ -208,10 +208,10 @@ Everything else the prop settles:
 
 ## Tokens used
 
-- Surfaces: `--color-bg`, `--color-bg-subtle`, `--color-bg-muted`, `--color-bg-brand`, `--color-bg-brand-soft`
-- Foreground: `--color-fg`, `--color-fg-muted`, `--color-fg-secondary` (hover + idle badge text), `--color-fg-brand` (disabled is `opacity-50`, not a color swap)
-- Borders: `--color-border` (underline rule + idle badge ring), `--color-utility-brand-border` (selected badge ring)
-- Focus ring: `--color-ring`
+- Surfaces: `--color-bg-primary`, `--color-bg-secondary`, `--color-bg-tertiary`, `--color-bg-brand-solid`, `--color-bg-brand-primary`
+- Foreground: `--color-text-primary`, `--color-text-tertiary`, `--color-text-secondary` (hover + idle badge text), `--color-text-brand-secondary` (disabled is `opacity-50`, not a color swap)
+- Borders: `--color-border-secondary` (underline rule + idle badge ring), `--color-utility-brand-200` (selected badge ring)
+- Focus ring: `--color-focus-ring`
 - Radii: `--radius-sm`, `--radius-md`, `--radius-lg`
 - Shadow: `--shadow-sm`
 - Typography: `--text-sm` (+ `--text-sm--line-height`), `--text-xs` (+ `--text-xs--line-height`), `--font-weight-medium`, `--font-weight-semibold`
@@ -237,7 +237,7 @@ Everything else the prop settles:
 - **`fitted` is the one exception to that**, and it is a trade, not a toggle: equal width is unconditional, so a horizontal fitted strip **shrinks its tabs below their content and truncates the label** rather than scrolling. Only the label gives — the `leading`/`trailing` slots stay `shrink-0`, since a clipped word still reads and a squeezed count chip would not. Set `TabItem.ariaLabel` on any tab whose visible label can clip. (This is why `fitted` also releases the flex `min-width: auto` floor: without that, a strip that was already overflowing had no free space to distribute and `fitted` rendered identically to an unfitted strip.) Vertical `fitted` shares the column's height instead and leaves labels alone.
 - **No per-part class hooks** — the root `className` (plus each item's own `className` for that one tab) is all there is; `listClassName`/`panelClassName` are gone. Stretching the strip is the bounded `fitted` prop, and panel spacing is the root's `gap`. What this drops is bounding the STRIP alone on a vertical layout (`listClassName="max-h-60"` capped the strip while the panel column kept its full height; `className="max-h-60"` caps the root, so a taller panel then overflows it). Ask for a bounded prop if you need it.
 - `className` (root) and `TabItem.className` (one tab) are layout/spacing only — they cannot restyle tabs, the track, the indicator, or the badge.
-- **No `stickyOffset`/`stickyBackground` props** — a sticky strip needs two values only the host knows (the height of the chrome above it, and the surface it sits on), and a component-picked constant is wrong everywhere else: `0` is right in a dialog and 56px off under a topbar; `--color-bg` is right on a page and a visible seam in a well. They are CSS vars because a var is a value you hand down, not a second way to restyle the strip. See [Sticky strip](#sticky-strip).
+- **No `stickyOffset`/`stickyBackground` props** — a sticky strip needs two values only the host knows (the height of the chrome above it, and the surface it sits on), and a component-picked constant is wrong everywhere else: `0` is right in a dialog and 56px off under a topbar; `--color-bg-primary` is right on a page and a visible seam in a well. They are CSS vars because a var is a value you hand down, not a second way to restyle the strip. See [Sticky strip](#sticky-strip).
 
 ## Do / Don't
 

@@ -89,25 +89,25 @@ hand for a table. Use it directly for a card grid or a list.
 
 ## States
 
-| State           | Treatment                                                                                                                                                                                    |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| current page    | `bg-bg-brand-soft` + `text-fg-brand` + `aria-current="page"`                                                                                                                                 |
-| arrow (rest)    | the house outlined-control box — `bg-bg` + `shadow-skeuomorphic` + `ring-1 ring-inset ring-border-strong`, the same recipe as `Button` `secondary`                                           |
-| hover           | idle takes the translucent `bg-bg-ghost-hover` wash in **both** tones, tinting the text (`text-fg-brand` / `text-fg-secondary`); the current page darkens one step and never reverts to gray |
-| focus-visible   | 2px `outline-ring` at `offset-2`, raised `z-index` so it is never clipped                                                                                                                    |
-| disabled (ends) | `opacity-50` + `shadow-xs` (the skeuomorphic falls flat), **disabled not hidden** — hiding would reflow the strip                                                                            |
+| State           | Treatment                                                                                                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| current page    | `bg-brand-primary` + `text-brand-secondary` + `aria-current="page"`                                                                                                                           |
+| arrow (rest)    | the house outlined-control box — `bg-primary` + `shadow-skeuomorphic` + `ring-1 ring-inset ring-primary`, the same recipe as `Button` `secondary`                                             |
+| hover           | idle takes the translucent `bg-ghost-hover` wash in **both** tones, tinting the text (`text-brand-secondary` / `text-secondary`); the current page darkens one step and never reverts to gray |
+| focus-visible   | 2px `outline-focus-ring` at `offset-2`, raised `z-index` so it is never clipped                                                                                                               |
+| disabled (ends) | `opacity-50` + `shadow-xs` (the skeuomorphic falls flat), **disabled not hidden** — hiding would reflow the strip                                                                             |
 
 **Only the four arrows are boxed** — the numbers stay bare. They are different kinds of thing: a
 number is a value you pick, an arrow is a control you press. The box is a **ring, never a border**: a
 border adds to the box, and the strip's whole promise is that every square measures the same 36px so
 the arrows do not move as you page. It is also **rest-state only** — every other spelling of that
-recipe in the library carries `hover:bg-bg-subtle`, which would collapse the tone's wash and take
+recipe in the library carries `hover:bg-secondary`, which would collapse the tone's wash and take
 `color` away from the arrows, which is exactly why they stopped being `ButtonUtility`s.
 
-**The soft fill is the current page's alone.** `brand`'s idle hover used to be `bg-bg-brand-soft` —
+**The soft fill is the current page's alone.** `brand`'s idle hover used to be `bg-brand-primary` —
 byte-identical to the current page's resting look — so pointing at any number painted "you are here"
 and two identical chips showed at once. A hover previews; it does not impersonate. So `color` moves
-the hover's **text** (`text-fg-brand`) and both tones share the ghost wash, which is the right fill
+the hover's **text** (`text-brand-secondary`) and both tones share the ghost wash, which is the right fill
 for an idle square anyway: it has no fill at rest, so its wash must step off an unknown host.
 
 **Spacing grows with the distance between neighbours** — 2px inside the strip (bare ↔ bare), 4px
@@ -118,9 +118,9 @@ The three values live on three nested flex boxes, one gap each — never an `mx-
 
 ## Tokens used
 
-- `bg-bg` (fields, the arrow box) · `bg-bg-ghost-hover` (the idle hover fill in **both** tones — translucent, so it steps off whatever the pager sits on) · `bg-bg-muted` (a neutral current page) · `bg-bg-brand-soft` / `bg-utility-brand-soft-hover` (current page)
-- `text-fg` · `text-fg-muted` · `text-fg-quaternary` · `text-fg-secondary` · `text-fg-brand`
-- `ring-border` (field hairlines) · `ring-border-strong` + `shadow-skeuomorphic` (the arrow box) · `bg-border` (the metadata separators) · `outline-ring` (focus)
+- `bg-primary` (fields, the arrow box) · `bg-ghost-hover` (the idle hover fill in **both** tones — translucent, so it steps off whatever the pager sits on) · `bg-tertiary` (a neutral current page) · `bg-brand-primary` / `bg-utility-brand-100` (current page)
+- `text-primary` · `text-tertiary` · `text-fg-quaternary` · `text-secondary` · `text-brand-secondary`
+- `ring-secondary` (field hairlines) · `ring-primary` + `shadow-skeuomorphic` (the arrow box) · `bg-border-secondary` (the metadata separators) · `outline-focus-ring` (focus)
 
 ## Accessibility
 

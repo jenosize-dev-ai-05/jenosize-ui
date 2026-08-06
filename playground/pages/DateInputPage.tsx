@@ -80,11 +80,11 @@ function daysBetween(a: string, b: string): number {
  *  hand-padded label column actually lines up instead of collapsing. */
 function ValueReadout({ rows }: { rows: ReadonlyArray<{ label: string; value: string | null; empty?: string; tone?: "default" | "success" }> }) {
   return (
-    <Card variant="outlined" padding="none" className="flex w-full flex-col gap-0.5 px-3 py-2 font-mono text-xs text-fg-muted">
+    <Card variant="outlined" padding="none" className="flex w-full flex-col gap-0.5 px-3 py-2 font-mono text-xs text-tertiary">
       {rows.map((r) => (
         <div key={r.label}>
           <span className="whitespace-pre">{r.label} = </span>
-          <span className={r.tone === "success" ? "text-fg-success" : "text-fg"}>{r.value ?? r.empty ?? "null (incomplete)"}</span>
+          <span className={r.tone === "success" ? "text-success-primary" : "text-primary"}>{r.value ?? r.empty ?? "null (incomplete)"}</span>
         </div>
       ))}
     </Card>
@@ -158,8 +158,8 @@ function DateInputPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Date input playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Date input playground</h3>
+        <p className="text-sm text-tertiary">
           Configure one field and copy the code — every prop is a control. Type digits (auto-advance) or step a segment with ↑/↓.
         </p>
       </div>
@@ -325,8 +325,8 @@ function BookingForm() {
         className="flex flex-col gap-5"
       >
         <div className="flex flex-col gap-1">
-          <h4 className="text-lg font-semibold text-fg">Riverside Suite · Bangkok</h4>
-          <p className="text-sm text-fg-muted">฿4,200 / คืน · ยกเลิกฟรีภายใน 24 ชม.</p>
+          <h4 className="text-lg font-semibold text-primary">Riverside Suite · Bangkok</h4>
+          <p className="text-sm text-tertiary">฿4,200 / คืน · ยกเลิกฟรีภายใน 24 ชม.</p>
         </div>
 
         <DateInput
@@ -358,8 +358,8 @@ function BookingForm() {
         />
 
         <div className="flex items-baseline justify-between text-sm">
-          <span className="text-fg-muted">รวม</span>
-          <span className="font-semibold text-fg">{nights >= 1 ? `${nights} คืน · ฿${(nights * 4200).toLocaleString("en-US")}` : "—"}</span>
+          <span className="text-tertiary">รวม</span>
+          <span className="font-semibold text-primary">{nights >= 1 ? `${nights} คืน · ฿${(nights * 4200).toLocaleString("en-US")}` : "—"}</span>
         </div>
 
         <ValueReadout
@@ -473,7 +473,7 @@ function ReportRangePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {span == null
               ? "One end of the range is incomplete, so there is nothing to query yet — an unfinished date emits null rather than a half-formed string."
               : `Reporting on ${span} day${span === 1 ? "" : "s"}. The display follows the era/order controls; the two emitted values below never change shape — always Gregorian ISO.`}
@@ -614,7 +614,7 @@ function ValidationPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {error
               ? "error is non-empty → the field is invalid: red ring, red asterisk, and the hint gives way to the message."
               : submitted
@@ -683,7 +683,7 @@ function EmptyPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {value == null
               ? "Empty (or partial) → the placeholders show and value is null. Backspace on a filled segment empties it again and flips the value straight back to null."
               : "Every segment is filled, so the field emits a canonical Gregorian ISO string — whatever the segments happen to display."}
@@ -798,8 +798,8 @@ function KeyboardPlayground() {
           <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
             {KEY_MAP.map((k) => (
               <React.Fragment key={k.keys}>
-                <dt className="font-mono whitespace-nowrap text-fg">{k.keys}</dt>
-                <dd className="text-fg-muted">{k.what}</dd>
+                <dt className="font-mono whitespace-nowrap text-primary">{k.keys}</dt>
+                <dd className="text-tertiary">{k.what}</dd>
               </React.Fragment>
             ))}
           </dl>
@@ -851,12 +851,12 @@ function ClipboardSample({ clip, note }: { clip: string; note: string }) {
             globalThis.setTimeout(() => setCopied(false), 1600);
           });
         }}
-        className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-border bg-bg px-2.5 py-1.5 font-mono text-xs text-fg transition-colors outline-none hover:bg-bg-muted focus-visible:ring-2 focus-visible:ring-ring sm:w-[190px]"
+        className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-secondary bg-primary px-2.5 py-1.5 font-mono text-xs text-primary transition-colors outline-none hover:bg-tertiary focus-visible:ring-2 focus-visible:ring-focus-ring sm:w-[190px]"
       >
-        {copied ? <CheckIcon className="size-3.5 shrink-0 text-fg-success" /> : <Copy01Icon className="size-3.5 shrink-0 text-fg-quaternary" />}
+        {copied ? <CheckIcon className="size-3.5 shrink-0 text-success-primary" /> : <Copy01Icon className="size-3.5 shrink-0 text-fg-quaternary" />}
         <span className="truncate">{clip}</span>
       </button>
-      <span className="text-sm text-fg-muted">{note}</span>
+      <span className="text-sm text-tertiary">{note}</span>
     </li>
   );
 }
@@ -934,7 +934,7 @@ function PastePlayground() {
       }
       footer={
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {lastPaste == null
               ? "Nothing pasted yet — copy a sample below, click a segment in the field, and press ⌘V."
               : applied
@@ -943,7 +943,7 @@ function PastePlayground() {
           </p>
 
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-fg">Copy one, then ⌘V into the field</p>
+            <p className="text-sm font-medium text-primary">Copy one, then ⌘V into the field</p>
             <ul className="flex flex-col gap-2">
               {PASTE_SAMPLES.map((s) => (
                 <ClipboardSample key={s.clip} clip={s.clip} note={s.note} />
@@ -1009,7 +1009,7 @@ function DisabledPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {cfg.disabled
               ? cfg.hasValue
                 ? "Disabled with a value: the date stays readable but the whole control is faded and unreachable — try tabbing into it."
@@ -1203,8 +1203,8 @@ function ControlledDateInput() {
   return (
     <div className="flex w-full max-w-xs flex-col gap-2">
       <DateInput label="Controlled" leading={<CalendarIcon />} value={value} onValueChange={setValue} />
-      <p className="font-sans text-sm text-fg-muted">
-        value: <code className="text-fg">{value ?? "null (incomplete)"}</code>
+      <p className="font-sans text-sm text-tertiary">
+        value: <code className="text-primary">{value ?? "null (incomplete)"}</code>
       </p>
       <div>
         <Button size="sm" variant="secondary" onClick={() => setValue("2024-03-15")}>
@@ -1231,8 +1231,8 @@ function DateFormDemo() {
       <Button type="submit" size="sm" variant="secondary">
         Submit
       </Button>
-      <p className="font-sans text-sm text-fg-muted">
-        FormData.get(&quot;startDate&quot;): <code className="text-fg">{submitted ?? "—"}</code>
+      <p className="font-sans text-sm text-tertiary">
+        FormData.get(&quot;startDate&quot;): <code className="text-primary">{submitted ?? "—"}</code>
       </p>
     </form>
   );

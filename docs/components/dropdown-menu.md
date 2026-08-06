@@ -180,40 +180,40 @@ items={all.filter(matchesQuery).map((c) => ({ type: "checkbox", id: c.key, label
   - **`md`** — text-sm, icon 16px @ 2.25px stroke, gap-2, default item padding (px-2.5 py-2).
   - `lg` — text-md, icon 20px, gap-2.5, looser item padding (`--radius-lg` rows).
 - **action `variant`**: **`default`** | `destructive`.
-  - **`default`** — semibold label `--color-fg-secondary` (darkens to `--color-fg-secondary-hover` while highlighted), icon `--color-fg-quaternary`, shortcut `--color-fg-subtle`; highlight bg `--color-bg-subtle`.
-  - `destructive` — label + icon `--color-fg-error`; highlight bg `--color-bg-error-soft`. (House extension — no Untitled UI counterpart.)
+  - **`default`** — semibold label `--color-text-secondary` (darkens to `--color-text-secondary_hover` while highlighted), icon `--color-fg-quaternary`, shortcut `--color-text-quaternary`; highlight bg `--color-bg-secondary`.
+  - `destructive` — label + icon `--color-text-error-primary`; highlight bg `--color-bg-error-primary`. (House extension — no Untitled UI counterpart.)
 - **checkbox `selectionIndicator`**: **`checkmark`** | `checkbox` — brand check glyph vs a real checkbox box (brand fill when checked).
 
-The popup surface itself has no visual variants: one fixed look (`--color-bg` surface, inset `--color-border-alt` translucent hairline ring, `--shadow-lg`, `--radius-md`) with a **content-driven width** — `w-fit` (the widest row is the width), floored at `min-w-48` / 192px so a three-row menu still reads as a panel, and capped at `min(var(--available-width), 22rem)`, where a long label ellipsizes. Every non-label slot (leading, shortcut, trailing, selection indicator, submenu chevron) is `shrink-0`, so the label is the only thing that gives.
+The popup surface itself has no visual variants: one fixed look (`--color-bg-primary` surface, inset `--color-border-secondary_alt` translucent hairline ring, `--shadow-lg`, `--radius-md`) with a **content-driven width** — `w-fit` (the widest row is the width), floored at `min-w-48` / 192px so a three-row menu still reads as a panel, and capped at `min(var(--available-width), 22rem)`, where a long label ellipsizes. Every non-label slot (leading, shortcut, trailing, selection indicator, submenu chevron) is `shrink-0`, so the label is the only thing that gives.
 
 ## States
 
-- **focus-visible (trigger):** the trigger element owns its own focus ring (e.g. a `Button`'s 2px outset `--color-ring` outline). Base UI sets `data-popup-open`.
+- **focus-visible (trigger):** the trigger element owns its own focus ring (e.g. a `Button`'s 2px outset `--color-focus-ring` outline). Base UI sets `data-popup-open`.
 - **open (Content):** mount transition — fade + 2px directional slide, 150ms ease-out in / 100ms ease-in out (shared `POPUP_MOTION`); transform-origin follows `data-side`.
-- **highlighted (row):** pointer hover or keyboard focus (`data-highlighted`) → bg `--color-bg-subtle` (or `--color-bg-error-soft` for destructive), label darkens to `--color-fg-secondary-hover`. Rows transition at 100ms linear. No separate pressed restyle (press rides the hover look, matching Untitled UI).
-- **focus-visible (rows):** keyboard nav additionally draws a 2px **inset** `--color-ring` outline on top of the highlight bg.
-- **active (the current destination):** `active: true` → fill `--color-bg-brand-soft`, label + leading icon (+ submenu chevron) `--color-fg-brand`, and `aria-current="page"` on an action row. Highlighting it steps the fill to `--color-utility-brand-soft-hover` rather than dropping back to the neutral one, and an active submenu keeps the mark the whole time it is open. **Always brand — there is no accent axis**, because the menu's own highlight already owns the neutral fill, so a neutral current row would be indistinguishable from the row the pointer is over (weight is unavailable too: every row is already `font-semibold`). This is _where you are_, not _what you picked_ — for the latter use a checkbox/radio row.
-- **selected (checkbox/radio):** check in `--color-fg-brand` (`data-checked`), pinned at 16px @ 2.25px stroke — leading when the row has no icon, trailing when it does; unchecked reserves the space. `selectionIndicator: "checkbox"` swaps the glyph for a checkbox box (brand fill + `--color-border-brand-solid` ring when checked).
+- **highlighted (row):** pointer hover or keyboard focus (`data-highlighted`) → bg `--color-bg-secondary` (or `--color-bg-error-primary` for destructive), label darkens to `--color-text-secondary_hover`. Rows transition at 100ms linear. No separate pressed restyle (press rides the hover look, matching Untitled UI).
+- **focus-visible (rows):** keyboard nav additionally draws a 2px **inset** `--color-focus-ring` outline on top of the highlight bg.
+- **active (the current destination):** `active: true` → fill `--color-bg-brand-primary`, label + leading icon (+ submenu chevron) `--color-text-brand-secondary`, and `aria-current="page"` on an action row. Highlighting it steps the fill to `--color-utility-brand-100` rather than dropping back to the neutral one, and an active submenu keeps the mark the whole time it is open. **Always brand — there is no accent axis**, because the menu's own highlight already owns the neutral fill, so a neutral current row would be indistinguishable from the row the pointer is over (weight is unavailable too: every row is already `font-semibold`). This is _where you are_, not _what you picked_ — for the latter use a checkbox/radio row.
+- **selected (checkbox/radio):** check in `--color-text-brand-secondary` (`data-checked`), pinned at 16px @ 2.25px stroke — leading when the row has no icon, trailing when it does; unchecked reserves the space. `selectionIndicator: "checkbox"` swaps the glyph for a checkbox box (brand fill + `--color-border-brand-solid` ring when checked).
 - **open (submenu):** submenu open → `data-popup-open` keeps the highlight bg; chevron rests at `--color-fg-quaternary`.
 - **disabled (any row):** `opacity-50` + `cursor-not-allowed`, color retained (LOCKED house rule); still reachable by keyboard (`aria-disabled`) but not activatable.
 
 ## Tokens used
 
-- `--color-bg` — popup surface (+ unchecked checkbox-box fill)
-- `--color-bg-subtle` — item highlight (hover/keyboard)
-- `--color-bg-error-soft` — destructive item highlight
-- `--color-bg-brand` — checked checkbox-box fill
-- `--color-fg-secondary` / `--color-fg-secondary-hover` — item label resting / highlighted
+- `--color-bg-primary` — popup surface (+ unchecked checkbox-box fill)
+- `--color-bg-secondary` — item highlight (hover/keyboard)
+- `--color-bg-error-primary` — destructive item highlight
+- `--color-bg-brand-solid` — checked checkbox-box fill
+- `--color-text-secondary` / `--color-text-secondary_hover` — item label resting / highlighted
 - `--color-fg-quaternary` — leading icon, submenu chevron, trailing nodes
-- `--color-fg-subtle` — group label text + shortcut addon
-- `--color-bg-brand-soft` / `--color-utility-brand-soft-hover` — the active (current-destination) row, resting / highlighted
-- `--color-fg-brand` — checkmark selection indicator, and the active row's label + leading icon + chevron
-- `--color-fg-on-brand` — check glyph inside the checked checkbox box
-- `--color-fg-error` — destructive item label + icon
-- `--color-border` — separator + header/footer hairline
-- `--color-border-alt` — popup inset translucent hairline ring
-- `--color-border-strong` / `--color-border-brand-solid` — checkbox-box ring unchecked / checked
-- `--color-ring` — row inset keyboard outline
+- `--color-text-quaternary` — group label text + shortcut addon
+- `--color-bg-brand-primary` / `--color-utility-brand-100` — the active (current-destination) row, resting / highlighted
+- `--color-text-brand-secondary` — checkmark selection indicator, and the active row's label + leading icon + chevron
+- `--color-fg-white` — check glyph inside the checked checkbox box
+- `--color-text-error-primary` — destructive item label + icon
+- `--color-border-secondary` — separator + header/footer hairline
+- `--color-border-secondary_alt` — popup inset translucent hairline ring
+- `--color-border-primary` / `--color-border-brand-solid` — checkbox-box ring unchecked / checked
+- `--color-focus-ring` — row inset keyboard outline
 - `--shadow-lg` — popup elevation
 - `--radius-md` — popup corner radius
 - `--radius-sm` — item corner radius (sm/md)

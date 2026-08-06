@@ -159,8 +159,8 @@ function TooltipPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Tooltip playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Tooltip playground</h3>
+        <p className="text-sm text-tertiary">
           Configure one tooltip and copy the code. <strong>Always show</strong> pins it open for inspection; turn it off to drive it by real hover/focus — the
           only way the <code className="font-mono">delay</code> knobs show their effect. <code className="font-mono">Disabled</code> never opens.
         </p>
@@ -198,7 +198,7 @@ function buildTruncatedLabelCode(name: string, width: "narrow" | "wide"): string
   return [
     `<Card variant="outlined" padding="none" className="flex ${width === "narrow" ? "w-56" : "w-full"} items-center gap-3 px-3 py-2">`,
     `  <Tooltip side="top" ${jsxStringAttr("content", name)}>`,
-    `    <button type="button" className="min-w-0 flex-1 truncate text-left text-sm font-medium text-fg">`,
+    `    <button type="button" className="min-w-0 flex-1 truncate text-left text-sm font-medium text-primary">`,
     `      ${name}`,
     `    </button>`,
     `  </Tooltip>`,
@@ -218,7 +218,7 @@ function TruncatedLabelStory() {
       <Tooltip side="top" content={name}>
         <button
           type="button"
-          className="min-w-0 flex-1 cursor-default truncate text-left text-sm font-medium text-fg outline-none focus-visible:rounded-xs focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-w-0 flex-1 cursor-default truncate text-left text-sm font-medium text-primary outline-none focus-visible:rounded-xs focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           {name}
         </button>
@@ -232,7 +232,7 @@ function TruncatedLabelStory() {
       title="Truncated label → full text on hover"
       description={
         <>
-          A label clipped by <code className="rounded bg-bg-muted px-1 text-xs">truncate</code> is unreadable — attach the full string to a tooltip so hover (or
+          A label clipped by <code className="rounded bg-tertiary px-1 text-xs">truncate</code> is unreadable — attach the full string to a tooltip so hover (or
           keyboard focus) reveals it. Widen the row and the tooltip becomes redundant but harmless.
         </>
       }
@@ -255,7 +255,7 @@ function TruncatedLabelStory() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">Hover the clipped text, or Tab to it — the tooltip carries the part the ellipsis hides.</p>
+          <p className="text-sm text-tertiary">Hover the clipped text, or Tab to it — the tooltip carries the part the ellipsis hides.</p>
           <CodeBlock code={buildTruncatedLabelCode(name, width)} />
         </div>
       }
@@ -281,7 +281,7 @@ const EDITOR_TOOLBAR_CODE = `<Tooltip.Provider delay={300} closeDelay={100} time
     {/* … Italic ⌘I · Underline ⌘U · Insert link ⌘K · Undo ⌘Z … */}
     {/* Disabled buttons swallow pointer events — wrap in a focusable span. */}
     <Tooltip content="Nothing to redo">
-      <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
+      <span tabIndex={0} className="inline-block rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
         <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<ReverseRightIcon />} />
       </span>
     </Tooltip>
@@ -322,7 +322,7 @@ export function TooltipPage() {
               </Tooltip>
             ))}
             <Tooltip content="Nothing to redo">
-              <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
+              <span tabIndex={0} className="inline-block rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
                 <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<ReverseRightIcon />} />
               </span>
             </Tooltip>
@@ -592,7 +592,7 @@ const [nonce, setNonce] = React.useState(0);
   <button
     type="button"
     aria-label="Help"
-    className="flex cursor-pointer rounded-full text-fg-quaternary outline-ring transition duration-100 ease-linear hover:text-fg-quaternary-hover focus-visible:outline-2 focus-visible:outline-offset-2"
+    className="flex cursor-pointer rounded-full text-fg-quaternary outline-focus-ring transition duration-100 ease-linear hover:text-fg-quaternary_hover focus-visible:outline-2 focus-visible:outline-offset-2"
   >
     <HelpCircleIcon className="size-4 stroke-[2.25px]" aria-hidden="true" />
   </button>
@@ -611,12 +611,12 @@ const [nonce, setNonce] = React.useState(0);
 </Tooltip>
 
 {/* inline dotted-underline term */}
-<p className="text-sm text-fg-muted">
+<p className="text-sm text-tertiary">
   Your{" "}
   <Tooltip content="A secret token used to authenticate requests">
     <button
       type="button"
-      className="cursor-help rounded-xs font-medium text-fg underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="cursor-help rounded-xs font-medium text-primary underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
     >
       API key
     </button>
@@ -630,7 +630,7 @@ const [nonce, setNonce] = React.useState(0);
               <button
                 type="button"
                 aria-label="Help"
-                className="flex cursor-pointer rounded-full text-fg-quaternary outline-ring transition duration-100 ease-linear hover:text-fg-quaternary-hover focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="flex cursor-pointer rounded-full text-fg-quaternary outline-focus-ring transition duration-100 ease-linear hover:text-fg-quaternary_hover focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <HelpCircleIcon className="size-4 stroke-[2.25px]" aria-hidden="true" />
               </button>
@@ -647,12 +647,12 @@ const [nonce, setNonce] = React.useState(0);
             <Button variant="tertiary" iconOnly aria-label="More information" leading={<InfoCircleIcon />} />
           </Tooltip>
 
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             Your{" "}
             <Tooltip content="A secret token used to authenticate requests">
               <button
                 type="button"
-                className="cursor-help rounded-xs font-medium text-fg underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="cursor-help rounded-xs font-medium text-primary underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 API key
               </button>
@@ -685,7 +685,7 @@ const OVERFLOW_BODY: Record<OverflowScenario, { title: string; description?: str
     title: "This tooltip holds a longer sentence, so it wraps onto several lines once it reaches its maximum width.",
     note: (
       <>
-        Past <code className="rounded bg-bg-muted px-1 text-xs">max-w-xs</code> the text wraps onto multiple lines — no truncation, the whole hint stays
+        Past <code className="rounded bg-tertiary px-1 text-xs">max-w-xs</code> the text wraps onto multiple lines — no truncation, the whole hint stays
         readable.
       </>
     ),
@@ -696,7 +696,7 @@ const OVERFLOW_BODY: Record<OverflowScenario, { title: string; description?: str
     className: "break-all",
     note: (
       <>
-        An unbroken token has no spaces to wrap at — add <code className="rounded bg-bg-muted px-1 text-xs">break-all</code> via className so it breaks
+        An unbroken token has no spaces to wrap at — add <code className="rounded bg-tertiary px-1 text-xs">break-all</code> via className so it breaks
         mid-string instead of overflowing.
       </>
     ),
@@ -706,7 +706,7 @@ const OVERFLOW_BODY: Record<OverflowScenario, { title: string; description?: str
     className: "max-w-sm",
     note: (
       <>
-        className is layout-only — <code className="rounded bg-bg-muted px-1 text-xs">max-w-sm</code> widens the wrap point without touching the surface or
+        className is layout-only — <code className="rounded bg-tertiary px-1 text-xs">max-w-sm</code> widens the wrap point without touching the surface or
         type.
       </>
     ),
@@ -738,7 +738,7 @@ function OverflowStory() {
       controls={<ControlSelect label="Content" value={scenario} options={OVERFLOW_OPTIONS} onChange={setScenario} />}
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{body.note}</p>
+          <p className="text-sm text-tertiary">{body.note}</p>
           <CodeBlock code={buildOverflowCode(scenario)} />
         </div>
       }
@@ -782,8 +782,8 @@ function InteractionStory() {
           <Tooltip open={open} onOpenChange={setOpen} side="top" content={`Opened by ${mode === "hover" ? "hover" : "keyboard focus"}`}>
             <Button variant="secondary">{mode === "hover" ? "Hover or focus me" : "Tab to me"}</Button>
           </Tooltip>
-          <span className="font-sans text-sm text-fg-muted">
-            open state: <span className="font-medium text-fg tabular-nums">{open ? "true" : "false"}</span>
+          <span className="font-sans text-sm text-tertiary">
+            open state: <span className="font-medium text-primary tabular-nums">{open ? "true" : "false"}</span>
           </span>
         </div>
       }
@@ -794,7 +794,7 @@ function InteractionStory() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{INTERACTION_NOTE[mode]}</p>
+          <p className="text-sm text-tertiary">{INTERACTION_NOTE[mode]}</p>
           <CodeBlock code={buildInteractionCode(mode)} />
         </div>
       }
@@ -844,11 +844,11 @@ function CollisionStory() {
         <>
           When there's no room on the requested side, Base UI flips the tooltip to the opposite side so it stays visible. Park the trigger in a corner of the
           bounded box below — the tooltip requests the side pointing <em>off</em> the edge, so it flips back inside. Contained via{" "}
-          <code className="rounded bg-bg-muted px-1 text-xs">collisionBoundary</code>.
+          <code className="rounded bg-tertiary px-1 text-xs">collisionBoundary</code>.
         </>
       }
       preview={
-        <div ref={boxRef} className={`relative flex size-full min-h-[260px] rounded-md border border-dashed border-border-strong p-3 ${active.place}`}>
+        <div ref={boxRef} className={`relative flex size-full min-h-[260px] rounded-md border border-dashed border-primary p-3 ${active.place}`}>
           <Tooltip
             key={`${corner}-${ready}`}
             open
@@ -873,8 +873,8 @@ function CollisionStory() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
-            The tooltip requests <code className="rounded bg-bg-muted px-1 text-xs">side=&quot;{active.side}&quot;</code>, but the dashed box leaves no room
+          <p className="text-sm text-tertiary">
+            The tooltip requests <code className="rounded bg-tertiary px-1 text-xs">side=&quot;{active.side}&quot;</code>, but the dashed box leaves no room
             there — so it flips inward. Remove the boundary and the same flip happens against the viewport edge.
           </p>
           <CodeBlock code={buildCollisionCode(active)} />
@@ -896,15 +896,15 @@ type DisabledApproach = (typeof DISABLED_OPTIONS)[number]["value"];
 const DISABLED_NOTE: Record<DisabledApproach, React.ReactNode> = {
   naive: (
     <>
-      A native <code className="rounded bg-bg-muted px-1 text-xs">disabled</code> button emits no pointer or focus events, so the tooltip never opens — the “why
+      A native <code className="rounded bg-tertiary px-1 text-xs">disabled</code> button emits no pointer or focus events, so the tooltip never opens — the “why
       is this off?” hint is exactly what the user can't reach. Broken.
     </>
   ),
   wrapped: (
     <>
-      Wrap the disabled button in a focusable <code className="rounded bg-bg-muted px-1 text-xs">span</code> (
-      <code className="rounded bg-bg-muted px-1 text-xs">tabIndex=0</code>) and use that as the trigger, with{" "}
-      <code className="rounded bg-bg-muted px-1 text-xs">pointer-events-none</code> on the button so hover reaches the span. Now the reason surfaces on hover
+      Wrap the disabled button in a focusable <code className="rounded bg-tertiary px-1 text-xs">span</code> (
+      <code className="rounded bg-tertiary px-1 text-xs">tabIndex=0</code>) and use that as the trigger, with{" "}
+      <code className="rounded bg-tertiary px-1 text-xs">pointer-events-none</code> on the button so hover reaches the span. Now the reason surfaces on hover
       and focus.
     </>
   ),
@@ -917,7 +917,7 @@ const DISABLED_CODE: Record<DisabledApproach, string> = {
 </Tooltip>`,
   wrapped: `{/* ✓ focusable wrapper keeps the tooltip reachable */}
 <Tooltip content="Publishing unavailable" description="Add at least one section before publishing.">
-  <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
+  <span tabIndex={0} className="inline-block rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
     <Button disabled className="pointer-events-none">Publish</Button>
   </span>
 </Tooltip>`,
@@ -937,7 +937,7 @@ function DisabledTriggerStory() {
             </Tooltip>
           ) : (
             <Tooltip content="Publishing unavailable" description="Add at least one section before publishing.">
-              <span tabIndex={0} className="inline-block rounded-md outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
+              <span tabIndex={0} className="inline-block rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
                 <Button disabled className="pointer-events-none">
                   Publish
                 </Button>
@@ -953,7 +953,7 @@ function DisabledTriggerStory() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{DISABLED_NOTE[approach]}</p>
+          <p className="text-sm text-tertiary">{DISABLED_NOTE[approach]}</p>
           <CodeBlock code={DISABLED_CODE[approach]} />
         </div>
       }
@@ -1042,9 +1042,9 @@ function ProviderStory() {
       description={
         <>
           Standalone, every trigger waits out its own delay — sweeping a toolbar means waiting again at each icon. Wrap the region in{" "}
-          <code className="rounded bg-bg-muted px-1 text-xs">Tooltip.Provider</code> and they act as a group: the first opens after{" "}
-          <code className="rounded bg-bg-muted px-1 text-xs">delay</code>, then neighbours open instantly while the group stays active (
-          <code className="rounded bg-bg-muted px-1 text-xs">timeout</code> is how long that lasts after one closes).
+          <code className="rounded bg-tertiary px-1 text-xs">Tooltip.Provider</code> and they act as a group: the first opens after{" "}
+          <code className="rounded bg-tertiary px-1 text-xs">delay</code>, then neighbours open instantly while the group stays active (
+          <code className="rounded bg-tertiary px-1 text-xs">timeout</code> is how long that lasts after one closes).
         </>
       }
       preview={
@@ -1071,7 +1071,7 @@ function ProviderStory() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {cfg.enabled
               ? "Hover the first icon, wait for it to open, then sweep across the others — each neighbour opens with no wait. Turn the provider off to feel the difference."
               : "No provider: hover each icon in turn and every one of them makes you wait the full 300ms again. Turn it back on to group them."}{" "}

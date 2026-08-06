@@ -13,15 +13,15 @@
 // does not match the library, and it shows source a reader will copy.
 //
 // WHAT COUNTS (all three, in one className): a corner (`rounded-*`) ＋ an edge (`border
-// border-border*` or `ring-1 ring-border*`) ＋ a surface fill (`bg-bg`, `bg-bg-subtle`,
-// `bg-bg-sunken`, `bg-bg-raised`). Fewer than three is not a card — it is a divider, a wash, or a
+// border-secondary*` or `ring-1 ring-secondary*`) ＋ a surface fill (`bg-primary`, `bg-secondary`,
+// `bg-sunken`, `bg-primary_alt`). Fewer than three is not a card — it is a divider, a wash, or a
 // bare rounded box, and this gate stays out of it.
 //
 // WHAT IS DELIBERATELY NOT A CARD (and so is not flagged):
 //   · an INTERACTIVE element (`button`/`a`/`Link`/`label`/`summary`/`input`) — a control draws its
 //     own box by definition; `<Button>`/`<Tag>` etc. are the library's answer there, not `<Card>`.
 //   · `border-dashed` — a dashed edge is a bounds/drop-zone affordance, a different concept.
-//   · a SEMANTIC-COLOUR edge (`border-border-error`, `-brand`, `-success`, `-warning`) — that is a
+//   · a SEMANTIC-COLOUR edge (`border-error_subtle`, `-brand`, `-success`, `-warning`) — that is a
 //     `<Callout>`/validity surface, which owns its own recipe.
 //   · anything inside a code-gen STRING is checked too (a shown snippet is source a reader copies),
 //     which is why this gate reads className string literals rather than only live JSX.
@@ -49,12 +49,17 @@ const check = process.argv.includes("--check");
  * they are ASSERTED: `assertDeclared` fails loudly if `theme.css` stops declaring one.
  *
  * That assertion is the whole point. These used to be three bare regex literals, and a rename that
- * retired `border-border` / `ring-border` / `bg-bg` would not have made this gate fail — it would
+ * retired `border-secondary` / `ring-secondary` / `bg-primary` would not have made this gate fail — it would
  * have made `RE_EDGE.test()` return false for EVERY className in the repo, so `surface:check` would
  * pass while hand-rolled surfaces shipped. A gate that matched nothing is broken, not green. */
-const EDGE_ROLE = "border";
-const FILL_ROLES = ["bg", "bg-subtle", "bg-sunken", "bg-raised"];
+const EDGE_ROLE = "border-secondary";
+const FILL_ROLES = ["bg-primary", "bg-secondary", "bg-sunken", "bg-primary_alt"];
 assertDeclared([EDGE_ROLE, ...FILL_ROLES], "check-playground-surfaces.mjs");
+
+/** The CLASS a role compiles to. Surfaces and edges are mirrored, so the class is the role with its
+ *  layer prefix stripped and the property prefix put back: `--color-border-secondary` reaches CSS as
+ *  `border-secondary` AND `ring-secondary`, never as `border-border-secondary`. */
+const cls = (prefix, role) => `${prefix}-${role.replace(/^(bg|text|border)-/, "")}`;
 
 const alt = (names) =>
   [...names]
@@ -71,27 +76,27 @@ const INLINE = new Set(["span", "kbd", "code", "samp", "var", "abbr", "em", "str
 
 const RE_ROUNDED = /(?:^|\s)rounded-(?:xs|sm|md|lg|xl|2xl|3xl|full|\[)/;
 // An edge on ALL FOUR sides, in the NEUTRAL colour. The width token and the colour token need not
-// be adjacent — a composed className routinely separates them ("… border px-6 …" + "border-border
-// bg-bg") and Tailwind does not care, so neither may this. `border-b`/`-t`/`-x` are dividers, not
-// boxes, so the width token must be bare. A semantic-colour edge (`border-border-error`, `-brand`)
+// be adjacent — a composed className routinely separates them ("… border px-6 …" + "border-secondary
+// bg-primary") and Tailwind does not care, so neither may this. `border-b`/`-t`/`-x` are dividers, not
+// boxes, so the width token must be bare. A semantic-colour edge (`border-error_subtle`, `-brand`)
 // belongs to Callout/validity and is deliberately not matched.
 const RE_BORDER_WIDTH = /(?:^|\s)border(?![-\w])/;
-const RE_BORDER_COLOR = new RegExp(`(?:^|\\s)border-(?:${alt([EDGE_ROLE])})(?![-\\w])`);
+const RE_BORDER_COLOR = new RegExp(`(?:^|\\s)(?:${alt([cls("border", EDGE_ROLE)])})(?![-\\w])`);
 const RE_RING = /(?:^|\s)ring-1(?![-\w])/;
-const RE_RING_COLOR = new RegExp(`(?:^|\\s)ring-(?:${alt([EDGE_ROLE])})(?![-\\w])`);
+const RE_RING_COLOR = new RegExp(`(?:^|\\s)(?:${alt([cls("ring", EDGE_ROLE)])})(?![-\\w])`);
 const RE_EDGE = {
   test: (cls) => (RE_BORDER_WIDTH.test(cls) && RE_BORDER_COLOR.test(cls)) || (RE_RING.test(cls) && RE_RING_COLOR.test(cls)),
 };
 const RE_DASHED = /(?:^|\s)border-dashed(?!\w)/;
-// A surface fill. `bg-bg-muted`/`-brand-soft`/`-error-soft` are washes/states, not card fills.
-const RE_FILL = new RegExp(`(?:^|\\s)bg-(?:${alt(FILL_ROLES)})(?![\\w-])`);
+// A surface fill. `bg-tertiary`/`-brand-soft`/`-error-soft` are washes/states, not card fills.
+const RE_FILL = new RegExp(`(?:^|\\s)(?:${alt(FILL_ROLES.map((r) => cls("bg", r)))})(?![\\w-])`);
 
 /** Offsets INSIDE a literal where a hand-rolled surface starts — a template chunk spans many lines
  *  and may carry several, so reporting the literal's own start line points at the wrong code. */
 function surfaceHits(text) {
   const hits = [];
   // Split on quote boundaries so each candidate is one className's worth of classes, not a whole
-  // multi-line snippet whose `rounded-*` and `bg-bg` live in different elements.
+  // multi-line snippet whose `rounded-*` and `bg-primary` live in different elements.
   const re = /"([^"\n]*)"|'([^'\n]*)'|`([^`\n]*)`/g;
   let m;
   while ((m = re.exec(text)) !== null) {
@@ -180,7 +185,7 @@ function constUsageTags(node, sf) {
 }
 
 /** Flatten a className expression into the concrete strings it can produce, so a surface split
- *  across `"… rounded-xl border " + (over ? "border-border-brand …" : "border-border bg-bg")` is
+ *  across `"… rounded-xl border " + (over ? "border-brand …" : "border-secondary bg-primary")` is
  *  judged as the class list the browser actually gets. Returns [] for shapes it cannot model —
  *  those fall back to per-literal checking. */
 function classCandidates(node) {

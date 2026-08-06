@@ -41,7 +41,7 @@ export interface TableToolbarBarProps<Row, K extends string> {
   rootRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-const BAND = "flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 md:px-6";
+const BAND = "flex flex-wrap items-center gap-3 border-b border-secondary px-4 py-3 md:px-6";
 
 /**
  * The selection announcer — a live region that is ALWAYS mounted, separate from the bulk bar.
@@ -278,7 +278,7 @@ function ColumnFilterControl<Row, K extends string>({
         disabled={disabled}
         value={from ?? ""}
         onChange={(event) => table.setFilter(column.key, { kind: "dateRange", from: event.target.value || undefined, to })}
-        className="h-10 rounded-md bg-bg px-3 text-sm text-fg ring-1 ring-border outline-ring ring-inset focus-visible:outline-2"
+        className="h-10 rounded-md bg-primary px-3 text-sm text-primary ring-1 ring-secondary outline-focus-ring ring-inset focus-visible:outline-2"
       />
       <span className="text-sm text-fg-quaternary">–</span>
       <input
@@ -287,7 +287,7 @@ function ColumnFilterControl<Row, K extends string>({
         disabled={disabled}
         value={to ?? ""}
         onChange={(event) => table.setFilter(column.key, { kind: "dateRange", from, to: event.target.value || undefined })}
-        className="h-10 rounded-md bg-bg px-3 text-sm text-fg ring-1 ring-border outline-ring ring-inset focus-visible:outline-2"
+        className="h-10 rounded-md bg-primary px-3 text-sm text-primary ring-1 ring-secondary outline-focus-ring ring-inset focus-visible:outline-2"
       />
     </span>
   );
@@ -345,7 +345,7 @@ function BulkBar<Row, K extends string>({
   }, [table, rootRef]);
 
   return (
-    <div className={cn(BAND, "bg-bg-brand-soft")}>
+    <div className={cn(BAND, "bg-brand-primary")}>
       {/* Visible text only — announcing is `SelectionAnnouncer`'s job, and `aria-live` here would
           both double-announce and, being mounted with its content, fail to announce at all.
 
@@ -353,8 +353,8 @@ function BulkBar<Row, K extends string>({
           invariant header), so the ids it holds are routinely not all on screen. Unsplit, "12
           selected" over a page showing 3 ticked rows reads as a bug in the table rather than as the
           9 rows waiting on page 2 — and it is those 12 that a bulk action receives. */}
-      <span className="text-sm font-medium text-fg">
-        {count} selected{onPage < count ? <span className="font-normal text-fg-muted"> · {onPage} on this page</span> : null}
+      <span className="text-sm font-medium text-primary">
+        {count} selected{onPage < count ? <span className="font-normal text-tertiary"> · {onPage} on this page</span> : null}
       </span>
 
       {/* Only offered when the page selection is a strict subset — "select all 240" on a table of

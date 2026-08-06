@@ -55,8 +55,8 @@ describe("Textarea", () => {
     const { container } = render(<Textarea label="Bio" invalid />);
     const textarea = getTextarea(container);
     expect(textarea).toHaveAttribute("aria-invalid", "true");
-    expect(textarea.className).toContain("ring-border-error");
-    expect(textarea.className).toContain("focus-visible:ring-ring-error");
+    expect(textarea.className).toContain("ring-error_subtle");
+    expect(textarea.className).toContain("focus-visible:ring-focus-ring-error");
   });
 
   it("required renders a decorative asterisk (brand-tertiary → error when invalid)", () => {
@@ -65,10 +65,10 @@ describe("Textarea", () => {
     rerender(<Textarea label="Bio" required />);
     const star = screen.getByText("*");
     expect(star).toHaveAttribute("aria-hidden", "true");
-    expect(star.className).toContain("text-fg-brand-tertiary");
+    expect(star.className).toContain("text-brand-tertiary");
     expect(screen.getByLabelText(/Bio/)).toBeRequired();
     rerender(<Textarea label="Bio" required error="Too short" />);
-    expect(screen.getByText("*").className).toContain("text-fg-error");
+    expect(screen.getByText("*").className).toContain("text-error-primary");
   });
 
   it("tooltip renders a help-circle trigger after the label", () => {
@@ -79,14 +79,14 @@ describe("Textarea", () => {
   it("resting chrome: inset ring + shadow + radius + focus-visible widening", () => {
     const { container } = render(<Textarea label="Bio" />);
     const textarea = getTextarea(container);
-    expect(textarea.className).toContain("ring-border-strong");
+    expect(textarea.className).toContain("ring-primary");
     expect(textarea.className).toContain("ring-inset");
     expect(textarea.className).toContain("shadow-xs");
     expect(textarea.className).toContain("rounded-md");
     expect(textarea.className).toContain("focus-visible:ring-2");
-    expect(textarea.className).toContain("focus-visible:ring-ring");
+    expect(textarea.className).toContain("focus-visible:ring-focus-ring");
     expect(textarea.className).toContain("autofill:rounded-md");
-    expect(textarea.className).toContain("autofill:text-fg");
+    expect(textarea.className).toContain("autofill:text-primary");
   });
 
   it("sizes step the padding, text scale, and fixed row count (sm=3 / md=4 / lg=5)", () => {
@@ -192,13 +192,13 @@ describe("Textarea", () => {
 
   it("scrollFade moves the ring chrome onto a wrapper and leaves the control bare", () => {
     const { container } = render(<Textarea label="Bio" scrollFade />);
-    const wrapper = container.querySelector('[class*="ring-border-strong"]');
+    const wrapper = container.querySelector('[class*="ring-primary"]');
     expect(wrapper).not.toBeNull();
     expect(wrapper).toHaveProperty("tagName", "DIV");
     expect(wrapper!.className).toContain("focus-within:ring-2");
     const textarea = getTextarea(container);
     expect(textarea.className).toContain("bg-transparent");
-    expect(textarea.className).not.toContain("ring-border-strong");
+    expect(textarea.className).not.toContain("ring-primary");
   });
 
   it("has no axe violations (valid + invalid + tooltip)", async () => {
@@ -231,12 +231,12 @@ const box = (c: HTMLElement) => c.querySelector("textarea")!.className;
 describe("Textarea — disabled keeps its border colour", () => {
   it("still names a ring colour when disabled", () => {
     // The disabled branch used to REPLACE the ring-colour classes, and `ring-1` stays in the base —
-    // so `--tw-ring-color` fell back to `currentcolor` (= `text-fg`). Light: gray-900 at 50%, i.e.
-    // DARKER than an enabled field. Dark: `--color-fg` is gray-50, so a near-white ring on a dark
+    // so `--tw-ring-color` fell back to `currentcolor` (= `text-primary`). Light: gray-900 at 50%, i.e.
+    // DARKER than an enabled field. Dark: `--color-text-primary` is gray-50, so a near-white ring on a dark
     // surface. Every sibling composes these as independent clauses via FieldShell; Textarea is the
     // one control that re-derives the box, and it is the one that got this wrong.
     const { container } = render(<Textarea aria-label="Notes" disabled />);
-    expect(box(container)).toMatch(/ring-border-(strong|error)/);
+    expect(box(container)).toMatch(/ring-(primary|error_subtle)\b/);
     expect(box(container)).toContain("opacity-50");
   });
 
@@ -244,12 +244,12 @@ describe("Textarea — disabled keeps its border colour", () => {
     // `invalid + disabled` was unreachable: the invalid branch sat after `disabled` in one ternary,
     // so a disabled invalid field rendered no red edge at all.
     const { container } = render(<Textarea aria-label="Notes" invalid disabled />);
-    expect(box(container)).toContain("ring-border-error");
+    expect(box(container)).toContain("ring-error_subtle");
   });
 
   it("is unchanged when enabled", () => {
     const { container } = render(<Textarea aria-label="Notes" />);
-    expect(box(container)).toContain("ring-border-strong");
+    expect(box(container)).toContain("ring-primary");
     expect(box(container)).not.toContain("opacity-50");
   });
 });

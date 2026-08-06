@@ -349,7 +349,7 @@ export function Badge(props: BadgeProps) {
             shape === "pill" ? "rounded-full" : "rounded-[3px]",
             // UUI BadgeWithButton: 100ms linear motion + a plain CSS focus outline
             // (2px, no offset) — no pressed/active restyle.
-            "outline-ring transition duration-100 ease-linear focus-visible:outline-2",
+            "outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2",
             isSoft ? DISMISS[color] : "text-current hover:bg-current/10",
             GLYPH
           )}

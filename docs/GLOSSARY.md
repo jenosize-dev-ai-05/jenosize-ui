@@ -44,13 +44,13 @@
 
 ## 2) Token system
 
-**token / semantic role** — token ที่สื่อความหมาย (`bg-bg-brand`, `text-fg`, `ring-ring`); components ใช้ได้แต่พวกนี้
+**token / semantic role** — token ที่สื่อความหมาย (`bg-brand-solid`, `text-primary`, `ring-focus-ring`); components ใช้ได้แต่พวกนี้
 
 > "อย่า hardcode สี — map ไป **semantic role token** ที่ theme.css ประกาศไว้"
 
 **ramp** — สีดิบไล่เฉด `25`–`950` (`gray-600`, `brand-500`); **ห้ามใช้ตรงๆ ใน components**
 
-> "guard เตือนว่า `text-brand-500` เป็น raw **ramp** — เปลี่ยนเป็น `text-fg-brand`"
+> "guard เตือนว่า `text-brand-500` เป็น raw **ramp** — เปลี่ยนเป็น `text-brand-secondary`"
 
 **theme.css** — source of truth ของ ramp + role (`src/styles/theme.css`)
 

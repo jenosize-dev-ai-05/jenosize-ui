@@ -107,12 +107,12 @@ export interface HeaderNavigationProps {
 /*  height for `tabs`, which brings its own baseline.                          */
 /* -------------------------------------------------------------------------- */
 
-const HEADER_BASE = "w-full bg-bg font-sans";
+const HEADER_BASE = "w-full bg-primary font-sans";
 const TIER = "flex w-full items-center gap-4 px-4 md:px-6";
 const TIER_1 = cn(TIER, "h-16");
-const TIER_2 = cn(TIER, "h-16 border-t border-border");
+const TIER_2 = cn(TIER, "h-16 border-t border-secondary");
 const TIER_2_TABS = "w-full px-4 md:px-6";
-const DIVIDER = "border-b border-border";
+const DIVIDER = "border-b border-secondary";
 
 // `z-20` matches the playground's own topbar and sits deliberately ABOVE the `z-4` a pinned
 // `Tabs` strip takes: an app's chrome must always win against content pinning inside it.
@@ -124,11 +124,11 @@ const STICKY = "sticky top-0 z-20";
 // sidebar does — a 1-step gray move is nearly invisible in dark mode.
 const ROW_BASE =
   "flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm whitespace-nowrap " +
-  "outline-ring transition-colors duration-100 ease-linear select-none " +
+  "outline-focus-ring transition-colors duration-100 ease-linear select-none " +
   "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2";
 
-const ROW_IDLE = "font-medium text-fg-secondary hover:bg-bg-ghost-hover hover:text-fg-secondary-hover";
-const ROW_CURRENT = "bg-bg-brand-soft font-semibold text-fg-brand hover:bg-utility-brand-soft-hover";
+const ROW_IDLE = "font-medium text-secondary hover:bg-ghost-hover hover:text-secondary_hover";
+const ROW_CURRENT = "bg-brand-primary font-semibold text-brand-secondary hover:bg-utility-brand-100";
 const ROW_DISABLED = "cursor-not-allowed opacity-50";
 
 // DIRECT-CHILD cap, so a bare `<svg>` auto-sizes while a composed node (an `<Indicator>`, an
@@ -300,7 +300,7 @@ export function HeaderNavigation(props: HeaderNavigationProps) {
               <a
                 href={logoHref}
                 aria-label="Go to homepage"
-                className="flex items-center rounded-sm outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="flex items-center rounded-sm outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 {logo}
               </a>

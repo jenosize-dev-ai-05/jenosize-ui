@@ -90,7 +90,7 @@ export const SIZE: Record<TableSize, TableGeometry> = {
  *  ring. See `SURFACE_EDGE_OVERLAY`.
  *
  *  **`outlined`, not `elevated` — the shell's fill has to stay at the page level.** A table draws
- *  its own structure ON that fill: `<thead>`, striped rows and row-hover are all `bg-bg-subtle`,
+ *  its own structure ON that fill: `<thead>`, striped rows and row-hover are all `bg-secondary`,
  *  which in dark is gray-900 — exactly what `elevated` now fills WITH. An elevated shell would
  *  erase the header band and the hover feedback in dark in one move. (This is not a visual change:
  *  `elevated` and `outlined` were the same pixels until the fills above were split apart.) */
@@ -100,7 +100,7 @@ export const SHELL = cn(SURFACE_BASE, SURFACE_VARIANT.outlined, SURFACE_EDGE_OVE
 export const HEAD_LABEL = "text-xs font-semibold whitespace-nowrap text-fg-quaternary";
 
 /** Body cell type. */
-export const CELL_TEXT = "text-sm text-fg-muted";
+export const CELL_TEXT = "text-sm text-tertiary";
 
 /**
  * A 1px rule drawn as an `::after` pseudo-element rather than a `border-b`.
@@ -126,10 +126,10 @@ export const CELL_TEXT = "text-sm text-fg-muted";
  * from that row on scroll, so hiding it there would erase the header's edge over an unrelated row.
  */
 export const ROW_DIVIDER =
-  "[&>td]:after:pointer-events-none [&>td]:after:absolute [&>td]:after:inset-x-0 [&>td]:after:bottom-0 [&>td]:after:h-px [&>td]:after:bg-border last:[&>td]:after:hidden [&:has(+tr:focus-visible)>td]:after:hidden focus-visible:[&>td]:after:hidden";
+  "[&>td]:after:pointer-events-none [&>td]:after:absolute [&>td]:after:inset-x-0 [&>td]:after:bottom-0 [&>td]:after:h-px [&>td]:after:bg-border-secondary last:[&>td]:after:hidden [&:has(+tr:focus-visible)>td]:after:hidden focus-visible:[&>td]:after:hidden";
 
 export const HEAD_DIVIDER =
-  "[&>th]:after:pointer-events-none [&>th]:after:absolute [&>th]:after:inset-x-0 [&>th]:after:bottom-0 [&>th]:after:h-px [&>th]:after:bg-border";
+  "[&>th]:after:pointer-events-none [&>th]:after:absolute [&>th]:after:inset-x-0 [&>th]:after:bottom-0 [&>th]:after:h-px [&>th]:after:bg-border-secondary";
 
 /**
  * The same rule drawn on ONE cell rather than on a row's children.
@@ -144,22 +144,22 @@ export const HEAD_DIVIDER =
  * into a single line belonging to neither, ending in a stair-step down to the real bottom edge at
  * the first unbanded column. One header, one hairline.
  */
-export const HEAD_DIVIDER_CELL = "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border";
+export const HEAD_DIVIDER_CELL = "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border-secondary";
 
 /** Row background by state. Selected is deliberately NOT the hover colour: a selected row has to
  *  stay legible while the pointer is over it, which is the whole point of showing selection. */
 /** The base fill lives on the ROW, not on the cells, so a pinned cell can take `bg-inherit` and
  *  track hover / stripe / selection instead of painting its own opaque fill over them. */
-export const ROW_BASE = "relative bg-bg transition-colors";
-export const ROW_HOVER = "hover:bg-bg-subtle";
-export const ROW_SELECTED = "bg-bg-brand-soft hover:bg-bg-brand-soft";
+export const ROW_BASE = "relative bg-primary transition-colors";
+export const ROW_HOVER = "hover:bg-secondary";
+export const ROW_SELECTED = "bg-brand-primary hover:bg-brand-primary";
 /** The zebra fill, applied from the ROW INDEX rather than by `odd:` — see `Table.tsx`. A CSS
  *  `odd:` counts `<tbody>`'s ELEMENT children, and an expanded detail row is one of them, so
  *  inserting a panel inverted the cadence for every row after it. */
-export const ROW_STRIPE = "bg-bg-subtle";
-/** Hover for a STRIPED table. `ROW_HOVER` is `bg-bg-subtle`, which is the stripe itself — so on a
+export const ROW_STRIPE = "bg-secondary";
+/** Hover for a STRIPED table. `ROW_HOVER` is `bg-secondary`, which is the stripe itself — so on a
  *  striped table half the rows had no hover feedback at all. One step further out. */
-export const ROW_HOVER_STRIPED = "hover:bg-bg-muted";
+export const ROW_HOVER_STRIPED = "hover:bg-tertiary";
 export const ROW_CLICKABLE =
   // `cursor-pointer` advertises the row to mouse users; the focus ring is what makes the same
   // affordance visible to a keyboard user, who can now actually reach it (WCAG 2.1.1 — see the
@@ -177,13 +177,13 @@ export const ROW_CLICKABLE =
   // is FOR — the fill was erasing the card's hairline), and the header has to be above the row. The
   // three constraints are cyclic, and a row at `z-5` was measured painting straight over a
   // `stickyHeader`, hiding it. Insetting one more pixel sidesteps the ladder entirely.
-  "cursor-pointer outline-ring focus-visible:outline-2 focus-visible:-outline-offset-3";
+  "cursor-pointer outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-3";
 /** A disabled row fades its CONTENT, never its own box — a child's `opacity` composites above the
  *  parent's outline, so fading the row would fade its focus ring with it. */
 export const ROW_DISABLED = "[&>td]:opacity-50 [&>td]:pointer-events-none";
 
 /** Focus rings. Inset so they never bleed past the clipped card edge. */
-export const CELL_FOCUS = "outline-ring focus-visible:z-1 focus-visible:outline-2 focus-visible:-outline-offset-2";
+export const CELL_FOCUS = "outline-focus-ring focus-visible:z-1 focus-visible:outline-2 focus-visible:-outline-offset-2";
 
 /** The sort affordance is always visible, not hover-revealed — a sortable column has to be
  *  discoverable without a pointer. 12px at a heavier stroke so it reads at that size. */

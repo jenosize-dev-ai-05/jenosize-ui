@@ -56,10 +56,10 @@ describe("Toast", () => {
     const title = within(card).getByText("Changes saved");
     expect(title.className).toContain("text-sm");
     expect(title.className).toContain("font-semibold");
-    expect(title.className).toContain("text-fg");
+    expect(title.className).toContain("text-primary");
     const description = within(card).getByText("Your profile was updated.");
     expect(description.className).toContain("text-sm");
-    expect(description.className).toContain("text-fg-muted");
+    expect(description.className).toContain("text-tertiary");
   });
 
   it("maps each type to its soft icon-circle tint, with the icon aria-hidden", () => {
@@ -74,11 +74,11 @@ describe("Toast", () => {
 
     const tint: Record<ToastType, [string, string]> = {
       // `neutral` has no hue to carry — the quiet wash + the muted glyph `FG.neutral` resolves to.
-      neutral: ["bg-bg-subtle", "text-fg-muted"],
-      info: ["bg-bg-brand-soft", "text-fg-brand"],
-      success: ["bg-bg-success-soft", "text-fg-success"],
-      warning: ["bg-bg-warning-soft", "text-fg-warning"],
-      error: ["bg-bg-error-soft", "text-utility-error-fg"],
+      neutral: ["bg-secondary", "text-tertiary"],
+      info: ["bg-brand-primary", "text-brand-secondary"],
+      success: ["bg-success-primary", "text-success-primary"],
+      warning: ["bg-warning-primary", "text-warning-primary"],
+      error: ["bg-error-primary", "text-utility-red-700"],
     };
     for (const type of ["neutral", "info", "success", "warning", "error"] as const) {
       const circle = cardFor(type).querySelector<HTMLElement>('span[aria-hidden="true"]');
@@ -96,13 +96,13 @@ describe("Toast", () => {
       toast.success("s");
     });
 
-    // Measured in the browser: `bg-bg-subtle` on `bg-bg` is 1.05:1 in light and 1.06:1 in dark, so
-    // the fill alone renders no visible container at all. The ring is `--color-border`, the same
+    // Measured in the browser: `bg-secondary` on `bg-primary` is 1.05:1 in light and 1.06:1 in dark, so
+    // the fill alone renders no visible container at all. The ring is `--color-border-secondary`, the same
     // hairline every outlined Card draws — not a new value.
     const neutral = cardFor("neutral").querySelector<HTMLElement>('span[aria-hidden="true"]');
     const tokens = (neutral?.className ?? "").split(/\s+/);
     expect(tokens).toContain("ring-1");
-    expect(tokens).toContain("ring-border");
+    expect(tokens).toContain("ring-secondary");
     expect(tokens).toContain("ring-inset");
 
     const success = cardFor("success").querySelector<HTMLElement>('span[aria-hidden="true"]');
@@ -114,18 +114,18 @@ describe("Toast", () => {
     fire(() => toast.info("Focus check", { actions: [{ label: "Undo", onClick: () => {} }] }));
 
     const card = screen.getByRole("dialog");
-    for (const cls of ["rounded-xl", "bg-bg", "shadow-lg", "ring-1", "ring-inset", "ring-border-alt"]) {
+    for (const cls of ["rounded-xl", "bg-primary", "shadow-lg", "ring-1", "ring-inset", "ring-secondary_alt"]) {
       expect(card.className).toContain(cls);
     }
     const action = screen.getByRole("button", { name: "Undo" });
     const close = closeButton();
     for (const el of [card, action, close]) {
-      expect(el.className).toContain("outline-ring");
+      expect(el.className).toContain("outline-focus-ring");
       expect(el.className).toContain("focus-visible:outline-2");
       expect(el.className).toContain("focus-visible:outline-offset-2");
       expect(el.className).not.toContain("ring-offset");
     }
-    expect(card.className).not.toContain("border-border");
+    expect(card.className).not.toContain("border-secondary");
   });
 
   it("action follows the Button link recipe; close is a ghost square; both pin transition timing", () => {
@@ -133,13 +133,13 @@ describe("Toast", () => {
     fire(() => toast.info("Recipes", { actions: [{ label: "Undo", onClick: () => {} }] }));
 
     const action = screen.getByRole("button", { name: "Undo" });
-    for (const cls of ["text-sm", "font-semibold", "text-fg-brand", "hover:text-fg-brand-hover", "rounded-xs"]) {
+    for (const cls of ["text-sm", "font-semibold", "text-brand-secondary", "hover:text-brand-secondary_hover", "rounded-xs"]) {
       expect(action.className).toContain(cls);
     }
     const close = closeButton();
-    // `hover:bg-bg-ghost-hover`, not a ramp stop: the ✕ is a ghost, so its wash steps off the card's
+    // `hover:bg-ghost-hover`, not a ramp stop: the ✕ is a ghost, so its wash steps off the card's
     // own fill (which differs per theme) rather than naming a stop that some host also uses.
-    for (const cls of ["text-fg-subtle", "hover:text-fg", "hover:bg-bg-ghost-hover", "rounded-md"]) {
+    for (const cls of ["text-quaternary", "hover:text-primary", "hover:bg-ghost-hover", "rounded-md"]) {
       expect(close.className).toContain(cls);
     }
     for (const el of [action, close]) {
@@ -184,7 +184,7 @@ describe("Toast", () => {
     expect(link).toHaveAttribute("href", "/invoices/8412");
     expect(link.tagName).toBe("A");
     // Same link recipe as the button form — the visual must not fork.
-    expect(link.className).toContain("text-fg-brand");
+    expect(link.className).toContain("text-brand-secondary");
     expect(link.className).toContain("cursor-pointer");
     fire(() => toast.dismiss());
 
@@ -454,7 +454,7 @@ describe("Toast — content slots", () => {
     const meta = screen.getByText("2 mins ago");
     const tokens = meta.className.split(/\s+/);
     expect(tokens).toContain("text-xs");
-    expect(tokens).toContain("text-fg-muted");
+    expect(tokens).toContain("text-tertiary");
     expect(tokens).toContain("tabular-nums");
 
     // The row must NOT be `justify-between`: that pinned the timestamp to the right edge, where it
@@ -573,13 +573,13 @@ describe("Toast — the action row", () => {
 
     // `secondary` keeps the recipe a single toast action already shipped with — brand text, no box.
     const sTokens = secondary.className.split(/\s+/);
-    expect(sTokens).toContain("text-fg-brand");
+    expect(sTokens).toContain("text-brand-secondary");
     expect(sTokens).toContain("font-semibold");
-    expect(sTokens).not.toContain("bg-bg-brand");
+    expect(sTokens).not.toContain("bg-brand-solid");
 
     // `primary` is a Button: it carries a fill and a bar height, which the text form never does.
     const pTokens = primary.className.split(/\s+/);
-    expect(pTokens).toContain("bg-bg-brand");
+    expect(pTokens).toContain("bg-brand-solid");
     expect(pTokens).toContain("h-9");
   });
 

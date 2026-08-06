@@ -44,7 +44,7 @@ const BROKEN_SRC = "https://invalid.example/broken.jpg";
  *  no background, so the node fully controls its look — here a branded tile. */
 function companyMark() {
   return (
-    <span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand">
+    <span className="flex size-full items-center justify-center bg-brand-solid text-fg-white">
       <BoxIcon className="size-3/4" />
     </span>
   );
@@ -139,7 +139,7 @@ function buildAvatarCode(c: AvatarCfg): string {
       break;
     }
     case "company": {
-      p.push('badge={<span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand"><BoxIcon className="size-3/4" /></span>}');
+      p.push('badge={<span className="flex size-full items-center justify-center bg-brand-solid text-fg-white"><BoxIcon className="size-3/4" /></span>}');
       break;
     }
     case "count": {
@@ -188,8 +188,8 @@ function AvatarPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Avatar playground</h3>
-        <p className="text-sm text-fg-muted">Configure one avatar and copy the code.</p>
+        <h3 className="text-lg font-semibold text-primary">Avatar playground</h3>
+        <p className="text-sm text-tertiary">Configure one avatar and copy the code.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -295,10 +295,10 @@ function GroupPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Avatar group playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Avatar group playground</h3>
+        <p className="text-sm text-tertiary">
           Stack overlapping avatars; the overflow collapses into a “+N” tile — <strong>click it to reveal the hidden people</strong>. Set{" "}
-          <code className="rounded bg-bg-muted px-1 text-xs">total</code> above the avatar count to represent a bigger group than you loaded (the “+N” then
+          <code className="rounded bg-tertiary px-1 text-xs">total</code> above the avatar count to represent a bigger group than you loaded (the “+N” then
           reads the total and, with no hidden avatars to show, stays static).
         </p>
       </div>
@@ -395,8 +395,8 @@ function LabelPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Avatar label group playground</h3>
-        <p className="text-sm text-fg-muted">A profile block: avatar + title + subtitle. Clear the Image URL to see the initials fallback.</p>
+        <h3 className="text-lg font-semibold text-primary">Avatar label group playground</h3>
+        <p className="text-sm text-tertiary">A profile block: avatar + title + subtitle. Clear the Image URL to see the initials fallback.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -456,7 +456,7 @@ function buildProfileCode(c: ProfileCfg): string {
       break;
     }
     case "company": {
-      p.push('badge={<span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand"><BoxIcon className="size-3/4" /></span>}');
+      p.push('badge={<span className="flex size-full items-center justify-center bg-brand-solid text-fg-white"><BoxIcon className="size-3/4" /></span>}');
       break;
     }
     default: {
@@ -508,8 +508,8 @@ function ProfilePlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Profile photo playground</h3>
-        <p className="text-sm text-fg-muted">The larger profile treatment (72 / 96 / 160px) — white frame ring + inner photo circle, same indicator slot.</p>
+        <h3 className="text-lg font-semibold text-primary">Profile photo playground</h3>
+        <p className="text-sm text-tertiary">The larger profile treatment (72 / 96 / 160px) — white frame ring + inner photo circle, same indicator slot.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -584,7 +584,7 @@ function ProjectMembersCard() {
         <AvatarProfilePhoto size="md" src={photo(1)} name="Olivia Rhye" status="online" />
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-x-8 gap-y-4 border-t border-border pt-5">
+      <div className="mt-6 flex flex-wrap gap-x-8 gap-y-4 border-t border-secondary pt-5">
         <AvatarLabelGroup size="sm" src={photo(12)} title="Phoenix Baker" subtitle="Online now" status="online" />
         <AvatarLabelGroup size="sm" src={photo(5)} title="Lana Steiner" subtitle="Online now" status="online" />
         <AvatarLabelGroup size="sm" src={photo(9)} title="Demi Wilkinson" subtitle="Online now" status="online" />
@@ -694,7 +694,7 @@ function LoadingPlayground() {
           <button
             type="button"
             onClick={() => setNonce((n) => n + 1)}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Reload image
           </button>
@@ -702,7 +702,7 @@ function LoadingPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{LOAD_NOTE[scenario]}</p>
+          <p className="text-sm text-tertiary">{LOAD_NOTE[scenario]}</p>
           <CodeBlock code={buildLoadingCode(scenario)} />
         </div>
       }
@@ -733,8 +733,8 @@ function NonSquarePlayground() {
       preview={
         <div className="flex items-center gap-4">
           <figure className="flex flex-col items-center gap-1.5">
-            <img src={url} alt="" className={source === "wide" ? "w-40 rounded-md ring-1 ring-border" : "w-20 rounded-md ring-1 ring-border"} />
-            <figcaption className="text-xs text-fg-muted">source</figcaption>
+            <img src={url} alt="" className={source === "wide" ? "w-40 rounded-md ring-1 ring-secondary" : "w-20 rounded-md ring-1 ring-secondary"} />
+            <figcaption className="text-xs text-tertiary">source</figcaption>
           </figure>
           <span aria-hidden="true" className="text-fg-quaternary">
             →
@@ -830,10 +830,10 @@ function OverflowPlayground() {
       title="Overflow & server-side playground"
       description={
         <>
-          The “+N” collapses everyone past <code className="rounded bg-bg-muted px-1 text-xs">max</code>. In <strong>client</strong> mode all avatars are
+          The “+N” collapses everyone past <code className="rounded bg-tertiary px-1 text-xs">max</code>. In <strong>client</strong> mode all avatars are
           already loaded, so “+N” reveals them instantly. In <strong>server</strong> mode only the first page ships;{" "}
-          <code className="rounded bg-bg-muted px-1 text-xs">total</code> drives the count and{" "}
-          <code className="rounded bg-bg-muted px-1 text-xs">onReveal</code> fetches the rest on open — watch the popover skeleton, then the people fill in.
+          <code className="rounded bg-tertiary px-1 text-xs">total</code> drives the count and{" "}
+          <code className="rounded bg-tertiary px-1 text-xs">onReveal</code> fetches the rest on open — watch the popover skeleton, then the people fill in.
         </>
       }
       preview={
@@ -877,7 +877,7 @@ function OverflowPlayground() {
               type="button"
               onClick={resetServer}
               disabled={!fetched && !revealing}
-              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted disabled:opacity-50"
+              className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary disabled:opacity-50"
             >
               Reset (re-arm fetch)
             </button>
@@ -886,7 +886,7 @@ function OverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {isServer
               ? `Loaded ${loaded.length} of ${DB.length}. The +${Math.max(0, DB.length - max)} is backed by onReveal — clicking it ${fetched ? "already fetched the rest" : "fetches the remaining people, then shows them"}.`
               : `All ${DB.length} loaded up front — “+N” reveals the hidden ${Math.max(0, DB.length - max)} with no fetch.`}
@@ -952,11 +952,11 @@ function FallbackPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Fallback playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Fallback playground</h3>
+        <p className="text-sm text-tertiary">
           Pick a scenario and watch which fallback renders. Precedence:{" "}
-          <span className="font-medium text-fg">loaded image → initials (name) → placeholderIcon → placeholder → default user icon</span>. A broken or missing
-          image falls straight through the chain.
+          <span className="font-medium text-primary">loaded image → initials (name) → placeholderIcon → placeholder → default user icon</span>. A broken or
+          missing image falls straight through the chain.
         </p>
       </div>
 
@@ -1074,7 +1074,7 @@ export function AvatarPage() {
 </button>
 
 {/* persistent selection ring — a layout-only className, not focusable */}
-<Avatar size="lg" src="https://i.pravatar.cc/150?img=16" name="Natali Craig" className="ring-2 ring-bg-brand ring-offset-2 ring-offset-bg" />`}
+<Avatar size="lg" src="https://i.pravatar.cc/150?img=16" name="Natali Craig" className="ring-2 ring-bg-brand-solid ring-offset-2 ring-offset-bg-primary" />`}
       >
         <div className="flex flex-wrap items-center gap-4">
           {(["sm", "md", "lg"] as const).map((s) => (
@@ -1082,8 +1082,8 @@ export function AvatarPage() {
               <Avatar size={s} focusable src={photo(1)} name="Olivia Rhye" />
             </button>
           ))}
-          <span className="text-sm text-fg-muted">Tab to focus →</span>
-          <Avatar size="lg" src={photo(16)} name="Natali Craig" className="ring-2 ring-bg-brand ring-offset-2 ring-offset-bg" />
+          <span className="text-sm text-tertiary">Tab to focus →</span>
+          <Avatar size="lg" src={photo(16)} name="Natali Craig" className="ring-2 ring-bg-brand-solid ring-offset-2 ring-offset-bg-primary" />
         </div>
       </ExampleBlock>
 
@@ -1104,7 +1104,7 @@ export function AvatarPage() {
           <AvatarAddButton size="md" />
           <AvatarAddButton size="md" title="Invite teammate" />
           <AvatarAddButton size="md" disabled />
-          <span className="text-sm text-fg-muted">xs · sm · md · custom tooltip · disabled</span>
+          <span className="text-sm text-tertiary">xs · sm · md · custom tooltip · disabled</span>
         </div>
       </ExampleBlock>
 
@@ -1171,13 +1171,13 @@ export function AvatarPage() {
 <Avatar size="lg" placeholder={<span className="text-xl">🦊</span>} />
 
 {/* a branded fill the node styles itself */}
-<Avatar size="lg" placeholder={<span className="flex size-full items-center justify-center bg-bg-brand text-sm font-semibold text-fg-on-brand">UI</span>} />`}
+<Avatar size="lg" placeholder={<span className="flex size-full items-center justify-center bg-brand-solid text-sm font-semibold text-fg-white">UI</span>} />`}
       >
         <div className="flex flex-wrap items-center gap-4">
           <Avatar size="lg" placeholder={<span className="text-xl">🦊</span>} />
           <Avatar
             size="lg"
-            placeholder={<span className="flex size-full items-center justify-center bg-bg-brand text-sm font-semibold text-fg-on-brand">UI</span>}
+            placeholder={<span className="flex size-full items-center justify-center bg-brand-solid text-sm font-semibold text-fg-white">UI</span>}
           />
         </div>
       </ExampleBlock>
@@ -1269,7 +1269,7 @@ export function AvatarPage() {
     src={a.src}
     name={a.name}
     badge={
-      <span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand">
+      <span className="flex size-full items-center justify-center bg-brand-solid text-fg-white">
         <BoxIcon className="size-3/4" />
       </span>
     }
@@ -1331,7 +1331,7 @@ export function AvatarPage() {
   src="https://i.pravatar.cc/150?img=33"
   name="Drew Cano"
   badge={
-    <span className="flex size-full items-center justify-center bg-bg-brand text-fg-on-brand">
+    <span className="flex size-full items-center justify-center bg-brand-solid text-fg-white">
       <BoxIcon className="size-3/4" />
     </span>
   }

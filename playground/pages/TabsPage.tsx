@@ -171,8 +171,8 @@ const MANY_TABS: DemoTab[] = [
 function PanelBody({ title, body }: { title: string; body: string }) {
   return (
     <div className="flex max-w-prose flex-col gap-1 pt-1">
-      <p className="text-sm font-semibold text-fg">{title}</p>
-      <p className="text-sm text-fg-muted">{body}</p>
+      <p className="text-sm font-semibold text-primary">{title}</p>
+      <p className="text-sm text-tertiary">{body}</p>
     </div>
   );
 }
@@ -348,8 +348,8 @@ function TabsPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Tabs playground</h3>
-        <p className="text-sm text-fg-muted">Configure the strip, switch tabs, and copy the code. The whole control renders from one flat `items` array.</p>
+        <h3 className="text-lg font-semibold text-primary">Tabs playground</h3>
+        <p className="text-sm text-tertiary">Configure the strip, switch tabs, and copy the code. The whole control renders from one flat `items` array.</p>
       </div>
 
       <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
@@ -418,8 +418,8 @@ const MEMBERS: Record<string, Array<{ name: string; email: string }>> = {
 
 const WORKSPACE_CODE = `const Panel = ({ title, body }: { title: string; body: string }) => (
   <div className="flex max-w-prose flex-col gap-1 pt-1">
-    <p className="text-sm font-semibold text-fg">{title}</p>
-    <p className="text-sm text-fg-muted">{body}</p>
+    <p className="text-sm font-semibold text-primary">{title}</p>
+    <p className="text-sm text-tertiary">{body}</p>
   </div>
 );
 
@@ -431,13 +431,13 @@ const MEMBERS: Record<string, string[]> = {
 
 const MemberList = ({ view }: { view: string }) => {
   const names = MEMBERS[view] ?? [];
-  if (names.length === 0) return <p className="pt-1 text-sm text-fg-muted">No {view} members.</p>;
+  if (names.length === 0) return <p className="pt-1 text-sm text-tertiary">No {view} members.</p>;
   return (
     <ul className="flex flex-col gap-3 pt-1">
       {names.map((name) => (
         <li key={name} className="flex items-center gap-3">
           <Avatar name={name} size="sm" />
-          <span className="text-sm font-medium text-fg">{name}</span>
+          <span className="text-sm font-medium text-primary">{name}</span>
         </li>
       ))}
     </ul>
@@ -502,15 +502,15 @@ const memberViews = [
 
 function MemberList({ view }: { view: string }) {
   const members = MEMBERS[view] ?? [];
-  if (members.length === 0) return <p className="pt-1 text-sm text-fg-muted">No {view} members.</p>;
+  if (members.length === 0) return <p className="pt-1 text-sm text-tertiary">No {view} members.</p>;
   return (
     <ul className="flex flex-col gap-3 pt-1">
       {members.map((m) => (
         <li key={m.email} className="flex items-center gap-3">
           <Avatar name={m.name} size="sm" />
           <div className="flex flex-col">
-            <span className="text-sm font-medium text-fg">{m.name}</span>
-            <span className="text-sm text-fg-muted">{m.email}</span>
+            <span className="text-sm font-medium text-primary">{m.name}</span>
+            <span className="text-sm text-tertiary">{m.email}</span>
           </div>
         </li>
       ))}
@@ -610,13 +610,13 @@ const invoicesFor = (status: string) => INVOICE_ROWS.filter((r) => status === "a
 
 function InvoiceRows({ status }: { status: string }) {
   const rows = invoicesFor(status);
-  if (rows.length === 0) return <p className="pt-3 text-sm text-fg-muted">No {status} invoices.</p>;
+  if (rows.length === 0) return <p className="pt-3 text-sm text-tertiary">No {status} invoices.</p>;
   return (
-    <ul className="flex flex-col divide-y divide-border pt-1">
+    <ul className="flex flex-col divide-y divide-border-secondary pt-1">
       {rows.map((r) => (
         <li key={r.id} className="flex items-center justify-between gap-4 py-2.5 text-sm">
-          <span className="font-medium text-fg">{r.client}</span>
-          <span className="text-fg-muted tabular-nums">{r.amount}</span>
+          <span className="font-medium text-primary">{r.client}</span>
+          <span className="text-tertiary tabular-nums">{r.amount}</span>
         </li>
       ))}
     </ul>
@@ -651,13 +651,13 @@ ${INVOICE_ROWS.map((r) => `  { id: "${r.id}", client: "${r.client}", amount: "${
 
 const Rows = ({ status }: { status: string }) => {
   const rows = INVOICES.filter((r) => status === "all" || r.status === status);
-  if (rows.length === 0) return <p className="pt-3 text-sm text-fg-muted">No {status} invoices.</p>;
+  if (rows.length === 0) return <p className="pt-3 text-sm text-tertiary">No {status} invoices.</p>;
   return (
-    <ul className="flex flex-col divide-y divide-border pt-1">
+    <ul className="flex flex-col divide-y divide-border-secondary pt-1">
       {rows.map((r) => (
         <li key={r.id} className="flex items-center justify-between gap-4 py-2.5 text-sm">
-          <span className="font-medium text-fg">{r.client}</span>
-          <span className="text-fg-muted tabular-nums">{r.amount}</span>
+          <span className="font-medium text-primary">{r.client}</span>
+          <span className="text-tertiary tabular-nums">{r.amount}</span>
         </li>
       ))}
     </ul>
@@ -696,8 +696,8 @@ function SegmentedFilterPlayground() {
       preview={
         <div className="flex w-full max-w-md flex-col gap-3">
           <div className="flex items-baseline justify-between">
-            <p className="text-sm font-semibold text-fg">Invoices</p>
-            <p className="text-sm text-fg-muted tabular-nums">{invoicesFor(status).length} shown</p>
+            <p className="text-sm font-semibold text-primary">Invoices</p>
+            <p className="text-sm text-tertiary tabular-nums">{invoicesFor(status).length} shown</p>
           </div>
           <Tabs
             aria-label="Filter invoices"
@@ -722,7 +722,7 @@ function SegmentedFilterPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             Filtering is just the active <code>value</code> — every panel holds the same list, narrowed. An empty result (Overdue: 0) is ordinary panel content,
             not a special Tabs state.
           </p>
@@ -801,7 +801,7 @@ function OverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             Scroll the strip (drag · shift-wheel · arrow keys) to watch the fade travel and retract at the ends.{" "}
             {vertical ? "Vertical strips fade the top/bottom edge." : "Horizontal strips fade the left/right edge."}
           </p>
@@ -833,7 +833,7 @@ function buildKeepMountedCode(keep: boolean): string {
       value: "preview",
       label: "Preview",
       content: (
-        <p className="max-w-prose pt-4 text-sm text-fg-muted">
+        <p className="max-w-prose pt-4 text-sm text-tertiary">
           Switch back to Draft. With <code>keepMounted</code> on, the text you typed survives; with it off, the Draft panel remounts and the field resets.
         </p>
       ),
@@ -861,7 +861,7 @@ function KeepMountedPlayground() {
       value: "preview",
       label: "Preview",
       content: (
-        <p className="max-w-prose pt-4 text-sm text-fg-muted">
+        <p className="max-w-prose pt-4 text-sm text-tertiary">
           Switch back to Draft. With <code>keepMounted</code> on, the text you typed survives; with it off, the Draft panel remounts and the field resets.
         </p>
       ),
@@ -881,7 +881,7 @@ function KeepMountedPlayground() {
       controls={<ControlToggle label="keepMounted" checked={keep} onChange={setKeep} />}
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {keep
               ? "On — type in Draft, switch to Preview, come back. The note is still there."
               : "Off — type in Draft, switch to Preview, come back. The note is gone (the panel remounted)."}
@@ -910,8 +910,8 @@ function buildControlledCode(variant: TabsVariant, orientation: TabsOrientation)
 
   return `const Panel = ({ title, body }: { title: string; body: string }) => (
   <div className="flex max-w-prose flex-col gap-1 pt-1">
-    <p className="text-sm font-semibold text-fg">{title}</p>
-    <p className="text-sm text-fg-muted">{body}</p>
+    <p className="text-sm font-semibold text-primary">{title}</p>
+    <p className="text-sm text-tertiary">{body}</p>
   </div>
 );
 
@@ -956,7 +956,7 @@ function ControlledPlayground() {
             <Button variant="secondary" size="sm" leading={<ArrowLeftIcon />} disabled={index <= 0} onClick={() => setStep(WIZARD_STEPS[index - 1]!.value)}>
               Back
             </Button>
-            <span className="text-sm text-fg-muted tabular-nums">
+            <span className="text-sm text-tertiary tabular-nums">
               Step {index + 1} of {WIZARD_STEPS.length}
             </span>
             <Button size="sm" trailing={<ArrowRightIcon />} disabled={index >= WIZARD_STEPS.length - 1} onClick={() => setStep(WIZARD_STEPS[index + 1]!.value)}>
@@ -977,7 +977,7 @@ function ControlledPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             Selected: <code>{step}</code>. Focus a tab and press {orientation === "horizontal" ? "← / →" : "↑ / ↓"} — the panel follows immediately; the
             Back/Next buttons write the same state, so every driver stays in sync.
           </p>
@@ -1061,7 +1061,7 @@ function DisabledPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             Active panel: <code>{active}</code>. Arrow onto the disabled tab — focus moves onto it, the panel stays where it was; arrow once more and the next
             enabled tab activates.
           </p>
@@ -1171,9 +1171,9 @@ const STICKY_COPY = [
 function StickyPanel({ title }: { title: string }) {
   return (
     <div className="flex flex-col gap-3 px-4 py-4">
-      <p className="text-sm font-semibold text-fg">{title}</p>
+      <p className="text-sm font-semibold text-primary">{title}</p>
       {STICKY_COPY.map((line) => (
-        <p key={line} className="max-w-prose text-sm text-fg-muted">
+        <p key={line} className="max-w-prose text-sm text-tertiary">
           {line}
         </p>
       ))}
@@ -1202,8 +1202,8 @@ function stickyItems(tabs: DemoTab[], { showIcons = true }: { showIcons?: boolea
 function StickyLeadIn({ title }: { title: string }) {
   return (
     <div className="flex flex-col gap-1 px-4 pt-4 pb-2">
-      <p className="text-md font-semibold text-fg">{title}</p>
-      <p className="max-w-prose text-sm text-fg-muted">Scroll: this heading leaves, the strip travels up to its offset and stops there.</p>
+      <p className="text-md font-semibold text-primary">{title}</p>
+      <p className="max-w-prose text-sm text-tertiary">Scroll: this heading leaves, the strip travels up to its offset and stops there.</p>
     </div>
   );
 }
@@ -1211,9 +1211,9 @@ function StickyLeadIn({ title }: { title: string }) {
 /** The fake app bar the offset story pins the strip beneath (h-10 = the 2.5rem offset below). */
 function DemoAppBar() {
   return (
-    <div className="sticky top-0 z-10 flex h-10 items-center gap-2 border-b border-border bg-bg px-4">
-      <span className="text-sm font-semibold text-fg">Acme</span>
-      <span className="text-sm text-fg-muted">/ Workspace</span>
+    <div className="sticky top-0 z-10 flex h-10 items-center gap-2 border-b border-secondary bg-primary px-4">
+      <span className="text-sm font-semibold text-primary">Acme</span>
+      <span className="text-sm text-tertiary">/ Workspace</span>
     </div>
   );
 }
@@ -1237,7 +1237,7 @@ const SCROLLPORT = "h-full overflow-x-hidden overflow-y-auto rounded-[inherit]";
 
 /** Label above a stage, so a two-up comparison says which half is which. */
 function StageLabel({ children }: { children: React.ReactNode }) {
-  return <span className="text-sm font-medium text-fg-muted">{children}</span>;
+  return <span className="text-sm font-medium text-tertiary">{children}</span>;
 }
 
 const CHROME_OPTIONS = [
@@ -1264,9 +1264,9 @@ type StickyCfg = {
 const STICKY_PANEL_SNIPPET = `// one panel, tall enough that there is something to scroll past
 const Panel = ({ title }: { title: string }) => (
   <div className="flex flex-col gap-3 px-4 py-4">
-    <p className="text-sm font-semibold text-fg">{title}</p>
-    <p className="max-w-prose text-sm text-fg-muted">Everything on this page belongs to one section…</p>
-    <p className="max-w-prose text-sm text-fg-muted">Scroll down. The tabs dock at the top of the scrolling box…</p>
+    <p className="text-sm font-semibold text-primary">{title}</p>
+    <p className="max-w-prose text-sm text-tertiary">Everything on this page belongs to one section…</p>
+    <p className="max-w-prose text-sm text-tertiary">Scroll down. The tabs dock at the top of the scrolling box…</p>
   </div>
 );`;
 
@@ -1293,9 +1293,9 @@ function buildStickyCode(c: StickyCfg): string {
     c.chrome === "bar"
       ? [
           `    {/* the app's own pinned bar — its height IS the strip's offset below */}`,
-          `    <div className="sticky top-0 z-10 flex h-10 items-center gap-2 border-b border-border bg-bg px-4">`,
-          `      <span className="text-sm font-semibold text-fg">Acme</span>`,
-          `      <span className="text-sm text-fg-muted">/ Workspace</span>`,
+          `    <div className="sticky top-0 z-10 flex h-10 items-center gap-2 border-b border-secondary bg-primary px-4">`,
+          `      <span className="text-sm font-semibold text-primary">Acme</span>`,
+          `      <span className="text-sm text-tertiary">/ Workspace</span>`,
           `    </div>`,
           ``,
         ]
@@ -1312,7 +1312,7 @@ function buildStickyCode(c: StickyCfg): string {
     `    {/* ordinary content above the strip — this is what makes the pin VISIBLE: the strip`,
     `        travels up to its offset and stops, instead of starting there. */}`,
     `    <div className="flex flex-col gap-1 px-4 pt-4 pb-2">`,
-    `      <p className="text-md font-semibold text-fg">Acme workspace</p>`,
+    `      <p className="text-md font-semibold text-primary">Acme workspace</p>`,
     `    </div>`,
     ``,
     ...bar,
@@ -1420,7 +1420,7 @@ const STICKY_BACKDROP_CODE = `${STICKY_PANEL_SNIPPET}
 
 const items = [{ value: "overview", label: "Overview", leading: <Home01Icon />, content: <Panel title="Overview" /> }];
 
-{/* ❌ default backdrop is var(--color-bg) — a seam against a sunken well */}
+{/* ❌ default backdrop is var(--color-bg-primary) — a seam against a sunken well */}
 <Card variant="subtle" padding="none" className="h-64">
   <div className="h-full overflow-x-hidden overflow-y-auto rounded-[inherit]">
     <Tabs aria-label="Default backdrop" sticky items={items} className="w-full" />
@@ -1442,7 +1442,7 @@ const STICKY_VERTICAL_CODE = `${STICKY_PANEL_SNIPPET}
 <Card variant="outlined" padding="none" className="h-96">
   <div className="h-full overflow-x-hidden overflow-y-auto rounded-[inherit]">
     <div className="flex flex-col gap-1 px-4 pt-4 pb-2">
-      <p className="text-md font-semibold text-fg">Workspace</p>
+      <p className="text-md font-semibold text-primary">Workspace</p>
     </div>
 
     <Tabs
@@ -1521,7 +1521,7 @@ function MembersPanel() {
       className="w-full"
       items={[
         { value: "members", label: "Members", leading: <Users01Icon />, content: <MembersPanel /> },
-        { value: "settings", label: "Settings", leading: <Settings01Icon />, content: <p className="p-4 text-sm text-fg-muted">Settings…</p> },
+        { value: "settings", label: "Settings", leading: <Settings01Icon />, content: <p className="p-4 text-sm text-tertiary">Settings…</p> },
       ]}
     />
   </div>
@@ -1652,7 +1652,7 @@ function StickySection() {
 
       <ExampleBlock
         title="Backdrop — `--tabs-sticky-bg`"
-        description="A pinned strip has to paint something, or the panel scrolls visibly through it. The default is the page surface (`var(--color-bg)`), which is a seam on any other host — both stages below are sunken wells. Hand the strip the role it actually sits on. Flip the block to dark: the seam is there in both themes, in opposite directions."
+        description="A pinned strip has to paint something, or the panel scrolls visibly through it. The default is the page surface (`var(--color-bg-primary)`), which is a seam on any other host — both stages below are sunken wells. Hand the strip the role it actually sits on. Flip the block to dark: the seam is there in both themes, in opposite directions."
         code={STICKY_BACKDROP_CODE}
       >
         <div className="grid w-full gap-6 lg:grid-cols-2">
@@ -1817,11 +1817,11 @@ export function TabsPage() {
       >
         <div className="flex w-full flex-col gap-10">
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">underline</span>
+            <span className="text-sm font-medium text-tertiary">underline</span>
             <DemoTabs ariaLabel="Underline variant" variant="underline" />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">pill</span>
+            <span className="text-sm font-medium text-tertiary">pill</span>
             <DemoTabs ariaLabel="Pill variant" variant="pill" />
           </div>
         </div>
@@ -1838,15 +1838,15 @@ export function TabsPage() {
       >
         <div className="flex w-full flex-col gap-10">
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">sm — 14px text · 16px icon</span>
+            <span className="text-sm font-medium text-tertiary">sm — 14px text · 16px icon</span>
             <DemoTabs ariaLabel="Small tabs" size="sm" showIcons />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">md (default) — 14px text · 20px icon</span>
+            <span className="text-sm font-medium text-tertiary">md (default) — 14px text · 20px icon</span>
             <DemoTabs ariaLabel="Medium tabs" size="md" showIcons />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">lg — 16px text · 20px icon</span>
+            <span className="text-sm font-medium text-tertiary">lg — 16px text · 20px icon</span>
             <DemoTabs ariaLabel="Large tabs" size="lg" showIcons />
           </div>
         </div>
@@ -1866,7 +1866,7 @@ export function TabsPage() {
         <div className="grid w-full gap-10 lg:grid-cols-2">
           {COMBOS.map((cmb) => (
             <div key={cmb.key} className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-fg-muted">{cmb.label}</span>
+              <span className="text-sm font-medium text-tertiary">{cmb.label}</span>
               <DemoTabs ariaLabel={cmb.label} variant={cmb.variant} orientation={cmb.orientation} />
             </div>
           ))}
@@ -1884,15 +1884,15 @@ export function TabsPage() {
       >
         <div className="flex w-full flex-col gap-10">
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">leading icons</span>
+            <span className="text-sm font-medium text-tertiary">leading icons</span>
             <DemoTabs ariaLabel="Tabs with icons" showIcons />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">count badges</span>
+            <span className="text-sm font-medium text-tertiary">count badges</span>
             <DemoTabs ariaLabel="Tabs with counts" tabs={COUNT_TABS} defaultValue="open" showCounts />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">trailing content</span>
+            <span className="text-sm font-medium text-tertiary">trailing content</span>
             <Tabs aria-label="Tabs with trailing content" defaultValue="inbox" items={TRAILING_ITEMS} className="w-full" />
           </div>
         </div>
@@ -1932,19 +1932,19 @@ export function TabsPage() {
       >
         <div className="flex w-full max-w-md flex-col gap-10">
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">underline — default</span>
+            <span className="text-sm font-medium text-tertiary">underline — default</span>
             <Tabs aria-label="Underline tabs" defaultValue="week" items={FITTED_ITEMS} className="w-full" />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">underline — fitted</span>
+            <span className="text-sm font-medium text-tertiary">underline — fitted</span>
             <Tabs aria-label="Fitted underline tabs" defaultValue="week" items={FITTED_ITEMS} fitted className="w-full" />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">pill — default</span>
+            <span className="text-sm font-medium text-tertiary">pill — default</span>
             <Tabs aria-label="Pill tabs" variant="pill" defaultValue="week" items={FITTED_ITEMS} className="w-full" />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">pill — fitted</span>
+            <span className="text-sm font-medium text-tertiary">pill — fitted</span>
             <Tabs aria-label="Fitted pill tabs" variant="pill" defaultValue="week" items={FITTED_ITEMS} fitted className="w-full" />
           </div>
         </div>
@@ -1969,11 +1969,11 @@ export function TabsPage() {
       >
         <div className="flex w-full max-w-xs flex-col gap-10">
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">default — scrolls, labels intact</span>
+            <span className="text-sm font-medium text-tertiary">default — scrolls, labels intact</span>
             <Tabs aria-label="Narrow settings strip" defaultValue="notifications" items={PRESSURE_ITEMS} className="w-full" />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">fitted — equal thirds, labels truncate</span>
+            <span className="text-sm font-medium text-tertiary">fitted — equal thirds, labels truncate</span>
             <Tabs aria-label="Narrow settings strip, fitted" defaultValue="notifications" items={PRESSURE_ITEMS} fitted className="w-full" />
           </div>
         </div>
@@ -1992,19 +1992,19 @@ export function TabsPage() {
       >
         <div className="flex w-full flex-col gap-10">
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">selected · hover · focus — underline</span>
+            <span className="text-sm font-medium text-tertiary">selected · hover · focus — underline</span>
             <DemoTabs ariaLabel="Focus and hover (underline)" />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">selected · hover · focus — pill</span>
+            <span className="text-sm font-medium text-tertiary">selected · hover · focus — pill</span>
             <DemoTabs ariaLabel="Focus and hover (pill)" variant="pill" />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">disabled — underline</span>
+            <span className="text-sm font-medium text-tertiary">disabled — underline</span>
             <Tabs aria-label="Underline tabs with a disabled tab" items={disabledItems("billing")} className="w-full" />
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-fg-muted">disabled — pill</span>
+            <span className="text-sm font-medium text-tertiary">disabled — pill</span>
             <Tabs aria-label="Pill tabs with a disabled tab" variant="pill" items={disabledItems("billing")} className="w-full" />
           </div>
         </div>

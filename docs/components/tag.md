@@ -111,17 +111,17 @@ The per-entry shape passed to `TagGroup`'s `options` prop. `label` becomes the p
 
 ## States
 
-- **hover** — the pill itself has **no hover** (per UUI); only the close button washes (`--color-bg-subtle` bg + `--color-fg-subtle` icon).
-- **focus-visible** (selectable pill, close button) — 2px outline at `--color-ring`, 2px offset.
-- **selected** (selectable pill, driven by the internal Toggle's `data-pressed`) — the pill stays neutral; the mini checkbox fills `--color-bg-brand` with a `--color-border-brand-solid` ring and its `--color-fg-on-brand` check fades in. With `showCheck={false}` (house fallback) the pill tints instead: `--color-bg-brand-soft` surface, `--color-border-brand` rim, `--color-fg-brand` text.
-- **disabled** — the pill keeps full color and gains `cursor-not-allowed` only (per UUI); the mini checkbox dims (`opacity-50`, plus a `--color-bg-muted` wash while unselected). The close button keeps full color, `cursor-not-allowed`, non-interactive. **Exception — `showCheck={false}`:** there is no checkbox left to carry the dim, so the pill itself dims (`opacity-50`) instead (house fallback, not UUI).
+- **hover** — the pill itself has **no hover** (per UUI); only the close button washes (`--color-bg-secondary` bg + `--color-text-quaternary` icon).
+- **focus-visible** (selectable pill, close button) — 2px outline at `--color-focus-ring`, 2px offset.
+- **selected** (selectable pill, driven by the internal Toggle's `data-pressed`) — the pill stays neutral; the mini checkbox fills `--color-bg-brand-solid` with a `--color-border-brand-solid` ring and its `--color-fg-white` check fades in. With `showCheck={false}` (house fallback) the pill tints instead: `--color-bg-brand-primary` surface, `--color-border-brand` rim, `--color-text-brand-secondary` text.
+- **disabled** — the pill keeps full color and gains `cursor-not-allowed` only (per UUI); the mini checkbox dims (`opacity-50`, plus a `--color-bg-tertiary` wash while unselected). The close button keeps full color, `cursor-not-allowed`, non-interactive. **Exception — `showCheck={false}`:** there is no checkbox left to carry the dim, so the pill itself dims (`opacity-50`) instead (house fallback, not UUI).
 - **cursors** — display `Tag` pill `cursor-default`; selectable `TagGroup` pill `cursor-pointer` (a deliberate house deviation from UUI's `cursor-default` — the whole pill _is_ the toggle button); the mini checkbox and close button `cursor-pointer`; any disabled pill / close button `cursor-not-allowed`.
 
 ## Tokens used
 
-- Surfaces: `--color-bg`, `--color-bg-subtle`, `--color-bg-muted`, `--color-bg-brand` (checkbox fill), `--color-bg-brand-soft` (tint fallback)
-- Foreground: `--color-fg-secondary`, `--color-fg-quaternary`, `--color-fg-subtle`, `--color-fg-on-brand` (check glyph), `--color-fg-brand` (tint fallback). (A leading `<Indicator/>` dot brings its own tokens; a trailing `<Badge seamless>` brings none — it inherits.)
-- Borders / ring: `--color-border-strong`, `--color-border-brand-solid` (checkbox selected), `--color-border-brand` (tint fallback), `--color-ring`
+- Surfaces: `--color-bg-primary`, `--color-bg-secondary`, `--color-bg-tertiary`, `--color-bg-brand-solid` (checkbox fill), `--color-bg-brand-primary` (tint fallback)
+- Foreground: `--color-text-secondary`, `--color-fg-quaternary`, `--color-text-quaternary`, `--color-fg-white` (check glyph), `--color-text-brand-secondary` (tint fallback). (A leading `<Indicator/>` dot brings its own tokens; a trailing `<Badge seamless>` brings none — it inherits.)
+- Borders / ring: `--color-border-primary`, `--color-border-brand-solid` (checkbox selected), `--color-border-brand` (tint fallback), `--color-focus-ring`
 - Radii: `--radius-sm` (pill), `--radius-xs` (checkbox), `3px` (close/count)
 
 ## Accessibility

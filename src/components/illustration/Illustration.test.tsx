@@ -100,7 +100,7 @@ describe("Illustration", () => {
   it("uses semantic tokens only", () => {
     for (const type of ILLUSTRATION_TYPES) {
       const { container } = render(<Illustration type={type} />);
-      expect(container.innerHTML, type).not.toMatch(/-(gray|brand|success|warning|error)-\d{2,3}\b/);
+      expect(container.innerHTML, type).not.toMatch(/(?<!utility)-(gray|brand|success|warning|error)-\d{2,3}\b/);
     }
   });
 });

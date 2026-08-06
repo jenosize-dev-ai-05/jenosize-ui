@@ -33,10 +33,7 @@ export interface FormProps<TFieldValues extends FieldValues = FieldValues> {
  *  `utility-error-*` roles, not `fg-error` (which is error text on `bg`). */
 function RootError({ messages }: { messages: string[] }) {
   return (
-    <div
-      role="alert"
-      className="flex items-start gap-2 rounded-lg border border-utility-error-border bg-utility-error-soft px-3.5 py-3 text-sm text-utility-error-fg"
-    >
+    <div role="alert" className="flex items-start gap-2 rounded-lg border border-utility-red-200 bg-utility-red-50 px-3.5 py-3 text-sm text-utility-red-700">
       <AlertCircleSmIcon className="mt-0.5 size-4 shrink-0" />
       {messages.length === 1 ? (
         <span>{messages[0]}</span>

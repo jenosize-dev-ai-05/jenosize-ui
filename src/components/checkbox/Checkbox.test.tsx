@@ -35,10 +35,10 @@ describe("Checkbox", () => {
     );
     const md = screen.getByRole("checkbox", { name: "Medium" });
     const lg = screen.getByRole("checkbox", { name: "Large" });
-    for (const cls of ["size-4", "rounded-xs", "ring-1", "ring-inset", "ring-border-strong"]) {
+    for (const cls of ["size-4", "rounded-xs", "ring-1", "ring-inset", "ring-primary"]) {
       expect(md.className).toContain(cls);
     }
-    for (const cls of ["size-5", "rounded-sm", "data-[checked]:bg-bg-brand", "data-[checked]:ring-border-brand-solid"]) {
+    for (const cls of ["size-5", "rounded-sm", "data-[checked]:bg-brand-solid", "data-[checked]:ring-brand-solid"]) {
       expect(lg.className).toContain(cls);
     }
   });
@@ -64,7 +64,7 @@ describe("Checkbox", () => {
     const onCheckedChange = vi.fn();
     render(<Checkbox label="Locked" disabled onCheckedChange={onCheckedChange} />);
     const box = screen.getByRole("checkbox", { name: "Locked" });
-    for (const cls of ["cursor-not-allowed", "opacity-50", "data-[unchecked]:bg-bg-muted"]) {
+    for (const cls of ["cursor-not-allowed", "opacity-50", "data-[unchecked]:bg-tertiary"]) {
       expect(box.className).toContain(cls);
     }
     await user.click(box);
@@ -76,7 +76,7 @@ describe("Checkbox", () => {
     expect(screen.getByText("You must agree")).toBeInTheDocument();
     const box = screen.getByRole("checkbox", { name: "Agree" });
     expect(box).toHaveAttribute("aria-invalid", "true");
-    for (const cls of ["ring-border-error", "outline-ring-error"]) {
+    for (const cls of ["ring-error_subtle", "outline-focus-ring-error"]) {
       expect(box.className).toContain(cls);
     }
   });
@@ -88,9 +88,9 @@ describe("Checkbox", () => {
     const card = box.closest("label") as HTMLElement;
     expect(card.className).toContain("rounded-xl");
     // Inset ring, never a border — so checking the option cannot resize its card (src/lib/surface.ts).
-    expect(card.className).toContain("ring-1 ring-border ring-inset");
+    expect(card.className).toContain("ring-1 ring-secondary ring-inset");
     expect(card.className).toContain("has-[[data-checked]]:ring-2");
-    expect(card.className).toContain("has-[[data-checked]]:ring-border-brand");
+    expect(card.className).toContain("has-[[data-checked]]:ring-brand");
     expect(box).not.toHaveAttribute("data-checked");
     await user.click(box);
     expect(box).toHaveAttribute("data-checked");
@@ -189,13 +189,13 @@ describe("CheckboxGroup", () => {
     expect(alpha.className).toContain("opacity-50"); // inherited disabled
     expect(alpha).toHaveAttribute("data-disabled");
     expect(screen.getByRole("checkbox", { name: "Beta" }).className).toContain("size-4"); // own size (md) wins
-    expect(screen.getByRole("checkbox", { name: "Gamma" }).className).toContain("ring-border-error"); // inherited invalid
+    expect(screen.getByRole("checkbox", { name: "Gamma" }).className).toContain("ring-error_subtle"); // inherited invalid
   });
 
   it("error renders the message below the group and implies invalid", () => {
     render(<CheckboxGroup aria-label="Topics" options={TOPICS} error="Pick at least one topic" />);
     expect(screen.getByText("Pick at least one topic")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Marketing emails" }).className).toContain("ring-border-error");
+    expect(screen.getByRole("checkbox", { name: "Marketing emails" }).className).toContain("ring-error_subtle");
   });
 
   it("children escape hatch: composes with an explicit allValues parent (bulk-selection table pattern)", async () => {

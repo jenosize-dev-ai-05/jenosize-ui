@@ -153,7 +153,7 @@ describe("TagInput", () => {
     render(<TagInput label="Skills" defaultValue={["a"]} />);
     // The edge is an inset OUTLINE, not a ring — it paints on top of children so a full-height
     // add-on divider can't cover it. Same recipe as Input/NumberInput/Select.
-    for (const c of ["min-h-10", "text-md", "px-3", "pl-2", "rounded-md", "shadow-xs", "outline-1", "-outline-offset-1", "outline-border-strong"]) {
+    for (const c of ["min-h-10", "text-md", "px-3", "pl-2", "rounded-md", "shadow-xs", "outline-1", "-outline-offset-1", "outline-primary"]) {
       expect(shellOf("Skills").className).toContain(c);
     }
     expect(shellOf("Skills").className).not.toContain("px-3.5");
@@ -215,7 +215,7 @@ describe("TagInput", () => {
     const pill = pillOf("a");
     expect(pill.tabIndex).toBe(-1);
     expect(pill.className).toContain("focus-visible:ring-2");
-    expect(pill.className).toContain("focus-visible:ring-ring");
+    expect(pill.className).toContain("focus-visible:ring-focus-ring");
   });
 
   it("outer variant renders the pills in a gap-1.5 block (mt-0.5 at md) and hides the hint while pills exist", () => {
@@ -233,13 +233,13 @@ describe("TagInput", () => {
 
     const third = render(<TagInputOuter label="Recipients" hint="Add someone." error="Required." defaultValue={["x@acme.com"]} />);
     expect(screen.getByText("Required.")).toBeInTheDocument(); // error always shows
-    expect(third.container.querySelector("[class*='outline-border-error']")).not.toBeNull();
+    expect(third.container.querySelector("[class*='outline-error_subtle']")).not.toBeNull();
   });
 
   it("error marks invalid and reddens the asterisk", () => {
     render(<TagInput label="Skills" required error="Add a tag" />);
     expect(screen.getByLabelText(/Skills/)).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByText("*").className).toContain("text-fg-error");
+    expect(screen.getByText("*").className).toContain("text-error-primary");
   });
 
   // NOTE: maxRows caps the height by MEASURING the rendered row (see useTagRowCap). jsdom does

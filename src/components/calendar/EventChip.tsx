@@ -148,7 +148,7 @@ export function EventChip<E extends CalendarEvent>(props: EventChipProps<E>) {
         dragging && "opacity-50",
         // The grab-mode ring is the chip's own state, not a focus ring — a grabbed chip may lose
         // :focus-visible to the arrow keys while still being held.
-        grabbed && "ring-2 ring-border-brand",
+        grabbed && "ring-2 ring-brand",
         className
       )}
     >

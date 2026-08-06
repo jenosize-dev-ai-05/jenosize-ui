@@ -32,13 +32,41 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 
-import { ROOT, semanticUtilityRe } from "./theme-lib.mjs";
+import { ROOT, allSemanticClasses, semanticUtilityRe } from "./theme-lib.mjs";
 
 const SHEET = join(ROOT, "dist/styles.css");
 const SCAN = ["src/components", "src/lib", "src/form", "src/theme"];
 
-/** Every `<prefix>-<role>` spelling `theme.css` can produce, with variants and an opacity modifier. */
+/** Every spelling `theme.css` can produce — long AND mirrored-short — with variants and opacity. */
 const SEMANTIC_UTILITY = semanticUtilityRe();
+
+/* SELF-TEST: the pattern must match every class its own vocabulary can produce.
+ *
+ * `used.size === 0` (below) catches TOTAL blindness. This catches PARTIAL blindness, which is worse
+ * because the gate keeps printing a plausible number. It has already happened once: the pattern was
+ * built from `--color-*` roles only, so when the token layer grew a property-scoped mirror the SHORT
+ * spellings (`bg-primary`, `text-secondary`) stopped matching — 88 of 204 utilities were counted and
+ * the gate reported completeness over the 88. */
+{
+  const blind = allSemanticClasses().filter((c) => {
+    SEMANTIC_UTILITY.lastIndex = 0;
+    const m = SEMANTIC_UTILITY.exec(c);
+    return !m || m[1] !== c;
+  });
+  if (blind.length) {
+    console.error(`✖ SEMANTIC_UTILITY does not match ${blind.length} class(es) its own vocabulary produces — the pattern is stale:\n`);
+    for (const c of blind.slice(0, 12)) console.error(`  ${c}`);
+    if (blind.length > 12) console.error(`  … +${blind.length - 12} more`);
+    console.error("\n  A gate that matches only part of the vocabulary still prints a number, which is why this is checked.\n");
+    process.exit(1);
+  }
+  // MUST reset. `SEMANTIC_UTILITY` is a /g regex, so the last `exec` above leaves `lastIndex` mid-
+  // string — and `String.prototype.matchAll` COPIES `lastIndex` onto the matcher it clones. Leave it
+  // set and the main scan below starts every string literal at an offset, silently losing matches
+  // (measured: 203 classes found became 138). The self-test would then have caused exactly the
+  // partial blindness it exists to detect.
+  SEMANTIC_UTILITY.lastIndex = 0;
+}
 
 /** Escape a class name the way Tailwind writes it into a selector (`hover\:bg-bg-brand-hover`). */
 const toSelector = (cls) => "." + cls.replace(/[:[\]/.]/g, (ch) => `\\${ch}`);

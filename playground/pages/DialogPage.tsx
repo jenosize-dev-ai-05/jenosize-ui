@@ -187,8 +187,8 @@ function DialogPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Dialog playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Dialog playground</h3>
+        <p className="text-sm text-tertiary">
           Configure the dialog, open it from the trigger, and copy the code. A dialog is portaled + modal, so the only way to see it is to open the real
           overlay.
         </p>
@@ -209,7 +209,7 @@ function DialogPlayground() {
             footer={cfg.footer ? confirmFooter("Save changes") : undefined}
           >
             {/* An "Edit profile" body holds the form it edits — NOT a second prose paragraph. Prose
-                here would reuse the description's own type token (text-sm text-fg-muted), so the
+                here would reuse the description's own type token (text-sm text-tertiary), so the
                 header and the body would scan as two peer paragraphs. Kept in lockstep with
                 `buildDialogCode`'s short-body branch. */}
             {cfg.longBody ? (
@@ -355,9 +355,9 @@ const DELETE_CODE = `<AlertDialog
 
 function DangerZoneCard() {
   return (
-    <div className="w-full max-w-md rounded-xl border border-border-error bg-bg p-5">
-      <h4 className="text-sm font-semibold text-fg">Delete this project</h4>
-      <p className="mt-1 text-sm text-fg-muted">Once deleted, the project and all of its data are gone for good. This can't be undone.</p>
+    <div className="w-full max-w-md rounded-xl border border-error_subtle bg-primary p-5">
+      <h4 className="text-sm font-semibold text-primary">Delete this project</h4>
+      <p className="mt-1 text-sm text-tertiary">Once deleted, the project and all of its data are gone for good. This can't be undone.</p>
       <div className="mt-4">
         <AlertDialog
           trigger={
@@ -513,7 +513,7 @@ function OpenClosePlayground() {
               </div>
             </div>
           </Dialog>
-          <span className="font-mono text-sm text-fg-muted">open: {String(open)}</span>
+          <span className="font-mono text-sm text-tertiary">open: {String(open)}</span>
         </div>
       }
       controls={
@@ -524,8 +524,8 @@ function OpenClosePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
-            Closes via <span className="font-medium text-fg">{ways.join(", ")}</span>.{" "}
+          <p className="text-sm text-tertiary">
+            Closes via <span className="font-medium text-primary">{ways.join(", ")}</span>.{" "}
             {cfg.dismissible || cfg.showClose ? null : "With both off, the footer choice is the only way out — reserve it for gates that must be answered."}
           </p>
           <CodeBlock code={buildOpenCloseCode(cfg)} />
@@ -598,7 +598,7 @@ function OverflowPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {overflows
               ? "This body overflows the capped height — open it and scroll to watch the fade appear at whichever edge is clipped."
               : "A single paragraph fits inside the capped height — no scroll, no fade. Grow the body length to push it past the cap."}
@@ -653,7 +653,7 @@ function buildAsyncCode(c: AsyncCfg): string {
     "    </>",
     "  )}",
     ">",
-    '  {error ? <p className="font-medium text-fg-error">{error}</p> : <p>You can revert from the history at any time.</p>}',
+    '  {error ? <p className="font-medium text-error-primary">{error}</p> : <p>You can revert from the history at any time.</p>}',
     "</Dialog>",
   ].join("\n");
 }
@@ -709,7 +709,7 @@ function AsyncConfirmPlayground() {
             </>
           )}
         >
-          {error ? <p className="font-medium text-fg-error">{error}</p> : <p>You can revert from the history at any time.</p>}
+          {error ? <p className="font-medium text-error-primary">{error}</p> : <p>You can revert from the history at any time.</p>}
         </Dialog>
       }
       controls={
@@ -722,7 +722,7 @@ function AsyncConfirmPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {pending
               ? lock
                 ? "Working… the dialog can't be dismissed until the request settles."
@@ -779,7 +779,7 @@ function KeepMountedPlayground() {
       controls={<ControlToggle label="Keep mounted when closed" checked={on} onChange={setOn} />}
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {on
               ? "keepMounted on — the body stays mounted (hidden), so the field keeps what you typed across close / reopen."
               : "keepMounted off (default is on here) — the body remounts fresh, so the field is blank every time you reopen."}

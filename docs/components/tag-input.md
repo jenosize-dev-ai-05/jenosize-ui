@@ -100,7 +100,7 @@ Both components take the same props:
 
 ## States
 
-- **focus-within** — 2px ring `--color-ring` (`--color-ring-error` in error).
+- **focus-within** — 2px ring `--color-focus-ring` (`--color-focus-ring-error` in error).
 - **focused pill (roving)** — Backspace/ArrowLeft on an empty draft focuses the last pill, which shows a 2px inset brand ring (UUI's `ring-2 ring-offset-[-2px]` look). Delete/Backspace removes it (focus slides to the pill that takes its slot, or back to the input); ←/→ walk the pills; → past the last pill returns to the input.
 - **disabled** — fades via `opacity-50` + `cursor-not-allowed`; removal buttons disabled.
 - **max reached** — further adds are ignored.
@@ -108,22 +108,22 @@ Both components take the same props:
 - **maxRows={1}** — one row: the pills stay on a single line (`flex-nowrap`) that scrolls sideways, so the control holds a fixed bar height however many tags there are — the fixed-geometry counterpart to the auto-resizing default.
 - **maxRows={n>1}** — the tag area wraps and caps at exactly N rows by measuring the rendered row height (`useRowCap`, in the shared `field/tag-row.tsx`), so padding stays symmetric and it adapts to taller line boxes (e.g. Thai). The inner layout nests the scroll region inside the field chrome so the ring/border is never faded. Overflow is signalled by a subtle top/bottom fade mask (`useScrollFade`; native scrollbars auto-hide on macOS) that follows the scroll position; typing in the inner layout scrolls the caret back into view.
 - **duplicate rejected** — a repeat tag is ignored unless `allowDuplicates`.
-- **error** — red border/ring; `Field.Error` uses `--color-fg-error`; required `*` turns red.
+- **error** — red border/ring; `Field.Error` uses `--color-text-error-primary`; required `*` turns red.
 
 ## Tokens used
 
-- `--color-bg`
-- `--color-bg-subtle` (pill fill)
-- `--color-fg`
-- `--color-fg-secondary`
-- `--color-fg-subtle`
-- `--color-fg-muted` (pill remove)
-- `--color-fg-brand`
-- `--color-fg-error`
-- `--color-border-strong`
-- `--color-border-error`
-- `--color-ring`
-- `--color-ring-error`
+- `--color-bg-primary`
+- `--color-bg-secondary` (pill fill)
+- `--color-text-primary`
+- `--color-text-secondary`
+- `--color-text-quaternary`
+- `--color-text-tertiary` (pill remove)
+- `--color-text-brand-secondary`
+- `--color-text-error-primary`
+- `--color-border-primary`
+- `--color-border-error_subtle`
+- `--color-focus-ring`
+- `--color-focus-ring-error`
 - `--radius-md`
 - `--shadow-xs`
 - `--font-sans`

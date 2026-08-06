@@ -83,9 +83,9 @@ describe("icon catalogue — rendering", () => {
   });
 
   it("puts `className` on the root <svg> and marks it decorative", () => {
-    const { container } = render(<coreIcons.SearchLgIcon className="size-5 text-fg-muted" />);
+    const { container } = render(<coreIcons.SearchLgIcon className="size-5 text-tertiary" />);
     const svg = container.querySelector("svg");
-    expect(svg?.getAttribute("class")).toBe("size-5 text-fg-muted");
+    expect(svg?.getAttribute("class")).toBe("size-5 text-tertiary");
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
   });
 
@@ -101,7 +101,7 @@ describe("icon catalogue — rendering", () => {
     colour.unmount();
 
     const mono = render(<integrationIcons.IntegrationClaudeIcon tone="mono" />);
-    expect(mono.container.innerHTML).toContain("fill-fg-subtle");
+    expect(mono.container.innerHTML).toContain("fill-text-quaternary");
     expect(mono.container.innerHTML).not.toContain("fill-[#D97757]");
   });
 
@@ -113,7 +113,7 @@ describe("icon catalogue — rendering", () => {
 
     const mono = render(<integrationIcons.IntegrationFigmaIcon tone="mono" />);
     expect(mono.container.querySelectorAll("path").length).not.toBe(colourPaths);
-    expect(mono.container.innerHTML).toContain("fill-fg-subtle");
+    expect(mono.container.innerHTML).toContain("fill-text-quaternary");
   });
 });
 

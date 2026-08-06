@@ -99,7 +99,7 @@ export interface NativeSelectProps extends Omit<React.SelectHTMLAttributes<HTMLS
 /** Styled **native** `<select>` — Untitled UI `select-native.tsx` ported onto our
  *  Field scaffold. Behavior/a11y come from the platform (`<select>`/`<option>`,
  *  best for mobile pickers and plain forms); visuals match the styled `Select`
- *  bar 1:1 (inset `ring-border-strong`, `shadow-xs`, brand focus ring, static
+ *  bar 1:1 (inset `ring-primary`, `shadow-xs`, brand focus ring, static
  *  fg-quaternary chevron). Rows are plain text only — for rich options,
  *  multi-select, or a styled popup, use `Select`. */
 export function NativeSelect(props: NativeSelectProps) {
@@ -149,7 +149,7 @@ export function NativeSelect(props: NativeSelectProps) {
             SEAMLESS_BOX,
             NATIVE_SIZE[effSize],
             // Structural focus: defer to the host's focus-within in a slot; keep an inset ring standalone.
-            slot ? "outline-hidden" : "outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2",
+            slot ? "outline-hidden" : "outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2",
             "disabled:cursor-not-allowed disabled:opacity-50"
           )}
           {...rest}
@@ -208,7 +208,7 @@ export function NativeSelect(props: NativeSelectProps) {
                 className={cn(
                   // Boxless: the shell supplies bg / shadow / edge / radius / height / h-padding.
                   // UUI select-native.tsx keeps `appearance-none font-medium text-primary`.
-                  "h-full w-full cursor-pointer appearance-none bg-transparent font-sans font-medium text-fg outline-none",
+                  "h-full w-full cursor-pointer appearance-none bg-transparent font-sans font-medium text-primary outline-none",
                   "disabled:cursor-not-allowed",
                   NATIVE_PR[size]
                 )}

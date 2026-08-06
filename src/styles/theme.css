@@ -22,7 +22,7 @@
   --color-gray-900: #101828;
   --color-gray-950: #0c111d;
   /* One stop BELOW Untitled UI's ramp, extending its own bottom delta (950 is 4/6/11 under 900;
-   * this is 4/6/11 under 950). It exists so a dark surface can recede: `--color-bg` is already
+   * this is 4/6/11 under 950). It exists so a dark surface can recede: `--color-bg-primary` is already
    * gray-950, so a "sunken" role had nowhere to go and had to borrow gray-900 — which reads as
    * RAISED against the page. Only `--color-bg-sunken` consumes it. */
   --color-gray-975: #080b12;
@@ -85,14 +85,14 @@
 
   /* ─────────────────────────── Semantic roles — LIGHT defaults ────────────────── */
   /* Surfaces */
-  --color-bg: #ffffff;
-  /* A surface that must read as sitting ABOVE its host, when the host is `--color-bg` too. It is
+  --color-bg-primary: #ffffff;
+  /* A surface that must read as sitting ABOVE its host, when the host is `--color-bg-primary` too. It is
    * plain `bg` in light — there a raised box is carried by its drop shadow against white — but in
    * dark it steps UP one stop, because a black shadow is invisible on a dark surface and an equal
    * fill leaves the box merely outlined. Same job as Untitled UI's `bg-primary_alt`.
    * Used by: the Callout's raised (neutral-tone) icon container, and `SURFACE_VARIANT.elevated`
    * (`src/lib/surface.ts`) — the Card's default. */
-  --color-bg-raised: #ffffff;
+  --color-bg-primary_alt: #ffffff;
   /* The mirror of `bg-raised`: a surface that must read as sitting BELOW its host — a well, an
    * inset region. In light it is `bg-subtle`'s value, because there "recessed" and "a quiet wash"
    * happen to want the same gray. In dark they diverge and must NOT share a token:
@@ -101,9 +101,9 @@
    * has to go DARKER. One token cannot do both — this is the darker half.
    * Used by: `SURFACE_VARIANT.subtle` (`src/lib/surface.ts`) only. */
   --color-bg-sunken: var(--color-gray-50);
-  --color-bg-subtle: var(--color-gray-50);
-  --color-bg-muted: var(--color-gray-100);
-  --color-bg-muted-hover: var(--color-gray-200);
+  --color-bg-secondary: var(--color-gray-50);
+  --color-bg-tertiary: var(--color-gray-100);
+  --color-bg-quaternary: var(--color-gray-200);
   /* A GHOST control's hover wash — the one surface role that is deliberately TRANSLUCENT, because
    * it is the only one whose correct value depends on what it is sitting on. A ghost rests with no
    * fill, so its hover has to read as one step above its HOST, and its host is unknown at authoring
@@ -118,10 +118,10 @@
    * tint (a 6% mix carries 6% of the chroma, and chasing the tint would mean a non-neutral wash).
    * On a striped table's hovered row it now measures a 14/255 step where it used to be 0.
    * Used by: `ButtonUtility` `tertiary` (`src/components/button/ButtonUtility.tsx`). */
-  --color-bg-ghost-hover: color-mix(in oklab, var(--color-fg) 6%, transparent);
+  --color-bg-ghost-hover: color-mix(in oklab, var(--color-text-primary) 6%, transparent);
   /* A NEUTRAL selected row, and its own hover. Translucent for the ghost wash's reason (it must step
    * off an unknown host) plus one it cannot avoid: **every fixed gray stop collides with a border
-   * role, and which one differs per theme.** `--color-border` is gray-200 in light but gray-800 in
+   * role, and which one differs per theme.** `--color-border-secondary` is gray-200 in light but gray-800 in
    * dark, while `bg-muted` is gray-100/gray-800 — so `bg-muted` equals `border` exactly in DARK and
    * `bg-muted-hover` equals it exactly in LIGHT. A row that draws its own guide rules cannot fill
    * itself from the stop it must not hide, and in light there is no stop between the ghost wash
@@ -137,72 +137,76 @@
    * 0.846. Four distinct values, and all of them well clear of the guide rule — which is why the rule
    * is `border-strong` (0.662) rather than `border`: it has to stay legible under the LIGHTEST of
    * them, and the reference's own rule is darker too (#dfdfdf / 0.738). Used by: `Tree`. */
-  --color-bg-selected: color-mix(in oklab, var(--color-fg) 3%, transparent);
-  --color-bg-selected-hover: color-mix(in oklab, var(--color-fg) 8%, transparent);
-  --color-bg-brand: var(--color-brand-600);
-  --color-bg-brand-hover: var(--color-brand-700);
-  --color-bg-brand-soft: var(--color-brand-50);
+  --color-bg-selected: color-mix(in oklab, var(--color-text-primary) 3%, transparent);
+  --color-bg-selected-hover: color-mix(in oklab, var(--color-text-primary) 8%, transparent);
+  --color-bg-brand-solid: var(--color-brand-600);
+  --color-bg-brand-solid_hover: var(--color-brand-700);
+  --color-bg-brand-primary: var(--color-brand-50);
 
   /* Foreground (text + icons) */
-  --color-fg: var(--color-gray-900);
-  --color-fg-muted: var(--color-gray-600);
-  --color-fg-subtle: var(--color-gray-500);
+  --color-text-primary: var(--color-gray-900);
+  --color-text-tertiary: var(--color-gray-600);
+  --color-text-quaternary: var(--color-gray-500);
   --color-fg-disabled: var(--color-gray-400);
-  --color-fg-brand: var(--color-brand-700);
-  --color-fg-on-brand: #ffffff;
+  --color-text-brand-secondary: var(--color-brand-700);
+  --color-fg-white: #ffffff;
   /* Untitled UI finer text shades: secondary = form labels (gray-700);
    * quaternary = resting icons / placeholder glyphs (gray-400). */
-  --color-fg-secondary: var(--color-gray-700);
+  --color-text-secondary: var(--color-gray-700);
   --color-fg-quaternary: var(--color-gray-400);
   /* Hover-darkened text — Untitled UI's *_hover pairs: secondary button label
    * (gray-700→800), link/link-color label (brand-700→800). One ramp step darker. */
-  --color-fg-secondary-hover: var(--color-gray-800);
-  --color-fg-brand-hover: var(--color-brand-800);
+  --color-text-secondary_hover: var(--color-gray-800);
+  --color-text-brand-secondary_hover: var(--color-brand-800);
   /* Quaternary hover — Untitled UI's fg-quaternary_hover (neutral-400→500); used
    * by the label help-icon (Field tooltip trigger). One ramp step darker. */
-  --color-fg-quaternary-hover: var(--color-gray-500);
+  --color-fg-quaternary_hover: var(--color-gray-500);
   /* Hover step for fg-brand-secondary (UUI fg-brand-secondary_hover = brand-600) —
    * link-variant Button icon tint on hover. Dark keeps brand (brand-300) per the
    * locked rule that _alt roles must not gray out in dark (tabs precedent). */
-  --color-fg-brand-secondary-hover: var(--color-brand-600);
+  --color-fg-brand-secondary_hover: var(--color-brand-600);
   /* UUI text-brand-tertiary (brand-600 light / neutral-400 dark) — the required-`*`
    * asterisk on field labels. */
-  --color-fg-brand-tertiary: var(--color-brand-600);
-  /* Inverse surface — Untitled UI's dark tooltip / solid-dark chip + its on-color.
-   * UUI bg-primary-solid = neutral-950 in light (map-by-stop). */
-  --color-bg-inverse: var(--color-gray-950);
-  --color-fg-on-inverse: #ffffff;
+  --color-text-brand-tertiary: var(--color-brand-600);
+  /* Inverse surface — Untitled UI's dark tooltip / solid-dark chip.
+   * UUI bg-primary-solid = neutral-950 in light (map-by-stop). Its on-colour is `fg-white` above:
+   * our former `fg-on-brand` and `fg-on-inverse` were BOTH the literal #ffffff in BOTH themes, so
+   * they are one role. (The near-miss to avoid: `text-primary_on-brand` is NOT equivalent — UUI's
+   * dark value for it is neutral-50, not white.) */
+  --color-bg-primary-solid: var(--color-gray-950);
   /* Supporting text on the dark inverse surface — Untitled UI's
    * tooltip-supporting-text (neutral-300, constant since the surface is always dark). */
-  --color-fg-on-inverse-muted: var(--color-gray-300);
+  --color-tooltip-supporting-text: var(--color-gray-300);
 
   /* Borders */
-  --color-border: var(--color-gray-200);
-  --color-border-strong: var(--color-gray-300);
+  --color-border-secondary: var(--color-gray-200);
+  --color-border-primary: var(--color-gray-300);
   /* One stop SOFTER than `border` — a secondary rule that must read as subordinate to the grid it
    * subdivides, never as a peer of it. Minted for the calendar's sub-hour slot line: ruling every
    * 30-minute step at full `border` weight turns a time grid into ruled paper, and dropping the rule
    * entirely (what it did before) leaves an hour box with no internal reference at all. Both sides
    * step one stop off `border` — gray-100 against gray-200 in light, gray-900 against gray-800 in
    * dark — so the hierarchy survives the theme flip rather than inverting with it. */
-  --color-border-subtle: var(--color-gray-100);
+  --color-border-tertiary: var(--color-gray-100);
   /* Elevated-surface hairline — Untitled UI `border-secondary_alt` (black/10% in
    * light, neutral-800 in dark). A translucent inset ring on menu/listbox popups
    * (Select / Combobox), softer than the gray-200 `border` divider. */
-  --color-border-alt: oklch(0 0 0 / 0.1);
+  --color-border-secondary_alt: oklch(0 0 0 / 0.1);
   --color-border-brand: var(--color-brand-500);
-  /* Seamless checked rim for checkbox/radio: matches the brand-600 solid FILL (--color-bg-brand). */
-  --color-border-brand-solid: var(--color-brand-600);
-  --color-border-error: var(--color-error-300);
+  /* NOTE: there is no `--color-border-brand-solid`. The seamless checked rim for checkbox/radio must
+   * match the brand-600 solid FILL exactly, and a second role holding the same value is a role that
+   * can drift. The CLASS survives — `border-brand-solid` / `ring-brand-solid` / `outline-brand-solid`
+   * come from the mirror layer aliasing `--color-bg-brand-solid` directly (see MIRRORS below). */
+  --color-border-error_subtle: var(--color-error-300);
   --color-border-success: var(--color-success-300);
   --color-border-warning: var(--color-warning-300);
 
   /* Focus ring */
-  --color-ring: var(--color-brand-500);
-  --color-ring-error: var(--color-error-500);
+  --color-focus-ring: var(--color-brand-500);
+  --color-focus-ring-error: var(--color-error-500);
 
   /* Avatar online presence dot — Untitled UI uses success-500 (one step brighter than fg-success). */
-  --color-status-online: var(--color-success-500);
+  --color-fg-success-secondary: var(--color-success-500);
 
   /* Verification badge — a conventional "verified blue" seal, independent of the
    * brand palette (so a verified avatar reads the same across themes). */
@@ -212,7 +216,7 @@
   /* a11y deviation from UUI 1:1: UUI's success-600 fails WCAG AA as text (3.91 on
    * white, 3.70 on the success-soft wash). Bumped one ramp step to -700 to clear AA
    * (5.69 / 5.40). Enforced by `pnpm contrast`; do NOT revert to -600 in a 1:1 audit. */
-  --color-fg-success: var(--color-success-700);
+  --color-text-success-primary: var(--color-success-700);
   /* a11y deviation from UUI 1:1: UUI's warning-600 fails WCAG AA as text (3.49 on white, 3.34 on
    * the warning-soft wash). Bumped one ramp step to -700 to clear AA (5.43 / 5.20). Enforced by
    * `pnpm contrast`; do NOT revert to -600 in a 1:1 audit.
@@ -220,36 +224,36 @@
    * (This declaration previously carried a comment describing `fg-success-secondary`, a role
    * deleted in 6a345dc — so the bump above had NO stated rationale anywhere in the repo, and a
    * fidelity sweep reading comments would have seen "no deviation noted" and reverted it.) */
-  --color-fg-warning: var(--color-warning-700);
+  --color-text-warning-primary: var(--color-warning-700);
   /* fg-error is error text on the NEUTRAL page surface (white / bg) — UUI's -600
    * (4.83 on white) clears AA there, and matches the field border/ring so the whole
    * error field reads as one hue. Error text on a COLORED soft wash (Toast, a
    * highlighted destructive menu row) does NOT use this — it uses `utility-error-fg`
    * (-700), the on-tint token, which clears AA on the wash (6.05). Enforced by
    * `pnpm contrast` (the neutral-bg pair) + the error-on-wash source tripwire there. */
-  --color-fg-error: var(--color-error-600);
+  --color-text-error-primary: var(--color-error-600);
   /* Info text on the NEUTRAL page surface — blue-600 (4.57 on white, AA), one stop
    * lighter than the on-tint `utility-info-fg` (blue-700) it hovers into, mirroring the
    * fg-error → utility-error-fg pair. Literal hexes because `info` aliases the
    * categorical blue ramp, which has no 25–950 stops (see --color-bg-info above). */
-  --color-fg-info: #1570ef;
+  --color-text-info-primary: #1570ef;
   /* Badge/Tag leading-dot roles — the saturated -500 stop (one step brighter than
    * the -600/-700 label text); mirrors --color-fg-success-secondary above. */
   --color-fg-brand-secondary: var(--color-brand-500);
   --color-fg-error-secondary: var(--color-error-500);
-  --color-bg-success-soft: var(--color-success-50);
-  --color-bg-warning-soft: var(--color-warning-50);
-  --color-bg-error-soft: var(--color-error-50);
-  --color-bg-error: var(--color-error-600);
-  --color-bg-error-hover: var(--color-error-700);
+  --color-bg-success-primary: var(--color-success-50);
+  --color-bg-warning-primary: var(--color-warning-50);
+  --color-bg-error-primary: var(--color-error-50);
+  --color-bg-error-solid: var(--color-error-600);
+  --color-bg-error-solid_hover: var(--color-error-700);
 
   /* Solid feedback fills (Badge `solid` variant) — the -600 stops promoted to
    * semantic roles so components never reach past the token layer. brand/error
-   * already have solid roles (--color-bg-brand / --color-bg-error).
+   * already have solid roles (--color-bg-brand-solid / --color-bg-error-solid).
    * Intentionally constant across themes (no .dark remap): a -600 solid pill keeps
    * sufficient contrast on the dark surface, matching Untitled UI's solid badges. */
-  --color-bg-neutral-solid: var(--color-gray-600);
-  --color-bg-neutral-solid-hover: var(--color-gray-700);
+  --color-bg-secondary-solid: var(--color-gray-600);
+  --color-bg-secondary-solid_hover: var(--color-gray-700);
   /* success/warning solids bumped -600→-700 so a WHITE label clears WCAG AA on the fill
    * (Button `primary` color=success/warning + Badge `solid`); -600 was sub-AA on white.
    * Enforced by the `fg-on-brand on bg-*-solid` pairs in `pnpm contrast`.
@@ -266,9 +270,9 @@
    * asserted. `data-[loading]` takes the hover fill too, so it was sub-AA for the whole
    * duration of a submit. */
   --color-bg-success-solid: var(--color-success-700);
-  --color-bg-success-solid-hover: var(--color-success-800);
+  --color-bg-success-solid_hover: var(--color-success-800);
   --color-bg-warning-solid: var(--color-warning-700);
-  --color-bg-warning-solid-hover: var(--color-warning-800);
+  --color-bg-warning-solid_hover: var(--color-warning-800);
   /* Info SEAL fill — the conventional "verified" blue (#2e90fa). Used by the Indicator
    * seal + small info dots (decorative). NOT for label-bearing solids (sub-AA on white). */
   --color-bg-info-solid: var(--color-verified);
@@ -289,35 +293,35 @@
    * semantic tones, and the five leftover ramps (indigo/purple/pink/orange/teal) then sat unread —
    * 55 declarations, kept alive only by `pnpm contrast` iterating a name list. Deleted; `blue`
    * stays because `utility-info-*` aliases it rather than duplicating its hexes. */
-  --color-utility-blue-soft: #f5faff;
-  --color-utility-blue-fg: #175cd3;
-  --color-utility-blue-border: #b2ddff;
+  --color-utility-blue-50: #f5faff;
+  --color-utility-blue-700: #175cd3;
+  --color-utility-blue-200: #b2ddff;
   /* Badges consume `utility-*` for EVERY color (bg -50 / text -700 / ring -200) rather than the
    * general feedback roles, which sit at different stops and must not move — hence a dedicated
    * layer per tone. */
-  --color-utility-gray-soft: var(--color-gray-50);
-  --color-utility-gray-fg: var(--color-gray-700);
-  --color-utility-gray-border: var(--color-gray-200);
-  --color-utility-brand-soft: var(--color-brand-50);
-  --color-utility-brand-fg: var(--color-brand-700);
-  --color-utility-brand-border: var(--color-brand-200);
-  --color-utility-success-soft: var(--color-success-50);
-  --color-utility-success-fg: var(--color-success-700);
-  --color-utility-success-border: var(--color-success-200);
-  --color-utility-warning-soft: var(--color-warning-50);
-  --color-utility-warning-fg: var(--color-warning-700);
-  --color-utility-warning-border: var(--color-warning-200);
-  --color-utility-error-soft: var(--color-error-50);
-  --color-utility-error-fg: var(--color-error-700);
-  --color-utility-error-border: var(--color-error-200);
+  --color-utility-neutral-50: var(--color-gray-50);
+  --color-utility-neutral-700: var(--color-gray-700);
+  --color-utility-neutral-200: var(--color-gray-200);
+  --color-utility-brand-50: var(--color-brand-50);
+  --color-utility-brand-700: var(--color-brand-700);
+  --color-utility-brand-200: var(--color-brand-200);
+  --color-utility-green-50: var(--color-success-50);
+  --color-utility-green-700: var(--color-success-700);
+  --color-utility-green-200: var(--color-success-200);
+  --color-utility-amber-50: var(--color-warning-50);
+  --color-utility-amber-700: var(--color-warning-700);
+  --color-utility-amber-200: var(--color-warning-200);
+  --color-utility-red-50: var(--color-error-50);
+  --color-utility-red-700: var(--color-error-700);
+  --color-utility-red-200: var(--color-error-200);
   /* Accent (dot / icon addon tint) — UUI keeps the saturated -500 stop in BOTH
    * modes (gray = gray-500), so no .dark remap for these. */
-  --color-utility-gray-accent: var(--color-gray-500);
-  --color-utility-brand-accent: var(--color-brand-500);
-  --color-utility-success-accent: var(--color-success-500);
-  --color-utility-warning-accent: var(--color-warning-500);
-  --color-utility-error-accent: var(--color-error-500);
-  --color-utility-blue-accent: #2e90fa;
+  --color-utility-neutral-500: var(--color-gray-500);
+  --color-utility-brand-500: var(--color-brand-500);
+  --color-utility-green-500: var(--color-success-500);
+  --color-utility-amber-500: var(--color-warning-500);
+  --color-utility-red-500: var(--color-error-500);
+  --color-utility-blue-500: #2e90fa;
   /* Dismiss ✕ / dot tint. NOT Untitled UI's documented recipe (text -400 → hover -500 over a -100
    * wash): that measured sub-3:1 in 11 of 14 tone×theme pairs against WCAG 1.4.11's 3:1 for an
    * interactive non-text control (light warning 1.76 · success 1.92 · info 2.20 · brand 2.32 ·
@@ -327,27 +331,27 @@
    * the old -500 target would have been a no-op for gray/brand/error and BACKWARDS (lighter) for
    * success/warning. Enforced by `pnpm contrast` (1bde85a). `-soft-hover` = -100 (dark: -500 @ 32%;
    * gray tracks the neutral surface ladder instead). */
-  --color-utility-gray-accent-muted: var(--color-gray-500);
-  --color-utility-brand-accent-muted: var(--color-brand-500);
-  --color-utility-success-accent-muted: var(--color-success-600);
-  --color-utility-warning-accent-muted: var(--color-warning-600);
-  --color-utility-error-accent-muted: var(--color-error-500);
-  --color-utility-blue-accent-muted: #2e90fa;
-  --color-utility-gray-soft-hover: var(--color-gray-100);
-  --color-utility-brand-soft-hover: var(--color-brand-100);
-  --color-utility-success-soft-hover: var(--color-success-100);
-  --color-utility-warning-soft-hover: var(--color-warning-100);
-  --color-utility-error-soft-hover: var(--color-error-100);
-  --color-utility-blue-soft-hover: #d1e9ff;
+  --color-utility-neutral-600: var(--color-gray-500);
+  --color-utility-brand-600: var(--color-brand-500);
+  --color-utility-green-600: var(--color-success-600);
+  --color-utility-amber-600: var(--color-warning-600);
+  --color-utility-red-600: var(--color-error-500);
+  --color-utility-blue-600: #2e90fa;
+  --color-utility-neutral-100: var(--color-gray-100);
+  --color-utility-brand-100: var(--color-brand-100);
+  --color-utility-green-100: var(--color-success-100);
+  --color-utility-amber-100: var(--color-warning-100);
+  --color-utility-red-100: var(--color-error-100);
+  --color-utility-blue-100: #d1e9ff;
   /* Info (semantic blue) utility triplet — ALIASES the categorical `blue` ramp (already
    * contrast-proven) so Badge `color="info"` gets soft/subtle/outline/dot/dismiss with zero
    * new hexes. `blue` remains the categorical color name; `info` is its semantic alias. */
-  --color-utility-info-soft: var(--color-utility-blue-soft);
-  --color-utility-info-fg: var(--color-utility-blue-fg);
-  --color-utility-info-border: var(--color-utility-blue-border);
-  --color-utility-info-accent: var(--color-utility-blue-accent);
-  --color-utility-info-accent-muted: var(--color-utility-blue-accent-muted);
-  --color-utility-info-soft-hover: var(--color-utility-blue-soft-hover);
+  --color-utility-info-50: var(--color-utility-blue-50);
+  --color-utility-info-700: var(--color-utility-blue-700);
+  --color-utility-info-200: var(--color-utility-blue-200);
+  --color-utility-info-500: var(--color-utility-blue-500);
+  --color-utility-info-600: var(--color-utility-blue-600);
+  --color-utility-info-100: var(--color-utility-blue-100);
 
   /* ── Illustration ramp — the 4 opaque fill steps a line-art illustration is drawn from ──
    *
@@ -379,6 +383,118 @@
    * (two round-capped diagonal strokes) whose stroke tracks border-strong:
    * gray-300 (#d0d5dd) here, gray-700 (#344054) in .dark. */
   --textarea-resize-handle: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='18'%20height='18'%20viewBox='0%200%2018%2018'%20fill='none'%3E%3Cpath%20d='M10%202L2%2010'%20stroke='%23d0d5dd'%20stroke-linecap='round'/%3E%3Cpath%20d='M11%207L7%2011'%20stroke='%23d0d5dd'%20stroke-linecap='round'/%3E%3C/svg%3E");
+
+  /* ══════════════════════ MIRRORS — the short spelling, and NOT ONE VALUE ══════════════════════
+   *
+   * Tailwind v4's `--color-*` namespace feeds EVERY colour utility, so `--color-bg-primary` emits
+   * `bg-bg-primary`, `text-bg-primary`, `ring-bg-primary`, … — correct, but the common case reads
+   * badly. Tailwind also honours per-PROPERTY namespaces, and those emit the short name:
+   *
+   *   --color-bg-primary          ->  .bg-bg-primary { background-color: var(--color-bg-primary) }
+   *   --background-color-primary  ->  .bg-primary    { background-color: var(--background-color-primary) }
+   *
+   * Both spellings stay valid; we use the short one where it exists. Three families get a mirror
+   * (surfaces on `bg-`, ink on `text-`, edges on `border-`/`ring-`/`outline-`). `fg-*`,
+   * `utility-*` and the component tokens deliberately get NONE — they are used on many properties,
+   * and a single-property mirror would narrow them, so their long spelling IS the idiom.
+   *
+   * TWO THINGS THAT BITE:
+   *
+   * 1. THESE LINES MUST BE REPEATED VERBATIM IN `.dark`, INCLUDING THE THEME-CONSTANT ONES. A custom
+   *    property's computed value is its specified value with `var()`s ALREADY SUBSTITUTED, and it is
+   *    that substituted value which inherits. Declared only at `:root`,
+   *    `--background-color-primary` computes to #ffffff here and INHERITS #ffffff into `.dark` — it
+   *    does not re-substitute there. Omit the repetition and dark mode is SILENTLY HALF-BROKEN:
+   *    every long-form utility flips correctly while every short-form one stays frozen at its light
+   *    value. No build error, no lint error, no gate. Repeat them even where the role is constant
+   *    today — the line in `.dark` is what makes a FUTURE dark override actually take effect.
+   *
+   * 2. `ring-primary` (this layer, the EDGE colour) and `ring-bg-primary` (the `--color-*` layer,
+   *    the SURFACE colour) are different values in the SAME tailwind-merge `ring-color` group, so
+   *    `cn("ring-bg-primary", "ring-primary")` silently collapses to the edge colour. We ship 3 such
+   *    sites — the Avatar/Indicator halo, whose whole job is to punch the page colour through an
+   *    overlapping stack. The house rule that `className` is layout-only is what keeps this
+   *    theoretical. Same shape on `outline-`: a caller's `outline-primary` would kill a focus ring.
+   *
+   * `border-brand-solid` is here rather than in the role block on purpose: it aliases
+   * `--color-bg-brand-solid` directly, so the checked rim cannot drift from the fill it must match. */
+
+  /* ── background-color ── */
+  --background-color-primary: var(--color-bg-primary);
+  --background-color-primary_alt: var(--color-bg-primary_alt);
+  --background-color-sunken: var(--color-bg-sunken);
+  --background-color-secondary: var(--color-bg-secondary);
+  --background-color-tertiary: var(--color-bg-tertiary);
+  --background-color-quaternary: var(--color-bg-quaternary);
+  --background-color-ghost-hover: var(--color-bg-ghost-hover);
+  --background-color-selected: var(--color-bg-selected);
+  --background-color-selected-hover: var(--color-bg-selected-hover);
+  --background-color-brand-solid: var(--color-bg-brand-solid);
+  --background-color-brand-solid_hover: var(--color-bg-brand-solid_hover);
+  --background-color-brand-primary: var(--color-bg-brand-primary);
+  --background-color-primary-solid: var(--color-bg-primary-solid);
+  --background-color-success-primary: var(--color-bg-success-primary);
+  --background-color-warning-primary: var(--color-bg-warning-primary);
+  --background-color-error-primary: var(--color-bg-error-primary);
+  --background-color-error-solid: var(--color-bg-error-solid);
+  --background-color-error-solid_hover: var(--color-bg-error-solid_hover);
+  --background-color-secondary-solid: var(--color-bg-secondary-solid);
+  --background-color-secondary-solid_hover: var(--color-bg-secondary-solid_hover);
+  --background-color-success-solid: var(--color-bg-success-solid);
+  --background-color-success-solid_hover: var(--color-bg-success-solid_hover);
+  --background-color-warning-solid: var(--color-bg-warning-solid);
+  --background-color-warning-solid_hover: var(--color-bg-warning-solid_hover);
+  --background-color-info-solid: var(--color-bg-info-solid);
+  --background-color-info: var(--color-bg-info);
+  --background-color-info-hover: var(--color-bg-info-hover);
+  --background-color-overlay: var(--color-bg-overlay);
+
+  /* ── text-color ── */
+  --text-color-primary: var(--color-text-primary);
+  --text-color-tertiary: var(--color-text-tertiary);
+  --text-color-quaternary: var(--color-text-quaternary);
+  --text-color-brand-secondary: var(--color-text-brand-secondary);
+  --text-color-secondary: var(--color-text-secondary);
+  --text-color-secondary_hover: var(--color-text-secondary_hover);
+  --text-color-brand-secondary_hover: var(--color-text-brand-secondary_hover);
+  --text-color-brand-tertiary: var(--color-text-brand-tertiary);
+  --text-color-success-primary: var(--color-text-success-primary);
+  --text-color-warning-primary: var(--color-text-warning-primary);
+  --text-color-error-primary: var(--color-text-error-primary);
+  --text-color-info-primary: var(--color-text-info-primary);
+
+  /* ── border-color ── */
+  --border-color-secondary: var(--color-border-secondary);
+  --border-color-primary: var(--color-border-primary);
+  --border-color-tertiary: var(--color-border-tertiary);
+  --border-color-secondary_alt: var(--color-border-secondary_alt);
+  --border-color-brand: var(--color-border-brand);
+  --border-color-error_subtle: var(--color-border-error_subtle);
+  --border-color-success: var(--color-border-success);
+  --border-color-warning: var(--color-border-warning);
+  --border-color-brand-solid: var(--color-bg-brand-solid);
+
+  /* ── ring-color ── */
+  --ring-color-secondary: var(--color-border-secondary);
+  --ring-color-primary: var(--color-border-primary);
+  --ring-color-tertiary: var(--color-border-tertiary);
+  --ring-color-secondary_alt: var(--color-border-secondary_alt);
+  --ring-color-brand: var(--color-border-brand);
+  --ring-color-error_subtle: var(--color-border-error_subtle);
+  --ring-color-success: var(--color-border-success);
+  --ring-color-warning: var(--color-border-warning);
+  --ring-color-brand-solid: var(--color-bg-brand-solid);
+
+  /* ── outline-color ── */
+  --outline-color-secondary: var(--color-border-secondary);
+  --outline-color-primary: var(--color-border-primary);
+  --outline-color-tertiary: var(--color-border-tertiary);
+  --outline-color-secondary_alt: var(--color-border-secondary_alt);
+  --outline-color-brand: var(--color-border-brand);
+  --outline-color-error_subtle: var(--color-border-error_subtle);
+  --outline-color-success: var(--color-border-success);
+  --outline-color-warning: var(--color-border-warning);
+  --outline-color-brand-solid: var(--color-bg-brand-solid);
 
   /* ─────────────────────────── Radii ──────────────────────────────────────────── */
   --radius-xs: 0.25rem;
@@ -478,24 +594,24 @@
 /* ─────────────────────────── Semantic roles — DARK remap (.dark) ─────────────── */
 .dark {
   /* Surfaces */
-  --color-bg: var(--color-gray-950);
+  --color-bg-primary: var(--color-gray-950);
   /* One stop up from `bg` — the fill IS the elevation here; the drop shadow does nothing on dark. */
-  --color-bg-raised: var(--color-gray-900);
+  --color-bg-primary_alt: var(--color-gray-900);
   /* One stop DOWN from `bg`, which is why gray-975 had to exist: `bg` is already the ramp's floor,
    * so before it a "sunken" surface could only borrow gray-900 and came out lighter than the page
    * it was supposed to sink into. Note this is the opposite direction from `bg-subtle` below —
    * deliberately, see the light-mode comment. */
   --color-bg-sunken: var(--color-gray-975);
-  --color-bg-subtle: var(--color-gray-900);
-  --color-bg-muted: var(--color-gray-800);
-  --color-bg-muted-hover: var(--color-gray-700);
-  /* Same wash, re-tuned — NOT a mechanical copy. `--color-fg` flips to gray-50 here, so the mix
+  --color-bg-secondary: var(--color-gray-900);
+  --color-bg-tertiary: var(--color-gray-800);
+  --color-bg-quaternary: var(--color-gray-700);
+  /* Same wash, re-tuned — NOT a mechanical copy. `--color-text-primary` flips to gray-50 here, so the mix
    * lightens (correct: a hover in dark goes UP, see the `bg-subtle` note above), but 6% of a
    * near-white over gray-950 is not the same perceptual step as 6% of near-black over white.
    * 7% is what lands on today's `bg-muted` (gray-800) over the dark page — measured, not guessed:
    * gray-800 is +17/255 above `bg`, and 0.07 × (249 − 12) ≈ 17. (10% was tried first and came out
    * ~40% louder than the stop it replaced.) */
-  --color-bg-ghost-hover: color-mix(in oklab, var(--color-fg) 7%, transparent);
+  --color-bg-ghost-hover: color-mix(in oklab, var(--color-text-primary) 7%, transparent);
   /* Re-tuned, NOT a mechanical copy — same reason the wash above is 7% here and 6% in light. There is
    * no dark reference to sample, so the LIGHT relationship is what carries over: selected sits one
    * step BELOW the hover wash, and hovering it lands one step above. Measured over the dark page:
@@ -503,25 +619,24 @@
    * #232834 (0.0212), with the `border-strong` rule at #344054 (0.0504) clear of all four. The
    * absolute luminance steps look tiny because dark compresses near zero — read them as the ~8-byte
    * hex steps they are. */
-  --color-bg-selected: color-mix(in oklab, var(--color-fg) 4%, transparent);
-  --color-bg-selected-hover: color-mix(in oklab, var(--color-fg) 10%, transparent);
-  --color-bg-brand: var(--color-brand-600);
+  --color-bg-selected: color-mix(in oklab, var(--color-text-primary) 4%, transparent);
+  --color-bg-selected-hover: color-mix(in oklab, var(--color-text-primary) 10%, transparent);
+  --color-bg-brand-solid: var(--color-brand-600);
   /* DARKER on hover, like every other solid fill — see the light-mode note. brand-500 was measured
    * at 3.33:1 against the white `fg-on-brand` label it carries (4.5 required); brand-700 is 6.62. */
-  --color-bg-brand-hover: var(--color-brand-700);
-  --color-bg-brand-soft: color-mix(in oklab, var(--color-brand-500) 24%, transparent);
+  --color-bg-brand-solid_hover: var(--color-brand-700);
+  --color-bg-brand-primary: color-mix(in oklab, var(--color-brand-500) 24%, transparent);
 
   /* Foreground */
-  --color-fg: var(--color-gray-50);
-  --color-fg-muted: var(--color-gray-400);
+  --color-text-primary: var(--color-gray-50);
+  --color-text-tertiary: var(--color-gray-400);
   /* a11y deviation from UUI 1:1: neutral-500 subtle text is 3.79 on the dark page
    * (fails AA). Bumped to -400 (7.32) to clear AA — narrows the subtle/muted gap in
    * dark (both -400); light keeps -500. Enforced by `pnpm contrast`. */
-  --color-fg-subtle: var(--color-gray-400);
+  --color-text-quaternary: var(--color-gray-400);
   --color-fg-disabled: var(--color-gray-600);
-  --color-fg-brand: var(--color-brand-300);
-  --color-fg-on-brand: #ffffff;
-  --color-fg-secondary: var(--color-gray-300);
+  --color-text-brand-secondary: var(--color-brand-300);
+  --color-text-secondary: var(--color-gray-300);
   /* a11y deviation from UUI 1:1, previously undocumented: UUI's dark `fg-quaternary` is one stop
    * darker (neutral-600), which measures 2.45 against the dark page — under WCAG 1.4.11's 3:1 for a
    * non-text UI glyph, and this is the resting ICON tone at 87 call sites. gray-500 measures 3.79
@@ -529,101 +644,98 @@
    * hover `fg-quaternary-hover` (4.97) plus the control's own focus ring — never soften that hover
    * "to match" the rest state, which is the whole rescue. Do NOT align to -600 in a 1:1 audit. */
   --color-fg-quaternary: var(--color-gray-500);
-  --color-fg-secondary-hover: var(--color-gray-200);
-  --color-fg-brand-hover: var(--color-brand-200);
+  --color-text-secondary_hover: var(--color-gray-200);
+  --color-text-brand-secondary_hover: var(--color-brand-200);
   /* Lighten-on-hover in dark (quaternary gray-500 → gray-400). */
-  --color-fg-quaternary-hover: var(--color-gray-400);
+  --color-fg-quaternary_hover: var(--color-gray-400);
   /* Keep brand in dark (no gray-out) — see the light-block note. */
-  --color-fg-brand-secondary-hover: var(--color-brand-300);
+  --color-fg-brand-secondary_hover: var(--color-brand-300);
   /* UUI text-brand-tertiary grays out in dark (neutral-400). */
-  --color-fg-brand-tertiary: var(--color-gray-400);
+  --color-text-brand-tertiary: var(--color-gray-400);
   /* Inverse surface stays lighter than the dark page so it reads as a raised chip
    * (UUI dark bg-primary-solid = bg-secondary = neutral-900). */
-  --color-bg-inverse: var(--color-gray-900);
-  --color-fg-on-inverse: #ffffff;
-  /* Supporting text on the inverse surface — matches UUI's constant tooltip-supporting-text. */
-  --color-fg-on-inverse-muted: var(--color-gray-300);
+  --color-bg-primary-solid: var(--color-gray-900);
+  /* NOTE `fg-white` and `tooltip-supporting-text` are deliberately ABSENT here. They used to be
+   * restated verbatim, which changes nothing and makes "constant on purpose" indistinguishable from
+   * "somebody forgot the dark pairing". Constants are declared by ABSENCE plus an entry in
+   * `CONSTANT_IN_DARK` (`scripts/check-contrast.mjs`), which is checkable; a redundant restatement is
+   * invisible to that check. The four solid fills below are the deliberate exception — they restate
+   * so their `.dark` comments can carry the measurement that made them stop lightening. */
 
   /* Borders */
-  --color-border: var(--color-gray-800);
-  --color-border-strong: var(--color-gray-700);
+  --color-border-secondary: var(--color-gray-800);
+  --color-border-primary: var(--color-gray-700);
   /* The subordinate rule steps DOWN in dark where light steps UP — both are one stop softer than
    * `border` on their own side, which is what keeps the hierarchy from inverting across the flip. */
-  --color-border-subtle: var(--color-gray-900);
+  --color-border-tertiary: var(--color-gray-900);
   /* UUI `border-secondary_alt` resolves to neutral-800 in dark (a solid gray, not
-   * a translucent black) — matches our `--color-border` (gray-800) in dark. */
-  --color-border-alt: var(--color-gray-800);
+   * a translucent black) — matches our `--color-border-secondary` (gray-800) in dark. */
+  --color-border-secondary_alt: var(--color-gray-800);
   --color-border-brand: var(--color-brand-400);
-  /* Seamless checked rim for checkbox/radio: matches the brand-600 solid FILL (--color-bg-brand). */
-  --color-border-brand-solid: var(--color-brand-600);
-  --color-border-error: var(--color-error-700);
+  --color-border-error_subtle: var(--color-error-700);
   --color-border-success: var(--color-success-700);
   --color-border-warning: var(--color-warning-700);
 
-  /* Focus ring */
-  --color-ring: var(--color-brand-500);
-  --color-ring-error: var(--color-error-500);
-
   /* Feedback */
-  --color-fg-success: var(--color-success-400);
-  --color-fg-warning: var(--color-warning-400);
-  --color-fg-error: var(--color-error-400);
+  --color-text-success-primary: var(--color-success-400);
+  --color-text-warning-primary: var(--color-warning-400);
+  --color-text-error-primary: var(--color-error-400);
   /* Dark pairing for fg-info — blue-400 (8.16 on the dark surface), one stop DARKER
    * than the dark `utility-info-fg` (#84d4ff) it hovers into, so the label lightens on
    * hover exactly like the other feedback tones do in dark. */
-  --color-fg-info: #53b1fd;
+  --color-text-info-primary: #53b1fd;
   --color-fg-brand-secondary: var(--color-brand-400);
   --color-fg-error-secondary: var(--color-error-400);
-  --color-bg-success-soft: color-mix(in oklab, var(--color-success-500) 24%, transparent);
-  --color-bg-warning-soft: color-mix(in oklab, var(--color-warning-500) 24%, transparent);
-  --color-bg-error-soft: color-mix(in oklab, var(--color-error-500) 24%, transparent);
-  --color-bg-error: var(--color-error-600);
+  --color-bg-success-primary: color-mix(in oklab, var(--color-success-500) 24%, transparent);
+  --color-bg-warning-primary: color-mix(in oklab, var(--color-warning-500) 24%, transparent);
+  --color-bg-error-primary: color-mix(in oklab, var(--color-error-500) 24%, transparent);
+  --color-bg-error-solid: var(--color-error-600);
   /* DARKER on hover, as above: error-500 measured 3.76:1 under the white label, error-700 is 6.57. */
-  --color-bg-error-hover: var(--color-error-700);
+  --color-bg-error-solid_hover: var(--color-error-700);
 
   /* Utility colors — dark flip: soft = -500 @ 24%, fg = -300, border = -500 @ 40%. */
-  --color-utility-blue-soft: color-mix(in oklab, #2e90fa 24%, transparent);
-  --color-utility-blue-fg: #84d4ff;
-  --color-utility-blue-border: color-mix(in oklab, #2e90fa 40%, transparent);
+  --color-utility-blue-50: color-mix(in oklab, #2e90fa 24%, transparent);
+  --color-utility-blue-700: #84d4ff;
+  --color-utility-blue-200: color-mix(in oklab, #2e90fa 40%, transparent);
   /* Extended utility layer — same dark flip (soft -500@24% / fg -300 / border
    * -500@40%); gray instead follows UUI's neutral dark ladder exactly. */
-  --color-utility-gray-soft: var(--color-gray-900);
-  --color-utility-gray-fg: var(--color-gray-300);
-  --color-utility-gray-border: var(--color-gray-700);
-  --color-utility-brand-soft: color-mix(in oklab, var(--color-brand-500) 24%, transparent);
-  --color-utility-brand-fg: var(--color-brand-300);
-  --color-utility-brand-border: color-mix(in oklab, var(--color-brand-500) 40%, transparent);
-  --color-utility-success-soft: color-mix(in oklab, var(--color-success-500) 24%, transparent);
-  --color-utility-success-fg: var(--color-success-300);
-  --color-utility-success-border: color-mix(in oklab, var(--color-success-500) 40%, transparent);
-  --color-utility-warning-soft: color-mix(in oklab, var(--color-warning-500) 24%, transparent);
-  --color-utility-warning-fg: var(--color-warning-300);
-  --color-utility-warning-border: color-mix(in oklab, var(--color-warning-500) 40%, transparent);
-  --color-utility-error-soft: color-mix(in oklab, var(--color-error-500) 24%, transparent);
-  --color-utility-error-fg: var(--color-error-300);
-  --color-utility-error-border: color-mix(in oklab, var(--color-error-500) 40%, transparent);
+  --color-utility-neutral-50: var(--color-gray-900);
+  --color-utility-neutral-700: var(--color-gray-300);
+  --color-utility-neutral-200: var(--color-gray-700);
+  --color-utility-brand-50: color-mix(in oklab, var(--color-brand-500) 24%, transparent);
+  --color-utility-brand-700: var(--color-brand-300);
+  --color-utility-brand-200: color-mix(in oklab, var(--color-brand-500) 40%, transparent);
+  --color-utility-green-50: color-mix(in oklab, var(--color-success-500) 24%, transparent);
+  --color-utility-green-700: var(--color-success-300);
+  --color-utility-green-200: color-mix(in oklab, var(--color-success-500) 40%, transparent);
+  --color-utility-amber-50: color-mix(in oklab, var(--color-warning-500) 24%, transparent);
+  --color-utility-amber-700: var(--color-warning-300);
+  --color-utility-amber-200: color-mix(in oklab, var(--color-warning-500) 40%, transparent);
+  --color-utility-red-50: color-mix(in oklab, var(--color-error-500) 24%, transparent);
+  --color-utility-red-700: var(--color-error-300);
+  --color-utility-red-200: color-mix(in oklab, var(--color-error-500) 40%, transparent);
   /* Dismiss ✕ / dot tint, dark: rest -400 (see the light block for why this is NOT UUI's -400→-500
    * recipe); -soft-hover = -500@32% (gray tracks the neutral surface ladder: soft gray-900 → hover
    * gray-800). */
-  --color-utility-gray-accent-muted: var(--color-gray-400);
-  --color-utility-brand-accent-muted: var(--color-brand-400);
-  --color-utility-success-accent-muted: var(--color-success-400);
-  --color-utility-warning-accent-muted: var(--color-warning-400);
-  --color-utility-error-accent-muted: var(--color-error-400);
-  --color-utility-blue-accent-muted: #53b1fd;
-  --color-utility-gray-soft-hover: var(--color-gray-800);
-  --color-utility-brand-soft-hover: color-mix(in oklab, var(--color-brand-500) 32%, transparent);
-  --color-utility-success-soft-hover: color-mix(in oklab, var(--color-success-500) 32%, transparent);
-  --color-utility-warning-soft-hover: color-mix(in oklab, var(--color-warning-500) 32%, transparent);
-  --color-utility-error-soft-hover: color-mix(in oklab, var(--color-error-500) 32%, transparent);
-  --color-utility-blue-soft-hover: color-mix(in oklab, #2e90fa 32%, transparent);
+  --color-utility-neutral-600: var(--color-gray-400);
+  --color-utility-brand-600: var(--color-brand-400);
+  --color-utility-green-600: var(--color-success-400);
+  --color-utility-amber-600: var(--color-warning-400);
+  --color-utility-red-600: var(--color-error-400);
+  --color-utility-blue-600: #53b1fd;
+  --color-utility-neutral-100: var(--color-gray-800);
+  --color-utility-brand-100: color-mix(in oklab, var(--color-brand-500) 32%, transparent);
+  --color-utility-green-100: color-mix(in oklab, var(--color-success-500) 32%, transparent);
+  --color-utility-amber-100: color-mix(in oklab, var(--color-warning-500) 32%, transparent);
+  --color-utility-red-100: color-mix(in oklab, var(--color-error-500) 32%, transparent);
+  --color-utility-blue-100: color-mix(in oklab, #2e90fa 32%, transparent);
   /* Info (semantic blue) utility triplet — dark aliases of the categorical `blue` ramp
    * (accent stays `:root`-only/constant, like every other utility accent). */
-  --color-utility-info-soft: var(--color-utility-blue-soft);
-  --color-utility-info-fg: var(--color-utility-blue-fg);
-  --color-utility-info-border: var(--color-utility-blue-border);
-  --color-utility-info-accent-muted: var(--color-utility-blue-accent-muted);
-  --color-utility-info-soft-hover: var(--color-utility-blue-soft-hover);
+  --color-utility-info-50: var(--color-utility-blue-50);
+  --color-utility-info-700: var(--color-utility-blue-700);
+  --color-utility-info-200: var(--color-utility-blue-200);
+  --color-utility-info-600: var(--color-utility-blue-600);
+  --color-utility-info-100: var(--color-utility-blue-100);
 
   /* Illustration ramp — the inversion that lets ONE drawing read in both themes: 50/100/200/300
    * becomes 900/800/700/600, straight by ramp stop, exactly as the source does. Opaque on purpose
@@ -635,6 +747,86 @@
 
   /* Textarea resize grip — gray-700 (#344054) in dark (tracks border-strong). */
   --textarea-resize-handle: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='18'%20height='18'%20viewBox='0%200%2018%2018'%20fill='none'%3E%3Cpath%20d='M10%202L2%2010'%20stroke='%23344054'%20stroke-linecap='round'/%3E%3Cpath%20d='M11%207L7%2011'%20stroke='%23344054'%20stroke-linecap='round'/%3E%3C/svg%3E");
+
+  /* ── MIRRORS, repeated. NOT redundant: a custom property inherits its ALREADY-SUBSTITUTED
+   * value, so without these every short-form utility (`bg-primary`, `text-secondary`,
+   * `border-secondary`) would stay frozen at its LIGHT colour in dark, silently. ── */
+  /* ── background-color ── */
+  --background-color-primary: var(--color-bg-primary);
+  --background-color-primary_alt: var(--color-bg-primary_alt);
+  --background-color-sunken: var(--color-bg-sunken);
+  --background-color-secondary: var(--color-bg-secondary);
+  --background-color-tertiary: var(--color-bg-tertiary);
+  --background-color-quaternary: var(--color-bg-quaternary);
+  --background-color-ghost-hover: var(--color-bg-ghost-hover);
+  --background-color-selected: var(--color-bg-selected);
+  --background-color-selected-hover: var(--color-bg-selected-hover);
+  --background-color-brand-solid: var(--color-bg-brand-solid);
+  --background-color-brand-solid_hover: var(--color-bg-brand-solid_hover);
+  --background-color-brand-primary: var(--color-bg-brand-primary);
+  --background-color-primary-solid: var(--color-bg-primary-solid);
+  --background-color-success-primary: var(--color-bg-success-primary);
+  --background-color-warning-primary: var(--color-bg-warning-primary);
+  --background-color-error-primary: var(--color-bg-error-primary);
+  --background-color-error-solid: var(--color-bg-error-solid);
+  --background-color-error-solid_hover: var(--color-bg-error-solid_hover);
+  --background-color-secondary-solid: var(--color-bg-secondary-solid);
+  --background-color-secondary-solid_hover: var(--color-bg-secondary-solid_hover);
+  --background-color-success-solid: var(--color-bg-success-solid);
+  --background-color-success-solid_hover: var(--color-bg-success-solid_hover);
+  --background-color-warning-solid: var(--color-bg-warning-solid);
+  --background-color-warning-solid_hover: var(--color-bg-warning-solid_hover);
+  --background-color-info-solid: var(--color-bg-info-solid);
+  --background-color-info: var(--color-bg-info);
+  --background-color-info-hover: var(--color-bg-info-hover);
+  --background-color-overlay: var(--color-bg-overlay);
+
+  /* ── text-color ── */
+  --text-color-primary: var(--color-text-primary);
+  --text-color-tertiary: var(--color-text-tertiary);
+  --text-color-quaternary: var(--color-text-quaternary);
+  --text-color-brand-secondary: var(--color-text-brand-secondary);
+  --text-color-secondary: var(--color-text-secondary);
+  --text-color-secondary_hover: var(--color-text-secondary_hover);
+  --text-color-brand-secondary_hover: var(--color-text-brand-secondary_hover);
+  --text-color-brand-tertiary: var(--color-text-brand-tertiary);
+  --text-color-success-primary: var(--color-text-success-primary);
+  --text-color-warning-primary: var(--color-text-warning-primary);
+  --text-color-error-primary: var(--color-text-error-primary);
+  --text-color-info-primary: var(--color-text-info-primary);
+
+  /* ── border-color ── */
+  --border-color-secondary: var(--color-border-secondary);
+  --border-color-primary: var(--color-border-primary);
+  --border-color-tertiary: var(--color-border-tertiary);
+  --border-color-secondary_alt: var(--color-border-secondary_alt);
+  --border-color-brand: var(--color-border-brand);
+  --border-color-error_subtle: var(--color-border-error_subtle);
+  --border-color-success: var(--color-border-success);
+  --border-color-warning: var(--color-border-warning);
+  --border-color-brand-solid: var(--color-bg-brand-solid);
+
+  /* ── ring-color ── */
+  --ring-color-secondary: var(--color-border-secondary);
+  --ring-color-primary: var(--color-border-primary);
+  --ring-color-tertiary: var(--color-border-tertiary);
+  --ring-color-secondary_alt: var(--color-border-secondary_alt);
+  --ring-color-brand: var(--color-border-brand);
+  --ring-color-error_subtle: var(--color-border-error_subtle);
+  --ring-color-success: var(--color-border-success);
+  --ring-color-warning: var(--color-border-warning);
+  --ring-color-brand-solid: var(--color-bg-brand-solid);
+
+  /* ── outline-color ── */
+  --outline-color-secondary: var(--color-border-secondary);
+  --outline-color-primary: var(--color-border-primary);
+  --outline-color-tertiary: var(--color-border-tertiary);
+  --outline-color-secondary_alt: var(--color-border-secondary_alt);
+  --outline-color-brand: var(--color-border-brand);
+  --outline-color-error_subtle: var(--color-border-error_subtle);
+  --outline-color-success: var(--color-border-success);
+  --outline-color-warning: var(--color-border-warning);
+  --outline-color-brand-solid: var(--color-bg-brand-solid);
 }
 
 /* ─────────────────────────── Utilities ──────────────────────────────────────── */
@@ -654,7 +846,7 @@
  * semantic border-strong role — used by scrollable regions like TagInput's maxRows cap. */
 @utility scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-color: var(--color-border-primary) transparent;
   &::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -663,7 +855,7 @@
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
-    background: var(--color-border-strong);
+    background: var(--color-border-primary);
     border-radius: 9999px;
     border: 2px solid transparent;
     background-clip: padding-box;

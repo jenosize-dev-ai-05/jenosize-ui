@@ -186,7 +186,7 @@ const ANNOUNCE_DEBOUNCE_MS = 300;
 
 /* The `line` marks — absolutely positioned CHILDREN of the row, one per ancestor level.
  *
- * `bg-border-strong` / `border-border-strong` rather than `bg-current`: a rule belongs to the LEVEL,
+ * `bg-border-primary` / `border-primary` rather than `bg-current`: a rule belongs to the LEVEL,
  * not to the row that happens to draw it, so it must not take that row's state colour. (The `dot` is
  * the opposite case and does inherit — see {@link GUIDE_DOT}.)
  *
@@ -198,16 +198,16 @@ const ANNOUNCE_DEBOUNCE_MS = 300;
  *
  * `top-0` plus {@link GAP_BLEED} rather than `inset-y-0`: a rule stops at its own row's box, and the
  * rows no longer touch, so an `inset-y-0` trunk broke once per row — a dashed line down every level. */
-const GUIDE_RULE = `pointer-events-none absolute top-0 w-px bg-border-strong ${GAP_BLEED}`;
+const GUIDE_RULE = `pointer-events-none absolute top-0 w-px bg-border-primary ${GAP_BLEED}`;
 
 /** The LAST child of a level: the trunk stops at this row's centre and curves into it. `h-1/2` is
  *  what puts the corner exactly on the centre line, at every row height, with no second number. */
-const GUIDE_ELBOW = "pointer-events-none absolute top-0 h-1/2 rounded-bl-sm border-b border-l border-border-strong";
+const GUIDE_ELBOW = "pointer-events-none absolute top-0 h-1/2 rounded-bl-sm border-b border-l border-primary";
 
 /** The stub an OPEN branch draws to hand its trunk down into the group below it — see {@link STUB_TOP}
  *  for why it belongs to the parent row rather than to the group's first child. It carries
  *  {@link GAP_BLEED} for the same reason a trunk does: the rows no longer touch. */
-const GUIDE_STUB = `pointer-events-none absolute w-px bg-border-strong ${GAP_BLEED}`;
+const GUIDE_STUB = `pointer-events-none absolute w-px bg-border-primary ${GAP_BLEED}`;
 
 /**
  * The `dot` mark — a bullet in the row's OWN chevron column.
@@ -218,9 +218,9 @@ const GUIDE_STUB = `pointer-events-none absolute w-px bg-border-strong ${GAP_BLE
  * row's fill from stranding the mark outside its own box — the row is full-bleed now, and the mark is
  * in the content flow, so there is nothing to strand.
  *
- * **`bg-border-strong`, the SAME token the trunk draws** — not `bg-current`. The dot is the `line`
+ * **`bg-border-primary`, the SAME token the trunk draws** — not `bg-current`. The dot is the `line`
  * guide's stand-in: one mark per row instead of one continuous rule, same job, so it owes the same
- * tone. `bg-current` inherited the row's LABEL colour (`text-fg`, near-black), which made a 4px
+ * tone. `bg-current` inherited the row's LABEL colour (`text-primary`, near-black), which made a 4px
  * nesting mark heavier than the 1px trunk it replaces and heavier than the chevron beside it.
  *
  * It therefore stops tracking the row's state, and that is the point rather than a loss: a mark that
@@ -232,7 +232,7 @@ const GUIDE_STUB = `pointer-events-none absolute w-px bg-border-strong ${GAP_BLE
  * Component-owned glyph (AGENTS §4): never routed through `<Slot>`, always `aria-hidden` — the
  * nesting is already in the `<ul>` tree.
  */
-const GUIDE_DOT = "size-1 rounded-full bg-border-strong";
+const GUIDE_DOT = "size-1 rounded-full bg-border-primary";
 
 /**
  * One row's guide rules: a vertical trunk per ancestor level, and an elbow where a trunk ends.
@@ -296,7 +296,7 @@ const ROW_BASE = "relative flex min-w-0 cursor-pointer items-center rounded-md t
  * anything outside the row's own box. That cost the Table row focus ring pixels on all four sides.
  */
 const ROW_FOCUS_RING =
-  "outline-none [&:focus-visible>[data-tree-row]]:outline-2 [&:focus-visible>[data-tree-row]]:-outline-offset-2 [&:focus-visible>[data-tree-row]]:outline-ring";
+  "outline-none [&:focus-visible>[data-tree-row]]:outline-2 [&:focus-visible>[data-tree-row]]:-outline-offset-2 [&:focus-visible>[data-tree-row]]:outline-focus-ring";
 
 /* `px-*` sets BOTH sides; the inline `paddingLeft` that carries depth overrides only the left, so the
  * right gutter still comes from here. */
@@ -308,7 +308,7 @@ const ROW_SIZE: Record<TreeSize, string> = {
 // The translucent GHOST wash, not a ramp stop. A tree row rests with NO fill and may sit on a card,
 // a well, a hovered host or a selected ancestor — every fixed ramp stop collides with one of those,
 // which is the documented reason `--color-bg-ghost-hover` exists.
-const ROW_IDLE = "text-fg hover:bg-bg-ghost-hover";
+const ROW_IDLE = "text-primary hover:bg-ghost-hover";
 
 /* Selection is NEUTRAL — a light wash, the label unchanged — and it spans the whole row, because the
  * row's box now starts at the tree's left edge at every depth.
@@ -319,17 +319,17 @@ const ROW_IDLE = "text-fg hover:bg-bg-ghost-hover";
  * the presence of a band carry the state, so a fill that out-shouts hover just reads as a pressed
  * button. `fg @10%` (0.800) was tried and looked exactly like that.
  *
- * Reaching for the muted stops instead fails twice over: `bg-bg-muted` measured 0.903 against a ghost
+ * Reaching for the muted stops instead fails twice over: `bg-tertiary` measured 0.903 against a ghost
  * hover of 0.880 — heavier than the reference AND still lighter than the hover it was picked to beat —
- * and it is byte-identical to `--color-border` in dark, which on a row that draws its OWN guide rules
+ * and it is byte-identical to `--color-border-secondary` in dark, which on a row that draws its OWN guide rules
  * erases them wherever a fill covers them. Full derivation in `theme.css`.
  *
  * Both roles are translucent, so the wash composites rather than replacing. `background-color` holds
  * ONE value, so a translucent hover over an OPAQUE selected fill would replace it and composite over
  * the card — selection disappearing under the cursor, the bug we refused to port from UUI's table
  * where selected and hovered were both `bg-secondary`. Measured in the browser, both themes. */
-const ROW_SELECTED = "bg-bg-selected text-fg hover:bg-bg-selected-hover";
-// A faded variant, NOT a gray `bg-bg-muted` swap — the house disabled treatment.
+const ROW_SELECTED = "bg-selected text-primary hover:bg-selected-hover";
+// A faded variant, NOT a gray `bg-tertiary` swap — the house disabled treatment.
 const ROW_DISABLED = "cursor-not-allowed opacity-50";
 
 // Component-owned glyph: `aria-hidden`, never through `<Slot>`, and NOT a button. A nested
@@ -339,14 +339,14 @@ const ROW_DISABLED = "cursor-not-allowed opacity-50";
 // are the same tailwind-merge group, so the second deletes the first and the chevron snaps instead
 // of rotating. `rotate` is listed because Tailwind v4's `rotate-90` is the `rotate` longhand.
 //
-// `text-border-strong` at rest — the guide line's own token, so the row's furniture (trunk, dot,
+// `text-border-primary` at rest — the guide line's own token, so the row's furniture (trunk, dot,
 // chevron) is ONE tone and the chevron stops out-shouting the hierarchy it sits in. `fg-subtle`
 // (gray-500) read as a third weight between the label and the rule.
 //
-// The strong `group-hover/row:text-fg` is what makes that rest state affordable, and it is load-bearing:
+// The strong `group-hover/row:text-primary` is what makes that rest state affordable, and it is load-bearing:
 // gray-300 is 1.47:1 on white, below the 3:1 WCAG floor for a UI affordance, so hover (and the row's
 // own focus ring) is where the control becomes unambiguous. Don't soften the hover to "match".
-const CHEVRON = "grid shrink-0 place-items-center text-border-strong transition-[transform,rotate,color] duration-200 ease-out group-hover/row:text-fg";
+const CHEVRON = "grid shrink-0 place-items-center text-border-primary transition-[transform,rotate,color] duration-200 ease-out group-hover/row:text-primary";
 
 const GLYPH_SIZE: Record<TreeSize, string> = {
   md: "size-4 [&>svg]:size-4",
@@ -363,7 +363,7 @@ const GLYPH_SIZE: Record<TreeSize, string> = {
  * Same recipe as `<Checkbox>`'s own box (`ring-1 ring-inset`, brand fill when set) so the two read as
  * one control family, but keyed off our own state rather than Base UI's data attributes.
  */
-const MARKER_BASE = "relative inline-flex shrink-0 items-center justify-center ring-1 ring-inset text-fg-on-brand transition-colors duration-100 ease-linear";
+const MARKER_BASE = "relative inline-flex shrink-0 items-center justify-center ring-1 ring-inset text-fg-white transition-colors duration-100 ease-linear";
 
 const MARKER_SIZE: Record<TreeSize, string> = {
   md: "size-4 rounded-xs",
@@ -371,9 +371,9 @@ const MARKER_SIZE: Record<TreeSize, string> = {
 };
 
 const MARKER_STATE: Record<TreeCheckedState, string> = {
-  checked: "bg-bg-brand ring-border-brand-solid",
-  mixed: "bg-bg-brand ring-border-brand-solid",
-  unchecked: "ring-border-strong",
+  checked: "bg-brand-solid ring-brand-solid",
+  mixed: "bg-brand-solid ring-brand-solid",
+  unchecked: "ring-primary",
 };
 
 /** The two glyphs, both mounted so the swap FADES on the same curve as the fill. */
@@ -392,7 +392,7 @@ const MARKER_GLYPH = "pointer-events-none absolute size-3.5 opacity-0 transition
 const SKELETON_ROW: Record<TreeSize, string> = { md: "h-3", lg: "h-3.5" };
 
 const RETRY_BUTTON =
-  "cursor-pointer rounded-sm font-medium text-fg-brand underline decoration-transparent underline-offset-2 outline-ring " +
+  "cursor-pointer rounded-sm font-medium text-brand-secondary underline decoration-transparent underline-offset-2 outline-focus-ring " +
   "transition-[color,text-decoration-color] duration-100 ease-linear hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2";
 
 /* `relative`, because these rows carry guide rules of their own: a group's trunk must run past its
@@ -414,18 +414,18 @@ const EMPTY_ROW: Record<TreeSize, string> = {
 /** The row being dragged, in place. Faded rather than removed, so the list does not reflow. */
 const DRAG_SOURCE = "opacity-50";
 
-/** The custom preview: the row's label on a raised chip. `bg-bg-raised` because a black shadow is
+/** The custom preview: the row's label on a raised chip. `bg-primary_alt` because a black shadow is
  *  invisible in dark, which is why that role steps up a stop there. */
 const DRAG_PREVIEW =
-  "pointer-events-none fixed z-50 max-w-64 truncate rounded-md bg-bg-raised px-2 py-1 text-sm text-fg shadow-md ring-1 ring-border ring-inset";
+  "pointer-events-none fixed z-50 max-w-64 truncate rounded-md bg-primary_alt px-2 py-1 text-sm text-primary shadow-md ring-1 ring-secondary ring-inset";
 
 /** `before`/`after`: a 2px rule in the GAP beside the row ({@link GAP_LINE}), so it points between two
  *  rows rather than through one — it is `h-0.5` against a 2px gap, which it therefore fills exactly.
  *  INSET to the target's own indent so it starts where the new sibling would: `left` is `contentLeft`,
  *  since a full-bleed row's `left-0` is the tree's edge and would promise a root-level drop.
  *  `child`: a ring around the whole row, which follows the row's own radius. */
-const DROP_LINE = "pointer-events-none absolute right-0 h-0.5 rounded-full bg-bg-brand";
-const DROP_INTO = "ring-2 ring-ring ring-inset";
+const DROP_LINE = "pointer-events-none absolute right-0 h-0.5 rounded-full bg-brand-solid";
+const DROP_INTO = "ring-2 ring-focus-ring ring-inset";
 
 /**
  * The drag grip — a component-owned glyph (`aria-hidden`, never through `<Slot>`, and NOT a button:
@@ -442,7 +442,7 @@ const DROP_INTO = "ring-2 ring-ring ring-inset";
  * grip is the ONLY thing that starts a drag, so it is always visible (hiding the sole affordance would
  * hide the feature, and on a touch device forever). The keyboard path (Alt+arrows) needs neither.
  */
-const GRIP = "shrink-0 cursor-grab text-fg-subtle active:cursor-grabbing";
+const GRIP = "shrink-0 cursor-grab text-quaternary active:cursor-grabbing";
 
 /** `handle: "row"`'s whole affordance: the row IS the handle, so the row carries the grab cursor.
  *  Overrides {@link ROW_BASE}'s `cursor-pointer` — same tailwind-merge group, and this comes later. */
@@ -533,7 +533,7 @@ function highlight(label: React.ReactNode, query: string): React.ReactNode {
   for (let at = haystack.indexOf(needle, cursor); at !== -1; at = haystack.indexOf(needle, cursor)) {
     if (at > cursor) parts.push(label.slice(cursor, at));
     parts.push(
-      <mark key={at} className="rounded-sm bg-bg-warning-soft px-0.5 text-fg">
+      <mark key={at} className="rounded-sm bg-warning-primary px-0.5 text-primary">
         {label.slice(at, at + needle.length)}
       </mark>
     );
@@ -655,7 +655,7 @@ function TreeRow<Id extends string>({
            * spans (the guide marks, a drop line, the marker, a reserved slot) and "the first one" is
            * not the chevron at any depth that draws a rule. */
           data-tree-chevron=""
-          className={cn(CHEVRON, GLYPH_SIZE[size], hasFailed && "text-fg-error")}
+          className={cn(CHEVRON, GLYPH_SIZE[size], hasFailed && "text-error-primary")}
           onClick={(event) => {
             // Expanding is not selecting. Stopping propagation here is what keeps the two gestures
             // separate on one row (asserted in `Tree.test.tsx` so the split can't regress).
@@ -862,7 +862,7 @@ function TreeItem<Id extends string>({
                  interactive content in a tree, and it is NOT in `tree.visible`, so ↑↓ skip it. */
               <li role="none" className={cn("flex items-center gap-2", EMPTY_ROW[size])} style={groupRowStyle}>
                 {groupRules}
-                <span className="text-fg-error">Couldn&rsquo;t load</span>
+                <span className="text-error-primary">Couldn&rsquo;t load</span>
                 <button type="button" onClick={() => tree.retryLoad(node.id)} className={RETRY_BUTTON}>
                   Retry
                 </button>

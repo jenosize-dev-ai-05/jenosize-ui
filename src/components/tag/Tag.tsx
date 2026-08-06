@@ -287,7 +287,7 @@ function TagGroupItem(props: TagGroupItemProps) {
         // and, since the checkbox is also the sole carrier of the disabled dim, the pill
         // itself has to dim here (the UUI-faithful `showCheck` path keeps full color).
         !ctx.showCheck && cn(TAG_SELECTED, "data-[disabled]:opacity-50"),
-        "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
+        "outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2",
         className
       )}
     >

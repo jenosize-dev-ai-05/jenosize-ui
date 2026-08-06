@@ -34,7 +34,7 @@ describe("Input", () => {
 
   it("error outline token is applied to the field wrapper", () => {
     const { container } = render(<Input label="Email" error="Required" />);
-    expect(container.querySelector('[class*="outline-border-error"]')).not.toBeNull();
+    expect(container.querySelector('[class*="outline-error_subtle"]')).not.toBeNull();
   });
 
   it("required renders a decorative asterisk in the label, omitted otherwise", () => {
@@ -48,9 +48,9 @@ describe("Input", () => {
 
   it("required asterisk is brand-tertiary normally and turns red when invalid", () => {
     const { rerender } = render(<Input label="Email" required />);
-    expect(screen.getByText("*").className).toContain("text-fg-brand-tertiary");
+    expect(screen.getByText("*").className).toContain("text-brand-tertiary");
     rerender(<Input label="Email" required error="Enter a valid email" />);
-    expect(screen.getByText("*").className).toContain("text-fg-error");
+    expect(screen.getByText("*").className).toContain("text-error-primary");
   });
 
   it("hideRequiredIndicator hides the asterisk but keeps required semantics", () => {
@@ -63,7 +63,7 @@ describe("Input", () => {
     render(<Input label="URL" leading="https://" />);
     const affix = screen.getByText("https://");
     expect(affix).toHaveAttribute("aria-hidden", "true");
-    expect(affix.className).toContain("text-fg-muted");
+    expect(affix.className).toContain("text-tertiary");
   });
 
   it("a NODE slot is NOT aria-hidden, so an interactive trailing control stays reachable", () => {
@@ -105,7 +105,7 @@ describe("Input", () => {
     expect(slot.tagName).toBe("SPAN");
     expect(slot.className).toContain("border-l"); // trailing → left divider
     expect(slot.className).toContain("-mr-3"); // md host → bleed cancels px-3
-    expect(slot.className).toContain("text-fg-muted"); // muted affix tone owned by the slot
+    expect(slot.className).toContain("text-tertiary"); // muted affix tone owned by the slot
     expect(copy.className).not.toContain("border-l");
   });
 
@@ -137,7 +137,7 @@ describe("Input", () => {
     expect(toggle.className).not.toContain("size-4!");
     expect(toggle.className).toContain("[&_svg]:[stroke-width:2.25px]");
     expect(toggle.className).toContain("text-fg-quaternary");
-    expect(toggle.className).toContain("hover:text-fg-quaternary-hover");
+    expect(toggle.className).toContain("hover:text-fg-quaternary_hover");
   });
 
   it("a ⌘K chip is just a <Badge> in the trailing slot (the `shortcut` prop is gone)", () => {
@@ -173,7 +173,7 @@ describe("Input", () => {
 
   it("wrapper geometry follows size (h-9 / h-10 / h-11) with the resting outline + shadow", () => {
     const { container, rerender } = render(<Input label="Email" />);
-    const wrapper = () => container.querySelector('[class*="outline-border-strong"]') as HTMLElement;
+    const wrapper = () => container.querySelector('[class*="outline-primary"]') as HTMLElement;
     expect(wrapper().className).toContain("h-10");
     expect(wrapper().className).toContain("shadow-xs");
     expect(wrapper().className).toContain("rounded-md");
@@ -188,7 +188,7 @@ describe("Input", () => {
     const { container } = render(<Input label="Email" />);
     const input = container.querySelector("input")!;
     expect(input.className).toContain("autofill:rounded-md");
-    expect(input.className).toContain("autofill:text-fg");
+    expect(input.className).toContain("autofill:text-primary");
   });
 
   it("has no axe violations (valid + invalid)", async () => {

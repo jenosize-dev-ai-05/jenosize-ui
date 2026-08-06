@@ -17,7 +17,7 @@ export function Shell({ title, wide = false, children }: ShellProps) {
   const [menuOpen, setMenuOpen] = React.useState(false);
 
   return (
-    <div className="min-h-dvh bg-bg font-sans text-fg">
+    <div className="min-h-dvh bg-primary font-sans text-primary">
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="md:pl-64">
         <Topbar title={title} onOpenMenu={() => setMenuOpen(true)} />

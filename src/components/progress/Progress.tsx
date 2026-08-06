@@ -109,23 +109,23 @@ export interface ProgressProps {
 // `overflow-hidden` is what clips the translated fill — without it the bar's own
 // off-track portion paints over whatever sits to its left. `relative` is what the overage notch
 // positions against; it also keeps that notch inside the pill clip (see NOTCH).
-const TRACK = "relative w-full overflow-hidden rounded-full bg-bg-muted";
+const TRACK = "relative w-full overflow-hidden rounded-full bg-tertiary";
 const TRACK_SIZE: Record<ProgressSize, string> = { sm: "h-1.5", md: "h-2" };
 
 // Transform, NOT width: width animates layout on every frame, transform composites.
 // `transition-transform` rather than a blanket `transition` on purpose — a transition on
 // `background-color` makes `getComputedStyle` hand back the PREVIOUS fill mid-flight, which is a
 // trap the contrast tooling in this repo has already been bitten by.
-const FILL = "size-full rounded-full bg-bg-brand transition-transform duration-75 ease-linear";
+const FILL = "size-full rounded-full bg-brand-solid transition-transform duration-75 ease-linear";
 
 // The `overage` mark: a 4px cut through the fill at `max` — a gap punched down to the page level, not
 // a third colour. `w-1` and not the `w-0.5` hairline it started as, which read as a rendering artefact
 // rather than a mark at a glance; 4px is also the next step the scale offers, and nothing in
 // `src/components` spells an arbitrary `w-[3px]`.
 //
-// `bg-bg` and NOT the track's own `bg-bg-muted`, which is what "the track showing through" would
+// `bg-primary` and NOT the track's own `bg-tertiary`, which is what "the track showing through" would
 // literally mean, because that pairing FAILS WCAG 1.4.11 in dark: gray-800 against brand-600 is
-// 2.96:1 where a non-text indicator owes 3:1. `bg-bg` clears both themes (4.96 light · 3.80 dark) and
+// 2.96:1 where a non-text indicator owes 3:1. `bg-primary` clears both themes (4.96 light · 3.80 dark) and
 // is the same mark either way. Measured, not eyeballed — see docs/components/progress.md.
 //
 // `left` transitions on the same 75ms/linear curve as the fill because the two motions are one:
@@ -135,15 +135,15 @@ const FILL = "size-full rounded-full bg-bg-brand transition-transform duration-7
 //
 // Deliberately NOT clamped away from the ends: a 1% overage really does put the mark inside the
 // track's rounded cap, where the pill clip trims it to a nick. That is the honest render.
-const NOTCH = "absolute inset-y-0 w-1 -translate-x-1/2 bg-bg transition-[left] duration-75 ease-linear";
+const NOTCH = "absolute inset-y-0 w-1 -translate-x-1/2 bg-primary transition-[left] duration-75 ease-linear";
 
-const VALUE_TEXT = "shrink-0 text-sm font-medium text-fg-muted tabular-nums";
+const VALUE_TEXT = "shrink-0 text-sm font-medium text-tertiary tabular-nums";
 
 // The floating bubble is a FLOATING surface, so it takes the overlay recipe
-// (`ring-border-alt` + `shadow-lg`, per the note in `src/lib/surface.ts`) — not the
+// (`ring-secondary_alt` + `shadow-lg`, per the note in `src/lib/surface.ts`) — not the
 // in-flow card one, which would read flat against the page it hovers over.
-const BUBBLE = "absolute rounded-lg bg-bg-raised px-3 py-2 shadow-lg ring-1 ring-border-alt ring-inset";
-const BUBBLE_TEXT = "text-xs font-semibold text-fg-muted tabular-nums";
+const BUBBLE = "absolute rounded-lg bg-primary_alt px-3 py-2 shadow-lg ring-1 ring-secondary_alt ring-inset";
+const BUBBLE_TEXT = "text-xs font-semibold text-tertiary tabular-nums";
 
 /** Per-position wrapper + bubble offset. One row per member — every derived class lives here. */
 const POSITION: Record<Exclude<ProgressValuePosition, "none">, { wrap: string; bubble?: string }> = {

@@ -219,9 +219,9 @@ function portBrandMark(source, exportName, family) {
       // `width={size} height={size}` / `width="34"` — `className` is how ours are sized.
       .replace(/\s+(width|height)=(\{[^}]*\}|"[^"]*")/g, "")
       // UUI's token names → ours.
-      .replace(/fill-fg-quaternary/g, "fill-fg-subtle")
-      .replace(/stroke-border-secondary/g, "stroke-border")
-      .replace(/fill-fg-secondary/g, "fill-fg-muted")
+      .replace(/fill-fg-quaternary/g, "fill-text-quaternary")
+      .replace(/stroke-border-secondary/g, "stroke-border-secondary")
+      .replace(/fill-text-secondary/g, "fill-text-tertiary")
       // Put our className on the root element, and mark it decorative.
       .replace(/^<svg/, '<svg aria-hidden="true" className={className}')
       .trim();
@@ -243,9 +243,9 @@ function portBrandMark(source, exportName, family) {
     .map((d) =>
       d
         .replace(/\bgrayscale\b/g, 'tone === "mono"')
-        .replace(/fill-fg-quaternary/g, "fill-fg-subtle")
-        .replace(/stroke-border-secondary/g, "stroke-border")
-        .replace(/fill-fg-secondary/g, "fill-fg-muted")
+        .replace(/fill-fg-quaternary/g, "fill-text-quaternary")
+        .replace(/stroke-border-secondary/g, "stroke-border-secondary")
+        .replace(/fill-text-secondary/g, "fill-text-tertiary")
     );
   const locals = preamble.length > 0 ? `${preamble.map((d) => `  ${d}`).join("\n")}\n\n` : "";
 
@@ -255,7 +255,7 @@ function portBrandMark(source, exportName, family) {
     ` * semantic-token equivalent, so it carries literal brand hex — the sanctioned exception to the\n` +
     ` * token rule. No \`raw-ramp-ok\` annotation is needed: these are SVG fill/stroke ATTRIBUTES, not\n` +
     ` * Tailwind ramp classes, so neither the eslint rule nor the edit-time hook looks at them. The\n` +
-    ` * chrome that IS ours stays tokenised (\`stroke-border\`, \`fill-fg-subtle\`). */\n\n` +
+    ` * chrome that IS ours stays tokenised (\`stroke-border-secondary\`, \`fill-text-quaternary\`). */\n\n` +
     `import type { BrandIconProps } from "../shared";\n\n` +
     `export function ${exportName}(${props}) {\n${locals}${body}\n}\n`
   );

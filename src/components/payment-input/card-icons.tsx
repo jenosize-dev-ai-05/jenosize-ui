@@ -4,7 +4,7 @@
  * equivalent, so they use literal brand hex — the sanctioned exception to the
  * token rule. /* raw-ramp-ok: card brand mark *\/ (these are attribute colors, not
  * Tailwind ramp classes, so the eslint ramp rule does not apply). The white card
- * face + `stroke-border` hairline (UUI `stroke-border-secondary`, strokeWidth 0.75)
+ * face + `stroke-border-secondary` hairline (UUI `stroke-border-secondary`, strokeWidth 0.75)
  * is theme-aware. The `unknown` mark is OURS, not UUI's — see UnknownCard. */
 import type { CardType } from "./detect-card-type";
 
@@ -18,7 +18,7 @@ function Chrome() {
   return (
     <>
       <path d={FRAME} fill="white" />
-      <path d={FRAME} className="stroke-border" strokeWidth="0.75" />
+      <path d={FRAME} className="stroke-border-secondary" strokeWidth="0.75" />
     </>
   );
 }

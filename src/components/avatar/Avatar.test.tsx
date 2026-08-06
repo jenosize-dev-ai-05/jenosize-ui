@@ -66,7 +66,7 @@ describe("Avatar", () => {
     render(<Avatar name="Jane Doe" border />);
     const root = screen.getByRole("img");
     expect(root.className).toContain("ring-1");
-    expect(root.className).toContain("ring-border-alt");
+    expect(root.className).toContain("ring-secondary_alt");
     expect(root.className).toContain("p-px"); // md pad
   });
 
@@ -80,7 +80,7 @@ describe("Avatar", () => {
     const root = screen.getByRole("img");
     expect(root.className).toContain("group-focus-visible:outline-2");
     expect(root.className).toContain("group-focus-visible:outline-offset-2");
-    expect(root.className).toContain("group-focus-visible:outline-ring");
+    expect(root.className).toContain("group-focus-visible:outline-focus-ring");
   });
 
   it("status renders a visually-hidden presence label (not color-only)", () => {
@@ -91,11 +91,11 @@ describe("Avatar", () => {
   it("count renders the error-solid numeric badge in the shared indicator slot", () => {
     render(<Avatar name="Jane Doe" count={3} />);
     const badge = screen.getByText("3").parentElement!;
-    expect(badge.className).toContain("bg-bg-error");
+    expect(badge.className).toContain("bg-error-solid");
     expect(badge.className).toContain("font-bold");
     // shares the verified/badge slot geometry: per-size box (md = size-3.5) + page-bg cutout ring
     expect(badge.className).toContain("size-3.5");
-    expect(badge.className).toContain("ring-bg");
+    expect(badge.className).toContain("ring-bg-primary");
   });
 
   it("indicator slot precedence: verified wins over status, status wins over count", () => {
@@ -139,7 +139,7 @@ describe("AvatarGroup", () => {
     // hidden avatars exist → the tile is a popover trigger that reveals the rest
     const tile = screen.getByRole("button", { name: "Show 2 more" });
     expect(tile).toHaveTextContent("+2");
-    expect(tile.className).toContain("bg-bg-muted");
+    expect(tile.className).toContain("bg-tertiary");
   });
 
   it("`total` shows a '+N' beyond the children, static when nothing is hidden to reveal", () => {
@@ -219,7 +219,7 @@ describe("AvatarLabelGroup", () => {
 
   it("always renders its avatar with the border frame (UUI)", () => {
     render(<AvatarLabelGroup title="Jane Doe" />);
-    expect(screen.getByRole("img", { name: "Jane Doe" }).className).toContain("ring-border-alt");
+    expect(screen.getByRole("img", { name: "Jane Doe" }).className).toContain("ring-secondary_alt");
   });
 
   it("subtitle is optional (title-only row)", () => {
@@ -232,9 +232,9 @@ describe("AvatarProfilePhoto", () => {
   it("renders the two-layer frame: page-bg root + border-alt hairline ring (md = size-24)", () => {
     render(<AvatarProfilePhoto name="Jane Doe" />);
     const root = screen.getByRole("img", { name: "Jane Doe" });
-    expect(root.className).toContain("bg-bg");
+    expect(root.className).toContain("bg-primary");
     expect(root.className).toContain("ring-1");
-    expect(root.className).toContain("ring-border-alt");
+    expect(root.className).toContain("ring-secondary_alt");
     expect(root.className).toContain("size-24");
   });
 
@@ -260,7 +260,7 @@ describe("AvatarAddButton", () => {
     render(<AvatarAddButton />);
     const btn = screen.getByRole("button", { name: "Add user" });
     expect(btn.className).toContain("border-dashed");
-    expect(btn.className).toContain("border-border-strong");
+    expect(btn.className).toContain("border-primary");
     expect(btn.className).toContain("rounded-full");
     expect(btn.className).toContain("size-10"); // md default
   });

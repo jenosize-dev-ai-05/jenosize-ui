@@ -82,8 +82,8 @@ const columns = [
       <span className="flex items-center gap-3">
         <Avatar size="sm" name={r.name} />
         <span className="min-w-0">
-          <span className="block truncate font-medium text-fg">{r.name}</span>
-          <span className="block truncate text-fg-muted">{r.email}</span>
+          <span className="block truncate font-medium text-primary">{r.name}</span>
+          <span className="block truncate text-tertiary">{r.email}</span>
         </span>
       </span>
     ) },
@@ -597,12 +597,12 @@ function EditableCell({ rowId, field, value, label, align }: { rowId: string; fi
         <button
           type="button"
           onClick={() => editor.start(rowId, field, draft?.value ?? value)}
-          className="-mx-1.5 rounded-md px-1.5 py-0.5 text-left outline-ring hover:bg-bg-subtle focus-visible:outline-2"
+          className="-mx-1.5 rounded-md px-1.5 py-0.5 text-left outline-focus-ring hover:bg-secondary focus-visible:outline-2"
         >
           {draft?.state === "error" ? draft.value : value}
         </button>
         {draft?.state === "error" ? (
-          <span className="flex shrink-0 items-center gap-1 text-xs text-fg-error">
+          <span className="flex shrink-0 items-center gap-1 text-xs text-error-primary">
             Couldn&rsquo;t save
             <Button variant="link" size="sm" onClick={() => editor.commit(rowId, field, draft.value)}>
               Retry
@@ -761,7 +761,7 @@ function LocalDraftCell({ initial, label }: { initial: string; label: string }) 
       <button
         type="button"
         onClick={() => setDraft(value)}
-        className="-mx-1.5 rounded-md px-1.5 py-0.5 text-left outline-ring hover:bg-bg-subtle focus-visible:outline-2"
+        className="-mx-1.5 rounded-md px-1.5 py-0.5 text-left outline-focus-ring hover:bg-secondary focus-visible:outline-2"
       >
         {value}
       </button>
@@ -985,9 +985,9 @@ const expansion = (node) => {
 
 const columns = [
   { key: "name", header: "Team", width: "grow", cell: (n) =>
-      n.placeholder === "loading" ? <span className="text-fg-muted">Loading…</span> :
+      n.placeholder === "loading" ? <span className="text-tertiary">Loading…</span> :
       n.placeholder === "error"   ? <Button variant="link" size="sm" onClick={() => load(n.parentId)}>Retry</Button> :
-      n.placeholder === "empty"   ? <span className="text-fg-muted">No sub-teams</span> :
+      n.placeholder === "empty"   ? <span className="text-tertiary">No sub-teams</span> :
       n.name },
   { key: "head", header: "Head", cell: (n) => (n.placeholder ? null : n.head) },
   { key: "headcount", header: "People", align: "end", cell: (n) => (n.placeholder ? null : n.headcount) },
@@ -1033,18 +1033,18 @@ function LazyTreeScene() {
         width: "grow",
         cell: (node) =>
           node.placeholder === "loading" ? (
-            <span className="flex items-center gap-2 text-fg-muted">
+            <span className="flex items-center gap-2 text-tertiary">
               <Loading01Icon aria-hidden="true" className="size-4 animate-spin" /> Loading…
             </span>
           ) : node.placeholder === "error" ? (
-            <span className="flex items-center gap-1 text-fg-error">
+            <span className="flex items-center gap-1 text-error-primary">
               Couldn&rsquo;t load
               <Button variant="link" size="sm" onClick={() => load(node.parentId ?? "")}>
                 Retry
               </Button>
             </span>
           ) : node.placeholder === "empty" ? (
-            <span className="text-fg-muted">No sub-teams</span>
+            <span className="text-tertiary">No sub-teams</span>
           ) : (
             node.name
           ),

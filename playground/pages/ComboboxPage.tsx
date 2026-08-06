@@ -273,7 +273,7 @@ function OpenToggle({ open, onToggle }: { open: boolean; onToggle: () => void })
     <button
       type="button"
       onClick={onToggle}
-      className="w-fit rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+      className="w-fit rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
     >
       {open ? "Close the list" : "Open the list"}
     </button>
@@ -501,8 +501,8 @@ function ComboboxPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Combobox playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Combobox playground</h3>
+        <p className="text-sm text-tertiary">
           Configure every prop and copy the generated code — the canonical data-first form: one <code>&lt;Combobox options&gt;</code> renders AND filters the
           whole field + popup. Switch the option preset to see icon / avatar / dot / supporting-text / grouped rows. Click in and type to filter.
         </p>
@@ -720,8 +720,8 @@ function ReviewerSearchStory() {
       description="The job Combobox exists for: a list too large to ship to the client. filter={null} hands filtering to the server, onInputChange drives the request, loading holds the popup with a spinner row, and emptyMessage covers both “haven't typed yet” and “nothing matched”. searchDebounce is what keeps that request off every keystroke: the input and the popup stay instant, only the callback waits. Flip it Off and type “untitledui” — the request counter climbs once per letter. Back On, the same word costs one. Clearing the field is exempt either way, so the results reset the moment the box is empty."
       preview={
         <Card padding="none" className="w-full max-w-sm p-5">
-          <p className="text-xs font-medium tracking-wide text-fg-muted uppercase">Pull request #482</p>
-          <h4 className="mt-1 text-md font-semibold text-fg">Checkout — split the payment step in two</h4>
+          <p className="text-xs font-medium tracking-wide text-tertiary uppercase">Pull request #482</p>
+          <h4 className="mt-1 text-md font-semibold text-primary">Checkout — split the payment step in two</h4>
           <div className="mt-4">
             <Combobox
               label="Request a review from"
@@ -738,10 +738,10 @@ function ReviewerSearchStory() {
               clearable
             />
           </div>
-          <p className="mt-3 text-sm text-fg-muted">
+          <p className="mt-3 text-sm text-tertiary">
             {picked ? (
               <>
-                Review requested from <span className="font-medium text-fg">{picked.name}</span> ({picked.email}).
+                Review requested from <span className="font-medium text-primary">{picked.name}</span> ({picked.email}).
               </>
             ) : (
               "No reviewer yet — this PR can't merge."
@@ -760,8 +760,8 @@ function ReviewerSearchStory() {
           <Field label="searchDebounce" hint="Off = one request per keystroke.">
             <SegmentedControl aria-label="searchDebounce" value={debounce} options={DEBOUNCE_OPTIONS} onChange={(v) => setDebounce(v)} />
           </Field>
-          <p className="text-xs text-fg-muted">
-            <span className="font-medium text-fg tabular-nums">
+          <p className="text-xs text-tertiary">
+            <span className="font-medium text-primary tabular-nums">
               {requests} request{requests === 1 ? "" : "s"}
             </span>{" "}
             fired this run ·{" "}
@@ -834,8 +834,8 @@ function TopicTagsStory() {
       description="multiple turns the field into a tag input: each pick becomes a chip before the caret with its own ✕, rows switch to checkbox markers, the popup stays open so you can keep picking, and Backspace on an empty caret drops the last chip. renderChip rewrites only the pill content — the rows keep their options display."
       preview={
         <Card padding="none" className="w-full max-w-sm p-5">
-          <p className="text-xs font-medium tracking-wide text-fg-muted uppercase">Draft</p>
-          <h4 className="mt-1 text-md font-semibold text-fg">Shipping a design system in 90 days</h4>
+          <p className="text-xs font-medium tracking-wide text-tertiary uppercase">Draft</p>
+          <h4 className="mt-1 text-md font-semibold text-primary">Shipping a design system in 90 days</h4>
           <div className="mt-4">
             <Combobox
               multiple
@@ -852,7 +852,7 @@ function TopicTagsStory() {
               clearable={clearable}
             />
           </div>
-          <p className="mt-3 text-sm text-fg-muted">
+          <p className="mt-3 text-sm text-tertiary">
             {chosen.length === 0 ? "Untagged — it won't show up in any topic feed." : `Publishing to ${chosen.map((t) => t.label).join(", ")}.`}
           </p>
         </Card>
@@ -869,11 +869,11 @@ function TopicTagsStory() {
           <button
             type="button"
             onClick={() => setValues([])}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Remove all topics
           </button>
-          <p className="font-mono text-xs text-fg-muted">value: {JSON.stringify(values)}</p>
+          <p className="font-mono text-xs text-tertiary">value: {JSON.stringify(values)}</p>
         </>
       }
       footer={<CodeBlock code={buildTopicsCode(size, chipLabel, clearable)} />}
@@ -919,9 +919,9 @@ const EMPTY_NOTE: Record<EmptyScenario, string> = {
 
 /** An empty-state node with a CTA — proves `emptyMessage` takes any ReactNode. */
 const EMPTY_CTA = (
-  <div className="px-3 py-6 text-center text-sm text-fg-muted">
+  <div className="px-3 py-6 text-center text-sm text-tertiary">
     Nobody by that name.{" "}
-    <button type="button" className="cursor-pointer font-medium text-fg-brand outline-none hover:underline focus-visible:underline">
+    <button type="button" className="cursor-pointer font-medium text-brand-secondary outline-none hover:underline focus-visible:underline">
       Invite by email →
     </button>
   </div>
@@ -956,9 +956,9 @@ const [query, setQuery] = useState("zzz");
   options={[]}
   placeholder="Search teammates…"
   emptyMessage={
-    <div className="px-3 py-6 text-center text-sm text-fg-muted">
+    <div className="px-3 py-6 text-center text-sm text-tertiary">
       Nobody by that name.{" "}
-      <button className="font-medium text-fg-brand hover:underline">Invite by email →</button>
+      <button className="font-medium text-brand-secondary hover:underline">Invite by email →</button>
     </div>
   }
 />`;
@@ -1033,7 +1033,7 @@ function EmptyPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{EMPTY_NOTE[scenario]}</p>
+          <p className="text-sm text-tertiary">{EMPTY_NOTE[scenario]}</p>
           <CodeBlock code={buildEmptyCode(scenario)} />
         </div>
       }
@@ -1155,7 +1155,7 @@ function AsyncPlayground() {
           <button
             type="button"
             onClick={run}
-            className="rounded-lg bg-bg-brand px-3 py-2 text-sm font-semibold text-fg-on-brand transition-colors hover:bg-bg-brand-hover"
+            className="rounded-lg bg-brand-solid px-3 py-2 text-sm font-semibold text-fg-white transition-colors hover:bg-brand-solid_hover"
           >
             Run the fetch
           </button>
@@ -1163,7 +1163,7 @@ function AsyncPlayground() {
             type="button"
             onClick={reset}
             disabled={phase === "idle"}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted disabled:opacity-50"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary disabled:opacity-50"
           >
             Reset to idle
           </button>
@@ -1171,7 +1171,7 @@ function AsyncPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">{PHASE_NOTE[phase]}</p>
+          <p className="text-sm text-tertiary">{PHASE_NOTE[phase]}</p>
           <CodeBlock code={buildAsyncCode(returns, latency)} />
         </div>
       }
@@ -1251,14 +1251,14 @@ function GhostTextPlayground() {
       preview={
         <div className="flex w-full max-w-xs flex-col gap-3">
           {multiple ? <Combobox key="multi" multiple {...shared} /> : <Combobox key="single" {...shared} />}
-          <dl className="flex flex-col gap-1 font-mono text-xs text-fg-muted">
+          <dl className="flex flex-col gap-1 font-mono text-xs text-tertiary">
             <div className="flex gap-1">
               <dt>typed:</dt>
-              <dd className="font-medium text-fg">{JSON.stringify(query)}</dd>
+              <dd className="font-medium text-primary">{JSON.stringify(query)}</dd>
             </div>
             <div className="flex gap-1">
               <dt>completes to:</dt>
-              <dd className="font-medium text-fg">{multiple ? "— (multi has no ghost-text)" : (match?.label ?? "— (no match)")}</dd>
+              <dd className="font-medium text-primary">{multiple ? "— (multi has no ghost-text)" : (match?.label ?? "— (no match)")}</dd>
             </div>
           </dl>
         </div>
@@ -1482,7 +1482,7 @@ function OverflowPlayground() {
       footer={
         <div className="flex flex-col gap-3">
           {mode === "multiple" ? (
-            <p className="text-sm text-fg-muted">
+            <p className="text-sm text-tertiary">
               {display === "count"
                 ? 'display="count" sidesteps overflow entirely — one line at any selection size. The trade: no per-chip ✕ (uncheck rows in the popup instead) and Backspace no longer removes the last value, since that is a Combobox.Chips behaviour.'
                 : maxRows === 0
@@ -1627,7 +1627,7 @@ function ErrorFormPlayground() {
           <Button type="submit" size="sm">
             {multiple ? "Publish" : "Save"}
           </Button>
-          {saved ? <p className="font-sans text-sm text-fg-success">Saved.</p> : null}
+          {saved ? <p className="font-sans text-sm text-success-primary">Saved.</p> : null}
         </form>
       }
       controls={
@@ -1640,8 +1640,8 @@ function ErrorFormPlayground() {
               reset();
             }}
           />
-          <p className="text-sm text-fg-muted">
-            The form drives this story — submit empty, then pick a value. The <code className="rounded bg-bg-muted px-1">error</code> string is the only thing
+          <p className="text-sm text-tertiary">
+            The form drives this story — submit empty, then pick a value. The <code className="rounded bg-tertiary px-1">error</code> string is the only thing
             toggling validity.
           </p>
         </>
@@ -1713,8 +1713,8 @@ function CreatablePlayground() {
             validateCreate={gated ? isEmail : undefined}
             emptyMessage="No teammates found."
           />
-          <p className="font-mono text-xs text-fg-muted">
-            onCreate → <span className="text-fg-success">{coined.length > 0 ? coined.join(", ") : "—"}</span>
+          <p className="font-mono text-xs text-tertiary">
+            onCreate → <span className="text-success-primary">{coined.length > 0 ? coined.join(", ") : "—"}</span>
           </p>
         </div>
       }
@@ -1725,15 +1725,15 @@ function CreatablePlayground() {
           <Button type="button" variant="secondary" size="sm" onClick={reset}>
             Reset directory
           </Button>
-          <p className="text-sm text-fg-muted">
-            Try <code className="rounded bg-bg-muted px-1">guest@acme.com</code> (not in the directory), then{" "}
-            <code className="rounded bg-bg-muted px-1">oli</code> (a real match).
+          <p className="text-sm text-tertiary">
+            Try <code className="rounded bg-tertiary px-1">guest@acme.com</code> (not in the directory), then{" "}
+            <code className="rounded bg-tertiary px-1">oli</code> (a real match).
           </p>
         </>
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {!creatable
               ? "creatable off — a closed vocabulary. An unknown query only ever reaches the empty row; the value space is exactly `options`."
               : gated
@@ -2015,8 +2015,8 @@ function ControlledReference() {
   return (
     <div className="flex w-full max-w-xs flex-col gap-2">
       <Combobox label="Controlled" options={COUNTRIES} value={value} onValueChange={(v) => setValue(v)} placeholder="Search countries…" clearable />
-      <p className="font-sans text-sm text-fg-muted">
-        value: <code className="text-fg">{value ?? "null"}</code>
+      <p className="font-sans text-sm text-tertiary">
+        value: <code className="text-primary">{value ?? "null"}</code>
       </p>
     </div>
   );

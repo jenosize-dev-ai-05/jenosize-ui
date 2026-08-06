@@ -436,7 +436,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
         }}
         aria-sort={sorted ? (sorted === "asc" ? "ascending" : "descending") : column.sortable ? "none" : undefined}
         className={cn(
-          "relative bg-bg-subtle",
+          "relative bg-secondary",
           geometry.px,
           geometry.headPy,
           ALIGN[align],
@@ -453,7 +453,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
               type="button"
               onClick={() => table.toggleSort(column.key)}
               className={cn(
-                "flex cursor-pointer items-center gap-1 rounded-xs outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
+                "flex cursor-pointer items-center gap-1 rounded-xs outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2",
                 HEAD_LABEL
               )}
             >
@@ -469,7 +469,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
               <button
                 type="button"
                 aria-label={`About ${typeof column.header === "string" ? column.header : column.key}`}
-                className="cursor-pointer text-fg-quaternary hover:text-fg-muted"
+                className="cursor-pointer text-fg-quaternary hover:text-tertiary"
               >
                 <AlertCircleIcon className="size-4" />
               </button>
@@ -493,7 +493,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
           scope="col"
           rowSpan={rowSpan}
           style={pinGutter ? { left: 0 } : undefined}
-          className={cn("relative w-10 bg-bg-subtle", geometry.gutterPx, rowSpan ? HEAD_DIVIDER_CELL : null, pinGutter && PIN_BASE)}
+          className={cn("relative w-10 bg-secondary", geometry.gutterPx, rowSpan ? HEAD_DIVIDER_CELL : null, pinGutter && PIN_BASE)}
         >
           <span className="sr-only">Expand</span>
         </th>
@@ -503,7 +503,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
           scope="col"
           rowSpan={rowSpan}
           style={pinGutter ? { left: expanderWidth } : undefined}
-          className={cn("relative bg-bg-subtle", geometry.selectionWidth, geometry.gutterPx, rowSpan ? HEAD_DIVIDER_CELL : null, pinGutter && PIN_BASE)}
+          className={cn("relative bg-secondary", geometry.selectionWidth, geometry.gutterPx, rowSpan ? HEAD_DIVIDER_CELL : null, pinGutter && PIN_BASE)}
         >
           {selection === "multiple" ? (
             <Checkbox
@@ -531,7 +531,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
     <table className="w-full border-separate border-spacing-0" aria-busy={loading || undefined}>
       {caption ? <caption className="sr-only">{caption}</caption> : null}
 
-      <thead className={cn("bg-bg-subtle", stickyHeader && "sticky top-0 z-3")}>
+      <thead className={cn("bg-secondary", stickyHeader && "sticky top-0 z-3")}>
         {banded ? (
           <tr className={geometry.head}>
             {renderGutters(2)}
@@ -552,7 +552,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                     colSpan={shown.length}
                     style={bandPin === "start" ? { left: bandOffset } : bandPin === "end" ? { right: bandOffset } : undefined}
                     className={cn(
-                      "relative bg-bg-subtle text-left",
+                      "relative bg-secondary text-left",
                       geometry.px,
                       geometry.headPy,
                       HEAD_LABEL,
@@ -573,7 +573,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
               // A standalone column has no band above it, so its header spans both rows.
               return table.columnVisibility[entry.key] === false ? null : renderHeadCell(entry, 2);
             })}
-            {rowActions ? <th aria-hidden="true" rowSpan={2} className={cn("relative bg-bg-subtle", HEAD_DIVIDER_CELL)} /> : null}
+            {rowActions ? <th aria-hidden="true" rowSpan={2} className={cn("relative bg-secondary", HEAD_DIVIDER_CELL)} /> : null}
           </tr>
         ) : null}
 
@@ -585,7 +585,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
               )
             : visibleColumns.map((column) => renderHeadCell(column))}
           {banded || !rowActions ? null : (
-            <th scope="col" className={cn("relative bg-bg-subtle", geometry.actionsPx)}>
+            <th scope="col" className={cn("relative bg-secondary", geometry.actionsPx)}>
               <span className="sr-only">Actions</span>
             </th>
           )}
@@ -675,7 +675,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                   event.stopPropagation();
                   table.toggleExpanded(id);
                 }}
-                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-xs text-fg-quaternary outline-ring hover:text-fg focus-visible:outline-2"
+                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-xs text-fg-quaternary outline-focus-ring hover:text-primary focus-visible:outline-2"
               >
                 <ChevronRightIcon className={cn("size-4 transition-transform", isOpen && "rotate-90")} />
               </button>
@@ -753,7 +753,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                             checked={selected}
                             disabled={disabled}
                             onChange={() => table.selectOnly(id)}
-                            className="size-4 cursor-pointer accent-bg-brand"
+                            className="size-4 cursor-pointer accent-bg-brand-solid"
                           />
                         )}
                       </span>
@@ -790,7 +790,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                           ALIGN[align],
                           overflow.root,
                           // `bg-inherit` = the row's own fill, so a frozen column still shows the
-                          // hover wash, the stripe and the selected wash (a literal `bg-bg` here
+                          // hover wash, the stripe and the selected wash (a literal `bg-primary` here
                           // painted over all three).
                           pin && cn(PIN_BASE, "bg-inherit", pin === "start" ? PIN_SHADOW_START : PIN_SHADOW_END)
                         )}
@@ -823,7 +823,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                   // row index above: it could never be inherited through `odd:`, because this row is
                   // itself a `<tbody>` child and would have taken the next value in the cadence.
                   <tr className={cn(ROW_BASE, treatment === "divided" ? ROW_DIVIDER : striped && ROW_STRIPE)}>
-                    <td colSpan={columnSpan} className={cn("relative bg-bg-subtle", geometry.px, geometry.cellPy)}>
+                    <td colSpan={columnSpan} className={cn("relative bg-secondary", geometry.px, geometry.cellPy)}>
                       {detail}
                     </td>
                   </tr>
@@ -841,14 +841,14 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
       {title || description || headerActions ? (
         <div
           className={cn(
-            "flex flex-col items-start gap-4 border-b border-border px-4 md:flex-row md:items-center",
+            "flex flex-col items-start gap-4 border-b border-secondary px-4 md:flex-row md:items-center",
             geometry.cardPy,
             size === "sm" ? "md:px-5" : "md:px-6"
           )}
         >
           <div className="flex flex-1 flex-col gap-0.5">
             <div className="flex items-center gap-2">
-              {title ? <h2 className="text-md font-semibold text-fg">{title}</h2> : null}
+              {title ? <h2 className="text-md font-semibold text-primary">{title}</h2> : null}
               {badge === null || badge === undefined ? null : React.isValidElement(badge) ? (
                 badge
               ) : (
@@ -857,7 +857,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                 </Badge>
               )}
             </div>
-            {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
+            {description ? <p className="text-sm text-tertiary">{description}</p> : null}
           </div>
           {headerActions}
         </div>
@@ -921,7 +921,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
       )}
 
       {showPagination ? (
-        <div className={cn("border-t border-border px-4 py-3", size === "sm" ? "md:px-5" : "md:px-6")}>
+        <div className={cn("border-t border-secondary px-4 py-3", size === "sm" ? "md:px-5" : "md:px-6")}>
           <Pagination
             /* Spread FIRST, the engine's props after: the view may choose how the footer LOOKS, and
                nothing it can pass may reach what the footer is looking at. `variant` is the one

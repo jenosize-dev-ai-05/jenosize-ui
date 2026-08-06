@@ -13,19 +13,19 @@ describe("Badge", () => {
       </Badge>
     );
     const el = screen.getByText("Done");
-    expect(el.className).toContain("bg-bg-success-solid");
-    expect(el.className).toContain("text-fg-on-brand");
+    expect(el.className).toContain("bg-success-solid");
+    expect(el.className).toContain("text-fg-white");
     expect(el.className).not.toMatch(/-(success|gray)-\d{2,3}\b/);
   });
 
   it("subtle gray is the default, on the badge-grade utility triplet with the Untitled UI hairline ring", () => {
     render(<Badge>Tag</Badge>);
     const el = screen.getByText("Tag");
-    expect(el.className).toContain("bg-utility-gray-soft");
-    expect(el.className).toContain("text-utility-gray-fg");
+    expect(el.className).toContain("bg-utility-neutral-50");
+    expect(el.className).toContain("text-utility-neutral-700");
     expect(el.className).toContain("ring-1");
     expect(el.className).toContain("ring-inset");
-    expect(el.className).toContain("ring-utility-gray-border");
+    expect(el.className).toContain("ring-utility-neutral-200");
     // default chip radius is 6px = OUR rounded-sm (UUI's un-overridden rounded-md)
     expect(el.className).toContain("rounded-sm");
   });
@@ -33,9 +33,9 @@ describe("Badge", () => {
   it("subtle feedback colors use the utility-* triplet (pale -200 ring, -700 text)", () => {
     render(<Badge color="brand">Beta</Badge>);
     const el = screen.getByText("Beta");
-    expect(el.className).toContain("bg-utility-brand-soft");
-    expect(el.className).toContain("text-utility-brand-fg");
-    expect(el.className).toContain("ring-utility-brand-border");
+    expect(el.className).toContain("bg-utility-brand-50");
+    expect(el.className).toContain("text-utility-brand-700");
+    expect(el.className).toContain("ring-utility-brand-200");
   });
 
   it("shape='pill' renders fully rounded", () => {
@@ -63,17 +63,17 @@ describe("Badge", () => {
       </Badge>
     );
     const el = screen.getByText("Info");
-    expect(el.className).toContain("bg-utility-info-soft");
-    expect(el.className).toContain("text-utility-info-fg");
-    expect(el.className).toContain("ring-utility-info-border");
+    expect(el.className).toContain("bg-utility-info-50");
+    expect(el.className).toContain("text-utility-info-700");
+    expect(el.className).toContain("ring-utility-info-200");
   });
 
   it("variant='outline' at the default neutral tone IS Untitled UI's retired 'modern' chip (surface + gray-300 hairline + shadow-xs)", () => {
     render(<Badge variant="outline">Draft</Badge>);
     const el = screen.getByText("Draft");
-    expect(el.className).toContain("bg-bg");
-    expect(el.className).toContain("text-fg-secondary");
-    expect(el.className).toContain("ring-border-strong");
+    expect(el.className).toContain("bg-primary");
+    expect(el.className).toContain("text-secondary");
+    expect(el.className).toContain("ring-primary");
     expect(el.className).toContain("shadow-xs");
   });
 
@@ -84,12 +84,12 @@ describe("Badge", () => {
       </Badge>
     );
     const el = screen.getByText("Failed");
-    expect(el.className).toContain("bg-bg");
-    expect(el.className).toContain("text-utility-error-fg");
-    expect(el.className).toContain("ring-utility-error-border");
+    expect(el.className).toContain("bg-primary");
+    expect(el.className).toContain("text-utility-red-700");
+    expect(el.className).toContain("ring-utility-red-200");
     // NOT the old neutral-for-every-tone `modern` recipe
-    expect(el.className).not.toContain("text-fg-secondary");
-    expect(el.className).not.toContain("ring-border-strong");
+    expect(el.className).not.toContain("text-secondary");
+    expect(el.className).not.toContain("ring-primary");
   });
 
   it("outline uses an INSET RING, never a border — a border grew the box 2px past its subtle/solid siblings", () => {
@@ -283,7 +283,7 @@ describe("Badge", () => {
         Active
       </Badge>
     );
-    expect(container.querySelector("svg")?.getAttribute("class")).toContain("text-utility-success-accent");
+    expect(container.querySelector("svg")?.getAttribute("class")).toContain("text-utility-green-500");
   });
 
   it("the dot is Untitled UI's constant 8×8 SVG tinted the -500 accent, at every size", () => {
@@ -297,7 +297,7 @@ describe("Badge", () => {
     expect(dot?.getAttribute("width")).toBe("8");
     expect(dot?.getAttribute("viewBox")).toBe("0 0 8 8");
     expect(dot?.querySelector("circle")?.getAttribute("r")).toBe("2.5");
-    expect(dot?.getAttribute("class")).toContain("text-utility-success-accent");
+    expect(dot?.getAttribute("class")).toContain("text-utility-green-500");
   });
 
   it("trailing tightens the right edge and scales the gap (md: gap-1 pr-1.5 on the chip)", () => {
@@ -362,8 +362,8 @@ describe("Badge", () => {
       </Badge>
     );
     const el = screen.getByText("Yes");
-    expect(el.className).toContain("bg-bg-info");
-    expect(el.className).toContain("text-fg-on-brand");
+    expect(el.className).toContain("bg-info");
+    expect(el.className).toContain("text-fg-white");
   });
 
   it("warns when both dot and leading are supplied", () => {
@@ -396,13 +396,13 @@ describe("Badge", () => {
       </Badge>
     );
     const btn = screen.getByRole("button", { name: "Dismiss" });
-    expect(btn.className).toContain("text-utility-brand-accent-muted");
+    expect(btn.className).toContain("text-utility-brand-600");
     // Hover is `-fg`, not `-accent`. The resting tint had to move to clear WCAG 1.4.11 (3:1 for an
     // interactive non-text control on its own wash — it was measuring 2.32), which put it AT
     // `-accent`, so hovering there would have changed nothing.
-    expect(btn.className).toContain("hover:text-utility-brand-fg");
-    expect(btn.className).toContain("hover:bg-utility-brand-soft-hover");
-    expect(btn.className).toContain("outline-ring");
+    expect(btn.className).toContain("hover:text-utility-brand-700");
+    expect(btn.className).toContain("hover:bg-utility-brand-100");
+    expect(btn.className).toContain("outline-focus-ring");
     expect(btn.className).toContain("focus-visible:outline-2");
     expect(btn.className).toContain("duration-100");
     expect(btn.className).toContain("ease-linear");
@@ -428,8 +428,8 @@ describe("Badge", () => {
       </Badge>
     );
     const btn = screen.getByRole("button", { name: "Dismiss" });
-    expect(btn.className).toContain("text-utility-brand-accent-muted");
-    expect(btn.className).toContain("hover:bg-utility-brand-soft-hover");
+    expect(btn.className).toContain("text-utility-brand-600");
+    expect(btn.className).toContain("hover:bg-utility-brand-100");
   });
 
   it("renders a trailing alongside the label (and the dismiss button)", () => {
@@ -530,14 +530,14 @@ describe("BadgeGroup", () => {
   it("renders the tinted pill-in-pill with a white sub-badge and a default arrow", () => {
     const { container } = render(<BadgeGroup addonText="New feature">Check out the dashboard</BadgeGroup>);
     const root = container.firstElementChild as HTMLElement;
-    expect(root.className).toContain("bg-utility-brand-soft");
-    expect(root.className).toContain("text-utility-brand-fg");
-    expect(root.className).toContain("ring-utility-brand-border");
-    expect(root.className).toContain("hover:bg-utility-brand-soft-hover");
+    expect(root.className).toContain("bg-utility-brand-50");
+    expect(root.className).toContain("text-utility-brand-700");
+    expect(root.className).toContain("ring-utility-brand-200");
+    expect(root.className).toContain("hover:bg-utility-brand-100");
     expect(root.className).toContain("rounded-full");
     const addon = screen.getByText("New feature");
-    expect(addon.className).toContain("bg-bg");
-    expect(addon.className).toContain("ring-utility-brand-border");
+    expect(addon.className).toContain("bg-primary");
+    expect(addon.className).toContain("ring-utility-brand-200");
     // default trailing arrow is present and decorative
     expect(root.querySelector("svg")).not.toBeNull();
     expect(screen.getByText("Check out the dashboard")).toBeInTheDocument();
@@ -551,9 +551,9 @@ describe("BadgeGroup", () => {
     );
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toContain("rounded-full");
-    expect(root.className).toContain("bg-utility-success-soft");
+    expect(root.className).toContain("bg-utility-green-50");
     expect(root.className).not.toContain("rounded-[10px]");
-    expect(root.className).not.toContain("ring-border-strong");
+    expect(root.className).not.toContain("ring-primary");
     // no halo dot survives anywhere in the tree
     expect(root.querySelector("span[aria-hidden]")).toBeNull();
     // trailing={null} hides the arrow

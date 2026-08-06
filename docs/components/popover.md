@@ -154,23 +154,23 @@ The chrome is `PanelChrome` at `padding="md"` / `titleScale="md"` — the same c
 
 ## States
 
-- **open** — Fade + a 2px directional slide toward the trigger, 150ms ease-out in / 100ms ease-in out (`POPUP_MOTION` from `src/components/overlay/motion.ts` — the same recipe the Select / Combobox / DropdownMenu popups use, growth origin at the trigger anchor, **no zoom**). Driven by Base UI `data-[starting-style]` / `data-[ending-style]`. Surface = `--color-bg`, edge = 1px inset ring in `--color-border-alt` (the locked floating-surface recipe).
+- **open** — Fade + a 2px directional slide toward the trigger, 150ms ease-out in / 100ms ease-in out (`POPUP_MOTION` from `src/components/overlay/motion.ts` — the same recipe the Select / Combobox / DropdownMenu popups use, growth origin at the trigger anchor, **no zoom**). Driven by Base UI `data-[starting-style]` / `data-[ending-style]`. Surface = `--color-bg-primary`, edge = 1px inset ring in `--color-border-secondary_alt` (the locked floating-surface recipe).
 - **collision** — The positioner flips `side` and shifts `align` to stay inside the viewport; `data-side` / `data-align` on the popup report where it actually landed, so the slide direction follows.
 - **body — scroll** — The surface is capped at `min(--available-height, 24rem)`. Overflowing content scrolls inside the body with a scroll-fade mask, while header and footer stay pinned. The mask sits on the **body**, never on the popup, so the ring and the enter/exit translate are never faded.
-- **close icon — hover / focus-visible** — the shared `<CloseButton>` treatment: icon `--color-fg-quaternary` → `--color-fg-quaternary-hover` over a `--color-bg-subtle` wash, and the locked outset 2px `--color-ring` outline at 2px offset. No pressed restyle.
+- **close icon — hover / focus-visible** — the shared `<CloseButton>` treatment: icon `--color-fg-quaternary` → `--color-fg-quaternary_hover` over a `--color-bg-secondary` wash, and the locked outset 2px `--color-focus-ring` outline at 2px offset. No pressed restyle.
 - **non-modal background** — stays visible, scrollable and interactive. Under `modal` it goes inert and `aria-hidden` behind a transparent fixed layer — still with no scrim.
 
 ## Tokens used
 
-- `--color-bg` — surface
-- `--color-border-alt` — 1px **inset ring** surface edge (black/10% light, gray-800 dark)
-- `--color-border` — header / footer divider hairline (`dividers`)
-- `--color-fg` — title and body text
-- `--color-fg-muted` — description
+- `--color-bg-primary` — surface
+- `--color-border-secondary_alt` — 1px **inset ring** surface edge (black/10% light, gray-800 dark)
+- `--color-border-secondary` — header / footer divider hairline (`dividers`)
+- `--color-text-primary` — title and body text
+- `--color-text-tertiary` — description
 - `--color-fg-quaternary` — close icon rest
-- `--color-fg-quaternary-hover` — close icon hover
-- `--color-bg-subtle` — close icon hover background
-- `--color-ring` — close-button focus-visible outline
+- `--color-fg-quaternary_hover` — close icon hover
+- `--color-bg-secondary` — close icon hover background
+- `--color-focus-ring` — close-button focus-visible outline
 - `--radius-md` — surface corner radius
 - `--shadow-lg` — surface elevation
 - `--text-md`, `--text-md--line-height` — title

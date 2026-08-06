@@ -46,11 +46,11 @@ const SIZE: Record<SwitchSize, { track: string; thumb: string }> = {
 // `transition duration-150 ease-linear`.
 const TRACK_BASE =
   "relative inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors duration-150 ease-linear " +
-  "bg-bg-muted ring-[0.5px] ring-inset ring-border data-[checked]:bg-bg-brand " +
-  "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2";
+  "bg-tertiary ring-[0.5px] ring-inset ring-secondary data-[checked]:bg-brand-solid " +
+  "outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2";
 
 // UUI thumb slide is a 150ms ease-in-out transform.
-const THUMB_BASE = "pointer-events-none block translate-x-0 rounded-full bg-fg-on-brand shadow-sm transition-transform duration-150 ease-in-out";
+const THUMB_BASE = "pointer-events-none block translate-x-0 rounded-full bg-fg-white shadow-sm transition-transform duration-150 ease-in-out";
 
 export function Switch(props: SwitchProps) {
   const { size = "md", label, hint, bordered = false, onCheckedChange, disabled = false, id, className, ...rest } = props;
@@ -69,7 +69,7 @@ export function Switch(props: SwitchProps) {
     SIZE[size].track,
     // Untitled UI's only interactive fill change is checked + hover; no unchecked-hover
     // and no press/active state.
-    disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer data-[checked]:hover:bg-bg-brand-hover"
+    disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer data-[checked]:hover:bg-brand-solid_hover"
   );
 
   const thumb = cn(THUMB_BASE, SIZE[size].thumb);

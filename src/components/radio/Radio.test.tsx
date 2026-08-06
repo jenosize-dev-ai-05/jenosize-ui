@@ -61,9 +61,9 @@ describe("RadioGroup", () => {
     const control = screen.getByRole("radio", { name: "Pro" });
     expect(control.className).toContain("rounded-full");
     expect(control.className).toContain("ring-inset");
-    expect(control.className).toContain("ring-border-strong");
-    expect(control.className).toContain("data-[checked]:bg-bg-brand");
-    expect(control.className).toContain("data-[checked]:ring-border-brand-solid");
+    expect(control.className).toContain("ring-primary");
+    expect(control.className).toContain("data-[checked]:bg-brand-solid");
+    expect(control.className).toContain("data-[checked]:ring-brand-solid");
     // UUI has NO hover and NO active state on the control (Checkbox/Switch parity).
     expect(control.className).not.toMatch(/hover:/);
     expect(control.className).not.toMatch(/active:/);
@@ -76,7 +76,7 @@ describe("RadioGroup", () => {
     expect(dot).not.toBeNull();
     expect((dot as HTMLElement).className).toContain("opacity-0");
     expect((dot as HTMLElement).className).toContain("data-[checked]:opacity-100");
-    expect((dot as HTMLElement).className).toContain("bg-fg-on-brand");
+    expect((dot as HTMLElement).className).toContain("bg-fg-white");
   });
 
   it("disables every control when the group is disabled (faded control, not-allowed cursor)", () => {
@@ -85,19 +85,19 @@ describe("RadioGroup", () => {
       expect(radio).toHaveAttribute("aria-disabled", "true");
       expect(radio.className).toContain("opacity-50");
       expect(radio.className).toContain("cursor-not-allowed");
-      expect(radio.className).toContain("data-[unchecked]:bg-bg-muted");
+      expect(radio.className).toContain("data-[unchecked]:bg-tertiary");
     }
   });
 
   it("invalid paints the error ring; error renders the message and implies invalid", () => {
     const { rerender } = render(<Plans invalid />);
     let control = screen.getByRole("radio", { name: "Pro" });
-    expect(control.className).toContain("ring-border-error");
-    expect(control.className).toContain("outline-ring-error");
+    expect(control.className).toContain("ring-error_subtle");
+    expect(control.className).toContain("outline-focus-ring-error");
 
     rerender(<Plans error="Select a plan to continue" />);
     control = screen.getByRole("radio", { name: "Pro" });
-    expect(control.className).toContain("ring-border-error");
+    expect(control.className).toContain("ring-error_subtle");
     expect(screen.getByText("Select a plan to continue")).toBeInTheDocument();
   });
 
@@ -107,9 +107,9 @@ describe("RadioGroup", () => {
     const proCard = screen.getByRole("radio", { name: "Pro" }).closest("label") as HTMLElement;
     expect(proCard.className).toContain("rounded-xl");
     // Inset ring, never a border — so checking the option cannot resize its card (src/lib/surface.ts).
-    expect(proCard.className).toContain("ring-1 ring-border ring-inset");
+    expect(proCard.className).toContain("ring-1 ring-secondary ring-inset");
     expect(proCard.className).toContain("has-[[data-checked]]:ring-2");
-    expect(proCard.className).toContain("has-[[data-checked]]:ring-border-brand");
+    expect(proCard.className).toContain("has-[[data-checked]]:ring-brand");
 
     const pro = screen.getByRole("radio", { name: "Pro" });
     expect(pro).not.toHaveAttribute("data-checked");

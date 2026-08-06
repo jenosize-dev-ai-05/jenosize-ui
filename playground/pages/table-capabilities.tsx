@@ -377,7 +377,7 @@ function WidthReadout({ widthCase, widths }: { widthCase: WidthCase; widths: rea
   const equal = known.length > 1 && Math.max(...known) - Math.min(...known) < 0.03;
 
   return (
-    <p className="text-xs text-fg-subtle tabular-nums">
+    <p className="text-xs text-quaternary tabular-nums">
       measured {keys.map((key, i) => `${WIDTH_HEADERS[key]} ${widths[i]}`).join(" · ")}
       {known.length > 0 ? (equal ? ` — every one ×${known[0]?.toFixed(2)}` : ` — ×${known.map((factor) => factor.toFixed(2)).join(" · ×")}`) : null}
     </p>
@@ -391,11 +391,11 @@ function WidthCaseRow({ widthCase, stage }: { widthCase: WidthCase; stage: Stage
 
   return (
     <div className="flex flex-col gap-2">
-      <p className={cn("text-sm font-medium", widthCase.counter ? "text-fg-muted" : "text-fg")}>
+      <p className={cn("text-sm font-medium", widthCase.counter ? "text-tertiary" : "text-primary")}>
         {widthCase.counter ? "✗ " : null}
         {widthCase.label}
       </p>
-      <p className="text-sm text-fg-muted">{widthCase.detail}</p>
+      <p className="text-sm text-tertiary">{widthCase.detail}</p>
       <div ref={ref} className={STAGE_CLASS[stage]}>
         <Table table={table} size="sm" />
       </div>
@@ -971,7 +971,7 @@ function FilterChipsBlock() {
             </Button>
           </div>
           {table.activeFilters.length > 0 ? (
-            <div className="col-span-full flex flex-col gap-1 font-mono text-xs text-fg-muted">
+            <div className="col-span-full flex flex-col gap-1 font-mono text-xs text-tertiary">
               {table.activeFilters.map((filter) => (
                 <span key={filter.key}>{`{ key: "${filter.key}", label: "${filter.label}", display: "${filter.display}" }`}</span>
               ))}
@@ -1797,7 +1797,7 @@ function RowClickBlock() {
   const expansion = React.useCallback(
     (row: Member) => ({
       detail: (
-        <p className="text-sm text-fg-muted">
+        <p className="text-sm text-tertiary">
           {row.email} · renews {row.renews}
         </p>
       ),
@@ -1949,16 +1949,16 @@ function OrderLinesPanel({ orderId }: { orderId: string }) {
     };
   }, [orderId]);
 
-  if (!lines) return <span className="text-sm text-fg-muted">Loading lines…</span>;
+  if (!lines) return <span className="text-sm text-tertiary">Loading lines…</span>;
 
   return (
     <ul className="flex flex-col gap-1 text-sm">
       {lines.map((line) => (
         <li key={line.sku} className="flex items-center justify-between gap-8">
-          <span className="text-fg">
-            {line.label} <span className="text-fg-muted">({line.sku})</span>
+          <span className="text-primary">
+            {line.label} <span className="text-tertiary">({line.sku})</span>
           </span>
-          <span className="text-fg-muted tabular-nums">
+          <span className="text-tertiary tabular-nums">
             {line.qty} × ${line.price}
           </span>
         </li>
@@ -1975,7 +1975,7 @@ function DetailPanelBlock() {
     columns: ORDER_COLUMNS,
     getRowId: (o) => o.id,
     expansion: (o) =>
-      fetches ? { detail: <OrderLinesPanel orderId={o.id} /> } : { detail: <div className="text-sm text-fg-muted">Lines for {o.ref} would render here.</div> },
+      fetches ? { detail: <OrderLinesPanel orderId={o.id} /> } : { detail: <div className="text-sm text-tertiary">Lines for {o.ref} would render here.</div> },
   });
 
   return (
@@ -2014,13 +2014,13 @@ function OrderLinesPanel({ orderId }) {
     return () => { live = false; };
   }, [orderId]);
 
-  if (!lines) return <span className="text-sm text-fg-muted">Loading lines…</span>;
+  if (!lines) return <span className="text-sm text-tertiary">Loading lines…</span>;
   return (
     <ul className="flex flex-col gap-1 text-sm">
       {lines.map((l) => (
         <li key={l.sku} className="flex items-center justify-between gap-8">
           <span>{l.label}</span>
-          <span className="tabular-nums text-fg-muted">{l.qty} × \${l.price}</span>
+          <span className="tabular-nums text-tertiary">{l.qty} × \${l.price}</span>
         </li>
       ))}
     </ul>

@@ -23,7 +23,7 @@ export interface AvatarProps {
   size?: AvatarSize;
   /** Outer corner radius. @default "circle" */
   shape?: AvatarShape;
-  /** Outer hairline frame: a `ring-1` of `--color-border-alt` plus per-size inner padding (Untitled UI's `border`). */
+  /** Outer hairline frame: a `ring-1` of `--color-border-secondary_alt` plus per-size inner padding (Untitled UI's `border`). */
   border?: boolean;
   /** Presence dot in the single bottom-right indicator slot. Hidden when `verified` or `badge` is set. */
   status?: AvatarStatus;
@@ -121,9 +121,9 @@ export function Avatar(props: AvatarProps) {
         radius,
         // UUI `focusable`: group-scoped CSS outline for link/button-wrapped avatars
         // (transparent 2px gap, never clipped — the OUTSET focus convention).
-        focusable && "outline-transparent group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+        focusable && "outline-transparent group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-focus-ring",
         // UUI `border`: outer hairline frame + per-size inner padding.
-        border && "ring-1 ring-border-alt",
+        border && "ring-1 ring-secondary_alt",
         border && BORDER_PAD[size],
         className
       )}
@@ -142,7 +142,7 @@ export function Avatar(props: AvatarProps) {
 
         <AvatarPrimitive.Fallback
           delay={src ? FALLBACK_DELAY : undefined}
-          className={cn("absolute inset-0 flex items-center justify-center overflow-hidden", "bg-bg-muted font-semibold text-fg-subtle", sizing.text, radius)}
+          className={cn("absolute inset-0 flex items-center justify-center overflow-hidden", "bg-tertiary font-semibold text-quaternary", sizing.text, radius)}
         >
           {useInitials ? (
             initials

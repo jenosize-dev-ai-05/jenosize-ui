@@ -121,7 +121,7 @@ describe("DropdownMenu", () => {
       "rounded-md",
       "shadow-lg",
       "ring-1",
-      "ring-border-alt",
+      "ring-secondary_alt",
       "ring-inset",
     ]) {
       expect(popup.className).toContain(cls);
@@ -130,7 +130,7 @@ describe("DropdownMenu", () => {
     // contract is the only thing assertable here; the shape itself is a browser check.
     expect(popup.className).not.toContain("w-62");
     expect(popup.className).not.toContain("rounded-xl");
-    expect(popup.className).not.toContain("border-border ");
+    expect(popup.className).not.toContain("border-secondary ");
   });
 
   it("lets a caller's width className win the merge", async () => {
@@ -153,9 +153,9 @@ describe("DropdownMenu", () => {
       "text-sm",
       "mx-1.5",
       "my-px",
-      "text-fg-secondary",
-      "data-[highlighted]:bg-bg-subtle",
-      "data-[highlighted]:text-fg-secondary-hover",
+      "text-secondary",
+      "data-[highlighted]:bg-secondary",
+      "data-[highlighted]:text-secondary_hover",
       "transition",
       "duration-100",
       "ease-linear",
@@ -165,12 +165,12 @@ describe("DropdownMenu", () => {
       expect(item.className).toContain(cls);
     }
     // No non-UUI press restyle.
-    expect(item.className).not.toContain("active:bg-bg-muted");
+    expect(item.className).not.toContain("active:bg-tertiary");
 
     // Label span is semibold; shortcut is the UUI addon recipe; icon wrapper rests at fg-quaternary.
     expect(screen.getByText("Profile").className).toContain("font-semibold");
     const shortcut = screen.getByText("⌘P");
-    for (const cls of ["ml-1", "pr-1", "text-xs", "font-medium", "text-fg-subtle"]) {
+    for (const cls of ["ml-1", "pr-1", "text-xs", "font-medium", "text-quaternary"]) {
       expect(shortcut.className).toContain(cls);
     }
     const lead = screen.getByTestId("lead").parentElement!;
@@ -189,10 +189,10 @@ describe("DropdownMenu", () => {
     render(<BasicMenu />);
     await openMenu("Options");
     const destructive = await screen.findByRole("menuitem", { name: "Delete" });
-    expect(destructive.className).toContain("text-fg-error");
-    expect(destructive.className).toContain("data-[highlighted]:bg-bg-error-soft");
+    expect(destructive.className).toContain("text-error-primary");
+    expect(destructive.className).toContain("data-[highlighted]:bg-error-primary");
     // highlighted row sits on the error soft wash → text flips to the on-tint token to stay ≥AA
-    expect(destructive.className).toContain("data-[highlighted]:text-utility-error-fg");
+    expect(destructive.className).toContain("data-[highlighted]:text-utility-red-700");
 
     const disabled = screen.getByRole("menuitem", { name: "Locked" });
     expect(disabled).toHaveAttribute("data-disabled");
@@ -205,7 +205,7 @@ describe("DropdownMenu", () => {
 
     const separator = screen.getByRole("separator");
     expect(separator.className).toContain("h-px");
-    expect(separator.className).toContain("bg-border");
+    expect(separator.className).toContain("bg-border-secondary");
   });
 
   it("active: the current-destination row takes the brand mark and aria-current, holding it while highlighted", async () => {
@@ -222,17 +222,17 @@ describe("DropdownMenu", () => {
 
     const current = await screen.findByRole("menuitem", { name: "Create" });
     expect(current).toHaveAttribute("aria-current", "page");
-    expect(current.className).toContain("bg-bg-brand-soft");
-    expect(current.className).toContain("text-fg-brand");
+    expect(current.className).toContain("bg-brand-primary");
+    expect(current.className).toContain("text-brand-secondary");
     // The neutral highlight must NOT win it back the moment the pointer lands on it.
-    expect(current.className).toContain("data-[highlighted]:bg-utility-brand-soft-hover");
-    expect(current.className).not.toContain("data-[highlighted]:bg-bg-subtle");
+    expect(current.className).toContain("data-[highlighted]:bg-utility-brand-100");
+    expect(current.className).not.toContain("data-[highlighted]:bg-secondary");
     // The leading glyph follows the row rather than keeping its resting gray.
-    expect(screen.getByTestId("active-lead").parentElement?.className).toContain("text-fg-brand");
+    expect(screen.getByTestId("active-lead").parentElement?.className).toContain("text-brand-secondary");
 
     const idle = screen.getByRole("menuitem", { name: "All employees" });
     expect(idle).not.toHaveAttribute("aria-current");
-    expect(idle.className).toContain("data-[highlighted]:bg-bg-subtle");
+    expect(idle.className).toContain("data-[highlighted]:bg-secondary");
     expect(screen.getByTestId("idle-lead").parentElement?.className).toContain("text-fg-quaternary");
   });
 
@@ -246,10 +246,10 @@ describe("DropdownMenu", () => {
     await openMenu("Options");
 
     const branch = await screen.findByRole("menuitem", { name: "Contracts" });
-    expect(branch.className).toContain("bg-bg-brand-soft");
+    expect(branch.className).toContain("bg-brand-primary");
     // An open submenu must not drop back to the neutral highlight — the trail is the
     // only thing saying where the current row lives once it is a level down.
-    expect(branch.className).not.toContain("data-[popup-open]:bg-bg-subtle");
+    expect(branch.className).not.toContain("data-[popup-open]:bg-secondary");
     expect(branch).not.toHaveAttribute("aria-current");
   });
 
@@ -273,7 +273,7 @@ describe("DropdownMenu", () => {
 
   /* ── selection indicators ─────────────────────────────────────────────── */
 
-  it('selectionIndicator "checkbox" renders the box marker (ring-border-strong, brand fill on checked)', async () => {
+  it('selectionIndicator "checkbox" renders the box marker (ring-primary, brand fill on checked)', async () => {
     render(
       <DropdownMenu
         trigger={<button type="button">Assign</button>}
@@ -283,7 +283,7 @@ describe("DropdownMenu", () => {
     await openMenu("Assign");
     const item = await screen.findByRole("menuitemcheckbox", { name: "Olivia" });
     const box = item.querySelector("span[aria-hidden]")!;
-    for (const cls of ["ring-border-strong", "rounded-xs", "group-data-[checked]:bg-bg-brand", "group-data-[checked]:ring-border-brand-solid"]) {
+    for (const cls of ["ring-primary", "rounded-xs", "group-data-[checked]:bg-brand-solid", "group-data-[checked]:ring-brand-solid"]) {
       expect(box.className).toContain(cls);
     }
   });
@@ -304,12 +304,12 @@ describe("DropdownMenu", () => {
 
     // Leading: indicator is the first child, before the label span.
     const first = noIcon.firstElementChild!;
-    expect(first.className).toContain("text-fg-brand");
+    expect(first.className).toContain("text-brand-secondary");
     expect(first.className).toContain("[&_svg]:size-4");
 
     // Trailing: the label span comes after the icon wrapper; the indicator is last.
     const last = withIcon.lastElementChild!;
-    expect(last.className).toContain("text-fg-brand");
+    expect(last.className).toContain("text-brand-secondary");
     expect(last.className).toContain("ml-1");
     expect(withIcon.firstElementChild!.contains(screen.getByTestId("cb-lead"))).toBe(true);
   });

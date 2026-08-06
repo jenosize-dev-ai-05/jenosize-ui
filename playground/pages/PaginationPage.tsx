@@ -15,7 +15,7 @@ import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <Card variant="outlined" padding="sm" className="w-full">
-      <p className="mb-2 font-mono text-xs text-fg-muted">{label}</p>
+      <p className="mb-2 font-mono text-xs text-tertiary">{label}</p>
       {children}
     </Card>
   );
@@ -67,12 +67,12 @@ function PersonRow({ person }: { person: Person }) {
     <li className="flex items-center gap-3 px-4 py-2.5">
       <Avatar name={person.name} size="sm" />
       <div className="flex min-w-0 flex-col">
-        <span className="truncate text-sm font-medium text-fg">{person.name}</span>
-        <span className="truncate text-sm text-fg-muted">{person.email}</span>
+        <span className="truncate text-sm font-medium text-primary">{person.name}</span>
+        <span className="truncate text-sm text-tertiary">{person.email}</span>
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <Indicator color={STATUS_COLOR[person.status]} size="sm" label={person.status} />
-        <span className="w-16 text-right text-sm text-fg-muted">{person.role}</span>
+        <span className="w-16 text-right text-sm text-tertiary">{person.role}</span>
       </div>
     </li>
   );
@@ -253,17 +253,17 @@ const pageCount = Math.max(1, Math.ceil(people.length / pageSize));
 const visible = people.slice((page - 1) * pageSize, page * pageSize);
 
 <Card variant="outlined" padding="none" className="w-full overflow-hidden">
-  <ul className="divide-y divide-border">
+  <ul className="divide-y divide-border-secondary">
     {visible.map((person) => (
       <li key={person.id} className="flex items-center gap-3 px-4 py-2.5">
         <Avatar name={person.name} size="sm" />
-        <span className="text-sm font-medium text-fg">{person.name}</span>
+        <span className="text-sm font-medium text-primary">{person.name}</span>
       </li>
     ))}
   </ul>
 
   {/* the footer owns the strip — Pagination knows nothing about the list above it */}
-  <div className="border-t border-border p-4">
+  <div className="border-t border-secondary p-4">
     <Pagination
       page={page}
       pageCount={pageCount}
@@ -295,12 +295,12 @@ function ResultsListStory() {
       code={RESULTS_CODE}
     >
       <Card variant="outlined" padding="none" className="w-full overflow-hidden">
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border-secondary">
           {visible.map((person) => (
             <PersonRow key={person.id} person={person} />
           ))}
         </ul>
-        <div className="border-t border-border p-4">
+        <div className="border-t border-secondary p-4">
           <Pagination
             page={page}
             pageCount={pageCount}
@@ -365,8 +365,12 @@ function ResponsiveTiersStory() {
               const label = tier.min === 0 && variant === "minimal" ? "Arrows only" : tier.label;
               return (
                 <li key={tier.query} className="flex items-start gap-2 text-sm">
-                  {live ? <CheckIcon className="mt-0.5 size-4 shrink-0 text-fg-success" /> : <MinusIcon className="mt-0.5 size-4 shrink-0 text-fg-subtle" />}
-                  <span className={live ? "text-fg" : "text-fg-subtle"}>
+                  {live ? (
+                    <CheckIcon className="mt-0.5 size-4 shrink-0 text-success-primary" />
+                  ) : (
+                    <MinusIcon className="mt-0.5 size-4 shrink-0 text-quaternary" />
+                  )}
+                  <span className={live ? "text-primary" : "text-quaternary"}>
                     <span className="font-medium">{label}</span> <span className="font-mono text-xs">{tier.query}</span> — {tier.note}
                   </span>
                 </li>
@@ -417,13 +421,13 @@ function WindowStory() {
       preview={
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <p className="text-xs font-medium text-fg-muted">
+            <p className="text-xs font-medium text-tertiary">
               Live — {slots} slots at siblingCount={siblingCount}
             </p>
             <Pagination page={page} pageCount={24} onPageChange={setPage} siblingCount={siblingCount} align="end" />
           </div>
-          <div className="flex flex-col gap-2 border-t border-border pt-4">
-            <p className="text-xs font-medium text-fg-muted">Every window shape, stacked — head · middle · tail</p>
+          <div className="flex flex-col gap-2 border-t border-secondary pt-4">
+            <p className="text-xs font-medium text-tertiary">Every window shape, stacked — head · middle · tail</p>
             {WINDOW_PAGES.map((p) => (
               <Pagination key={p} page={p} pageCount={24} onPageChange={() => {}} siblingCount={siblingCount} align="end" />
             ))}
@@ -457,8 +461,8 @@ function GoToPageStory() {
         <Card variant="outlined" padding="none" className="max-w-full" style={{ width: "380px" }}>
           <Pagination goto variant="compact" page={page} pageCount={12} onPageChange={setPage} />
         </Card>
-        <p className="text-sm text-fg-muted">
-          Committed page: <span className="font-medium text-fg tabular-nums">{page}</span> of 12 — the field never reports an out-of-range value upward.
+        <p className="text-sm text-tertiary">
+          Committed page: <span className="font-medium text-primary tabular-nums">{page}</span> of 12 — the field never reports an out-of-range value upward.
         </p>
       </div>
     </ExampleBlock>

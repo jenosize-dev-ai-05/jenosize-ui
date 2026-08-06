@@ -73,8 +73,8 @@ describe("Card", () => {
       </Card>
     );
     expect(container.innerHTML).toMatch(/-mx-6 px-6/);
-    expect(container.innerHTML).toMatch(/border-b border-border/);
-    expect(container.innerHTML).toMatch(/border-t border-border/);
+    expect(container.innerHTML).toMatch(/border-b border-secondary/);
+    expect(container.innerHTML).toMatch(/border-t border-secondary/);
   });
 
   it("draws no dividers by default", () => {
@@ -83,7 +83,7 @@ describe("Card", () => {
         body
       </Card>
     );
-    expect(container.innerHTML).not.toMatch(/border-b border-border/);
+    expect(container.innerHTML).not.toMatch(/border-b border-secondary/);
   });
 
   it("rings the edge rather than bordering it, at every variant", () => {
@@ -92,21 +92,24 @@ describe("Card", () => {
     for (const variant of ["elevated", "outlined", "subtle"] as const) {
       const { container } = render(<Card variant={variant}>x</Card>);
       const root = container.firstElementChild as HTMLElement;
-      expect(root.className).toMatch(/ring-1 ring-border ring-inset/);
-      expect(root.className).not.toMatch(/\bborder border-border\b/);
+      expect(root.className).toMatch(/ring-1 ring-secondary ring-inset/);
+      expect(root.className).not.toMatch(/\bborder border-secondary\b/);
     }
   });
 
   /* The previous version of this test asserted only that `elevated`'s class string CONTAINED
    * `shadow-xs`. That passed for as long as the two variants were literally the same box — same
-   * `bg-bg` fill, same ring — separated by a 5%-black shadow that composites to a 1/255 step on
+   * `bg-primary` fill, same ring — separated by a 5%-black shadow that composites to a 1/255 step on
    * dark and is out-contrasted by the card's own hairline on light. A class-string assertion cannot
    * see that, so this asserts the thing that actually distinguishes them on screen: the FILL. */
   it("gives every variant its own fill, so no two render as the same box", () => {
     const fill = (v: CardVariant) => {
       const { container } = render(<Card variant={v}>x</Card>);
       const cls = (container.firstElementChild as HTMLElement).className;
-      const match = cls.match(/\bbg-bg[\w-]*/);
+      // The surface fills, by name. This used to be `/\bbg-bg[\w-]*/` — one stem that happened to
+      // cover all three because every surface role was spelled `bg-bg-*`. Under the mirror layer the
+      // short spelling has no shared stem, so the roles are named.
+      const match = cls.match(/\bbg-(?:primary_alt|primary|secondary|sunken)\b/);
       expect(match, `variant "${v}" declares no fill`).not.toBeNull();
       return match![0];
     };
@@ -128,7 +131,7 @@ describe("Card", () => {
 
   it("redraws its edge above the content at padding='none', where a full-bleed child would cover it", () => {
     // An inset ring is a box-shadow on the Card's own background layer, so a child painting a fill
-    // out to the border box hides it. Measured on a full-bleed <Link> with `hover:bg-bg-subtle`:
+    // out to the border box hides it. Measured on a full-bleed <Link> with `hover:bg-secondary`:
     // the left edge went #EAECF0 → #F9FAFB on hover until this overlay was added.
     const { container } = render(<Card padding="none">x</Card>);
     expect((container.firstElementChild as HTMLElement).className).toMatch(/after:ring-1/);
@@ -158,7 +161,7 @@ describe("Card", () => {
         body
       </Card>
     );
-    expect(container.innerHTML).not.toMatch(/-(gray|brand|success|warning|error)-\d{2,3}\b/);
+    expect(container.innerHTML).not.toMatch(/(?<!utility)-(gray|brand|success|warning|error)-\d{2,3}\b/);
   });
 
   it("has no axe violations", async () => {

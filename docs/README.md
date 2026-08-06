@@ -41,7 +41,7 @@ is the source of truth for section order and intent. Every spec has, in order:
 
 **Rules for spec authors:** reference **only** the token names in the Foundation reference
 (see [`./theme.md`](./theme.md)) — never hardcode hex/oklch. Prefer **semantic role** tokens
-(`--color-bg`, `--color-fg`, `--color-ring`, …) over raw ramp stops. Implement variants with a
+(`--color-bg-primary`, `--color-text-primary`, `--color-focus-ring`, …) over raw ramp stops. Implement variants with a
 small variant-map / cva-like pattern over `@theme` tokens; styling is Tailwind CSS v4
 (CSS-first, `@theme` tokens, **no** `tailwind.config.js`) plus the `cn()` helper
 (`clsx` + `tailwind-merge`).
@@ -145,16 +145,16 @@ semantic roles. The groups:
   (cool neutral, H≈264), `brand` (indigo-violet, H≈272), `success` (green), `warning`
   (amber), `error` (red).
 - **Semantic roles** (~29 tokens, light → dark; **use these in components**):
-  - _Surfaces:_ `--color-bg`, `--color-bg-subtle`, `--color-bg-muted`, `--color-bg-muted-hover`,
-    `--color-bg-brand`, `--color-bg-brand-hover`, `--color-bg-brand-soft`.
-  - _Foreground:_ `--color-fg`, `--color-fg-muted`, `--color-fg-subtle`, `--color-fg-disabled`,
-    `--color-fg-brand`, `--color-fg-on-brand`.
-  - _Borders:_ `--color-border`, `--color-border-strong`, `--color-border-brand`,
-    `--color-border-error`, `--color-border-success`, `--color-border-warning`.
-  - _Focus ring:_ `--color-ring`, `--color-ring-error`.
-  - _Feedback fg + soft surfaces:_ `--color-fg-success`, `--color-fg-warning`,
-    `--color-fg-error`, `--color-bg-success-soft`, `--color-bg-warning-soft`,
-    `--color-bg-error-soft`.
+  - _Surfaces:_ `--color-bg-primary`, `--color-bg-secondary`, `--color-bg-tertiary`, `--color-bg-quaternary`,
+    `--color-bg-brand-solid`, `--color-bg-brand-solid_hover`, `--color-bg-brand-primary`.
+  - _Foreground:_ `--color-text-primary`, `--color-text-tertiary`, `--color-text-quaternary`, `--color-fg-disabled`,
+    `--color-text-brand-secondary`, `--color-fg-white`.
+  - _Borders:_ `--color-border-secondary`, `--color-border-primary`, `--color-border-brand`,
+    `--color-border-error_subtle`, `--color-border-success`, `--color-border-warning`.
+  - _Focus ring:_ `--color-focus-ring`, `--color-focus-ring-error`.
+  - _Feedback fg + soft surfaces:_ `--color-text-success-primary`, `--color-text-warning-primary`,
+    `--color-text-error-primary`, `--color-bg-success-primary`, `--color-bg-warning-primary`,
+    `--color-bg-error-primary`.
 - **Radii:** `--radius-xs … --radius-2xl` + `--radius-full`. `--radius-md` (8px) is the default
   control radius.
 - **Shadows:** `--shadow-xs … --shadow-xl` — cool-gray tint (≈ gray-900), low opacity,

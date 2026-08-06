@@ -30,7 +30,7 @@ export function CodeBlock({ code, className }: CodeBlockProps) {
     <Card variant="outlined" padding="none" className={cn("relative", className)}>
       {/* pr-24 reserves the floating Copy button's footprint so long one-liners
           scroll clear of it instead of running underneath. */}
-      <pre className="overflow-x-auto rounded-[inherit] p-4 pr-24 font-mono text-sm leading-relaxed text-fg">
+      <pre className="overflow-x-auto rounded-[inherit] p-4 pr-24 font-mono text-sm leading-relaxed text-primary">
         <code>{code}</code>
       </pre>
       <Button variant="secondary" size="sm" className="absolute top-2 right-2" leading={copied ? <CheckIcon /> : <Copy01Icon />} onClick={onCopy}>

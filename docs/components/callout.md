@@ -65,7 +65,7 @@ import { Callout } from "jenosizeui";
   Reaches **only** the icon container; the copy stays neutral so the message, not the colour,
   carries the meaning. Inside that container it reaches **only the glyph** — the box itself is
   **one treatment for every tone**: Untitled UI's `FeaturedIcon` **`modern`**, a raised rounded
-  square (`bg-bg-raised` + `shadow-skeuomorphic` + a hairline `ring-border-strong`). The shape is
+  square (`bg-primary_alt` + `shadow-skeuomorphic` + a hairline `ring-primary`). The shape is
   **not** a function of `tone`. It was once — `neutral` took this box and the five colours took a
   soft tinted circle — and two silhouettes in one six-cell tone grid read as two different kinds of
   object. UUI ships no soft-wash-on-square theme (`light` is the circle, `modern` the square), so
@@ -73,11 +73,11 @@ import { Callout } from "jenosizeui";
 
   Two deliberate value-level deviations from the reference (AGENTS §8 — port the values, keep our
   tokens, never fork the axis):
-  - **`bg-bg-raised`, not UUI's `bg-primary`** (= our `bg-bg`). A Callout usually sits ON a `bg`
+  - **`bg-primary_alt`, not UUI's `bg-primary`** (= our `bg-primary`). A Callout usually sits ON a `bg`
     surface, and in dark an equal fill plus an invisible black shadow left the box merely outlined.
   - **the glyph runs on the shared `FG` axis** (`src/lib/color.ts`, -700 light / -300 dark) rather
     than UUI's -600/-500. `FG.error` is already error-600, i.e. 1:1; `neutral` is
-    `text-fg-secondary` (gray-700/300), which IS UUI `modern`'s gray.
+    `text-secondary` (gray-700/300), which IS UUI `modern`'s gray.
 
 - **`size`** — `sm` · **`md`** · `lg`. Scales padding, the icon container, the title/description type
   ramp, **and the action buttons** (`sm`→`sm`, `md`→`md`, `lg`→`lg`) together. The container's radius
@@ -90,12 +90,12 @@ button hover / focus-visible / active / disabled treatments unchanged.
 
 ## Tokens used
 
-- `bg-bg-raised` · `shadow-skeuomorphic` · `ring-border-strong` (the icon container, for **every**
+- `bg-primary_alt` · `shadow-skeuomorphic` · `ring-primary` (the icon container, for **every**
   tone — the `secondary` `Button` box, on the lifting surface rather than `bg`: a Callout usually
   sits ON a `bg` surface, and in dark an equal fill under an invisible black shadow left the box
   merely outlined)
-- `text-fg-*` (the icon glyph, via `FG`) · `text-fg-secondary` (the `neutral` glyph)
-- `text-fg` (title) · `text-fg-muted` (description)
+- `text-fg-*` (the icon glyph, via `FG`) · `text-secondary` (the `neutral` glyph)
+- `text-primary` (title) · `text-tertiary` (description)
 
 ## Accessibility
 

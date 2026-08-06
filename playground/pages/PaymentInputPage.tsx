@@ -213,8 +213,8 @@ function PaymentInputPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Payment input playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Payment input playground</h3>
+        <p className="text-sm text-tertiary">
           Configure one card field and copy the code — every prop is a control. Type over the prefill to watch the mark switch.
         </p>
       </div>
@@ -250,7 +250,7 @@ function PaymentInputPlayground() {
               fullWidth={cfg.fullWidth}
             />
             {cfg.scrollFade ? (
-              <p className="mt-2 text-xs text-fg-muted">
+              <p className="mt-2 text-xs text-tertiary">
                 Preview narrowed so the number overflows — a fade needs something to scroll. Prefill a card if the field is empty.
               </p>
             ) : null}
@@ -375,8 +375,8 @@ function CheckoutForm() {
     <Card padding="lg" className="w-full max-w-md">
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <h4 className="text-lg font-semibold text-fg">Payment details</h4>
-          <p className="text-sm text-fg-muted">Pro plan · $148.00 billed monthly</p>
+          <h4 className="text-lg font-semibold text-primary">Payment details</h4>
+          <p className="text-sm text-tertiary">Pro plan · $148.00 billed monthly</p>
         </div>
 
         <PaymentInput
@@ -407,13 +407,13 @@ function CheckoutForm() {
           Pay $148.00
         </Button>
 
-        <p className="flex items-center justify-center gap-1.5 text-xs text-fg-muted">
+        <p className="flex items-center justify-center gap-1.5 text-xs text-tertiary">
           <Lock01Icon className="size-3.5 shrink-0" />
           Encrypted end-to-end — we never store the full number.
         </p>
 
         {paid ? (
-          <p className="text-center text-sm text-fg-success">
+          <p className="text-center text-sm text-success-primary">
             Approved — {BRAND_NAME[meta.cardType]} ending {meta.digits.slice(-4)}.
           </p>
         ) : null}
@@ -461,7 +461,7 @@ function BrandGatePlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {rejected
               ? `${BRAND_NAME[preset]} is outside the accepted set → the field goes invalid and shows ${custom ? "your brandError copy" : 'the default "This card type isn\'t accepted."'}.`
               : preset === "unknown"
@@ -512,15 +512,15 @@ function SavedCards() {
 
   return (
     <Card padding="lg" className="flex w-full max-w-md flex-col gap-5">
-      <h4 className="text-md font-semibold text-fg">Payment methods</h4>
+      <h4 className="text-md font-semibold text-primary">Payment methods</h4>
 
       <div className="flex flex-col gap-3">
         {cards.map((c) => (
           <Card key={c.last4} variant="outlined" padding="none" className="flex items-center gap-3 px-3 py-2.5">
             <BrandMark brand={c.brand} />
-            <span className="text-sm font-medium text-fg">•••• {c.last4}</span>
-            <span className="text-sm text-fg-muted">Expires {c.exp}</span>
-            {c.primary ? <span className="ml-auto rounded-full bg-bg-brand-soft px-2 py-0.5 text-xs font-medium text-fg-brand">Default</span> : null}
+            <span className="text-sm font-medium text-primary">•••• {c.last4}</span>
+            <span className="text-sm text-tertiary">Expires {c.exp}</span>
+            {c.primary ? <span className="ml-auto rounded-full bg-brand-primary px-2 py-0.5 text-xs font-medium text-brand-secondary">Default</span> : null}
           </Card>
         ))}
       </div>
@@ -605,23 +605,23 @@ function DetectionPlayground() {
           />
           <Card variant="outlined" padding="none">
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 px-4 py-3 font-mono text-xs">
-              <dt className="text-fg-muted">mark</dt>
+              <dt className="text-tertiary">mark</dt>
               <dd>
                 <BrandMark brand={meta.cardType} />
               </dd>
-              <dt className="text-fg-muted">cardType</dt>
-              <dd className="text-fg">
-                {meta.cardType} <span className="text-fg-muted">({BRAND_NAME[meta.cardType]})</span>
+              <dt className="text-tertiary">cardType</dt>
+              <dd className="text-primary">
+                {meta.cardType} <span className="text-tertiary">({BRAND_NAME[meta.cardType]})</span>
               </dd>
-              <dt className="text-fg-muted">digits</dt>
-              <dd className="text-fg">
+              <dt className="text-tertiary">digits</dt>
+              <dd className="text-primary">
                 {meta.digits === "" ? "—" : meta.digits}{" "}
-                <span className="text-fg-muted">
+                <span className="text-tertiary">
                   ({meta.digits.length} / {target})
                 </span>
               </dd>
-              <dt className="text-fg-muted">accepted</dt>
-              <dd className={meta.accepted ? "text-fg-success" : "text-fg-error"}>{String(meta.accepted)}</dd>
+              <dt className="text-tertiary">accepted</dt>
+              <dd className={meta.accepted ? "text-success-primary" : "text-error-primary"}>{String(meta.accepted)}</dd>
             </dl>
           </Card>
         </div>
@@ -648,7 +648,7 @@ function DetectionPlayground() {
           <button
             type="button"
             onClick={() => apply("4242")}
-            className="rounded-lg border border-border bg-bg px-3 py-2 text-sm font-semibold text-fg-secondary transition-colors hover:bg-bg-muted"
+            className="rounded-lg border border-secondary bg-primary px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-tertiary"
           >
             Reset to “4242”
           </button>
@@ -656,7 +656,7 @@ function DetectionPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {meta.cardType === "unknown"
               ? "No pattern matches yet, so cardType is `unknown` and the resting mark shows — detection never guesses."
               : `The first ${meta.cardType === "amex" ? "two" : "one to four"} digits already identify ${BRAND_NAME[meta.cardType]}; the mark switched long before the number is complete.`}
@@ -761,7 +761,7 @@ function FormErrorPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {ERROR_NOTE[source]}
             {source === "parent" && !gated ? " (The gate is off right now, so there's nothing to override — turn it on to watch the parent message hold.)" : ""}
           </p>
@@ -814,7 +814,7 @@ function EmptyPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {defaultBrand === "unknown"
               ? "unknown is the default: an anonymous card mark that commits to no network (Untitled UI reuses the Mastercard artwork for it). Detection still overrides it the moment a pattern matches."
               : `The resting mark is pinned to ${BRAND_NAME[defaultBrand]} — display only. Type a number from another network and detection wins immediately.`}
@@ -873,10 +873,10 @@ function MaskPlayground() {
           </div>
           <Card variant="outlined" padding="none">
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 px-4 py-3 font-mono text-xs">
-              <dt className="text-fg-muted">in</dt>
-              <dd className="truncate text-fg">{raw}</dd>
-              <dt className="text-fg-muted">out</dt>
-              <dd className="truncate text-fg">{masked}</dd>
+              <dt className="text-tertiary">in</dt>
+              <dd className="truncate text-primary">{raw}</dd>
+              <dt className="text-tertiary">out</dt>
+              <dd className="truncate text-primary">{masked}</dd>
             </dl>
           </Card>
         </div>
@@ -899,7 +899,7 @@ function MaskPlayground() {
       }
       footer={
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">
+          <p className="text-sm text-tertiary">
             {c === "amex"
               ? "Amex prints its 15 digits as 4-6-5, and so does the field — paste the issuer's own spacing and it survives untouched. (Untitled UI groups every brand 4-4-4-x, which would render this 3782 8224 6310 005 — spacing the card never shows.)"
               : c === "junk"
@@ -1224,7 +1224,7 @@ export function PaymentInputPage() {
           {(["visa", "mastercard", "amex", "unionpay", "jcb", "unknown"] as const).map((b) => (
             <div key={b} className="flex flex-col items-center gap-2">
               <BrandMark brand={b} />
-              <span className="font-mono text-xs text-fg-muted">{b}</span>
+              <span className="font-mono text-xs text-tertiary">{b}</span>
             </div>
           ))}
         </div>

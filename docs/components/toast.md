@@ -219,9 +219,9 @@ Two axes, neither of them a size — toasts are a single fixed size.
 - **`type`** — `neutral` · **`info`** · `success` · `warning` · `error` — selected by the `toast.*`
   method (plain `toast()` → `info`). Drives the leading glyph, the icon-circle tint and the glyph
   colour, plus the live-region priority; the card surface, edge and text stay neutral for legibility.
-  - `neutral`: a bell glyph in `--color-fg-muted` on a `--color-bg-subtle` circle **with a
-    `--color-border` hairline**. The one member with no hue to carry — a release note, a mention, an
-    FYI. `--color-fg-muted` is what `lib/color.ts`'s `FG.neutral` resolves to, so the shared tone
+  - `neutral`: a bell glyph in `--color-text-tertiary` on a `--color-bg-secondary` circle **with a
+    `--color-border-secondary` hairline**. The one member with no hue to carry — a release note, a mention, an
+    FYI. `--color-text-tertiary` is what `lib/color.ts`'s `FG.neutral` resolves to, so the shared tone
     agrees with the library-wide colour axis. The circle stays a circle: a square in that row would
     read as a different kind of thing. It is the **only** tint with a ring, and that is the point:
     measured on the real card, the wash alone is **1.05:1** against `bg` in light and **1.06:1** in
@@ -230,13 +230,13 @@ Two axes, neither of them a size — toasts are a single fixed size.
     outlined `Card` draws. (`Callout` reached the same conclusion for its own neutral tone, and
     `color.ts`'s `SUBTLE.neutral` also ships a ring.) The glyph itself measures 7.36:1 / 6.89:1
     against the wash, past the 3:1 WCAG 1.4.11 asks of non-text.
-  - **`info`** (default): glyph `--color-fg-brand` on `--color-bg-brand-soft`.
-  - `success`: glyph `--color-fg-success` on `--color-bg-success-soft`.
-  - `warning`: glyph `--color-fg-warning` on `--color-bg-warning-soft`.
-  - `error`: glyph `--color-utility-error-fg` on `--color-bg-error-soft`.
+  - **`info`** (default): glyph `--color-text-brand-secondary` on `--color-bg-brand-primary`.
+  - `success`: glyph `--color-text-success-primary` on `--color-bg-success-primary`.
+  - `warning`: glyph `--color-text-warning-primary` on `--color-bg-warning-primary`.
+  - `error`: glyph `--color-utility-red-700` on `--color-bg-error-primary`.
 - **`ToastActionConfig.variant`** — **`secondary`** · `primary`, per action row entry. This is the one
   place a value picks a different ELEMENT, because a toast is a dense card:
-  - **`secondary`** (default): link-style **text** — `--color-fg-brand`, semibold, no box. This is the
+  - **`secondary`** (default): link-style **text** — `--color-text-brand-secondary`, semibold, no box. This is the
     recipe a single toast action already shipped with, which is why moving from `action` to `actions`
     changes no pixels for the common case. Note it stays brand where Untitled UI's secondary is gray:
     house style outranks resemblance (AGENTS §8).
@@ -265,31 +265,31 @@ Position is fixed at enqueue: `toast.update` cannot move a live card (it would h
 
 ## States
 
-- **resting (card):** surface `--color-bg`, 1px inset ring `--color-border-alt` (the locked floating-surface edge — a ring, not a border, so the `p-4` content box keeps its exact interior sizing), `--shadow-lg`, radius `--radius-xl`; title `--color-fg` (text-sm / `--font-weight-semibold`), description `--color-fg-muted` (text-sm / `--font-weight-normal`). Unbroken long tokens (URLs/filenames) wrap via `overflow-wrap: break-word`.
+- **resting (card):** surface `--color-bg-primary`, 1px inset ring `--color-border-secondary_alt` (the locked floating-surface edge — a ring, not a border, so the `p-4` content box keeps its exact interior sizing), `--shadow-lg`, radius `--radius-xl`; title `--color-text-primary` (text-sm / `--font-weight-semibold`), description `--color-text-tertiary` (text-sm / `--font-weight-normal`). Unbroken long tokens (URLs/filenames) wrap via `overflow-wrap: break-word`.
 - **compact vs tall card:** a **title-only** card is shorter than the 36px icon circle, so the whole row (icon · title · close X) is **vertically centered**. Any taller card top-aligns instead, keeping the glyph and the X on the first line. "Title-only" means no `description`, `meta`, `trailing`, `addOn` **or** `actions` — every body element counts, because when the test looked at only two of them a card carrying just a `meta` line was centred against content taller than the icon.
 - **entering (`data-starting-style`):** slide in off the anchored edge (per `position`) + fade in.
 - **stacked / collapsed (`data-expanded` absent):** toasts scale down and tuck behind the front card, peeking out below it (`top-*`) or above it (`bottom-*`); anything past `limit` is hidden entirely. Not applicable when `stacked={false}`.
 - **expanded (`data-expanded`, hover or focus on the viewport):** the stack fans out to full cards; auto-dismiss timers **pause** while hovered or keyboard-focused (Base UI).
 - **swiping (`data-swipe-direction`):** drag off the anchored edge to dismiss (right/left/up/down per `position`); follows the pointer and fades with distance.
 - **leaving (`data-ending-style`):** slide out off the anchored edge + fade, then collapse the row height.
-- **focus-visible (card, F6 / arrow nav):** the house outset focus — a 2px CSS **outline** `--color-ring` with 2px offset (an outline, never a box-shadow ring: it isn't clipped by the content's `overflow-hidden` and paints no offset band over page content).
+- **focus-visible (card, F6 / arrow nav):** the house outset focus — a 2px CSS **outline** `--color-focus-ring` with 2px offset (an outline, never a box-shadow ring: it isn't clipped by the content's `overflow-hidden` and paints no offset band over page content).
 - **action row:** wraps (`flex-wrap`) with a 12px gap, so a two-action row collapses to two lines rather than overflowing a narrow card.
-- **action (`secondary`) — resting/hover:** the Button link-variant recipe — `--color-fg-brand` at `--font-weight-semibold`, hover one step darker to `--color-fg-brand-hover`; color transitions pinned to 100ms linear. **focus-visible:** the same 2px outline `--color-ring`.
+- **action (`secondary`) — resting/hover:** the Button link-variant recipe — `--color-text-brand-secondary` at `--font-weight-semibold`, hover one step darker to `--color-text-brand-secondary_hover`; color transitions pinned to 100ms linear. **focus-visible:** the same 2px outline `--color-focus-ring`.
 - **action (`primary`):** a real `<Button size="sm" variant="primary">` — it brings its own resting/hover/active/disabled/focus states and its own 36px bar height.
 - **`leading` slot:** the caller's node, capped with a **direct-child** `[&>svg]:size-5` so a bare `<svg>` auto-sizes while a nested `<Avatar>`'s own glyphs are left alone. Never `aria-hidden`.
-- **`meta`:** `--text-xs` `--color-fg-muted`, `tabular-nums`, baseline-aligned with the title so a 12px timestamp sits on the title's baseline rather than centring against it. It **truncates** and is capped at a third of the row: the title is the message, so it wins the width argument. (It used to be `shrink-0`, and the "everything overflows" story is what showed the cost — a long timestamp took the whole row, squeezed the title into a ~90px column of one-word lines, and ran under the dismiss ✕.)
+- **`meta`:** `--text-xs` `--color-text-tertiary`, `tabular-nums`, baseline-aligned with the title so a 12px timestamp sits on the title's baseline rather than centring against it. It **truncates** and is capped at a third of the row: the title is the message, so it wins the width argument. (It used to be `shrink-0`, and the "everything overflows" story is what showed the cost — a long timestamp took the whole row, squeezed the title into a ~90px column of one-word lines, and ran under the dismiss ✕.)
 - **`trailing` slot:** same direct-child cap at `[&>svg]:size-4`, pushed right with `ml-auto` rather than `justify-between` — with `justify-between` a card that had no trailing node handed the right edge back to `meta`, which is the layout this replaced.
 - **`addOn`:** the card contributes only the block's place and the gap above it; everything inside is the caller's. The one concession is `[&>img]:w-full` (plus the library's corner and `object-cover`), so an image narrower than the column does not read as accidentally indented. **Don't put a progress bar here** — the card already draws one on its bottom edge for the dismiss countdown, and a second bar in the body reads as a bug rather than as two different measurements. The slot accepts one; the docs and demos deliberately do not teach it.
-- **countdown:** a 4px track on the card's bottom edge, clipped by a card-sized `rounded-xl overflow-hidden` overlay rather than rounding itself — a border radius clamps to half the box height, so `rounded-b-xl` on a 4px bar renders a 2px corner while the card's edge has already swept well inward, and both ends stuck out past the curve. It carries a **type-coloured** solid fill (`--color-bg-neutral-solid` · `--color-bg-brand` for `info` · `--color-bg-success-solid` · `--color-bg-warning-solid` · `--color-bg-error`) that `scaleX`es from 1 to 0 over `duration`, `linear`. Solid roles because a status hue carrying no text has no contrast pair to satisfy — the same argument `Indicator`'s dot fill makes. It was always brand until the reference block showed a red error card draining a purple bar. It **pauses** whenever the card is `data-expanded` — the same hover/focus state that pauses Base UI's dismiss timer, because a bar that drains while the card waits reads as broken rather than paused. Keyed on Base UI's `updateKey`, so `toast.update` (which resets the timer) restarts the animation with it.
-- **close — hover:** X icon goes `--color-fg-subtle` → `--color-fg` over a `--color-bg-ghost-hover` fill — Dialog's SHAPE (a ghost square that fills) at `size-7`, but a translucent wash rather than Dialog's own `--color-bg-subtle`, so the ✕ steps off whatever the card's fill is in either theme. **focus-visible:** 2px outline `--color-ring`; color transitions pinned to 100ms linear.
+- **countdown:** a 4px track on the card's bottom edge, clipped by a card-sized `rounded-xl overflow-hidden` overlay rather than rounding itself — a border radius clamps to half the box height, so `rounded-b-xl` on a 4px bar renders a 2px corner while the card's edge has already swept well inward, and both ends stuck out past the curve. It carries a **type-coloured** solid fill (`--color-bg-secondary-solid` · `--color-bg-brand-solid` for `info` · `--color-bg-success-solid` · `--color-bg-warning-solid` · `--color-bg-error-solid`) that `scaleX`es from 1 to 0 over `duration`, `linear`. Solid roles because a status hue carrying no text has no contrast pair to satisfy — the same argument `Indicator`'s dot fill makes. It was always brand until the reference block showed a red error card draining a purple bar. It **pauses** whenever the card is `data-expanded` — the same hover/focus state that pauses Base UI's dismiss timer, because a bar that drains while the card waits reads as broken rather than paused. Keyed on Base UI's `updateKey`, so `toast.update` (which resets the timer) restarts the animation with it.
+- **close — hover:** X icon goes `--color-text-quaternary` → `--color-text-primary` over a `--color-bg-ghost-hover` fill — Dialog's SHAPE (a ghost square that fills) at `size-7`, but a translucent wash rather than Dialog's own `--color-bg-secondary`, so the ✕ steps off whatever the card's fill is in either theme. **focus-visible:** 2px outline `--color-focus-ring`; color transitions pinned to 100ms linear.
 
 ## Tokens used
 
-- Surfaces: `--color-bg`, `--color-bg-subtle` (the `neutral` icon circle), `--color-bg-ghost-hover` (close hover — translucent, so the ✕ steps off the card's fill in either theme), `--color-bg-brand-soft`, `--color-bg-success-soft`, `--color-bg-warning-soft`, `--color-bg-error-soft`
-- Foreground: `--color-fg`, `--color-fg-muted` (description, `meta`, the `neutral` glyph), `--color-fg-subtle`, `--color-fg-brand`, `--color-fg-brand-hover` (action hover), `--color-fg-success`, `--color-fg-warning`, `--color-utility-error-fg` (the `error` glyph — the -700 step that clears AA on the soft error wash, NOT `--color-fg-error`)
-- Card edge: `--color-border-alt` (1px inset ring); `--color-border` (the `neutral` icon circle's hairline)
-- Via `<Progress>`: `--color-bg-muted` (track), `--color-bg-brand` (fill)
-- Focus outline: `--color-ring` (2px CSS outline, 2px offset — no ring-offset band)
+- Surfaces: `--color-bg-primary`, `--color-bg-secondary` (the `neutral` icon circle), `--color-bg-ghost-hover` (close hover — translucent, so the ✕ steps off the card's fill in either theme), `--color-bg-brand-primary`, `--color-bg-success-primary`, `--color-bg-warning-primary`, `--color-bg-error-primary`
+- Foreground: `--color-text-primary`, `--color-text-tertiary` (description, `meta`, the `neutral` glyph), `--color-text-quaternary`, `--color-text-brand-secondary`, `--color-text-brand-secondary_hover` (action hover), `--color-text-success-primary`, `--color-text-warning-primary`, `--color-utility-red-700` (the `error` glyph — the -700 step that clears AA on the soft error wash, NOT `--color-text-error-primary`)
+- Card edge: `--color-border-secondary_alt` (1px inset ring); `--color-border-secondary` (the `neutral` icon circle's hairline)
+- Via `<Progress>`: `--color-bg-tertiary` (track), `--color-bg-brand-solid` (fill)
+- Focus outline: `--color-focus-ring` (2px CSS outline, 2px offset — no ring-offset band)
 - Radii: `--radius-xl` (card, and the countdown track's bottom corners), `--radius-full` (icon circle), `--radius-xs` (a `secondary` action), `--radius-md` (close hit area)
 - Shadow: `--shadow-lg`
 - Typography: `--text-sm` (+ `--text-sm--line-height`), `--font-weight-semibold` (title + action), `--font-weight-normal` (description)

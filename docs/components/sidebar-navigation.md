@@ -73,7 +73,7 @@ Depth is expressed **structurally, never as a number**: each level renders its c
 
 Items are discriminated **structurally**, in the same order `DropdownMenu`'s `ItemList` uses, so the library's two data-driven nav components read identically: `"separator" in item` → `"group" in item` → `"items" in item` (a disclosure) → else a leaf.
 
-A separator's `variant` picks its **texture, not its color** — `line` is the solid hairline (Untitled UI's only divider) and `dot` draws the same `--color-border` as 2px dots on a 5px pitch. Two weights of one rule, so a nav can mark a major seam with `line` and a minor one with `dot` without introducing a second color. `dot` is a repeating radial-gradient rather than `border-dotted`: at hairline weight a dotted border is 1px _squares_ with 1px gaps, which renders as a fuzzy dash at fractional device pixels and never as dots.
+A separator's `variant` picks its **texture, not its color** — `line` is the solid hairline (Untitled UI's only divider) and `dot` draws the same `--color-border-secondary` as 2px dots on a 5px pitch. Two weights of one rule, so a nav can mark a major seam with `line` and a minor one with `dot` without introducing a second color. `dot` is a repeating radial-gradient rather than `border-dotted`: at hairline weight a dotted border is 1px _squares_ with 1px gaps, which renders as a fuzzy dash at fractional device pixels and never as dots.
 
 | `NavLink` field | Type                  | Notes                                                                               |
 | --------------- | --------------------- | ----------------------------------------------------------------------------------- |
@@ -208,10 +208,10 @@ Mobile is **not** SidebarNavigation's job — wrap it in a `Drawer`. Owning a br
 
 **`accent`** — how the current row is coloured.
 
-| Value                 | Current row                                                       |
-| --------------------- | ----------------------------------------------------------------- |
-| **`brand`** (default) | `--color-bg-brand-soft` fill, `--color-fg-brand` label and icon.  |
-| `neutral`             | Untitled UI's exact recipe: `--color-bg-subtle` fill, gray label. |
+| Value                 | Current row                                                                     |
+| --------------------- | ------------------------------------------------------------------------------- |
+| **`brand`** (default) | `--color-bg-brand-primary` fill, `--color-text-brand-secondary` label and icon. |
+| `neutral`             | Untitled UI's exact recipe: `--color-bg-secondary` fill, gray label.            |
 
 `brand` is a **deliberate divergence from Untitled UI**, which marks the current row with a neutral `bg-secondary` — at sidebar scale that is a one-step ramp move, and in dark mode (gray-900 on gray-950) very nearly invisible. `neutral` keeps UUI's recipe verbatim for a quieter admin shell. (There is no standing 1:1 contract to deviate FROM — see AGENTS §8; the house look is the shipped library. This is a choice between two recipes, not an exception to a rule.)
 
@@ -219,7 +219,7 @@ Mobile is **not** SidebarNavigation's job — wrap it in a `Drawer`. Owning a br
 
 | Value                | Mark                                                                                                                                |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **`line`** (default) | A continuous hairline (`--color-border`) down the whole level.                                                                      |
+| **`line`** (default) | A continuous hairline (`--color-border-secondary`) down the whole level.                                                            |
 | `dot`                | A 4px dot per nested row, in the row's own colour — the current child's dot lights up with its label, and the row's fill covers it. |
 | `none`               | Nothing. The indent alone carries the nesting.                                                                                      |
 
@@ -270,15 +270,15 @@ Where a section repeats its own href on a child (`Employee` → `All employees`,
 
 ### Visual states
 
-- **rest → hover → current → current+hover** — transparent, then `--color-bg-subtle` on hover; the current row takes the accent fill (`--color-bg-brand-soft`, or `--color-bg-subtle` under `accent="neutral"`) and one step up on hover.
-- **label** — `--color-fg-secondary` → `--color-fg-secondary-hover`; the current row takes `--color-fg-brand`. Always `font-semibold`: no weight reflow between states.
-- **icon (and the caret, and the `dot` guide's bullet)** — `--color-fg-quaternary` → `--color-fg-quaternary-hover`, on the same trigger as the label, and the accent colour when current. Deliberately **not** the `line` guide's `--color-border-strong`, which Tree _does_ spend on its chevron and dot: a nav row's leading icon is often the only way to tell two rows apart at a glance, and it is the sole content of a collapsed rail row, so it is closer to content than to furniture. At `border-strong` (1.47:1 on white) the column washed out.
+- **rest → hover → current → current+hover** — transparent, then `--color-bg-secondary` on hover; the current row takes the accent fill (`--color-bg-brand-primary`, or `--color-bg-secondary` under `accent="neutral"`) and one step up on hover.
+- **label** — `--color-text-secondary` → `--color-text-secondary_hover`; the current row takes `--color-text-brand-secondary`. Always `font-semibold`: no weight reflow between states.
+- **icon (and the caret, and the `dot` guide's bullet)** — `--color-fg-quaternary` → `--color-fg-quaternary_hover`, on the same trigger as the label, and the accent colour when current. Deliberately **not** the `line` guide's `--color-border-primary`, which Tree _does_ spend on its chevron and dot: a nav row's leading icon is often the only way to tell two rows apart at a glance, and it is the sole content of a collapsed rail row, so it is closer to content than to furniture. At `border-strong` (1.47:1 on white) the column washed out.
 - **trailing slot** — inherits the **row's** text colour, not the page's. A `<Badge seamless>` derives its fill from inherited colour, so this is what makes a count chip track hover and the current state the way the same chip does in Tabs and Tag.
 - **trailing placement** — the chip sits **directly after the label**, one `gap-2` (the row's own icon gap) away — it is **not** pushed to the row's far edge. Label + `trailing` are one run inside a `flex-1` wrapper (`ROW_MAIN`), and that wrapper eats the slack, so the **caret** still sits at the trailing edge. A count belongs to the thing it counts; right-aligned across a variable-width column it reads as a second, unrelated column (this is a deliberate deviation from Untitled UI's `nav-item.tsx`, which puts `flex-1` on the label). The label is still the only thing that gives way: it keeps `min-w-0 truncate` while the chip stays `shrink-0`.
 - **trail (an ancestor of the current row)** — the **accent colour on label and icon**, but **no fill** while the section is open; the fill returns the moment the section is collapsed, since the header is then the only thing that can say "you are in here". The two signals are split on purpose: the **fill is exclusive** (one row is current), the **colour is not** (the whole path down to it is active). A trail row carries no `aria-current` — only one element on a page may.
-- **focus-visible** — the locked outset outline: 2px `--color-ring` at 2px offset, plus `focus-visible:z-10` so the ring is never clipped by the next row.
+- **focus-visible** — the locked outset outline: 2px `--color-focus-ring` at 2px offset, plus `focus-visible:z-10` so the ring is never clipped by the next row.
 - **disabled** — `opacity-50` and `cursor-not-allowed`; the row renders as a `<span aria-disabled="true">`, so it is not a link and not focusable. A disabled row drops its `action`.
-- **row action** — `opacity-0` until the row is hovered; always shown while focused or while its menu is open. Under `reveal: "always"` the fade is dropped entirely (the row reserves the slot either way, so nothing moves), and the control keeps its own hover: `--color-bg-muted` fill + `--color-fg-secondary` glyph.
+- **row action** — `opacity-0` until the row is hovered; always shown while focused or while its menu is open. Under `reveal: "always"` the fade is dropped entirely (the row reserves the slot either way, so nothing moves), and the control keeps its own hover: `--color-bg-tertiary` fill + `--color-text-secondary` glyph.
 
 ### Motion
 
@@ -288,18 +288,18 @@ Where a section repeats its own href on a child (`Employee` → `All employees`,
 
 ## Tokens used
 
-- `--color-bg` — the column surface
-- `--color-bg-subtle` — row hover, and the current row under `accent="neutral"`
-- `--color-bg-muted` — a neutral current row on hover, and the skeleton bars
-- `--color-bg-ghost-hover` — the row action's hover wash. Translucent on purpose: the action only appears while the row is hovered, so its wash has to clear the row's HOVER fill — and that fill is `bg-bg-muted` on a neutral current row, which a named stop cannot beat
-- `--color-bg-brand-soft` / `--color-utility-brand-soft-hover` — the current row under `accent="brand"`, rest / hover
-- `--color-fg-brand` — label and icon of the current row **and of its trail ancestors**, under `accent="brand"`
-- `--color-fg-secondary` / `--color-fg-secondary-hover` — row label rest / hover (and both current and trail under `accent="neutral"`)
-- `--color-fg-quaternary` / `--color-fg-quaternary-hover` — row icon, chevron, rail caret, the `dot` guide's bullet, and the row action
-- `--color-border-strong` — the `line` guide's trunk
-- `--color-fg-subtle` — group subheading
-- `--color-border` — separator hairline and the collapse handle grip. **Not** the nesting guide: that is `border-strong`, so the trunk reads as part of the row rather than as a container edge
-- `--color-ring` — focus-visible outline
+- `--color-bg-primary` — the column surface
+- `--color-bg-secondary` — row hover, and the current row under `accent="neutral"`
+- `--color-bg-tertiary` — a neutral current row on hover, and the skeleton bars
+- `--color-bg-ghost-hover` — the row action's hover wash. Translucent on purpose: the action only appears while the row is hovered, so its wash has to clear the row's HOVER fill — and that fill is `bg-tertiary` on a neutral current row, which a named stop cannot beat
+- `--color-bg-brand-primary` / `--color-utility-brand-100` — the current row under `accent="brand"`, rest / hover
+- `--color-text-brand-secondary` — label and icon of the current row **and of its trail ancestors**, under `accent="brand"`
+- `--color-text-secondary` / `--color-text-secondary_hover` — row label rest / hover (and both current and trail under `accent="neutral"`)
+- `--color-fg-quaternary` / `--color-fg-quaternary_hover` — row icon, chevron, rail caret, the `dot` guide's bullet, and the row action
+- `--color-border-primary` — the `line` guide's trunk
+- `--color-text-quaternary` — group subheading
+- `--color-border-secondary` — separator hairline and the collapse handle grip. **Not** the nesting guide: that is `border-strong`, so the trunk reads as part of the row rather than as a container edge
+- `--color-focus-ring` — focus-visible outline
 - `--radius-md` — row corner radius
 - `--text-sm`, `--text-sm--line-height` — row label
 - `--text-xs`, `--text-xs--line-height` — group subheading

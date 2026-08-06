@@ -83,7 +83,7 @@ export function TagInput(props: TagInputProps) {
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
-        className="min-w-[4rem] flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed"
+        className="min-w-[4rem] flex-1 bg-transparent text-primary outline-none placeholder:text-quaternary disabled:cursor-not-allowed"
       />
 
       {name ? tags.map((tag, i) => <input key={`hidden-${tag}-${i}`} type="hidden" name={name} value={tag} />) : null}

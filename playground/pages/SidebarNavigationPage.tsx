@@ -66,8 +66,8 @@ function AppFrame({ children, note, height = 420 }: { children: React.ReactNode;
           refuses it (`shrink-0`), so the page stand-in has to absorb it by wrapping.
           `wrap-anywhere`, not `break-words`: only the former shrinks the paragraph's
           own min-content width, which is what a centred flex child is sized from. */}
-      <div className="flex min-w-0 flex-1 items-center justify-center border-l border-border bg-bg-subtle p-6">
-        <p className="max-w-[26ch] text-center text-sm wrap-anywhere text-fg-muted">{note}</p>
+      <div className="flex min-w-0 flex-1 items-center justify-center border-l border-secondary bg-secondary p-6">
+        <p className="max-w-[26ch] text-center text-sm wrap-anywhere text-tertiary">{note}</p>
       </div>
     </Card>
   );
@@ -473,13 +473,13 @@ function ProviderStory() {
       <SidebarProvider>
         <Card variant="outlined" padding="none" className="flex h-[420px] w-full overflow-hidden">
           <SidebarNavigation toggle aria-label="Main" activeHref={route} onNavigate={onNavigate} items={PROVIDER_ITEMS} />
-          <div className="flex flex-1 flex-col border-l border-border bg-bg-subtle">
-            <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+          <div className="flex flex-1 flex-col border-l border-secondary bg-secondary">
+            <div className="flex items-center gap-2 border-b border-secondary px-3 py-2">
               <SidebarTrigger />
-              <span className="text-sm font-semibold text-fg">{route}</span>
+              <span className="text-sm font-semibold text-primary">{route}</span>
             </div>
             <div className="flex flex-1 items-center justify-center p-6">
-              <p className="max-w-[30ch] text-center text-sm text-fg-muted">
+              <p className="max-w-[30ch] text-center text-sm text-tertiary">
                 Toggle with the header button, the edge handle, or{" "}
                 <Badge variant="outline" size="sm" className="pointer-events-none">
                   ⌘B
@@ -1145,11 +1145,11 @@ export function SidebarNavigationPage() {
 
       <section className="flex flex-col gap-8">
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold text-fg">Stories</h2>
-          <p className="text-sm text-fg-muted">
+          <h2 className="text-xl font-semibold text-primary">Stories</h2>
+          <p className="text-sm text-tertiary">
             What the sidebar is for, and how it behaves under real conditions. Rows are real links, so every demo on this page intercepts{" "}
-            <code className="text-fg">onNavigate</code> and moves its own <code className="text-fg">activeHref</code> instead of the browser&rsquo;s URL — the
-            snippets show the router wiring a real app would use.
+            <code className="text-primary">onNavigate</code> and moves its own <code className="text-primary">activeHref</code> instead of the browser&rsquo;s
+            URL — the snippets show the router wiring a real app would use.
           </p>
         </div>
         <ShellStory />
@@ -1165,9 +1165,10 @@ export function SidebarNavigationPage() {
 
       <section className="flex flex-col gap-8">
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold text-fg">Reference</h2>
-          <p className="text-sm text-fg-muted">
-            Every row kind and structural element. Flip each block to <code className="text-fg">Code</code>, and use the per-block theme toggle to check dark.
+          <h2 className="text-xl font-semibold text-primary">Reference</h2>
+          <p className="text-sm text-tertiary">
+            Every row kind and structural element. Flip each block to <code className="text-primary">Code</code>, and use the per-block theme toggle to check
+            dark.
           </p>
         </div>
 

@@ -148,7 +148,7 @@ describe("PaymentInput", () => {
       ["lg", "pl-2.5"],
     ] as const) {
       const { container, unmount } = render(<PaymentInput label="Card number" size={size} />);
-      const shell = container.querySelector('[class*="outline-border-strong"]');
+      const shell = container.querySelector('[class*="outline-primary"]');
       expect(shell?.className).toContain(cls);
       const logo = container.querySelector('span[aria-hidden="true"]');
       expect(logo?.className).toContain("h-6");
@@ -166,7 +166,7 @@ describe("PaymentInput", () => {
       ["lg", "h-11", "gap-2"],
     ] as const) {
       const { container, unmount } = render(<PaymentInput label="Card number" size={size} />);
-      const shell = container.querySelector('[class*="outline-border-strong"]');
+      const shell = container.querySelector('[class*="outline-primary"]');
       expect(shell?.className).toContain(h);
       expect(shell?.className).toContain(gap);
       unmount();
@@ -177,22 +177,22 @@ describe("PaymentInput", () => {
     render(<PaymentInput label="Card number" />);
     const input = screen.getByLabelText("Card number") as HTMLInputElement;
     expect(input.className).toContain("autofill:rounded-md");
-    expect(input.className).toContain("autofill:text-fg");
+    expect(input.className).toContain("autofill:text-primary");
     expect(input.className).not.toContain("tabular-nums");
   });
 
   it("invalid (no message) reddens the shell edge without rendering an error", () => {
     const { container } = render(<PaymentInput label="Card number" invalid />);
-    const shell = container.querySelector('[class*="outline-border-error"]');
-    expect(shell?.className).toContain("outline-border-error");
-    expect(shell?.className).toContain("focus-within:outline-ring-error");
+    const shell = container.querySelector('[class*="outline-error_subtle"]');
+    expect(shell?.className).toContain("outline-error_subtle");
+    expect(shell?.className).toContain("focus-within:outline-focus-ring-error");
     expect(screen.getByLabelText("Card number")).toHaveAttribute("aria-invalid", "true");
   });
 
   it("error marks the control invalid and reddens the asterisk", () => {
     render(<PaymentInput label="Card number" required error="Enter a valid card number" />);
     expect(screen.getByLabelText(/Card number/)).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByText("*").className).toContain("text-fg-error");
+    expect(screen.getByText("*").className).toContain("text-error-primary");
   });
 
   it("hideRequiredIndicator hides the asterisk but keeps required semantics", () => {
@@ -215,9 +215,9 @@ describe("PaymentInput", () => {
     expect(container.querySelector(":scope svg g.fill-fg-quaternary rect")).not.toBeNull();
   });
 
-  it("renders the UUI card frame hairline via the theme-aware stroke-border token", () => {
+  it("renders the UUI card frame hairline via the theme-aware stroke-border-secondary token", () => {
     const { container } = render(<PaymentInput label="Card number" defaultBrand="visa" />);
-    expect(container.querySelector(":scope svg path.stroke-border")).not.toBeNull();
+    expect(container.querySelector(":scope svg path.stroke-border-secondary")).not.toBeNull();
   });
 
   it("acceptedBrands marks a non-accepted brand invalid with a default message", async () => {

@@ -31,7 +31,7 @@ import { StoryPlayground } from "../ui/StoryPlayground";
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex w-full flex-col gap-2">
-      <p className="font-mono text-xs text-fg-muted">{label}</p>
+      <p className="font-mono text-xs text-tertiary">{label}</p>
       <Card variant="outlined" padding="none">
         {children}
       </Card>
@@ -437,7 +437,7 @@ function IllustrationStory() {
     >
       <div className="grid w-full gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <p className="font-mono text-xs text-fg-muted">illustration · lg</p>
+          <p className="font-mono text-xs text-tertiary">illustration · lg</p>
           <Card variant="outlined" padding="none" className="flex items-center justify-center">
             <Callout
               illustration="cloud"
@@ -450,7 +450,7 @@ function IllustrationStory() {
         </div>
 
         <div className="flex flex-col gap-2">
-          <p className="font-mono text-xs text-fg-muted">icon · sm</p>
+          <p className="font-mono text-xs text-tertiary">icon · sm</p>
           <Card variant="outlined" padding="none" className="flex items-center justify-center">
             <Callout
               icon={<SearchLgIcon />}
@@ -482,11 +482,11 @@ const WHOLE_SCREEN_CODE = `const files = [
       value: "all",
       label: "All files",
       content: (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border-secondary">
           {files.map((file) => (
             <li key={file.id} className="flex items-center justify-between gap-4 px-6 py-3">
-              <span className="text-sm font-medium text-fg">{file.name}</span>
-              <span className="text-sm text-fg-muted">{file.when}</span>
+              <span className="text-sm font-medium text-primary">{file.name}</span>
+              <span className="text-sm text-tertiary">{file.when}</span>
             </li>
           ))}
         </ul>
@@ -531,11 +531,11 @@ function WholeScreenStory() {
               value: "all",
               label: "All files",
               content: (
-                <ul className="divide-y divide-border">
+                <ul className="divide-y divide-border-secondary">
                   {SHARED_FILES.map((file) => (
                     <li key={file.id} className="flex items-center justify-between gap-4 px-6 py-3">
-                      <span className="text-sm font-medium text-fg">{file.name}</span>
-                      <span className="text-sm text-fg-muted">{file.when}</span>
+                      <span className="text-sm font-medium text-primary">{file.name}</span>
+                      <span className="text-sm text-tertiary">{file.when}</span>
                     </li>
                   ))}
                 </ul>
@@ -575,15 +575,15 @@ function OnboardingStory() {
         {created ? (
           <div className="flex flex-col gap-3 p-6">
             <div className="flex items-center gap-2">
-              <p className="font-semibold text-fg">Projects</p>
+              <p className="font-semibold text-primary">Projects</p>
               <Badge size="sm" color="success">
                 1
               </Badge>
             </div>
             <Card variant="outlined" padding="md" className="flex items-center justify-between gap-4">
               <div className="flex flex-col">
-                <span className="text-sm font-medium text-fg">Untitled project</span>
-                <span className="text-sm text-fg-muted">Created just now</span>
+                <span className="text-sm font-medium text-primary">Untitled project</span>
+                <span className="text-sm text-tertiary">Created just now</span>
               </div>
               <Button size="sm" variant="secondary" onClick={() => setCreated(false)}>
                 Undo
@@ -626,11 +626,11 @@ const FAILURE_CODE = `const [state, setState] = useState("failed");
     actions={[{ label: "Retry now", onClick: retry, leading: <RefreshCw01Icon /> }]}
   />
 ) : (
-  <ul className="divide-y divide-border">
+  <ul className="divide-y divide-border-secondary">
     {activity.map((entry) => (
       <li key={entry.id} className="flex items-center justify-between gap-4 px-6 py-3">
-        <span className="text-sm font-medium text-fg">{entry.name}</span>
-        <span className="text-sm text-fg-muted">{entry.when}</span>
+        <span className="text-sm font-medium text-primary">{entry.name}</span>
+        <span className="text-sm text-tertiary">{entry.when}</span>
       </li>
     ))}
   </ul>
@@ -693,11 +693,11 @@ function FailureStory() {
               actions={[{ label: retrying ? "Retrying…" : "Retry now", onClick: retry, leading: <RefreshCw01Icon /> }]}
             />
           ) : (
-            <ul className="divide-y divide-border">
+            <ul className="divide-y divide-border-secondary">
               {MEMBERS.slice(0, 3).map((member) => (
                 <li key={member.id} className="flex items-center justify-between gap-4 px-6 py-3">
-                  <span className="text-sm font-medium text-fg">{member.name}</span>
-                  <span className="text-sm text-fg-muted">commented 2h ago</span>
+                  <span className="text-sm font-medium text-primary">{member.name}</span>
+                  <span className="text-sm text-tertiary">commented 2h ago</span>
                 </li>
               ))}
             </ul>
@@ -728,7 +728,7 @@ function WhereItLivesStory() {
       <div className="flex w-full flex-col gap-6">
         {HOSTS.map((host) => (
           <div key={host.key} className="flex flex-col gap-2">
-            <p className="text-xs font-medium text-fg-muted">
+            <p className="text-xs font-medium text-tertiary">
               {host.label} — <span className="font-mono">size=&quot;{host.size}&quot;</span>
             </p>
             <div className="flex justify-center">

@@ -75,7 +75,7 @@ export function Card({
 
   // `padding="none"` means a child reaches the border box — and an inset ring is a box-shadow on
   // the Card's OWN background layer, so any child that paints a fill covers it. Measured on the
-  // playground's Overview tile (a full-bleed <Link> with `hover:bg-bg-subtle`): at rest the left
+  // playground's Overview tile (a full-bleed <Link> with `hover:bg-secondary`): at rest the left
   // edge was #EAECF0, on hover #F9FAFB — the hairline gone for as long as the pointer was over it.
   // Redraw the edge ABOVE the content there, the same fix Table's SHELL already ships for its
   // full-bleed <thead>. A padded Card cannot hit this, so it does not pay for the pseudo-element.

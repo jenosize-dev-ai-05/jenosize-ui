@@ -130,8 +130,8 @@ function PopoverPlayground() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">Popover playground</h3>
-        <p className="text-sm text-fg-muted">
+        <h3 className="text-lg font-semibold text-primary">Popover playground</h3>
+        <p className="text-sm text-tertiary">
           Configure the popover, open it from the trigger, and copy the code. A popover is portaled and anchored to its trigger, so the only way to see it is to
           open the real surface.
         </p>
