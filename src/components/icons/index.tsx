@@ -311,3 +311,61 @@ export function InboxIcon({ className, strokeWidth = 2 }: IconProps) {
     </svg>
   );
 }
+
+/** The hamburger. `PanelLeftIcon` is the SidebarNavigation's collapse handle (it depicts a
+ *  column); this one is the mobile disclosure a header hangs its nav sheet off. */
+export function MenuIcon({ className, strokeWidth = 2 }: IconProps) {
+  return (
+    <svg
+      viewBox={SVG}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  );
+}
+
+/** A month grid with a bound edge — the calendar affordance on a date field or a view switcher. */
+export function CalendarIcon({ className, strokeWidth = 2 }: IconProps) {
+  return (
+    <svg
+      viewBox={SVG}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M8 2v4M16 2v4" />
+      <rect x="3" y="6" width="18" height="16" rx="2" />
+      <path d="M3 11h18" />
+    </svg>
+  );
+}
+
+/** A clock face at 10:00 — the time half of a calendar's vocabulary (a slot, a duration, a now-line). */
+export function ClockIcon({ className, strokeWidth = 2 }: IconProps) {
+  return (
+    <svg
+      viewBox={SVG}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2" />
+    </svg>
+  );
+}
