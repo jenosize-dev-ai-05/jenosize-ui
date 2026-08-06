@@ -37,11 +37,24 @@ const BASE =
 // UUI: secondary = white fill + gray-300 ring + skeuomorphic (disabled falls back
 // to flat shadow-xs); tertiary = ghost. Icon = the quaternary gray icon ladder
 // (gray-400 resting → gray-500 hover) via currentColor.
+//
+// There is no row-hover "reveal" third variant: a `group-hover/row` box was built for Table's row
+// actions and rejected on sight. The affordance belongs to the GLYPH the pointer is on, not to
+// every control in the row it crossed — `tertiary`'s own hover already says exactly that.
 const VARIANT: Record<ButtonUtilityVariant, string> = {
   secondary:
     "bg-bg text-fg-quaternary shadow-skeuomorphic ring-1 ring-inset ring-border-strong " +
     "hover:bg-bg-subtle hover:text-fg-quaternary-hover disabled:shadow-xs",
-  tertiary: "text-fg-quaternary hover:bg-bg-subtle hover:text-fg-quaternary-hover",
+  // A TRANSLUCENT wash, not a ramp stop — the one role in the token layer that has to be, because
+  // a ghost rests with no fill and its hover must read as one step above whatever it sits ON.
+  // Chasing that with fixed stops does not converge: `bg-subtle` (gray-50) matched the hover fill
+  // of every row it sits in (Table's, SidebarNavigation's), so stepping to `bg-muted` (gray-100) fixed it —
+  // and then matched a STRIPED table's row hover exactly, which is `bg-muted` too, so a row-action
+  // icon on the row the pointer was actually on washed to the row's own colour and looked dead
+  // again. `bg-ghost-hover` composites instead of replacing, so it steps relative to all of them,
+  // and on a selected row it deepens the brand wash instead of painting gray over it. Over a
+  // resting surface it lands on gray-100, i.e. exactly where this used to be.
+  tertiary: "text-fg-quaternary hover:bg-bg-ghost-hover hover:text-fg-quaternary-hover",
 };
 
 const SIZE: Record<ButtonUtilitySize, string> = {
