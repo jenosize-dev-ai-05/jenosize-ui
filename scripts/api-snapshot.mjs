@@ -151,10 +151,9 @@ function buildSections() {
     // legitimate `— 0 exports` section, so deleting an entry file and regenerating produced a green
     // gate over a subpath that resolves to nothing for every tag-pinned consumer.
     if (exps.length === 0) dead.push(`${importPath}  (entry: ${entryFor(subpath)}${sf ? "" : " — FILE NOT FOUND"})`);
-    const lines = exps
-      .map((s) => ({ name: s.getName(), ...describe(s) }))
-      .sort((a, b) => a.name.localeCompare(b.name, "en"))
-      .map((r) => `- \`${r.kind}\` **${r.name}** — ${r.sig}`);
+    const records = exps.map((s) => ({ name: s.getName(), ...describe(s) })).sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+    const lines = ICON_SUBPATH.test(subpath) ? rosterLines(records) : records.map((r) => `- \`${r.kind}\` **${r.name}** — ${r.sig}`);
     return { importPath, count: exps.length, lines };
   });
 
@@ -163,6 +162,46 @@ function buildSections() {
     process.exit(1);
   }
   return sections;
+}
+
+/** The icon catalogue subpaths — `./icons` and `./icons/<family>`. */
+const ICON_SUBPATH = /^\.\/icons(\/|$)/;
+
+/**
+ * An icon family as a ROSTER rather than one line per export.
+ *
+ * Rendered the normal way, the six icon subpaths added ~1,750 lines to this file — 1,179 of them
+ * identical but for a name, since every core icon has the exact same signature (`IconComponent`).
+ * That is not a review aid, it is a wall that hides the twenty lines that matter.
+ *
+ * The guarantee is unchanged: exports are grouped BY SIGNATURE and every name is still listed, so a
+ * removed or renamed icon still shows up as a diff, and a changed signature still moves a whole
+ * group. Only the redundancy is gone. Names wrap at a fixed width so removing one icon touches one
+ * line instead of rewriting the block.
+ */
+function rosterLines(records) {
+  const groups = new Map();
+  for (const r of records) {
+    const key = `\`${r.kind}\` — ${r.sig}`;
+    groups.set(key, [...(groups.get(key) ?? []), r.name]);
+  }
+
+  const out = [];
+  for (const [key, names] of [...groups].sort((a, b) => b[1].length - a[1].length)) {
+    out.push(`- ${names.length} × ${key}`);
+    let line = "  ";
+    for (const name of names) {
+      const next = line === "  " ? `  ${name}` : `${line}, ${name}`;
+      if (next.length > 118) {
+        out.push(`${line},`);
+        line = `  ${name}`;
+      } else {
+        line = next;
+      }
+    }
+    if (line.trim()) out.push(line);
+  }
+  return out;
 }
 
 function render(sections) {
@@ -192,7 +231,9 @@ function parseSections(text) {
     if (h) {
       key = h[1];
       map.set(key, []);
-    } else if (key && line.startsWith("- ")) {
+    } else if (key && (line.startsWith("- ") || line.startsWith("  "))) {
+      // `  `-indented lines are an icon family's wrapped roster (see rosterLines). Without them the
+      // equality check would still be right, but the reported diff would omit every icon name.
       map.get(key).push(line);
     }
   }

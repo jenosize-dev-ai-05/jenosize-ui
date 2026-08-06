@@ -5,7 +5,7 @@
     "package.json#exports",
     "docs/components/*.md"
   ],
-  "componentCount": 37,
+  "componentCount": 38,
   "components": [
     {
       "slug": "button",
@@ -6324,6 +6324,64 @@
           "Accessibility",
           "Fixed by design (what we deliberately do NOT expose)",
           "Do / Don't"
+        ]
+      }
+    },
+    {
+      "slug": "icons",
+      "title": "Icons",
+      "status": "ready",
+      "import": "jenosizeui/icons",
+      "playground": "#/components/icons",
+      "specPath": "docs/components/icons.md",
+      "spec": {
+        "summary": "~1,900 icons across six families, each on its own subpath. Import one, ship one.",
+        "import": "import { SearchLgIcon } from \"jenosizeui/icons\"",
+        "props": [
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Notes"
+            ],
+            "rows": [
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "notes": "Sizing + colour. Layout only, never restyles internals."
+              },
+              {
+                "prop": "strokeWidth",
+                "type": "number",
+                "default": "2",
+                "notes": "Core family only — a glyph with a baked-in stroke ignores it, so it is not declared there."
+              },
+              {
+                "prop": "tone",
+                "type": "\"color\" | \"mono\"",
+                "default": "\"color\"",
+                "notes": "Brand families (payment/app/integration) — only the marks upstream draws twice."
+              }
+            ]
+          }
+        ],
+        "usage": "import { SearchLgIcon } from \"jenosizeui/icons\";\nimport { PaymentVisaIcon } from \"jenosizeui/icons/payment\";\nimport { FileTypeIcon } from \"jenosizeui/icons/file\";\n\n// Colour comes from the parent — an icon inherits `currentColor`.\n<SearchLgIcon className=\"size-5 text-fg-muted\" />;\n\n// A non-square trademark sizes on ONE axis, so it keeps its aspect.\n<PaymentVisaIcon className=\"h-6\" />;\n\n// The file family is one component with a closed `type` union.\n<FileTypeIcon type=\"pdf\" className=\"size-10\" />;",
+        "variants": null,
+        "states": null,
+        "accessibility": null,
+        "fixedByDesign": null,
+        "doDont": null,
+        "sections": [
+          "The six families",
+          "Usage",
+          "Naming",
+          "Props",
+          "Tree-shaking",
+          "Server components",
+          "The internal house set"
         ]
       }
     },

@@ -28,6 +28,7 @@ const HeaderNavigationPage = page(() => import("./pages/HeaderNavigationPage"), 
 const DropdownMenuPage = page(() => import("./pages/DropdownMenuPage"), "DropdownMenuPage");
 const FileTriggerPage = page(() => import("./pages/FileTriggerPage"), "FileTriggerPage");
 const FormPage = page(() => import("./pages/FormPage"), "FormPage");
+const IconsPage = page(() => import("./pages/IconsPage"), "IconsPage");
 const IllustrationPage = page(() => import("./pages/IllustrationPage"), "IllustrationPage");
 const IndicatorPage = page(() => import("./pages/IndicatorPage"), "IndicatorPage");
 const InputPage = page(() => import("./pages/InputPage"), "InputPage");
@@ -126,6 +127,14 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "calendar", title: "Calendar", page: CalendarPage, status: "ready", wide: true },
       { slug: "pagination", title: "Pagination", page: PaginationPage, status: "ready" },
       { slug: "callout", title: "Callout", page: CalloutPage, status: "ready" },
+    ],
+  },
+  {
+    // Foundations are the raw material a page is built FROM — an icon, a drawing — rather than a
+    // control a user operates. Illustration moved here from `Data` for the same reason.
+    label: "Foundations",
+    items: [
+      { slug: "icons", title: "Icons", page: IconsPage, status: "ready", wide: true },
       { slug: "illustration", title: "Illustration", page: IllustrationPage, status: "ready" },
     ],
   },

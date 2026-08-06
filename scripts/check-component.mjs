@@ -37,7 +37,19 @@ const REQUIRED_SECTIONS = ["## Anatomy", "## Usage", "## Props", "## Variants", 
 // Slugs the per-component gate does not apply to, with the reason it is waived.
 // `form` ships from src/form/ on the `jenosizeui/form` subpath (RHF + Zod adapter) —
 // no src/components/ folder, no docs/components spec, no main-barrel export by design.
-const WAIVED = new Map([["form", "src/form/ subpath package (jenosizeui/form) — conventional paths do not apply"]]);
+const WAIVED = new Map([
+  ["form", "src/form/ subpath package (jenosizeui/form) — conventional paths do not apply"],
+  [
+    "icons",
+    // A FAMILY, not a component: ~1,900 generated exports across six subpaths, with no `<Icons>` to
+    // render, no variants/states of its own, and deliberately nothing in the main barrel (icons ship
+    // from `jenosizeui/icons*` so an app pays for only the family it imports). Inventing an `Icons`
+    // component to satisfy this gate would be a shim that exists for the gate and nothing else.
+    // It is not ungated: `pnpm icons:check` covers naming + generation freshness + no stray glyphs,
+    // `pnpm treeshake:check` covers the bundle claim, and icons.test.tsx renders every one of them.
+    "generated icon catalogue on the jenosizeui/icons* subpaths — see docs/icon-policy.md",
+  ],
+]);
 
 function checkOne(slug) {
   const NAME = pascal(slug);

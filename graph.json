@@ -105,10 +105,12 @@
       "name": "checkbox",
       "layer": "control",
       "dependsOn": [
-        "field"
+        "field",
+        "icons"
       ],
       "transitive": [
         "field",
+        "icons",
         "overlay",
         "tooltip"
       ]
@@ -138,6 +140,7 @@
       ],
       "transitive": [
         "field",
+        "icons",
         "overlay",
         "tooltip"
       ]
@@ -209,9 +212,11 @@
       "name": "field",
       "layer": "foundation",
       "dependsOn": [
+        "icons",
         "tooltip"
       ],
       "transitive": [
+        "icons",
         "overlay",
         "tooltip"
       ]
@@ -266,10 +271,12 @@
       "name": "input",
       "layer": "control",
       "dependsOn": [
-        "field"
+        "field",
+        "icons"
       ],
       "transitive": [
         "field",
+        "icons",
         "overlay",
         "tooltip"
       ]
@@ -321,6 +328,7 @@
       ],
       "transitive": [
         "field",
+        "icons",
         "overlay",
         "tooltip"
       ]
@@ -355,6 +363,7 @@
       ],
       "transitive": [
         "field",
+        "icons",
         "overlay",
         "tooltip"
       ]
@@ -401,6 +410,7 @@
       ],
       "transitive": [
         "field",
+        "icons",
         "overlay",
         "tooltip"
       ]
@@ -450,10 +460,12 @@
       "name": "tag",
       "layer": "foundation",
       "dependsOn": [
-        "field"
+        "field",
+        "icons"
       ],
       "transitive": [
         "field",
+        "icons",
         "overlay",
         "tooltip"
       ]
@@ -467,6 +479,7 @@
       ],
       "transitive": [
         "field",
+        "icons",
         "overlay",
         "tag",
         "tooltip"
@@ -480,6 +493,7 @@
       ],
       "transitive": [
         "field",
+        "icons",
         "overlay",
         "tooltip"
       ]
@@ -488,7 +502,8 @@
       "name": "toast",
       "layer": "control",
       "dependsOn": [
-        "button"
+        "button",
+        "icons"
       ],
       "transitive": [
         "button",
@@ -518,5 +533,5 @@
       ]
     }
   ],
-  "mermaid": "graph TD\n  button[button]:::foundation\n  tooltip[tooltip]:::foundation\n  tag[tag]:::foundation\n  avatar[avatar]:::foundation\n  badge[badge]:::foundation\n  indicator[indicator]:::foundation\n  field[field]:::foundation\n  overlay[overlay]:::foundation\n  icons[icons]:::foundation\n  avatar --> icons\n  avatar --> indicator\n  avatar --> overlay\n  avatar --> tooltip\n  badge --> icons\n  breadcrumb --> icons\n  button --> icons\n  button --> tooltip\n  calendar --> card\n  calendar --> icons\n  calendar --> popover\n  callout --> button\n  callout --> illustration\n  checkbox --> field\n  combobox --> field\n  combobox --> icons\n  combobox --> overlay\n  combobox --> tag\n  date-input --> field\n  date-picker --> button\n  date-picker --> date-input\n  date-picker --> field\n  date-picker --> icons\n  date-picker --> popover\n  dialog --> button\n  dialog --> overlay\n  drawer --> button\n  drawer --> dialog\n  drawer --> overlay\n  dropdown-menu --> icons\n  dropdown-menu --> overlay\n  field --> tooltip\n  header-navigation --> button\n  header-navigation --> drawer\n  header-navigation --> icons\n  header-navigation --> sidebar-navigation\n  header-navigation --> tabs\n  input --> field\n  number-input --> field\n  number-input --> icons\n  pagination --> icons\n  pagination --> input\n  pagination --> select\n  pagination --> tooltip\n  payment-input --> field\n  popover --> button\n  popover --> dialog\n  popover --> overlay\n  radio --> field\n  select --> field\n  select --> icons\n  select --> overlay\n  select --> tag\n  sidebar-navigation --> button\n  sidebar-navigation --> dropdown-menu\n  sidebar-navigation --> icons\n  sidebar-navigation --> tooltip\n  switch --> field\n  table --> badge\n  table --> button\n  table --> callout\n  table --> checkbox\n  table --> dialog\n  table --> dropdown-menu\n  table --> icons\n  table --> input\n  table --> pagination\n  table --> select\n  table --> tag\n  table --> tooltip\n  tag --> field\n  tag-input --> field\n  tag-input --> tag\n  textarea --> field\n  toast --> button\n  tooltip --> overlay\n  tree --> icons\n  classDef foundation fill:#f4ebff,stroke:#7f56d9;"
+  "mermaid": "graph TD\n  button[button]:::foundation\n  tooltip[tooltip]:::foundation\n  tag[tag]:::foundation\n  avatar[avatar]:::foundation\n  badge[badge]:::foundation\n  indicator[indicator]:::foundation\n  field[field]:::foundation\n  overlay[overlay]:::foundation\n  icons[icons]:::foundation\n  avatar --> icons\n  avatar --> indicator\n  avatar --> overlay\n  avatar --> tooltip\n  badge --> icons\n  breadcrumb --> icons\n  button --> icons\n  button --> tooltip\n  calendar --> card\n  calendar --> icons\n  calendar --> popover\n  callout --> button\n  callout --> illustration\n  checkbox --> field\n  checkbox --> icons\n  combobox --> field\n  combobox --> icons\n  combobox --> overlay\n  combobox --> tag\n  date-input --> field\n  date-picker --> button\n  date-picker --> date-input\n  date-picker --> field\n  date-picker --> icons\n  date-picker --> popover\n  dialog --> button\n  dialog --> overlay\n  drawer --> button\n  drawer --> dialog\n  drawer --> overlay\n  dropdown-menu --> icons\n  dropdown-menu --> overlay\n  field --> icons\n  field --> tooltip\n  header-navigation --> button\n  header-navigation --> drawer\n  header-navigation --> icons\n  header-navigation --> sidebar-navigation\n  header-navigation --> tabs\n  input --> field\n  input --> icons\n  number-input --> field\n  number-input --> icons\n  pagination --> icons\n  pagination --> input\n  pagination --> select\n  pagination --> tooltip\n  payment-input --> field\n  popover --> button\n  popover --> dialog\n  popover --> overlay\n  radio --> field\n  select --> field\n  select --> icons\n  select --> overlay\n  select --> tag\n  sidebar-navigation --> button\n  sidebar-navigation --> dropdown-menu\n  sidebar-navigation --> icons\n  sidebar-navigation --> tooltip\n  switch --> field\n  table --> badge\n  table --> button\n  table --> callout\n  table --> checkbox\n  table --> dialog\n  table --> dropdown-menu\n  table --> icons\n  table --> input\n  table --> pagination\n  table --> select\n  table --> tag\n  table --> tooltip\n  tag --> field\n  tag --> icons\n  tag-input --> field\n  tag-input --> tag\n  textarea --> field\n  toast --> button\n  toast --> icons\n  tooltip --> overlay\n  tree --> icons\n  classDef foundation fill:#f4ebff,stroke:#7f56d9;"
 }

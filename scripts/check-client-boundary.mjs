@@ -20,6 +20,9 @@ import { existsSync } from "node:fs";
  *  unless it runs before first paint. See `src/entries/theme-script.ts`. */
 const SERVER_SAFE = "theme-script";
 
+/** The icon catalogue subpaths — `./icons` and `./icons/<family>`. Server-safe, see below. */
+const ICON_SUBPATH = /^\.\/icons(\/|$)/;
+
 /** React APIs that do not exist in the `react-server` build — importing any of them is what made
  *  the barrel throw at import time in an RSC graph. */
 const CLIENT_ONLY_REACT = /\b(createContext|useState|useReducer|useEffect|useLayoutEffect|useSyncExternalStore|useRef)\b/;
@@ -41,14 +44,26 @@ for (const subpath of subpaths) {
     continue;
   }
   const code = readFileSync(file, "utf8");
-  const isServerSafe = file === `dist/${SERVER_SAFE}.js`;
   checked += 1;
 
-  if (isServerSafe) {
+  if (file === `dist/${SERVER_SAFE}.js`) {
     if (declaresBoundary(code)) missing.push(`${file} — the SERVER-safe entry must NOT declare a client boundary`);
     if (code.includes("chunk-")) missing.push(`${file} — imports a shared chunk, which can drag client code into the server graph`);
     const hit = CLIENT_ONLY_REACT.exec(code);
     if (hit) missing.push(`${file} — references \`${hit[1]}\`, which React's react-server build does not export`);
+    continue;
+  }
+
+  /* The icon subpaths are server-renderable too, but for a different reason than theme-script, so
+   * they get a different rule. An icon is a pure function returning an `<svg>` — marking it
+   * `"use client"` would drag any RSC page rendering one chevron into the client graph, which is the
+   * cost the boundary exists to CONTAIN, not to impose. They are allowed to share a chunk with each
+   * other (that is `splitting` hoisting icon code, not client code), and `flag/*` legitimately calls
+   * `useId`, which the react-server build does export. */
+  if (ICON_SUBPATH.test(subpath)) {
+    if (declaresBoundary(code)) {
+      missing.push(`${file} — an icon entry must NOT declare a client boundary (it would make every RSC page rendering one icon a client page)`);
+    }
     continue;
   }
 
@@ -69,4 +84,7 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-console.log(`✓ client boundaries OK — ${checked - 1} client entr(ies) declare \`"use client"\`; \`${SERVER_SAFE}\` stays server-safe`);
+const serverSafe = subpaths.filter((s) => s === `./${SERVER_SAFE}` || ICON_SUBPATH.test(s)).length;
+console.log(
+  `✓ client boundaries OK — ${checked - serverSafe} client entr(ies) declare \`"use client"\`; ${serverSafe} server-safe (\`${SERVER_SAFE}\` + the icon subpaths)`
+);

@@ -170,6 +170,30 @@
       "types": "./dist/card.d.ts",
       "import": "./dist/card.js"
     },
+    "./icons": {
+      "types": "./dist/icons.d.ts",
+      "import": "./dist/icons.js"
+    },
+    "./icons/payment": {
+      "types": "./dist/icons/payment.d.ts",
+      "import": "./dist/icons/payment.js"
+    },
+    "./icons/app": {
+      "types": "./dist/icons/app.d.ts",
+      "import": "./dist/icons/app.js"
+    },
+    "./icons/integration": {
+      "types": "./dist/icons/integration.d.ts",
+      "import": "./dist/icons/integration.js"
+    },
+    "./icons/flag": {
+      "types": "./dist/icons/flag.d.ts",
+      "import": "./dist/icons/flag.js"
+    },
+    "./icons/file": {
+      "types": "./dist/icons/file.d.ts",
+      "import": "./dist/icons/file.js"
+    },
     "./theme.css": "./dist/theme.css",
     "./styles.css": "./dist/styles.css"
   },
@@ -223,6 +247,7 @@
     "boundary:check": "node scripts/check-client-boundary.mjs",
     "field:audit": "node scripts/check-field-parity.mjs",
     "field:check": "node scripts/check-field-parity.mjs --check",
+    "gen:icons": "node scripts/gen-icons.mjs",
     "release": "node scripts/release.mjs",
     "prepare": "node scripts/setup-hooks.mjs",
     "hooks:install": "node scripts/setup-hooks.mjs",
@@ -244,8 +269,8 @@
     "@tanstack/react-table": ">=8 <9",
     "date-fns": ">=4 <5",
     "react": ">=18",
-    "react-dom": ">=18",
     "react-day-picker": ">=10 <11",
+    "react-dom": ">=18",
     "react-hook-form": ">=7.71 <8",
     "tailwindcss": ">=4"
   },
@@ -279,6 +304,8 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@untitledui/file-icons": "0.0.9",
+    "@untitledui/icons": "0.0.22",
     "@vitejs/plugin-react": "^4.3.0",
     "axe-core": "^4.12.1",
     "eslint": "^10.6.0",
@@ -288,6 +315,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-unicorn": "^69.0.0",
     "eslint-plugin-unused-imports": "^4.4.1",
+    "flag-icons": "7.5.0",
     "globals": "^17.7.0",
     "jsdom": "^29.1.1",
     "lucide-react": "^0.460.0",

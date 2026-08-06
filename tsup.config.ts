@@ -118,4 +118,41 @@ const SERVER = {
   external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz"],
 } satisfies Options;
 
-export default defineConfig([CLIENT, SERVER]);
+/* The icon catalogue — six subpaths, built SEPARATELY and WITHOUT the client boundary.
+ *
+ * An icon here is a pure function returning an `<svg>`: no hooks, no context, nothing outside the
+ * `react-server` build. Stamping `"use client"` on it would drag any RSC page that renders a single
+ * chevron into the client graph — the exact cost the boundary exists to contain — so these entries
+ * are deliberately server-safe and `scripts/check-client-boundary.mjs` lists them as such.
+ *
+ * `flag/*.tsx` does call `React.useId()` to namespace its gradient ids, which is a client hook. That
+ * is fine: `useId` exists in the react-server build, and a flag rendered on the server simply gets a
+ * server-generated id.
+ *
+ * A separate build rather than extra entries in CLIENT, for the same reason SERVER is separate:
+ * within one build `splitting` may hoist shared code into a chunk that both a client entry and an
+ * icon entry import, and that chunk would then carry the banner.
+ *
+ * The upstream icon packages are externalised, never bundled — they are optional peers, and their
+ * LICENSE forbids redistributing the geometry (docs/icon-policy.md). Bundling them would do exactly
+ * that, so this line is load-bearing beyond build size. */
+const ICONS = {
+  entry: {
+    icons: "src/entries/icons.ts",
+    "icons/payment": "src/entries/icons/payment.ts",
+    "icons/app": "src/entries/icons/app.ts",
+    "icons/integration": "src/entries/icons/integration.ts",
+    "icons/flag": "src/entries/icons/flag.ts",
+    "icons/file": "src/entries/icons/file.ts",
+  },
+  format: ["esm"],
+  dts: true,
+  // NOT `clean`: runs after the client build and must not delete its output.
+  clean: false,
+  treeshake: true,
+  splitting: true,
+  sourcemap: true,
+  external: ["react", "react-dom", "@untitledui/icons", "@untitledui/file-icons"],
+} satisfies Options;
+
+export default defineConfig([CLIENT, SERVER, ICONS]);
