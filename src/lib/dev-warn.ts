@@ -82,6 +82,37 @@ export function warnNonNegativeInt(component: string, prop: string, value: numbe
 }
 
 /**
+ * Warn when a prop is present but falls outside the range its siblings declare.
+ *
+ * The third numeric shape, after "a count" ({@link warnPositiveInt}) and "a quantity"
+ * ({@link warnPositiveNumber}): a value that is only meaningful RELATIVE to two other props. A
+ * progress bar's `value` is not wrong at `150` in isolation — it is wrong against `max={100}`, and
+ * `-10` is wrong against `min={0}`. No absolute guard can see that, so the bounds come in as
+ * arguments.
+ *
+ * A component still has to clamp the value it PAINTS (a `translateX(-150%)` fill leaves its track
+ * entirely), and that clamp is exactly the kind of silent absorption
+ * `docs/type-safety-policy.md:157-159` is about — so the clamp keeps the render honest while this
+ * reports the mistake. The two are not alternatives.
+ *
+ * `max: null` means "no ceiling" — the FLOOR and the finite check still apply, but a value above the
+ * nominal maximum is a state the component renders rather than a mistake. `Progress`'s `overage` is
+ * the case: past `max` it extends the track's scale and notches where `max` was, so 120% is the
+ * point of the call. Spelled `null` rather than `Infinity` because the message has to read as a
+ * one-sided bound; "must be between 0 and Infinity" is not a sentence anyone can act on.
+ */
+export function warnRange(component: string, prop: string, value: number | undefined, min: number, max: number | null): void {
+  if (value === undefined || !isDev()) return;
+  if (!Number.isFinite(value) || value < min || (max !== null && value > max)) {
+    devWarn(
+      max === null
+        ? `<${component}> \`${prop}\` must be at least ${min} — got ${value}.`
+        : `<${component}> \`${prop}\` must be between ${min} and ${max} — got ${value}.`
+    );
+  }
+}
+
+/**
  * Warn when more than one prop competing for a single slot is set.
  *
  * For a documented priority chain (`Avatar`'s `badge` › `verified` › `status` › `count`, all four
