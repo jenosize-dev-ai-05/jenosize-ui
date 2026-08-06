@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, it, expect, vi } from "vitest";
@@ -602,5 +602,38 @@ describe("Combobox — an async search that finds nothing keeps focus", () => {
     await user.type(input, "{Backspace}{Backspace}{Backspace}");
     expect(screen.getByRole("combobox")).toBe(input);
     expect(input).toHaveFocus();
+  });
+});
+
+/* `searchDebounce` lags the EMISSION only. The input is Combobox's own state, so the thing under
+ * test is that typing stays instant while the callback that would spend a request does not. */
+describe("Combobox — searchDebounce", () => {
+  // Real timers, not fake ones: `userEvent` drives its own scheduler, and swapping in fake timers
+  // deadlocks `user.type` — which then never restores them and takes the next test down with it.
+  // A 500ms window is far longer than four jsdom keystrokes, so the pre-flush assertion is stable.
+  it("holds `onInputChange` until typing settles, without lagging the input", async () => {
+    const user = userEvent.setup();
+    const onInputChange = vi.fn();
+    render(<Combobox label="Country" options={PEOPLE_ITEMS} filter={null} searchDebounce={500} onInputChange={onInputChange} />);
+
+    const input = screen.getByRole("combobox", { name: "Country" });
+    await user.type(input, "Aust");
+    // Four keystrokes are in the box immediately — a lagged input would drop letters.
+    expect((input as HTMLInputElement).value).toBe("Aust");
+    // …and not one of them has cost a request yet.
+    expect(onInputChange).not.toHaveBeenCalled();
+
+    // ONE call, carrying the final value — never an intermediate prefix.
+    await waitFor(() => expect(onInputChange).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    expect(onInputChange).toHaveBeenCalledWith("Aust", expect.anything());
+  });
+
+  it("fires per keystroke at the default — the debounce is opt-in", async () => {
+    const user = userEvent.setup();
+    const onInputChange = vi.fn();
+    render(<Combobox label="Country" options={PEOPLE_ITEMS} filter={null} onInputChange={onInputChange} />);
+
+    await user.type(screen.getByRole("combobox", { name: "Country" }), "Aus");
+    expect(onInputChange).toHaveBeenCalledTimes(3);
   });
 });

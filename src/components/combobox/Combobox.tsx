@@ -2,8 +2,10 @@ import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { warnNonNegativeInt } from "../../lib/dev-warn";
 import { useScrollFade } from "../../lib/scroll-fade";
 import { Slot as NodeSlot } from "../../lib/slot";
+import { useDebouncedCallback } from "../../lib/use-debounced";
 import { CONTROL_ICON, LISTBOX_PX_SM, SLOT_ICON } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { ListboxFooter } from "../field/listbox-footer";
@@ -54,12 +56,12 @@ interface ComboboxContextValue {
   optionMap: Map<string, ComboboxOption>;
   /** Live input text, mirrored from Base UI so `Input` can draw the ghost-text overlay. */
   query: string;
-}
-
   /** The `FieldShell` box — the popup's anchor. Base UI would otherwise anchor to the INPUT, which
    *  sits inside the shell's h-padding, so the panel aligned 12px in from the field's visible border
    *  and `--anchor-width` measured the input rather than the field. Same fix as `Select`. */
   anchorRef: React.RefObject<HTMLDivElement | null>;
+}
+
 const ComboboxContext = React.createContext<ComboboxContextValue>({
   size: "md",
   multiple: false,
@@ -68,6 +70,7 @@ const ComboboxContext = React.createContext<ComboboxContextValue>({
   indicatorAlign: "left",
   optionMap: new Map(),
   query: "",
+  anchorRef: { current: null },
 });
 
 const useComboboxContext = () => React.useContext(ComboboxContext);
@@ -140,7 +143,9 @@ export interface ComboboxRootProps<Value extends string = string, Multiple exten
   error?: string;
   /** Enables the `Clear` button when there is a value. Shared via context. @default false */
   clearable?: boolean;
-  /** Stretch the control to `w-full` of its container. @default false */
+  /** Whether the field column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either
+   *  way. Bound the field with a width in `className` (`w-64`, `max-w-56`). @default true */
   fullWidth?: boolean;
   /** Fires as the user types. Maps to Base UI `onInputValueChange`; use it to drive an async fetch. */
   onInputChange?: BaseComboboxRootProps<Value, Multiple>["onInputValueChange"];
@@ -239,8 +244,11 @@ function ComboboxRoot<Value extends string = string, Multiple extends boolean | 
     setOpenSelf(nextOpen);
   };
 
+  // The shell box the popup anchors to (see `anchorRef` on the context).
+  const anchorRef = React.useRef<HTMLDivElement | null>(null);
+
   const ctx = React.useMemo<ComboboxContextValue>(
-    () => ({ size, multiple: isMulti, clearable, indicator, indicatorAlign: selectionIndicatorAlign, labelId, optionMap, query }),
+    () => ({ size, multiple: isMulti, clearable, indicator, indicatorAlign: selectionIndicatorAlign, labelId, optionMap, query, anchorRef }),
     [size, isMulti, clearable, indicator, selectionIndicatorAlign, labelId, optionMap, query]
   );
 
@@ -366,7 +374,7 @@ function ComboboxInput({
   children,
   className,
 }: ComboboxInputProps) {
-  const { size, multiple, labelId, optionMap, query } = useComboboxContext();
+  const { size, multiple, labelId, optionMap, query, anchorRef } = useComboboxContext();
   const chips = multiple && display === "tags";
   // The single-select input (plain OR ghost — both keep an opaque, natively-scrolling
   // input) can fade its overflow; border is on the shell → safe to mask the input.
@@ -392,6 +400,7 @@ function ComboboxInput({
       // The shell IS Base UI's `InputGroup` (it wires click-to-focus + the data-invalid/disabled
       // attributes the recipe reads), so it comes in through `render` — no `as` prop, AGENTS §4.
       render={<BaseCombobox.InputGroup />}
+      boxRef={anchorRef}
       size={size}
       // `min-h` rather than a fixed `h`: the chip row wraps and grows unless `maxRows` caps it.
       fluid
@@ -400,7 +409,6 @@ function ComboboxInput({
       // and a glyph nobody asked for is chrome the caller then has to fight. A search-styled one is
       // one prop away — `leading={<SearchIcon />}` from the caller's icon set — and that spelling is
       // also the only one that composes with the ordering rule. The chevron is the ONLY own glyph.
-      boxRef={anchorRef}
       leading={leading}
       trailing={trailing}
       leadingAddon={leadingAddon}
@@ -605,7 +613,7 @@ interface ComboboxContentProps {
 }
 
 function ComboboxContent({ children, footer, className }: ComboboxContentProps) {
-  const { size } = useComboboxContext();
+  const { size, anchorRef } = useComboboxContext();
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const { maskImage } = useScrollFade(listRef, { axis: "vertical" });
   return (
@@ -905,6 +913,21 @@ export interface ComboboxProps<
    *  Pass `null` to disable built-in filtering (parent pre-filters `options` and
    *  drives it via `onInputChange` — the async / server-search pattern). */
   filter?: ((option: ComboboxOption, query: string) => boolean) | null;
+  /**
+   * Milliseconds to hold a keystroke before {@link onInputChange} fires — the debounce a server
+   * search needs, so `filter={null}` does not mean one request per character.
+   *
+   * **Only the callback lags.** The input, the ghost text and the built-in filter all stay on the
+   * keystroke; what waits is the emission, which is the only thing a delay can apply to here (unlike
+   * `useTable`, Combobox owns its input value, so there is no controlled value to freeze).
+   *
+   * Same name and meaning as `useTable({ searchDebounce })` — one spelling for one concept across
+   * the library. Open `number` by design (a duration has no closed set); `warnNonNegativeInt`
+   * reports a bad one instead of a clamp absorbing it, and `0` is a real answer.
+   *
+   * @default 0
+   */
+  searchDebounce?: number;
   /** Show the loading row instead of results (async pending). @default false */
   loading?: boolean;
   /** Copy for the loading row. @default "Loading…" */
@@ -996,6 +1019,7 @@ function ComboboxFlat<Value extends string = string, Multiple extends boolean | 
     multiple,
     autoHighlight,
     onInputChange,
+    searchDebounce = 0,
     onValueChange,
     ...rootProps
   } = props;
@@ -1018,9 +1042,21 @@ function ComboboxFlat<Value extends string = string, Multiple extends boolean | 
     if (props.value !== undefined) setSelectedValues(asStringList(props.value));
   }, [props.value]);
 
+  // The emission is the debounced half; `setQuery` is not. The query drives the built-in filter and
+  // the ghost text, so lagging it would visibly stall the popup — and under `filter={null}` the rows
+  // are the caller's anyway, arriving whenever their request resolves.
+  React.useEffect(() => {
+    // Non-negative, not positive: `0` is the default and means "emit every keystroke".
+    warnNonNegativeInt("Combobox", "searchDebounce", searchDebounce);
+  }, [searchDebounce]);
+  const emitInputChange = useDebouncedCallback(onInputChange, searchDebounce);
   const handleInputChange: ComboboxRootProps<Value, Multiple>["onInputChange"] = (value, details) => {
-    setQuery(value);
-    onInputChange?.(value, details);
+    setQuery(value); // display + built-in filter stay on the keystroke
+    // Emptying the field is exempt, the same way `useTable`'s `appliedQuery` exempts an empty query:
+    // a lagging `""` leaves the old results sitting under a field the user has already cleared, and
+    // there is no request to save — "nothing typed" needs no round-trip to answer.
+    if (value === "") emitInputChange.flush(value, details);
+    else emitInputChange.call(value, details);
   };
   const handleValueChange = ((v: unknown, details: unknown) => {
     const next = asStringList(v);
