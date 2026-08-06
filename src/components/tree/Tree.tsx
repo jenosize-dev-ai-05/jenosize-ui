@@ -8,7 +8,7 @@ import { useAutoScroll, useDrag, type DragHandlers, type Point } from "../../lib
 import { SkeletonBar } from "../../lib/skeleton";
 import { Slot } from "../../lib/slot";
 import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
-import { AlertCircleIcon, ChevronRightIcon } from "../icons";
+import { AlertCircleIcon, ChevronRightIcon, DotsGridIcon } from "../icons";
 
 import { outdentSteps, rowHitbox, toMove } from "./dnd";
 import { treeKeydown } from "./keyboard";
@@ -42,49 +42,141 @@ export * from "./use-tree";
 /*  in v1 — the soft ceiling is ~1-2k visible nodes.                           */
 /* -------------------------------------------------------------------------- */
 
-export type TreeSize = "sm" | "md";
+/**
+ * The row ladder.
+ *
+ * Both steps came from the reference's own density, and only the NAMES shift so that **the default
+ * size is always called `md`** across the whole library — the same re-keying the toggle family got
+ * (AGENTS §4). `sm` stays unclaimed: don't mint a tighter step without a reason.
+ */
+export type TreeSize = "md" | "lg";
 
 /**
- * How a nested level is marked in the gutter beside it.
+ * How a nested level is marked beside it.
  *
  * One question with mutually exclusive answers, so ONE union rather than a `guideLine`/`guideDots`
  * pair that could contradict each other (AGENTS §4). All three share the same 20px indent and the
  * same axis, so **no row's chevron or label moves when you switch** — that invariant is asserted
  * numerically in `Tree.test.tsx`.
+ *
+ *   line  a rule per ancestor level, ending in a rounded ELBOW into the last child of each level
+ *   dot   a bullet in the row's OWN chevron column, so only a leaf can carry one
+ *   none  nothing but the indent
  */
 export type TreeGuide = "line" | "dot" | "none";
 
 /* ── geometry ───────────────────────────────────────────────────────────────
  *
- * Table already defines the house TREE ladder (`Table.tsx:230`), and a second tree with a different
- * step would mean the library has two:
+ * Table already defines the house TREE ladder (`Table.tsx:231`), and a second tree with a different
+ * step would mean the library has two — so the depth step is the same 20px.
  *
- *   TREE_LEAD   28   a chevron + its gap
- *   TREE_INDENT 20   one depth step
+ * Depth lands as `padding-left` ON THE ROW (the technique `Table.tsx:778` uses for a nested row),
+ * not as a margin on the `<ul>`. That is what makes every row **full-bleed**: one box from the
+ * tree's left edge at every depth, so a hover or a selected fill spans the whole row instead of
+ * starting at that level's indent. The nesting is still STRUCTURAL — a real `<ul role="group">` per
+ * level, so depth 3 needs no new number — only the pixels moved out of it.
  *
- * Table applies it as `padding-left` on the first cell because `<table>` columns are rigid. We have
- * no such constraint, so it lands STRUCTURALLY — each `<ul role="group">` carries the 20px step.
+ * The guide marks moved into the row for the same reason, and that fixes three things at once:
  *
- * Sidebar's 28px step does NOT transfer: that is an icon-column step sized for a TRAILING chevron,
- * and a tree's chevron LEADS. Only the technique carries over.
+ *   1. a full-bleed fill can no longer slice a rule. A child's border paints ABOVE its parent's
+ *      background; an ancestor `<ul>`'s `border-l` painted BELOW every row's, so the fill covered it.
+ *   2. the last child of a level can end its trunk and curve INTO itself, which a border on the group
+ *      cannot express — its box is the whole group, not "down to the last row's centre".
+ *   3. the `dot` lands in the row's own chevron column instead of one indent step out in the gutter.
  *
- * The guide axis is the parent chevron's CENTRE, so the mark runs straight down through the column
- * the chevrons occupy instead of floating in the gutter:
+ * The axis is the parent chevron's CENTRE, so a mark runs straight down through the column the
+ * chevrons occupy instead of floating between them:
  *
- *   axis(sm) 14 = row `px-1.5` (6) + half a `size-4` chevron (8)
- *   axis(md) 18 = row `px-2`   (8) + half a `size-5` chevron (10)
+ *   axis(md) 14 = row `px-1.5` (6) + half a `size-4` chevron (8)
+ *   axis(lg) 18 = row `px-2`   (8) + half a `size-5` chevron (10)
  *
- * In `line` the +1px is the BORDER itself. A border is part of the box, so the padding must pay for
- * the rule and not the indent — otherwise every level lands 1px left of its column: invisible at
- * depth 1, a 2px stagger at depth 2, growing with the tree. That exact bug is documented at
- * `SidebarNavigation.tsx:148-151`; do not rediscover it.
- *
- *   line: ml(axis) + border(1) + pl(20 − axis − 1) = 20
- *   dot:  ml(20)                                   = 20
- *   none: ml(20)                                   = 20
+ * Nothing pays for a border any more: the rules are absolutely positioned, so they occupy no space
+ * and the 1px-per-level stagger documented at `SidebarNavigation.tsx:148-151` cannot arise here.
  */
-/** One depth step, in px. The same 20 the `NEST` table spends structurally — see the note above. */
+/** One depth step, in px. The same 20 Table spends (`Table.tsx:231`) — see the note above. */
 const TREE_INDENT = 20;
+
+/** Half a glyph box: the chevron column is `size-4` at `md`, `size-5` at `lg`. */
+const HALF_GLYPH: Record<TreeSize, number> = { md: 8, lg: 10 };
+
+/** The row's own horizontal padding, in px — the other half of the axis. */
+const ROW_PX: Record<TreeSize, number> = { md: 6, lg: 8 };
+
+/** The guide axis, measured from the row's left edge. 14 at `md`, 18 at `lg`. */
+const AXIS: Record<TreeSize, number> = { md: ROW_PX.md + HALF_GLYPH.md, lg: ROW_PX.lg + HALF_GLYPH.lg };
+
+/** How far an elbow reaches right of its trunk: to the edge of the row's own glyph column. */
+const ELBOW: Record<TreeSize, number> = { md: TREE_INDENT - HALF_GLYPH.md, lg: TREE_INDENT - HALF_GLYPH.lg };
+
+/* ── the 2px gap ────────────────────────────────────────────────────────────
+ *
+ * Rows do not touch. A run of selected siblings whose fills share an edge reads as ONE block with the
+ * boundaries erased — you cannot see where the second row starts — so each row carries `mb-0.5` and
+ * the fills are separated by 2px. That gap is also what makes {@link ROW_BASE}'s radius honest:
+ * adjacent rounded bands that touch leave a white lens at both ends, and 2px of deliberate space is
+ * not a lens.
+ *
+ * Three classes have to agree about that number, which is why they are declared together:
+ *
+ *   GAP_ROW    the gap itself, on the row
+ *   GAP_BLEED  a guide trunk reaching DOWN through it, or the level's rule breaks once per row
+ *   GAP_LINE   a drop indicator sitting IN it, so "before"/"after" points between two rows
+ *
+ * `h-0.5` is the same 2px, so a drop line offset by the gap fills it exactly. */
+const GAP_ROW = "mb-0.5";
+const GAP_BLEED = "-bottom-0.5";
+const GAP_LINE = { before: "-top-0.5", after: "-bottom-0.5" } as const;
+
+/** A row's own height, in px — the `h-8` / `h-9` of {@link ROW_SIZE}, as a number. */
+const ROW_H: Record<TreeSize, number> = { md: 32, lg: 36 };
+
+/** What a chevron leaves below its glyph box, in px: half a row minus half a glyph. 8 at both sizes,
+ *  because the two ladders step together (md 16−8, lg 18−10). */
+const GLYPH_TO_EDGE: Record<TreeSize, number> = { md: ROW_H.md / 2 - HALF_GLYPH.md, lg: ROW_H.lg / 2 - HALF_GLYPH.lg };
+
+/**
+ * Where the stub that hands a trunk down into its group STARTS, measured from the parent row's top.
+ *
+ * Each row draws its ancestors' trunks over its own box only, so contiguous rows stitch one continuous
+ * line — but the FIRST row of a group has nothing above it, and its trunk therefore began flush at the
+ * group's top edge, half a row BELOW the chevron that owns it. The line read as floating: a rule that
+ * starts in the gutter beside nothing, rather than descending out of its branch.
+ *
+ * The first row cannot draw the missing piece itself. The collapse animation wraps every group in
+ * `overflow-hidden` (see {@link TreeItem}), so anything a row paints above the group's top edge is
+ * clipped away. So the PARENT row draws it — at the CHILDREN's axis, which is the parent's own chevron
+ * centre, and reaching down through the row gap with the same {@link GAP_BLEED} every trunk uses.
+ *
+ * A HINT, not a full descent: it covers the bottom HALF of what the chevron leaves below its glyph box
+ * ({@link GLYPH_TO_EDGE}), so md 28 / lg 32 — 4px of rule, clearing the glyph by another 4. Reaching
+ * the box itself read as hanging off the chevron, and the glyph's own ink stops short of its box
+ * anyway. Every term is already declared here, and `GAP_BLEED` closes the other end.
+ */
+const STUB_TOP: Record<TreeSize, number> = {
+  md: ROW_H.md - GLYPH_TO_EDGE.md / 2,
+  lg: ROW_H.lg - GLYPH_TO_EDGE.lg / 2,
+};
+
+/** Where a row's CONTENT starts — its own padding plus one step per level. */
+function contentLeft(size: TreeSize, depth: number): number {
+  return ROW_PX[size] + depth * TREE_INDENT;
+}
+
+/** The row's own `gap-*`, in px — the space between its glyph column and its label. */
+const ROW_GAP_X: Record<TreeSize, number> = { md: 6, lg: 8 };
+
+/**
+ * Where a MESSAGE row's text starts — the placeholder, the failure line, the empty-branch message.
+ *
+ * `contentLeft` is where a row's CHEVRON starts, and a message row has no chevron, so using it put
+ * the text flush against the elbow the level above draws into it: the "e" of "Nothing in here" sat on
+ * the corner of the rule. The message is a sibling of the rows around it, so it starts where THEIR
+ * LABELS do — one glyph column plus the row's own gap further in. Derived from the two ladders that
+ * are already here, so it cannot drift from the rows it aligns to.
+ */
+function messageLeft(size: TreeSize, depth: number): number {
+  return contentLeft(size, depth) + HALF_GLYPH[size] * 2 + ROW_GAP_X[size];
+}
 
 /** How long a collapsed branch must be hovered mid-drag before it opens. */
 const HOVER_OPEN_MS = 600;
@@ -92,57 +184,102 @@ const HOVER_OPEN_MS = 600;
 /** Collapse a burst of moves into one announcement — a held `Alt+↓` must not flood the buffer. */
 const ANNOUNCE_DEBOUNCE_MS = 300;
 
-const NEST: Record<TreeSize, Record<TreeGuide, string>> = {
-  sm: {
-    line: "ml-[0.875rem] border-l border-border pl-[0.3125rem]", // 14 + 1 + 5 = 20
-    dot: "ml-5",
-    none: "ml-5",
-  },
-  md: {
-    line: "ml-[1.125rem] border-l border-border pl-px", // 18 + 1 + 1 = 20
-    dot: "ml-5",
-    none: "ml-5",
-  },
-};
+/* The `line` marks — absolutely positioned CHILDREN of the row, one per ancestor level.
+ *
+ * `bg-border-strong` / `border-border-strong` rather than `bg-current`: a rule belongs to the LEVEL,
+ * not to the row that happens to draw it, so it must not take that row's state colour. (The `dot` is
+ * the opposite case and does inherit — see {@link GUIDE_DOT}.)
+ *
+ * The STRONG step, not plain `border`, and that is load-bearing: these rules are drawn on top of the
+ * row's own fill, so they have to stay legible under the lightest of them. `border` (0.838) against a
+ * selected band at 0.939 is a 0.10 margin that all but vanishes on the hovered variant; the reference
+ * samples its own rule at #dfdfdf / 0.738, i.e. darker than ours was. `border-strong` (0.662) clears
+ * every fill in both themes — asserted numerically in `Tree.test.tsx`.
+ *
+ * `top-0` plus {@link GAP_BLEED} rather than `inset-y-0`: a rule stops at its own row's box, and the
+ * rows no longer touch, so an `inset-y-0` trunk broke once per row — a dashed line down every level. */
+const GUIDE_RULE = `pointer-events-none absolute top-0 w-px bg-border-strong ${GAP_BLEED}`;
+
+/** The LAST child of a level: the trunk stops at this row's centre and curves into it. `h-1/2` is
+ *  what puts the corner exactly on the centre line, at every row height, with no second number. */
+const GUIDE_ELBOW = "pointer-events-none absolute top-0 h-1/2 rounded-bl-sm border-b border-l border-border-strong";
+
+/** The stub an OPEN branch draws to hand its trunk down into the group below it — see {@link STUB_TOP}
+ *  for why it belongs to the parent row rather than to the group's first child. It carries
+ *  {@link GAP_BLEED} for the same reason a trunk does: the rows no longer touch. */
+const GUIDE_STUB = `pointer-events-none absolute w-px bg-border-strong ${GAP_BLEED}`;
 
 /**
- * The `dot` mark. Absolutely placed INSIDE the row rather than in the gutter markup, for one
- * reason: colour. `bg-current` inherits the tone the row already computed — idle, hovered, selected,
- * disabled — so there is no second colour table to keep in sync.
+ * The `dot` mark — a bullet in the row's OWN chevron column.
  *
- * A 4px (`size-1`) dot centred on the axis means `left = axis − 2`, and {@link GUIDE_DOT_ROW} is
- * what makes that measurable from the row's own left edge.
+ * That column is the fix for both bugs the old gutter placement had: the mark sits beside the item
+ * instead of one indent step out in the gutter, and a BRANCH can never carry one because the column
+ * already holds its chevron. It also deletes the `-ml-5` payback that placement needed to stop a
+ * row's fill from stranding the mark outside its own box — the row is full-bleed now, and the mark is
+ * in the content flow, so there is nothing to strand.
+ *
+ * **`bg-border-strong`, the SAME token the trunk draws** — not `bg-current`. The dot is the `line`
+ * guide's stand-in: one mark per row instead of one continuous rule, same job, so it owes the same
+ * tone. `bg-current` inherited the row's LABEL colour (`text-fg`, near-black), which made a 4px
+ * nesting mark heavier than the 1px trunk it replaces and heavier than the chevron beside it.
+ *
+ * It therefore stops tracking the row's state, and that is the point rather than a loss: a mark that
+ * belongs to the LEVEL must not take the colour of the row that happens to draw it — the same rule
+ * {@link GUIDE_RULE} states, and the reason a selected row's fill passes UNDER the rules instead of
+ * recolouring them. (SidebarNavigation's dot keeps `bg-current` on purpose: there the dot tracks the
+ * ACCENT of the current row, which is a status, not a nesting mark.)
  *
  * Component-owned glyph (AGENTS §4): never routed through `<Slot>`, always `aria-hidden` — the
  * nesting is already in the `<ul>` tree.
  */
-const GUIDE_DOT: Record<TreeSize, string> = {
-  sm: "absolute top-1/2 left-3 size-1 -translate-y-1/2 rounded-full bg-current", // 12 + 2 = 14
-  md: "absolute top-1/2 left-4 size-1 -translate-y-1/2 rounded-full bg-current", // 16 + 2 = 18
-};
+const GUIDE_DOT = "size-1 rounded-full bg-border-strong";
 
 /**
- * A dotted row's BOX reaches back over its own mark, so hover and the selected fill COVER the dot
- * instead of stopping short and leaving it stranded outside its own row.
+ * One row's guide rules: a vertical trunk per ancestor level, and an elbow where a trunk ends.
  *
- * `line` must NOT do this: that rule is continuous and belongs to the level, so a fill reaching over
- * it would slice it into segments.
+ * `lastChain[j]` is "the ancestor at depth j is the last of its RENDERED siblings" (so a filter that
+ * drops the real last child promotes the new one), and `lastChain[depth]` is the row itself. Rule `k`
+ * belongs to the group one level below depth `k`, which is the node at `lastChain[k + 1]`:
  *
- * Spelled as a margin the row pays back rather than as a smaller `NEST`, so CONTENT does not move:
- * `-ml-5` pulls the box back the full 20 the level indented, and the `pl` puts the chevron and label
- * back on the ladder (20 + the row's own left padding). Recursive for free — at depth 2 the box
- * starts one step in from depth 1, same as everything else.
+ *   not last              a full-height trunk — siblings still follow below
+ *   last, and it's US     a half trunk + the elbow, ending on this row's centre line
+ *   last, an ancestor     NOTHING: that trunk already ended, on the ancestor's own row above
+ *
+ * The third case is the one that is easy to miss and impossible to unsee — without it every level
+ * that has already finished keeps drawing a rule down the side of its uncle's subtree.
  */
-const GUIDE_DOT_ROW: Record<TreeSize, string> = {
-  sm: "-ml-5 pl-[1.625rem]", // 20 + 6
-  md: "-ml-5 pl-7", // 20 + 8
-};
+function GuideRules({ size, depth, lastChain }: { size: TreeSize; depth: number; lastChain: readonly boolean[] }) {
+  if (depth === 0) return null;
+  const rules: React.ReactNode[] = [];
+  for (let k = 0; k < depth; k++) {
+    const left = AXIS[size] + k * TREE_INDENT;
+    // `=== true` rather than a bare read: under `noUncheckedIndexedAccess` the element type is
+    // `boolean | undefined`, and "absent" and "not last" must land on the same branch DELIBERATELY.
+    const isLast = lastChain[k + 1] === true;
+    if (!isLast) rules.push(<span key={k} aria-hidden="true" className={GUIDE_RULE} style={{ left }} />);
+    else if (k === depth - 1) rules.push(<span key={k} aria-hidden="true" className={GUIDE_ELBOW} style={{ left, width: ELBOW[size] }} />);
+  }
+  return <>{rules}</>;
+}
 
 /* ── the row ────────────────────────────────────────────────────────────────── */
 
 // `group/item` is the LI, not the row: the focus ring is drawn on the row box but focus lands on the
 // treeitem (which is the `<li>`, and whose box spans its whole subtree). Hover stays on the row
 // itself — `group-hover/item` would light a parent whenever the pointer was anywhere in its subtree.
+/* ROUNDED, and the 2px gap is what pays for it — the two decisions are one decision.
+ *
+ * The row was square, on the argument that a full-bleed BAND with a corner radius leaves a white lens
+ * between two adjacent filled bands: a run of selected rows reading as a scalloped column of chips.
+ * That argument holds only while the bands TOUCH. They don't any more ({@link GAP_ROW}), and the reason
+ * they don't is the defect square rows had in exchange: a run of selected siblings shared its edges,
+ * so three selected rows read as one block with no boundary you could see. Separated fills need a
+ * corner — a 2px channel between two square-cornered bands reads as a mis-drawn table, not as spacing.
+ *
+ * `rounded-md` (8px) and 2px, both taken from the closest shipped sibling rather than invented here:
+ * SidebarNavigation's row is `rounded-md` (`SidebarNavigation.tsx:80`) inside a `gap-0.5` list, and it
+ * is the same thing — a nested, full-width, selectable row that takes a fill. AGENTS §8: consistency
+ * INSIDE the library outranks the reference, and the library had already answered this. */
 const ROW_BASE = "relative flex min-w-0 cursor-pointer items-center rounded-md text-left select-none transition-colors duration-100 ease-linear";
 
 /**
@@ -161,9 +298,11 @@ const ROW_BASE = "relative flex min-w-0 cursor-pointer items-center rounded-md t
 const ROW_FOCUS_RING =
   "outline-none [&:focus-visible>[data-tree-row]]:outline-2 [&:focus-visible>[data-tree-row]]:-outline-offset-2 [&:focus-visible>[data-tree-row]]:outline-ring";
 
+/* `px-*` sets BOTH sides; the inline `paddingLeft` that carries depth overrides only the left, so the
+ * right gutter still comes from here. */
 const ROW_SIZE: Record<TreeSize, string> = {
-  sm: "h-8 gap-1.5 px-1.5 text-sm",
-  md: "h-9 gap-2 px-2 text-sm",
+  md: "h-8 gap-1.5 px-1.5 text-sm",
+  lg: "h-9 gap-2 px-2 text-sm",
 };
 
 // The translucent GHOST wash, not a ramp stop. A tree row rests with NO fill and may sit on a card,
@@ -171,19 +310,25 @@ const ROW_SIZE: Record<TreeSize, string> = {
 // which is the documented reason `--color-bg-ghost-hover` exists.
 const ROW_IDLE = "text-fg hover:bg-bg-ghost-hover";
 
-/* A selected row DEEPENS its own tint on hover; it does NOT take the ghost wash.
+/* Selection is NEUTRAL — a light wash, the label unchanged — and it spans the whole row, because the
+ * row's box now starts at the tree's left edge at every depth.
  *
- * This is a correctness fix, not a preference. `--color-bg-ghost-hover` is deliberately translucent
- * (`color-mix(in oklab, var(--color-fg) 6%, transparent)`) so a ghost can step off an unknown host —
- * but `background-color` holds ONE value, so on hover the wash REPLACES `bg-bg-brand-soft` rather
- * than layering over it, and what composites through is the card behind the row. The selected fill
- * disappears the moment the pointer arrives.
+ * The weight is SAMPLED off the reference (#f8f8f8 / luminance 0.9387; `--color-bg-selected` lands at
+ * #f8f8f9 / 0.9393), and the thing to understand before touching it is that this is **lighter than our
+ * own hover wash**. A selected row is not the heaviest fill in the tree, on purpose: the checkbox and
+ * the presence of a band carry the state, so a fill that out-shouts hover just reads as a pressed
+ * button. `fg @10%` (0.800) was tried and looked exactly like that.
  *
- * That is precisely the bug we refused to port from UUI's table, where selected and hovered were both
- * `bg-secondary` and selection vanished under the cursor. `--color-utility-brand-soft-hover` is the
- * token that exists for this (Sidebar's current row uses it), and it keeps the three states — idle,
- * hovered, selected, selected+hovered — visibly distinct. Measured in the browser, both themes. */
-const ROW_SELECTED = "bg-bg-brand-soft text-fg-brand hover:bg-utility-brand-soft-hover";
+ * Reaching for the muted stops instead fails twice over: `bg-bg-muted` measured 0.903 against a ghost
+ * hover of 0.880 — heavier than the reference AND still lighter than the hover it was picked to beat —
+ * and it is byte-identical to `--color-border` in dark, which on a row that draws its OWN guide rules
+ * erases them wherever a fill covers them. Full derivation in `theme.css`.
+ *
+ * Both roles are translucent, so the wash composites rather than replacing. `background-color` holds
+ * ONE value, so a translucent hover over an OPAQUE selected fill would replace it and composite over
+ * the card — selection disappearing under the cursor, the bug we refused to port from UUI's table
+ * where selected and hovered were both `bg-secondary`. Measured in the browser, both themes. */
+const ROW_SELECTED = "bg-bg-selected text-fg hover:bg-bg-selected-hover";
 // A faded variant, NOT a gray `bg-bg-muted` swap — the house disabled treatment.
 const ROW_DISABLED = "cursor-not-allowed opacity-50";
 
@@ -193,11 +338,19 @@ const ROW_DISABLED = "cursor-not-allowed opacity-50";
 // ONE transition covering both properties, not `transition-transform` + `transition-colors`: those
 // are the same tailwind-merge group, so the second deletes the first and the chevron snaps instead
 // of rotating. `rotate` is listed because Tailwind v4's `rotate-90` is the `rotate` longhand.
-const CHEVRON = "grid shrink-0 place-items-center text-fg-subtle transition-[transform,rotate,color] duration-200 ease-out group-hover/row:text-fg";
+//
+// `text-border-strong` at rest — the guide line's own token, so the row's furniture (trunk, dot,
+// chevron) is ONE tone and the chevron stops out-shouting the hierarchy it sits in. `fg-subtle`
+// (gray-500) read as a third weight between the label and the rule.
+//
+// The strong `group-hover/row:text-fg` is what makes that rest state affordable, and it is load-bearing:
+// gray-300 is 1.47:1 on white, below the 3:1 WCAG floor for a UI affordance, so hover (and the row's
+// own focus ring) is where the control becomes unambiguous. Don't soften the hover to "match".
+const CHEVRON = "grid shrink-0 place-items-center text-border-strong transition-[transform,rotate,color] duration-200 ease-out group-hover/row:text-fg";
 
 const GLYPH_SIZE: Record<TreeSize, string> = {
-  sm: "size-4 [&>svg]:size-4",
-  md: "size-5 [&>svg]:size-5",
+  md: "size-4 [&>svg]:size-4",
+  lg: "size-5 [&>svg]:size-5",
 };
 
 /* The checkbox MARKER — a component-owned glyph, not a control.
@@ -213,8 +366,8 @@ const GLYPH_SIZE: Record<TreeSize, string> = {
 const MARKER_BASE = "relative inline-flex shrink-0 items-center justify-center ring-1 ring-inset text-fg-on-brand transition-colors duration-100 ease-linear";
 
 const MARKER_SIZE: Record<TreeSize, string> = {
-  sm: "size-4 rounded-xs",
   md: "size-4 rounded-xs",
+  lg: "size-4 rounded-xs",
 };
 
 const MARKER_STATE: Record<TreeCheckedState, string> = {
@@ -250,15 +403,24 @@ function Spinner({ className }: { className?: string }) {
 }
 
 /** The placeholder bar's height, matched to the row's text line rather than to the whole row. */
-const SKELETON_ROW: Record<TreeSize, string> = { sm: "h-3", md: "h-3.5" };
+const SKELETON_ROW: Record<TreeSize, string> = { md: "h-3", lg: "h-3.5" };
 
 const RETRY_BUTTON =
   "cursor-pointer rounded-sm font-medium text-fg-brand underline decoration-transparent underline-offset-2 outline-ring " +
   "transition-[color,text-decoration-color] duration-100 ease-linear hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2";
 
+/* `relative`, because these rows carry guide rules of their own: a group's trunk must run past its
+ * placeholder / failure / empty row too, or the line breaks exactly where the eye is looking.
+ *
+ * {@link GAP_ROW} for the same reason: they sit in the rhythm real rows keep, and a row that skipped
+ * the gap would sit 2px closer to its sibling than every other row in the tree.
+ *
+ * `text-fg-quaternary`, one step lighter than the `fg-subtle` these carried: a message is the quietest
+ * thing in the tree, and at `fg-subtle` it read as heavy as a real row's label. The horizontal position
+ * is {@link messageLeft}, not `contentLeft` — that is the other half of the same fix. */
 const EMPTY_ROW: Record<TreeSize, string> = {
-  sm: "px-1.5 py-1 text-sm text-fg-subtle",
-  md: "px-2 py-1.5 text-sm text-fg-subtle",
+  md: `relative px-1.5 py-1 text-sm text-fg-quaternary ${GAP_ROW}`,
+  lg: `relative px-2 py-1.5 text-sm text-fg-quaternary ${GAP_ROW}`,
 };
 
 /* ── drag chrome ──────────────────────────────────────────────────────────── */
@@ -271,10 +433,34 @@ const DRAG_SOURCE = "opacity-50";
 const DRAG_PREVIEW =
   "pointer-events-none fixed z-50 max-w-64 truncate rounded-md bg-bg-raised px-2 py-1 text-sm text-fg shadow-md ring-1 ring-border ring-inset";
 
-/** `before`/`after`: a 2px rule at the row edge, INSET to the target's own indent so it starts where
- *  the new sibling would. `child`: a ring around the whole row. */
-const DROP_LINE = "pointer-events-none absolute right-0 left-0 h-0.5 bg-bg-brand";
+/** `before`/`after`: a 2px rule in the GAP beside the row ({@link GAP_LINE}), so it points between two
+ *  rows rather than through one — it is `h-0.5` against a 2px gap, which it therefore fills exactly.
+ *  INSET to the target's own indent so it starts where the new sibling would: `left` is `contentLeft`,
+ *  since a full-bleed row's `left-0` is the tree's edge and would promise a root-level drop.
+ *  `child`: a ring around the whole row, which follows the row's own radius. */
+const DROP_LINE = "pointer-events-none absolute right-0 h-0.5 rounded-full bg-bg-brand";
 const DROP_INTO = "ring-2 ring-ring ring-inset";
+
+/**
+ * The drag grip — a component-owned glyph (`aria-hidden`, never through `<Slot>`, and NOT a button:
+ * a nested button would be a second tab stop and break the one-tab-stop contract a tree owes).
+ *
+ * It belongs to ONE member of the `handle` union: **`grip` only**. The grip is not a label saying
+ * "this is draggable", it is the *place you drag from* — so under `handle: "row"`, where the whole row
+ * is that place, a glyph occupying 16px of it points at the wrong target and reads as the one spot
+ * that works. It was there as hover-revealed SIGNAGE and it cost more than it bought: a mark that
+ * appears on hover and answers a press no differently from the 300px beside it is noise. Under `row`
+ * the affordance is {@link ROW_GRAB} — the cursor, on the whole box, which is what actually drags.
+ *
+ * So there is no `opacity-0` variant left, and nothing for the focus ring to reveal: under `grip` the
+ * grip is the ONLY thing that starts a drag, so it is always visible (hiding the sole affordance would
+ * hide the feature, and on a touch device forever). The keyboard path (Alt+arrows) needs neither.
+ */
+const GRIP = "shrink-0 cursor-grab text-fg-subtle active:cursor-grabbing";
+
+/** `handle: "row"`'s whole affordance: the row IS the handle, so the row carries the grab cursor.
+ *  Overrides {@link ROW_BASE}'s `cursor-pointer` — same tailwind-merge group, and this comes later. */
+const ROW_GRAB = "cursor-grab active:cursor-grabbing";
 
 export interface TreeProps<Id extends string = string> extends Omit<React.ComponentPropsWithoutRef<"ul">, "children"> {
   /**
@@ -386,6 +572,7 @@ function TreeRow<Id extends string>({
   reserve,
   rowId,
   open,
+  lastChain,
 }: {
   node: TreeNode<Id>;
   depth: number;
@@ -396,6 +583,8 @@ function TreeRow<Id extends string>({
    * computed the group's own answer — two sources, and under a filter they disagreed: the chevron
    * pointed closed on a row whose children were on screen. */
   open: boolean;
+  /** "Is the ancestor at depth j the last of its rendered siblings", per {@link GuideRules}. */
+  lastChain: readonly boolean[];
 }) {
   const { tree, size, guide } = ctx;
   const branch = nodeIsBranch(node);
@@ -405,6 +594,11 @@ function TreeRow<Id extends string>({
 
   const isLoading = tree.loading.has(node.id);
   const hasFailed = tree.failed.has(node.id);
+  /* Is a group actually on screen below this row? The same three cases {@link TreeItem} renders one
+   * for — loaded children (even zero of them: an expanded empty branch shows a message row at the
+   * children's depth), and an unloaded branch's in-flight or failed row. An expanded branch with
+   * nothing in flight renders NO group, so there is no trunk to hand down. */
+  const groupVisible = branch && open && (node.children != null || isLoading || hasFailed);
   const state: TreeNodeState = { expanded: open, selected, depth, isBranch: branch, loading: isLoading };
   const checked = tree.checkedState(node.id);
   const dropPosition = ctx.drag !== null && ctx.drag.targetId === node.id ? ctx.drag.position : null;
@@ -417,14 +611,18 @@ function TreeRow<Id extends string>({
       // The handle {@link ROW_FOCUS_RING} aims at. A data attribute rather than `:first-child`,
       // because a branch's `<li>` also holds the group wrapper and `> div` would match both.
       data-tree-row=""
+      // Depth as `padding-left`, so the BOX is full-bleed at every level — see the geometry note.
+      style={{ paddingLeft: contentLeft(size, depth) }}
       className={cn(
         "group/row",
         ROW_BASE,
+        GAP_ROW,
         ROW_SIZE[size],
-        // The payback goes AFTER the base: tailwind-merge lets a later `pl-*` refine an earlier
-        // `px-*`, never the other way round.
-        guide === "dot" && depth > 0 && GUIDE_DOT_ROW[size],
         selected ? ROW_SELECTED : ROW_IDLE,
+        /* The grab cursor IS the `handle: "row"` affordance, so it goes on before the states that can
+         * override it: a disabled row says `not-allowed` and a refused drop target does too, and both
+         * of those are later in this list on purpose. */
+        ctx.tree.reorderEnabled && ctx.tree.reorderHandle === "row" && !disabled && ROW_GRAB,
         disabled && ROW_DISABLED,
         ctx.drag?.id === node.id && DRAG_SOURCE,
         dropPosition === "child" && DROP_INTO,
@@ -440,23 +638,37 @@ function TreeRow<Id extends string>({
       onMouseDown={
         disabled
           ? (event) => event.preventDefault()
-          : (event) => {
-              // The WHOLE ROW is the handle — a tree row is small and a grip would eat the space the
-              // chevron and the marker already claim.
-              ctx.dragHandlers.onMouseDown(event);
-            }
+          : ctx.tree.reorderHandle === "row"
+            ? (event) => {
+                // `handle: "row"` — the WHOLE ROW drags, and it says so with {@link ROW_GRAB} rather
+                // than with a glyph, which would point at 16px of a box that is draggable everywhere.
+                ctx.dragHandlers.onMouseDown(event);
+              }
+            : undefined
       }
-      onTouchStart={disabled ? undefined : ctx.dragHandlers.onTouchStart}
+      onTouchStart={disabled || ctx.tree.reorderHandle !== "row" ? undefined : ctx.dragHandlers.onTouchStart}
     >
+      {/* The level rules, drawn INSIDE the row so the fill passes underneath them. */}
+      {guide === "line" ? <GuideRules size={size} depth={depth} lastChain={lastChain} /> : null}
+
+      {/* …and, when this row has a group open below it, the stub that carries that group's trunk the
+          last few pixels up into this row, out of the chevron that owns it. Drawn HERE and not by the
+          group's first child, which `overflow-hidden` would clip — see {@link STUB_TOP}. */}
+      {guide === "line" && groupVisible ? (
+        <span aria-hidden="true" data-tree-stub="" className={GUIDE_STUB} style={{ left: AXIS[size] + depth * TREE_INDENT, top: STUB_TOP[size] }} />
+      ) : null}
+
       {/* No indicator at all for a drop `canMove` refuses — a rejected drop must never look legal. */}
-      {dropPosition === "before" ? <span aria-hidden="true" className={cn(DROP_LINE, "top-0")} /> : null}
-      {dropPosition === "after" ? <span aria-hidden="true" className={cn(DROP_LINE, "bottom-0")} /> : null}
-      {/* `bg-current`, so the mark wears the tone the row already computed. */}
-      {guide === "dot" && depth > 0 ? <span aria-hidden="true" className={GUIDE_DOT[size]} /> : null}
+      {dropPosition === "before" ? <span aria-hidden="true" className={cn(DROP_LINE, GAP_LINE.before)} style={{ left: contentLeft(size, depth) }} /> : null}
+      {dropPosition === "after" ? <span aria-hidden="true" className={cn(DROP_LINE, GAP_LINE.after)} style={{ left: contentLeft(size, depth) }} /> : null}
 
       {branch ? (
         <span
           aria-hidden="true"
+          /* A handle, like `data-tree-row` / `data-tree-grip`: the row holds several `aria-hidden`
+           * spans (the guide marks, a drop line, the marker, a reserved slot) and "the first one" is
+           * not the chevron at any depth that draws a rule. */
+          data-tree-chevron=""
           className={cn(CHEVRON, GLYPH_SIZE[size], hasFailed && "text-fg-error")}
           onClick={(event) => {
             // Expanding is not selecting. Stopping propagation here is what keeps the two gestures
@@ -476,8 +688,12 @@ function TreeRow<Id extends string>({
           )}
         </span>
       ) : (
-        // A leaf still reserves the chevron column, or its label sits 20px left of its siblings'.
-        <span aria-hidden="true" className={cn("shrink-0", GLYPH_SIZE[size])} />
+        /* A leaf still reserves the chevron column, or its label sits 20px left of its siblings' —
+           and under `guide="dot"` that reserved column is exactly where the mark belongs. Which is
+           also the whole reason a branch never shows one: the column already holds its chevron. */
+        <span aria-hidden="true" className={cn("grid shrink-0 place-items-center", GLYPH_SIZE[size])}>
+          {guide === "dot" && depth > 0 ? <span className={GUIDE_DOT} /> : null}
+        </span>
       )}
 
       {/* The marker column is reserved on EVERY row including leaves, exactly like `leading`, or the
@@ -499,9 +715,35 @@ function TreeRow<Id extends string>({
       )}
 
       {/* Marked only when this row is a GENUINE match — never an ancestor kept alongside one. */}
-      <span className="min-w-0 flex-1 truncate">{tree.matches.has(node.id) ? highlight(node.label, tree.query) : node.label}</span>
+      {/* `min-w-0 truncate` and deliberately NOT `flex-1`: a label that grows pushes `trailing` to the
+          row's right edge, and a count chip stranded 300px from the name it counts reads as a column of
+          numbers rather than as part of the row. Content-width instead, so the chip HUGS the label and
+          tracks it at every depth — the same shape a `<Tabs>` count has, where the tab is content-sized
+          for the same reason. (SidebarNavigation does keep `flex-1`: its rows are a flat destination
+          list where a straight right-hand column IS the point.) `min-w-0` + the default `shrink` still
+          truncate a long label, because `trailing`'s `<Slot>` is `shrink-0` and cannot give way. */}
+      <span className="min-w-0 truncate">{tree.matches.has(node.id) ? highlight(node.label, tree.query) : node.label}</span>
 
       {trailing == null ? null : <Slot className="ml-1">{trailing}</Slot>}
+
+      {/* AFTER `trailing`, so a caller's count chip keeps the position it has without reorder on —
+          and `ml-auto`, because the label no longer eats the free space: the grip is the row's
+          right-hand furniture and stays on the edge where a reader reaches for it. */}
+      {/* ONE member draws it: under `grip` the glyph IS the gesture, so it must be there and must be
+          visible. Under `row` there is nothing for it to point at ({@link GRIP}) — the row drags from
+          anywhere and says so with the cursor — so the column is not reserved either. */}
+      {ctx.tree.reorderEnabled && ctx.tree.reorderHandle === "grip" && !disabled ? (
+        <span
+          data-tree-grip=""
+          aria-hidden="true"
+          className={cn(GRIP, "ml-auto", GLYPH_SIZE[size])}
+          // The row itself does not drag under this member, so the gesture starts here instead.
+          onMouseDown={ctx.dragHandlers.onMouseDown}
+          onTouchStart={ctx.dragHandlers.onTouchStart}
+        >
+          <DotsGridIcon />
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -515,7 +757,20 @@ function TreeRow<Id extends string>({
  * hover is a plain `hover:` on the row rather than a `group-hover`: a group-hover would light a
  * parent whenever the pointer was anywhere inside its subtree.
  */
-function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: TreeNode<Id>; depth: number; ctx: RowContext<Id>; reserve: boolean }) {
+function TreeItem<Id extends string>({
+  node,
+  depth,
+  ctx,
+  reserve,
+  lastChain,
+}: {
+  node: TreeNode<Id>;
+  depth: number;
+  ctx: RowContext<Id>;
+  reserve: boolean;
+  /** Length `depth + 1`; the last entry is THIS node's own "am I last". See {@link GuideRules}. */
+  lastChain: readonly boolean[];
+}) {
   const { tree, size, guide, emptyMessage } = ctx;
   const rowId = React.useId();
   const branch = nodeIsBranch(node);
@@ -529,6 +784,17 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
   const open = branch && (ctx.keptIds === null ? tree.expanded.has(node.id) : (children?.some((child) => ctx.keptIds!.has(child.id)) ?? false));
   const isLoading = tree.loading.has(node.id);
   const hasFailed = tree.failed.has(node.id);
+
+  /* The three NON-treeitem rows a group can hold — the in-flight placeholder, the failure row, the
+   * empty-branch message — sit at the children's depth and are always the last thing in their group.
+   * They get the same indent and the same rules as a real row would, or the level's trunk breaks
+   * exactly where the reader is looking. */
+  const groupDepth = depth + 1;
+  /* {@link messageLeft}, not `contentLeft`: these rows have no chevron, so the chevron column's
+   * padding put their text flush against the elbow drawn into them. They start where a sibling row's
+   * LABEL starts. The guide rules still key off the row's own box, so they are unaffected. */
+  const groupRowStyle = { paddingLeft: messageLeft(size, groupDepth) };
+  const groupRules = guide === "line" ? <GuideRules size={size} depth={groupDepth} lastChain={[...lastChain, true]} /> : null;
 
   return (
     <li
@@ -556,8 +822,12 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
       aria-checked={ctx.showMarkers ? (tree.checkedState(node.id) === "mixed" ? "mixed" : tree.checkedState(node.id) === "checked") : undefined}
       aria-disabled={tree.isDisabled(node.id) || undefined}
       /* `aria-busy` is what CARRIES the meaning while children are in flight: the skeleton bars are
-       * `aria-hidden`, so the group announces as empty, which is correct only because this says why. */
-      aria-busy={tree.loading.has(node.id) || undefined}
+       * `aria-hidden`, so the group announces as empty, which is correct only because this says why.
+       *
+       * Gated on `open` for exactly that reason — a COLLAPSED branch renders no group, so there is no
+       * empty announcement to explain and `busy` would sit on a closed disclosure with nothing loading
+       * in view. Two ways to reach it: collapse a branch mid-flight, or `retryLoad()` a closed one. */
+      aria-busy={(open && isLoading) || undefined}
       /* ONE tab stop for the whole widget — every other treeitem is -1. That is the contract APG
        * requires, and it is why neither the chevron nor the checkbox marker may be a button. */
       tabIndex={ctx.focusedId === node.id ? 0 : -1}
@@ -573,7 +843,7 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
       }}
       className={ROW_FOCUS_RING}
     >
-      <TreeRow node={node} depth={depth} ctx={ctx} reserve={reserve} rowId={rowId} open={open} />
+      <TreeRow node={node} depth={depth} ctx={ctx} reserve={reserve} rowId={rowId} open={open} lastChain={lastChain} />
 
       {/* Mounted even while collapsed, so the `grid-rows` transition has something to slide. A
           native `<details>` cannot animate its height, and Base UI `Collapsible` was rejected at
@@ -590,11 +860,12 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
           there is nothing to animate away and nothing to keep in the DOM otherwise. */}
       {branch && children == null && open && (isLoading || hasFailed) ? (
         <div>
-          <ul role="group" className={NEST[size][guide]}>
+          <ul role="group">
             {isLoading ? (
               /* TWO bars, not one: a single bar reads as a real row that failed to render. Always
                  `aria-hidden` — `aria-busy` on the treeitem is what announces the state. */
-              <li role="none" className={cn("flex flex-col gap-1.5", EMPTY_ROW[size])}>
+              <li role="none" className={cn("flex flex-col gap-1.5", EMPTY_ROW[size])} style={groupRowStyle}>
+                {groupRules}
                 <SkeletonBar className={cn(SKELETON_ROW[size], "w-3/5")} />
                 <SkeletonBar className={cn(SKELETON_ROW[size], "w-4/5")} />
               </li>
@@ -603,7 +874,8 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
                  in `<li role="none">` — a SIBLING of the treeitems, never inside one, so it never
                  joins a row's accessible name. It is a real second tab stop, which APG allows for
                  interactive content in a tree, and it is NOT in `tree.visible`, so ↑↓ skip it. */
-              <li role="none" className={cn("flex items-center gap-2", EMPTY_ROW[size])}>
+              <li role="none" className={cn("flex items-center gap-2", EMPTY_ROW[size])} style={groupRowStyle}>
+                {groupRules}
                 <span className="text-fg-error">Couldn&rsquo;t load</span>
                 <button type="button" onClick={() => tree.retryLoad(node.id)} className={RETRY_BUTTON}>
                   Retry
@@ -622,15 +894,16 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
           )}
         >
           <div className="overflow-hidden">
-            <ul role="group" className={NEST[size][guide]}>
+            <ul role="group">
               {children.length > 0 ? (
-                <TreeRows nodes={children} depth={depth + 1} ctx={ctx} />
+                <TreeRows nodes={children} depth={depth + 1} ctx={ctx} parentChain={lastChain} />
               ) : (
                 /* The third empty state, and the one that gets forgotten: an EXPANDED EMPTY BRANCH.
                    `children: []` is a branch (`nodes.ts`), so it keeps its chevron and opens to this
                    instead of silently reading as a leaf. `role="group"` has no required owned
                    elements, so a bare `<li role="none">` is legal here. */
-                <li role="none" className={EMPTY_ROW[size]}>
+                <li role="none" className={EMPTY_ROW[size]} style={groupRowStyle}>
+                  {groupRules}
                   {emptyMessage}
                 </li>
               )}
@@ -642,8 +915,19 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
   );
 }
 
-/** One level of siblings. The `reserve` decision is per level, so it lives here. */
-function TreeRows<Id extends string>({ nodes, depth, ctx }: { nodes: readonly TreeNode<Id>[]; depth: number; ctx: RowContext<Id> }) {
+/** One level of siblings. The `reserve` and "who is last" decisions are per level, so they live here. */
+function TreeRows<Id extends string>({
+  nodes,
+  depth,
+  ctx,
+  parentChain,
+}: {
+  nodes: readonly TreeNode<Id>[];
+  depth: number;
+  ctx: RowContext<Id>;
+  /** The ancestors' chain — length `depth`. Each row appends its own "am I last" to it. */
+  parentChain: readonly boolean[];
+}) {
   // Filtered out FIRST, so `reserve` is decided over the rows that actually render.
   const rows = ctx.keptIds === null ? nodes : nodes.filter((node) => ctx.keptIds!.has(node.id));
   // A level where SOME row has a leading slot reserves the column on the rows that don't, so labels
@@ -651,8 +935,10 @@ function TreeRows<Id extends string>({ nodes, depth, ctx }: { nodes: readonly Tr
   const reserve = rows.some((node) => node.leading != null);
   return (
     <>
-      {rows.map((node) => (
-        <TreeItem key={node.id} node={node} depth={depth} ctx={ctx} reserve={reserve} />
+      {rows.map((node, index) => (
+        /* "Last" is decided over the RENDERED rows, so a filter that drops the real last child
+         * promotes the new one and the elbow follows it instead of hanging off a row that is gone. */
+        <TreeItem key={node.id} node={node} depth={depth} ctx={ctx} reserve={reserve} lastChain={[...parentChain, index === rows.length - 1]} />
       ))}
     </>
   );
@@ -1073,7 +1359,7 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
             {tree.isFiltering ? `No matches for “${tree.query}”` : emptyMessage}
           </li>
         ) : (
-          <TreeRows nodes={tree.nodes} depth={0} ctx={ctx} />
+          <TreeRows nodes={tree.nodes} depth={0} ctx={ctx} parentChain={[]} />
         ),
       },
       rest

@@ -151,6 +151,38 @@ describe("useTree — expansion actions", () => {
     expect(onExpandedChange).not.toHaveBeenCalled();
   });
 
+  it("7g · `expandSiblings()` FETCHES an unloaded sibling, like `expandAll()`", () => {
+    /* `*` used to open them WITHOUT fetching, and an unloaded branch has no group to open: the row
+     * reported `aria-expanded="true"` over nothing at all — no children, no skeleton, no failure row.
+     * It now fetches instead, which is the easier call than `expandAll`'s: one level of rendered rows
+     * is strictly the smaller fan-out. */
+    type Id = "lazy" | "real" | "kid" | "leaf";
+    const nodes: TreeNode<Id>[] = [
+      { id: "leaf", label: "Leaf" },
+      { id: "lazy", label: "Not fetched", hasChildren: true },
+      { id: "real", label: "Fetched", children: [{ id: "kid", label: "Kid" }] },
+    ];
+    const loadChildren = vi.fn((_node: TreeNode<Id>) => deferred<readonly TreeNode<Id>[]>().promise);
+    const { result } = renderHook(() => useTree<Id>({ nodes, loadChildren }));
+
+    act(() => result.current.expandSiblings("leaf"));
+    expect(sortedIds(result.current.expanded)).toEqual(["lazy", "real"]);
+    expect(loadChildren.mock.calls.map(([node]) => node.id)).toEqual(["lazy"]);
+    expect([...result.current.loading]).toEqual(["lazy"]);
+  });
+
+  it("7h · with NO `loadChildren`, `expandSiblings()` leaves an unloaded sibling closed", () => {
+    // Nothing will ever arrive, so opening it would be the `aria-expanded`-over-nothing lie again.
+    const nodes: TreeNode<"lazy" | "real" | "kid" | "leaf">[] = [
+      { id: "leaf", label: "Leaf" },
+      { id: "lazy", label: "Not fetched", hasChildren: true },
+      { id: "real", label: "Fetched", children: [{ id: "kid", label: "Kid" }] },
+    ];
+    const { result } = renderHook(() => useTree({ nodes }));
+    act(() => result.current.expandSiblings("leaf"));
+    expect([...result.current.expanded]).toEqual(["real"]);
+  });
+
   it("7f · two granular `expand()` calls in ONE tick both survive", () => {
     // The general form of the same bug. Every mutation builds from the last COMMIT, not the last
     // render, so a caller looping over the granular actions is no longer silently lossy.
@@ -692,15 +724,137 @@ describe("useTree — async children", () => {
     expect([...result.current.selected]).toEqual(["root"]);
   });
 
-  it("11 · `expandAll()` fires ZERO fetches", async () => {
-    const loadChildren = vi.fn(() => deferred<readonly TreeNode<LazyId>[]>().promise);
-    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren }));
+  it("11 · `expandAll()` FETCHES every unfetched branch, once, in ONE commit", async () => {
+    /* The reversal, asserted: this used to fire zero fetches and open only what was already loaded,
+     * which on an all-unfetched tree made the button do literally nothing. It now fans out — one
+     * request per unfetched branch on screen — and that is the accepted cost. */
+    const loadChildren = vi.fn((_node: TreeNode<LazyId>) => deferred<readonly TreeNode<LazyId>[]>().promise);
+    const onExpandedChange = vi.fn();
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren, onExpandedChange }));
 
     act(() => result.current.expandAll());
-    // One keystroke must not fan out into an unbounded request storm — `*` reaches this too.
-    expect(loadChildren).not.toHaveBeenCalled();
-    // …and it left the unloaded branches closed rather than lying about them.
+    // `root` and `second` are the two unfetched branches; `loaded`/`empty` have children already and
+    // `leaf` is not a branch at all.
+    expect(sortedIds(loadChildren.mock.calls.map(([node]) => node.id))).toEqual(["root", "second"]);
+    // Both open onto their own skeleton, and the whole press is still ONE callback.
+    expect(sortedIds(result.current.expanded)).toEqual(["empty", "loaded", "root", "second"]);
+    expect(sortedIds(result.current.loading)).toEqual(["root", "second"]);
+    expect(onExpandedChange).toHaveBeenCalledTimes(1);
+
+    // A second press must not re-spend the requests: the in-flight attempts gate them.
+    act(() => result.current.expandAll());
+    expect(loadChildren).toHaveBeenCalledTimes(2);
+  });
+
+  it("11e · with NO `loadChildren`, `expandAll()` leaves unfetched branches closed", () => {
+    // Nothing will ever arrive, so opening one would report `aria-expanded` over a group that does not
+    // exist — the lie the fetching version avoids by opening onto a skeleton instead.
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY }));
+    act(() => result.current.expandAll());
     expect(sortedIds(result.current.expanded)).toEqual(["empty", "loaded"]);
+  });
+
+  it("11f · `expandAll()` OPENS a failed branch but never retries it", async () => {
+    const failing = deferred<readonly TreeNode<LazyId>[]>();
+    const loadChildren = vi.fn((_node: TreeNode<LazyId>) => failing.promise);
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren }));
+
+    act(() => result.current.expand("root"));
+    failing.reject(new Error("Network error"));
+    await act(async () => settled(failing.promise));
+    act(() => result.current.collapse("root"));
+    expect(result.current.failed.has("root")).toBe(true);
+
+    act(() => result.current.expandAll());
+    // Open, so the "Couldn't load / Retry" row is what the user sees…
+    expect(result.current.expanded.has("root")).toBe(true);
+    // …but the request is NOT re-spent: `retryLoad` stays the only way back from a failure. The one
+    // extra call is `second`, which had never been attempted.
+    expect(sortedIds(loadChildren.mock.calls.map(([node]) => node.id))).toEqual(["root", "second"]);
+  });
+
+  it("11g · a branch that LOST its children can be fetched again", async () => {
+    /* The stale-attempt bug, and it was permanent: the hook logged every id it had ever fired at and
+     * refused it forever after, so once `nodes` dropped a loaded branch's children — a data reload, the
+     * playground's own Reset — that branch could never load again. It opened onto an empty group for the
+     * rest of the session, and no chevron, `expandAll` or reopen could recover it.
+     *
+     * A SUCCESS is not what blocks a refetch; the loaded `children` are, and they are read from the
+     * data. So when they go away, the block goes with them. */
+    const first = deferred<readonly TreeNode<LazyId>[]>();
+    const loadChildren = vi.fn(() => first.promise);
+    const { result, rerender } = renderHook(({ nodes }: { nodes: readonly TreeNode<LazyId>[] }) => useTree<LazyId>({ nodes, loadChildren }), {
+      initialProps: { nodes: LAZY },
+    });
+
+    act(() => result.current.expand("root"));
+    first.resolve([{ id: "arrived", label: "Arrived" }]);
+    await act(async () => first.promise);
+    expect(loadChildren).toHaveBeenCalledTimes(1);
+
+    // The caller merges…
+    const loaded = attachChildren(LAZY, "root", [{ id: "arrived", label: "Arrived" }]) as readonly TreeNode<LazyId>[];
+    rerender({ nodes: loaded });
+    act(() => result.current.collapse("root"));
+    act(() => result.current.expand("root"));
+    // …and a reopen still must not refetch, because the children are right there.
+    expect(loadChildren).toHaveBeenCalledTimes(1);
+
+    // …then the data reverts to unfetched (Reset). The branch is fetchable again.
+    rerender({ nodes: LAZY });
+    act(() => result.current.collapse("root"));
+    act(() => result.current.expand("root"));
+    expect(loadChildren).toHaveBeenCalledTimes(2);
+  });
+
+  it("11b · `expandAll()` never CLOSES an in-flight branch — the skeleton must not vanish", async () => {
+    /* The browser bug: `expandAll` built a fresh set of loaded ids and committed THAT, so every
+     * open-but-unloaded branch was closed by a button named "expand all". Mid-flight it deleted the
+     * skeleton row while `aria-busy` stayed on the row, and the children then landed in a branch the
+     * user had opened and never asked to close. */
+    const pending = deferred<readonly TreeNode<LazyId>[]>();
+    const loadChildren = vi.fn((_node: TreeNode<LazyId>) => pending.promise);
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren }));
+
+    act(() => result.current.expand("root"));
+    expect(result.current.loading.has("root")).toBe(true);
+
+    act(() => result.current.expandAll());
+    // Still open, still loading — the skeleton it renders must survive the press.
+    expect(result.current.expanded.has("root")).toBe(true);
+    expect(result.current.loading.has("root")).toBe(true);
+    // …and the in-flight request was not duplicated: `second` is the only NEW fetch.
+    expect(sortedIds(loadChildren.mock.calls.map(([node]) => node.id))).toEqual(["root", "second"]);
+  });
+
+  it("11c · `expandAll()` never CLOSES a FAILED branch — that row holds the only Retry", async () => {
+    const failing = deferred<readonly TreeNode<LazyId>[]>();
+    const loadChildren = vi.fn(() => failing.promise);
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren }));
+
+    act(() => result.current.expand("root"));
+    failing.reject(new Error("Network error"));
+    await act(async () => settled(failing.promise));
+    expect(result.current.failed.has("root")).toBe(true);
+
+    act(() => result.current.expandAll());
+    // The failure row renders only while the branch is OPEN, and `retryLoad` is reachable only from
+    // it — closing the branch here deleted the one way back from a failure.
+    expect(result.current.expanded.has("root")).toBe(true);
+    expect(result.current.failed.has("root")).toBe(true);
+  });
+
+  it("11d · a second `expandAll()` that changes nothing fires NO `onExpandedChange`", () => {
+    const onExpandedChange = vi.fn();
+    const loadChildren = vi.fn(() => deferred<readonly TreeNode<LazyId>[]>().promise);
+    const { result } = renderHook(() => useTree<LazyId>({ nodes: LAZY, loadChildren, onExpandedChange }));
+
+    act(() => result.current.expandAll());
+    expect(onExpandedChange).toHaveBeenCalledTimes(1);
+    // Idempotent: a caller persisting the set must not see a write for a keystroke that expanded
+    // nothing — and on an all-unloaded tree the FIRST press must not report a change either.
+    act(() => result.current.expandAll());
+    expect(onExpandedChange).toHaveBeenCalledTimes(1);
   });
 
   it("12 · `loadChildren` never fires for a node that already has `children`, INCLUDING `[]`", async () => {
@@ -931,8 +1085,14 @@ describe("useTree — filter", () => {
   it("14 · `selected` is untouched across a filter/clear cycle", () => {
     const { result, rerender } = docs({ selection: "multiple", defaultSelected: ["old"] });
     rerender({ selection: "multiple", defaultSelected: ["old"], filter: "Q1" });
-    // A user narrowing to FIND something is not changing what they picked. (Table clears selection on
-    // filter; a tree must not.)
+    // A user narrowing to FIND something is not changing what they picked.
+    //
+    // Table clears on a filter and a tree does not, and the difference is what the filter DOES to the
+    // set. A table's filter REPLACES it — the ids you picked describe rows that may no longer match,
+    // which is the whole of its invariant 4 (a page turn and a sort keep the selection there too,
+    // because they only re-window and re-order). A tree's filter hides rows from a set that is still
+    // entirely present: the node you selected did not stop existing, it stopped being drawn. Restoring
+    // the query restores the row with its tick intact, which the second rerender below asserts.
     expect(sortedIds(result.current.selected)).toEqual(["old"]);
     rerender({ selection: "multiple", defaultSelected: ["old"], filter: "" });
     expect(sortedIds(result.current.selected)).toEqual(["old"]);

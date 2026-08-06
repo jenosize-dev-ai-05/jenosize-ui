@@ -40,6 +40,23 @@ const tokens = (el: Element) => new Set(el.className.split(/\s+/).filter(Boolean
 
 const row = (name: string) => screen.getByRole("treeitem", { name }).firstElementChild!;
 
+/** A row's guide marks — the absolutely-positioned rules `guide="line"` draws inside it. */
+const rules = (name: string) => [...row(name).querySelectorAll<HTMLElement>("span[aria-hidden][class*='absolute']")];
+
+/** A branch's chevron — BY ITS HANDLE, not as "the first `aria-hidden` span in the row". A row holds
+ *  several of those (a guide rule, the stub, a drop line, the marker, a reserved slot), so the loose
+ *  selector was only ever the chevron at depth 0 with `guide="none"`. */
+const chevron = (name: string) => row(name).querySelector<HTMLElement>("[data-tree-chevron]")!;
+
+/** The stub an open branch draws to hand its trunk down into the group below it. */
+const stub = (name: string) => row(name).querySelector<HTMLElement>("[data-tree-stub]");
+
+/** A row's `guide="dot"` bullet, which lives in the row's own chevron column. */
+const dot = (name: string) => row(name).querySelector("span.size-1.rounded-full");
+
+/** A row's drag grip, present only while reorder is enabled. */
+const grip = (name: string) => row(name).querySelector("[data-tree-grip]");
+
 /** A tree with cascading checkboxes on, which is the selection default the tests below start from. */
 const selectable = (props: Partial<UseTreeOptions<string>> = {}) =>
   render(<Harness options={{ selection: "multiple", checkboxes: true, defaultExpanded: ["docs"], ...props }} />);
@@ -193,10 +210,10 @@ describe("Tree — expansion by pointer", () => {
     const docs = screen.getByRole("treeitem", { name: /Documents/ });
     expect(docs).toHaveAttribute("aria-expanded", "false");
 
-    await user.click(row("Documents").querySelector("[aria-hidden='true']")!);
+    await user.click(chevron("Documents"));
     expect(docs).toHaveAttribute("aria-expanded", "true");
 
-    await user.click(row("Documents").querySelector("[aria-hidden='true']")!);
+    await user.click(chevron("Documents"));
     expect(docs).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -280,37 +297,169 @@ describe("Tree — slots", () => {
 
 describe("Tree — geometry", () => {
   /* The invariant the three guides exist to preserve: switching `guide` must not move a row's
-   * chevron or label by one pixel. jsdom computes no layout, so this is asserted on the CLASSES that
-   * produce the offsets — the numeric browser measurement is in the phase-2 verification. */
+   * chevron or label by one pixel. Depth is `padding-left` ON THE ROW now (so the box is full-bleed),
+   * and the guide draws INSIDE it, which is what makes the invariant checkable as a number here
+   * rather than as a class name — jsdom computes no layout but it does keep inline styles. */
   it.each([
-    ["line", "md", ["ml-[1.125rem]", "border-l", "pl-px"]],
-    ["dot", "md", ["ml-5"]],
-    ["none", "md", ["ml-5"]],
-    ["line", "sm", ["ml-[0.875rem]", "border-l", "pl-[0.3125rem]"]],
-  ] as const)("guide=%s size=%s indents the group by exactly one 20px step", (guide, size, expected) => {
-    setup({ guide, size, options: { defaultExpanded: ["docs"] } });
-    const group = screen.getAllByRole("group")[0]!;
-    for (const token of expected) expect(tokens(group)).toContain(token);
+    ["line", "md", [6, 26, 46]],
+    ["dot", "md", [6, 26, 46]],
+    ["none", "md", [6, 26, 46]],
+    ["line", "lg", [8, 28, 48]],
+    ["dot", "lg", [8, 28, 48]],
+    ["none", "lg", [8, 28, 48]],
+  ] as const)("guide=%s size=%s puts content at the same 20px ladder", (guide, size, expected) => {
+    setup({ guide, size, options: { defaultExpanded: ["docs", "notes"] } });
+    const at = [row("readme.md"), row("spec.md"), row("deep.md")] as HTMLElement[];
+    for (const [depth, left] of expected.entries()) expect(at[depth]!.style.paddingLeft).toBe(`${left}px`);
   });
 
-  it("only `dot` pays its indent back on the row, and only below the root", () => {
-    setup({ guide: "dot", options: { defaultExpanded: ["docs"] } });
-    // A nested row reaches back over its own mark so the fill covers the dot…
-    expect(tokens(row("spec.md"))).toContain("-ml-5");
-    // …and a root row has no mark to reach back over.
-    expect(tokens(row("readme.md"))).not.toContain("-ml-5");
+  /* Rows are separated and rounded, and the two are one decision: a run of selected siblings sharing
+   * its edges reads as one block with no visible boundary, and separated bands with square corners read
+   * as a mis-drawn table. Both numbers are SidebarNavigation's (`rounded-md` in a `gap-0.5` list). */
+  it("every row is rounded and carries the 2px gap — at every depth, and on the message rows too", () => {
+    setup({ guide: "line", options: { defaultExpanded: ["docs", "notes", "empty"] } });
+    for (const name of ["readme.md", "Documents", "spec.md", "deep.md"]) {
+      expect(tokens(row(name))).toContain("rounded-md");
+      expect(tokens(row(name))).toContain("mb-0.5");
+    }
+    // The empty-branch message row keeps the rhythm, or it sits 2px closer than every real row.
+    const message = screen.getByText("Nothing here");
+    expect(tokens(message)).toContain("mb-0.5");
   });
 
-  it("`line` never pays it back — a fill over a continuous rule would slice it into segments", () => {
+  it("every row is FULL-BLEED — the box starts at the tree's edge at every depth", () => {
     setup({ guide: "line", options: { defaultExpanded: ["docs"] } });
-    expect(tokens(row("spec.md"))).not.toContain("-ml-5");
+    /* The old `dot` reached back over its own mark with `-ml-5` because the LEVEL held the indent.
+     * Nothing pays anything back now: no row carries a negative margin, at any depth or any guide. */
+    for (const name of ["readme.md", "spec.md", "Documents"]) {
+      expect([...tokens(row(name))].filter((t) => t.startsWith("-ml-"))).toHaveLength(0);
+    }
+    // …and the group it lives in no longer indents, so the fill can span the whole width.
+    const group = screen.getAllByRole("group")[0]!;
+    expect([...tokens(group)].filter((t) => t.startsWith("ml-") || t === "border-l")).toHaveLength(0);
   });
 
-  it("the row ladder is 32 / 36 with the glyph step to match", () => {
-    const { unmount } = setup({ size: "sm" });
+  it("`line` draws one rule per ancestor level, and the LAST child of a level gets the elbow", () => {
+    setup({ guide: "line", options: { defaultExpanded: ["docs", "notes"] } });
+    // Depth 0: no ancestor, so no rule at all.
+    expect(rules("readme.md")).toHaveLength(0);
+
+    // `spec.md` is depth 1 and NOT last in `Documents` (Notes follows) — one full-height trunk.
+    const spec = rules("spec.md");
+    expect(spec).toHaveLength(1);
+    /* `top-0` plus the gap bleed, NOT `inset-y-0`: rows are 2px apart, so a trunk bounded by its own
+     * row's box would break once per row and the level would read as a dashed line. */
+    expect(tokens(spec[0]!)).toContain("top-0");
+    expect(tokens(spec[0]!)).toContain("-bottom-0.5");
+    expect(spec[0]!.style.left).toBe("14px"); // the axis at `md`: px-1.5 (6) + half a size-4 chevron (8)
+
+    /* `deep.md` is depth 2 and the last of its level, and `Notes` — its parent — is the last of ITS
+     * level. So: level 0's trunk is DONE (drawn on Notes' own row, above) and must not appear here,
+     * and level 1 gets the elbow. One rule, not two, and it is the elbow. */
+    const deep = rules("deep.md");
+    expect(deep).toHaveLength(1);
+    expect(deep[0]!.className).toContain("rounded-bl-sm");
+    expect(deep[0]!.className).toContain("h-1/2");
+    expect(deep[0]!.style.left).toBe("34px"); // 14 + one 20px step
+  });
+
+  /* A trunk is drawn over its own row's box only, so contiguous rows stitch one continuous line — but
+   * the FIRST row of a group has nothing above it, and its trunk therefore began flush at the group's
+   * top edge, half a row BELOW the chevron that owns it. That row cannot draw the missing piece either:
+   * the collapse animation wraps every group in `overflow-hidden`. So the PARENT hands it down. */
+  it.each([
+    ["md", "14px", "34px", "28px"],
+    ["lg", "18px", "38px", "32px"],
+  ] as const)("size=%s: an OPEN branch hands its trunk down into its own row with a stub", (size, axis, nextAxis, top) => {
+    setup({ guide: "line", size, options: { defaultExpanded: ["docs", "notes"] } });
+    const docs = stub("Documents")!;
+    expect(docs).not.toBeNull();
+    // The CHILDREN's axis — which is this row's OWN chevron centre, and one 20px step per level down.
+    expect(docs.style.left).toBe(axis);
+    expect(stub("Notes")!.style.left).toBe(nextAxis);
+    /* `ROW_H − GLYPH_TO_EDGE / 2`: a HINT, covering the bottom half of what the chevron leaves below
+     * its glyph box. Reaching the box itself read as hanging off the glyph. */
+    expect(docs.style.top).toBe(top);
+    // …and it reaches DOWN through the row gap, exactly as a trunk does, or it stops 2px short.
+    expect(tokens(docs)).toContain("-bottom-0.5");
+  });
+
+  it("only a branch with a group ON SCREEN draws the stub", () => {
+    setup({ guide: "line", options: { defaultExpanded: ["empty", "lazy"] } });
+    // A leaf owns no group, and a COLLAPSED branch's is not on screen.
+    expect(stub("readme.md")).toBeNull();
+    expect(stub("Documents")).toBeNull();
+    /* `children: []` IS a branch, and an expanded one shows its message row at the children's depth —
+     * which draws an elbow, so the trunk it curves out of has to be handed down as well. */
+    expect(stub("Empty folder")).not.toBeNull();
+    /* An UNLOADED branch with nothing in flight (no `loadChildren` here) renders no group at all, so
+     * there is no trunk to hand down and the stub would dangle off the row's bottom edge. */
+    expect(stub("Not fetched")).toBeNull();
+  });
+
+  it("`dot` marks a LEAF in its own chevron column — never a branch, which already has one", () => {
+    setup({ guide: "dot", options: { defaultExpanded: ["docs"] } });
+    // A nested leaf: the mark sits in the column a chevron would occupy, beside the item.
+    expect(dot("spec.md")).not.toBeNull();
+    // A nested BRANCH: the column holds its chevron, so there is no dot to collide with it.
+    expect(dot("Notes")).toBeNull();
+    // A root leaf has no nesting to mark.
+    expect(dot("readme.md")).toBeNull();
+  });
+
+  /* The row's furniture is ONE tone — the guide line's own `border-strong` — so the trunk, the dot and
+   * the chevron read as the same layer of the row and none of them competes with the label.
+   *
+   * The dot is the case worth pinning: it was `bg-current`, which inherited the LABEL's near-black and
+   * made a 4px nesting mark heavier than the 1px rule it stands in for. It must NOT track the row's
+   * state, for the same reason a trunk doesn't — the mark belongs to the level. */
+  it("the dot and the chevron both wear the guide line's token, and the dot ignores row state", () => {
+    setup({ guide: "dot", options: { defaultExpanded: ["docs"], selection: "single", defaultSelected: ["spec"] } });
+    expect(tokens(dot("spec.md")!)).toContain("bg-border-strong");
+    expect(tokens(dot("spec.md")!)).not.toContain("bg-current");
+    // …on a SELECTED row too: the fill passes under the mark rather than recolouring it.
+    expect(tokens(row("spec.md"))).toContain("bg-bg-selected");
+
+    expect(tokens(chevron("Documents"))).toContain("text-border-strong");
+    expect(tokens(chevron("Documents"))).not.toContain("text-fg-subtle");
+    /* The strong hover is load-bearing, not decoration: `border-strong` is 1.47:1 on white, below the
+     * 3:1 floor for a UI affordance, so hover is where the control becomes unambiguous. */
+    expect(tokens(chevron("Documents"))).toContain("group-hover/row:text-fg");
+  });
+
+  /* A message row — the empty-branch line, the in-flight placeholder, the failure line — has no chevron,
+   * so `contentLeft` put its text flush against the elbow the level above draws into it. It is a sibling
+   * of the rows around it and starts where THEIR LABELS do: one glyph column plus the row's own gap. */
+  it.each([
+    ["md", 6 + 20, 6 + 20 + 16 + 6],
+    ["lg", 8 + 20, 8 + 20 + 20 + 8],
+  ] as const)("size=%s: a message row starts at its siblings' LABEL, not at their chevron", (size, chevronLeft, labelLeft) => {
+    setup({ size, options: { defaultExpanded: ["empty"] } });
+    const message = screen.getByText("Nothing here");
+    expect(message.style.paddingLeft).toBe(`${labelLeft}px`);
+    // Which is strictly further in than the chevron column the old value used.
+    expect(labelLeft).toBeGreaterThan(chevronLeft);
+    // And a step quieter than a real row's label, because a message is the quietest thing in the tree.
+    expect(tokens(message)).toContain("text-fg-quaternary");
+  });
+
+  /* A count chip belongs to the name it counts. With a `flex-1` label it was pushed to the row's right
+   * edge, 300px from that name, and read as a column of numbers instead. Content-width label, so the
+   * chip hugs it at every depth — and the grip takes the `ml-auto` the label gave up. */
+  it("`trailing` hugs the label instead of being pushed to the row's edge", () => {
+    setup({ options: { defaultExpanded: ["docs"] } });
+    const label = row("spec.md").querySelector("span.truncate")!;
+    expect(tokens(label)).toContain("min-w-0");
+    expect(tokens(label)).toContain("truncate");
+    // The one token that would strand the chip on the right.
+    expect(tokens(label)).not.toContain("flex-1");
+  });
+
+  it("the row ladder is 32 / 36, `md` first, with the glyph step to match", () => {
+    const { unmount } = setup({ size: "md" });
     expect(tokens(row("readme.md"))).toContain("h-8");
     unmount();
-    setup({ size: "md" });
+    setup({ size: "lg" });
     expect(tokens(row("readme.md"))).toContain("h-9");
   });
 
@@ -483,7 +632,7 @@ describe("Tree — focus recovery", () => {
     screen.getByRole("treeitem", { name: "deep.md" }).focus();
 
     // Collapse `docs` from its own chevron — `deep.md` is two levels inside it.
-    await user.click(row("Documents").querySelector("[aria-hidden='true']")!);
+    await user.click(chevron("Documents"));
     expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "Documents" }));
   });
 
@@ -584,7 +733,7 @@ describe("Tree — selection", () => {
     const onSelectedChange = vi.fn();
     selectable({ defaultExpanded: [], onSelectedChange });
 
-    await user.click(row("Documents").querySelector("span[aria-hidden='true']")!);
+    await user.click(chevron("Documents"));
     expect(screen.getByRole("treeitem", { name: /Documents/ })).toHaveAttribute("aria-expanded", "true");
     expect(onSelectedChange).not.toHaveBeenCalled();
   });
@@ -659,22 +808,31 @@ describe("Tree — selection", () => {
   });
 
   it("selected, hovered and selected+hovered are THREE distinct treatments", () => {
-    /* The bug we refused to port from UUI's table: selected and hovered were both the same fill, so
-     * selection vanished the moment the pointer moved. `bg-bg-ghost-hover` is TRANSLUCENT, so a
-     * hovered-and-selected row composites to a visibly third state. Asserted here on the classes
-     * (jsdom computes no compositing); the pixel measurement is in the browser pass. */
+    /* Selection is NEUTRAL (a gray fill, the label unchanged) — but the two neutral steps still have
+     * to survive the hover interaction, which is the whole risk of going neutral.
+     *
+     * The bug we refused to port from UUI's table: selected and hovered were the same fill, so
+     * selection vanished the moment the pointer moved. `bg-bg-ghost-hover` is TRANSLUCENT and
+     * `background-color` holds ONE value, so a hover wash REPLACES a selected fill rather than
+     * layering over it. The selected row therefore takes the OPAQUE step and deepens from it.
+     * Asserted here on the classes (jsdom computes no compositing); measured in the browser pass. */
     selectable({ checkboxes: false, defaultSelected: ["spec"] });
     const selectedRow = tokens(row("spec.md"));
     const idleRow = tokens(row("readme.md"));
 
-    expect(selectedRow).toContain("bg-bg-brand-soft");
-    expect(selectedRow).toContain("text-fg-brand");
-    /* The selected row DEEPENS its tint rather than taking the ghost wash. `background-color` holds
-     * one value, so a translucent wash would REPLACE the brand fill and composite over the card
-     * instead — selection would vanish under the cursor, which is the UUI table bug. */
-    expect(selectedRow).toContain("hover:bg-utility-brand-soft-hover");
+    expect(selectedRow).toContain("bg-bg-selected");
+    // The label is NOT recoloured — a neutral selection is a fill, not a tone.
+    expect(selectedRow).toContain("text-fg");
+    expect(selectedRow).not.toContain("text-fg-brand");
+    expect(selectedRow).toContain("hover:bg-bg-selected-hover");
     expect(selectedRow).not.toContain("hover:bg-bg-ghost-hover");
-    expect(idleRow).not.toContain("bg-bg-brand-soft");
+    /* NOT the muted stops, and this is the assertion that pins the measurement down: `bg-bg-muted`
+     * reads 0.903 in light against a ghost hover of 0.880 — a selected row LIGHTER than a hovered
+     * one — and it is byte-identical to `--color-border` in dark, which erases the row's own guide
+     * rules. `--color-bg-selected` is the role that exists to escape both. */
+    expect(selectedRow).not.toContain("bg-bg-muted");
+    expect(selectedRow).not.toContain("hover:bg-bg-muted-hover");
+    expect(idleRow).not.toContain("bg-bg-selected");
     expect(idleRow).toContain("hover:bg-bg-ghost-hover");
   });
 
@@ -699,7 +857,7 @@ describe("Tree — async chrome", () => {
   it("a loading branch is `aria-busy`, swaps the chevron for a spinner, and shows TWO bars", async () => {
     const user = userEvent.setup();
     render(<Lazy mode="pending" />);
-    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+    await user.click(chevron("Remote"));
 
     const item = screen.getByRole("treeitem", { name: /Remote/ });
     expect(item).toHaveAttribute("aria-busy", "true");
@@ -714,7 +872,7 @@ describe("Tree — async chrome", () => {
   it('a failed branch shows an error glyph and a retry button in `<li role="none">`', async () => {
     const user = userEvent.setup();
     render(<Lazy mode="fail" />);
-    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+    await user.click(chevron("Remote"));
 
     const retry = await screen.findByRole("button", { name: "Retry" });
     /* A SIBLING of the treeitems, in `<li role="none">`. It IS a DOM descendant of the parent
@@ -728,13 +886,13 @@ describe("Tree — async chrome", () => {
     const item = screen.getByRole("treeitem", { name: /Remote/ });
     expect(item).not.toHaveAttribute("aria-busy");
     // The error mark rides the chevron slot, so a collapsed-again branch still reads as broken.
-    expect(tokens(row("Remote").querySelector("span[aria-hidden='true']")!)).toContain("text-fg-error");
+    expect(tokens(chevron("Remote"))).toContain("text-fg-error");
   });
 
   it("the retry button is tabbable but NOT reachable by ↓", async () => {
     const user = userEvent.setup();
     render(<Lazy mode="fail" />);
-    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+    await user.click(chevron("Remote"));
     await screen.findByRole("button", { name: "Retry" });
 
     // A genuine second tab stop, which APG allows for interactive content inside a tree…
@@ -751,7 +909,7 @@ describe("Tree — async chrome", () => {
   it("focusing the retry button does not drag the tab stop onto its row", async () => {
     const user = userEvent.setup();
     render(<Lazy mode="fail" />);
-    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+    await user.click(chevron("Remote"));
     const retry = await screen.findByRole("button", { name: "Retry" });
 
     act(() => retry.focus());
@@ -762,12 +920,12 @@ describe("Tree — async chrome", () => {
   it("has no axe violations while loading, and while failed", async () => {
     const user = userEvent.setup();
     const pending = render(<Lazy mode="pending" />);
-    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+    await user.click(chevron("Remote"));
     expect(await axe(pending.container)).toHaveNoViolations();
     pending.unmount();
 
     const failed = render(<Lazy mode="fail" />);
-    await user.click(row("Remote").querySelector("span[aria-hidden='true']")!);
+    await user.click(chevron("Remote"));
     await screen.findByRole("button", { name: "Retry" });
     expect(await axe(failed.container)).toHaveNoViolations();
   });
@@ -1038,6 +1196,87 @@ describe("Tree — reorder", () => {
 
       fireEvent.mouseUp(document, { clientX: 200, clientY: 240 });
       expect(onMove).not.toHaveBeenCalled();
+    } finally {
+      stub.restore();
+    }
+  });
+
+  /* The grip, and the `handle` union that owns every behaviour derived from it — including whether the
+   * glyph exists at all. It belongs to `grip` alone: it marks the place you drag FROM, and under `row`
+   * that place is the whole box, so the affordance there is the grab CURSOR instead. */
+  it("no reorder, no grip — the affordance never promises a gesture that does not exist", () => {
+    setup();
+    expect(grip("readme.md")).toBeNull();
+  });
+
+  it("no reorder, no grab cursor either — the row is left saying what it does do", () => {
+    setup();
+    expect(tokens(row("readme.md"))).toContain("cursor-pointer");
+    expect(tokens(row("readme.md"))).not.toContain("cursor-grab");
+  });
+
+  it("a DISABLED row shows no grip — it cannot be dragged from either end", () => {
+    const onMove = vi.fn();
+    reorderable(onMove, { disabledNodes: (n) => n.id === "three", reorder: { onMove, handle: "grip" } } as Partial<UseTreeOptions<string>>);
+    expect(grip("One")).not.toBeNull();
+    expect(grip("Three")).toBeNull();
+  });
+
+  it("a DISABLED row shows no GRAB cursor either — under `row` that is the whole affordance", () => {
+    const onMove = vi.fn();
+    reorderable(onMove, { disabledNodes: (n) => n.id === "three" });
+    expect(tokens(row("One"))).toContain("cursor-grab");
+    expect(tokens(row("Three"))).not.toContain("cursor-grab");
+    expect(tokens(row("Three"))).toContain("cursor-not-allowed");
+  });
+
+  it('`handle: "row"` drags from the whole row, and draws NO grip — the cursor is the affordance', () => {
+    const onMove = vi.fn();
+    reorderable(onMove);
+    /* No glyph at all, not a hidden one: a mark inside a box that drags from anywhere points at the
+     * one spot that works, and it used to appear on hover to say something the cursor already said. */
+    expect(grip("One")).toBeNull();
+    expect(tokens(row("One"))).toContain("cursor-grab");
+    // …and the ROW is what starts the drag.
+    const stub = stubRects();
+    try {
+      fireEvent.mouseDown(row("One"), { clientX: 200, clientY: 118 });
+      fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
+      expect(document.querySelector(".shadow-md")).not.toBeNull();
+      fireEvent.keyDown(document, { key: "Escape" });
+    } finally {
+      stub.restore();
+    }
+  });
+
+  it('`handle: "grip"` moves the gesture ONTO the grip — which appears, and the row stops grabbing', () => {
+    const onMove = vi.fn();
+    reorderable(onMove, { reorder: { onMove, handle: "grip" } } as Partial<UseTreeOptions<string>>);
+    /* Always visible: under this member the grip is the ONLY thing that starts a drag, so hiding it
+     * until hover would hide the feature — and on a touch device, forever. */
+    expect(grip("One")).not.toBeNull();
+    expect([...tokens(grip("One")!)]).not.toContain("opacity-0");
+    /* On the row's right EDGE. The label stopped growing when `trailing` was moved in beside it, so the
+     * free space now sits at the end of the flex line — without `ml-auto` the grip would slide left and
+     * sit against the label, where a reader does not reach for it. */
+    expect(tokens(grip("One")!)).toContain("ml-auto");
+    // The row is not a handle here, so it must not claim to be one.
+    expect(tokens(row("One"))).not.toContain("cursor-grab");
+
+    const stub = stubRects();
+    try {
+      // The row itself no longer answers a press — it is left entirely to selection and activation.
+      fireEvent.mouseDown(row("One"), { clientX: 200, clientY: 118 });
+      fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
+      expect(document.querySelector(".shadow-md")).toBeNull();
+      fireEvent.mouseUp(document, { clientX: 200, clientY: 240 });
+      expect(onMove).not.toHaveBeenCalled();
+
+      // The grip does.
+      fireEvent.mouseDown(grip("One")!, { clientX: 200, clientY: 118 });
+      fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
+      expect(document.querySelector(".shadow-md")).not.toBeNull();
+      fireEvent.keyDown(document, { key: "Escape" });
     } finally {
       stub.restore();
     }

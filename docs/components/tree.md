@@ -29,9 +29,11 @@ both sides: _don't claim a role you don't implement._
 ```
 <ul role="tree">                      ← aria-label, size, guide
  └─ <li role="treeitem">              ← aria-expanded (branches only), aria-disabled, the tab stop
-     ├─ row  (the visible box)        ← chevron · leading · label · trailing
-     └─ <ul role="group">             ← one 20px indent step, wears the guide, recurses
+     ├─ row  (FULL-BLEED, rounded)    ← guide rules · chevron · leading · label · trailing · grip*
+     └─ <ul role="group">             ← structure only; the 20px step is the row's padding
 ```
+
+\* the grip exists under `reorder: { handle: "grip" }` only — see the note at the end.
 
 Depth is **structural**: a real `<ul role="group">` per level, so depth 3 needs no new number and no
 `depth` prop threaded down. `aria-level` is deliberately **omitted** — real nesting makes it implicit,
@@ -109,8 +111,8 @@ enforced by `pnpm state:check`). `aria-label` / `aria-labelledby` arrive through
 | Prop           | Type                                         | Default          | Description                                                                                   |
 | -------------- | -------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
 | `tree`         | `UseTreeResult<Id>`                          | —                | **Required.** The `useTree()` instance. The only data channel; there is no self-managed mode. |
-| `size`         | `"sm" \| "md"`                               | `"md"`           | Row ladder — 32px / 36px. `lg` is unminted; don't add one without a reason.                   |
-| `guide`        | `"line" \| "dot" \| "none"`                  | `"line"`         | How a nested level is marked in the gutter. Purely the mark — switching moves nothing.        |
+| `size`         | `"md" \| "lg"`                               | `"md"`           | Row ladder — 32px / 36px. `sm` is unminted; don't add one without a reason.                   |
+| `guide`        | `"line" \| "dot" \| "none"`                  | `"line"`         | How a nested level is marked beside it. Purely the mark — switching moves nothing.            |
 | `emptyMessage` | `React.ReactNode`                            | `"Nothing here"` | Shown when the tree has no visible nodes, **and** inside an expanded empty branch.            |
 | `render`       | `useRender.RenderProp<ComponentProps<"ul">>` | —                | Base UI polymorphism. There is no `as` prop.                                                  |
 | `className`    | `string`                                     | —                | Layout/spacing for the `<ul>` only, merged via `cn()`. Never restyles rows.                   |
@@ -134,7 +136,7 @@ enforced by `pnpm state:check`). `aria-label` / `aria-labelledby` arrive through
 | `filter`           | `string`                                     | —        | Narrow to matches plus the paths that reach them. Your search box's state.           |
 | `match`            | `(node, query) => boolean`                   | —        | Override matching. Default: case-insensitive substring on a **string** label.        |
 | `filterDelay`      | `number`                                     | `150`    | Debounce, in ms. `0` applies every keystroke.                                        |
-| `reorder`          | `false \| { onMove; canMove? }`              | —        | Drag and `Alt`+arrow moves. `onMove` is required inside the object.                  |
+| `reorder`          | `false \| { onMove; canMove?; handle? }`     | —        | Drag and `Alt`+arrow moves. `onMove` is required inside the object.                  |
 | `disabledNodes`    | `(node) => boolean`                          | —        | On top of each node's own `disabled`.                                                |
 
 `Id` is threaded as a generic from `nodes`, so a typo in `defaultExpanded` is a **type error** rather
@@ -147,22 +149,22 @@ both directions, including the degradation as a positive probe.
 The instance is the only channel `<Tree>` reads, so everything the view needs is reachable from it —
 and so is everything a caller needs to drive the tree from outside.
 
-| Member                                                | What it is                                                                                                                                                   |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `nodes`                                               | Echoed back. The view never gets a second data channel.                                                                                                      |
-| `visible`                                             | The flattened, expansion- and filter-applied list. **The view and the keyboard model both read this**, so they cannot disagree about what "the next row" is. |
-| `expanded` · `toggleExpanded` · `expand` · `collapse` | Expansion, controlled or not.                                                                                                                                |
-| `expandAll` · `collapseAll`                           | `expandAll` expands what is **loaded** and fires **zero** fetches; it is a no-op while filtering.                                                            |
-| `expandSiblings(id)`                                  | `id` and every rendered sibling at its level — the `*` key, in ONE commit.                                                                                   |
-| `revealNode(id)`                                      | Open every ancestor so `id` becomes visible. Does not expand `id` itself.                                                                                    |
-| `selection` · `checkboxes`                            | The modes it was built with, echoed for the view.                                                                                                            |
-| `selected` · `toggleSelected` · `clearSelected`       | The stored set. Under cascade a branch id means its whole subtree.                                                                                           |
-| `checkedState(id)`                                    | `"checked"` · `"unchecked"` · `"mixed"`.                                                                                                                     |
-| `checkedLeaves`                                       | Concrete **loaded** leaves implied by `selected`. A form submits `selected`, not this.                                                                       |
-| `loading` · `failed` · `retryLoad`                    | Per-node async state. `retryLoad` is the only way back from `failed`.                                                                                        |
-| `isFiltering` · `matches` · `query`                   | `matches` is genuine matches only; `query` is the **debounced** value, so a highlight cannot lag.                                                            |
-| `reorderEnabled` · `canMove` · `move`                 | `reorderEnabled` is false while filtering. `canMove` applies the structural rules **then** yours.                                                            |
-| `isDisabled` · `isBranch` · `nodeById` · `parentOf`   | Lookups, so a caller never re-walks the tree.                                                                                                                |
+| Member                                                  | What it is                                                                                                                                                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `nodes`                                                 | Echoed back. The view never gets a second data channel.                                                                                                                                                      |
+| `visible`                                               | The flattened, expansion- and filter-applied list. **The view and the keyboard model both read this**, so they cannot disagree about what "the next row" is.                                                 |
+| `expanded` · `toggleExpanded` · `expand` · `collapse`   | Expansion, controlled or not.                                                                                                                                                                                |
+| `expandAll` · `collapseAll`                             | `expandAll` opens what is loaded, **fetches** what is not (one wave — arrivals are not chased), **closes nothing**, never retries a failure; a no-op while filtering.                                        |
+| `expandSiblings(id)`                                    | `id` and every rendered sibling at its level — the `*` key, in ONE commit.                                                                                                                                   |
+| `revealNode(id)`                                        | Open every ancestor so `id` becomes visible. Does not expand `id` itself.                                                                                                                                    |
+| `selection` · `checkboxes`                              | The modes it was built with, echoed for the view.                                                                                                                                                            |
+| `selected` · `toggleSelected` · `clearSelected`         | The stored set. Under cascade a branch id means its whole subtree.                                                                                                                                           |
+| `checkedState(id)`                                      | `"checked"` · `"unchecked"` · `"mixed"`.                                                                                                                                                                     |
+| `checkedLeaves`                                         | Concrete **loaded** leaves implied by `selected`. A form submits `selected`, not this.                                                                                                                       |
+| `loading` · `failed` · `retryLoad`                      | Per-node async state. `retryLoad` is the only way back from `failed`.                                                                                                                                        |
+| `isFiltering` · `matches` · `query`                     | `matches` is genuine matches only; `query` is the **debounced** value, so a highlight cannot lag.                                                                                                            |
+| `reorderEnabled` · `reorderHandle` · `canMove` · `move` | `reorderEnabled` is false while filtering. `canMove` applies the structural rules **then** yours. `reorderHandle` is echoed for the view, which draws the grip under `grip` and the grab cursor under `row`. |
+| `isDisabled` · `isBranch` · `nodeById` · `parentOf`     | Lookups, so a caller never re-walks the tree.                                                                                                                                                                |
 
 ### `TreeNode`
 
@@ -185,20 +187,65 @@ keep `aria-hidden` and never go through `<Slot>`.
 
 ## Variants
 
-| Axis    | Members                     | Notes                                                                        |
-| ------- | --------------------------- | ---------------------------------------------------------------------------- |
-| `size`  | `sm` (32) · **`md`** (36)   | Not a bar control, so `control-size.ts`'s 36/40/44 ladder does not apply.    |
-| `guide` | **`line`** · `dot` · `none` | One union, not a `guideLine`/`guideDots` boolean pair that could contradict. |
+| Axis     | Members                     | Notes                                                                          |
+| -------- | --------------------------- | ------------------------------------------------------------------------------ |
+| `size`   | **`md`** (32) · `lg` (36)   | Not a bar control, so `control-size.ts`'s 36/40/44 ladder does not apply.      |
+| `guide`  | **`line`** · `dot` · `none` | One union, not a `guideLine`/`guideDots` boolean pair that could contradict.   |
+| `handle` | **`row`** · `grip`          | On `reorder`, not on the view — a view prop would be dead when reorder is off. |
 
 All three guides share the same 20px indent (`TREE_INDENT`, the ladder `Table.tsx` already defines)
-and the same axis — the parent chevron's centre. **Switching `guide` moves no chevron and no label by
-a pixel**, which is asserted numerically rather than eyeballed.
+and the same axis — the parent chevron's centre (14px at `md`, 18px at `lg`, from the row's own left
+edge). **Switching `guide` moves no chevron and no label by a pixel**, which is asserted numerically
+rather than eyeballed.
 
-- `line` draws a continuous hairline down the level. It must **not** let a row fill reach over it — a
-  fill covering a continuous rule slices it into segments.
-- `dot` marks each nested row on that same axis and takes the row's own colour (`bg-current`), so the
-  row's hover/selected fill **covers** the dot instead of stranding it outside the pill.
-- `none` leaves the gutter empty and lets the indent carry the nesting.
+- `line` draws one rule per ancestor level, and the **last child of a level ends its trunk on its own
+  centre line and curves into it** — a rounded elbow. A level that has already finished draws nothing
+  further down, so a rule never runs past the subtree it belongs to.
+- `dot` marks a nested **leaf** with a bullet in the row's own chevron column, so the mark sits beside
+  the item. A branch never carries one: that column already holds its chevron. It draws
+  **`bg-border-strong` — the trunk's own token** — because it is the `line` guide's stand-in, so it owes
+  the same tone; it deliberately does **not** track the row's state, for the same reason a trunk doesn't.
+- `none` leaves the column empty and lets the indent carry the nesting.
+
+### The row's furniture is one tone
+
+The trunk, the dot and the **chevron** all draw `border-strong`, so a row reads as a label plus one
+quieter layer behind it rather than as three competing weights. The chevron was `fg-subtle` (gray-500),
+which put it between the label and the rule and made it the loudest thing in a collapsed tree.
+
+The cost is stated rather than hidden: **`border-strong` is 1.47:1 on white**, below WCAG's 3:1 for a
+UI affordance. What carries the chevron is `group-hover/row:text-fg` plus the row's focus ring — a
+two-stop jump on hover, deliberately not softened to "match" the rest state.
+
+**SidebarNavigation deliberately does NOT follow this** — its glyphs stay `fg-quaternary`. A nav row's
+leading icon is often the only way to tell two rows apart at a glance, and it is the _sole content_ of a
+collapsed rail row, so it is closer to content than to furniture; at `border-strong` the whole column
+washed out. A tree's chevron has no such job: the label carries the row, and the chevron only has to be
+findable on hover. Same token available to both, spent by one.
+
+A **message row** — the empty-branch line, the in-flight placeholder, the failure line — is
+`fg-quaternary` (gray-400), one step lighter again, because it is the quietest thing in the tree. That
+is **2.58:1, below AA for body text**, and it is a deliberate call on informational text.
+
+### A count chip hugs its label
+
+`trailing` sits immediately after the label, not on the row's right edge: the label is content-width
+(`min-w-0 truncate`, **no `flex-1`**), so a count tracks the name it counts at every depth. A `flex-1`
+label pushed the chip to the edge, where a column of numbers detached from the rows they belong to.
+`<Tabs>` does the same for the same reason. **SidebarNavigation keeps `flex-1`** — its rows are a flat
+destination list where one straight right-hand column _is_ the point. The drag grip takes the `ml-auto`
+the label gave up, so it stays on the edge.
+
+### Depth is padding on a full-bleed row
+
+The 20px step is `padding-left` **on the row** (the technique `Table.tsx` uses for a nested row), not
+a margin on the `<ul>`. So every row's box runs from the tree's left edge at every depth, and a hover
+or selected fill spans the whole row instead of starting at that level's indent.
+
+The guide marks moved into the row for the same reason, and it settles three things at once: a
+full-bleed fill can no longer slice a rule (a child's border paints **above** its parent's background,
+where the group's `border-l` painted below every row's), the last child of a level can end its trunk
+where a border on the group cannot, and the `dot` lands in the row's own chevron column.
 
 ## States
 
@@ -209,34 +256,82 @@ Every one is owed in light **and** dark.
 | Idle                 | no fill; `text-fg`                                                                     |
 | Hover                | `bg-bg-ghost-hover` — the translucent ghost wash                                       |
 | Focus-visible        | `outline-2 outline-ring -outline-offset-2` on the row, drawn from the focused treeitem |
-| Selected             | `bg-bg-brand-soft` + `text-fg-brand`                                                   |
-| Selected **+** hover | a visibly third state — the wash is translucent, so it composites over the soft fill   |
+| Selected             | `bg-bg-selected` — a NEUTRAL wash spanning the whole row; the label stays `text-fg`    |
+| Selected **+** hover | `bg-bg-selected-hover`, one step stronger                                              |
 | Disabled             | `opacity-50 cursor-not-allowed`; children stay reachable                               |
 | Expanded             | chevron rotates 90°; the group slides open (`grid-rows-[0fr]→[1fr]`)                   |
 | Loading              | spinner replaces the chevron, `aria-busy` on the treeitem, two skeleton rows inside    |
 | Failed               | error glyph on the chevron; a retry `<button>` in `<li role="none">` inside the group  |
 
-**Hover must stay distinguishable from selected.** The wash is translucent for exactly this reason —
-a fixed ramp stop collides with one of the fills a tree row can sit on, and UUI's table shipped
-selected and hovered as the same colour, so selection vanished the moment the pointer moved.
+**A neutral selection needs its own role — the gray ramp has no stop that fits.** `--color-bg-muted`
+and `--color-border` are the _same ramp stop_, and **which one differs per theme**: `border` is gray-200
+in light but gray-800 in dark, so `bg-muted` equals `border` exactly in dark and `bg-muted-hover`
+equals it exactly in light. A row that draws its own guide rules cannot fill itself from the stop it
+must not hide, and in light there is nothing between the ghost wash (`#f1f1f2`) and `border`
+(`#eaecf0`) to escape to. `bg-muted` also measured **0.903 against a hover of 0.880** — a selected row
+_lighter_ than a merely hovered one.
 
-The focus ring is **inset**. A positive offset gets eaten at depth ≥ 1: the level's `border-l` and the
-animation wrapper's `overflow-hidden` both paint over anything outside the row's own box.
+So `--color-bg-selected` / `-selected-hover` are translucent washes, and their WEIGHT is **sampled off
+the reference** rather than reasoned about: its selected band measures `#f8f8f8` (luminance 0.9387),
+which `fg @3%` reproduces at `#f8f8f9` / 0.9393. That is **lighter than our own 6% hover wash** — a
+selected row is deliberately not the heaviest fill in the tree, because the checkbox carries the state
+and a fill that out-shouts hover reads as a pressed button. (`fg @10%`, 0.800, looked exactly like
+that.) Measured:
+
+|       | idle   | selected | hover  | sel+hover | _rule_   |
+| ----- | ------ | -------- | ------ | --------- | -------- |
+| light | 1.000  | 0.939    | 0.880  | 0.846     | _0.662_  |
+| dark  | 0.0057 | 0.0103   | 0.0153 | 0.0212    | _0.0504_ |
+
+The rule is `border-strong`, not `border`, for the same reason: drawn on top of a fill it has to clear
+the LIGHTEST of them, and the reference's own rule is darker too (`#dfdfdf` / 0.738). `pnpm contrast`
+gates the collision — pointed back at `border` it reports **1.006:1** against `bg-selected-hover`.
+
+Translucency also settles the interaction: `background-color` holds ONE value, so a translucent hover
+over an _opaque_ selected fill would **replace** it and composite over the card — selection vanishing
+under the cursor, which is what UUI's table shipped with selected and hovered both on `bg-secondary`.
+Two washes on one scale can't do that.
+
+### The row is rounded, and the 2px gap is what pays for it
+
+One decision, not two. The row was **square**, on the argument that a full-bleed BAND with a corner
+radius leaves a white lens between two adjacent filled bands — a run of selected rows reading as a
+scalloped column of chips. That argument holds only while the bands **touch**, and it bought the defect
+on the other side: adjacent selected rows measured as one contiguous block with zero transition pixels,
+so three selected siblings had no boundary a reader could see.
+
+So rows no longer touch: each carries `mb-0.5`, and the corner is `rounded-md`. Both numbers come from
+the closest shipped sibling rather than from a fresh judgement — SidebarNavigation's row is
+`rounded-md` inside a `gap-0.5` list, and it is the same object: a nested, full-width, selectable row
+that takes a fill (AGENTS §8 — consistency _inside_ the library outranks the reference). Separated bands
+also need the corner: a 2px channel between two square-cornered fills reads as a mis-drawn table.
+
+Three things follow from the gap, and each is a class that has to agree about the same 2px:
+
+|                 | Class                      | Why                                                                                                                                                                      |
+| --------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| the gap         | `mb-0.5` on the row        | also on the placeholder / failure / empty-branch message rows, or they sit 2px tighter than every real row                                                               |
+| the guide trunk | `top-0 -bottom-0.5`        | a trunk bounded by its own row's box (`inset-y-0`) breaks **once per row** — the level reads as a dashed line. The stub an open branch hands down carries the same bleed |
+| the drop line   | `-top-0.5` / `-bottom-0.5` | `h-0.5` against a 2px gap fills it exactly, so `before`/`after` points _between_ two rows instead of through one                                                         |
+
+The focus ring is **inset**. A positive offset gets eaten at depth ≥ 1 by the animation wrapper's
+`overflow-hidden`, which paints over anything outside the row's own box.
 
 ## Tokens used
 
-| Part            | Token                                              |
-| --------------- | -------------------------------------------------- |
-| Row hover       | `bg-bg-ghost-hover`                                |
-| Selected row    | `bg-bg-brand-soft`, `text-fg-brand`                |
-| Label           | `text-fg`; empty/placeholder rows `text-fg-subtle` |
-| Chevron         | `text-fg-subtle` → `text-fg` on hover              |
-| Guide rail      | `border-border`; dot `bg-current`                  |
-| Focus ring      | `outline-ring`                                     |
-| Match highlight | `bg-bg-warning-soft` + `text-fg`                   |
-| Skeleton        | `bg-bg-muted` (via `src/lib/skeleton.tsx`)         |
-| Drag preview    | `bg-bg-raised` + `shadow-md`                       |
-| Drop indicator  | `bg-bg-brand` (line) · `ring-ring` (into)          |
+| Part            | Token                                                              |
+| --------------- | ------------------------------------------------------------------ |
+| Row hover       | `bg-bg-ghost-hover`                                                |
+| Selected row    | `bg-bg-selected` → `bg-bg-selected-hover` on hover                 |
+| Label           | `text-fg`; empty / placeholder / failure rows `text-fg-quaternary` |
+| Chevron         | `text-border-strong` → `text-fg` on hover (the guide's tone)       |
+| Guide rule      | `bg-border-strong` / `border-border-strong`; dot the same token    |
+| Drag grip       | `text-fg-subtle`                                                   |
+| Focus ring      | `outline-ring`                                                     |
+| Match highlight | `bg-bg-warning-soft` + `text-fg`                                   |
+| Skeleton        | `bg-bg-muted` (via `src/lib/skeleton.tsx`)                         |
+| Drag preview    | `bg-bg-raised` + `shadow-md`                                       |
+| Drop indicator  | `bg-bg-brand` (line) · `ring-ring` (into)                          |
 
 ## Accessibility
 
@@ -325,13 +420,34 @@ fetch-on-click, no request fan-out, and it survives a reload.
 - **No `label` prop.** `aria-label` / `aria-labelledby` are attributes the DOM already has.
 - **No per-part class hooks** (`rowClassName`, `labelClassName`). One class hook per component;
   per-row layout goes on `TreeNode.className`.
-- **`expandAll()` fires zero fetches** and expands only what is **loaded**. Expanding an unfetched
-  branch would either lie (`aria-expanded` over an empty group) or fan one keystroke into N requests.
+- **`expandAll()` fetches, in ONE wave.** Loaded branches open immediately; every **unfetched** one
+  fires its `loadChildren` and opens onto its own skeleton. That is a real fan-out — N branches on
+  screen means N requests — and it is the accepted cost of the button meaning what it says: a bulk
+  expand that opens nothing on a lazy tree is a dead control. **No cascade:** children that arrive
+  from the press are not chased, because a branch three levels down is unknown at press time and
+  following arrivals would crawl the whole remote tree with no bound. Press again for the next level.
+  With **no `loadChildren`** an unfetched branch stays closed — nothing will ever arrive, so opening it
+  would report `aria-expanded` over a group that does not exist.
+- **`expandAll()` never retries a failure and never CLOSES a row.** a branch's live `failed` attempt still gates the
+  fetch, so `retryLoad` stays the only way back from a failure — a bulk expand cannot re-spend requests on
+  branches known to fail. And it is a **union**: an unloaded branch the user already opened stays open,
+  which is where the in-flight skeleton and the "Couldn't load / Retry" row live.
 - **Group-by and banded levels are not offered.** A tree's levels come from the data.
 - **Reorder is disabled while filtering.** "After the 2nd child" is meaningless when children 1, 3 and
   4 are hidden.
 - **A refused drop draws no indicator at all.** An affordance for a drop that will be rejected is
   worse than no affordance. The cursor says `not-allowed` and nothing else changes.
+- **A LEAF never accepts a `child` drop.** `canHaveChildren` is false for it, so its middle band
+  collapses to before/after: there is no position inside a file to mean. A branch that is currently
+  empty is spelled `children: []` and does accept one — conflating the two is what makes a correct
+  refusal read as a bug.
+- **`handle` lives on `reorder`, and it decides whether the grip EXISTS.** The grip marks the place you
+  drag _from_. Under `row` (the default) that place is the whole box, so there is **no grip** — a 16px
+  mark inside it points at the one spot that is no more draggable than the rest, and it was appearing on
+  hover to say what the cursor already said. The affordance there is `cursor-grab` on the row, which is
+  the thing that actually drags. Under `grip` the glyph is present and always visible: it is the only
+  thing that starts a drag, so hiding it would hide the feature — and on a touch device there is no
+  hover to reveal it with. A disabled row gets neither.
 - **No drag dependency.** Reorder rides the shared `src/lib/drag.ts` (mouse threshold, touch
   long-press, `Escape`, listener teardown) plus one pure geometry function, so it ships ~0kB. The
   hitbox reads **no DOM**: the rect is an argument, which is what makes its boundary cases testable.

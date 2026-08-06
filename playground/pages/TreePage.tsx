@@ -11,6 +11,7 @@ import {
   Input,
   Tree,
   useTree,
+  type TreeDragHandle,
   type TreeGuide,
   type TreeNode,
   type TreeSelectionMode,
@@ -73,57 +74,84 @@ export function TreePage() {
 
 /* ─────────────────────────────────────────────────────────────── kitchen sink */
 
-const SIZES: TreeSize[] = ["sm", "md"];
+const SIZES: TreeSize[] = ["md", "lg"];
 const GUIDES: TreeGuide[] = ["line", "dot", "none"];
 const SELECTIONS: TreeSelectionMode[] = ["none", "single", "multiple"];
 
 /* The demo hierarchy. Three levels, one EMPTY branch (`children: []`) and one unfetched branch
  * (`hasChildren: true`), because those two are the cases a flat "does it have children" reading gets
- * wrong — and a reader has to be able to see the difference. */
+ * wrong — and a reader has to be able to see the difference.
+ *
+ * Slots are HERE and not only in the stories: `leading`/`trailing` are how a real tree row is composed,
+ * and a kitchen sink whose rows are bare labels teaches a tree that does not exist. Both are on the
+ * node (they are data, not view props), which is why they have no control beside `size`/`guide` —
+ * the function form on a folder is the thing to notice, and it needs no toggle to be visible. */
+const FOLDER = (state: { expanded: boolean }) => (state.expanded ? <FolderOpen /> : <Folder />);
+
 const NODES: readonly TreeNode<string>[] = [
   {
     id: "src",
     label: "src",
+    leading: FOLDER,
+    trailing: (
+      <Badge seamless shape="pill" size="sm">
+        3
+      </Badge>
+    ),
     children: [
       {
         id: "components",
         label: "components",
+        leading: FOLDER,
+        trailing: (
+          <Badge seamless shape="pill" size="sm">
+            2
+          </Badge>
+        ),
         children: [
-          { id: "button", label: "Button.tsx" },
-          { id: "input", label: "Input.tsx" },
+          { id: "button", label: "Button.tsx", leading: <FileText /> },
+          { id: "input", label: "Input.tsx", leading: <FileText /> },
         ],
       },
-      { id: "lib", label: "lib", children: [{ id: "cn", label: "cn.ts" }] },
-      { id: "index", label: "index.ts" },
+      { id: "lib", label: "lib", leading: FOLDER, children: [{ id: "cn", label: "cn.ts", leading: <FileText /> }] },
+      { id: "index", label: "index.ts", leading: <FileText /> },
     ],
   },
-  { id: "dist", label: "dist", hasChildren: true },
-  { id: "scratch", label: "scratch", children: [] },
-  { id: "readme", label: "README.md" },
-  { id: "lockfile", label: "pnpm-lock.yaml", disabled: true },
+  { id: "dist", label: "dist", leading: FOLDER, hasChildren: true },
+  { id: "scratch", label: "scratch", leading: FOLDER, children: [] },
+  { id: "readme", label: "README.md", leading: <FileText /> },
+  { id: "lockfile", label: "pnpm-lock.yaml", leading: <FileSpreadsheet />, disabled: true },
 ];
 
 /* Inlined in the snippet below rather than referenced, because `snippet:check` requires shown code to
  * name only symbols the reader can see — `nodes={NODES}` would be a page-local const. */
-const NODES_SOURCE = `const NODES = [
+const NODES_SOURCE = `// \`leading\` may be a NODE or a function of the row's live state — which is how a folder
+// opens and closes without the component ever assuming that a branch is a folder.
+const FOLDER = (state) => (state.expanded ? <FolderOpen /> : <Folder />);
+
+const NODES = [
   {
     id: "src",
     label: "src",
+    leading: FOLDER,
+    // a count chip: \`seamless\` derives its fill from the row's inherited text colour,
+    // so it tracks idle / hover / selected with no context threaded to it
+    trailing: <Badge seamless shape="pill" size="sm">3</Badge>,
     children: [
-      { id: "components", label: "components", children: [{ id: "button", label: "Button.tsx" }] },
-      { id: "index", label: "index.ts" },
+      { id: "components", label: "components", leading: FOLDER, children: [{ id: "button", label: "Button.tsx", leading: <FileText /> }] },
+      { id: "index", label: "index.ts", leading: <FileText /> },
     ],
   },
 
   // \`hasChildren\` with no \`children\` — a branch that has not been fetched yet
-  { id: "dist", label: "dist", hasChildren: true },
+  { id: "dist", label: "dist", leading: FOLDER, hasChildren: true },
 
   // \`children: []\` — an EMPTY branch. It keeps its chevron and opens to \`emptyMessage\`.
-  { id: "scratch", label: "scratch", children: [] },
+  { id: "scratch", label: "scratch", leading: FOLDER, children: [] },
 
-  { id: "readme", label: "README.md" },
-  { id: "lockfile", label: "pnpm-lock.yaml", disabled: true },
-] as const;`;
+  { id: "readme", label: "README.md", leading: <FileText /> },
+  { id: "lockfile", label: "pnpm-lock.yaml", leading: <FileSpreadsheet />, disabled: true },
+];`;
 
 function buildTreeCode(state: {
   size: TreeSize;
@@ -177,7 +205,7 @@ function KitchenSink() {
       <Category
         divider="bottom"
         title="Playground"
-        description="Every presentational prop, live. Switch `guide` and watch the chevrons and labels hold their column — all three share the same 20px indent and the same axis. Expand `scratch` for the empty-branch message; `dist` is a branch whose children have not been fetched, so it opens to nothing until phase 5's loader is wired."
+        description="Every presentational prop, live. Rows are composed the way a real tree's are — a `leading` glyph that is a FUNCTION of the row's state on every folder, and a `trailing` count chip on two of them. Switch `guide` and watch the chevrons and labels hold their column; all three share the same 20px indent and the same axis. Turn on multiple selection and select two siblings: the rows are 2px apart and rounded, so a run of selected rows still has visible boundaries. Expand `scratch` for the empty-branch message; `dist` is a branch whose children have not been fetched, so it opens to nothing until the lazy-loading story below."
       />
       <Card variant="outlined" padding="lg" className="flex flex-col gap-6">
         <ControlPanel className="grid grid-cols-2 items-end gap-4 sm:grid-cols-3">
@@ -271,7 +299,7 @@ function AsyncStory() {
   return (
     <StoryPlayground
       title="Lazy children, and a failure you can actually reach"
-      description="A branch fetches on FIRST expand. Collapse and reopen: no second request. Turn on “next fetch fails”, expand a region, and recover with Retry — re-expanding a broken branch deliberately does nothing, because a user who reopens a folder should not silently spend a request. Then press Expand all and watch the counter stay put: one keystroke must never fan out into an unbounded request storm."
+      description="A branch fetches on FIRST expand. Collapse and reopen: no second request. Turn on “next fetch fails”, expand a region, and recover with Retry — re-expanding a broken branch deliberately does nothing, because a user who reopens a folder should not silently spend a request. Then press Expand all: every unfetched region fires at once and opens onto its own skeleton, so the counter jumps by one per branch. ONE wave, not a cascade — the `-db` branches that arrive are not chased, so press it again to take the next level. It closes nothing (a loading branch keeps its skeleton, a broken one keeps its Retry row) and it never re-requests a failure, because `retryLoad` is the only way back from one."
       controls={
         <>
           <ControlSelect label="Latency (ms)" value={latency} options={LATENCIES} onChange={setLatency} />
@@ -286,6 +314,12 @@ function AsyncStory() {
               onClick={() => {
                 setNodes(REMOTE);
                 setFetches(0);
+                /* Collapse too, and it is not cosmetic. Expansion deliberately SURVIVES a data reload
+                   (ids that still exist stay open), so putting the unfetched regions back while their
+                   rows stayed open left three branches reporting `aria-expanded="true"` over children
+                   that no longer existed. A "start over" button owes the view the same reset it gives
+                   the data. */
+                tree.collapseAll();
               }}
             >
               Reset
@@ -407,12 +441,17 @@ function FilterStory() {
 
 /* ────────────────────────────────────────────────────────────────────── reorder */
 
+/* `Brand` is `children: []` — an EMPTY BRANCH, not a leaf, and that distinction is the whole reason
+ * this seed reads honestly. A leaf reports `canHaveChildren: false`, so its middle band collapses to
+ * before/after and nothing can ever be dropped INTO it: correct for a file, and indistinguishable
+ * from a bug when every row in the demo happens to be one. An empty branch accepts a drop and opens
+ * to `emptyMessage` until something lands in it. */
 const REORDER_SEED: readonly TreeNode<string>[] = [
   {
     id: "design",
     label: "Design",
     children: [
-      { id: "brand", label: "Brand" },
+      { id: "brand", label: "Brand", children: [] },
       { id: "tokens", label: "Tokens" },
     ],
   },
@@ -427,8 +466,18 @@ const REORDER_SEED: readonly TreeNode<string>[] = [
   { id: "ops", label: "Operations" },
 ];
 
-const REORDER_CODE = `const [nodes, setNodes] = React.useState([
-  { id: "design", label: "Design", children: [{ id: "brand", label: "Brand" }] },
+const HANDLES: TreeDragHandle[] = ["row", "grip"];
+
+/** Serialized from the SAME `handle` the preview renders from, so the two cannot drift. */
+function buildReorderCode(handle: TreeDragHandle): string {
+  const handleLine = handle === "row" ? "" : `\n    // only the grip drags; the row is left to selection and activation\n    handle: "grip",\n`;
+  return `const [nodes, setNodes] = React.useState([
+  // \`children: []\` is an empty BRANCH — it accepts a drop. A leaf (no \`children\`
+  // at all, like Tokens) never can: there is no position inside a file to mean.
+  { id: "design", label: "Design", children: [
+    { id: "brand", label: "Brand", children: [] },
+    { id: "tokens", label: "Tokens" },
+  ] },
   { id: "eng", label: "Engineering", children: [{ id: "web", label: "Web" }] },
   { id: "ops", label: "Operations" },
 ]);
@@ -443,7 +492,7 @@ const tree = useTree({
     // an extra veto, layered ON TOP of the structural rules the hook always applies
     // (into its own subtree, into an unfetched branch, either end disabled, a no-op)
     canMove: (move) => move.target !== "ops",
-  },
+${handleLine}  },
 });
 
 <Tree aria-label="Teams" tree={tree} />
@@ -453,11 +502,13 @@ const tree = useTree({
 //   Alt+←           outdent, to after the parent
 //   Alt+→           indent, as the last child of the previous sibling
 // Alt, NOT Ctrl: Ctrl+↑↓ is Mission Control on macOS and never reaches the page.`;
+}
 
 function ReorderStory() {
   const [nodes, setNodes] = React.useState(REORDER_SEED);
   const [log, setLog] = React.useState<readonly string[]>([]);
   const [guard, setGuard] = React.useState(false);
+  const [handle, setHandle] = React.useState<TreeDragHandle>("row");
 
   const tree = useTree({
     nodes,
@@ -469,15 +520,17 @@ function ReorderStory() {
       },
       // Layered on top of the structural rules, never replacing them.
       canMove: guard ? (move) => move.target !== "ops" : undefined,
+      handle,
     },
   });
 
   return (
     <StoryPlayground
       title="Reorder, by pointer or by keyboard"
-      description="Drag a row: the top and bottom quarters mean “before” and “after”, the middle half means “into”, and hovering a closed folder for a moment opens it. Now try to drag Design onto Brand — its own child. No indicator appears and the drop does nothing, because that move would detach the subtree from the tree entirely; it is the one refusal worth demonstrating rather than describing. Everything here also works from the keyboard with Alt+arrows, announced once per committed move."
+      description="Drag a row: the top and bottom quarters mean “before” and “after”, the middle half means “into”, and hovering a closed folder for a moment opens it. Brand is an empty branch, so it accepts a drop; Tokens is a leaf and can only be a before/after target — there is no position inside a file to mean. Now try to drag Design onto Brand — its own child. No indicator appears and the drop does nothing, because that move would detach the subtree from the tree entirely; it is the one refusal worth demonstrating rather than describing. Everything here also works from the keyboard with Alt+arrows, announced once per committed move. Switch `handle` to see what each member owns: under `row` the whole box drags and the grab CURSOR is the affordance — no grip glyph, because a mark inside a box that drags from anywhere points at the one spot that is no more draggable than the rest; under `grip` the glyph appears, is the only thing that starts a drag, and the row goes back to selection and activation."
       controls={
         <>
+          <ControlSelect label="Handle" value={handle} options={HANDLES} onChange={setHandle} />
           <ControlToggle label="Veto drops onto Operations" checked={guard} onChange={setGuard} hint="A caller `canMove`, layered on the structural rules." />
           <Button
             size="sm"
@@ -508,7 +561,7 @@ function ReorderStory() {
           <Tree aria-label="Teams" tree={tree} />
         </Card>
       }
-      footer={<CodeBlock code={REORDER_CODE} />}
+      footer={<CodeBlock code={buildReorderCode(handle)} />}
       stageClassName="items-start"
     />
   );
@@ -782,7 +835,7 @@ function OrgChartStory() {
   return (
     <StoryPlayground
       title="An org chart, on the caller's own nodes"
-      description="Avatars in `leading`, head-counts in `trailing`. Both are nodes the caller composed, so they own their own size and their own a11y — a `<Badge seamless>` derives its fill from the inherited text colour, which is how the chip tracks the row's state with no context threaded to it. Shown with `guide=dot`, where each nested row's mark sits on the same axis the line would draw and the row's fill covers it rather than stranding it outside."
+      description="Avatars in `leading`, head-counts in `trailing`. Both are nodes the caller composed, so they own their own size and their own a11y — a `<Badge seamless>` derives its fill from the inherited text colour, which is how the chip tracks the row's state with no context threaded to it. Shown with `guide=dot`, where a nested LEAF carries its mark in the column a chevron would occupy — beside the item, and never on a branch, which already has a chevron there."
       controls={<p className="text-xs text-fg-muted">Hover a row: the count chip follows the row's colour, because it inherits it.</p>}
       preview={
         <Card variant="outlined" padding="sm" className="w-full min-w-0">
@@ -1028,11 +1081,11 @@ function MatrixReference() {
   return (
     <ExampleBlock
       title="Size × guide"
-      description="All six combinations. Switching `guide` moves no chevron and no label by a pixel — measured in the browser at 14/34/54 (sm) and 18/38/58 (md), identical across all three."
+      description="All six combinations. Switching `guide` moves no chevron and no label by a pixel — every row's content starts at 6/26/46 (md) or 8/28/48 (lg), identical across all three, because depth is padding on the row and the guide draws inside it."
       code={MATRIX_CODE}
     >
       <div className="grid w-full gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {(["md", "sm"] as TreeSize[]).flatMap((size) => GUIDES.map((guide) => <MatrixCell key={`${size}-${guide}`} size={size} guide={guide} />))}
+        {(["md", "lg"] as TreeSize[]).flatMap((size) => GUIDES.map((guide) => <MatrixCell key={`${size}-${guide}`} size={size} guide={guide} />))}
       </div>
     </ExampleBlock>
   );

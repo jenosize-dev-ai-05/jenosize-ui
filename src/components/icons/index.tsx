@@ -224,6 +224,20 @@ export function DotsVerticalIcon({ className }: IconProps) {
   );
 }
 
+/** A 2×3 dot grid — the drag grip. `fill`, like {@link DotsVerticalIcon}: dots have no stroke. */
+export function DotsGridIcon({ className }: IconProps) {
+  return (
+    <svg viewBox={SVG} fill="currentColor" aria-hidden="true" className={className}>
+      <circle cx="9" cy="5" r="1.5" />
+      <circle cx="15" cy="5" r="1.5" />
+      <circle cx="9" cy="12" r="1.5" />
+      <circle cx="15" cy="12" r="1.5" />
+      <circle cx="9" cy="19" r="1.5" />
+      <circle cx="15" cy="19" r="1.5" />
+    </svg>
+  );
+}
+
 export function SearchIcon({ className, strokeWidth = 2 }: IconProps) {
   return (
     <svg

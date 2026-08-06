@@ -31,18 +31,38 @@ import {
  *
  *   1. a new `nodes` identity does NOT reset expansion — ids that still exist stay expanded
  *   2. expansion of a DELETED id is dropped on the next commit, so the set can't grow unbounded
- *   3. `expandAll()` expands what is LOADED and fires zero fetches
+ *   3. `expandAll()` opens what is loaded, FETCHES what is not (one wave, no cascade), CLOSES nothing
  *   4. filtering never writes to `expanded`, which is what makes restore free
  *   5. a checked branch id means the whole subtree, so children arriving later inherit for free
  * ──────────────────────────────────────────────────────────────────────────── */
 
 export type TreeSelectionMode = "none" | "single" | "multiple";
 
+/**
+ * What starts a pointer drag.
+ *
+ * ONE union, not a `dragHandle?: boolean` — the two answers are mutually exclusive, and the member
+ * owns EVERY behaviour derived from it in one table (AGENTS §4):
+ *
+ *   row    the whole row drags, and the GRAB CURSOR on that whole box is the affordance. No grip
+ *          glyph: the grip marks the place you drag FROM, and here that place is the entire row, so a
+ *          16px mark inside it points at the one spot that is no more draggable than the rest.
+ *   grip   only the grip drags, so the glyph is present and always visible: hiding the sole
+ *          affordance would hide the feature, and on a touch device forever. Leaves the row's own
+ *          pointer events entirely to selection and activation.
+ *
+ * It lives HERE rather than on `<Tree>` because a `handle` prop on the view would be silently dead
+ * whenever `reorder` is `false` — a switch and its settings travel as ONE object (AGENTS §11).
+ */
+export type TreeDragHandle = "row" | "grip";
+
 export interface TreeReorderOptions<Id extends string = string> {
   /** Apply the move to your own data — `(m) => setNodes((n) => applyTreeMove(n, m))`. */
   onMove: (move: TreeMove<Id>) => void;
   /** Extra veto, on top of the structural checks the hook always applies. */
   canMove?: (move: TreeMove<Id>) => boolean;
+  /** @default "row" */
+  handle?: TreeDragHandle;
 }
 
 export interface UseTreeOptions<Id extends string = string> {
@@ -172,6 +192,8 @@ export interface UseTreeResult<Id extends string = string> {
   query: string;
 
   reorderEnabled: boolean;
+  /** Echoed for the view, which draws the grip. `"row"` when reorder is off — nothing reads it. */
+  reorderHandle: TreeDragHandle;
   canMove: (move: TreeMove<Id>) => boolean;
   move: (move: TreeMove<Id>) => void;
 
@@ -213,10 +235,15 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
 
   /* The expand actions are defined above the async block that implements the fetch, so they reach it
    * through a ref rather than by hoisting the whole loader. Deliberately NOT an effect on `expanded`:
-   * that is what makes `expandAll()` fire zero requests — the fetch hangs off the expand ACTION, and
-   * a resolver called during render reading a mutable cache is the "spins forever" bug the Table tree
-   * already paid for. */
-  const maybeFetch = React.useRef<(id: Id) => void>(() => {});
+   * the fetch hangs off the expand ACTION, because a resolver called during render reading a mutable
+   * cache is the "spins forever" bug the Table tree already paid for.
+   *
+   * It REPORTS BACK, and `expandAll` is why: an unloaded branch is worth opening only when something
+   * will render inside it — a skeleton while a fetch is in flight, or the failure row if one already
+   * failed. `true` means "this branch has an attempt behind it", so with no `loadChildren` at all the
+   * answer is always `false` and nothing opens over an empty group. `expand`/`toggleExpanded` ignore
+   * the result: the user pointed at that one row, so it opens either way. */
+  const maybeFetch = React.useRef<(id: Id) => boolean>(() => false);
 
   /** Read by the expansion actions above, which are declared before the filter block computes it. */
   const filteringRef = React.useRef(false);
@@ -292,14 +319,50 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     // A no-op while filtering, not an error: everything kept is already rendered expanded by the
     // override, so writing the whole tree into `expanded` would only corrupt what clearing restores.
     if (filteringRef.current) return;
-    // Only branches whose children are PRESENT. An unloaded branch is deliberately left closed:
-    // expanding it would either lie (`aria-expanded` over an empty group) or fan one keystroke out
-    // into N requests. `children: []` IS loaded — it opens to `emptyMessage`, which is honest.
-    const ids = new Set<Id>();
+    /* Every branch it can reach: the LOADED ones open immediately (`children: []` included — that one
+     * opens to `emptyMessage`, which is honest), and every UNFETCHED one gets its fetch fired and
+     * opens onto its own skeleton.
+     *
+     * Fetching here is a deliberate reversal, so the old reasoning is worth keeping visible: this
+     * used to expand only what was already loaded, on the grounds that one keystroke must never fan
+     * out into N requests. It is the owner's call, and the trade it buys is the obvious reading of the
+     * button — "expand all" on a lazy tree that opens nothing is a dead control, and on the async
+     * story it looked exactly like a bug. The fan-out is real and it is the accepted cost.
+     *
+     * ONE WAVE, not a cascade. Children that ARRIVE from this press are not chased: a branch three
+     * levels down is unknown at press time, and following arrivals would turn one click into an
+     * open-ended crawl of the whole remote tree — with no way to stop it and no idea how large it is.
+     * Press again to take the next level; each press is bounded by what is on screen.
+     *
+     * A failed branch is NOT retried — its live `failed` attempt still gates the fetch, and `retryLoad` stays the
+     * only way back from a failure, so a bulk expand can't quietly re-spend requests on branches that
+     * are already known to fail. It does OPEN, which is what surfaces its "Couldn't load / Retry" row.
+     *
+     * A UNION with what is already open, never a fresh set — "expand all" EXPANDS, and it must not
+     * close a single row. Replacing the set read as "leave unloaded branches closed" and did something
+     * much worse: it CLOSED every branch that was open-but-unloaded, which is exactly the two rows the
+     * async story exists to show. Mid-flight, the skeleton vanished while the row kept reporting
+     * `aria-busy`, and the children then landed in a branch the user had opened and never asked to
+     * close. After a failure, the "Couldn't load / Retry" row disappeared — and `retryLoad` is only
+     * reachable through that button, so one press of Expand all deleted the only way back. */
+    const base = latestExpanded.current;
+    const next = new Set(base);
     for (const node of nodeMap.values()) {
-      if (nodeIsBranch(node) && node.children != null) ids.add(node.id);
+      if (!nodeIsBranch(node)) continue;
+      if (node.children != null) {
+        next.add(node.id);
+        continue;
+      }
+      // Unloaded: fire the fetch, and open it only if there is now something inside to see. With no
+      // `loadChildren` nothing ever arrives, so it stays closed rather than reporting `aria-expanded`
+      // over a group that does not exist.
+      if (maybeFetch.current(node.id)) next.add(node.id);
     }
-    commitExpanded(ids);
+    // A union can only grow, so equal size ⇒ nothing changed, and an unchanged commit would fire
+    // `onExpandedChange` for a keystroke that expanded nothing (`collapseAll` guards the same way).
+    // The FETCHES above still fired — this guards the expansion commit, not the requests.
+    if (next.size === base.size) return;
+    commitExpanded(next);
   }, [commitExpanded, nodeMap]);
 
   const collapseAll = React.useCallback(() => {
@@ -421,6 +484,12 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
    * "Rendered siblings" reads `visible`, so under a filter it means the siblings the user can
    * actually see — and the parent's own siblings are untouched, which is what makes `*` a
    * level-scoped key rather than a second `expandAll`.
+   *
+   * UNLOADED siblings are FETCHED, exactly like `expandAll` — and `*` is the easier call of the two,
+   * because it is strictly the smaller fan-out: one level of rendered rows, not the whole tree. What it
+   * must not do is what it did before: open them without fetching, which put `aria-expanded="true"` on a
+   * row whose group does not exist — no children, no skeleton, no failure row. With no `loadChildren`
+   * there is nothing to wait for, so the sibling stays closed instead.
    */
   const expandSiblings = React.useCallback(
     (id: Id) => {
@@ -431,8 +500,12 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
       for (const candidate of visible) {
         if (candidate.parentId !== row.parentId || candidate.depth !== row.depth) continue;
         const node = nodeMap.get(candidate.node.id);
-        if (node && nodeIsBranch(node)) next.add(candidate.node.id);
+        if (!node || !nodeIsBranch(node)) continue;
+        // A loaded sibling just opens. An unloaded one is fetched first, and opens only if there is now
+        // a skeleton or a failure row to see — the `||` short-circuits, so a loaded branch fires nothing.
+        if (node.children != null || maybeFetch.current(candidate.node.id)) next.add(candidate.node.id);
       }
+      // The fetches above have already fired; this guards the expansion commit only.
       if (next.size === before) return;
       commitExpanded(next);
     },
@@ -689,9 +762,22 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
   const [loading, setLoading] = React.useState<ReadonlySet<Id>>(() => emptySet<Id>());
   const [failed, setFailed] = React.useState<ReadonlySet<Id>>(() => emptySet<Id>());
 
-  /** Ids we have already fired for — "attempted", not "in flight". A collapse and re-expand must not
-   *  refetch, and tracking only the in-flight set would refetch on every reopen. */
-  const attempted = React.useRef(new Set<Id>());
+  /* Every branch with a LIVE attempt behind it, and what that attempt is. Synchronous — `loading` and
+   * `failed` above are the public mirrors and they are a render behind, which is too late for the
+   * decision `shouldFetch` has to make inside the click that starts the fetch.
+   *
+   * "Live" is the whole point, and this used to be a `Set` of every id ever fired at ("attempted") that
+   * NOTHING ever pruned. A successful load left its id in the set forever, so if those children later
+   * went away — a data reload, a `Reset` button, any new `nodes` that drops them — the branch could
+   * never be fetched again: `shouldFetch` said no, and it opened onto an empty group for the rest of the
+   * session. The playground's own Reset did exactly that.
+   *
+   * What actually blocks a second request is narrower than "we tried once", and both members say so:
+   *   flight   don't duplicate a request that is already out
+   *   failed   `retryLoad` is the only way back — a reopen must not silently spend another request
+   * A SUCCESS is not a blocker at all: the loaded `children` are, and `isUnloadedBranch` reads them
+   * from the data, so the entry is dropped and the truth stays in one place. */
+  const attemptState = React.useRef(new Map<Id, "flight" | "failed">());
   /** Per-id attempt counter, so a settle that a `retryLoad` superseded can be dropped. */
   const attempt = React.useRef(new Map<Id, number>());
   /* Unmount safety — and note it sets `true` on MOUNT, not only `false` on cleanup.
@@ -723,7 +809,7 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     if (!load) return;
 
     const id = node.id;
-    attempted.current.add(id);
+    attemptState.current.set(id, "flight");
     const mine = (attempt.current.get(id) ?? 0) + 1;
     attempt.current.set(id, mine);
 
@@ -746,8 +832,23 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
       fn();
     };
 
+    /* The attempt is no longer in flight, whatever else we do with the answer.
+     *
+     * OUTSIDE `settle` on purpose: it is a ref, so it is safe to write after unmount and for a node
+     * that has left `nodes` — and those are exactly the cases where leaving `flight` behind would
+     * PERMANENTLY block the branch. A node that vanished mid-flight and came back on the next reload
+     * would arrive already marked as fetching, and nothing would ever clear it. The one settle guard
+     * that still applies is the supersede check: a `retryLoad` that started after this one owns the
+     * entry, and an older answer must not touch it. */
+    const release = (next: "failed" | null) => {
+      if (attempt.current.get(id) !== mine) return;
+      if (next === null) attemptState.current.delete(id);
+      else attemptState.current.set(id, next);
+    };
+
     void load(node).then(
       (children) => {
+        release(null);
         settle(() => {
           setLoading((prev) => {
             const next = new Set(prev);
@@ -760,6 +861,7 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
       () => {
         // The rejection is SWALLOWED into `failed` — never rethrown into a render, and never
         // console.errored. A caller who wants telemetry has their own `loadChildren` body.
+        release("failed");
         settle(() => {
           setLoading((prev) => {
             const next = new Set(prev);
@@ -779,9 +881,13 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
       const node = nodeMap.get(id);
       // `children: []` is LOADED (an empty branch) — only a null `children` is unfetched.
       if (!node || !isUnloadedBranch(node)) return false;
-      // `retryLoad` is the only way back from `failed`: a user who collapsed and reopened a broken
-      // folder should not silently spend another request they did not ask for.
-      return !attempted.current.has(id);
+      /* Only a LIVE attempt blocks this one — in flight (don't duplicate) or failed (`retryLoad` is the
+       * only way back; a user who reopened a broken folder must not silently spend another request).
+       *
+       * "We fetched this once" is NOT a blocker, and treating it as one is what made a reloaded branch
+       * permanently unfetchable: the reopen case is already handled one line up, by the children the
+       * load actually produced. */
+      return !attemptState.current.has(id);
     },
     [nodeMap]
   );
@@ -799,9 +905,15 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
   // effect so the very first expand — which can happen before any effect runs, e.g. from a
   // `defaultExpanded` row clicked immediately — already reaches the real loader.
   maybeFetch.current = (id: Id) => {
-    if (!shouldFetch(id)) return;
-    const node = nodeMap.get(id);
-    if (node) fetchChildren(node);
+    if (shouldFetch(id)) {
+      const node = nodeMap.get(id);
+      if (node) fetchChildren(node);
+    }
+    /* Whether this branch has a LIVE attempt behind it — in flight now, or failed earlier. Read AFTER
+     * the fetch, since `fetchChildren` records `flight` synchronously, so a branch that just started
+     * loading answers `true` on this same call. It is the honest test for "opening this will show
+     * something", and it is why the state had to be a ref: `loading`/`failed` are a render behind. */
+    return attemptState.current.has(id);
   };
 
   /* Reorder's ENABLEMENT lands here rather than with the rest of reorder, because what it mostly
@@ -888,6 +1000,7 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     query,
 
     reorderEnabled,
+    reorderHandle: reorderOptions?.handle ?? "row",
     canMove,
     move,
 

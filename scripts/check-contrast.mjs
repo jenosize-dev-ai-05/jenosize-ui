@@ -182,6 +182,10 @@ const PAIRS = [
   ["fg", "bg", TEXT, "body text"],
   ["fg", "bg-subtle", TEXT, "text on subtle surface"],
   ["fg", "bg-muted", TEXT, "text on muted surface"],
+  // A neutral selected row (Tree) keeps `text-fg`, and both washes are translucent — the script
+  // composites them over the page bg, so these two pairs measure the real pixels.
+  ["fg", "bg-selected", TEXT, "label on a selected row"],
+  ["fg", "bg-selected-hover", TEXT, "label on a selected+hovered row"],
   ["fg-muted", "bg", TEXT, "secondary text"],
   ["fg-secondary", "bg", TEXT, "form label"],
   ["fg-subtle", "bg", TEXT, "subtle/placeholder text"],
@@ -341,7 +345,37 @@ if (washViolations.length) {
 if (failures.length) {
   ok = false;
   console.error("✖ WCAG AA contrast failures:\n");
+/* ── guide-rule-vs-row-fill tripwire ─────────────────────────────────────────
+ *
+ * `Tree` draws its guide rules as children of the row, ON TOP of the row's own fill, so the rule and
+ * every fill it can be drawn over must stay distinguishable. This is not a text-contrast question and
+ * it bit twice: `bg-muted` is byte-identical to `--color-border` in dark (both gray-800) and
+ * `bg-muted-hover` is byte-identical to it in light (both gray-200) — so the rules vanished exactly
+ * where a fill covered them, in one theme each, with every other gate green.
+ *
+ * 1.2:1 is a deliberately low bar: a 1px hairline needs separation, not AA. The point is to fail LOUD
+ * on "these two are the same colour", which no other check in the repo can see. */
+const RULE_ROLE = "border-strong";
+const RULE_OVER = ["bg", "bg-selected", "bg-selected-hover", "bg-ghost-hover"];
+const RULE_MIN = 1.2;
+const ruleCollisions = [];
+for (const theme of themes) {
+  const rule = role(RULE_ROLE, theme);
+  for (const fillName of RULE_OVER) {
+    const fill = role(fillName, theme);
+    if (!rule || !fill) continue;
+    const r = ratio(rule, fill);
+    if (r < RULE_MIN) ruleCollisions.push({ theme, fillName, r });
+  }
+}
+
   for (const f of failures)
+if (ruleCollisions.length) {
+  ok = false;
+  console.error(`✖ Tree's guide rule (--color-${RULE_ROLE}) is indistinguishable from a row fill it is drawn over:`);
+  for (const c of ruleCollisions) console.error(`  [${c.theme}] vs --color-${c.fillName}: ${c.r.toFixed(3)} < ${RULE_MIN}`);
+  console.error("");
+}
     console.error(
       `  [${f.theme}] ${f.label}: ${f.r.toFixed(2)} < ${f.min}${f.regressed ? " (REGRESSED below its frozen waiver floor)" : ""}  (${f.fgName} on ${f.bgName})`
     );

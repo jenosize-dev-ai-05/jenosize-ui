@@ -52,6 +52,9 @@ export function HookProbes() {
   useTree({ nodes, reorder: false });
   useTree({ nodes, reorder: { onMove: () => {} } });
   useTree({ nodes, reorder: { onMove: () => {}, canMove: () => true } });
+  useTree({ nodes, reorder: { onMove: () => {}, handle: "grip" } });
+  // @ts-expect-error — `handle` is a closed union; "both" is not one of the two answers
+  useTree({ nodes, reorder: { onMove: () => {}, handle: "both" } });
   // @ts-expect-error — `{}` is a second spelling of "on with defaults"
   useTree({ nodes, reorder: {} });
   /* And the case `AtLeastOne<TreeReorderOptions>` would have LET THROUGH — a reorder that can veto a
@@ -93,7 +96,7 @@ export function StateOwnerProbes() {
   const tree = useTree({ nodes, selection: "multiple" });
 
   <Tree aria-label="Files" tree={tree} />;
-  <Tree aria-label="Files" tree={tree} size="sm" guide="dot" emptyMessage="Nothing" />;
+  <Tree aria-label="Files" tree={tree} size="lg" guide="dot" emptyMessage="Nothing" />;
 
   // @ts-expect-error — the engine is not optional; there is no self-managed mode
   <Tree aria-label="Files" />;
@@ -114,8 +117,8 @@ export function StateOwnerProbes() {
 
   // @ts-expect-error — `guide` is a closed union, never an open string
   <Tree aria-label="Files" tree={tree} guide="dashed" />;
-  // @ts-expect-error — `lg` is unminted on trees; the ladder is sm/md
-  <Tree aria-label="Files" tree={tree} size="lg" />;
+  // @ts-expect-error — `sm` is unminted on trees; the ladder is md/lg, and `md` is the default
+  <Tree aria-label="Files" tree={tree} size="sm" />;
 
   /* An engine built from DIFFERENT nodes cannot be handed to a view typed for these ones — the
    * generic threads all the way through, so a mismatched pair is a type error rather than a runtime
