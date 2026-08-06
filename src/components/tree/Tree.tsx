@@ -4,13 +4,15 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnNeedsName } from "../../lib/dev-warn";
+import { useAutoScroll, useDrag, type DragHandlers, type Point } from "../../lib/drag";
 import { SkeletonBar } from "../../lib/skeleton";
 import { Slot } from "../../lib/slot";
 import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
 import { AlertCircleIcon, ChevronRightIcon } from "../icons";
 
+import { outdentSteps, rowHitbox, toMove } from "./dnd";
 import { treeKeydown } from "./keyboard";
-import { ancestorIds, isBranch as nodeIsBranch, type TreeNode, type TreeNodeState, type TreeSlot } from "./nodes";
+import { ancestorIds, isBranch as nodeIsBranch, type TreeMove, type TreeMovePosition, type TreeNode, type TreeNodeState, type TreeSlot } from "./nodes";
 import { type TreeCheckedState, type UseTreeResult } from "./use-tree";
 
 /* The public surface, listed rather than `export *`: `buildNodeMap` / `buildParentMap` /
@@ -81,6 +83,15 @@ export type TreeGuide = "line" | "dot" | "none";
  *   dot:  ml(20)                                   = 20
  *   none: ml(20)                                   = 20
  */
+/** One depth step, in px. The same 20 the `NEST` table spends structurally — see the note above. */
+const TREE_INDENT = 20;
+
+/** How long a collapsed branch must be hovered mid-drag before it opens. */
+const HOVER_OPEN_MS = 600;
+
+/** Collapse a burst of moves into one announcement — a held `Alt+↓` must not flood the buffer. */
+const ANNOUNCE_DEBOUNCE_MS = 300;
+
 const NEST: Record<TreeSize, Record<TreeGuide, string>> = {
   sm: {
     line: "ml-[0.875rem] border-l border-border pl-[0.3125rem]", // 14 + 1 + 5 = 20
@@ -132,13 +143,23 @@ const GUIDE_DOT_ROW: Record<TreeSize, string> = {
 // `group/item` is the LI, not the row: the focus ring is drawn on the row box but focus lands on the
 // treeitem (which is the `<li>`, and whose box spans its whole subtree). Hover stays on the row
 // itself — `group-hover/item` would light a parent whenever the pointer was anywhere in its subtree.
-const ROW_BASE =
-  "relative flex min-w-0 cursor-pointer items-center rounded-md text-left select-none " +
-  "transition-colors duration-100 ease-linear " +
-  // INSET outline, and this is not cosmetic. A positive offset gets eaten at depth ≥ 1: the level's
-  // `border-l` and the animation wrapper's `overflow-hidden` both paint over anything outside the
-  // row's own box. That cost the Table row focus ring pixels on all four sides.
-  "outline-ring group-focus-visible/item:outline-2 group-focus-visible/item:-outline-offset-2";
+const ROW_BASE = "relative flex min-w-0 cursor-pointer items-center rounded-md text-left select-none transition-colors duration-100 ease-linear";
+
+/**
+ * The focus ring, declared on the TREEITEM and aimed at its own row — a DIRECT-CHILD selector.
+ *
+ * It was `group-focus-visible/item:outline-2` on the row, and that is a **descendant** selector: a
+ * `<li role="treeitem">` contains its whole subtree, so focusing a branch drew the ring on every row
+ * inside it. Three rows lit up at once, and only in the browser — jsdom applies no CSS, so the class
+ * assertions all passed. Same shape as the blanket `[&_svg]` hazard `field/control-size.ts` documents:
+ * a descendant selector beats the nested owners it should not reach.
+ *
+ * INSET (`-outline-offset-2`), and that part is not cosmetic either. A positive offset gets eaten at
+ * depth ≥ 1: the level's `border-l` and the animation wrapper's `overflow-hidden` both paint over
+ * anything outside the row's own box. That cost the Table row focus ring pixels on all four sides.
+ */
+const ROW_FOCUS_RING =
+  "outline-none [&:focus-visible>[data-tree-row]]:outline-2 [&:focus-visible>[data-tree-row]]:-outline-offset-2 [&:focus-visible>[data-tree-row]]:outline-ring";
 
 const ROW_SIZE: Record<TreeSize, string> = {
   sm: "h-8 gap-1.5 px-1.5 text-sm",
@@ -240,6 +261,21 @@ const EMPTY_ROW: Record<TreeSize, string> = {
   md: "px-2 py-1.5 text-sm text-fg-subtle",
 };
 
+/* ── drag chrome ──────────────────────────────────────────────────────────── */
+
+/** The row being dragged, in place. Faded rather than removed, so the list does not reflow. */
+const DRAG_SOURCE = "opacity-50";
+
+/** The custom preview: the row's label on a raised chip. `bg-bg-raised` because a black shadow is
+ *  invisible in dark, which is why that role steps up a stop there. */
+const DRAG_PREVIEW =
+  "pointer-events-none fixed z-50 max-w-64 truncate rounded-md bg-bg-raised px-2 py-1 text-sm text-fg shadow-md ring-1 ring-border ring-inset";
+
+/** `before`/`after`: a 2px rule at the row edge, INSET to the target's own indent so it starts where
+ *  the new sibling would. `child`: a ring around the whole row. */
+const DROP_LINE = "pointer-events-none absolute right-0 left-0 h-0.5 bg-bg-brand";
+const DROP_INTO = "ring-2 ring-ring ring-inset";
+
 export interface TreeProps<Id extends string = string> extends Omit<React.ComponentPropsWithoutRef<"ul">, "children"> {
   /**
    * The engine. REQUIRED, and the ONLY data channel — there is no self-managed mode.
@@ -287,6 +323,19 @@ interface RowContext<Id extends string> {
   keptIds: ReadonlySet<Id> | null;
   onRowClick: (id: Id, event: React.MouseEvent) => void;
   onRowDoubleClick: (id: Id) => void;
+  /** The live drag, or `null`. Drives the source fade and the drop indicator. */
+  drag: DragView<Id> | null;
+  dragHandlers: DragHandlers;
+}
+
+/** What the view needs to know about a drag in flight. */
+interface DragView<Id extends string> {
+  id: Id;
+  targetId: Id | null;
+  /** `null` when the hovered position is refused — never draw an indicator for a rejected drop. */
+  position: TreeMovePosition | null;
+  point: Point;
+  label: React.ReactNode;
 }
 
 /**
@@ -358,12 +407,16 @@ function TreeRow<Id extends string>({
   const hasFailed = tree.failed.has(node.id);
   const state: TreeNodeState = { expanded: open, selected, depth, isBranch: branch, loading: isLoading };
   const checked = tree.checkedState(node.id);
+  const dropPosition = ctx.drag !== null && ctx.drag.targetId === node.id ? ctx.drag.position : null;
   const leading = resolveSlot(node.leading, state);
   const trailing = resolveSlot(node.trailing, state);
 
   return (
     <div
       id={rowId}
+      // The handle {@link ROW_FOCUS_RING} aims at. A data attribute rather than `:first-child`,
+      // because a branch's `<li>` also holds the group wrapper and `> div` would match both.
+      data-tree-row=""
       className={cn(
         "group/row",
         ROW_BASE,
@@ -373,6 +426,10 @@ function TreeRow<Id extends string>({
         guide === "dot" && depth > 0 && GUIDE_DOT_ROW[size],
         selected ? ROW_SELECTED : ROW_IDLE,
         disabled && ROW_DISABLED,
+        ctx.drag?.id === node.id && DRAG_SOURCE,
+        dropPosition === "child" && DROP_INTO,
+        // A refused drop reads as a wall rather than an error: no indicator, and the cursor says so.
+        ctx.drag !== null && ctx.drag.targetId === node.id && ctx.drag.position === null && "cursor-not-allowed",
         node.className
       )}
       onClick={disabled ? undefined : (event) => ctx.onRowClick(node.id, event)}
@@ -380,8 +437,20 @@ function TreeRow<Id extends string>({
       /* A disabled row is untouchable — "not even focus". The `<li>` carries `tabIndex`, so a click
        * would otherwise focus it (an element with tabindex=-1 IS click-focusable), landing the tab
        * stop on a row that can never be selected or activated. */
-      onMouseDown={disabled ? (event) => event.preventDefault() : undefined}
+      onMouseDown={
+        disabled
+          ? (event) => event.preventDefault()
+          : (event) => {
+              // The WHOLE ROW is the handle — a tree row is small and a grip would eat the space the
+              // chevron and the marker already claim.
+              ctx.dragHandlers.onMouseDown(event);
+            }
+      }
+      onTouchStart={disabled ? undefined : ctx.dragHandlers.onTouchStart}
     >
+      {/* No indicator at all for a drop `canMove` refuses — a rejected drop must never look legal. */}
+      {dropPosition === "before" ? <span aria-hidden="true" className={cn(DROP_LINE, "top-0")} /> : null}
+      {dropPosition === "after" ? <span aria-hidden="true" className={cn(DROP_LINE, "bottom-0")} /> : null}
       {/* `bg-current`, so the mark wears the tone the row already computed. */}
       {guide === "dot" && depth > 0 ? <span aria-hidden="true" className={GUIDE_DOT[size]} /> : null}
 
@@ -502,7 +571,7 @@ function TreeItem<Id extends string>({ node, depth, ctx, reserve }: { node: Tree
         // (phase 5) — that would drag the tab stop onto a row the user did not navigate to.
         if (event.target === event.currentTarget) ctx.onRowFocus(node.id);
       }}
-      className="group/item outline-none"
+      className={ROW_FOCUS_RING}
     >
       <TreeRow node={node} depth={depth} ctx={ctx} reserve={reserve} rowId={rowId} open={open} />
 
@@ -704,6 +773,28 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
     setFocusedId(id);
   }, []);
 
+  /* ── the live region ──────────────────────────────────────────────────────
+   * ONE `aria-live="polite"` region, updated once per COMMITTED move. Debounced to the last move
+   * within ~300ms because a held `Alt+↓` would otherwise flood the buffer with one message per
+   * keystroke, and a screen reader reading six announcements is worse than reading none. */
+  const [announcement, setAnnouncement] = React.useState("");
+  const announceTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(() => () => clearTimeout(announceTimer.current ?? undefined), []);
+
+  const announce = React.useCallback(
+    (committed: TreeMove<Id>) => {
+      const moved = tree.nodeById(committed.id);
+      const target = tree.nodeById(committed.target);
+      // Only STRING labels can be announced — a ReactNode has no text, the same rule typeahead follows.
+      const name = typeof moved?.label === "string" ? moved.label : "Item";
+      const into = typeof target?.label === "string" ? target.label : "";
+      const verb = committed.position === "child" ? "into" : committed.position;
+      clearTimeout(announceTimer.current ?? undefined);
+      announceTimer.current = setTimeout(() => setAnnouncement(into ? `${name} moved ${verb} ${into}` : `${name} moved`), ANNOUNCE_DEBOUNCE_MS);
+    },
+    [tree]
+  );
+
   /* ── the pointer model ────────────────────────────────────────────────────
    * The row's click, per the derivation table on `useTree`'s selection block:
    *
@@ -745,6 +836,113 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
 
   /** The marker column exists only where a checkbox can. Derived, never a prop. */
   const showMarkers = tree.selection === "multiple" && tree.checkboxes;
+
+  /* ── pointer drag ─────────────────────────────────────────────────────────
+   * Built on the shared `src/lib/drag.ts` (threshold, long-press, `Escape`, listener teardown) plus
+   * the pure `dnd.ts` geometry. There is no drag dependency to ship: reorder costs ~0kB because that
+   * layer is already here for `Calendar`.
+   *
+   * `useDrag` never calls `getBoundingClientRect()` — rect reads live in these closures, which is
+   * what keeps `rowHitbox` pure and testable. */
+
+  /** Which row is under a point, with its box. The ONE DOM read in the drag path. */
+  const rowUnder = React.useCallback((pt: Point) => {
+    const root = rootRef.current;
+    if (!root) return null;
+    for (const item of root.querySelectorAll<HTMLElement>('[role="treeitem"]')) {
+      const box = item.firstElementChild;
+      if (!box) continue;
+      const rect = box.getBoundingClientRect();
+      if (pt.y < rect.top || pt.y > rect.bottom) continue;
+      const id = item.dataset.treeId as Id | undefined;
+      if (id === undefined) return null;
+      return { id, rect: { top: rect.top, bottom: rect.bottom, left: rect.left, height: rect.height } };
+    }
+    return null;
+  }, []);
+
+  /** Walk `up` ancestors from `id`, for the outdent read. */
+  const ancestorAt = React.useCallback(
+    (id: Id, up: number): Id | null => {
+      const trail = ancestorIds(tree.nodes, id);
+      // Root-first, so the Nth ancestor UP is the Nth from the end.
+      return trail[trail.length - up] ?? null;
+    },
+    [tree.nodes]
+  );
+
+  /** Resolve a pointer position into the move it means, or `null` when refused. */
+  const resolveDrop = React.useCallback(
+    (draggedId: Id, pt: Point) => {
+      const hit = rowUnder(pt);
+      if (!hit) return { targetId: null, position: null, move: null };
+
+      const row = tree.visible.find((v) => v.node.id === hit.id);
+      const ctxHit = { indent: TREE_INDENT, depth: row?.depth ?? 0, canHaveChildren: tree.isBranch(hit.id) && !tree.failed.has(hit.id) };
+      const position = rowHitbox(pt, hit.rect, ctxHit);
+      if (position === null) return { targetId: hit.id, position: null, move: null };
+
+      const candidate = toMove(draggedId, hit.id, position, outdentSteps(pt, hit.rect, ctxHit), ancestorAt);
+      if (candidate === null || !tree.canMove(candidate)) return { targetId: hit.id, position: null, move: null };
+      return { targetId: hit.id, position, move: candidate };
+    },
+    [ancestorAt, rowUnder, tree]
+  );
+
+  /** Hovering a collapsed branch for this long opens it, so a reader can drag INTO a closed folder. */
+  const hoverOpen = React.useRef<{ id: Id; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const cancelHoverOpen = React.useCallback(() => {
+    if (hoverOpen.current) clearTimeout(hoverOpen.current.timer);
+    hoverOpen.current = null;
+  }, []);
+
+  const autoScroll = useAutoScroll(rootRef);
+
+  const { handlers: dragHandlers, draft: drag } = useDrag<DragView<Id>>({
+    onStart: (pt) => {
+      if (!tree.reorderEnabled) return null;
+      const hit = rowUnder(pt);
+      if (!hit || tree.isDisabled(hit.id)) return null;
+      const node = tree.nodeById(hit.id);
+      if (!node) return null;
+      // `useAutoScroll` follows the pointer itself and resolves the scrollport from the tree root, so
+      // arming once per gesture is the whole integration — there is nothing to feed it per move.
+      autoScroll.arm();
+      return { id: hit.id, targetId: null, position: null, point: pt, label: node.label };
+    },
+    onMove: (draft, pt) => {
+      const { targetId, position } = resolveDrop(draft.id, pt);
+
+      /* Hover-to-expand goes through `tree.expand` — REAL state, so the branch stays open after the
+       * drop rather than snapping shut. It deliberately does NOT trigger `loadChildren`: rule 3
+       * already refuses a drop into an unloaded branch, so opening one would promise something the
+       * drop then rejects. */
+      if (targetId !== null && position === "child" && tree.isBranch(targetId) && !tree.expanded.has(targetId)) {
+        if (hoverOpen.current?.id !== targetId) {
+          cancelHoverOpen();
+          hoverOpen.current = { id: targetId, timer: setTimeout(() => tree.expand(targetId), HOVER_OPEN_MS) };
+        }
+      } else {
+        cancelHoverOpen();
+      }
+
+      return { ...draft, targetId, position, point: pt };
+    },
+    onEnd: (draft) => {
+      cancelHoverOpen();
+      autoScroll.disarm();
+      const { move: committed } = resolveDrop(draft.id, draft.point);
+      if (committed) {
+        tree.move(committed);
+        announce(committed);
+        moveFocus(committed.id);
+      }
+    },
+    onCancel: () => {
+      cancelHoverOpen();
+      autoScroll.disarm();
+    },
+  });
 
   /** The surviving ids, projected from `visible` — see {@link RowContext.keptIds}. */
   const keptIds = React.useMemo<ReadonlySet<Id> | null>(
@@ -830,19 +1028,23 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
           return;
         }
         case "move": {
+          // A REFUSED move announces nothing and fires nothing — it should feel like a wall, not an
+          // error. `canMove` is the single gate for both the keyboard and the pointer path.
+          if (!tree.canMove(intent.move)) return;
           tree.move(intent.move);
+          announce(intent.move);
           // Focus STAYS on the moved node; `resolvedFocus` carries it into the new position.
           moveFocus(intent.move.id);
           return;
         }
       }
     },
-    [moveFocus, resolvedFocus, tree]
+    [announce, moveFocus, resolvedFocus, tree]
   );
 
   const ctx = React.useMemo<RowContext<Id>>(
-    () => ({ tree, size, guide, emptyMessage, focusedId: resolvedFocus, onRowFocus, showMarkers, keptIds, onRowClick, onRowDoubleClick }),
-    [tree, size, guide, emptyMessage, resolvedFocus, onRowFocus, showMarkers, keptIds, onRowClick, onRowDoubleClick]
+    () => ({ tree, size, guide, emptyMessage, focusedId: resolvedFocus, onRowFocus, showMarkers, keptIds, onRowClick, onRowDoubleClick, drag, dragHandlers }),
+    [tree, size, guide, emptyMessage, resolvedFocus, onRowFocus, showMarkers, keptIds, onRowClick, onRowDoubleClick, drag, dragHandlers]
   );
 
   // The FIRST of three empty states (`.claude/plans/tree/02-render.md`): nothing to show at all.
@@ -878,7 +1080,32 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
     ),
   });
 
-  return element;
+  return (
+    <>
+      {element}
+
+      {/* ONE polite live region for the whole widget, and OUTSIDE the `<ul>` deliberately.
+          `role="status"` rather than a bare `aria-live="polite"`: it IMPLIES that live setting and is
+          the role for advisory state, so the region is also addressable by name instead of being an
+          anonymous div only a DOM query can find.
+          `role="tree"` admits only `treeitem` / `group` children, so an `<li role="none">` in there is
+          an aria-required-children violation — and `aria-live` on a presentational element is a
+          second one (presentation-role-conflict). Both were real axe failures. A sibling `<div>` has
+          neither problem and announces identically. */}
+      <div role="status" className="sr-only">
+        {announcement}
+      </div>
+
+      {/* The drag preview follows the cursor OUTSIDE the tree's own box, so it is not clipped by the
+          scrollport or by a level's `overflow-hidden`. Rendered inline rather than in a portal: it is
+          `position: fixed`, so it escapes layout without needing one. */}
+      {drag !== null ? (
+        <div aria-hidden="true" className={DRAG_PREVIEW} style={{ top: drag.point.y + 8, left: drag.point.x + 8 }}>
+          {drag.label}
+        </div>
+      ) : null}
+    </>
+  );
 }
 
 Tree.displayName = "Tree";

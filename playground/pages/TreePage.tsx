@@ -1,7 +1,20 @@
 import { Search } from "lucide-react";
 import * as React from "react";
 
-import { attachChildren, Badge, Button, Card, Input, Tree, useTree, type TreeGuide, type TreeNode, type TreeSelectionMode, type TreeSize } from "../../src";
+import {
+  applyTreeMove,
+  attachChildren,
+  Badge,
+  Button,
+  Card,
+  Input,
+  Tree,
+  useTree,
+  type TreeGuide,
+  type TreeNode,
+  type TreeSelectionMode,
+  type TreeSize,
+} from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -31,6 +44,7 @@ export function TreePage() {
         />
         <AsyncStory />
         <FilterStory />
+        <ReorderStory />
       </section>
     </div>
   );
@@ -365,6 +379,115 @@ function FilterStory() {
         </Card>
       }
       footer={<CodeBlock code={FILTER_CODE} />}
+      stageClassName="items-start"
+    />
+  );
+}
+
+/* ────────────────────────────────────────────────────────────────────── reorder */
+
+const REORDER_SEED: readonly TreeNode<string>[] = [
+  {
+    id: "design",
+    label: "Design",
+    children: [
+      { id: "brand", label: "Brand" },
+      { id: "tokens", label: "Tokens" },
+    ],
+  },
+  {
+    id: "eng",
+    label: "Engineering",
+    children: [
+      { id: "web", label: "Web" },
+      { id: "mobile", label: "Mobile" },
+    ],
+  },
+  { id: "ops", label: "Operations" },
+];
+
+const REORDER_CODE = `const [nodes, setNodes] = React.useState([
+  { id: "design", label: "Design", children: [{ id: "brand", label: "Brand" }] },
+  { id: "eng", label: "Engineering", children: [{ id: "web", label: "Web" }] },
+  { id: "ops", label: "Operations" },
+]);
+
+const tree = useTree({
+  nodes,
+  // The hook VALIDATES and reports; you apply. \`applyTreeMove\` is pure and exported,
+  // because your data is yours — there is no shadow tree to disagree with it.
+  reorder: {
+    onMove: (move) => setNodes((n) => applyTreeMove(n, move)),
+
+    // an extra veto, layered ON TOP of the structural rules the hook always applies
+    // (into its own subtree, into an unfetched branch, either end disabled, a no-op)
+    canMove: (move) => move.target !== "ops",
+  },
+});
+
+<Tree aria-label="Teams" tree={tree} />
+
+// Drag the whole row, or move without a pointer at all:
+//   Alt+↑ / Alt+↓   before / after the previous / next sibling
+//   Alt+←           outdent, to after the parent
+//   Alt+→           indent, as the last child of the previous sibling
+// Alt, NOT Ctrl: Ctrl+↑↓ is Mission Control on macOS and never reaches the page.`;
+
+function ReorderStory() {
+  const [nodes, setNodes] = React.useState(REORDER_SEED);
+  const [log, setLog] = React.useState<readonly string[]>([]);
+  const [guard, setGuard] = React.useState(false);
+
+  const tree = useTree({
+    nodes,
+    defaultExpanded: ["design", "eng"],
+    reorder: {
+      onMove: (move) => {
+        setNodes((current) => applyTreeMove(current, move));
+        setLog((entries) => [`${move.id} → ${move.position} ${move.target}`, ...entries].slice(0, 4));
+      },
+      // Layered on top of the structural rules, never replacing them.
+      canMove: guard ? (move) => move.target !== "ops" : undefined,
+    },
+  });
+
+  return (
+    <StoryPlayground
+      title="Reorder, by pointer or by keyboard"
+      description="Drag a row: the top and bottom quarters mean “before” and “after”, the middle half means “into”, and hovering a closed folder for a moment opens it. Now try to drag Design onto Brand — its own child. No indicator appears and the drop does nothing, because that move would detach the subtree from the tree entirely; it is the one refusal worth demonstrating rather than describing. Everything here also works from the keyboard with Alt+arrows, announced once per committed move."
+      controls={
+        <>
+          <ControlToggle label="Veto drops onto Operations" checked={guard} onChange={setGuard} hint="A caller `canMove`, layered on the structural rules." />
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              setNodes(REORDER_SEED);
+              setLog([]);
+            }}
+          >
+            Reset
+          </Button>
+          <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
+            <span className="text-xs text-fg-muted">Moves applied</span>
+            {log.length === 0 ? (
+              <span className="text-xs text-fg-subtle">none yet</span>
+            ) : (
+              log.map((entry) => (
+                <span key={entry} className="font-mono text-xs text-fg">
+                  {entry}
+                </span>
+              ))
+            )}
+          </Card>
+        </>
+      }
+      preview={
+        <Card variant="outlined" padding="sm" className="w-full min-w-0">
+          <Tree aria-label="Teams" tree={tree} />
+        </Card>
+      }
+      footer={<CodeBlock code={REORDER_CODE} />}
       stageClassName="items-start"
     />
   );

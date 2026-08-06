@@ -8,7 +8,7 @@ import { attachChildren } from "./nodes";
 import { Tree } from "./Tree";
 import { useTree } from "./use-tree";
 
-import type { TreeNode } from "./nodes";
+import type { TreeMove, TreeNode } from "./nodes";
 import type { TreeProps } from "./Tree";
 import type { UseTreeOptions } from "./use-tree";
 
@@ -104,6 +104,35 @@ function Searchable() {
       <Tree aria-label="Files" tree={tree} />
     </div>
   );
+}
+
+/**
+ * Give every rendered row a box on a 36px ladder, so the pure hitbox has real geometry to read.
+ *
+ * Stubbed PER ELEMENT rather than on `Element.prototype`: the prototype spy can only tell rows apart
+ * through `this` (the method takes no arguments), and it silently rewrites the geometry of every
+ * other element on the page — including the ones testing-library measures. Called after render, and
+ * undone in a `finally`.
+ */
+function stubRects() {
+  const undo: (() => void)[] = [];
+  for (const item of document.querySelectorAll<HTMLElement>("[role='treeitem']")) {
+    const box = item.firstElementChild as HTMLElement | null;
+    if (!box) continue;
+    const order = ["one", "two", "two-a", "three"].indexOf(item.dataset.treeId ?? "");
+    const top = 100 + Math.max(order, 0) * 36;
+    const rect = { top, bottom: top + 36, left: 40, right: 400, width: 360, height: 36, x: 40, y: top, toJSON: () => ({}) } as DOMRect;
+    const original = box.getBoundingClientRect;
+    box.getBoundingClientRect = () => rect;
+    undo.push(() => {
+      box.getBoundingClientRect = original;
+    });
+  }
+  return {
+    restore: () => {
+      for (const fn of undo) fn();
+    },
+  };
 }
 
 /** No `aria-label` and no `aria-labelledby` — the `warnNeedsName` fixture. */
@@ -285,11 +314,21 @@ describe("Tree — geometry", () => {
     expect(tokens(row("readme.md"))).toContain("h-9");
   });
 
-  it("the focus ring is INSET — a positive offset is eaten by the rail and the overflow clip", () => {
-    setup();
-    const cls = tokens(row("readme.md"));
-    expect(cls).toContain("group-focus-visible/item:-outline-offset-2");
-    expect(cls).toContain("group-focus-visible/item:outline-2");
+  it("the focus ring is inset AND aimed at a DIRECT CHILD, not a descendant", () => {
+    setup({ options: { defaultExpanded: ["docs"] } });
+    /* On the TREEITEM, targeting `> [data-tree-row]`. It used to be `group-focus-visible/item:` on the
+     * row, which is a DESCENDANT selector — a treeitem contains its whole subtree, so focusing a
+     * branch lit the ring on every row inside it. Three at once, visible only in a browser, because
+     * jsdom applies no CSS and the class assertions all passed. */
+    const item = tokens(screen.getByRole("treeitem", { name: /Documents/ }));
+    expect(item).toContain("[&:focus-visible>[data-tree-row]]:outline-2");
+    // INSET: a positive offset is eaten by the level's rail and the animation wrapper's clip.
+    expect(item).toContain("[&:focus-visible>[data-tree-row]]:-outline-offset-2");
+
+    // The row carries the handle and NO focus classes of its own.
+    expect(row("spec.md")).toHaveAttribute("data-tree-row");
+    const rowTokens = tokens(row("spec.md"));
+    for (const token of rowTokens) expect(token).not.toContain("focus-visible");
   });
 });
 
@@ -823,6 +862,185 @@ describe("Tree — filter", () => {
   it("has no axe violations while filtering", async () => {
     const { container } = filtered("spec");
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("Tree — reorder", () => {
+  const REORDER_NODES: readonly TreeNode<string>[] = [
+    { id: "one", label: "One" },
+    { id: "two", label: "Two", children: [{ id: "two-a", label: "Two A" }] },
+    { id: "three", label: "Three" },
+  ];
+
+  const reorderable = (onMove: (m: TreeMove<string>) => void, extra: Partial<UseTreeOptions<string>> = {}) =>
+    render(<Harness options={{ nodes: REORDER_NODES, reorder: { onMove }, defaultExpanded: ["two"], ...extra } as Partial<UseTreeOptions<string>>} />);
+
+  it("Alt+↓ fires `onMove` exactly ONCE with the right payload, and focus follows the node", async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    reorderable(onMove);
+    act(() => screen.getByRole("treeitem", { name: "One" }).focus());
+
+    await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({ id: "one", target: "two", position: "after" });
+    // Focus STAYS on the moved node rather than on the slot it left.
+    expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "One" }));
+  });
+
+  it("Alt+→ indents into the previous sibling; Alt+← outdents to after the parent", async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    reorderable(onMove);
+
+    act(() => screen.getByRole("treeitem", { name: "Two" }).focus());
+    await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    expect(onMove).toHaveBeenLastCalledWith({ id: "two", target: "one", position: "child" });
+
+    act(() => screen.getByRole("treeitem", { name: "Two A" }).focus());
+    await user.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+    expect(onMove).toHaveBeenLastCalledWith({ id: "two-a", target: "two", position: "after" });
+  });
+
+  it("a REFUSED move announces nothing and fires nothing", async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    reorderable(onMove);
+    act(() => screen.getByRole("treeitem", { name: "One" }).focus());
+
+    // Nothing above the first sibling — a wall, not an error.
+    await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    expect(onMove).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("the live region receives ONE message per committed move", async () => {
+    vi.useFakeTimers();
+    try {
+      const onMove = vi.fn();
+      reorderable(onMove);
+      act(() => screen.getByRole("treeitem", { name: "One" }).focus());
+
+      const item = screen.getByRole("treeitem", { name: "One" });
+      // Three moves in a burst, the shape a held `Alt+↓` produces.
+      for (let i = 0; i < 3; i++) {
+        fireEvent.keyDown(item, { key: "ArrowDown", altKey: true });
+      }
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      // Debounced to the LAST one: a reader hearing six announcements is worse off than hearing none.
+      expect(screen.getByRole("status").textContent).toBe("One moved after Two");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reorder is inert when `reorder` is absent, and while FILTERING", async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+
+    const plain = render(<Harness options={{ nodes: REORDER_NODES } as Partial<UseTreeOptions<string>>} />);
+    act(() => screen.getByRole("treeitem", { name: "One" }).focus());
+    await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(onMove).not.toHaveBeenCalled();
+    plain.unmount();
+
+    reorderable(onMove, { filter: "One", filterDelay: 0 });
+    act(() => screen.getByRole("treeitem", { name: "One" }).focus());
+    await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("a pointer drag under the threshold is a CLICK, not a drag", () => {
+    const onMove = vi.fn();
+    reorderable(onMove);
+    const stub = stubRects();
+    try {
+      const box = row("One");
+
+      // 3px — below the 4px threshold, so no drag ever activates and no preview appears.
+      fireEvent.mouseDown(box, { clientX: 200, clientY: 118 });
+      fireEvent.mouseMove(document, { clientX: 200, clientY: 121 });
+      expect(document.querySelector(".shadow-md")).toBeNull();
+      fireEvent.mouseUp(document, { clientX: 200, clientY: 121 });
+      expect(onMove).not.toHaveBeenCalled();
+    } finally {
+      stub.restore();
+    }
+  });
+
+  it("a pointer drag past the threshold commits ONCE, with the hitbox's position", () => {
+    const onMove = vi.fn();
+    reorderable(onMove);
+    const stub = stubRects();
+    try {
+      // From row `one` (100…136) down into the bottom band of `three` (208…244).
+      fireEvent.mouseDown(row("One"), { clientX: 200, clientY: 118 });
+      fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
+      // The preview follows the cursor.
+      expect(document.querySelector(".shadow-md")?.textContent).toBe("One");
+      fireEvent.mouseUp(document, { clientX: 200, clientY: 240 });
+
+      expect(onMove).toHaveBeenCalledTimes(1);
+      expect(onMove).toHaveBeenCalledWith({ id: "one", target: "three", position: "after" });
+      // …and the preview is gone.
+      expect(document.querySelector(".shadow-md")).toBeNull();
+    } finally {
+      stub.restore();
+    }
+  });
+
+  it("a drop onto the node's OWN DESCENDANT is refused, and draws no indicator", () => {
+    const onMove = vi.fn();
+    reorderable(onMove);
+    const stub = stubRects();
+    try {
+      // `two` dragged into the middle of `two-a`, its own child.
+      fireEvent.mouseDown(row("Two"), { clientX: 200, clientY: 154 });
+      fireEvent.mouseMove(document, { clientX: 200, clientY: 190 });
+      // No indicator at all for a drop that will be refused.
+      expect(document.querySelector(".bg-bg-brand")).toBeNull();
+      fireEvent.mouseUp(document, { clientX: 200, clientY: 190 });
+      expect(onMove).not.toHaveBeenCalled();
+    } finally {
+      stub.restore();
+    }
+  });
+
+  it("unmounting MID-DRAG removes the listeners instead of firing into a dead tree", () => {
+    const onMove = vi.fn();
+    const view = reorderable(onMove);
+    const stub = stubRects();
+    try {
+      fireEvent.mouseDown(row("One"), { clientX: 200, clientY: 118 });
+      fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
+      view.unmount();
+
+      // The gesture continues in the document; nothing must answer it.
+      fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
+      fireEvent.mouseUp(document, { clientX: 200, clientY: 240 });
+      expect(onMove).not.toHaveBeenCalled();
+    } finally {
+      stub.restore();
+    }
+  });
+
+  it("Escape mid-drag cancels cleanly, with no residue", () => {
+    const onMove = vi.fn();
+    reorderable(onMove);
+    const stub = stubRects();
+    try {
+      fireEvent.mouseDown(row("One"), { clientX: 200, clientY: 118 });
+      fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(document.querySelector(".shadow-md")).toBeNull();
+
+      fireEvent.mouseUp(document, { clientX: 200, clientY: 240 });
+      expect(onMove).not.toHaveBeenCalled();
+    } finally {
+      stub.restore();
+    }
   });
 });
 

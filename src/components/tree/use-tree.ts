@@ -3,7 +3,18 @@ import * as React from "react";
 import { warnNonNegativeInt } from "../../lib/dev-warn";
 import { useDebounced } from "../../lib/use-debounced";
 
-import { ancestorIds, buildNodeMap, buildParentMap, isBranch as nodeIsBranch, isUnloadedBranch, walkTree, type TreeMove, type TreeNode } from "./nodes";
+import { structurallyAllowed, type MoveContext } from "./dnd";
+import {
+  ancestorIds,
+  buildNodeMap,
+  buildParentMap,
+  isDescendant,
+  isBranch as nodeIsBranch,
+  isUnloadedBranch,
+  walkTree,
+  type TreeMove,
+  type TreeNode,
+} from "./nodes";
 
 /* ────────────────────────────────────────────────────────────────────────────
  * useTree — the state layer, and the ONLY channel `<Tree>` reads.
@@ -799,13 +810,53 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
    * whole axis off, drag handles disappear, and `Alt`+arrow yields nothing. */
   const reorderEnabled = options.reorder != null && options.reorder !== false && !isFiltering;
 
-  /* ── the axis phase 7 fills in ─────────────────────────────────────────────
-   * Declared now and stubbed, because the RESULT SHAPE IS FROZEN: the view is written against it
-   * once, and a later phase fills a field rather than adding one. Each stub is the neutral answer
-   * for "this axis is off", which is also what a tree with the axis unconfigured must return. */
+  /* ── reorder ──────────────────────────────────────────────────────────────
+   * The hook VALIDATES and reports; the caller applies. `onMove` is required inside the options
+   * object precisely because the caller owns their data:
+   *
+   *     reorder: { onMove: (m) => setNodes((n) => applyTreeMove(n, m)) }
+   *
+   * The structural rules live in `dnd.ts` as a pure function over five lookups, so the drag path, the
+   * `Alt`+arrow path and a caller calling `canMove` by hand all get the same answer. */
 
-  const refuseMove = React.useCallback((_move: TreeMove<Id>) => false, []);
-  const noopMove = React.useCallback((_move: TreeMove<Id>) => {}, []);
+  const reorderOptions = options.reorder === false ? undefined : options.reorder;
+
+  const moveContext = React.useMemo<MoveContext<Id>>(
+    () => ({
+      isDescendant: (id, candidate) => isDescendant(nodes, id, candidate),
+      isDisabled: (id) => {
+        const node = nodeMap.get(id);
+        return node ? node.disabled === true || disabledNodes?.(node) === true : false;
+      },
+      isUnloaded: (id) => {
+        const node = nodeMap.get(id);
+        return node ? isUnloadedBranch(node) : false;
+      },
+      parentOf: (id) => parentMap.get(id) ?? null,
+      indexOf: (id) => visible.find((v) => v.node.id === id)?.index ?? -1,
+      siblingCountOf: (id) => visible.find((v) => v.node.id === id)?.siblingCount ?? 0,
+      isFiltering,
+    }),
+    [disabledNodes, isFiltering, nodeMap, nodes, parentMap, visible]
+  );
+
+  const canMove = React.useCallback(
+    (move: TreeMove<Id>) => {
+      if (!reorderEnabled || !reorderOptions) return false;
+      // Structural first, and it cannot be overridden — the caller's veto only ever narrows.
+      if (!structurallyAllowed(move, moveContext)) return false;
+      return reorderOptions.canMove?.(move) ?? true;
+    },
+    [moveContext, reorderEnabled, reorderOptions]
+  );
+
+  const move = React.useCallback(
+    (candidate: TreeMove<Id>) => {
+      if (!canMove(candidate)) return;
+      reorderOptions?.onMove(candidate);
+    },
+    [canMove, reorderOptions]
+  );
 
   return {
     nodes,
@@ -837,8 +888,8 @@ export function useTree<const Id extends string>(options: UseTreeOptions<Id>): U
     query,
 
     reorderEnabled,
-    canMove: refuseMove,
-    move: noopMove,
+    canMove,
+    move,
 
     isDisabled,
     isBranch: isBranchById,
