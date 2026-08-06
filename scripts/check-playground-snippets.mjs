@@ -155,7 +155,7 @@ function topLevelConsts(sf) {
  *
  * Arrow/function-expression consts count too. Collecting only `function` declarations meant
  * `const buildDeepCode = (guide) => …` resolved to nothing, and "nothing" then read as a snippet
- * with zero references, i.e. a silent pass. Two Sidebar builders were unchecked for exactly that
+ * with zero references, i.e. a silent pass. Two SidebarNavigation builders were unchecked for exactly that
  * reason. Paired with the empty-reconstruction failure below, which is what makes it visible.
  */
 function functionDecls(sf) {

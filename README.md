@@ -17,7 +17,7 @@ never published to npm.
 
 `Avatar` · `Badge` · `Breadcrumb` · `Button` · `Callout` · `Checkbox` · `Combobox` ·
 `DateInput` · `Dialog` · `Drawer` · `DropdownMenu` · `FileTrigger` · `Indicator` · `Input` ·
-`NumberInput` · `Pagination` · `PaymentInput` · `RadioGroup` · `Select` · `Sidebar` ·
+`NumberInput` · `Pagination` · `PaymentInput` · `RadioGroup` · `Select` · `SidebarNavigation` ·
 `Switch` · `Table` · `Tabs` · `Tag` · `TagInput` · `Textarea` · `Toast` · `Tooltip`
 
 ## Quick start

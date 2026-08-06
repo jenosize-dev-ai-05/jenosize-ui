@@ -1,18 +1,42 @@
-# Sidebar
+# SidebarNavigation
 
 > The app's primary navigation column — a data-driven tree of destinations with one current row, titled groups, recursive nesting, hover-revealed row actions, and an icon-rail collapsed mode.
 
 - **Status:** ready
-- **Primitive:** none for the column itself — it is our own `<nav>` + `<ul>` + a hand-wired disclosure. Behaviour it does need, it **composes** rather than reimplements: `Tooltip` (Base UI `Tooltip`) labels a collapsed row, and `DropdownMenu` (Base UI `Menu`) is both the collapsed flyout for a row with children and the popup for a row `action`. Sidebar owns no popup, no focus management, and no overlay of its own.
-- **Import:** `import { Sidebar, SidebarProvider, SidebarTrigger, useSidebar } from "jenosizeui"`
+- **Primitive:** none for the column itself — it is our own `<nav>` + `<ul>` + a hand-wired disclosure. Behaviour it does need, it **composes** rather than reimplements: `Tooltip` (Base UI `Tooltip`) labels a collapsed row, and `DropdownMenu` (Base UI `Menu`) is both the collapsed flyout for a row with children and the popup for a row `action`. SidebarNavigation owns no popup, no focus management, and no overlay of its own.
+- **Import:** `import { SidebarNavigation, SidebarProvider, SidebarTrigger, useSidebar } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`
+
+## Migration — renamed from `Sidebar`
+
+This component shipped as `Sidebar` until the app top-nav (`HeaderNavigation`) arrived; both describe the
+same tree, so the family is now named after the reference's own vocabulary. **No aliases** — the package is
+pinned by tag (`docs/install.md`), so bump the tag and rename:
+
+| Was                                                                                     | Now                                                                     |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `Sidebar`                                                                               | `SidebarNavigation`                                                     |
+| `SidebarProps`                                                                          | `SidebarNavigationProps`                                                |
+| `SidebarAccent` / `SidebarGuide`                                                        | `SidebarNavigationAccent` / `SidebarNavigationGuide`                    |
+| `SidebarItem` / `SidebarLink` / `SidebarGroup` / `SidebarSeparator`                     | `NavItem` / `NavLink` / `NavGroup` / `NavSeparator`                     |
+| `SidebarMatch` / `SidebarRowAction` / `SidebarActionReveal` / `SidebarSeparatorVariant` | `NavMatch` / `NavRowAction` / `NavActionReveal` / `NavSeparatorVariant` |
+| `jenosizeui/sidebar`                                                                    | `jenosizeui/sidebar-navigation`                                         |
+
+The item model and the active-row matcher now live in `src/lib/nav.ts` under the neutral `Nav*` names,
+because `HeaderNavigation` describes the same tree and needs the same longest-prefix resolution — two
+copies would be two spellings of one contract. They are still re-exported from this component, so the
+import path is unchanged.
+
+**Unchanged on purpose:** `SidebarProvider` / `SidebarTrigger` / `useSidebar`. They carry _this_
+component's collapse + mobile state; `HeaderNavigation` does not use them (its mobile sheet is a
+`<Drawer trigger>` that owns its own state).
 
 ## Anatomy
 
-`Sidebar` is flat and data-driven, like `DropdownMenu` and `Tabs`. Its rows are **destinations, not a value selection**, so its data prop is `items` rather than `options` (AGENTS §11).
+`SidebarNavigation` is flat and data-driven, like `DropdownMenu` and `Tabs`. Its rows are **destinations, not a value selection**, so its data prop is `items` rather than `options` (AGENTS §11).
 
 ```
-<Sidebar>
+<SidebarNavigation>
   header       →  node slot — a logo, a search <Input>
   items        →  the navigation tree (rows · separators · titled groups)
   footerItems  →  pinned ROWS — Support, Settings; same recipe, still route-matched
@@ -26,22 +50,22 @@
 
 ### The item tree — recursive
 
-A `SidebarLink` carries more `SidebarLink`s, so the tree goes as deep as the app's information architecture actually does. This is the same shape `DropdownMenuItem` already uses, which is why a collapsed section can be handed to `DropdownMenu` wholesale and come back as nested submenus.
+A `NavLink` carries more `NavLink`s, so the tree goes as deep as the app's information architecture actually does. This is the same shape `DropdownMenuItem` already uses, which is why a collapsed section can be handed to `DropdownMenu` wholesale and come back as nested submenus.
 
 ```ts
-type SidebarItem = SidebarSeparator | SidebarGroup | SidebarLink;
+type NavItem = NavSeparator | NavGroup | NavLink;
 
-interface SidebarSeparator {
+interface NavSeparator {
   separator: true;
   variant?: "line" | "dot"; // @default "line"
 }
-interface SidebarGroup {
+interface NavGroup {
   group: ReactNode;
-  items: SidebarLink[];
+  items: NavLink[];
 }
-interface SidebarLink {
+interface NavLink {
   /* … */
-  items?: SidebarLink[]; // ← recursive
+  items?: NavLink[]; // ← recursive
 }
 ```
 
@@ -51,21 +75,21 @@ Items are discriminated **structurally**, in the same order `DropdownMenu`'s `It
 
 A separator's `variant` picks its **texture, not its color** — `line` is the solid hairline (Untitled UI's only divider) and `dot` draws the same `--color-border` as 2px dots on a 5px pitch. Two weights of one rule, so a nav can mark a major seam with `line` and a minor one with `dot` without introducing a second color. `dot` is a repeating radial-gradient rather than `border-dotted`: at hairline weight a dotted border is 1px _squares_ with 1px gaps, which renders as a fuzzy dash at fractional device pixels and never as dots.
 
-| `SidebarLink` field | Type                  | Notes                                                                               |
-| ------------------- | --------------------- | ----------------------------------------------------------------------------------- |
-| `label`             | `string`              | Row text, the accessible name, and the tooltip label when `collapsed`.              |
-| `href`              | `string`              | Renders the row as an `<a>`. Omit for a pure `onClick` row (renders a `<button>`).  |
-| `match`             | `"exact" \| "prefix"` | How `href` is compared to `activeHref`. Default `"prefix"`.                         |
-| `leading`           | `ReactNode`           | Icon / `<Indicator>` / `<Avatar size="xxs">`. Caller owns its size and a11y.        |
-| `trailing`          | `ReactNode`           | Display-only. A count is `<Badge seamless>N</Badge>` — it inherits the row's color. |
-| `action`            | `SidebarRowAction`    | Interactive; hover-revealed by default. See below.                                  |
-| `items`             | `SidebarLink[]`       | Nested rows. Turns the row into a disclosure (or a rail flyout).                    |
-| `defaultOpen`       | `boolean`             | Start the section expanded even with no current row inside it.                      |
-| `disabled`          | `boolean`             | Renders inert: not a link, not focusable, faded.                                    |
-| `onClick`           | `(event) => void`     | Fires after `Sidebar.onNavigate`.                                                   |
-| `className`         | `string`              | Layout/spacing for this row only.                                                   |
+| `NavLink` field | Type                  | Notes                                                                               |
+| --------------- | --------------------- | ----------------------------------------------------------------------------------- |
+| `label`         | `string`              | Row text, the accessible name, and the tooltip label when `collapsed`.              |
+| `href`          | `string`              | Renders the row as an `<a>`. Omit for a pure `onClick` row (renders a `<button>`).  |
+| `match`         | `"exact" \| "prefix"` | How `href` is compared to `activeHref`. Default `"prefix"`.                         |
+| `leading`       | `ReactNode`           | Icon / `<Indicator>` / `<Avatar size="xxs">`. Caller owns its size and a11y.        |
+| `trailing`      | `ReactNode`           | Display-only. A count is `<Badge seamless>N</Badge>` — it inherits the row's color. |
+| `action`        | `NavRowAction`        | Interactive; hover-revealed by default. See below.                                  |
+| `items`         | `NavLink[]`           | Nested rows. Turns the row into a disclosure (or a rail flyout).                    |
+| `defaultOpen`   | `boolean`             | Start the section expanded even with no current row inside it.                      |
+| `disabled`      | `boolean`             | Renders inert: not a link, not focusable, faded.                                    |
+| `onClick`       | `(event) => void`     | Fires after `SidebarNavigation.onNavigate`.                                         |
+| `className`     | `string`              | Layout/spacing for this row only.                                                   |
 
-### `SidebarRowAction` — the row's own control
+### `NavRowAction` — the row's own control
 
 `trailing` is display-only; `action` is interactive. It renders as a **sibling** of the row, never inside it: a `<button>` nested in an `<a>` is invalid HTML and the browser silently drops one of the two activations.
 
@@ -84,12 +108,12 @@ With the default `reveal: "hover"` it is hidden until the row is hovered, but **
 ## Usage
 
 ```tsx
-import { Sidebar, Badge } from "jenosizeui";
+import { SidebarNavigation, Badge } from "jenosizeui";
 import { Home, Users, Settings, Plus } from "lucide-react";
 
 export function AppNav({ pathname }: { pathname: string }) {
   return (
-    <Sidebar
+    <SidebarNavigation
       aria-label="Main"
       activeHref={pathname}
       items={[
@@ -117,11 +141,11 @@ export function AppNav({ pathname }: { pathname: string }) {
 The toggle almost never lives inside the sidebar: it is a hamburger in the page header, a keyboard shortcut, or a viewport breakpoint. Threading a `collapsed` boolean from the app root down to whichever button owns it is exactly the prop-drilling a context exists to kill.
 
 ```tsx
-import { Sidebar, SidebarProvider, SidebarTrigger, useSidebar } from "jenosizeui";
+import { SidebarNavigation, SidebarProvider, SidebarTrigger, useSidebar } from "jenosizeui";
 
 <SidebarProvider storageKey="app-sidebar" collapseBelow="md">
   <div className="flex h-dvh">
-    <Sidebar toggle items={items} activeHref={pathname} />
+    <SidebarNavigation toggle items={items} activeHref={pathname} />
     <main>
       <header>
         <SidebarTrigger />
@@ -134,15 +158,15 @@ import { Sidebar, SidebarProvider, SidebarTrigger, useSidebar } from "jenosizeui
 
 Three independent affordances drive one state: the built-in edge handle (`toggle`), the external `<SidebarTrigger />`, and ⌘B. `useSidebar()` exposes `{ collapsed, setCollapsed, toggle }` for anything else — a command palette, a router effect.
 
-`<Sidebar>` works with **no provider at all**, falling back to its own `collapsed` prop. The provider is opt-in capability, not a requirement. This is a provider in the shape of `ThemeProvider` / `useTheme` / `ThemeToggle` — **not** a compound part namespace, so `Sidebar` stays flat and callable and the `TIER_B` allowlist stays empty (AGENTS §11).
+`<SidebarNavigation>` works with **no provider at all**, falling back to its own `collapsed` prop. The provider is opt-in capability, not a requirement. This is a provider in the shape of `ThemeProvider` / `useTheme` / `ThemeToggle` — **not** a compound part namespace, so `SidebarNavigation` stays flat and callable and the `TIER_B` allowlist stays empty (AGENTS §11).
 
 ### Mobile
 
-Mobile is **not** Sidebar's job — wrap it in a `Drawer`. Owning a breakpoint would make the component un-composable and duplicate the overlay `Drawer` already gets from its primitive:
+Mobile is **not** SidebarNavigation's job — wrap it in a `Drawer`. Owning a breakpoint would make the component un-composable and duplicate the overlay `Drawer` already gets from its primitive:
 
 ```tsx
 <Drawer side="left" showClose={false} aria-label="Navigation" trigger={<ButtonUtility icon={<Menu />} tooltip="Open navigation" />} className="p-0 md:p-0">
-  <Sidebar items={items} activeHref={pathname} />
+  <SidebarNavigation items={items} activeHref={pathname} />
 </Drawer>
 ```
 
@@ -150,21 +174,21 @@ Mobile is **not** Sidebar's job — wrap it in a `Drawer`. Owning a breakpoint w
 
 ## Props
 
-| Prop          | Type                                 | Default   | Description                                                                                                                              |
-| ------------- | ------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `items`       | `SidebarItem[]`                      | —         | The navigation tree: rows, separators, and titled groups. Rows nest recursively.                                                         |
-| `activeHref`  | `string`                             | —         | The current route. Matched against each row's `href` by longest prefix — see [States](#states). Not constrained to the hrefs in `items`. |
-| `onNavigate`  | `(item: SidebarLink, event) => void` | —         | Fires when any row is activated, before that row's own `onClick`.                                                                        |
-| `accent`      | `"brand" \| "neutral"`               | `"brand"` | How the current row is coloured. See [Variants](#variants).                                                                              |
-| `guide`       | `"line" \| "dot" \| "none"`          | `"line"`  | How a nested level is marked in the gutter. See [Variants](#variants).                                                                   |
-| `header`      | `ReactNode`                          | —         | Pinned above the rows — a logo, a search `Input`.                                                                                        |
-| `footerItems` | `SidebarLink[]`                      | —         | Rows pinned at the bottom, above `footer` — Support, Settings. Same recipe, and they compete for `activeHref`.                           |
-| `footer`      | `ReactNode`                          | —         | Pinned below everything — an `AvatarLabelGroup` account card, a plan chip.                                                               |
-| `collapsed`   | `boolean`                            | `false`   | Collapse to a 64px icon rail. Omit to inherit from a `SidebarProvider`; passing it explicitly always wins.                               |
-| `toggle`      | `boolean`                            | `false`   | Render the built-in collapse handle on the trailing edge. Requires a `SidebarProvider`.                                                  |
-| `loading`     | `boolean`                            | `false`   | Replace the rows with placeholder bars while the menu is being fetched.                                                                  |
-| `aria-label`  | `string`                             | `"Main"`  | Accessible name for the `<nav>` landmark. Give each nav on a page a distinct one.                                                        |
-| `className`   | `string`                             | —         | Layout/spacing overrides for the `<nav>` only (merged via `cn()`). Cannot restyle rows.                                                  |
+| Prop          | Type                             | Default   | Description                                                                                                                              |
+| ------------- | -------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`       | `NavItem[]`                      | —         | The navigation tree: rows, separators, and titled groups. Rows nest recursively.                                                         |
+| `activeHref`  | `string`                         | —         | The current route. Matched against each row's `href` by longest prefix — see [States](#states). Not constrained to the hrefs in `items`. |
+| `onNavigate`  | `(item: NavLink, event) => void` | —         | Fires when any row is activated, before that row's own `onClick`.                                                                        |
+| `accent`      | `"brand" \| "neutral"`           | `"brand"` | How the current row is coloured. See [Variants](#variants).                                                                              |
+| `guide`       | `"line" \| "dot" \| "none"`      | `"line"`  | How a nested level is marked in the gutter. See [Variants](#variants).                                                                   |
+| `header`      | `ReactNode`                      | —         | Pinned above the rows — a logo, a search `Input`.                                                                                        |
+| `footerItems` | `NavLink[]`                      | —         | Rows pinned at the bottom, above `footer` — Support, Settings. Same recipe, and they compete for `activeHref`.                           |
+| `footer`      | `ReactNode`                      | —         | Pinned below everything — an `AvatarLabelGroup` account card, a plan chip.                                                               |
+| `collapsed`   | `boolean`                        | `false`   | Collapse to a 64px icon rail. Omit to inherit from a `SidebarProvider`; passing it explicitly always wins.                               |
+| `toggle`      | `boolean`                        | `false`   | Render the built-in collapse handle on the trailing edge. Requires a `SidebarProvider`.                                                  |
+| `loading`     | `boolean`                        | `false`   | Replace the rows with placeholder bars while the menu is being fetched.                                                                  |
+| `aria-label`  | `string`                         | `"Main"`  | Accessible name for the `<nav>` landmark. Give each nav on a page a distinct one.                                                        |
+| `className`   | `string`                         | —         | Layout/spacing overrides for the `<nav>` only (merged via `cn()`). Cannot restyle rows.                                                  |
 
 ### `SidebarProvider`
 
@@ -226,7 +250,7 @@ The current mark travels **into** the flyout: the current child renders as an `a
 
 ### Active row — longest-prefix matching
 
-This is the whole reason `Sidebar` isn't a styled `<ul>`. **A nav menu lists sections, but a router reports the exact route** — different granularities. A menu with `/employee` on it must still light up that row at `/employee/create`, a URL it has never heard of.
+This is the whole reason `SidebarNavigation` isn't a styled `<ul>`. **A nav menu lists sections, but a router reports the exact route** — different granularities. A menu with `/employee` on it must still light up that row at `/employee/create`, a URL it has never heard of.
 
 The rule, applied over every row at every depth (including `footerItems`):
 
@@ -248,8 +272,9 @@ Where a section repeats its own href on a child (`Employee` → `All employees`,
 
 - **rest → hover → current → current+hover** — transparent, then `--color-bg-subtle` on hover; the current row takes the accent fill (`--color-bg-brand-soft`, or `--color-bg-subtle` under `accent="neutral"`) and one step up on hover.
 - **label** — `--color-fg-secondary` → `--color-fg-secondary-hover`; the current row takes `--color-fg-brand`. Always `font-semibold`: no weight reflow between states.
-- **icon** — `--color-fg-quaternary` → `--color-fg-quaternary-hover`, on the same trigger as the label, and the accent colour when current.
+- **icon (and the caret, and the `dot` guide's bullet)** — `--color-fg-quaternary` → `--color-fg-quaternary-hover`, on the same trigger as the label, and the accent colour when current. Deliberately **not** the `line` guide's `--color-border-strong`, which Tree _does_ spend on its chevron and dot: a nav row's leading icon is often the only way to tell two rows apart at a glance, and it is the sole content of a collapsed rail row, so it is closer to content than to furniture. At `border-strong` (1.47:1 on white) the column washed out.
 - **trailing slot** — inherits the **row's** text colour, not the page's. A `<Badge seamless>` derives its fill from inherited colour, so this is what makes a count chip track hover and the current state the way the same chip does in Tabs and Tag.
+- **trailing placement** — the chip sits **directly after the label**, one `gap-2` (the row's own icon gap) away — it is **not** pushed to the row's far edge. Label + `trailing` are one run inside a `flex-1` wrapper (`ROW_MAIN`), and that wrapper eats the slack, so the **caret** still sits at the trailing edge. A count belongs to the thing it counts; right-aligned across a variable-width column it reads as a second, unrelated column (this is a deliberate deviation from Untitled UI's `nav-item.tsx`, which puts `flex-1` on the label). The label is still the only thing that gives way: it keeps `min-w-0 truncate` while the chip stays `shrink-0`.
 - **trail (an ancestor of the current row)** — the **accent colour on label and icon**, but **no fill** while the section is open; the fill returns the moment the section is collapsed, since the header is then the only thing that can say "you are in here". The two signals are split on purpose: the **fill is exclusive** (one row is current), the **colour is not** (the whole path down to it is active). A trail row carries no `aria-current` — only one element on a page may.
 - **focus-visible** — the locked outset outline: 2px `--color-ring` at 2px offset, plus `focus-visible:z-10` so the ring is never clipped by the next row.
 - **disabled** — `opacity-50` and `cursor-not-allowed`; the row renders as a `<span aria-disabled="true">`, so it is not a link and not focusable. A disabled row drops its `action`.
@@ -259,19 +284,21 @@ Where a section repeats its own href on a child (`Employee` → `All employees`,
 
 - **collapse** — the column's width transitions over 200ms `ease-out`. It is the only animated dimension: everything inside swaps structure at the same moment (a rail row is a tooltip'd icon, not a squeezed row), so the width carries the motion and the content lands where it settles.
 - **disclosure** — `grid-template-rows: 0fr → 1fr` over 200ms `ease-out`, with `visibility` on the same transition so collapsed content leaves the tab order **after** the rows have finished sliding, not on the first frame. This is why the disclosure is hand-wired rather than a native `<details>`, which cannot animate its height — Untitled UI's own sidebar snaps open for exactly that reason.
-- **chevron** — rotates 180° (`-scale-y-100`) on open, matched to the disclosure's 200ms.
+- **chevron** — flips 180° (`-scale-y-100`) on open **with no transition**: the caret snaps to the new state on click rather than trailing the disclosure. Only its colour animates (200ms, with the row's tone).
 
 ## Tokens used
 
 - `--color-bg` — the column surface
 - `--color-bg-subtle` — row hover, and the current row under `accent="neutral"`
 - `--color-bg-muted` — a neutral current row on hover, and the skeleton bars
+- `--color-bg-ghost-hover` — the row action's hover wash. Translucent on purpose: the action only appears while the row is hovered, so its wash has to clear the row's HOVER fill — and that fill is `bg-bg-muted` on a neutral current row, which a named stop cannot beat
 - `--color-bg-brand-soft` / `--color-utility-brand-soft-hover` — the current row under `accent="brand"`, rest / hover
 - `--color-fg-brand` — label and icon of the current row **and of its trail ancestors**, under `accent="brand"`
 - `--color-fg-secondary` / `--color-fg-secondary-hover` — row label rest / hover (and both current and trail under `accent="neutral"`)
-- `--color-fg-quaternary` / `--color-fg-quaternary-hover` — row icon, chevron, rail caret, and row action
+- `--color-fg-quaternary` / `--color-fg-quaternary-hover` — row icon, chevron, rail caret, the `dot` guide's bullet, and the row action
+- `--color-border-strong` — the `line` guide's trunk
 - `--color-fg-subtle` — group subheading
-- `--color-border` — separator hairline, nesting guide line, collapse handle grip
+- `--color-border` — separator hairline and the collapse handle grip. **Not** the nesting guide: that is `border-strong`, so the trunk reads as part of the row rather than as a container edge
 - `--color-ring` — focus-visible outline
 - `--radius-md` — row corner radius
 - `--text-sm`, `--text-sm--line-height` — row label
@@ -295,12 +322,12 @@ Where a section repeats its own href on a child (`Employee` → `All employees`,
 
 ## Fixed by design (what we deliberately do NOT expose)
 
-- **No compound parts** — the API is flat; there is no `Sidebar.Item` / `Sidebar.Group` namespace. `SidebarProvider` / `SidebarTrigger` / `useSidebar` are separate top-level exports (the `ThemeProvider` pattern), not a parts namespace. Untitled UI factors out `nav-item` / `nav-list` / `nav-button` / `nav-account-card` because it ships **five copy-paste sidebar files** that all need the same row; one component with props collapses that factoring, and two of the five already exist here as `ButtonUtility` and `AvatarLabelGroup`.
+- **No compound parts** — the API is flat; there is no `SidebarNavigation.Item` / `SidebarNavigation.Group` namespace. `SidebarProvider` / `SidebarTrigger` / `useSidebar` are separate top-level exports (the `ThemeProvider` pattern), not a parts namespace. Untitled UI factors out `nav-item` / `nav-list` / `nav-button` / `nav-account-card` because it ships **five copy-paste sidebar files** that all need the same row; one component with props collapses that factoring, and two of the five already exist here as `ButtonUtility` and `AvatarLabelGroup`.
 - **No `seamless`** — a sidebar is a layout region that hosts other controls; it is never placed inside another control's slot, so there is nothing to inherit. (Required consideration per `docs/seamless-policy.md`.)
 - **No `leading`/`trailing` on the component** — those belong to each row. The column's own chrome is `header` / `footer`. (Required consideration per `docs/slot-policy.md`.)
 - **No `size` prop** — one row geometry, matching Untitled UI.
 - **No configurable skeleton count** — `loading` renders a fixed six bars. A `rows` number is a knob nobody tunes.
-- **No built-in breakpoint that hides the column** — `collapseBelow` narrows to the rail; going off-canvas is `<Drawer side="left"><Sidebar/></Drawer>`. A component that hides itself at a width can't be reused inside anything else.
+- **No built-in breakpoint that hides the column** — `collapseBelow` narrows to the rail; going off-canvas is `<Drawer side="left"><SidebarNavigation/></Drawer>`. A component that hides itself at a width can't be reused inside anything else.
 - **No hover-expanding secondary panel** (Untitled UI's `dual-tier` / `slim` two-column mode) — it needs spring width animation; we have no animation dependency and a CSS-only re-derivation is its own component.
 - **No internal routing** — rows are plain `<a href>`. Intercept via `onNavigate` for a client-side router; we never call `preventDefault` for you.
 - **No drag-to-resize** — the edge handle toggles; it does not set an arbitrary width. Two widths is the opinionated answer.
@@ -314,7 +341,7 @@ Where a section repeats its own href on a child (`Employee` → `All employees`,
 - ✅ Put a count in `trailing` as `<Badge seamless>` so it tracks the row's color and stays announced; put anything clickable in `action` instead.
 - ✅ Put Support / Settings in `footerItems`, not in a `footer` node — only `footerItems` rows participate in route matching.
 - ✅ Reach for `SidebarProvider` the moment more than one thing can collapse the column; pass `storageKey` so the choice survives a reload.
-- ✅ Wrap in `<Drawer side="left">` for mobile, and render the plain `<Sidebar>` at desktop widths.
+- ✅ Wrap in `<Drawer side="left">` for mobile, and render the plain `<SidebarNavigation>` at desktop widths.
 - ✅ Give every row a `leading` icon if any row has one — a collapsed rail is unusable otherwise (a missing icon falls back to a dot, which carries no meaning).
 - ✅ Swap `header` / `footer` for rail-sized content when you collapse: a search `Input` becomes a `ButtonUtility`, an `AvatarLabelGroup` becomes a bare `Avatar`. They are caller nodes sized for a 280px column; the rail clips them rather than letting them bleed over the page, but clipped chrome is still broken chrome. (Untitled UI's slim sidebar does the same — minimal logo, bare avatar.)
 - ❌ Don't nest deeper than the app's actual hierarchy just because the type allows it — every level costs 26px of indent, and the collapsed rail flattens to submenus that get unwieldy fast.

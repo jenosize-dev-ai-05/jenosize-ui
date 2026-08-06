@@ -1,1 +1,1 @@
-export * from "../components/sidebar/Sidebar";
+export * from "../components/sidebar-navigation/SidebarNavigation";

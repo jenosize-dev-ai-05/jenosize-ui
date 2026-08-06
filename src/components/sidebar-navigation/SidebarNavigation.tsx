@@ -2,40 +2,34 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { devWarn } from "../../lib/dev-warn";
+import {
+  isNavGroup,
+  isNavSeparator,
+  resolveActive,
+  type NavActionReveal,
+  type NavGroup,
+  type NavItem,
+  type NavLink,
+  type NavRowAction,
+  type NavSeparatorVariant,
+} from "../../lib/nav";
 import { SKELETON_WIDTHS, SkeletonBar } from "../../lib/skeleton";
 import { Slot } from "../../lib/slot";
 import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
 import { ChevronDownIcon, ChevronRightIcon } from "../icons";
 import { Tooltip } from "../tooltip/Tooltip";
 
-import { resolveActive } from "./active";
 import { useSidebarContext } from "./context";
-import {
-  isSidebarGroup,
-  isSidebarSeparator,
-  type SidebarGroup,
-  type SidebarItem,
-  type SidebarActionReveal,
-  type SidebarLink,
-  type SidebarRowAction,
-  type SidebarSeparatorVariant,
-} from "./items";
 
-export type {
-  SidebarMatch,
-  SidebarLink,
-  SidebarSeparator,
-  SidebarSeparatorVariant,
-  SidebarGroup,
-  SidebarItem,
-  SidebarRowAction,
-  SidebarActionReveal,
-} from "./items";
+/* The nav model + the active-row solver live in `src/lib/nav.ts` — `HeaderNavigation` describes the
+ * same tree and needs the same longest-prefix matcher, and two copies would be two spellings of one
+ * contract. They are re-exported here (and only here) so the public surface is unchanged by the move. */
+export type { NavMatch, NavLink, NavSeparator, NavSeparatorVariant, NavGroup, NavItem, NavRowAction, NavActionReveal } from "../../lib/nav";
 export { SidebarProvider, SidebarTrigger, useSidebar } from "./context";
 export type { SidebarProviderProps, SidebarTriggerProps, SidebarContextValue, SidebarBreakpoint } from "./context";
 
 /* -------------------------------------------------------------------------- */
-/*  Sidebar — the app's primary navigation column.                            */
+/*  SidebarNavigation — the app's primary navigation column.                            */
 /*                                                                             */
 /*  Flat and data-driven like `DropdownMenu` and `Tabs`: the whole control     */
 /*  renders from one `items` array (its rows are destinations, not a value     */
@@ -45,7 +39,7 @@ export type { SidebarProviderProps, SidebarTriggerProps, SidebarContextValue, Si
 /*  `DropdownMenu` is the collapsed flyout for a row with children, and a      */
 /*  count chip is the caller's `<Badge seamless shape="pill" size="sm">`       */
 /*  inheriting the row's color.                                                */
-/*  Sidebar owns no popup, no focus management, and no overlay of its own.     */
+/*  SidebarNavigation owns no popup, no focus management, and no overlay of its own.     */
 /*                                                                             */
 /*  Collapse state can live here (`collapsed`) or in a `<SidebarProvider>`,    */
 /*  which is what a header hamburger, ⌘B, or a breakpoint needs to reach.      */
@@ -58,7 +52,7 @@ export type { SidebarProviderProps, SidebarTriggerProps, SidebarContextValue, Si
 /* -------------------------------------------------------------------------- */
 
 /** How the current row is coloured. */
-export type SidebarAccent = "brand" | "neutral";
+export type SidebarNavigationAccent = "brand" | "neutral";
 
 /**
  * How a nested level is marked in the gutter beside it.
@@ -74,7 +68,7 @@ export type SidebarAccent = "brand" | "neutral";
  * the dot — the mark belongs to the row, so it is inside the row's pill. `none`
  * leaves the gutter empty and lets the indent alone carry the nesting.
  */
-export type SidebarGuide = "line" | "dot" | "none";
+export type SidebarNavigationGuide = "line" | "dot" | "none";
 
 // The wrapper owns `group/row` — NOT the row itself — because the hover-revealed
 // `action` is a SIBLING of the row (a <button> inside an <a> is invalid HTML), and
@@ -94,7 +88,7 @@ const ROW_DISABLED = "cursor-not-allowed opacity-50";
 // UI's neutral gray-50 fill: at sidebar scale that fill is a 1-step ramp move, and
 // in dark mode (gray-900 on gray-950) it is very nearly invisible. `neutral` keeps
 // UUI's exact recipe for callers who want the quieter admin-shell look.
-const ROW_ACTIVE: Record<SidebarAccent, string> = {
+const ROW_ACTIVE: Record<SidebarNavigationAccent, string> = {
   brand: "bg-bg-brand-soft group-hover/row:bg-utility-brand-soft-hover",
   neutral: "bg-bg-subtle group-hover/row:bg-bg-muted",
 };
@@ -106,17 +100,30 @@ const ROW_ACTIVE: Record<SidebarAccent, string> = {
 // idle row steps down to `font-medium` and `semibold` moves into TEXT_ACTIVE, where it
 // reinforces the fill and the accent instead of competing with them. `text` is applied
 // AFTER `ROW_LABEL` at the call site, so tailwind-merge resolves active → semibold.
-const ROW_LABEL = "min-w-0 flex-1 truncate text-sm font-medium";
+// NOT `flex-1` — the growth lives on `ROW_MAIN` below, one level out. A label that
+// grew pinned the `trailing` chip to the row's far edge, where a count reads as a
+// second, unrelated column instead of as part of the thing it counts.
+const ROW_LABEL = "min-w-0 truncate text-sm font-medium";
+
+// Label + `trailing` are ONE run: the chip sticks to the label at the row's own icon
+// gap, and this wrapper eats the slack so the caret still sits at the trailing edge.
+const ROW_MAIN = "flex min-w-0 flex-1 items-center gap-2";
 const TEXT_TRANSITION = "transition-colors duration-100 ease-linear";
 
 const TEXT_IDLE = "text-fg-secondary group-hover/row:text-fg-secondary-hover";
-const TEXT_ACTIVE: Record<SidebarAccent, string> = {
+const TEXT_ACTIVE: Record<SidebarNavigationAccent, string> = {
   brand: "font-semibold text-fg-brand",
   neutral: "font-semibold text-fg-secondary-hover",
 };
 
+// `fg-quaternary`, and NOT the `line` guide's `border-strong`. Tree's chevron and dot DO spend the
+// guide's token; a sidebar's do not, and the difference is what each glyph has to do. A nav row's
+// leading icon is often the only way to tell two rows apart at a glance and the sole content of a
+// COLLAPSED rail row, so it is closer to content than to furniture — at `border-strong` (1.47:1 on
+// white, below the 3:1 floor for a UI affordance) the whole column washed out. A tree's chevron has no
+// such job: the label carries the row, and the chevron only has to be findable on hover.
 const ICON_IDLE = "text-fg-quaternary group-hover/row:text-fg-quaternary-hover";
-const ICON_ACTIVE: Record<SidebarAccent, string> = {
+const ICON_ACTIVE: Record<SidebarNavigationAccent, string> = {
   brand: "text-fg-brand",
   neutral: "text-fg-quaternary-hover",
 };
@@ -131,11 +138,10 @@ const ICON_ACTIVE: Record<SidebarAccent, string> = {
 // It follows ICON rather than TEXT so the row keeps its two-weight hierarchy (glyphs quieter
 // than the label) at idle, and `ICON_IDLE`'s group-hover comes along for free.
 //
-// ONE transition covering both properties, NOT `transition-transform` + `TEXT_TRANSITION`:
-// those are the same tailwind-merge group, so the second would delete the first and the caret
-// would snap open instead of rotating. `scale` is listed because Tailwind v4's `-scale-y-100`
-// is the `scale` longhand, not a `transform` value.
-const CHEVRON = "ml-3 size-4 shrink-0 transition-[transform,scale,color] duration-200 ease-out";
+// The flip is NOT animated: the caret snaps to its open/closed state, so the row reads as
+// toggled the instant it is clicked instead of trailing the disclosure. Only `color`
+// transitions (the row's own hover/active tone) — do NOT re-add `transform`/`scale` here.
+const CHEVRON = "ml-3 size-4 shrink-0 transition-colors duration-200 ease-out";
 
 // Nesting is ONE icon column per level, and the guide sits on the icon centre above it.
 //
@@ -158,8 +164,11 @@ const CHEVRON = "ml-3 size-4 shrink-0 transition-[transform,scale,color] duratio
 //
 // Depth is structural — each level nests another of these — so a third level needs no
 // new number and no `depth` prop threaded through the tree.
-const NEST: Record<SidebarGuide, string> = {
-  line: "ml-[1.125rem] border-l border-border pl-[calc(0.5rem+1px)]",
+const NEST: Record<SidebarNavigationGuide, string> = {
+  // `border-strong`, not `border`: the trunk, the dot and the row's glyphs are one tone (`ICON_IDLE`),
+  // and `border` is the hairline every CARD and divider in the library draws — a nesting guide that
+  // shares it reads as a container edge rather than as part of the row.
+  line: "ml-[1.125rem] border-l border-border-strong pl-[calc(0.5rem+1px)]",
   dot: "ml-7",
   none: "ml-7",
 };
@@ -201,28 +210,44 @@ const GUIDE_DOT_ROW = "-ml-7 pl-9";
 // 2px round dots on a 5px pitch — so it looks the same at any DPR and any width.
 // The 1px height difference against `line` is real but only lands when the caller
 // opts in, and a 2px box is the smallest one a 2px dot fits in.
-const SEPARATOR_VARIANT: Record<SidebarSeparatorVariant, string> = {
+const SEPARATOR_VARIANT: Record<NavSeparatorVariant, string> = {
   line: "h-px bg-border",
   dot: "h-0.5 bg-[image:radial-gradient(circle,var(--color-border)_1px,transparent_1px)] bg-[length:5px_2px] bg-repeat-x",
 };
 
+// `hover:bg-bg-ghost-hover`, a translucent wash, NOT a ramp stop: this is a ghost inside a row that
+// has three different fills, and `bg-bg-muted` was one of them. `ROW_ACTIVE.neutral` hovers to
+// `bg-bg-muted` exactly, so on the CURRENT row of a `accent="neutral"` sidebar this button washed to
+// the row's own colour and looked dead — and always, not rarely: `ACTION_REVEAL.hover` only shows the
+// button while the row is hovered, so the collided state was the only state you could ever hover it in.
+// The wash composites instead of replacing, so it steps off all three (idle `bg-subtle`, neutral-active
+// `bg-muted`, brand-active `utility-brand-soft-hover` — where it now deepens the brand tint rather than
+// painting gray over it). See `--color-bg-ghost-hover` in `theme.css`.
+//
+// NO colour of its own either — the caller passes the row's icon tone (`ICON_IDLE`/`ICON_ACTIVE`),
+// the same one the caret and the leading icon wear, so the action is the row's furniture rather than
+// a third element with its own status. Hard-coded at `text-fg-quaternary` it stayed gray on a current
+// brand row whose icon, label and caret had all gone brand.
+//
+// Its OWN `hover:text-fg-secondary` still wins over the tone's `group-hover/row:` step — Tailwind emits
+// `hover:` after `group-hover/row:`, so pointing at the button darkens it out of the row's colour.
 const ACTION_BUTTON =
   "absolute top-1/2 right-1 z-10 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-sm " +
-  "text-fg-quaternary outline-ring transition-[opacity,color,background-color] duration-100 ease-linear " +
-  "hover:bg-bg-muted hover:text-fg-secondary focus-visible:outline-2 focus-visible:outline-offset-1";
+  "outline-ring transition-[opacity,color,background-color] duration-100 ease-linear " +
+  "hover:bg-bg-ghost-hover hover:text-fg-secondary focus-visible:outline-2 focus-visible:outline-offset-1";
 
 // The row already reserves the slot (`pr-8`), so `always` shifts no layout — it
 // only drops the fade. `hover` is hidden until the row is hovered, but ALWAYS
 // visible while focused or while its own menu is open: otherwise keyboard users
 // get an invisible focus ring and the control vanishes underneath its own popup.
-const ACTION_REVEAL: Record<SidebarActionReveal, string> = {
+const ACTION_REVEAL: Record<NavActionReveal, string> = {
   hover: "opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100",
   always: "",
 };
 
-export interface SidebarProps {
+export interface SidebarNavigationProps {
   /** The navigation tree: rows, separators, and titled groups. Rows nest recursively. */
-  items: SidebarItem[];
+  items: NavItem[];
   /**
    * The current route. Compared against each row's `href` by longest-prefix —
    * so `/employee/create` lights up a `/employee` row that has no child for it.
@@ -231,19 +256,19 @@ export interface SidebarProps {
    */
   activeHref?: string;
   /** Fires when any row is activated, before the row's own `onClick`. */
-  onNavigate?: (item: SidebarLink, event: React.MouseEvent<HTMLElement>) => void;
+  onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void;
   /** How the current row is coloured. @default "brand" */
-  accent?: SidebarAccent;
+  accent?: SidebarNavigationAccent;
   /**
    * How a nested level is marked in the gutter — a continuous hairline, a dot per
    * nested row, or nothing but the indent. Purely the mark: all three share the
    * same indent and the same axis. @default "line"
    */
-  guide?: SidebarGuide;
+  guide?: SidebarNavigationGuide;
   /** Pinned above the rows — a logo, a search `<Input>`. */
   header?: React.ReactNode;
   /** Rows pinned at the bottom, above `footer` — Support, Settings. Same recipe as `items`. */
-  footerItems?: SidebarLink[];
+  footerItems?: NavLink[];
   /** Pinned below everything — an `<AvatarLabelGroup>` account card, a plan chip. */
   footer?: React.ReactNode;
   /**
@@ -265,11 +290,11 @@ export interface SidebarProps {
 /** Everything a row needs that does not come from the row itself. Passed down the
  *  recursion as one object so adding a render concern is not an N-level edit. */
 interface RowContext {
-  current: SidebarLink | null;
-  trail: ReadonlySet<SidebarLink>;
-  accent: SidebarAccent;
-  guide: SidebarGuide;
-  onNavigate?: (item: SidebarLink, event: React.MouseEvent<HTMLElement>) => void;
+  current: NavLink | null;
+  trail: ReadonlySet<NavLink>;
+  accent: SidebarNavigationAccent;
+  guide: SidebarNavigationGuide;
+  onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void;
 }
 
 /* ------------------------------------------------------------------- pieces */
@@ -283,32 +308,35 @@ function RowIcon({ node, tone, reserve }: { node: React.ReactNode; tone: string;
   return <Slot className={cn("mr-2 size-5 [&>svg]:size-5", TEXT_TRANSITION, tone)}>{node}</Slot>;
 }
 
-function RowContent({ link, text, icon, reserve, dot }: { link: SidebarLink; text: string; icon: string; reserve: boolean; dot: boolean }) {
+function RowContent({ link, text, icon, reserve, dot }: { link: NavLink; text: string; icon: string; reserve: boolean; dot: boolean }) {
   return (
     <>
       {/* `icon` — not `text` — so the dot reads as the row's mark rather than as
           part of its label, exactly like the leading glyph it sits beside. */}
       {dot ? <span aria-hidden="true" className={cn(GUIDE_DOT, TEXT_TRANSITION, icon)} /> : null}
       <RowIcon node={link.leading} tone={icon} reserve={reserve} />
-      <span className={cn(ROW_LABEL, TEXT_TRANSITION, text)}>{link.label}</span>
-      {/* The trailing slot inherits the ROW's text colour, not the page's. A
-          `<Badge seamless>` derives its fill from inherited colour, so without this
-          the count chip renders near-black in light and near-white in dark, and
-          never tracks hover or the current state the way the same chip does in
-          Tabs and Tag. */}
-      {link.trailing != null ? <Slot className={cn("ml-3", TEXT_TRANSITION, text)}>{link.trailing}</Slot> : null}
+      <span className={ROW_MAIN}>
+        <span className={cn(ROW_LABEL, TEXT_TRANSITION, text)}>{link.label}</span>
+        {/* The trailing slot inherits the ROW's text colour, not the page's. A
+            `<Badge seamless>` derives its fill from inherited colour, so without this
+            the count chip renders near-black in light and near-white in dark, and
+            never tracks hover or the current state the way the same chip does in
+            Tabs and Tag. */}
+        {link.trailing != null ? <Slot className={cn(TEXT_TRANSITION, text)}>{link.trailing}</Slot> : null}
+      </span>
     </>
   );
 }
 
-/** The interactive control at a row's trailing edge — hover-revealed by default. */
-function RowAction({ action }: { action: SidebarRowAction }) {
+/** The interactive control at a row's trailing edge — hover-revealed by default.
+ *  `icon` is the row's own furniture tone, so the action tracks current/accent with the caret. */
+function RowAction({ action, icon }: { action: NavRowAction; icon: string }) {
   const trigger = (
     <button
       type="button"
       aria-label={action.label}
       onClick={action.items ? undefined : action.onClick}
-      className={cn(ACTION_BUTTON, ACTION_REVEAL[action.reveal ?? "hover"])}
+      className={cn(ACTION_BUTTON, icon, ACTION_REVEAL[action.reveal ?? "hover"])}
     >
       <span aria-hidden="true" className="grid size-4 place-items-center [&>svg]:size-4">
         {action.icon}
@@ -329,7 +357,7 @@ function RowAction({ action }: { action: SidebarRowAction }) {
 }
 
 /** A terminal row — `<a>` with an href, `<button>` with only an onClick, inert `<span>` when disabled. */
-function NavRow({ link, ctx, reserve, dot }: { link: SidebarLink; ctx: RowContext; reserve: boolean; dot: boolean }) {
+function NavRow({ link, ctx, reserve, dot }: { link: NavLink; ctx: RowContext; reserve: boolean; dot: boolean }) {
   const isCurrent = link === ctx.current;
   const className = cn(
     ROW_BASE,
@@ -340,15 +368,8 @@ function NavRow({ link, ctx, reserve, dot }: { link: SidebarLink; ctx: RowContex
     link.className
   );
 
-  const content = (
-    <RowContent
-      link={link}
-      reserve={reserve}
-      dot={dot}
-      text={isCurrent ? TEXT_ACTIVE[ctx.accent] : TEXT_IDLE}
-      icon={isCurrent ? ICON_ACTIVE[ctx.accent] : ICON_IDLE}
-    />
-  );
+  const icon = isCurrent ? ICON_ACTIVE[ctx.accent] : ICON_IDLE;
+  const content = <RowContent link={link} reserve={reserve} dot={dot} text={isCurrent ? TEXT_ACTIVE[ctx.accent] : TEXT_IDLE} icon={icon} />;
 
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
     ctx.onNavigate?.(link, event);
@@ -379,7 +400,7 @@ function NavRow({ link, ctx, reserve, dot }: { link: SidebarLink; ctx: RowContex
   return (
     <div className={ROW_WRAP}>
       {row}
-      {link.action && !link.disabled ? <RowAction action={link.action} /> : null}
+      {link.action && !link.disabled ? <RowAction action={link.action} icon={icon} /> : null}
     </div>
   );
 }
@@ -394,7 +415,7 @@ function NavRow({ link, ctx, reserve, dot }: { link: SidebarLink; ctx: RowContex
  * transition so the collapsed content leaves the tab order — but only AFTER the
  * rows have finished sliding away, not on the first frame.
  */
-function NavDisclosure({ link, ctx, reserve, dot }: { link: SidebarLink; ctx: RowContext; reserve: boolean; dot: boolean }) {
+function NavDisclosure({ link, ctx, reserve, dot }: { link: NavLink; ctx: RowContext; reserve: boolean; dot: boolean }) {
   const contentId = React.useId();
   const children = link.items ?? [];
   const isCurrent = link === ctx.current;
@@ -436,7 +457,7 @@ function NavDisclosure({ link, ctx, reserve, dot }: { link: SidebarLink; ctx: Ro
           <RowContent link={link} reserve={reserve} dot={dot} text={text} icon={icon} />
           <ChevronDownIcon className={cn(CHEVRON, icon, open && "-scale-y-100")} strokeWidth={2.5} />
         </button>
-        {link.action ? <RowAction action={link.action} /> : null}
+        {link.action ? <RowAction action={link.action} icon={icon} /> : null}
       </div>
 
       <div
@@ -453,7 +474,7 @@ function NavDisclosure({ link, ctx, reserve, dot }: { link: SidebarLink; ctx: Ro
 
 /** One level of the tree. Recurses through `NavDisclosure` for any row with children.
  *  `nested` is what makes a level a level: only a nested one wears the guide. */
-function NavRows({ links, ctx, nested = false, className }: { links: SidebarLink[]; ctx: RowContext; nested?: boolean; className?: string }) {
+function NavRows({ links, ctx, nested = false, className }: { links: NavLink[]; ctx: RowContext; nested?: boolean; className?: string }) {
   const reserve = links.some((link) => link.leading != null);
   const dot = nested && ctx.guide === "dot";
 
@@ -480,12 +501,12 @@ const RAIL_ROW = cn(
   "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2"
 );
 
-const railClass = (link: SidebarLink, current: boolean, accent: SidebarAccent) =>
+const railClass = (link: NavLink, current: boolean, accent: SidebarNavigationAccent) =>
   cn(RAIL_ROW, current ? ROW_ACTIVE[accent] : ROW_IDLE, link.disabled && ROW_DISABLED, link.className);
 
 /** The rail's only visible content. Falls back to a dot so a row that forgot its
  *  `leading` icon is still a visible, hittable target instead of an empty square. */
-function RailIcon({ link, current, accent }: { link: SidebarLink; current: boolean; accent: SidebarAccent }) {
+function RailIcon({ link, current, accent }: { link: NavLink; current: boolean; accent: SidebarNavigationAccent }) {
   return (
     <Slot className={cn("size-5 [&>svg]:size-5", TEXT_TRANSITION, current ? ICON_ACTIVE[accent] : ICON_IDLE)}>
       {link.leading ?? <span className="size-2 rounded-full bg-current" />}
@@ -506,7 +527,7 @@ function RailIcon({ link, current, accent }: { link: SidebarLink; current: boole
  * Losing the tooltip is fine: `aria-label` still names it, and a hover-tooltip
  * competing with a click-menu on one control was never the right pairing.
  */
-function railTrigger(link: SidebarLink, current: boolean, accent: SidebarAccent) {
+function railTrigger(link: NavLink, current: boolean, accent: SidebarNavigationAccent) {
   return (
     <button type="button" aria-label={link.label} className={railClass(link, current, accent)}>
       <RailIcon link={link} current={current} accent={accent} />
@@ -530,7 +551,7 @@ function railTrigger(link: SidebarLink, current: boolean, accent: SidebarAccent)
 
 /** Icon-only rail row for a leaf. The label survives as the tooltip AND as the
  *  accessible name — a rail must never ship a nameless control. */
-function RailRow({ link, ctx }: { link: SidebarLink; ctx: RowContext }) {
+function RailRow({ link, ctx }: { link: NavLink; ctx: RowContext }) {
   const current = link === ctx.current;
   const className = railClass(link, current, ctx.accent);
   const icon = <RailIcon link={link} current={current} accent={ctx.accent} />;
@@ -566,7 +587,7 @@ function RailRow({ link, ctx }: { link: SidebarLink; ctx: RowContext }) {
  *  menu that opens — the one place that could say WHICH row — says nothing, so the
  *  same tree loses its current mark purely by being collapsed. A branch row takes it
  *  from the trail (`active`, no `aria-current` — the destination is a level down). */
-function toMenuItems(links: SidebarLink[], ctx: RowContext): DropdownMenuItem[] {
+function toMenuItems(links: NavLink[], ctx: RowContext): DropdownMenuItem[] {
   return links.map((child) => {
     const nested = child.items ?? [];
     if (nested.length > 0) {
@@ -592,7 +613,7 @@ function toMenuItems(links: SidebarLink[], ctx: RowContext): DropdownMenuItem[] 
   });
 }
 
-function RailNode({ link, ctx }: { link: SidebarLink; ctx: RowContext }) {
+function RailNode({ link, ctx }: { link: NavLink; ctx: RowContext }) {
   const children = link.items ?? [];
   // A rail row stands in for its whole branch, so it lights up for any descendant.
   const current = link === ctx.current || ctx.trail.has(link);
@@ -603,7 +624,7 @@ function RailNode({ link, ctx }: { link: SidebarLink; ctx: RowContext }) {
   return <RailRow link={link} ctx={ctx} />;
 }
 
-function RailRows({ links, ctx }: { links: SidebarLink[]; ctx: RowContext }) {
+function RailRows({ links, ctx }: { links: NavLink[]; ctx: RowContext }) {
   return (
     <ul className="flex flex-col items-center gap-0.5">
       {links.map((link) => (
@@ -637,7 +658,7 @@ function Skeleton({ collapsed }: { collapsed: boolean }) {
  * one current row, optional titled groups, recursive nesting, hover-revealed row
  * actions, and an icon-rail collapsed mode.
  */
-export function Sidebar(props: SidebarProps) {
+export function SidebarNavigation(props: SidebarNavigationProps) {
   const { items, activeHref, onNavigate, accent = "brand", guide = "line", header, footerItems, footer, toggle = false, loading = false, className } = props;
   const ariaLabel = props["aria-label"] ?? "Main";
 
@@ -645,7 +666,7 @@ export function Sidebar(props: SidebarProps) {
   // An explicit prop always wins; otherwise inherit the provider; otherwise open.
   const collapsed = props.collapsed ?? sidebar?.collapsed ?? false;
 
-  if (toggle && !sidebar) devWarn("<Sidebar toggle> renders nothing outside a <SidebarProvider> — there is no state for it to flip.");
+  if (toggle && !sidebar) devWarn("<SidebarNavigation toggle> renders nothing outside a <SidebarProvider> — there is no state for it to flip.");
 
   // Footer rows compete for the current route exactly like the main list — a pinned
   // "Support" row is still a destination, and resolving only `items` would leave it
@@ -656,7 +677,7 @@ export function Sidebar(props: SidebarProps) {
   );
   const ctx = React.useMemo<RowContext>(() => ({ current, trail, accent, guide, onNavigate }), [current, trail, accent, guide, onNavigate]);
 
-  const renderGroup = (group: SidebarGroup, key: React.Key) => (
+  const renderGroup = (group: NavGroup, key: React.Key) => (
     <li key={key}>
       {/* Collapsed, a subheading has no room and no rail equivalent — the cluster
           survives as a separator so the grouping still reads as a grouping. */}
@@ -711,14 +732,14 @@ export function Sidebar(props: SidebarProps) {
       ) : (
         <ul className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto py-2", collapsed && "w-full items-center gap-0.5")}>
           {items.map((item, index) => {
-            if (isSidebarSeparator(item)) {
+            if (isNavSeparator(item)) {
               return (
                 <li key={`separator-${index}`} className={cn("w-full", collapsed ? "py-2" : "px-0.5 py-2")}>
                   <hr className={cn("border-none", SEPARATOR_VARIANT[item.variant ?? "line"], collapsed ? "mx-auto w-6" : "w-full")} />
                 </li>
               );
             }
-            if (isSidebarGroup(item)) return renderGroup(item, `group-${index}`);
+            if (isNavGroup(item)) return renderGroup(item, `group-${index}`);
             return (
               <li key={item.label} className={collapsed ? undefined : "py-px"}>
                 {collapsed ? <RailNode link={item} ctx={ctx} /> : <NavRows links={[item]} ctx={ctx} />}
@@ -764,4 +785,4 @@ export function Sidebar(props: SidebarProps) {
   );
 }
 
-Sidebar.displayName = "Sidebar";
+SidebarNavigation.displayName = "SidebarNavigation";

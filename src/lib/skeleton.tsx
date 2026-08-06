@@ -2,7 +2,7 @@ import { cn } from "./cn";
 
 /* The shared loading placeholder bar.
  *
- * There were three hand-rolled copies of this before it existed — a private one in `Sidebar.tsx`,
+ * There were three hand-rolled copies of this before it existed — a private one in `SidebarNavigation.tsx`,
  * an ad-hoc `SkeletonRows` in the Select playground page, and the table's. One definition keeps the
  * pulse timing, the radius and the fill identical everywhere, which is the whole reason a skeleton
  * reads as "loading" rather than as broken content.

@@ -131,7 +131,7 @@ describe("Badge", () => {
   // ── The count-chip box (`seamless` = color AND vertical box) ────────────────
   // A chip sits in the HOST's line, so emitting `py-*` would make the chip — not the label — set
   // the host's height. That is what pushed a <Tag> with a count to 26px against 24px for its plain
-  // siblings, and a Sidebar row to 40px against 36px.
+  // siblings, and a SidebarNavigation row to 40px against 36px.
   it("a seamless chip emits NO vertical padding — the host's line box owns its height", () => {
     const { container } = render(
       <Badge seamless size="sm">

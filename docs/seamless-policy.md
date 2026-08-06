@@ -122,12 +122,12 @@ host: a seamless chip renders its `shape`'s own radius (`rounded-sm` / `rounded-
 This is not a nicety — a chip that pads itself vertically becomes **taller than the line it sits in**, at
 which point the CHIP, not the label, sets the host's height:
 
-| host              | plain | with a `py-*` chip |
-| ----------------- | ----- | ------------------ |
-| `<Tag size="md">` | 24px  | 26px               |
-| `<Tag size="sm">` | 24px  | 28px               |
-| Sidebar nav row   | 36px  | 40px               |
-| Breadcrumb crumb  | 20px  | 22px               |
+| host                      | plain | with a `py-*` chip |
+| ------------------------- | ----- | ------------------ |
+| `<Tag size="md">`         | 24px  | 26px               |
+| `<Tag size="sm">`         | 24px  | 28px               |
+| SidebarNavigation nav row | 36px  | 40px               |
+| Breadcrumb crumb          | 20px  | 22px               |
 
 Every one of those shipped for a while, because a chip in isolation looks fine — the defect only appears
 next to a sibling that has no count. The floor is also a deliberate deviation: UUI floors nothing, so a

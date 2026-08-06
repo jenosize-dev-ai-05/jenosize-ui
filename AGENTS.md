@@ -106,7 +106,7 @@ size="sm">8</Badge>` is the tab chip, `<Badge seamless size="sm">` the tag one).
   host's** — a seamless chip renders its own `shape`'s radius (`rounded-sm` · `rounded-md` at `lg` ·
   `rounded-full` on `pill`), same as standalone; a hidden tighter radius made one `shape` render two
   different corners. Emit `py-*` there and the CHIP sets the host's height: that is what pushed a
-  `<Tag>` with a count to 26px against 24px for its plain siblings (and a Sidebar row to 40 vs 36). The
+  `<Tag>` with a count to 26px against 24px for its plain siblings (and a SidebarNavigation row to 40 vs 36). The
   HORIZONTAL **scale** stays the caller's (`size`/`shape` at the call site — CSS inheritance can't hand over a
   padding step), but the slot-less **padding** goes one step tighter for `shape="badge"` (`SEAMLESS_CHIP_PX`:
   `px-1`/`px-1.25`/`px-1.5`), because UUI ships **two** count elements and we clone both from one chip: a tag's

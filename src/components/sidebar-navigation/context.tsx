@@ -9,7 +9,7 @@ import { ButtonUtility } from "../button/ButtonUtility";
 import { PanelLeftIcon } from "../icons";
 
 /* -------------------------------------------------------------------------- */
-/*  Sidebar collapse state — lifted out of the component on purpose.           */
+/*  SidebarNavigation collapse state — lifted out of the component on purpose.           */
 /*                                                                             */
 /*  The toggle almost never lives inside the sidebar: it is a hamburger in the */
 /*  page header, a keyboard shortcut, or a viewport breakpoint. Threading a    */
@@ -18,10 +18,10 @@ import { PanelLeftIcon } from "../icons";
 /*                                                                             */
 /*  This is a PROVIDER, not a compound part: `SidebarProvider` / `useSidebar` / */
 /*  `SidebarTrigger` are top-level exports in the shape of `ThemeProvider` /    */
-/*  `useTheme` / `ThemeToggle`, so `Sidebar` itself stays flat and callable and */
+/*  `useTheme` / `ThemeToggle`, so `SidebarNavigation` itself stays flat and callable and */
 /*  the TIER_B allowlist stays empty (AGENTS §11).                             */
 /*                                                                             */
-/*  `<Sidebar>` works with no provider at all — it falls back to its own        */
+/*  `<SidebarNavigation>` works with no provider at all — it falls back to its own        */
 /*  `collapsed` prop. The provider is opt-in capability, not a requirement.     */
 /* -------------------------------------------------------------------------- */
 
@@ -49,7 +49,7 @@ export function useSidebar(): SidebarContextValue {
   return value;
 }
 
-/** Internal: null outside a provider, so `<Sidebar>` can fall back to its prop. */
+/** Internal: null outside a provider, so `<SidebarNavigation>` can fall back to its prop. */
 export function useSidebarContext(): SidebarContextValue | null {
   return React.useContext(SidebarContext);
 }
@@ -98,7 +98,7 @@ function readStored(storageKey: string | undefined, fallback: boolean): boolean 
 }
 
 /**
- * Owns collapse state for every `<Sidebar>` and `<SidebarTrigger>` beneath it,
+ * Owns collapse state for every `<SidebarNavigation>` and `<SidebarTrigger>` beneath it,
  * with optional persistence, a ⌘B shortcut, and responsive auto-collapse.
  */
 export function SidebarProvider(props: SidebarProviderProps) {
