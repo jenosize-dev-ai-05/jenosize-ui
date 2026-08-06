@@ -70,8 +70,8 @@ const PROFILE: Record<
     pad: "p-[3px]",
     padPlaceholder: "p-1",
     icon: "size-9",
-    // UUI text-display-sm (30px).
-    text: "text-3xl",
+    // display-sm (30/38).
+    text: "text-display-sm",
     badge: "size-5",
     dot: "size-4",
     pos: "right-0.5 bottom-0.5",
@@ -85,8 +85,8 @@ const PROFILE: Record<
     pad: "p-1",
     padPlaceholder: "p-[5px]",
     icon: "size-12",
-    // UUI text-display-md (36/44, -0.02em) — themed via --text-4xl.
-    text: "text-4xl",
+    // display-md (36/44, -0.02em) — the first step that carries tracking.
+    text: "text-display-md",
     badge: "size-6",
     dot: "size-[1.125rem]",
     pos: "right-1 bottom-1",
@@ -99,8 +99,8 @@ const PROFILE: Record<
     pad: "p-1.5",
     padPlaceholder: "p-[7px]",
     icon: "size-20",
-    // UUI text-display-xl (60/72, -0.02em) — themed via --text-6xl.
-    text: "text-6xl",
+    // display-xl (60/72, -0.02em).
+    text: "text-display-xl",
     badge: "size-8",
     dot: "size-5",
     pos: "right-2 bottom-2",

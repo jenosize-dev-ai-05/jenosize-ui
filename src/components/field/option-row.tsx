@@ -48,12 +48,12 @@ export const OPTION_TEXT_SIZE: Record<OptionSize, string> = {
 
 /** Label class — the primary text of an option. */
 export function optionLabelClass(size: OptionSize): string {
-  return cn("font-sans font-medium text-secondary", OPTION_TEXT_SIZE[size]);
+  return cn("font-medium text-secondary", OPTION_TEXT_SIZE[size]);
 }
 
 /** Hint/description class — the secondary text under an option's label. */
 export function optionHintClass(size: OptionSize): string {
-  return cn("font-sans font-normal text-tertiary", OPTION_TEXT_SIZE[size]);
+  return cn("font-normal text-tertiary", OPTION_TEXT_SIZE[size]);
 }
 
 /**

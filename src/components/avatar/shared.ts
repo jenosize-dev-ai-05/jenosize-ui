@@ -18,7 +18,7 @@ export const AVATAR_SIZE: Record<AvatarSize, { box: string; text: string; icon: 
   md: { box: "size-10", text: "text-md", icon: "size-6", dot: "size-2.5" },
   lg: { box: "size-12", text: "text-lg", icon: "size-7", dot: "size-3" },
   xl: { box: "size-14", text: "text-xl", icon: "size-8", dot: "size-3.5" },
-  "2xl": { box: "size-16", text: "text-2xl", icon: "size-8", dot: "size-4" },
+  "2xl": { box: "size-16", text: "text-display-xs", icon: "size-8", dot: "size-4" },
 };
 
 export const AVATAR_SHAPE: Record<AvatarShape, string> = {

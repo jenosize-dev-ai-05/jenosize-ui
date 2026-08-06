@@ -24,3 +24,38 @@
 @source "../form";
 /* Theming UI (e.g. ThemeToggle's `dark:block`/`dark:hidden` icon swap). */
 @source "../theme";
+
+/* ── The type base rule ─────────────────────────────────────────────────────────────────────────
+ *
+ * NOT cosmetic, and not a reset. Three properties, each of which changes what the type looks like:
+ *
+ *  1. The smoothing pair is the macOS "thinner text" setting. It makes 500-weight Inter read LIGHTER
+ *     there, which is part of why this library's 500-vs-600 split reads as a hierarchy at all — and
+ *     that split is the whole weight system (55 `font-medium` against 28 `font-semibold` in
+ *     `src/components/**`). Omit it and the two weights compress toward each other.
+ *  2. `font-variant-ligatures: contextual` enables ONLY contextual alternates — deliberately not
+ *     common or discretionary ligatures, so Inter's `fi`/`ffi` never fire inside a UI string.
+ *  3. `font-kerning: normal` is explicit rather than `auto`, because a UA may switch kerning off at
+ *     small sizes, and the overwhelming majority of type in this library is 12px and 14px.
+ *
+ * IT LIVES HERE AND NOT IN `theme.css` ON PURPOSE. That file is a TOKEN layer a consumer imports for
+ * variables; shipping `html, body` element rules inside it would hand global styles to someone who
+ * asked for custom properties. This file is the precompiled bundle, where a base layer is expected.
+ * Main-path consumers get the copy-paste equivalent in `docs/install.md`.
+ *
+ * `@layer base` is REQUIRED, not decoration: Tailwind emits `@layer theme, base, components,
+ * utilities` first, so a rule inside `base` ranks below every utility no matter where it sits in
+ * this file. Written outside a layer it would be UNLAYERED css, which outranks every layered
+ * utility — a bug that is hard to trace and trivial to avoid. */
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-font-variant-ligatures: contextual;
+    font-variant-ligatures: contextual;
+    -webkit-font-kerning: normal;
+    font-kerning: normal;
+  }
+}

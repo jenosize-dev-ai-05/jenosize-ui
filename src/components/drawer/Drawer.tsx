@@ -244,7 +244,7 @@ export function Drawer(props: DrawerProps) {
               // facing the page (`SIDE_EDGE`) — the other three are flush to the viewport,
               // so a ring there draws a stray rule along the screen edge. No radius, same reason.
               "border-secondary_alt bg-primary shadow-xl",
-              "font-sans text-primary",
+              "text-primary",
               SIDE_POSITION[side],
               SIDE_EDGE[side],
               horizontal ? SIZE_INLINE[size] : SIZE_BLOCK[size],

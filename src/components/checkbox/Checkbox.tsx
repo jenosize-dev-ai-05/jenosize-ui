@@ -199,7 +199,7 @@ export function Checkbox(props: CheckboxProps) {
     <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", className)}>
       {body}
       {showError ? (
-        <Field.Error match className="font-sans text-sm text-error-primary">
+        <Field.Error match className="text-sm text-error-primary">
           {error}
         </Field.Error>
       ) : null}

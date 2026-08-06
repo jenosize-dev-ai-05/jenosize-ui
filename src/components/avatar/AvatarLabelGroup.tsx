@@ -57,7 +57,7 @@ export function AvatarLabelGroup(props: AvatarLabelGroupProps) {
   const name = typeof title === "string" ? title : undefined;
 
   return (
-    <div className={cn("inline-flex items-center font-sans", LABEL_GAP[size], className)}>
+    <div className={cn("inline-flex items-center", LABEL_GAP[size], className)}>
       {/* UUI's AvatarLabelGroup always renders its avatar with the outer `border` frame. */}
       <Avatar
         src={src}

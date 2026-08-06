@@ -24,7 +24,7 @@ export type TagSize = "sm" | "md" | "lg";
 // (`src/lib/overflow.ts`) via `tagRootClass`, since a wrapping pill drops it.
 export const TAG_BASE =
   "group/tag inline-flex items-center gap-0.75 rounded-sm bg-primary text-secondary " +
-  "ring-1 ring-inset ring-primary font-sans font-medium select-none " +
+  "ring-1 ring-inset ring-primary font-medium select-none " +
   "transition duration-50 ease-linear";
 
 interface TagSizeStyle {

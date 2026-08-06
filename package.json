@@ -1,7 +1,7 @@
 {
   "name": "jenosizeui",
   "version": "0.1.0",
-  "description": "Personal, opinionated React component library — styled-on-headless on Base UI.",
+  "description": "Personal, opinionated React component library \u2014 styled-on-headless on Base UI.",
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -224,6 +224,8 @@
     "contrast": "node scripts/check-contrast.mjs",
     "tokens": "node scripts/build-tokens.mjs",
     "tokens:check": "node scripts/build-tokens.mjs --check",
+    "typography:audit": "node scripts/check-type-steps.mjs",
+    "typography:check": "node scripts/check-type-steps.mjs --check",
     "graph": "node scripts/build-graph.mjs",
     "graph:check": "node scripts/build-graph.mjs --check",
     "docs:props": "node scripts/check-docs-props.mjs",

@@ -314,7 +314,7 @@ function SelectRoot<Value extends string = string, Multiple extends boolean | un
           size={size}
           disabled={disabled}
           fullWidth={fullWidth}
-          className={cn("font-sans", className)}
+          className={cn("", className)}
         >
           {tree}
         </FieldFrame>
@@ -443,7 +443,7 @@ function SelectTrigger(props: SelectTriggerProps) {
   }, [fullWidth, multiple, optionMap, placeholder]);
 
   const triggerClass = cn(
-    "group inline-flex cursor-pointer items-center justify-between font-sans text-primary select-none",
+    "group inline-flex cursor-pointer items-center justify-between text-primary select-none",
     "data-[placeholder]:text-quaternary",
     seamless
       ? // Flush inside an Input add-on: drop the box structurally (a focus ring can't be cancelled
@@ -597,7 +597,7 @@ function SelectContent(props: SelectContentProps) {
             // UUI popover: 8px corner + a translucent inset hairline (border-secondary_alt),
             // not a solid gray border. `rounded-md` = our 8px (= UUI `rounded-lg`).
             "rounded-md bg-primary p-1 shadow-lg ring-1 ring-secondary_alt ring-inset",
-            "font-sans text-sm text-primary",
+            "text-sm text-primary",
             POPUP_MOTION,
             className
           )}
@@ -729,7 +729,7 @@ interface SelectGroupLabelProps extends Omit<BaseSelect.GroupLabel.Props, "rende
 
 function SelectGroupLabel(props: SelectGroupLabelProps) {
   const { className, ...rest } = props;
-  return <BaseSelect.GroupLabel className={cn("px-2 py-1.5 font-sans text-sm font-medium text-tertiary", className)} {...rest} />;
+  return <BaseSelect.GroupLabel className={cn("px-2 py-1.5 text-sm font-medium text-tertiary", className)} {...rest} />;
 }
 
 /* -------------------------------------------------------------------------- */

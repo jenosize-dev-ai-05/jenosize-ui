@@ -92,7 +92,7 @@ describe("Avatar", () => {
     render(<Avatar name="Jane Doe" count={3} />);
     const badge = screen.getByText("3").parentElement!;
     expect(badge.className).toContain("bg-error-solid");
-    expect(badge.className).toContain("font-bold");
+    expect(badge.className).toContain("font-semibold");
     // shares the verified/badge slot geometry: per-size box (md = size-3.5) + page-bg cutout ring
     expect(badge.className).toContain("size-3.5");
     expect(badge.className).toContain("ring-bg-primary");
@@ -238,9 +238,9 @@ describe("AvatarProfilePhoto", () => {
     expect(root.className).toContain("size-24");
   });
 
-  it("initials use the display type scale (lg = text-6xl)", () => {
+  it("initials use the display type scale (lg = text-display-xl)", () => {
     render(<AvatarProfilePhoto name="Jane Doe" size="lg" />);
-    expect(screen.getByText("JD").className).toContain("text-6xl");
+    expect(screen.getByText("JD").className).toContain("text-display-xl");
   });
 
   it("placeholder state widens the frame padding and rings the fallback circle", () => {

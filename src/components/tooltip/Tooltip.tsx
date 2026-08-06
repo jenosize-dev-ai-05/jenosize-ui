@@ -127,7 +127,7 @@ const POPUP = cn(
   // title + optional supporting line stack left-aligned. Padding is NOT here: it is the
   // one thing `size` owns, so it comes from SIZE below.
   "flex max-w-xs flex-col items-start gap-1 rounded-md bg-primary-solid shadow-lg",
-  "font-sans",
+  "",
   // Enter/exit: fade + zoom-95 + ~2px slide-in from the `data-side` direction.
   TOOLTIP_MOTION
 );

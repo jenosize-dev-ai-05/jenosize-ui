@@ -196,7 +196,7 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
        inheritance — a `text-*` on `day_button` would out-specify every one of them. A calendar reads
        as a field of values to choose between, not as body copy; gray-900 numerals made the whole grid
        shout, and it is the one colour Untitled UI's grid and ours had genuinely different. */
-    root: "font-sans text-secondary",
+    root: "text-secondary",
 
     /* Two months sit side by side and **wrap** when their parent is too narrow — plain `flex-wrap`,
        deliberately NOT a container query.

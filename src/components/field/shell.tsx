@@ -163,7 +163,7 @@ export function FieldShell(props: FieldShellProps) {
   const hasAddon = hasLeadingAddon || hasTrailingAddon;
 
   const className_ = cn(
-    "flex w-full items-center bg-primary font-sans text-primary shadow-xs transition-all duration-100 ease-linear",
+    "flex w-full items-center bg-primary text-primary shadow-xs transition-all duration-100 ease-linear",
     // See the file header: an OUTLINE (not a ring) is what lets a full-height add-on divider sit
     // under the edge instead of eating it. Focus widens it to 2px brand — one clean line.
     "outline-1 -outline-offset-1 focus-within:outline-2 focus-within:-outline-offset-2",

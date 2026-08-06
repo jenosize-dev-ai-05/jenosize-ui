@@ -96,7 +96,7 @@ export interface ButtonProps extends useRender.ComponentProps<"button"> {
 // `whitespace-nowrap` is NOT here — it comes from the `overflow` table (`lib/overflow.ts`), since
 // a wrapping button has to drop it. Same split as Badge/Tag.
 const BASE_CORE =
-  "relative inline-flex items-center justify-center font-sans font-semibold cursor-pointer " +
+  "relative inline-flex items-center justify-center font-semibold cursor-pointer " +
   "transition duration-100 ease-linear " +
   "[&_svg]:shrink-0 [&_svg]:transition-colors [&_svg]:duration-100 [&_svg]:ease-linear";
 

@@ -146,7 +146,7 @@ export function DialogSurface(props: SurfaceRenderProps) {
             // Floating-surface edge: inset alpha ring (border-alt), not a layout
             // border — the locked recipe shared with the Select/Combobox popups.
             "rounded-2xl bg-primary shadow-xl ring-1 ring-secondary_alt ring-inset",
-            "font-sans text-primary",
+            "text-primary",
             DIALOG_POPUP_MOTION,
             DIALOG_SIZE[size],
             className

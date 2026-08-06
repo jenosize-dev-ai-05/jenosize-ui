@@ -169,7 +169,7 @@ export function Textarea(props: TextareaProps) {
     // Untitled UI: the resting edge IS an inset ring; focus widens it to 2px and recolors it to
     // brand — one clean line, no gray border underneath. Animated via transition-shadow.
     // `scroll-py-3` keeps text off the top/bottom edge when the content overflows.
-    "w-full scroll-py-3 bg-primary font-sans text-primary shadow-xs ring-1 transition-shadow duration-100 ease-linear outline-none ring-inset",
+    "w-full scroll-py-3 bg-primary text-primary shadow-xs ring-1 transition-shadow duration-100 ease-linear outline-none ring-inset",
     "placeholder:text-quaternary autofill:rounded-md autofill:text-primary",
     "focus-visible:ring-2",
     // Custom resize grip drawn into the native ::-webkit-resizer corner (webkit only),
@@ -203,7 +203,7 @@ export function Textarea(props: TextareaProps) {
   );
   const controlBare = cn(
     // `block` removes the inline-block descender gap under the textarea inside the wrapper.
-    "block w-full scroll-py-3 overflow-y-auto bg-transparent font-sans text-primary outline-none",
+    "block w-full scroll-py-3 overflow-y-auto bg-transparent text-primary outline-none",
     "placeholder:text-quaternary autofill:text-primary",
     "[&::-webkit-resizer]:bg-[image:var(--textarea-resize-handle)] [&::-webkit-resizer]:bg-contain",
     PAD_TEXT[size],

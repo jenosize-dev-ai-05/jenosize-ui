@@ -30,6 +30,7 @@ import prettier from "prettier";
 import { ROOT, isPrimitive, readTheme, resolve, toHex, valueOf } from "./theme-lib.mjs";
 
 const DOC = join(ROOT, "docs/theme.md");
+const TYPE_DOC = join(ROOT, "docs/typography.md");
 const START = "<!-- BEGIN GENERATED: pnpm tokens -->";
 const END = "<!-- END GENERATED -->";
 
@@ -251,50 +252,149 @@ function render(model) {
 const model = buildModel();
 const generated = render(model);
 
+/* ─────────────────────────── the type ladder ────────────────────────────────
+ *
+ * Same source, same refusal rules, second document. `docs/typography.md` rotted the same way
+ * `docs/theme.md` did — it advertised "an 7-stop size scale" while nine shipped, listed a
+ * `--font-sans` without the Noto Sans Thai fallback the Thai-coverage fix added, and documented
+ * named styles carrying tracking values the ladder no longer has. Generating it closes that loop. */
+function renderTypeLadder() {
+  const { light } = readTheme();
+  /* A SIZE step, not a sub-token and not another `--text-` namespace. The `[a-z0-9-]+` character
+   * class matches a DOUBLE hyphen too, so `--text-2xs--line-height` satisfies a naive pattern and
+   * gets treated as a step whose own line-height is missing. Exclude `--` explicitly. */
+  const isStep = (n) =>
+    /^--text-[a-z0-9-]+$/.test(n) && !n.slice("--text-".length).includes("--") && !n.startsWith("--text-color-") && !n.startsWith("--text-shadow-");
+  const px = (rem) => {
+    const m = /^([\d.]+)rem$/.exec(rem.trim());
+    return m ? `${Math.round(parseFloat(m[1]) * 16 * 100) / 100}px` : rem.trim();
+  };
+  const rows = [];
+  for (const name of light.keys()) {
+    if (!isStep(name)) continue;
+    const step = name.slice("--text-".length);
+    const size = light.get(name);
+    const lh = light.get(`${name}--line-height`);
+    const ls = light.get(`${name}--letter-spacing`);
+    // A step with no line-height would inherit a RATIO from Tailwind's own ladder; a step with no
+    // letter-spacing leaves the property inheritable. Both are silent, so both are refusals.
+    if (!lh) refuse(`\`${name}\` has no \`--line-height\` — it would fall back to Tailwind's ratio leading`);
+    if (!ls) refuse(`\`${name}\` has no \`--letter-spacing\` — the property stays inheritable at that step`);
+    rows.push({ step, size, lh, ls });
+  }
+  const out = [
+    START,
+    "",
+    "<!-- GENERATED from src/styles/theme.css by `pnpm tokens`. Do not hand-edit — `pnpm tokens:check`",
+    "     fails on drift. Prose sections below the marker are hand-written. -->",
+    "",
+    "## 1. The size ladder",
+    "",
+    `${rows.length} steps. Names are Untitled UI v8's; the \`display-*\` half is a RENAME of what this`,
+    "library already shipped, not a re-scale. Sizes are literal `rem` — deliberately not the",
+    "reference's `calc(var(--spacing) * n)`, which would make the whole type scale parasitic on a",
+    "SPACING token a consumer is documented to change.",
+    "",
+    "| step | size | line-height | ratio | letter-spacing |",
+    "| --- | --- | --- | --- | --- |",
+    ...rows.map((r) => {
+      const sPx = parseFloat(px(r.size));
+      const lPx = parseFloat(px(r.lh));
+      const ratio = Number.isFinite(sPx) && Number.isFinite(lPx) && sPx ? (lPx / sPx).toFixed(4).replace(/0+$/, "").replace(/\.$/, "") : "—";
+      return `| \`text-${r.step}\` | \`${r.size}\` (${px(r.size)}) | \`${r.lh}\` (${px(r.lh)}) | ${ratio} | \`${r.ls}\` |`;
+    }),
+    "",
+    "Tracking starts at 36px (`display-md`), matching the reference: `display-xs` and `display-sm` are",
+    "bare there too. Every tracked step is exactly `-0.02em` — written in `em`, not the reference's px,",
+    "because the two are identical at the token's own size but only `em` re-derives correctly if the",
+    "element is re-sized by a sibling utility.",
+    "",
+    "> **`text-base` and `text-2xl` … `text-9xl` are BANNED in `src/**` and `playground/**`.** They are",
+    "> Tailwind's steps, not ours — still live because this file declares no `--text-*: initial` reset,",
+    "> which is deliberate (an `initial` here would delete them from a CONSUMER's app). A call site that",
+    "> uses one silently gets Tailwind's ratio leading and no tracking. `pnpm typography:check` derives",
+    "> the ban list by subtracting our ladder from Tailwind's, so it cannot go stale.",
+    "",
+    "## 2. Families and weights",
+    "",
+    "| token | value |",
+    "| --- | --- |",
+    `| \`--font-sans\` | \`${(light.get("--font-sans") || "").replace(/\s+/g, " ").trim()}\` |`,
+    `| \`--font-mono\` | \`${(light.get("--font-mono") || "").replace(/\s+/g, " ").trim()}\` |`,
+    "",
+    "`--font-sans` is what puts Inter on `<html>`: Tailwind's preflight sets",
+    "`font-family: --theme(--default-font-family)` and `--default-font-family` resolves through it. That",
+    "is why the reference's `--font-body` / `--font-display` split is NOT adopted — renaming the token",
+    "would break the chain silently, and upstream the split is vestigial anyway (`font-body` is used",
+    "once, on a `<kbd>`, and `font-display` never).",
+    "",
+    "**No `--font-weight-*` tokens are declared.** The four we used to declare were byte-identical to",
+    "Tailwind's, so all four were dead no-ops. The policy stands: **three weights** — 400 body, 500 for",
+    "a label or emphasised row, 600 for a title or control label. 700 is reserved for rare display",
+    "emphasis and currently has no caller in `src/`.",
+    "",
+    END,
+  ];
+  return out.join("\n");
+}
+
+/* ─────────────────────────── check-or-write ────────────────────────────────── */
+
+async function splice(path, generated, label) {
+  const doc = readFileSync(path, "utf8");
+  const s = doc.indexOf(START);
+  const e = doc.indexOf(END);
+  if (s === -1 || e === -1) {
+    console.error(`✖ ${label} is missing the generated-section markers.\n  Expected ${START} … ${END}`);
+    process.exit(1);
+  }
+  /* Run the spliced document through Prettier with the repo's own resolved config.
+   *
+   * Not cosmetic — LOAD-BEARING. Prettier owns markdown-table column alignment, and `format:check` is
+   * a FAST gate. An unformatted generator would put `pnpm tokens` and `pnpm format` in a permanent
+   * fight: format the doc and `tokens:check` calls it stale; regenerate and `format:check` calls it
+   * unformatted. Generating through Prettier makes the two gates agree by construction. */
+  const spliced = doc.slice(0, s) + generated + doc.slice(e + END.length);
+  const next = await prettier.format(spliced, { ...(await prettier.resolveConfig(path)), filepath: path });
+  return { doc, next, s, e, path, label };
+}
+
+const targets = [await splice(DOC, generated, "docs/theme.md"), await splice(TYPE_DOC, renderTypeLadder(), "docs/typography.md")];
+
+// The type renderer can add refusals, so re-check AFTER both models are built.
 if (refusals.length) {
-  console.error("✖ refusing to generate docs/theme.md — the token layer did not fully parse:\n");
+  console.error("✖ refusing to generate — the token layer did not fully parse:\n");
   for (const r of refusals) console.error(`  · ${r}`);
-  console.error("\n  A doc generated from a theme that does not parse is not a record of anything.");
-  console.error("  Fix theme.css (or teach scripts/build-tokens.mjs the new family) and re-run.\n");
+  console.error("\n  A doc generated from a theme that does not parse is not a record of anything.\n");
   process.exit(1);
 }
 
-const doc = readFileSync(DOC, "utf8");
-const s = doc.indexOf(START);
-const e = doc.indexOf(END);
-if (s === -1 || e === -1) {
-  console.error(`✖ docs/theme.md is missing the generated-section markers.\n  Expected ${START} … ${END}`);
-  process.exit(1);
-}
-/* Run the spliced document through Prettier with the repo's own resolved config.
- *
- * Not cosmetic — LOAD-BEARING. Prettier owns markdown-table column alignment, and `format:check` is
- * a FAST gate. An unformatted generator would put `pnpm tokens` and `pnpm format` in a permanent
- * fight: format the doc and `tokens:check` calls it stale; regenerate and `format:check` calls it
- * unformatted. Generating through Prettier makes the two gates agree by construction. */
-const spliced = doc.slice(0, s) + generated + doc.slice(e + END.length);
-const next = await prettier.format(spliced, { ...(await prettier.resolveConfig(DOC)), filepath: DOC });
+const roleCount = [...model.roles.values()].reduce((n, r) => n + r.length, 0);
 
 if (process.argv.includes("--check")) {
-  if (next === doc) {
-    const roleCount = [...model.roles.values()].reduce((n, r) => n + r.length, 0);
-    console.log(`✓ docs/theme.md is current — ${roleCount} semantic roles generated from theme.css`);
+  const stale = targets.filter((t) => t.next !== t.doc);
+  if (!stale.length) {
+    console.log(`✓ token docs current — ${roleCount} semantic roles + the type ladder, generated from theme.css`);
     process.exit(0);
   }
-  console.error("✖ docs/theme.md is stale — src/styles/theme.css has moved since it was generated.\n");
-  // Name what changed, rather than saying "stale" — `api-snapshot.mjs` re-parses for the same reason.
-  const rowsOf = (t) => new Map([...t.matchAll(/^\| (`--color-[^`]+`) \| (.*) \|$/gm)].map((m) => [m[1], m[2]]));
-  const before = rowsOf(doc.slice(s, e));
-  const after = rowsOf(generated);
-  for (const [k, v] of after) {
-    if (!before.has(k)) console.error(`  + ${k}`);
-    else if (before.get(k) !== v) console.error(`  ~ ${k}\n      committed: ${before.get(k)}\n      theme.css: ${v}`);
+  for (const t of stale) {
+    console.error(`✖ ${t.label} is stale — src/styles/theme.css has moved since it was generated.\n`);
+    // Name what changed, rather than saying "stale" — `api-snapshot.mjs` re-parses for the same reason.
+    const rowsOf = (x) => new Map([...x.matchAll(/^\| (`--?[^`]+`|`text-[^`]+`) \| (.*) \|$/gm)].map((m) => [m[1], m[2]]));
+    const before = rowsOf(t.doc.slice(t.s, t.e));
+    const after = rowsOf(t.next);
+    for (const [k, v] of after) {
+      if (!before.has(k)) console.error(`  + ${k}`);
+      else if (before.get(k) !== v) console.error(`  ~ ${k}\n      committed: ${before.get(k)}\n      theme.css: ${v}`);
+    }
+    for (const k of before.keys()) if (!after.has(k)) console.error(`  − ${k}`);
+    console.error("");
   }
-  for (const k of before.keys()) if (!after.has(k)) console.error(`  − ${k}`);
-  console.error("\n  Run `pnpm tokens` to regenerate.\n");
+  console.error("  Run `pnpm tokens` to regenerate.\n");
   process.exit(1);
 }
 
-writeFileSync(DOC, next);
-const roleCount = [...model.roles.values()].reduce((n, r) => n + r.length, 0);
-console.log(`✓ docs/theme.md regenerated — ${roleCount} semantic roles, ${[...model.ramps.values()].reduce((n, m) => n + m.size, 0)} primitive stops`);
+for (const t of targets) writeFileSync(t.path, t.next);
+console.log(
+  `✓ token docs regenerated — ${roleCount} semantic roles, ${[...model.ramps.values()].reduce((n, m) => n + m.size, 0)} primitive stops, and the type ladder`
+);

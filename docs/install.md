@@ -164,6 +164,53 @@ on **Tailwind v4** (no `tailwind.config.js` needed). In your global stylesheet:
   instead `@import "jenosizeui/styles.css";` for the precompiled CSS. Most apps want the `@source`
   approach so lib + app utilities are merged and de-duplicated by one Tailwind pass.
 
+### Fonts — the library ships none, and loading them is your job
+
+`--font-sans` names **Inter** (variable, `opsz 14..32`), **Noto Sans Thai** (Thai coverage — Inter has
+none) and, only if you use `font-mono`, **JetBrains Mono**. There is no `@font-face` anywhere in this
+package and none is generated. If you skip this step nothing breaks loudly: `--font-sans` falls
+through to `system-ui` and the type still renders. **The tell is that the library looks _almost_
+right** — which is the worst failure mode, so it is called out here rather than left implicit. Two
+components even re-measure their own layout after webfonts arrive (`document.fonts.ready`), because
+row and line heights shift when they do.
+
+```html
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Noto+Sans+Thai:wght@100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap"
+/>
+```
+
+### The type base rule — main path only
+
+`jenosizeui/styles.css` (the precompiled path) already contains this. On the `@source` path above you
+get the tokens and Tailwind's preflight — so Inter reaches `<html>` — but **not** the three properties
+below, because none of them has a utility or a preflight equivalent. Paste it into your global
+stylesheet:
+
+```css
+@layer base {
+  html,
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-font-variant-ligatures: contextual;
+    font-variant-ligatures: contextual;
+    -webkit-font-kerning: normal;
+    font-kerning: normal;
+  }
+}
+```
+
+The token layer sets the **face**; this block sets **how it renders**. The smoothing pair is the one
+that matters most: it makes 500-weight Inter read lighter on macOS, which is part of why this
+library's 500-vs-600 weight split reads as a hierarchy. `@layer base` is required — outside a layer
+these rules would outrank every Tailwind utility.
+
+See [`typography.md`](./typography.md) for the full ladder.
+
 ---
 
 ## e) Peer dependencies (consumer installs these)

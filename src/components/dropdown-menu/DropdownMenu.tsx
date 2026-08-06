@@ -257,7 +257,7 @@ const LABEL_SIZE: Record<DropdownMenuSize, string> = {
 // 2px inset brand outline on top of the highlight bg (Base UI moves real DOM
 // focus to the highlighted item, so `focus-visible:` fires on keyboard only).
 const ITEM_BASE =
-  "group relative mx-1.5 my-px flex cursor-pointer select-none items-center font-sans " +
+  "group relative mx-1.5 my-px flex cursor-pointer select-none items-center " +
   "outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2 " +
   "transition duration-100 ease-linear " +
   "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50";
@@ -303,7 +303,7 @@ const LABEL_SLOT = "min-w-0 flex-1 truncate text-left font-semibold";
 // (gray-500) = our fg-subtle. tabular-nums is a visually inert house nicety.
 const SHORTCUT_SLOT = "ml-1 shrink-0 pr-1 text-xs font-medium text-quaternary tabular-nums";
 
-const GROUP_LABEL = "font-sans text-xs font-semibold text-quaternary select-none";
+const GROUP_LABEL = "text-xs font-semibold text-quaternary select-none";
 
 /** Leading-slot wrapper for the item's caller-supplied node; resting-icon tone (`fg-quaternary`),
  *  error tone when destructive, brand on the current row. Adds no `aria-hidden` — the node owns
@@ -567,7 +567,7 @@ function MenuPopup({
           <div className={cn(POPUP_BOX, "overflow-hidden", POPUP_MOTION_HOST, className)}>
             {/* Pinned header (e.g. a profile card) — stays put while the item list scrolls. */}
             {header != null ? <div className="border-b border-secondary p-3">{header}</div> : null}
-            <Menu.Popup className={cn("font-sans text-primary outline-none", POPUP_MOTION)}>
+            <Menu.Popup className={cn("text-primary outline-none", POPUP_MOTION)}>
               {/* Scroll + fade live on an inner viewport so the box's ring/shadow aren't masked.
                   flex-col so the rows' my-px margins never collapse. */}
               <PopupScrollViewport max="var(--available-height)" className="flex flex-col py-1">
@@ -580,7 +580,7 @@ function MenuPopup({
             {footer != null ? <div className="border-t border-secondary p-3">{footer}</div> : null}
           </div>
         ) : (
-          <Menu.Popup className={cn(POPUP_BOX, "font-sans text-primary outline-none", POPUP_MOTION, className)}>
+          <Menu.Popup className={cn(POPUP_BOX, "text-primary outline-none", POPUP_MOTION, className)}>
             <PopupScrollViewport max="var(--available-height)" className="flex flex-col py-1">
               <ItemList items={items} size={size} />
             </PopupScrollViewport>

@@ -76,7 +76,7 @@ export interface BreadcrumbProps {
 
 // `min-w-0` lets the trail shrink inside a flex parent so the current crumb can truncate
 // instead of blowing the row out (UUI does the same on its nav).
-const NAV = "min-w-0 font-sans";
+const NAV = "min-w-0";
 
 const OL_BASE = "flex items-center";
 // The `button` variant's crumbs carry their own p-1 chip padding, so its gaps are tighter —
@@ -103,7 +103,7 @@ const LI_BASE = "flex items-center";
 // class name, or the chip comes out visibly softer than the reference).
 const CRUMB_BASE =
   "group inline-flex min-w-0 items-center justify-center gap-1 rounded-sm " +
-  "font-sans text-sm/5 font-semibold whitespace-nowrap " +
+  "text-sm font-semibold whitespace-nowrap " +
   "outline-focus-ring transition-colors duration-100 ease-linear " +
   "focus-visible:outline-2 focus-visible:outline-offset-2";
 

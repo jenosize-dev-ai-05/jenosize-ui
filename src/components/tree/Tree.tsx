@@ -1337,7 +1337,7 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
         ref: rootRef,
         onKeyDown: handleKeyDown,
         onBlur: handleBlur,
-        className: cn("font-sans", className),
+        className: cn("", className),
         children: empty ? (
           <li role="none" className={EMPTY_ROW[size]}>
             {/* The SECOND empty state. "Nothing matched" and "there is nothing here" are different

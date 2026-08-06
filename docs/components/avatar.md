@@ -142,15 +142,15 @@ Avatar sizing is its own non-interactive convention (the interactive `sm/md/lg` 
 
 **`size`** — `xxs` · `xs` · `sm` · **`md`** · `lg` · `xl` · `2xl`
 
-| value    | box              | initials text | icon | status dot        | badge slot        |
-| -------- | ---------------- | ------------- | ---- | ----------------- | ----------------- |
-| `xxs`    | `size-4` (16px)  | — (icon only) | 10px | `size-1` (4px)    | `size-2` (8px)    |
-| `xs`     | `size-6` (24px)  | `--text-xs`   | 16px | `size-1.5` (6px)  | `size-2.5` (10px) |
-| `sm`     | `size-8` (32px)  | `--text-sm`   | 20px | `size-2` (8px)    | `size-3` (12px)   |
-| **`md`** | `size-10` (40px) | `--text-md`   | 24px | `size-2.5` (10px) | `size-3.5` (14px) |
-| `lg`     | `size-12` (48px) | `--text-lg`   | 28px | `size-3` (12px)   | `size-4` (16px)   |
-| `xl`     | `size-14` (56px) | `--text-xl`   | 32px | `size-3.5` (14px) | `size-4.5` (18px) |
-| `2xl`    | `size-16` (64px) | `--text-2xl`  | 32px | `size-4` (16px)   | `size-5` (20px)   |
+| value    | box              | initials text       | icon | status dot        | badge slot        |
+| -------- | ---------------- | ------------------- | ---- | ----------------- | ----------------- |
+| `xxs`    | `size-4` (16px)  | — (icon only)       | 10px | `size-1` (4px)    | `size-2` (8px)    |
+| `xs`     | `size-6` (24px)  | `--text-xs`         | 16px | `size-1.5` (6px)  | `size-2.5` (10px) |
+| `sm`     | `size-8` (32px)  | `--text-sm`         | 20px | `size-2` (8px)    | `size-3` (12px)   |
+| **`md`** | `size-10` (40px) | `--text-md`         | 24px | `size-2.5` (10px) | `size-3.5` (14px) |
+| `lg`     | `size-12` (48px) | `--text-lg`         | 28px | `size-3` (12px)   | `size-4` (16px)   |
+| `xl`     | `size-14` (56px) | `--text-xl`         | 32px | `size-3.5` (14px) | `size-4.5` (18px) |
+| `2xl`    | `size-16` (64px) | `--text-display-xs` | 32px | `size-4` (16px)   | `size-5` (20px)   |
 
 The status dot, verified seal, and custom badge share one bottom-right slot; the dot and badge wear a constant `ring-[1.5px]` page-background cutout (the seal and the count badge draw none — UUI). The dot uses the smaller "status dot" size; `verified`/`badge` use the "badge slot" size; `count` is a fixed 14px.
 
@@ -169,7 +169,7 @@ At `xxs` (16px) there is no legible room for two-letter initials, so the avatar 
 
 **`border`** — `false` (default) | `true` — outer `ring-1` of `--color-border-secondary_alt` + per-size inner padding; the image/fallback shrinks into an inner circle so the ring reads as a frame.
 
-**`AvatarProfilePhoto` size** — `sm` 72px · **`md`** 96px · `lg` 160px. Untitled UI's two-layer frame: root is a page-background (`--color-bg-primary`) circle with a `ring-1` `--color-border-secondary_alt` hairline and per-size padding (3 / 4 / 6px, widening to 4 / 5 / 7px around a fallback); the inner circle carries the photo, elevation (none / `shadow-xl` / `shadow-2xl`), and the contrast treatment (hairline `0.75px` + gloss `1.5px` at md/lg). Initials use the display scale: `--text-3xl` (30px) · `--text-4xl` (36/44) · `--text-6xl` (60/72), both display steps at −0.02em tracking.
+**`AvatarProfilePhoto` size** — `sm` 72px · **`md`** 96px · `lg` 160px. Untitled UI's two-layer frame: root is a page-background (`--color-bg-primary`) circle with a `ring-1` `--color-border-secondary_alt` hairline and per-size padding (3 / 4 / 6px, widening to 4 / 5 / 7px around a fallback); the inner circle carries the photo, elevation (none / `shadow-xl` / `shadow-2xl`), and the contrast treatment (hairline `0.75px` + gloss `1.5px` at md/lg). Initials use the display scale: `--text-display-sm` (30/38) · `--text-display-md` (36/44) · `--text-display-xl` (60/72); the latter two carry −0.02em, `display-sm` is bare (tracking starts at 36px).
 
 Initials font weight is fixed at `--font-weight-semibold`. Fallback surface is `--color-bg-tertiary`; initials use `--color-text-quaternary`; the fallback icon uses `--color-fg-quaternary`.
 
@@ -200,7 +200,7 @@ Avatar is **non-interactive** by default — only image lifecycle states (driven
 - `--color-focus-ring` — `focusable` / add-button focus outline
 - `--radius-full` / `--radius-sm` (square) / `--radius-2xl` (profile square)
 - `--font-weight-semibold` — initials weight
-- `--text-xs` … `--text-2xl` — initials size per `size`; `--text-3xl` / `--text-4xl` / `--text-6xl` — profile-photo initials
+- `--text-xs` … `--text-display-xs` — initials size per `size`; `--text-display-sm` / `--text-display-md` / `--text-display-xl` — profile-photo initials
 - `--shadow-xl` / `--shadow-2xl` — profile photo elevation (md / lg)
 
 ## Accessibility

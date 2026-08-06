@@ -226,7 +226,7 @@ export function FormArray<
             {label}
           </span>
           {hint && !rootError ? (
-            <span id={hintId} className="font-sans text-sm text-tertiary">
+            <span id={hintId} className="text-sm text-tertiary">
               {hint}
             </span>
           ) : null}
@@ -250,7 +250,7 @@ export function FormArray<
       </div>
 
       {rootError ? (
-        <span id={errorId} className="font-sans text-sm text-error-primary">
+        <span id={errorId} className="text-sm text-error-primary">
           {rootError}
         </span>
       ) : null}

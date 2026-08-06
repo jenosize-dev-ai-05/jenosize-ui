@@ -204,7 +204,7 @@ RadioGroupItem.displayName = "RadioGroupItem";
 /** Titled cluster heading for grouped `options` — a non-interactive section label
  *  (bounded: plain string, no arbitrary node). */
 function RadioGroupSectionLabel({ children }: { children: React.ReactNode }) {
-  return <span className="font-sans text-sm font-medium text-primary">{children}</span>;
+  return <span className="text-sm font-medium text-primary">{children}</span>;
 }
 
 function RadioGroupRoot<V extends string = string>(props: RadioGroupProps<V>) {

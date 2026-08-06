@@ -55,7 +55,7 @@ const BOX_SIZE: Record<IndicatorSize, string> = { sm: "size-3.5", md: "size-4", 
 // width leak); multi-digit grows into a pill (min-width floor + horizontal padding).
 const COUNT_SQUARE: Record<IndicatorSize, string> = { sm: "size-4", md: "size-[1.125rem]", lg: "size-5" };
 const COUNT_PILL: Record<IndicatorSize, string> = { sm: "h-4 min-w-4 px-1", md: "h-[1.125rem] min-w-[1.125rem] px-1", lg: "h-5 min-w-5 px-1" };
-const COUNT_TEXT: Record<IndicatorSize, string> = { sm: "text-[0.625rem]", md: "text-xs", lg: "text-sm" };
+const COUNT_TEXT: Record<IndicatorSize, string> = { sm: "text-2xs", md: "text-xs", lg: "text-sm" };
 
 // Contrast cutout painted in the page background so the marker reads on any
 // surface (a busy photo, a colored tab). Off by default (a plain surface needs none).
@@ -184,7 +184,7 @@ export function Indicator(props: IndicatorProps) {
         <span
           aria-hidden="true"
           style={shapeStyle}
-          className={cn("inline-flex items-center justify-center rounded-full font-bold text-fg-white", box, fill, ring, className)}
+          className={cn("inline-flex items-center justify-center rounded-full font-semibold text-fg-white", box, fill, ring, className)}
         >
           <span className={cn("leading-none", COUNT_TEXT[size])}>{display}</span>
         </span>

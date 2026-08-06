@@ -263,7 +263,7 @@ const INDICATOR: Record<TabsVariant, Record<TabsOrientation, string>> = {
 // the `pill` muted strip). Disabled fades via opacity-50 (keeps the label color)
 // rather than a gray-muted swap.
 const TAB_BASE =
-  "group relative z-10 inline-flex items-center justify-center font-sans font-semibold " +
+  "group relative z-10 inline-flex items-center justify-center font-semibold " +
   "whitespace-nowrap select-none cursor-pointer outline-focus-ring transition-colors duration-100 ease-linear " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50";
@@ -294,7 +294,7 @@ const TAB_VARIANT: Record<TabsVariant, string> = {
   pill: "rounded-md text-tertiary enabled:not-data-[active]:hover:bg-secondary enabled:not-data-[active]:hover:text-secondary data-[active]:text-primary",
 };
 
-const PANEL_CLASS = cn("font-sans text-primary outline-focus-ring", "focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2");
+const PANEL_CLASS = cn("text-primary outline-focus-ring", "focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2");
 
 /** Wraps a lazy `content` fn so it only runs when Base UI actually mounts the panel
  *  (on activation, unless `keepMounted`) — a bare `fn()` in JSX would run every render. */
@@ -439,7 +439,7 @@ export function Tabs<V extends string = string>(props: TabsProps<V>) {
       // Base UI's tab value is untyped; at runtime it is always one of the `items` values, which is
       // what `V` denotes. Asserted ONCE here so the public callback hands back the narrow union.
       onValueChange={onValueChange ? (next, details) => onValueChange(next as V, details.event) : undefined}
-      className={cn("flex gap-4 font-sans", "data-[orientation=horizontal]:flex-col data-[orientation=vertical]:flex-row", className)}
+      className={cn("flex gap-4", "data-[orientation=horizontal]:flex-col data-[orientation=vertical]:flex-row", className)}
     >
       {/* The wrapper exists ONLY when pinning: an always-on div would add a flex level (and its own
           automatic minimum size) to every strip in the library to serve one opt-in prop. */}

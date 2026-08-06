@@ -80,7 +80,7 @@ export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">,
 // slots stay `items-center` in every mode. `justify-center` is inert until a width floor
 // (`MIN_W` / `SEAMLESS_CHIP`) makes the box wider than its content — then it is what centers a
 // single digit instead of leaving it against the left padding.
-const BASE = "inline-flex items-center justify-center align-middle select-none font-sans font-medium";
+const BASE = "inline-flex items-center justify-center align-middle select-none font-medium";
 
 // Untitled UI radii: pill = fully rounded; the `color` chip is Tailwind's DEFAULT
 // rounded-md (6px = OUR rounded-sm); the lg chip steps up to rounded-lg (8px = OUR

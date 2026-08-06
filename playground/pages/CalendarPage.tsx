@@ -423,7 +423,7 @@ function DemoToolbar({ instance }: { instance: ReturnType<typeof useCalendar<Cal
           {/* The divider is the BAND's own `border-b`, not a `border-t` on the day below it. Same
               reason the outer edge is a border: it belongs to the element whose box it bounds, so
               nothing can paint over it and the two halves stay independently restyleable. */}
-          <span className="block border-b border-secondary bg-sunken px-2.5 py-0.5 text-[0.625rem] font-semibold text-tertiary uppercase">
+          <span className="block border-b border-secondary bg-sunken px-2.5 py-0.5 text-2xs font-semibold text-tertiary uppercase">
             {instance.todayLabel.month}
           </span>
           <span className="block px-2.5 py-0 text-md font-semibold text-brand-secondary tabular-nums">{instance.todayLabel.day}</span>
@@ -488,7 +488,7 @@ const cal = useCalendar({ events });
       {/* a real border, not ring-inset: an inset box-shadow paints BELOW descendants, so the
           band's opaque fill would cover the edges it touches. no hover treatment — the
           Today button beside it already carries one for the same action */}
-      <span className="block border-b border-secondary bg-sunken px-2.5 py-0.5 text-[0.625rem] font-semibold text-tertiary uppercase">
+      <span className="block border-b border-secondary bg-sunken px-2.5 py-0.5 text-2xs font-semibold text-tertiary uppercase">
         {cal.todayLabel.month}
       </span>
       <span className="block px-2.5 py-0 text-md font-semibold text-brand-secondary tabular-nums">{cal.todayLabel.day}</span>

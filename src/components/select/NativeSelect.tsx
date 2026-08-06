@@ -145,7 +145,7 @@ export function NativeSelect(props: NativeSelectProps) {
           className={cn(
             // Inherit the host slot's muted affix tone (`fg-muted`) rather than hard-coding it, so
             // the add-on tone lives in ONE place (the slot), not per control.
-            "h-full cursor-pointer appearance-none bg-transparent font-sans text-inherit outline-none",
+            "h-full cursor-pointer appearance-none bg-transparent text-inherit outline-none",
             SEAMLESS_BOX,
             NATIVE_SIZE[effSize],
             // Structural focus: defer to the host's focus-within in a slot; keep an inset ring standalone.
@@ -208,7 +208,7 @@ export function NativeSelect(props: NativeSelectProps) {
                 className={cn(
                   // Boxless: the shell supplies bg / shadow / edge / radius / height / h-padding.
                   // UUI select-native.tsx keeps `appearance-none font-medium text-primary`.
-                  "h-full w-full cursor-pointer appearance-none bg-transparent font-sans font-medium text-primary outline-none",
+                  "h-full w-full cursor-pointer appearance-none bg-transparent font-medium text-primary outline-none",
                   "disabled:cursor-not-allowed",
                   NATIVE_PR[size]
                 )}

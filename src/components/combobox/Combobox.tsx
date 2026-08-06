@@ -571,7 +571,7 @@ function ComboboxClear({ className }: ComboboxClearProps) {
 // The cap + scroll live on the inner List (below), so the Popup keeps its ring/shadow/motion
 // un-masked — a mask on the Popup would fade the ring and ride the open/close translate.
 // UUI popover: 8px corner + a translucent inset hairline (border-secondary_alt), not a solid border.
-const POPUP = cn("w-full rounded-md bg-primary p-1 font-sans text-primary shadow-lg ring-1 ring-secondary_alt outline-none ring-inset", POPUP_MOTION);
+const POPUP = cn("w-full rounded-md bg-primary p-1 text-primary shadow-lg ring-1 ring-secondary_alt outline-none ring-inset", POPUP_MOTION);
 // UUI popover height caps step with the field size (`max-h-56/64/80` = 14/16/20rem),
 // still bounded by the real viewport space via --available-height.
 const LIST_BASE = "overflow-y-auto overscroll-contain outline-none";
@@ -633,7 +633,7 @@ function ComboboxContent({ children, footer, className }: ComboboxContentProps) 
 // Uniform `rounded-sm` (6px) on the base = Select's item corner (UUI's item `rounded-md`
 // = Tailwind 6px), NOT the per-size 8px that had drifted from Select.
 const ITEM_BASE =
-  "group relative flex w-full cursor-pointer select-none items-center rounded-sm font-sans font-medium text-primary outline-none " +
+  "group relative flex w-full cursor-pointer select-none items-center rounded-sm font-medium text-primary outline-none " +
   "transition-colors scroll-my-1 " +
   "data-[highlighted]:bg-secondary " +
   "data-[disabled]:opacity-50 data-[disabled]:pointer-events-none";
@@ -772,7 +772,7 @@ interface ComboboxGroupLabelProps {
 }
 
 function ComboboxGroupLabel({ children, className }: ComboboxGroupLabelProps) {
-  return <BaseCombobox.GroupLabel className={cn("px-2 py-1.5 font-sans text-sm font-medium text-tertiary", className)}>{children}</BaseCombobox.GroupLabel>;
+  return <BaseCombobox.GroupLabel className={cn("px-2 py-1.5 text-sm font-medium text-tertiary", className)}>{children}</BaseCombobox.GroupLabel>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -787,7 +787,7 @@ interface ComboboxEmptyProps {
 }
 
 function ComboboxEmpty({ children, className }: ComboboxEmptyProps) {
-  return <BaseCombobox.Empty className={cn("px-3 py-6 text-center font-sans text-sm text-tertiary", className)}>{children}</BaseCombobox.Empty>;
+  return <BaseCombobox.Empty className={cn("px-3 py-6 text-center text-sm text-tertiary", className)}>{children}</BaseCombobox.Empty>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -803,7 +803,7 @@ interface ComboboxLoadingProps {
 
 function ComboboxLoading({ children = "Loading…", className }: ComboboxLoadingProps) {
   return (
-    <BaseCombobox.Status className={cn("flex items-center justify-center gap-2 px-3 py-6 font-sans text-sm text-tertiary [&_svg]:size-4", className)}>
+    <BaseCombobox.Status className={cn("flex items-center justify-center gap-2 px-3 py-6 text-sm text-tertiary [&_svg]:size-4", className)}>
       <SpinnerRingIcon />
       <span>{children}</span>
     </BaseCombobox.Status>

@@ -699,7 +699,7 @@ export function SidebarNavigation(props: SidebarNavigationProps) {
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
       className={cn(
-        "relative flex h-full flex-col bg-primary font-sans",
+        "relative flex h-full flex-col bg-primary",
         // `shrink-0` because the width below is a DECLARED width, not a suggestion.
         // A sidebar is a flex child of the app shell, and the page beside it is a
         // flex item with the default `min-width: auto` — so one unbreakable token in

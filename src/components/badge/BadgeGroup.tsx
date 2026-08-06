@@ -126,7 +126,7 @@ export function BadgeGroup(props: BadgeGroupProps) {
   const leadingIconNode = leading ? <Slot className={cn("mr-1 [&_svg]:size-3 [&_svg]:[stroke-width:3px]", ACCENT[color])}>{leading}</Slot> : null;
 
   const rootClasses = cn(
-    "inline-flex w-max cursor-pointer items-center font-sans whitespace-nowrap transition duration-100 ease-linear",
+    "inline-flex w-max cursor-pointer items-center whitespace-nowrap transition duration-100 ease-linear",
     ROOT_BASE,
     geo.root,
     // UUI: an addon-only leading pill (no message, no arrow) tightens the right edge.

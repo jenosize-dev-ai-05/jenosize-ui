@@ -36,6 +36,8 @@ export const FAST = [
   "graph:check",
   // Reads theme.css + a committed markdown file — no build, no browser, so it is FAST by profile.
   "tokens:check",
+  // Same profile: reads theme.css + Tailwind's own theme, and greps sources.
+  "typography:check",
 ];
 // Full: the fast set plus the heavier proofs. (test:visual is intentionally NOT here —
 // it boots Vite + is OS/font-sensitive; it runs in the pinned container in CI.)

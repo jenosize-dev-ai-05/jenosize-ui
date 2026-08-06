@@ -929,7 +929,7 @@ function fallbackAvatar(state: FallbackState) {
       return <Avatar size="2xl" placeholderIcon={<Building02Icon />} />;
     }
     case "placeholder": {
-      return <Avatar size="2xl" placeholder={<span className="text-3xl">🦊</span>} />;
+      return <Avatar size="2xl" placeholder={<span className="text-display-sm">🦊</span>} />;
     }
   }
 }
@@ -941,7 +941,7 @@ const FALLBACK_CODE: Record<FallbackState, string> = {
   initials: `<Avatar size="2xl" name="Phoenix Baker" /> {/* no image → derived initials */}`,
   icon: `<Avatar size="2xl" /> {/* no image, no name → default user icon */}`,
   "custom-icon": `<Avatar size="2xl" placeholderIcon={<Building02Icon />} /> {/* overrides the default icon */}`,
-  placeholder: `<Avatar size="2xl" placeholder={<span className="text-3xl">🦊</span>} /> {/* free-form node, lowest priority */}`,
+  placeholder: `<Avatar size="2xl" placeholder={<span className="text-display-sm">🦊</span>} /> {/* free-form node, lowest priority */}`,
 };
 
 /** Interactive fallback story: pick a scenario, see which fallback renders + the exact props

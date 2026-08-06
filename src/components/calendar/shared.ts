@@ -99,7 +99,7 @@ export const BAR_GAP_PX = 2;
 /* ── the shell ────────────────────────────────────────────────────────────────────────────────── */
 
 /** The root: **no box.** The box is the caller's (`Card`) or the `Popover`'s. */
-export const ROOT = "flex min-w-0 flex-col font-sans text-primary";
+export const ROOT = "flex min-w-0 flex-col text-primary";
 
 /**
  * The weekday label, in all four views.

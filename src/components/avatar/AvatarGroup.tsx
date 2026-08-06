@@ -121,7 +121,7 @@ export function AvatarGroup(props: AvatarGroupProps) {
                 <Popover.Positioner side="top" sideOffset={8} className="z-50 outline-none">
                   <Popover.Popup
                     className={cn(
-                      "max-h-72 min-w-48 overflow-auto rounded-md bg-primary p-1 font-sans text-sm text-primary shadow-lg ring-1 ring-secondary_alt ring-inset",
+                      "max-h-72 min-w-48 overflow-auto rounded-md bg-primary p-1 text-sm text-primary shadow-lg ring-1 ring-secondary_alt ring-inset",
                       POPUP_MOTION
                     )}
                   >

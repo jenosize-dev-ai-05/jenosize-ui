@@ -107,7 +107,7 @@ export interface HeaderNavigationProps {
 /*  height for `tabs`, which brings its own baseline.                          */
 /* -------------------------------------------------------------------------- */
 
-const HEADER_BASE = "w-full bg-primary font-sans";
+const HEADER_BASE = "w-full bg-primary";
 const TIER = "flex w-full items-center gap-4 px-4 md:px-6";
 const TIER_1 = cn(TIER, "h-16");
 const TIER_2 = cn(TIER, "h-16 border-t border-secondary");

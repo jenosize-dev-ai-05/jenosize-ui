@@ -160,7 +160,8 @@ semantic roles. The groups:
 - **Shadows:** `--shadow-xs … --shadow-xl` — cool-gray tint (≈ gray-900), low opacity,
   two-layer.
 - **Typography:** font families (`--font-sans`, `--font-mono`), weights
-  (`--font-weight-normal … bold`), type scale (`--text-xs … --text-3xl`, each with
+  three weights (400/500/600, Tailwind's own tokens — we declare none), type scale
+  (`--text-2xs … --text-display-2xl`, each with
   `--line-height` / `--letter-spacing`), and named text styles (Display, H1–H4, Body,
   Body Small, Label, Caption).
 - **Sizing constants** (conventions, _not_ tokens — Tailwind's default spacing scale):

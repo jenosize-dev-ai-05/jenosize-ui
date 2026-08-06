@@ -304,7 +304,7 @@ Where a section repeats its own href on a child (`Employee` → `All employees`,
 - `--text-sm`, `--text-sm--line-height` — row label
 - `--text-xs`, `--text-xs--line-height` — group subheading
 - `--font-weight-semibold` — row label
-- `--font-weight-bold` — group subheading
+- `font-semibold` (600) — group subheading
 - `--font-sans` — inherited family
 
 ## Accessibility

@@ -501,16 +501,62 @@
   --drawer-duration-out: 300ms;
 
   /* ─────────────────────────── Typography ─────────────────────────────────────── */
-  /* Inter has no Thai coverage — "Noto Sans Thai" catches Thai codepoints before the OS default. */
+  /* Inter has no Thai coverage — "Noto Sans Thai" catches Thai codepoints before the OS default.
+   *
+   * ONE family token, not Untitled UI's `--font-body` + `--font-display` pair. Theirs are
+   * character-for-character IDENTICAL to each other and the split is a Figma-variable artifact:
+   * across their whole component tree `font-body` is used ONCE (on a `<kbd>`, undoing the UA's
+   * monospace) and `font-display` ZERO times. Adopting it would also break something real —
+   * Tailwind's preflight sets `html { font-family: --theme(--default-font-family) }` and
+   * `--default-font-family` resolves through `--font-sans`, so renaming the token silently drops
+   * Inter off `<html>` and leaves it only on elements carrying an explicit `font-sans`. */
   --font-sans:
     "Inter", "Inter Variable", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji",
     "Segoe UI Emoji";
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
+  /* NO `--font-weight-*` declarations. We used to declare normal/medium/semibold/bold at
+   * 400/500/600/700 — the exact four values Tailwind already declares, so all four were dead
+   * no-ops. The POLICY they were standing in for is real and lives here instead: this library
+   * uses THREE weights — 400 body, 500 for a label or an emphasised row, 600 for a title or a
+   * control label. 700 is reserved for rare display emphasis and currently has no caller.
+   * Deliberately NOT reset with `--font-weight-*: initial`: that would delete `font-light` /
+   * `font-black` from a CONSUMER's app, since this file ships as their token layer too. */
+
+  /* ── The size ladder ───────────────────────────────────────────────────────────────────────
+   *
+   * Names are Untitled UI v8's: `2xs`…`xl`, then `display-xs`…`display-2xl`. The DISPLAY steps are
+   * a rename, not a re-scale — every size we shipped was already value-exact against a UUI step
+   * (`2xl`=display-xs, `3xl`=display-sm, `4xl`=display-md, `6xl`=display-xl), which is why this
+   * ladder moves letter-spacing and nothing else.
+   *
+   * LITERAL `rem`, deliberately NOT the reference's `calc(var(--spacing) * n)`. `--spacing` is a
+   * SPACING token inherited from Tailwind, so their notation makes the entire type scale parasitic
+   * on it: a consumer who tightens density with `@theme { --spacing: 0.2rem }` — the documented v4
+   * knob — would silently rescale every font size in the library by 0.8x, with no warning. It is
+   * also unreadable (`calc(var(--spacing) * 7.5)` is 30px only if you already know `--spacing`)
+   * and unparseable by the token generator.
+   *
+   * `0em` is written EXPLICITLY on the un-tracked steps rather than omitted. Measured: a step with
+   * no `--text-*--letter-spacing` emits no `letter-spacing` declaration at all, which leaves the
+   * property INHERITABLE at that step — `text-sm` inside a `tracking-tight` ancestor would pick up
+   * -0.025em. One line per step buys a reset.
+   *
+   * Tracking starts at 36px, matching the reference: `display-xs` (24) and `display-sm` (30) are
+   * bare there, and every display value they DO carry is exactly -0.02em (-0.72/36 = -0.96/48 =
+   * -1.2/60 = -1.44/72). Written in `em`, not the reference's px: identical at the token's own
+   * size, but the em form survives a size override on the same element. */
+
+  /* 10px. Minted for a count numeral — `Indicator`'s `sm` count shipped as a raw
+   * `text-[0.625rem]`, the only off-ladder font size in the library, and `Tooltip` recorded the
+   * same wall from the other side ("would need a type token below `--text-xs`, so `sm` is
+   * deliberately unclaimed"). Untitled UI has the identical gap and answers it with an arbitrary
+   * `text-[10px] leading-[13px]`, duplicated inconsistently at a second site — which is the case
+   * for a token rather than a second escape hatch. 14px leading continues the ladder's own
+   * arithmetic (1.4) where their 13px is a one-off. */
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 0.875rem;
+  --text-2xs--letter-spacing: 0em;
 
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.125rem;
@@ -526,30 +572,40 @@
 
   --text-lg: 1.125rem;
   --text-lg--line-height: 1.75rem;
-  --text-lg--letter-spacing: -0.01em;
+  --text-lg--letter-spacing: 0em;
 
   --text-xl: 1.25rem;
   --text-xl--line-height: 1.875rem;
-  --text-xl--letter-spacing: -0.01em;
+  --text-xl--letter-spacing: 0em;
 
-  --text-2xl: 1.5rem;
-  --text-2xl--line-height: 2rem;
-  --text-2xl--letter-spacing: -0.018em;
+  --text-display-xs: 1.5rem;
+  --text-display-xs--line-height: 2rem;
+  --text-display-xs--letter-spacing: 0em;
 
-  --text-3xl: 1.875rem;
-  --text-3xl--line-height: 2.375rem;
-  --text-3xl--letter-spacing: -0.02em;
+  --text-display-sm: 1.875rem;
+  --text-display-sm--line-height: 2.375rem;
+  --text-display-sm--letter-spacing: 0em;
 
-  /* Display steps used by AvatarProfilePhoto initials — UUI display-md (36/44)
-   * and display-xl (60/72), both at -0.02em tracking. Without these, `text-4xl`
-   * silently resolves to Tailwind's un-themed default (no negative tracking). */
-  --text-4xl: 2.25rem;
-  --text-4xl--line-height: 2.75rem;
-  --text-4xl--letter-spacing: -0.02em;
+  --text-display-md: 2.25rem;
+  --text-display-md--line-height: 2.75rem;
+  --text-display-md--letter-spacing: -0.02em;
 
-  --text-6xl: 3.75rem;
-  --text-6xl--line-height: 4.5rem;
-  --text-6xl--letter-spacing: -0.02em;
+  /* 48px — the one hole INSIDE the used range: `text-5xl` was never ours, so it resolved to
+   * Tailwind's un-themed 3rem with `line-height: 1` and no tracking, exactly the failure mode the
+   * old `--text-4xl` comment described and fixed one step short of. */
+  --text-display-lg: 3rem;
+  --text-display-lg--line-height: 3.75rem;
+  --text-display-lg--letter-spacing: -0.02em;
+
+  --text-display-xl: 3.75rem;
+  --text-display-xl--line-height: 4.5rem;
+  --text-display-xl--letter-spacing: -0.02em;
+
+  /* Declared though currently unread (it is dead in the reference too) — three lines that complete
+   * the ladder, and the Foundations Typography page is its first real consumer. */
+  --text-display-2xl: 4.5rem;
+  --text-display-2xl--line-height: 5.625rem;
+  --text-display-2xl--letter-spacing: -0.02em;
 }
 
 /* ─────────────────────────── Semantic roles — DARK remap (.dark) ─────────────── */
