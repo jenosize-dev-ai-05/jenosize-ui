@@ -8,6 +8,26 @@
 - **Import:** `import { DateInput } from "jenosizeui"`
 - **Peer deps:** `@base-ui/react`
 
+## DateInput or DatePicker?
+
+Both ship, and they are **deliberately different components with different value contracts**. State that
+plainly rather than discovering it: the inconsistency is intentional, and a reader who trips over it will
+otherwise assume it is a bug.
+
+|              | `DateInput`                                                              | `DatePicker`                                                                                |
+| ------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| **Value**    | ISO **string** (`"2026-08-05"`)                                          | **`Date`** (local midnight)                                                                 |
+| **Entry**    | typed segments only                                                      | pick from a grid, or type inside the popover                                                |
+| **Best for** | dense forms, DOB, keyboard-first data entry, a value you serialize as-is | choosing a date you need to _see in context_ — bookings, ranges, anything relative to today |
+| **Range**    | none                                                                     | `DateRangePicker`                                                                           |
+| **Presets**  | none                                                                     | `DATE_PRESETS`                                                                              |
+| **Deps**     | none                                                                     | date-fns ＋ react-day-picker                                                                |
+
+`DatePicker` **uses** this component for the typed row inside its popover rather than reimplementing
+segments — so the two are one family in practice: `DateInput` is the field, `DatePicker` is the field
+plus the grid. Full spec: `docs/components/date-picker.md` (which mirrors this table, so neither doc can
+drift into contradicting the other).
+
 ## Anatomy
 
 Public surface is a **single** `<DateInput>` component:
@@ -71,7 +91,7 @@ export function Appointment() {
 | `required`              | `boolean`                         | `false`        | Required; label shows `*` (red when invalid).                                                                                                                                                                                                                                               |
 | `hideRequiredIndicator` | `boolean`                         | `false`        | Suppress the visual `*` while keeping `required` semantics.                                                                                                                                                                                                                                 |
 | `disabled`              | `boolean`                         | `false`        | Disables the field.                                                                                                                                                                                                                                                                         |
-| `fullWidth`             | `boolean`                         | `false`        | Stretch to `w-full`.                                                                                                                                                                                                                                                                        |
+| `fullWidth`             | `boolean`                         | `true`         | Whether the field column takes `w-full`. Only **observable** where the parent would otherwise let the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either way. Bound the field with a width in `className` (`w-64`, `max-w-56`).                     |
 | `name` / `id`           | `string`                          | —              | Form name (hidden ISO input) / field id.                                                                                                                                                                                                                                                    |
 | `className`             | `string`                          | —              | **Layout/spacing only**, merged via `cn()`.                                                                                                                                                                                                                                                 |
 
@@ -142,7 +162,9 @@ Ambiguity rules worth knowing: a day/month pair is read in the FORMAT's order an
 
 ## Fixed by design
 
-- **No calendar popover** — this is the typed segmented field only (no month-grid picker).
+- **No calendar popover** — this is the typed segmented field, and the grid lives in `DatePicker`
+  (see _DateInput or DatePicker?_ above). Not an absence any more: the two are positioned as distinct
+  components, and `DatePicker` embeds THIS field for its typed row.
 - **A fixed token vocabulary, not a formatter** — `format` accepts only fixed-width numeric segments (`yyyy MM dd HH hh mm ss`) plus `a`. `MMM` (a month NAME) would be a listbox, not a segment, and `yy` cannot round-trip a century — both are dev-time errors, not silent guesses. There is no locale prop: the caller writes the shape it wants.
 - **No first-class range field** — a start/end pair is a two-field composition; no `DateRangeInput` component.
   ⚠️ **`min`/`max` bound the YEAR segment, not the date.** Binding the end field's `min` to the start value
@@ -150,5 +172,8 @@ Ambiguity rules worth knowing: a day/month pair is read in the FORMAT's order an
   `2026-08-05` (verified), while `08/15/2020` has its year clamped to 2026. Same-year ordering — the common
   case for a check-in/check-out pair — is **not** enforced by the component. Validate the pair at the form
   layer (`jenosizeui/form`'s `after`/`before` rules compare full dates) and drive `invalid`/`error` from there.
+  `DatePicker`, which embeds this field, routes around the same limitation rather than inheriting it: real
+  bounds come from the grid's disabled matcher **plus** a draft-level guard that refuses an out-of-range
+  typed date. Do not "fix" either by trusting the field's own `min`/`max`.
 - **Value is always Gregorian ISO** — `era="be"` is a display concern only; `min`/`max` are given in CE.
 - **No `color`/style props**; error coloring comes only from `invalid`/`error`/validity.

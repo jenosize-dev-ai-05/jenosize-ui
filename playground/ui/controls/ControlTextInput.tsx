@@ -9,5 +9,5 @@ export interface ControlTextInputProps {
 
 /** String prop control, built on the library `Input`. */
 export function ControlTextInput({ label, value, onChange, placeholder }: ControlTextInputProps) {
-  return <Input label={label} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} fullWidth />;
+  return <Input label={label} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
 }

@@ -109,6 +109,28 @@ export const SHELL_SIZE: Record<ControlSize, string> = {
   lg: `min-h-11 ${BAR_PX.lg} gap-2 ${CONTROL_TEXT.lg} ${CONTROL_RADIUS}`,
 };
 
+/* THERE IS DELIBERATELY NO `BAR_MIN_W` HERE. One existed briefly and was actively harmful — this
+ * comment is the guardrail against re-adding it.
+ *
+ * The reasoning that produced it: a `fullWidth={false}` field squeezed into a hostile flex row
+ * bottomed out anywhere from 77px to 243px, so the family looked like it needed a declared floor.
+ * Adding `min-w-28` to the column did the OPPOSITE of flooring it. A flex item's default
+ * `min-width: auto` ALREADY floors it at its min-content width, and an explicit `min-width`
+ * REPLACES that. So the "floor" let every control shrink BELOW its own content — measured:
+ * Input 205 → 112, PaymentInput 243 → 112, DatePicker 145 → 112. It raised only the two whose
+ * min-content was already under 112px, and lowered everything else.
+ *
+ * CSS cannot express what was actually wanted: `max(7rem, min-content)` is invalid, because
+ * intrinsic sizing keywords are illegal inside math functions. So the correct mechanism is to raise
+ * MIN-CONTENT itself and let `min-width: auto` keep doing the flooring — see
+ * `src/lib/intrinsic-width.tsx`, which stacks every value a CLOSED-SET control can display into one
+ * grid cell. That fixes the cause (a trigger whose `min-w-0 truncate` value contributes nothing to
+ * min-content, so the column measured its label instead) rather than the symptom.
+ *
+ * `Textarea` keeps a hand-written floor for the one case that mechanism cannot reach: its content is
+ * wrapped PROSE, so there is no closed set to enumerate and its min-content is genuinely degenerate
+ * (77px — narrower than its own placeholder). See `Textarea.tsx`. */
+
 /** Listbox-only sm horizontal padding override — UUI's select/combobox family is
  *  asymmetric at sm (`pl-3 pr-2.5`, chevron edge 2px tighter) while Input /
  *  DateInput / NumberInput keep symmetric `px-3`. Compose AFTER BAR_SIZE /

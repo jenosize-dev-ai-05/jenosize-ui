@@ -74,7 +74,9 @@ export interface NativeSelectProps extends Omit<React.SelectHTMLAttributes<HTMLS
   invalid?: boolean;
   /** Optional error message (Base UI `Field.Error`). A truthy `error` also implies `invalid`. */
   error?: string;
-  /** Stretch the field column to `w-full`. @default false */
+  /** Whether the field column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either
+   *  way. Bound the field with a width in `className` (`w-40`). @default true */
   fullWidth?: boolean;
   /** Start slot: a **node** renders as an icon, a **string** as a muted text affix. */
   leading?: React.ReactNode;
@@ -114,7 +116,7 @@ export function NativeSelect(props: NativeSelectProps) {
     disabled = false,
     required = false,
     name,
-    fullWidth = false,
+    fullWidth = true,
     leading,
     trailing,
     leadingAddon,

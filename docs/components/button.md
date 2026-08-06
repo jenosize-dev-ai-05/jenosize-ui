@@ -179,6 +179,7 @@ The box-variant label sits in a `px-0.5` span (UUI's `data-text` padding; suppre
 **Tone-independent** (geometry + the neutral chrome every emphasis shares):
 
 - `--color-bg` (the `secondary` surface), `--color-bg-subtle` (neutral soft wash), `--color-bg-inverse` (docs demo surface)
+- `--color-bg-ghost-hover` (`ButtonUtility` `tertiary`'s hover) — **translucent on purpose**: a ghost rests with no fill, so its wash has to read one step above whatever it sits on, and its host is unknown at authoring time. A fixed stop cannot do that; `bg-bg-muted` matched a striped table row's hover exactly and the icon looked dead. See `docs/theme.md`.
 - `--color-fg-on-brand` (the label on every solid fill), `--color-fg-secondary`(`-hover`), `--color-fg-muted`, `--color-fg-quaternary`(`-hover`) (the neutral icon tint)
 - `--color-ring`, `--color-ring-error` (only `color="error"` recolors the focus outline)
 - `--radius-md` (8px control), `--radius-sm` (6px ButtonUtility), `--radius-xs` (link focus corner)

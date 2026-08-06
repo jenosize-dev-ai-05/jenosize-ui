@@ -12,7 +12,9 @@ export type InputSize = "sm" | "md" | "lg";
 export interface InputProps extends Omit<React.ComponentPropsWithoutRef<"input">, "size" | "prefix" | "value" | "defaultValue"> {
   /** Control height/padding/text/icon size. @default "md" */
   size?: InputSize;
-  /** Stretch to `w-full` of the container. @default false */
+  /** Whether the field column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either
+   *  way. Bound the field with a width in `className` (`w-64`, `max-w-56`). @default true */
   fullWidth?: boolean;
   /** Native input type (fixed allow-list). `"password"` adds a reveal toggle. For numeric entry use `<NumberInput>`. @default "text" */
   type?: "text" | "email" | "password";
@@ -99,7 +101,7 @@ function EyeIcon({ off }: { off?: boolean }) {
 export function Input(props: InputProps) {
   const {
     size = "md",
-    fullWidth = false,
+    fullWidth = true,
     type = "text",
     label,
     tooltip,

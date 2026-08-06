@@ -72,7 +72,9 @@ export interface CheckboxGroupProps<V extends string = string> extends Omit<Reac
   error?: string;
   /** Render every item as a bordered card whose border turns brand when checked. @default false */
   bordered?: boolean;
-  /** Stretch the group column to `w-full` of its container. @default false */
+  /** Whether the group column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either
+   *  way. Bound the group with a width in `className`. @default true */
   fullWidth?: boolean;
   /** Layout/spacing only (margin, width, flex/grid placement), merged via `cn()`. */
   className?: string;
@@ -120,7 +122,7 @@ export function CheckboxGroup<V extends string = string>(props: CheckboxGroupPro
     invalid = false,
     error,
     bordered = false,
-    fullWidth = false,
+    fullWidth = true,
     className,
     children,
     "aria-labelledby": ariaLabelledby,

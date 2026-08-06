@@ -2,6 +2,7 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { INTRINSIC_CELL, INTRINSIC_STACK, IntrinsicWidth } from "../../lib/intrinsic-width";
 import { SEAMLESS_CONTROL, useSeamlessSlot, warnSeamlessFieldChrome } from "../../lib/seamless";
 import { Slot as NodeSlot } from "../../lib/slot";
 import { BAR_SIZE, CONTROL_ICON, LISTBOX_PX_SM, SHELL_SIZE, SLOT_ICON } from "../field/control-size";
@@ -12,6 +13,7 @@ import { buildOptionMap, mapOptions, type ListboxAction, type ListboxOption, typ
 import { FieldShell } from "../field/shell";
 import { useTagRow } from "../field/tag-row";
 import { CheckIcon, ChevronDownIcon } from "../icons";
+import { NO_RETURN_FOCUS } from "../overlay/close-reasons";
 import { POPUP_MOTION } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
 import { Tag, type TagSize } from "../tag/Tag";
@@ -58,6 +60,14 @@ interface SelectContextValue {
   optionMap: Map<string, SelectOption>;
   /** The trigger drops its own box + bypasses field chrome (flush inside an Input add-on). */
   seamless: boolean;
+  /** Whether the field column fills its container. Drives the widest-content sizing layer, which
+   *  is a HUG-mode concern only — see `src/lib/intrinsic-width.tsx`. */
+  fullWidth: boolean;
+  /** The `FieldShell` box — the popup's anchor. Base UI would otherwise anchor to the TRIGGER,
+   *  which lives INSIDE the shell's h-padding: the popup then aligned 12px in from the field's
+   *  visible border and `--anchor-width` measured the button (136px) instead of the field (160px).
+   *  Null while `seamless` (no shell is rendered) — the trigger stays the anchor there. */
+  anchorRef: React.RefObject<HTMLDivElement | null>;
   /** Why the popup last closed — read by the popup's `finalFocus` (see {@link NO_RETURN_FOCUS}). */
   closeReasonRef: React.MutableRefObject<SelectCloseReason | undefined>;
 }
@@ -70,6 +80,8 @@ const SelectContext = React.createContext<SelectContextValue>({
   indicatorAlign: "left",
   optionMap: new Map(),
   seamless: false,
+  fullWidth: true,
+  anchorRef: { current: null },
   closeReasonRef: { current: undefined },
 });
 
@@ -77,18 +89,14 @@ const useSelectContext = () => React.useContext(SelectContext);
 
 type SelectCloseReason = BaseSelect.Root.ChangeEventReason;
 
-/** Close reasons after which focus must NOT snap back to the trigger.
- *
- *  Base UI's default `returnFocus` re-focuses the trigger on EVERY close, so dismissing the
- *  popup by clicking away read as a flicker: the trigger blurred on `mousedown` (ring off),
- *  then the close handed focus straight back (ring on) — a focus the user never asked for,
- *  on a control they just walked away from. `Combobox` already behaves the way we want (its
- *  input simply blurs and focus lands on `<body>`), so this aligns the two. Clicking the
- *  trigger itself is a `trigger-press`, not an outside press, so it still keeps focus.
- *
- *  Every other reason — Escape, item selection, keyboard navigation — still returns focus:
- *  that path is load-bearing for keyboard users, who must not be dropped on `<body>`. */
-const NO_RETURN_FOCUS: ReadonlySet<SelectCloseReason> = new Set<SelectCloseReason>(["outside-press", "focus-out"]);
+/* Close reasons after which focus must NOT snap back to the trigger — now `NO_RETURN_FOCUS` in
+ * `overlay/close-reasons.ts`, shared with `Popover`, which needs the identical set for the identical
+ * reason. (The behaviour it fixes: Base UI's default returns focus on EVERY close, so dismissing by
+ * clicking away read as a flicker — the trigger blurred on `mousedown` (ring off), then the close
+ * handed focus straight back (ring on), on a control the user had just walked away from. Clicking the
+ * trigger itself is a `trigger-press`, so it still keeps focus, and Escape / item selection /
+ * keyboard navigation all still return it — that path is load-bearing for keyboard users, who must
+ * not be dropped on `<body>`.) */
 
 /* -------------------------------------------------------------------------- */
 /*  Icons (fixed by design — no custom check/chevron).                        */
@@ -171,13 +179,14 @@ export interface SelectRootProps<Value extends string = string, Multiple extends
   onValueChange?: (value: (Multiple extends true ? Value[] : Value) | (Multiple extends true ? never : null), event: Event) => void;
   /** Layout/spacing only on the field column (margin, width, flex/grid placement), merged via
    *  `cn()` — the same contract as every other Field control, and the ONLY class hook (there is
-   *  no `triggerClassName`). The trigger is capped by the column's inner width, so a width
-   *  utility here bounds it; pair with `fullWidth` to make the trigger fill that width instead of
-   *  hugging its content. Never restyles internals. */
+   *  no `triggerClassName`). The trigger FILLS the column, so a width utility here sizes it: a
+   *  `w-*` pins it, a `max-w-*` caps it, a `min-w-*` floors it. Never restyles internals. */
   className?: string;
-  /** Stretch the field column (label + trigger + hint) to `w-full` of its container — the same
-   *  contract as every other Field control, so a Select stretches inside a flex row / grid cell
-   *  exactly like an Input does. Also widens the trigger. @default false */
+  /** Whether the field column (label + trigger + hint) takes `w-full` — the same contract as every
+   *  other Field control, so a Select behaves inside a flex row / grid cell exactly like an Input
+   *  does. Only OBSERVABLE where the parent would otherwise let the column shrink-to-fit; in a
+   *  plain block container it fills either way. Bound it with a width in `className` (`w-40`).
+   *  @default true */
   fullWidth?: boolean;
   /** The rows to render — a flat list or nested `{ label, options }` groups; also the
    *  mirror source for the trigger and the multi-select chips. */
@@ -225,7 +234,7 @@ function SelectRoot<Value extends string = string, Multiple extends boolean | un
     selectionIndicator,
     selectionIndicatorAlign = "left",
     seamless = false,
-    fullWidth = false,
+    fullWidth = true,
     onValueChange,
     onOpenChange,
     children,
@@ -252,6 +261,8 @@ function SelectRoot<Value extends string = string, Multiple extends boolean | un
   // carries. Refs (not state) — they are read during the close, never rendered.
   const closeReasonRef = React.useRef<SelectCloseReason | undefined>(undefined);
   const openRef = React.useRef<boolean>(rest.open ?? rest.defaultOpen ?? false);
+  // The shell box the popup anchors to (see `anchorRef` on the context).
+  const anchorRef = React.useRef<HTMLDivElement | null>(null);
 
   const ctx = React.useMemo<SelectContextValue>(
     () => ({
@@ -263,9 +274,11 @@ function SelectRoot<Value extends string = string, Multiple extends boolean | un
       indicatorAlign: selectionIndicatorAlign,
       optionMap,
       seamless,
+      fullWidth,
+      anchorRef,
       closeReasonRef,
     }),
-    [size, isInvalid, labelId, isMulti, indicator, selectionIndicatorAlign, optionMap, seamless]
+    [size, isInvalid, labelId, isMulti, indicator, selectionIndicatorAlign, optionMap, seamless, fullWidth]
   );
 
   const tree = (
@@ -310,7 +323,7 @@ function SelectRoot<Value extends string = string, Multiple extends boolean | un
           size={size}
           disabled={disabled}
           fullWidth={fullWidth}
-          className={cn("items-start font-sans", className)}
+          className={cn("font-sans", className)}
         >
           {tree}
         </FieldFrame>
@@ -410,8 +423,6 @@ interface SelectTriggerProps extends Omit<BaseSelect.Trigger.Props, "render" | "
   /** Row cap for `display="tags"` — unset = pills wrap and the trigger grows · `1` = one
    *  sideways-scrolling line at a fixed bar height · `n>1` = n rows, then vertical scroll. */
   maxRows?: number;
-  /** Stretches the control to `w-full` of its container. @default false */
-  fullWidth?: boolean;
   /** Start slot: a **node** renders as an icon, a **string** as a muted text affix. */
   leading?: React.ReactNode;
   /** End slot; sits OUTSIDE the trigger, so the chevron shifts inward. */
@@ -423,22 +434,22 @@ interface SelectTriggerProps extends Omit<BaseSelect.Trigger.Props, "render" | "
 }
 
 function SelectTrigger(props: SelectTriggerProps) {
-  const {
-    placeholder = "Select…",
-    display = "tags",
-    supportingText,
-    maxRows,
-    fullWidth = false,
-    leading,
-    trailing,
-    leadingAddon,
-    trailingAddon,
-    ...rest
-  } = props;
-  const { size, invalid, labelId, multiple, optionMap, seamless } = useSelectContext();
+  const { placeholder = "Select…", display = "tags", supportingText, maxRows, leading, trailing, leadingAddon, trailingAddon, ...rest } = props;
+  const { size, invalid, labelId, multiple, optionMap, seamless, fullWidth, anchorRef } = useSelectContext();
   const slot = useSeamlessSlot();
 
   const useRenderFn = multiple || optionMap.size > 0;
+
+  // Widest-content sizing — SINGLE select in hug mode only. Multi-select's trigger renders pills or
+  // an "N selected" count, neither of which is a member of the label set, so there is nothing here
+  // to enumerate. The placeholder joins the candidates because it is a state the trigger really
+  // renders: a field that fits every option but clips its own "Select a country…" is still wrong.
+  const sizingCandidates = React.useMemo(() => {
+    if (fullWidth || multiple || optionMap.size === 0) return [];
+    // eslint-disable-next-line unicorn/prefer-iterator-to-array -- iterator helpers are ES2025; this repo targets ES2021.
+    const labels = [...optionMap.values()].map((o) => o.label).filter((l): l is string => typeof l === "string");
+    return placeholder ? [...labels, placeholder] : labels;
+  }, [fullWidth, multiple, optionMap, placeholder]);
 
   const triggerClass = cn(
     "group inline-flex cursor-pointer items-center justify-between font-sans text-fg select-none",
@@ -465,16 +476,31 @@ function SelectTrigger(props: SelectTriggerProps) {
         cn("min-w-0 flex-1 self-stretch bg-transparent outline-none", size === "sm" ? "gap-1.5" : "gap-2")
   );
 
+  const sized = sizingCandidates.length > 0;
+  // In a sizing stack the flex sizing moves to the WRAPPER, so the value becomes a plain grid cell.
+  const valueFill = sized ? INTRINSIC_CELL : "min-w-0 flex-1";
+  const value = useRenderFn ? (
+    <BaseSelect.Value className={cn(valueFill, "text-left")} placeholder={placeholder}>
+      {(v: unknown) => renderTriggerValue(v, { multiple, display, optionMap, size, placeholder, supportingText, maxRows })}
+    </BaseSelect.Value>
+  ) : (
+    // UUI select.tsx: the selected label is `font-medium text-primary`; the placeholder
+    // stays 400 (`text-placeholder`).
+    <BaseSelect.Value className={cn(valueFill, "truncate text-left font-medium group-data-[placeholder]:font-normal")} placeholder={placeholder} />
+  );
+
   const trigger = (
     <BaseSelect.Trigger aria-invalid={invalid || undefined} aria-labelledby={labelId} className={triggerClass} {...rest}>
-      {useRenderFn ? (
-        <BaseSelect.Value className="min-w-0 flex-1 text-left" placeholder={placeholder}>
-          {(v: unknown) => renderTriggerValue(v, { multiple, display, optionMap, size, placeholder, supportingText, maxRows })}
-        </BaseSelect.Value>
+      {sized ? (
+        <span className={INTRINSIC_STACK}>
+          {value}
+          {/* `font-medium` matches the SELECTED label's weight — the wider of the two states the
+              trigger renders, and weight changes glyph advance, so measuring at 400 would size the
+              field one notch small for every real selection. */}
+          <IntrinsicWidth candidates={sizingCandidates} className="font-medium" />
+        </span>
       ) : (
-        // UUI select.tsx: the selected label is `font-medium text-primary`; the placeholder
-        // stays 400 (`text-placeholder`).
-        <BaseSelect.Value className="min-w-0 flex-1 truncate text-left font-medium group-data-[placeholder]:font-normal" placeholder={placeholder} />
+        value
       )}
 
       {/* UUI: static chevron in fg-quaternary (no rotation, no disabled color swap —
@@ -491,6 +517,7 @@ function SelectTrigger(props: SelectTriggerProps) {
 
   return (
     <FieldShell
+      boxRef={anchorRef}
       size={size}
       // `display="tags"` wraps its pill row and grows unless `maxRows` caps it.
       fluid={multiple && display === "tags"}
@@ -507,13 +534,13 @@ function SelectTrigger(props: SelectTriggerProps) {
         // `focus-within` already covers plain focus; this keeps the ring lit while the popup is open.
         "has-[[data-popup-open]]:outline-2 has-[[data-popup-open]]:-outline-offset-2",
         invalid ? "has-[[data-popup-open]]:outline-ring-error" : "has-[[data-popup-open]]:outline-ring",
-        "has-[[data-disabled]]:cursor-not-allowed has-[[data-disabled]]:opacity-50",
-        // Hug the value (the field column sets `items-start`, so it never stretches); the caller's
-        // own width utilities land on that column and cap this box. `inline-flex` is load-bearing:
-        // the shell's base `flex` is BLOCK-level and fills its containing block even at `w-auto`,
-        // whereas the trigger this replaced was `inline-flex` and shrink-wrapped. Without it every
-        // non-fullWidth Select silently stretches and its pill row re-flows.
-        fullWidth ? "w-full" : "inline-flex w-auto"
+        "has-[[data-disabled]]:cursor-not-allowed has-[[data-disabled]]:opacity-50"
+        // No width of its own: the shell's base `flex w-full` fills the field column, exactly like
+        // Input / Combobox / NativeSelect. Select used to hug instead (`inline-flex w-auto` here,
+        // `items-start` on the column) — the one outlier in the family, and it made every width
+        // utility on `className` a CAP with no floor: `min-w-40` reserved 10rem on the column while
+        // the box stayed at its content width (the table toolbar's facet filter rendered 103px in a
+        // 160px slot beside a flush 160px text filter). Size it from the column now.
       )}
       onMouseDown={(event) => {
         // The trigger fills the shell's CONTENT box, so the h-padding strip is not inside the
@@ -553,17 +580,29 @@ const POPUP_MAX_H: Record<SelectSize, string> = { sm: "14rem", md: "16rem", lg: 
 
 function SelectContent(props: SelectContentProps) {
   const { children, empty, footer, className } = props;
-  const { size, closeReasonRef } = useSelectContext();
+  const { size, closeReasonRef, seamless, anchorRef } = useSelectContext();
 
   return (
     <BaseSelect.Portal>
-      <BaseSelect.Positioner side="bottom" align="start" sideOffset={4} alignItemWithTrigger={false} className="z-50 outline-none">
+      <BaseSelect.Positioner
+        // Anchor to the SHELL, not the trigger it wraps — see `anchorRef`. `seamless` renders no
+        // shell, so it falls back to Base UI's default (the trigger), which is the box there.
+        anchor={seamless ? undefined : anchorRef}
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        alignItemWithTrigger={false}
+        className="z-50 outline-none"
+      >
         <BaseSelect.Popup
           // Dismissing by clicking away leaves the control blurred instead of bouncing focus
           // back onto the trigger (and re-lighting its ring). See `NO_RETURN_FOCUS`.
           finalFocus={() => !NO_RETURN_FOCUS.has(closeReasonRef.current ?? "none")}
           className={cn(
-            "w-[var(--anchor-width)]",
+            // The trigger is the FLOOR, not the width: a long option grows the popup to its
+            // content and only ellipsizes at the collision boundary (--available-width), so a
+            // narrow trigger ("Role") never truncates every row in the list.
+            "w-fit max-w-[var(--available-width)] min-w-[var(--anchor-width)]",
             // UUI popover: 8px corner + a translucent inset hairline (border-secondary_alt),
             // not a solid gray border. `rounded-md` = our 8px (= UUI `rounded-lg`).
             "rounded-md bg-bg p-1 shadow-lg ring-1 ring-border-alt ring-inset",
@@ -778,15 +817,14 @@ function SelectFlat<Value extends string = string, Multiple extends boolean | un
   const isEmpty = React.useMemo(() => buildOptionMap(options).size === 0, [options]);
 
   return (
-    // `fullWidth` drives BOTH halves of the control: the field column (via SelectRoot →
-    // FieldFrame, like every other Field control) and the trigger box itself.
+    // `fullWidth` is a COLUMN concern only (via SelectRoot → FieldFrame, like every other Field
+    // control); the trigger box has no width of its own and fills whatever the column is.
     <SelectRoot<Value, Multiple> options={options} fullWidth={fullWidth} {...rootProps}>
       <SelectTrigger
         placeholder={placeholder}
         display={display}
         supportingText={supportingText}
         maxRows={maxRows}
-        fullWidth={fullWidth}
         leading={leading}
         trailing={trailing}
         leadingAddon={leadingAddon}

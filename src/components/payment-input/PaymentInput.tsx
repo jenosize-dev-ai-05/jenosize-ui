@@ -86,7 +86,9 @@ export interface PaymentInputProps<A extends readonly CardType[] = readonly Card
   hideRequiredIndicator?: boolean;
   /** Disables the field. @default false */
   disabled?: boolean;
-  /** Stretch to `w-full` of the container. @default false */
+  /** Whether the field column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either
+   *  way. Bound the field with a width in `className` (`w-64`, `max-w-56`). @default true */
   fullWidth?: boolean;
   /** Fade the overflowing edge of the number as a scroll hint instead of a hard clip. @default false */
   scrollFade?: boolean;
@@ -142,7 +144,7 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
     required = false,
     hideRequiredIndicator = false,
     disabled = false,
-    fullWidth = false,
+    fullWidth = true,
     scrollFade = false,
     placeholder = "1234 1234 1234 1234",
     name,

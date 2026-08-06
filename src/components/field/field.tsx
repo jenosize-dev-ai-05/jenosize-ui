@@ -187,7 +187,11 @@ export interface FieldFrameProps {
   disabled?: boolean;
   /** Field name, forwarded to `Field.Root`. */
   name?: string;
-  /** Stretch the field column to `w-full`. @default false */
+  /** Whether the field column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row, a grid cell, an inline context) — in a plain block
+   *  container a `w-auto` column already fills, so `false` is not a "hug" switch. To BOUND the
+   *  field, pass a width through `className` (`w-64`, `max-w-56`); it wins over this via `cn()`.
+   *  @default true */
   fullWidth?: boolean;
   /** Layout/spacing only, merged via `cn()` onto `Field.Root`. */
   className?: string;
@@ -213,7 +217,7 @@ export function FieldFrame(props: FieldFrameProps) {
     size = "md",
     disabled = false,
     name,
-    fullWidth = false,
+    fullWidth = true,
     className,
     children,
   } = props;
@@ -280,7 +284,9 @@ export interface FieldGroupFrameProps {
   disabled?: boolean;
   /** Field name, forwarded to `Field.Root`. */
   name?: string;
-  /** Stretch the group column to `w-full`. @default false */
+  /** Whether the group column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row, a grid cell) — in a plain block container a `w-auto`
+   *  column already fills. Bound the group with a width in `className`. @default true */
   fullWidth?: boolean;
   /** Layout/spacing only, merged via `cn()` onto `Field.Root`. */
   className?: string;
@@ -309,7 +315,7 @@ export function FieldGroupFrame(props: FieldGroupFrameProps) {
     size = "md",
     disabled = false,
     name,
-    fullWidth = false,
+    fullWidth = true,
     className,
     announceRequired = false,
     children,

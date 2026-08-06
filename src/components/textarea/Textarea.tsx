@@ -17,7 +17,9 @@ export interface TextareaProps extends Omit<React.ComponentPropsWithoutRef<"text
   /** Override the visible row count from the size map (sm=3 · md=4 · lg=5) —
    *  an escape hatch for a taller/shorter fixed-height box (UUI forwards `rows` freely). */
   rows?: number;
-  /** Stretch to `w-full` of the container. @default false */
+  /** Whether the field column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either
+   *  way. Bound the field with a width in `className` (`max-w-prose`). @default true */
   fullWidth?: boolean;
   /** Visible label (`Field.Label`), auto-associated with the control. */
   label?: string;
@@ -81,7 +83,7 @@ export function Textarea(props: TextareaProps) {
   const {
     size = "md",
     rows,
-    fullWidth = false,
+    fullWidth = true,
     label,
     tooltip,
     tooltipDescription,
@@ -224,7 +226,14 @@ export function Textarea(props: TextareaProps) {
       disabled={disabled}
       name={name}
       fullWidth={fullWidth}
-      className={className}
+      // The ONE legitimate per-component width floor (see `BAR_MIN_W`). Every bar control has an
+      // honest intrinsic width — its placeholder, its value, its chevron — so the family floor is
+      // only ever a safety net against something SQUEEZING it. A `<textarea>` has no such width:
+      // its content is wrapped prose, so it collapsed to 77px with nothing overriding it, narrower
+      // than its own placeholder. That is a degenerate natural width, so it earns a higher floor.
+      // Sits in the `className` slot, which means it beats `BAR_MIN_W` and still loses to a
+      // caller's own `min-w-*` — `min-w-0` remains the opt-out.
+      className={cn("min-w-48", className)}
     >
       {scrollFade ? (
         <div className={chrome}>

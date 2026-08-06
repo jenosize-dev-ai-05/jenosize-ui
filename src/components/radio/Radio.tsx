@@ -69,7 +69,9 @@ export interface RadioGroupProps<V extends string = string> extends Omit<
   error?: string;
   /** Render each item as a bordered card whose border turns brand when selected. @default false */
   bordered?: boolean;
-  /** Stretch the group column to `w-full` of its container. @default false */
+  /** Whether the group column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either
+   *  way. Bound the group with a width in `className`. @default true */
   fullWidth?: boolean;
   /** Data-first options — the canonical (and only) API: renders one radio per
    *  entry. Accepts a flat list or nested `{ label, options }` groups (a titled
@@ -223,7 +225,7 @@ function RadioGroupRoot<V extends string = string>(props: RadioGroupProps<V>) {
     invalid = false,
     error,
     bordered = false,
-    fullWidth = false,
+    fullWidth = true,
     options,
     className,
     "aria-labelledby": ariaLabelledby,

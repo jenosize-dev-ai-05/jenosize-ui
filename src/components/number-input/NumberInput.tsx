@@ -39,7 +39,9 @@ export interface NumberInputProps {
   required?: boolean;
   /** Suppress the label's visual `*` while keeping `required` semantics. @default false */
   hideRequiredIndicator?: boolean;
-  /** Stretch to `w-full` of the container. @default false */
+  /** Whether the field column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either
+   *  way. Bound the field with a width in `className` (`w-32`). @default true */
   fullWidth?: boolean;
   /** Fade the overflowing edge of the value as a scroll hint instead of a hard clip. @default false */
   scrollFade?: boolean;
@@ -156,7 +158,7 @@ export function NumberInput(props: NumberInputProps) {
     readOnly = false,
     required = false,
     hideRequiredIndicator = false,
-    fullWidth = false,
+    fullWidth = true,
     scrollFade = false,
     placeholder,
     name,

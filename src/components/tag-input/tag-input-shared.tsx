@@ -71,7 +71,9 @@ export interface TagInputBaseProps {
   hideRequiredIndicator?: boolean;
   /** Disables the field and removal. @default false */
   disabled?: boolean;
-  /** Stretch to `w-full` of the container. @default false */
+  /** Whether the field column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either
+   *  way. Bound the field with a width in `className` (`w-64`, `max-w-56`). @default true */
   fullWidth?: boolean;
   /** Start slot: a **node** renders as an icon (`fg-quaternary`); a **string** as a muted text
    *  affix. Sits before the pill row. */

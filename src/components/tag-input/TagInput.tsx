@@ -32,7 +32,7 @@ export function TagInput(props: TagInputProps) {
     required = false,
     hideRequiredIndicator = false,
     disabled = false,
-    fullWidth = false,
+    fullWidth = true,
     leading,
     trailing,
     leadingAddon,

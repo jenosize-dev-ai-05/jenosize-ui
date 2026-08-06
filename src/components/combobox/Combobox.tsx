@@ -159,7 +159,7 @@ function ComboboxRoot<Value extends string = string, Multiple extends boolean | 
     invalid = false,
     error,
     clearable = false,
-    fullWidth = false,
+    fullWidth = true,
     onInputChange,
     disabled = false,
     multiple,

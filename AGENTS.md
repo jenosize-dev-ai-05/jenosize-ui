@@ -188,6 +188,25 @@ with one of the two internal scaffolds from `src/components/field/` (like `avata
   has many controls and a `<label>` would activate one). The caller generates `labelId` and sets the
   same id as `aria-labelledby` on the Base UI group root.
 
+**Width is the COLUMN's, and it fills by default.** `fullWidth` defaults to **`true`** on every Field
+control (Button is the exception and keeps `false`). It is only ever **observable** where the parent
+would otherwise let the column shrink-to-fit — a flex row, a grid cell — because a `w-auto`
+BLOCK-level column already fills its containing block; `false` was never a "hug" switch, and reading
+it as one is how `<Select className="min-w-40">` shipped at 103px. **To BOUND a field, put a width in
+`className`** (`w-64`, `max-w-56`); `fullWidth={false}` is the opt-out for the toolbar case, several
+fields inline in one row. **Never give the column a flat `min-w-*`** — a flex item's `min-width: auto`
+ALREADY floors it at min-content, and an explicit `min-width` REPLACES that, so a "floor" like
+`min-w-28` lets the column shrink BELOW its own content (measured: Input 205→112, PaymentInput
+243→112). CSS cannot express `max(7rem, min-content)` (intrinsic keywords are illegal in math
+functions), so a control that hugs too small must raise **min-content** instead: a **CLOSED-SET**
+control (Select's labels; DatePicker's value, bounded by its `format`) stacks every value it can
+display into one hidden grid cell via **`src/lib/intrinsic-width.tsx`**, so it sizes to the WIDEST
+member rather than the current one and stops reflowing on every change. That layer is **hug-mode
+only** — in a filled column it would raise min-content for nothing and stop the field shrinking in a
+narrow grid cell. `Textarea` is the one hand-written floor (`min-w-48`): its content is wrapped
+prose, so there is no set to enumerate and its min-content is genuinely degenerate (77px, narrower
+than its own placeholder). Enforced by `field-parity.test.tsx`.
+
 **The frame chrome is ONE contract — no per-component subsets (enforced by `pnpm field:check`).**
 A control that renders a frame exposes **every** shared frame prop: `label`, `tooltip`,
 `tooltipDescription`, `hint`, `required`, `hideRequiredIndicator`, `invalid`, `error`, `disabled`,

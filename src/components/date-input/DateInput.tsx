@@ -94,7 +94,9 @@ export interface DateInputProps {
   hideRequiredIndicator?: boolean;
   /** Disables the field. @default false */
   disabled?: boolean;
-  /** Stretch to `w-full` of the container. @default false */
+  /** Whether the field column takes `w-full`. Only OBSERVABLE where the parent would otherwise let
+   *  the column shrink-to-fit (a flex row / grid cell) — in a plain block container it fills either
+   *  way. Bound the field with a width in `className` (`w-64`, `max-w-56`). @default true */
   fullWidth?: boolean;
   /** Name of the hidden ISO input (form integration). */
   name?: string;
@@ -131,7 +133,7 @@ export function DateInput(props: DateInputProps) {
     required = false,
     hideRequiredIndicator = false,
     disabled = false,
-    fullWidth = false,
+    fullWidth = true,
     name,
     id,
     className,
