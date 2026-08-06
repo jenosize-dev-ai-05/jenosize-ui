@@ -6,6 +6,7 @@ import type { ToastPosition } from "../src";
 export interface ToastProviderConfig {
   position: ToastPosition;
   stacked: boolean;
+  countdown: boolean;
   limit: number;
   duration: number;
 }
@@ -14,6 +15,7 @@ export interface ToastProviderConfig {
 export const TOAST_PROVIDER_DEFAULTS: ToastProviderConfig = {
   position: "top-right",
   stacked: true,
+  countdown: true,
   limit: 3,
   duration: 5000,
 };

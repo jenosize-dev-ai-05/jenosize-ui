@@ -3,13 +3,24 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
+import { Slot } from "../../lib/slot";
+import { Button } from "../button/Button";
+
+import type { SemanticColor } from "../../lib/color";
 
 /* -------------------------------------------------------------------------- */
 /*  Public types                                                              */
 /* -------------------------------------------------------------------------- */
 
-/** The four feedback intents. Drives the leading icon + icon-circle tint only. */
-export type ToastType = "info" | "success" | "warning" | "error";
+/**
+ * The five intents. Drives the leading glyph + icon-circle tint, and the live-region priority.
+ *
+ * `neutral` is the one with no valence — a release note, a mention, an FYI. It exists because the
+ * alternative was spelling those as `info`, which is brand-tinted and therefore reads as "we want
+ * you to look at this". Not a `loading` type: a pending operation is `duration: Infinity` plus an
+ * `addOn` bar, resolved in place by `toast.update`.
+ */
+export type ToastType = "neutral" | "info" | "success" | "warning" | "error";
 
 /**
  * Where the single viewport sits. App-wide (a `ToastProvider` prop), never
@@ -26,10 +37,16 @@ export type ToastPosition = "top-left" | "top-center" | "top-right" | "bottom-le
 export type LinkRel = "noopener" | "noreferrer" | "nofollow" | "external";
 
 /**
- * A single, optional action on a toast. Give it `onClick` (a button), `href`
- * (a real `<a>`, so middle/⌘-click and the status bar work), or both — `href`
- * navigates while `onClick` still fires, which is the analytics case. Either
- * way the toast dismisses afterwards. A config with neither does nothing.
+ * One action on a toast. Give it `onClick` (a button), `href` (a real `<a>`, so middle/⌘-click and
+ * the status bar work), or both — `href` navigates while `onClick` still fires, which is the
+ * analytics case. Either way the toast dismisses afterwards.
+ *
+ * A config with **neither** is a dismiss-only row: the label is all it needs, because every action
+ * closes the card. That is what UUI's "Later" / "Dismiss" secondary is, and spelling it as an empty
+ * handler would be noise.
+ *
+ * Same shape as `CalloutAction` on purpose — a card that offers next steps looks the same wherever
+ * it appears, so the two should not need separate mental models.
  */
 export interface ToastActionConfig {
   /** Visible label and accessible name of the action. */
@@ -38,6 +55,27 @@ export interface ToastActionConfig {
   onClick?: () => void;
   /** Renders the action as an anchor pointing here instead of a bare button. */
   href?: string;
+  /**
+   * A node placed before the label — an icon, usually. Handed straight to the action's own slot, so
+   * the caller owns its size AND its a11y semantics (a bare `<svg>` has no accessible name; anything
+   * that speaks keeps its voice).
+   */
+  leading?: React.ReactNode;
+  /**
+   * How much weight the action carries — and, because a toast is a dense card, how it is DRAWN:
+   *
+   * - `secondary` (the default) is **text**: brand, semibold, no box. This is the toast action
+   *   recipe that already shipped, so an existing single action looks identical after the move to
+   *   `actions`.
+   * - `primary` is a real `<Button size="sm">`. Reach for it when the toast is asking for a decision
+   *   ("Install now"), not merely offering an escape hatch ("Undo").
+   *
+   * `primary` is the one thing you want pressed; everything else is `secondary`. Two `primary`
+   * actions in one card means neither is.
+   *
+   * @default "secondary"
+   */
+  variant?: "primary" | "secondary";
   /** Anchor target — only meaningful with `href`. */
   target?: React.HTMLAttributeAnchorTarget;
   /** Anchor `rel`, as named tokens — only meaningful with `href`. A NAMED set rather than a raw
@@ -48,10 +86,22 @@ export interface ToastActionConfig {
   rel?: readonly LinkRel[];
 }
 
-/** Link bits of an action, carried on the toast's `data` channel (Base UI's
- *  `actionProps` is button-props only, so an `href` can't ride along there). */
+/**
+ * Everything a card needs that Base UI's `ToastObject` has no field for, carried on its arbitrary
+ * `data` channel.
+ *
+ * This started as just `link`, because `actionProps` is button-props only so an `href` could not
+ * ride along there. The same constraint scales: `actionProps` is also **singular**, so an action
+ * ROW cannot go through it either, and none of the content below is a Base UI concept at all.
+ *
+ * `enqueue` writes it, `updateToast` merges into it via {@link toastData}, `ToastList` reads it.
+ */
 interface ToastData {
-  link?: { href: string; target?: React.HTMLAttributeAnchorTarget; rel?: string };
+  actions?: readonly ToastActionConfig[];
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+  meta?: string;
+  addOn?: React.ReactNode;
 }
 
 /** Options accepted by every `toast.*` enqueue method (`title` is positional). */
@@ -61,25 +111,71 @@ export interface ToastOptions {
   /**
    * Per-toast auto-dismiss in ms. `Infinity` makes it persistent (dismiss via
    * the X, swipe, or `toast.dismiss`). Falls back to `ToastProvider.duration`.
+   *
+   * It is also what the **countdown bar** on the card's bottom edge runs for. `Infinity` shows no
+   * bar — there is nothing to count down.
    */
   duration?: number;
-  /** Single action button; clicking runs `onClick` then dismisses the toast. */
-  action?: ToastActionConfig;
+  /**
+   * The action row. Each entry is a label plus a handler and/or an href; pressing any of them
+   * dismisses the toast.
+   *
+   * Unbounded, like `Callout.actions`, and render order is array order — UUI's convention is the
+   * secondary first ("Dismiss", then "Changelog"). Two is the shape this is for; a card that needs
+   * a third is asking for a decision that belongs in a dialog.
+   */
+  actions?: readonly ToastActionConfig[];
+  /**
+   * Replaces the type glyph — an `<Avatar>` for a mention, a product mark, a custom icon.
+   *
+   * Node-typed, so the caller owns its size AND its a11y semantics, and it is never `aria-hidden`
+   * (see `docs/slot-policy.md`). `type` still applies: it drives the live-region priority and, if
+   * this is omitted, the tint.
+   */
+  leading?: React.ReactNode;
+  /**
+   * A node at the far end of the TITLE row, before the dismiss ✕ — a `<Badge>`, an `<Indicator>`, a
+   * count. Same ownership rules as `leading`: node-typed, the caller owns its size and its a11y
+   * semantics, never `aria-hidden`.
+   *
+   * It shares the row with `meta` rather than competing with it: `meta` sits next to the title, this
+   * is pushed to the right edge.
+   */
+  trailing?: React.ReactNode;
+  /**
+   * A muted status line **next to the title** — a relative timestamp ("2 mins ago"), a channel
+   * name. Same role as the `meta` line on `Select`/`Combobox`: supporting text that is not the
+   * message.
+   *
+   * It sits directly after the title rather than pinned to the far edge: pushed right, it read as
+   * an unrelated second column, and a wrapping title left it stranded above the text it belongs to.
+   * `trailing` is the slot that owns the right edge of that row.
+   */
+  meta?: string;
+  /**
+   * Arbitrary content stacked **after the description** — a thumbnail, a `<Progress>` bar for an
+   * upload, a chart, a diff.
+   *
+   * The one open channel on the card, and it exists because the alternative did not scale: an
+   * `image` prop and a `progress` prop were the first two of an unbounded series (a video, a chart,
+   * a code block…), each arriving with its own name, its own table row and its own doc. One node
+   * slot stops that.
+   *
+   * It does NOT reopen structural freedom: it stacks in one fixed place, in the text column, under
+   * the description and above the action row. The card still owns everything around it.
+   *
+   * **Two things become yours** because the component no longer authors the element:
+   * - **Give media an intrinsic size** (`aspect-video`, or width+height). Base UI measures the card
+   *   ONCE to publish its height, and an `<img>` with no reserved box contributes zero to that
+   *   measurement — a bare `<img>` clips its own lower half and everything under it, silently.
+   * - **Label it.** An `<img>` needs its own `alt`; a `<Progress>` needs its own `aria-label`.
+   *
+   * A long-running operation also wants `duration: Infinity` — nothing infers that from a node.
+   */
+  addOn?: React.ReactNode;
   /** Supply your own id for `update`/`dismiss` or to dedupe. */
   id?: string;
-  /**
-   * Fires when the TOAST is dismissed — timeout, swipe, action, or close.
-   *
-   * NOT when the `<ToastProvider>` unmounts. A live toast does not survive that, and its
-   * `onClose` never runs; both measured. That is deliberate rather than an oversight: it follows
-   * React's own convention — a `<Dialog>` `onClose` does not fire because the tree went away
-   * either — and firing caller callbacks during teardown would run them against an unmounting
-   * tree.
-   *
-   * So it is safe for "the user saw it and it went away" work, and is NOT a teardown hook: do
-   * not use it to release state that must be released no matter what. Tie that to whatever owns
-   * the state.
-   */
+  /** Fires when the toast is dismissed (timeout, swipe, action, or close). */
   onClose?: () => void;
   /**
    * Place THIS toast somewhere other than `ToastProvider.position`, the same way
@@ -110,6 +206,7 @@ export interface ToastUpdateOptions extends Omit<ToastOptions, "position"> {
 /** The imperative facade returned as the module-level `toast` singleton. */
 export interface ToastFacade {
   (title: string, options?: ToastOptions): string;
+  neutral: (title: string, options?: ToastOptions) => string;
   info: (title: string, options?: ToastOptions) => string;
   success: (title: string, options?: ToastOptions) => string;
   warning: (title: string, options?: ToastOptions) => string;
@@ -227,6 +324,19 @@ const toastRegions = new Map<string, ToastPosition>();
 
 /** Ids are ours (not Base UI's) because a buffered toast must return one before
  *  its manager has ever seen it. */
+/**
+ * The last `data` payload written for each live toast — id → {@link ToastData}.
+ *
+ * Needed because Base UI merges an update at the FIELD level, and `data` is one field: writing
+ * `{ progress: 80 }` would replace the whole object and silently drop the card's `actions` and
+ * `image`. The store is the only place the current payload lives and `updateToast` cannot read it,
+ * so we keep a mirror and merge into it.
+ *
+ * Its lifetime is exactly `toastRegions`'s — both are cleared from the same three places (the
+ * per-toast `onClose`, `closeToast(id)`, and `closeToast()`), so a leak here would be a leak there.
+ */
+const toastData = new Map<string, ToastData>();
+
 let idSeq = 0;
 
 type AddOptions = Parameters<ToastManager["add"]>[0];
@@ -251,32 +361,33 @@ function toTimeout(duration: number | undefined): number {
 }
 
 /**
- * Build the Base UI `actionProps`. `children` doubles as the accessible name
- * and is what makes `Toast.Action` render at all.
+ * Collect the fields that ride the `data` channel. `undefined` when the caller mentioned none, so a
+ * plain title+description toast stores nothing.
+ *
+ * Keyed on **presence** (`in`), not on value, and that distinction is the whole point: `updateToast`
+ * spreads this over the existing payload, so a key that is merely absent must not appear at all —
+ * `{ actions: undefined }` and `{}` spread differently, and the first would wipe a card's action row
+ * on a progress tick. The flip side is deliberate and documented: passing `undefined` explicitly IS
+ * how you clear a field.
  */
-function actionPropsFor(action: ToastActionConfig, id: string): React.ComponentPropsWithoutRef<"button"> {
-  return {
-    children: action.label,
-    onClick: () => {
-      action.onClick?.();
-      closeToast(id);
-    },
-  };
-}
-
-/** The `data` payload for an action: only set when the action is a link. */
-function dataFor(action: ToastActionConfig | undefined): ToastData | undefined {
-  if (!action?.href) {
-    return undefined;
-  }
-  // A new tab without `rel` leaks the referrer — default it, let the caller override. The tokens are
-  // joined here, at the one boundary where the DOM attribute is actually written.
-  const rel = action.rel?.join(" ") ?? (action.target === "_blank" ? "noreferrer" : undefined);
-  return { link: { href: action.href, target: action.target, rel } };
+function dataFor(options: ToastOptions | ToastUpdateOptions): ToastData | undefined {
+  const data: ToastData = {};
+  // Spelled out one key at a time rather than looped: a loop needs a dynamic existence check, and
+  // the two ways to write that are both unavailable here — `key in options` is banned by lint for a
+  // computed key, and `Object.hasOwn` does not exist under this project's ES2021 lib. Five lines is
+  // a cheaper answer than widening the lib for a helper.
+  if ("leading" in options) data.leading = options.leading;
+  if ("trailing" in options) data.trailing = options.trailing;
+  if ("meta" in options) data.meta = options.meta;
+  if ("addOn" in options) data.addOn = options.addOn;
+  if ("actions" in options) data.actions = options.actions;
+  // `Object.keys` counts a key that was explicitly set to `undefined`, which is exactly right — that
+  // is the clear-a-field case, and it has to reach the merge as a real key.
+  return Object.keys(data).length > 0 ? data : undefined;
 }
 
 function enqueue(type: ToastType, title: string, options: ToastOptions = {}): string {
-  const { description, duration, action, id, onClose, position } = options;
+  const { description, duration, id, onClose, position } = options;
 
   const toastId = id ?? `jz-toast-${(idSeq += 1)}`;
   const target = position ?? defaultPosition;
@@ -289,6 +400,13 @@ function enqueue(type: ToastType, title: string, options: ToastOptions = {}): st
   }
   toastRegions.set(toastId, target);
 
+  const data = dataFor(options);
+  if (data === undefined) {
+    toastData.delete(toastId);
+  } else {
+    toastData.set(toastId, data);
+  }
+
   const addOptions: AddOptions = {
     id: toastId,
     title,
@@ -296,14 +414,14 @@ function enqueue(type: ToastType, title: string, options: ToastOptions = {}): st
     type,
     priority: priorityFor(type),
     timeout: toTimeout(duration),
-    // Forget the id→region mapping when the card is gone, before the caller's
+    // Forget the per-id bookkeeping when the card is gone, before the caller's
     // own handler (which may enqueue again and legitimately re-register it).
     onClose: () => {
       toastRegions.delete(toastId);
+      toastData.delete(toastId);
       onClose?.();
     },
-    actionProps: action ? actionPropsFor(action, toastId) : undefined,
-    data: dataFor(action),
+    data,
   };
 
   withRegion(target, (manager) => manager.add(addOptions));
@@ -323,15 +441,17 @@ function closeToast(id?: string): void {
       }
     }
     toastRegions.clear();
+    toastData.clear();
     return;
   }
   const position = toastRegions.get(id) ?? defaultPosition;
   withRegion(position, (manager) => manager.close(id));
   toastRegions.delete(id);
+  toastData.delete(id);
 }
 
 function updateToast(id: string, options: ToastUpdateOptions): void {
-  const { title, type, description, duration, action, onClose } = options;
+  const { title, type, description, duration, onClose } = options;
 
   // Only forward keys that were provided so a partial update doesn't wipe
   // existing fields (Base UI merges the update onto the live toast).
@@ -350,17 +470,22 @@ function updateToast(id: string, options: ToastUpdateOptions): void {
     updates.timeout = toTimeout(duration);
   }
   if (onClose !== undefined) {
-    // Keep the id→region bookkeeping even when the caller replaces the handler.
+    // Keep the per-id bookkeeping even when the caller replaces the handler.
     updates.onClose = () => {
       toastRegions.delete(id);
+      toastData.delete(id);
       onClose();
     };
   }
-  if (action !== undefined) {
-    updates.actionProps = actionPropsFor(action, id);
-    // Always overwrite `data` alongside the action, so resolving a link action
-    // into a button action (or the reverse) can't leave a stale href behind.
-    updates.data = dataFor(action) ?? {};
+
+  // `data` is ONE Base UI field, so a partial update has to merge rather than assign — otherwise
+  // `{ progress: 80 }` would drop the card's actions and image. `dataFor` only emits keys the caller
+  // actually mentioned (see its note), so the spread leaves untouched fields alone.
+  const patch = dataFor(options);
+  if (patch !== undefined) {
+    const merged: ToastData = { ...toastData.get(id), ...patch };
+    toastData.set(id, merged);
+    updates.data = merged;
   }
 
   const position = toastRegions.get(id) ?? defaultPosition;
@@ -369,6 +494,7 @@ function updateToast(id: string, options: ToastUpdateOptions): void {
 
 /** Imperative entry point. `toast(...)` defaults to the `info` type. */
 export const toast: ToastFacade = Object.assign((title: string, options?: ToastOptions) => enqueue("info", title, options), {
+  neutral: (title: string, options?: ToastOptions) => enqueue("neutral", title, options),
   info: (title: string, options?: ToastOptions) => enqueue("info", title, options),
   success: (title: string, options?: ToastOptions) => enqueue("success", title, options),
   warning: (title: string, options?: ToastOptions) => enqueue("warning", title, options),
@@ -381,7 +507,47 @@ export const toast: ToastFacade = Object.assign((title: string, options?: ToastO
 /*  Type icons (decorative — color is never the sole signal)                  */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Which hue each type wears — the ONE place that decision lives.
+ *
+ * Both tables below index off it, so a card can never disagree with itself. The mapping is not the
+ * identity: Toast's `info` is deliberately **brand**-tinted rather than `info`-tinted (that is what
+ * makes "an informational toast" read as house-coloured rather than as a second status colour), and
+ * before this map that quirk was hardcoded inline where nothing named it.
+ */
+const TYPE_COLOR: Record<ToastType, SemanticColor> = {
+  neutral: "neutral",
+  info: "brand",
+  success: "success",
+  warning: "warning",
+  error: "error",
+};
+
+/* Why `ICON_TINT` below stays keyed by TYPE while `COUNTDOWN_TINT` is keyed by HUE: re-keying the
+ * tint table would oblige it to carry an `info` row, and Toast maps no type to `info` — the library
+ * has no `--color-bg-info-soft` to pair with the other four rows, so that row would be an invented
+ * value nothing renders and no reference can check. `TYPE_COLOR` is still the single place the
+ * type→hue decision is NAMED; the tint table just spells its four soft washes directly. */
+
 const ICON_TINT: Record<ToastType, string> = {
+  // `neutral` has no hue to carry, so it takes the quiet wash + the muted glyph `lib/color.ts`'s
+  // `FG.neutral` already resolves to — the one tone shared with the library-wide colour axis agrees
+  // with it. The circle stays a circle: the other four are round, and a square in that row would
+  // read as a different kind of thing.
+  //
+  // It is also the ONLY row with a ring, and that is the point rather than an inconsistency: the
+  // other four delineate themselves by HUE, which this one does not have. Measured on the real card
+  // (canvas-normalised, both themes): `bg-bg-subtle` against `bg-bg` is 1.05:1 in light and 1.06:1 in
+  // dark — no visible container at all, so the glyph floated where its four siblings sit in a circle.
+  // The ring lands at 1.18:1 / 1.28:1, which is not a new value to justify — it is `--color-border`,
+  // the same hairline every outlined `Card` in the library draws — and `color.ts`'s `SUBTLE.neutral`
+  // likewise ships one. The glyph itself reads at 7.36:1 / 6.89:1 against the wash, well past the
+  // 3:1 that WCAG 1.4.11 asks of non-text.
+  //
+  // (This used to cite `Callout` as agreeing. It no longer does, and the disagreement is the point:
+  // Callout unified all six tones on ONE raised square, so its row has no round siblings to match.
+  // Here four of five are circles, so the fifth must be too.)
+  neutral: "bg-bg-subtle text-fg-muted ring-1 ring-border ring-inset",
   info: "bg-bg-brand-soft text-fg-brand",
   success: "bg-bg-success-soft text-fg-success",
   warning: "bg-bg-warning-soft text-fg-warning",
@@ -400,6 +566,13 @@ function TypeIcon({ type }: { type: ToastType }) {
       className="size-5"
       aria-hidden="true"
     >
+      {/* neutral = a bell: the glyph for "a notification", carrying no verdict about it. */}
+      {type === "neutral" && (
+        <>
+          <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+          <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+        </>
+      )}
       {type === "info" && (
         <>
           <circle cx="12" cy="12" r="10" />
@@ -641,33 +814,166 @@ const CONTENT_STACKED = "data-[behind]:opacity-0 data-[expanded]:opacity-100";
 const CONTENT_ALIGN = { compact: "items-center", tall: "items-start" } as const;
 
 const ICON_CIRCLE = "flex size-9 shrink-0 items-center justify-center rounded-full";
+// The `leading` slot's cap. DIRECT-CHILD (`[&>svg]`), never a blanket `[&_svg]`: this slot receives
+// an <Avatar>, and a descendant selector at equal specificity resolves by Tailwind's emission order
+// rather than DOM proximity, so it would repaint the Avatar's own glyphs. No `aria-hidden` and no
+// size on the box — the caller owns both (docs/slot-policy.md).
+const LEADING_SLOT = "mt-0.5 [&>svg]:size-5";
 // break-words (inherited overflow-wrap) lets unbroken tokens (URLs/filenames) wrap.
 const TEXT = "flex min-w-0 flex-1 flex-col gap-0.5 break-words";
-const TITLE = "text-sm font-semibold text-fg";
+// The title row: title, then `meta` right beside it, then `trailing` pushed to the far edge.
+// `items-baseline` so a 12px timestamp sits on the same baseline as a 14px title instead of
+// centring against it. NOT `justify-between`: that pinned `meta` to the right edge, where it read as
+// a second column rather than a suffix, and a wrapping title left it stranded above its own text.
+const TITLE_ROW = "flex min-w-0 items-baseline gap-2";
+// `min-w-0` so the title can shrink instead of forcing the row wider than the card.
+const TITLE = "min-w-0 text-sm font-semibold text-fg";
+// The TITLE is the message, so it wins the width argument: `meta` truncates rather than pushing it
+// aside. `shrink-0` here was wrong in exactly one case, and the "everything overflows" story is what
+// showed it — a long timestamp took the whole row, squeezed the title to a ~90px column of one-word
+// lines, and ran under the dismiss ✕ (the content box is `overflow-hidden`, so it was clipped, not
+// wrapped). The cap keeps it from claiming more than a third of a short row either.
+const META = "min-w-0 max-w-1/3 shrink truncate text-xs font-normal text-fg-muted tabular-nums";
+// The trailing slot owns the right edge of the title row. `ml-auto` rather than `justify-between` so
+// it is the ONLY thing pushed right — with `justify-between` a missing trailing node handed the
+// right edge back to `meta`.
+const TRAILING_SLOT = "ml-auto self-center [&>svg]:size-4";
 const DESCRIPTION = "text-sm font-normal text-fg-muted";
+// The open body slot. The card owns only its PLACE and the gap above it; everything inside is the
+// caller's, including the intrinsic size that keeps the card's one height measurement honest (see
+// `ToastOptions.addOn`). `[&>img]:w-full` is the one concession — an image narrower than the column
+// would otherwise leave the block looking accidentally indented.
+const ADDON = "mt-2 [&>img]:w-full [&>img]:rounded-md [&>img]:object-cover";
+// The row owns the gap above (the old single action carried its own `mt-1.5`) and between members.
+const ACTION_ROW = "mt-2.5 flex flex-wrap items-center gap-3";
 // The Button link-variant recipe: resting brand, one-step-darker hover. `cursor-pointer`
 // because a native <button> rests on `cursor: default` — every interactive control in the
 // library opts back in (Button, CloseButton, Dialog's close-X, …).
+//
+// This is what `variant: "secondary"` draws, and it is deliberately still BRAND rather than UUI's
+// gray: it is the recipe a single toast action already shipped with, so moving from `action` to
+// `actions` changes no pixels for the common case. House style over resemblance (AGENTS §8).
 const ACTION = cn(
-  "mt-1.5 inline-flex w-fit cursor-pointer items-center rounded-xs text-sm font-semibold text-fg-brand",
+  "inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-xs text-sm font-semibold text-fg-brand",
   "transition-colors duration-100 ease-linear hover:text-fg-brand-hover",
   "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
 );
-// Shares the Dialog close-X recipe (muted fill on hover); size-7 — toast is the denser card.
+// Same SHAPE as the Dialog close-X (a ghost square that fills on hover), at size-7 — toast is the
+// denser card. Not the same token, though: this washes to `bg-bg-ghost-hover`, translucent, so it steps
+// off whatever the card's fill is instead of naming a stop. (It used to say `bg-bg-muted` and claim it
+// shared Dialog's recipe, which spells its own hover `bg-bg-subtle` — the comment was already wrong.)
 const CLOSE = cn(
   "-mr-1.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-subtle",
-  "transition-colors duration-100 ease-linear hover:bg-bg-muted hover:text-fg",
+  "transition-colors duration-100 ease-linear hover:bg-bg-ghost-hover hover:text-fg",
   "outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
 );
 // Pulls the X up to the card's top-right corner — only on the tall shape, where the row
 // is top-aligned. On the compact shape it stays centered with the title.
 const CLOSE_TALL = "-mt-1.5";
 
+// The auto-dismiss countdown, pinned to the card's bottom edge.
+//
+// It sits OUTSIDE `Toast.Content`, as a sibling: `Content` is `overflow-hidden` with `p-4`, so a bar
+// inside it would be inset by the padding and would scroll with the text.
+//
+// TWO elements, and the outer one is not optional. A `rounded-b-xl` on the bar itself does NOT work:
+// a border radius clamps to half the box's height, so on a 4px-tall bar the card's 12px corner
+// renders as 2px — while the card's own edge at that height has swept a long way inward. The result
+// is a bar whose square-ish ends stick out past the card's curve at both corners. So the clip has to
+// come from a box that is the CARD's size and therefore has the card's real radius: a full-bleed
+// `inset-0` overlay carrying `rounded-xl overflow-hidden`. The root itself cannot do the clipping —
+// `overflow-hidden` there would eat the `after:` hover bridge the stack needs to let a pointer cross
+// the gap between cards.
+const COUNTDOWN_CLIP = "pointer-events-none absolute inset-0 overflow-hidden rounded-xl";
+const COUNTDOWN = "absolute inset-x-0 bottom-0 h-1";
+// `origin-left` + scaleX composites; a width animation would lay out every frame. Paused off
+// `data-expanded`, which is the same hover/focus state that pauses Base UI's dismiss timer — without
+// that the bar would drain while the card sat waiting, which reads as broken rather than paused.
+const COUNTDOWN_FILL = cn(
+  "h-full w-full origin-left",
+  "[animation:jz-toast-countdown_var(--toast-countdown)_linear_forwards]",
+  "group-data-[expanded]/toast:[animation-play-state:paused]"
+);
+/**
+ * The bar's fill, per hue — solid roles, because a status hue carrying no text has no contrast pair
+ * to satisfy. Exactly the argument `Indicator`'s `DOT_FILL` makes for a presence dot: nothing is
+ * printed on top, so the value is chosen to be RECOGNISED rather than to be legible under a label.
+ *
+ * Type-coloured rather than always-brand because the incoherent case is the common one, not a corner:
+ * the reference block fires `toast.error(…)` and `toast.warning(…)` with the default 5000ms, so a red
+ * card was draining a purple bar.
+ */
+const COUNTDOWN_TINT: Record<SemanticColor, string> = {
+  neutral: "bg-bg-neutral-solid",
+  brand: "bg-bg-brand",
+  success: "bg-bg-success-solid",
+  warning: "bg-bg-warning-solid",
+  error: "bg-bg-error",
+  info: "bg-bg-info-solid",
+};
+
 /* -------------------------------------------------------------------------- */
 /*  Internal: maps the live `toasts` array into styled cards                  */
 /* -------------------------------------------------------------------------- */
 
-function ToastList({ position, stacked }: { position: ToastPosition; stacked: boolean }) {
+/**
+ * Resolve an action's `rel` at the one boundary where the DOM attribute is actually written.
+ *
+ * A new tab without `rel` leaks the referrer, so default it and let the caller override.
+ */
+function relFor(action: ToastActionConfig): string | undefined {
+  return action.rel?.join(" ") ?? (action.target === "_blank" ? "noreferrer" : undefined);
+}
+
+/**
+ * The action row.
+ *
+ * Rendered by us rather than through `BaseToast.Action`, because Base UI's `actionProps` is a single
+ * `button`-props object — it cannot express a row at all, and it could never carry an `href`. Nothing
+ * is lost: that part is a plain button with no focus-order or state wiring of its own (the Viewport
+ * owns focus), so these behave identically and every member still self-dismisses.
+ */
+function ToastActionRow({ actions, id }: { actions: readonly ToastActionConfig[]; id: string }) {
+  return (
+    <div className={ACTION_ROW}>
+      {actions.map((action) => {
+        // Every action closes the card — which is what makes a `{ label }` with no handler a
+        // legitimate "Dismiss"/"Later" row rather than a dead one.
+        const onClick = () => {
+          action.onClick?.();
+          closeToast(id);
+        };
+        const anchor = action.href ? { render: <a href={action.href} target={action.target} rel={relFor(action)} /> } : null;
+
+        if (action.variant === "primary") {
+          return (
+            <Button key={action.label} size="sm" variant="primary" leading={action.leading} onClick={onClick} {...anchor}>
+              {action.label}
+            </Button>
+          );
+        }
+
+        const label = (
+          <>
+            {action.leading === undefined ? null : <Slot className="[&>svg]:size-4">{action.leading}</Slot>}
+            {action.label}
+          </>
+        );
+        return action.href ? (
+          <a key={action.label} className={ACTION} href={action.href} target={action.target} rel={relFor(action)} onClick={onClick}>
+            {label}
+          </a>
+        ) : (
+          <button key={action.label} type="button" className={ACTION} onClick={onClick}>
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ToastList({ position, stacked, countdown }: { position: ToastPosition; stacked: boolean; countdown: boolean }) {
   const { toasts } = BaseToast.useToastManager();
   const rootClassName = rootClasses(position, stacked);
   const swipeDirection = SWIPE[AXIS[position]];
@@ -676,28 +982,63 @@ function ToastList({ position, stacked }: { position: ToastPosition; stacked: bo
     <>
       {toasts.map((item) => {
         const type = (item.type as ToastType) ?? "info";
-        // Title-only (no description, no action) is the one shape shorter than the icon —
-        // center the whole row on it instead of top-aligning against empty space.
-        const compact = !item.description && !item.actionProps?.children;
-        // An action carrying an `href` renders as a real anchor (⌘-click, middle-click,
-        // status bar) while keeping the identical link-button visual.
-        const link = (item.data as ToastData | undefined)?.link;
+        const data = item.data as ToastData | undefined;
+        const { leading, trailing, meta, addOn, actions } = data ?? {};
+        // Title-only is the one shape shorter than the icon — center the whole row on it instead of
+        // top-aligning against empty space. Every body element has to be in this test: when it read
+        // only `description` + the action, a card carrying just a `meta` line or an addOn was
+        // vertically centred against content that was taller than the icon.
+        const compact = !item.description && meta === undefined && addOn === undefined && trailing === undefined && !actions?.length;
+        // Base UI's `0` means "never auto-dismiss", so there is nothing to count down. Anything else
+        // is a real deadline the bar can run against.
+        const runFor = countdown && item.timeout ? item.timeout : 0;
+        // `leading` REPLACES the type glyph rather than sitting beside it. Not a contradiction worth
+        // warning about: `type` still owns the live-region priority, so the slot only overrides what
+        // the card DRAWS. It renders in a sibling <Slot>, never inside the aria-hidden span — that
+        // span's `aria-hidden` is a one-way door the caller could not undo.
         return (
-          <BaseToast.Root key={item.id} toast={item} swipeDirection={swipeDirection} data-slot="toast" className={rootClassName}>
+          <BaseToast.Root key={item.id} toast={item} swipeDirection={swipeDirection} data-slot="toast" className={cn("group/toast", rootClassName)}>
             <BaseToast.Content className={cn(CONTENT, compact ? CONTENT_ALIGN.compact : CONTENT_ALIGN.tall, stacked && CONTENT_STACKED)}>
-              <span className={cn(ICON_CIRCLE, ICON_TINT[type])} aria-hidden="true">
-                <TypeIcon type={type} />
-              </span>
+              {leading === undefined ? (
+                <span className={cn(ICON_CIRCLE, ICON_TINT[type])} aria-hidden="true">
+                  <TypeIcon type={type} />
+                </span>
+              ) : (
+                <Slot className={LEADING_SLOT}>{leading}</Slot>
+              )}
               <div className={TEXT}>
-                <BaseToast.Title className={TITLE} />
+                {meta === undefined && trailing === undefined ? (
+                  <BaseToast.Title className={TITLE} />
+                ) : (
+                  <div className={TITLE_ROW}>
+                    <BaseToast.Title className={TITLE} />
+                    {meta === undefined ? null : <span className={META}>{meta}</span>}
+                    {trailing === undefined ? null : <Slot className={TRAILING_SLOT}>{trailing}</Slot>}
+                  </div>
+                )}
                 <BaseToast.Description className={DESCRIPTION} />
-                {/* Renders only when `actionProps.children` is set. */}
-                <BaseToast.Action className={ACTION} render={link ? <a href={link.href} target={link.target} rel={link.rel} /> : undefined} />
+                {addOn === undefined ? null : <div className={ADDON}>{addOn}</div>}
+                {actions?.length ? <ToastActionRow actions={actions} id={item.id} /> : null}
               </div>
               <BaseToast.Close className={cn(CLOSE, !compact && CLOSE_TALL)} aria-label="Dismiss">
                 <CloseIcon />
               </BaseToast.Close>
             </BaseToast.Content>
+
+            {runFor > 0 ? (
+              // Keyed on `updateKey` so `toast.update` — which resets Base UI's dismiss timer —
+              // remounts the fill and restarts the animation with it. Without the key the bar would
+              // keep draining from wherever it had got to while the real deadline had moved.
+              <div className={COUNTDOWN_CLIP} aria-hidden="true">
+                <div className={COUNTDOWN}>
+                  <div
+                    key={item.updateKey ?? 0}
+                    className={cn(COUNTDOWN_FILL, COUNTDOWN_TINT[TYPE_COLOR[type]])}
+                    style={{ "--toast-countdown": `${runFor}ms` } as React.CSSProperties}
+                  />
+                </div>
+              </div>
+            ) : null}
           </BaseToast.Root>
         );
       })}
@@ -736,6 +1077,20 @@ export interface ToastProviderProps {
    */
   stacked?: boolean;
   /**
+   * Draw the auto-dismiss countdown — a thin bar on each card's bottom edge that drains over the
+   * toast's own `duration`, so a reader can see how long is left rather than being surprised.
+   *
+   * Derived rather than configured per toast: there is no `countdown` in `ToastOptions`, because the
+   * bar is a function of a duration that already exists. A card with `duration: Infinity` shows no
+   * bar either way — nothing to count down. It pauses with the timer on hover/focus.
+   *
+   * App-wide, like `stacked`: it describes how the whole region feels, and two cards disagreeing
+   * about it would read as a bug. Set `false` to switch it off everywhere.
+   *
+   * @default true
+   */
+  countdown?: boolean;
+  /**
    * Layout/offset only (e.g. nudge the viewport inset past a fixed app header),
    * merged onto the viewport via `cn()`. Not for restyling cards. Prefer
    * `position` for the anchor itself.
@@ -749,6 +1104,7 @@ export interface ToastProviderProps {
 function ToastRegion(props: {
   position: ToastPosition;
   stacked: boolean;
+  countdown: boolean;
   duration: number;
   limit: number;
   /** The provider's own position keeps the plain landmark name. */
@@ -756,7 +1112,7 @@ function ToastRegion(props: {
   className?: string;
   children?: React.ReactNode;
 }) {
-  const { position, stacked, duration, limit, primary, className, children } = props;
+  const { position, stacked, countdown, duration, limit, primary, className, children } = props;
 
   // `limit` is a visible-toast COUNT: `0` renders a provider that can never show anything, which is
   // indistinguishable from "toasts are broken" at the call site.
@@ -789,7 +1145,7 @@ function ToastRegion(props: {
           aria-label={primary ? "Notifications" : `Notifications (${position.replace("-", " ")})`}
           className={cn(VIEWPORT, VIEWPORT_POSITION[position], !stacked && VIEWPORT_LIST[EDGE[position]], className)}
         >
-          <ToastList position={position} stacked={stacked} />
+          <ToastList position={position} stacked={stacked} countdown={countdown} />
         </BaseToast.Viewport>
       </BaseToast.Portal>
     </BaseToast.Provider>
@@ -811,7 +1167,7 @@ const regionsSnapshot = () => regionsVersion;
  * stays one provider, one viewport, one live region.
  */
 export function ToastProvider(props: ToastProviderProps) {
-  const { duration = 5000, limit = 3, position = "top-right", stacked = true, className, children } = props;
+  const { duration = 5000, limit = 3, position = "top-right", stacked = true, countdown = true, className, children } = props;
 
   // Keep the facade's defaults in sync with this provider, so `toast(...)` calls
   // (which run outside React) land in the right place at the right pace.
@@ -856,6 +1212,7 @@ export function ToastProvider(props: ToastProviderProps) {
           position={p}
           primary={p === position}
           stacked={stacked}
+          countdown={countdown}
           duration={duration}
           limit={limit}
           className={className}

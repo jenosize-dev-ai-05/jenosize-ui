@@ -179,6 +179,13 @@
   /* Borders */
   --color-border: var(--color-gray-200);
   --color-border-strong: var(--color-gray-300);
+  /* One stop SOFTER than `border` — a secondary rule that must read as subordinate to the grid it
+   * subdivides, never as a peer of it. Minted for the calendar's sub-hour slot line: ruling every
+   * 30-minute step at full `border` weight turns a time grid into ruled paper, and dropping the rule
+   * entirely (what it did before) leaves an hour box with no internal reference at all. Both sides
+   * step one stop off `border` — gray-100 against gray-200 in light, gray-900 against gray-800 in
+   * dark — so the hierarchy survives the theme flip rather than inverting with it. */
+  --color-border-subtle: var(--color-gray-100);
   /* Elevated-surface hairline — Untitled UI `border-secondary_alt` (black/10% in
    * light, neutral-800 in dark). A translucent inset ring on menu/listbox popups
    * (Select / Combobox), softer than the gray-200 `border` divider. */

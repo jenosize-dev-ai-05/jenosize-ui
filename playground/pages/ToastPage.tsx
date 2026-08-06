@@ -1,7 +1,20 @@
-import { Check, Download, RefreshCw, Rocket, Trash2 } from "lucide-react";
+import { Check, Download, MessageSquare, RefreshCw, Rocket, Sparkles, Trash2 } from "lucide-react";
 import * as React from "react";
 
-import { Button, cn, Input, toast, type ToastActionConfig, type ToastOptions, type ToastPosition, type ToastType } from "../../src";
+import {
+  Avatar,
+  Badge,
+  Card,
+  Button,
+  cn,
+  Indicator,
+  Input,
+  toast,
+  type ToastActionConfig,
+  type ToastOptions,
+  type ToastPosition,
+  type ToastType,
+} from "../../src";
 import { TOAST_PROVIDER_DEFAULTS, useToastConfig, type ToastProviderConfig } from "../toast-config";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -13,10 +26,17 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
+import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
+
+/** This page's stage geometry, bound once so every story below stays consistent. */
+function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
+  return <StoryPlaygroundBase stageClassName={cn("min-h-[200px]", stageClassName)} {...props} />;
+}
 
 /* ---------------------------------------------------------------- shared */
 
 const TYPE_OPTIONS = [
+  { value: "neutral", label: "Neutral" },
   { value: "info", label: "Info" },
   { value: "success", label: "Success" },
   { value: "warning", label: "Warning" },
@@ -35,34 +55,6 @@ function delay(ms: number): Promise<void> {
 /* ---------------------------------------------------------------- shared shells */
 
 /** One story = a live preview + the controls that drive it (+ note/code footer). */
-function StoryPlayground({
-  title,
-  description,
-  preview,
-  controls,
-  footer,
-}: {
-  title: string;
-  description: React.ReactNode;
-  preview: React.ReactNode;
-  controls: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        <p className="text-sm text-fg-muted">{description}</p>
-      </div>
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 rounded-lg border border-border bg-bg p-6">{preview}</div>
-        <ControlPanel>{controls}</ControlPanel>
-      </div>
-      {footer}
-    </section>
-  );
-}
-
 /** The muted "what the current selection means" line under a story playground. */
 function Note({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-fg-muted">{children}</p>;
@@ -91,6 +83,29 @@ const TOAST_POSITION_OPTIONS = [
   { value: "bottom-right", label: "bottom-right" },
 ] as const;
 
+/** Which node goes in the `leading` slot — or none, leaving the type glyph in place. */
+type LeadingMode = "none" | "avatar" | "icon";
+
+const LEADING_OPTIONS = [
+  { value: "none", label: "Type glyph" },
+  { value: "avatar", label: "Avatar" },
+  { value: "icon", label: "Custom icon" },
+] as const;
+
+/**
+ * What goes in the open `addOn` body slot — both are just nodes the caller composes.
+ *
+ * Deliberately NOT offering a progress bar here. The card already draws one on its bottom edge for
+ * the dismiss countdown, and a second bar in the body reads as a bug rather than as two different
+ * measurements. `addOn` still accepts one; the demo just does not teach it.
+ */
+type AddOnMode = "none" | "image";
+
+const ADDON_OPTIONS = [
+  { value: "none", label: "None" },
+  { value: "image", label: "Image" },
+] as const;
+
 type ToastCfg = {
   type: ToastType;
   title: string;
@@ -98,12 +113,23 @@ type ToastCfg = {
   withAction: boolean;
   actionLabel: string;
   actionHref: string; // empty = a button action; set = a real <a>
+  actionPrimary: boolean; // the action's `variant` — a Button rather than link text
+  withSecondAction: boolean; // adds a dismiss-only row BEFORE it (UUI's order)
+  leading: LeadingMode;
+  withTrailing: boolean;
+  meta: string; // empty = no meta line
+  addOn: AddOnMode;
   position: ToastPosition | "inherit"; // "inherit" = omit `position` from the call
   durationMode: DurationMode;
   duration: string; // ms as text, used when durationMode === "custom"
   dedupeId: string; // empty = auto-generated id
   withOnClose: boolean;
 };
+
+/* A local stand-in for a real avatar/thumbnail. Both hosts are already stubbed by the visual
+   harness (tests/visual/pages.spec.ts), so the baselines never depend on the network. */
+const DEMO_PHOTO = "https://i.pravatar.cc/80?img=47";
+const DEMO_SHOT = "https://i.pravatar.cc/600?img=12";
 
 function parseDuration(raw: string): number | undefined {
   const n = Number(raw);
@@ -114,17 +140,46 @@ function parseDuration(raw: string): number | undefined {
 function toastAction(c: ToastCfg): ToastActionConfig {
   const label = c.actionLabel || "Undo";
   const href = c.actionHref.trim();
-  return href ? { label, href } : { label, onClick: () => toast("Action pressed") };
+  const variant = c.actionPrimary ? ("primary" as const) : undefined;
+  return href ? { label, href, variant } : { label, variant, onClick: () => toast("Action pressed") };
+}
+
+/** The whole row. A handler-less `{ label: "Later" }` IS the dismiss-only secondary. */
+function toastActions(c: ToastCfg): ToastActionConfig[] {
+  if (!c.withAction) return [];
+  return c.withSecondAction ? [{ label: "Later" }, toastAction(c)] : [toastAction(c)];
+}
+
+/** The `leading` node for the current config. */
+function toastLeading(c: ToastCfg): React.ReactNode {
+  if (c.leading === "avatar") return <Avatar size="sm" src={DEMO_PHOTO} name="Katherine Moss" />;
+  if (c.leading === "icon") return <Sparkles />;
+  return undefined;
+}
+
+/** The `addOn` node for the current config. The caller owns the intrinsic size and the label. */
+function toastAddOn(c: ToastCfg): React.ReactNode {
+  if (c.addOn === "image") return <img src={DEMO_SHOT} alt="What changed in this release" className="aspect-video" />;
+  return undefined;
 }
 
 /** Serialize the SAME config the Fire button enqueues, so preview and code can't drift. */
 function buildToastCode(c: ToastCfg): string {
   const opts: string[] = [];
   if (c.description) opts.push(`  description: ${JSON.stringify(c.description)},`);
+  if (c.leading === "avatar") opts.push(`  leading: <Avatar size="sm" src={photo} name="Katherine Moss" />,`);
+  else if (c.leading === "icon") opts.push(`  leading: <Sparkles />,`);
+  if (c.withTrailing) opts.push(`  trailing: <Badge seamless size="sm">3</Badge>,`);
+  if (c.meta.trim()) opts.push(`  meta: ${JSON.stringify(c.meta.trim())},`);
+  // The caller owns the intrinsic size (`aspect-video`) and the label — see ToastOptions.addOn.
+  if (c.addOn === "image") opts.push(`  addOn: <img src={shot} alt="What changed in this release" className="aspect-video" />,`);
   if (c.withAction) {
     const label = JSON.stringify(c.actionLabel || "Undo");
     const href = c.actionHref.trim();
-    opts.push(href ? `  action: { label: ${label}, href: ${JSON.stringify(href)} },` : `  action: { label: ${label}, onClick: () => {} },`);
+    const variant = c.actionPrimary ? `, variant: "primary"` : "";
+    const main = href ? `{ label: ${label}, href: ${JSON.stringify(href)}${variant} }` : `{ label: ${label}${variant}, onClick: () => {} }`;
+    // A handler-less entry is the dismiss-only secondary — every action closes the card.
+    opts.push(c.withSecondAction ? `  actions: [{ label: "Later" }, ${main}],` : `  actions: [${main}],`);
   }
   if (c.position !== "inherit") opts.push(`  position: ${JSON.stringify(c.position)},`);
   if (c.durationMode === "persistent") opts.push(`  duration: Infinity,`);
@@ -144,6 +199,12 @@ function ToastPlayground() {
     withAction: false,
     actionLabel: "Undo",
     actionHref: "",
+    actionPrimary: false,
+    withSecondAction: false,
+    leading: "none",
+    withTrailing: false,
+    meta: "",
+    addOn: "none",
     position: "inherit",
     durationMode: "default",
     duration: "10000",
@@ -159,7 +220,16 @@ function ToastPlayground() {
   function fire() {
     const options: ToastOptions = {};
     if (cfg.description) options.description = cfg.description;
-    if (cfg.withAction) options.action = toastAction(cfg);
+    if (cfg.leading !== "none") options.leading = toastLeading(cfg);
+    if (cfg.withTrailing)
+      options.trailing = (
+        <Badge seamless size="sm">
+          3
+        </Badge>
+      );
+    if (cfg.meta.trim()) options.meta = cfg.meta.trim();
+    if (cfg.addOn !== "none") options.addOn = toastAddOn(cfg);
+    if (cfg.withAction) options.actions = toastActions(cfg);
     if (cfg.durationMode === "persistent") options.duration = Infinity;
     else if (cfg.durationMode === "custom") {
       const ms = parseDuration(cfg.duration);
@@ -178,15 +248,15 @@ function ToastPlayground() {
         <p className="text-sm text-fg-muted">Configure a toast, fire it from the button, and copy the exact imperative call.</p>
       </div>
 
-      <div className="grid gap-6 rounded-xl border border-border bg-bg-subtle p-6 sm:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 rounded-lg border border-border bg-bg p-6">
+      <Card variant="outlined" padding="lg" className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+        <Card variant="outlined" padding="lg" className="flex min-h-[200px] flex-col items-center justify-center gap-4">
           <Button onClick={fire}>Fire toast</Button>
           {cfg.withOnClose ? (
             <p className="text-sm text-fg-muted">
               onClose fired <span className="font-semibold text-fg">{closed}</span> time{closed === 1 ? "" : "s"}
             </p>
           ) : null}
-        </div>
+        </Card>
 
         <ControlPanel>
           <Field label="Type">
@@ -204,8 +274,14 @@ function ToastPlayground() {
                 placeholder="/invoices/8412"
                 onChange={(v) => set("actionHref", v)}
               />
+              <ControlToggle label='variant="primary" (a real Button)' checked={cfg.actionPrimary} onChange={(v) => set("actionPrimary", v)} />
+              <ControlToggle label='Add a "Later" secondary' checked={cfg.withSecondAction} onChange={(v) => set("withSecondAction", v)} />
             </>
           ) : null}
+          <ControlSelect label="Leading" value={cfg.leading} options={LEADING_OPTIONS} onChange={(v) => set("leading", v)} />
+          <ControlToggle label="Trailing (a count Badge)" checked={cfg.withTrailing} onChange={(v) => set("withTrailing", v)} />
+          <ControlTextInput label="Meta (beside the title)" value={cfg.meta} placeholder="2 mins ago" onChange={(v) => set("meta", v)} />
+          <ControlSelect label="addOn (after the description)" value={cfg.addOn} options={ADDON_OPTIONS} onChange={(v) => set("addOn", v)} />
           <ControlSelect label="Position (this toast only)" value={cfg.position} options={TOAST_POSITION_OPTIONS} onChange={(v) => set("position", v)} />
           <Field label="Duration">
             <SegmentedControl aria-label="Duration" value={cfg.durationMode} options={DURATION_MODE_OPTIONS} onChange={(v) => set("durationMode", v)} />
@@ -216,7 +292,7 @@ function ToastPlayground() {
           <ControlTextInput label="Dedupe id" value={cfg.dedupeId} placeholder="auto-generated" onChange={(v) => set("dedupeId", v)} />
           <ControlToggle label="With onClose" checked={cfg.withOnClose} onChange={(v) => set("withOnClose", v)} />
         </ControlPanel>
-      </div>
+      </Card>
 
       <CodeBlock code={buildToastCode(cfg)} />
     </section>
@@ -240,19 +316,19 @@ async function save() {
 
   toast.success("Changes saved", {
     description: \`Your display name is now “\${name}”.\`,
-    action: {
+    actions: [{
       label: "Undo",
       onClick: async () => {
         setName(previous);
         await api.updateProfile({ name: previous });
         toast("Change reverted", { description: \`Back to “\${previous}”.\` });
       },
-    },
+    }],
   });
 }
 
 <form onSubmit={(e) => { e.preventDefault(); void save(); }} className="flex flex-col gap-4">
-  <Input label="Display name" value={name} onChange={(e) => setName(e.target.value)} fullWidth />
+  <Input label="Display name" value={name} onChange={(e) => setName(e.target.value)} />
   <Button type="submit" loading={saving} showTextWhileLoading leading={<Check />}>
     Save changes
   </Button>
@@ -270,35 +346,38 @@ function ProfileSettingsCard() {
 
     toast.success("Changes saved", {
       description: `Your display name is now “${name}”.`,
-      action: {
-        label: "Undo",
-        onClick: () => {
-          setName(previous);
-          toast("Change reverted", { description: `Back to “${previous}”.` });
+      actions: [
+        {
+          label: "Undo",
+          onClick: () => {
+            setName(previous);
+            toast("Change reverted", { description: `Back to “${previous}”.` });
+          },
         },
-      },
+      ],
     });
   }
 
   return (
-    <form
-      className="w-full max-w-sm rounded-xl border border-border bg-bg p-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save();
-      }}
-    >
-      <h4 className="text-sm font-semibold text-fg">Profile</h4>
-      <p className="mt-1 text-sm text-fg-muted">This is how your name appears to your teammates.</p>
-      <div className="mt-4 flex flex-col gap-4">
-        <Input label="Display name" value={name} onChange={(e) => setName(e.target.value)} fullWidth />
-        {/* data-hero-open: the gallery clicks this, waits for the portal, and shoots the
-         *  live toast card — a toast's only meaningful visual. */}
-        <Button data-hero-open="[data-slot=toast]" type="submit" loading={saving} showTextWhileLoading leading={<Check />}>
-          Save changes
-        </Button>
-      </div>
-    </form>
+    <Card variant="outlined" padding="none" className="w-full max-w-sm p-5">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <h4 className="text-sm font-semibold text-fg">Profile</h4>
+        <p className="mt-1 text-sm text-fg-muted">This is how your name appears to your teammates.</p>
+        <div className="mt-4 flex flex-col gap-4">
+          <Input label="Display name" value={name} onChange={(e) => setName(e.target.value)} />
+          {/* data-hero-open: the gallery clicks this, waits for the portal, and shoots the
+           *  live toast card — a toast's only meaningful visual. */}
+          <Button data-hero-open="[data-slot=toast]" type="submit" loading={saving} showTextWhileLoading leading={<Check />}>
+            Save changes
+          </Button>
+        </div>
+      </form>
+    </Card>
   );
 }
 
@@ -314,7 +393,7 @@ function exportCsv() {
     toast.error("Export failed", {
       description: "The report service timed out after 30s.",
       duration: Infinity,                 // a failure waits for the user
-      action: { label: "Retry", onClick: exportCsv },
+      actions: [{ label: "Retry", onClick: exportCsv }],
     });
     return;
   }
@@ -323,7 +402,7 @@ function exportCsv() {
   // renders a real <a>, so ⌘-click and the status bar behave as the user expects.
   toast.success("Export ready", {
     description: "transactions-2026-Q3.csv · 1.4 MB",
-    action: { label: "Download", href: "/exports/transactions-2026-Q3.csv" },
+    actions: [{ label: "Download", href: "/exports/transactions-2026-Q3.csv" }],
   });
 }
 
@@ -342,7 +421,7 @@ function ExportRowCard() {
       toast.error("Export failed", {
         description: "The report service timed out after 30s.",
         duration: Infinity,
-        action: { label: "Retry", onClick: exportCsv },
+        actions: [{ label: "Retry", onClick: exportCsv }],
       });
       return;
     }
@@ -350,12 +429,12 @@ function ExportRowCard() {
     toast.success("Export ready", {
       // A download is a navigation — an href action renders a real <a>.
       description: "transactions-2026-Q3.csv · 1.4 MB",
-      action: { label: "Download", href: "/exports/transactions-2026-Q3.csv" },
+      actions: [{ label: "Download", href: "/exports/transactions-2026-Q3.csv" }],
     });
   }, []);
 
   return (
-    <div className="flex w-full max-w-md items-center justify-between gap-4 rounded-xl border border-border bg-bg p-5">
+    <Card variant="outlined" padding="none" className="flex w-full max-w-md items-center justify-between gap-4 p-5">
       <div className="min-w-0">
         <h4 className="text-sm font-semibold text-fg">Transactions</h4>
         <p className="mt-1 text-sm text-fg-muted">Q3 2026 · 8,412 rows</p>
@@ -363,7 +442,7 @@ function ExportRowCard() {
       <Button variant="secondary" leading={<Download />} onClick={exportCsv}>
         Export CSV
       </Button>
-    </div>
+    </Card>
   );
 }
 
@@ -397,7 +476,7 @@ function toastPromise(promise, messages) {
       type: "error",
       title: messages.error(error),
       duration: Infinity,
-      action: { label: "Retry", onClick: () => {} },
+      actions: [{ label: "Retry", onClick: () => {} }],
     }),
   );
 
@@ -429,7 +508,7 @@ function PromiseToastPlayground() {
         type: "error",
         title: "Deploy failed — build step exited with code 1",
         duration: Infinity,
-        action: { label: "Retry", onClick: () => void deploy() },
+        actions: [{ label: "Retry", onClick: () => void deploy() }],
       });
     }
     setRunning(false);
@@ -468,6 +547,194 @@ function PromiseToastPlayground() {
   );
 }
 
+/* -------- Story 8: the trailing slot ---------------------------------------- */
+
+const TRAILING_CODE = `{/* trailing owns the RIGHT edge of the title row, before the dismiss ✕.
+    meta sits next to the title instead of competing for that edge. */}
+toast.neutral("3 new comments on Q3 roadmap", {
+  description: "Katherine, Amelie and Olivia replied.",
+  leading: <Avatar size="sm" src={katherine.photo} name="Katherine Moss" />,
+  meta: "just now",
+  trailing: <Badge seamless size="sm">3</Badge>,
+  actions: [{ label: "Dismiss" }, { label: "Open thread", variant: "primary", onClick: openThread }],
+});
+
+{/* a status dot works the same way — and because a slot never aria-hidden's the
+    caller's node, an <Indicator> hides ITSELF while a count Badge is announced */}
+toast.warning("Sync degraded", {
+  description: "Retrying every 30 seconds.",
+  trailing: <Indicator color="warning" pulse />,
+});`;
+
+const showTrailingCount = () =>
+  toast.neutral("3 new comments on Q3 roadmap", {
+    description: "Katherine, Amelie and Olivia replied.",
+    leading: <Avatar size="sm" src={DEMO_PHOTO} name="Katherine Moss" />,
+    meta: "just now",
+    trailing: (
+      <Badge seamless size="sm">
+        3
+      </Badge>
+    ),
+    actions: [{ label: "Dismiss" }, { label: "Open thread", variant: "primary", onClick: () => toast.success("Opening the thread…") }],
+  });
+
+const showTrailingDot = () =>
+  toast.warning("Sync degraded", {
+    description: "Retrying every 30 seconds.",
+    trailing: <Indicator color="warning" pulse />,
+  });
+
+function TrailingStory() {
+  return (
+    <ExampleBlock
+      title="The trailing slot — the right edge of the title row"
+      description="leading's counterpart, and the reason meta moved: with the timestamp pinned right there was nowhere for a count or a status dot to go. Now meta reads as a suffix to the title and trailing takes the edge. Both are node slots, so the caller composes them — and neither is aria-hidden, which is what keeps a count announced while an Indicator hides itself."
+      code={TRAILING_CODE}
+      align="center"
+    >
+      <div className={ROW}>
+        <Button variant="secondary" leading={<MessageSquare />} onClick={showTrailingCount}>
+          A count chip
+        </Button>
+        <Button variant="secondary" onClick={showTrailingDot}>
+          A status dot
+        </Button>
+      </div>
+    </ExampleBlock>
+  );
+}
+
+/* -------- Story 4: a mention (leading Avatar + meta timestamp) --------------- */
+
+const MENTION_CODE = `{/* the leading slot REPLACES the type glyph — and because slots are node-typed,
+    the caller owns the Avatar's size and its a11y semantics (the name is announced,
+    because a slot never aria-hidden's the caller's node) */}
+toast.neutral("Katherine Moss mentioned you", {
+  description: "“can you take a look at the Q3 deck before Friday?”",
+  leading: <Avatar size="sm" src={katherine.photo} name="Katherine Moss" />,
+  meta: "2 mins ago",
+  actions: [
+    { label: "Dismiss" },
+    { label: "Reply", variant: "primary", onClick: () => openThread(mention.id) },
+  ],
+});`;
+
+const showMention = () =>
+  toast.neutral("Katherine Moss mentioned you", {
+    description: "“can you take a look at the Q3 deck before Friday?”",
+    leading: <Avatar size="sm" src={DEMO_PHOTO} name="Katherine Moss" />,
+    meta: "2 mins ago",
+    actions: [{ label: "Dismiss" }, { label: "Reply", variant: "primary", onClick: () => toast.success("Opening the thread…") }],
+  });
+
+function MentionStory() {
+  return (
+    <ExampleBlock
+      title="A mention — who, what, and when"
+      description="Three things arrive together here. `leading` swaps the type glyph for the person's Avatar; `meta` puts the timestamp on the title's baseline instead of stealing the description; and the action row pairs a handler-less “Dismiss” with a primary “Reply”. That first entry needs no onClick at all — every action closes the card, so the label IS the behaviour."
+      code={MENTION_CODE}
+      align="center"
+    >
+      <Button variant="secondary" leading={<MessageSquare />} onClick={showMention}>
+        Show the mention
+      </Button>
+    </ExampleBlock>
+  );
+}
+
+/* -------- Story 5: an update offer (two actions, one primary) ---------------- */
+
+const UPDATE_OFFER_CODE = `{/* array order IS render order, and UUI's convention is secondary-first.
+    Give exactly ONE action variant:"primary" — it is the thing you want pressed. */}
+toast.neutral("Version 1.4.1 is now available", {
+  description: "Includes the all-new dashboard view. Pages and exports load faster.",
+  duration: Infinity,
+  actions: [
+    { label: "Later" },
+    { label: "Install now", variant: "primary", onClick: () => void installUpdate() },
+  ],
+});`;
+
+function UpdateOfferStory() {
+  const [installed, setInstalled] = React.useState(false);
+
+  const fire = () =>
+    toast.neutral("Version 1.4.1 is now available", {
+      description: "Includes the all-new dashboard view. Pages and exports load faster.",
+      duration: Infinity,
+      actions: [
+        { label: "Later" },
+        {
+          label: "Install now",
+          variant: "primary",
+          onClick: () => {
+            setInstalled(true);
+            toast.success("Update installed", { description: "Reload to pick up the new dashboard." });
+          },
+        },
+      ],
+    });
+
+  return (
+    <ExampleBlock
+      title="Two actions, and only one of them is primary"
+      description="The one card that asks for a decision rather than reporting a result — so it stays up (duration: Infinity) and its primary action is a real Button, not link text. The secondary stays link-style, which is what keeps a two-action row from reading as two equal choices."
+      code={UPDATE_OFFER_CODE}
+      align="center"
+    >
+      <div className="flex flex-col items-center gap-3">
+        <Button variant="secondary" leading={<Rocket />} onClick={fire}>
+          Offer the update
+        </Button>
+        {installed ? <p className="text-sm text-fg-muted">Installed — fire it again to reset.</p> : null}
+      </div>
+    </ExampleBlock>
+  );
+}
+
+/* -------- Story 7: a release note with a thumbnail -------------------------- */
+
+const RELEASE_CODE = `{/* aspect-video is not decoration — Base UI measures the card ONCE, and an
+    <img> with no reserved box contributes zero height to that measurement, so a
+    bare one clips its own lower half and everything under it. Declare a ratio. */}
+toast.neutral("We've just released an update", {
+  description: "Check out the all-new dashboard view.",
+  addOn: (
+    <img
+      src="/releases/1.4.1.png"
+      alt="The new dashboard, showing the metrics row"
+      className="aspect-video"
+    />
+  ),
+  actions: [
+    { label: "Dismiss" },
+    { label: "Changelog", href: "/changelog" },
+  ],
+});`;
+
+const showRelease = () =>
+  toast.neutral("We've just released an update", {
+    description: "Check out the all-new dashboard view.",
+    addOn: <img src={DEMO_SHOT} alt="The new dashboard, showing the metrics row" className="aspect-video" />,
+    actions: [{ label: "Dismiss" }, { label: "Changelog", href: "/changelog" }],
+  });
+
+function ReleaseImageStory() {
+  return (
+    <ExampleBlock
+      title="A release note that shows the thing"
+      description="A thumbnail is just a node in addOn — no image prop, no ToastImage type. The card owns where the block sits; you own what is in it, which includes the two things it can no longer do for you: declare an intrinsic ratio (or the card's single height measurement clips it) and write the alt."
+      code={RELEASE_CODE}
+      align="center"
+    >
+      <Button variant="secondary" leading={<Sparkles />} onClick={showRelease}>
+        Announce the release
+      </Button>
+    </ExampleBlock>
+  );
+}
+
 /* ================================================================== */
 /*  BEHAVIORAL — the rubric, each as its own interactive playground    */
 /* ================================================================== */
@@ -500,7 +767,7 @@ toast.update(id, {
   type: "success",
   title: "Upload complete",
   description: "Saved to Shared/Finance.",
-  action: { label: "View file", onClick: () => {} },
+  actions: [{ label: "View file", onClick: () => {} }],
   duration: 5000,
 });`
       : `
@@ -510,7 +777,7 @@ toast.update(id, {
   type: "error",
   title: "Upload failed",
   description: "The connection dropped at 76%.",
-  action: { label: "Retry", onClick: () => {} },
+  actions: [{ label: "Retry", onClick: () => {} }],
   duration: Infinity,
 });`;
 
@@ -522,7 +789,7 @@ toast.update(id, {
 toast.dismiss(id);
 toast.success("Upload complete", {
   description: "Saved to Shared/Finance.",
-  action: { label: "View file", onClick: () => {} },
+  actions: [{ label: "View file", onClick: () => {} }],
 });`
       : `
 
@@ -530,7 +797,7 @@ toast.success("Upload complete", {
 toast.dismiss(id);
 toast.error("Upload failed", {
   description: "The connection dropped at 76%.",
-  action: { label: "Retry", onClick: () => {} },
+  actions: [{ label: "Retry", onClick: () => {} }],
   duration: Infinity,
 });`;
 
@@ -574,14 +841,16 @@ function TransitionPlayground() {
           const success = cfg.outcome === "success";
           const title = success ? "Upload complete" : "Upload failed";
           const description = success ? "Saved to Shared/Finance." : "The connection dropped at 76%.";
-          const action = success ? { label: "View file", onClick: () => toast("Opening Q3-report.pdf…") } : { label: "Retry", onClick: () => run() };
+          const actions = success ? [{ label: "View file", onClick: () => toast("Opening Q3-report.pdf…") }] : [{ label: "Retry", onClick: () => run() }];
           const duration = success ? 5000 : Infinity;
 
           if (cfg.inPlace) {
-            toast.update(id, { type: success ? "success" : "error", title, description, action, duration });
+            // `addOn: undefined` is how a field is CLEARED — the bar has to go when the operation
+            // resolves, and an absent key would leave the last tick on screen.
+            toast.update(id, { type: success ? "success" : "error", title, description, actions, duration, addOn: undefined });
           } else {
             toast.dismiss(id);
-            toast[success ? "success" : "error"](title, { description, action, duration });
+            toast[success ? "success" : "error"](title, { description, actions, duration });
           }
         },
         cfg.progress ? 1900 : 1200
@@ -631,7 +900,7 @@ function TransitionPlayground() {
 
 /* -------- Overflow: long content inside the fixed max-w-sm card ------------- */
 
-type OverflowPreset = "titleOnly" | "short" | "longTitle" | "longDescription" | "unbrokenToken" | "longWithAction";
+type OverflowPreset = "titleOnly" | "short" | "longTitle" | "longDescription" | "unbrokenToken" | "longWithAction" | "everything";
 
 const OVERFLOW_OPTIONS = [
   { value: "short", label: "Short (baseline)" },
@@ -640,10 +909,22 @@ const OVERFLOW_OPTIONS = [
   { value: "longDescription", label: "Long description" },
   { value: "unbrokenToken", label: "Unbroken filename" },
   { value: "longWithAction", label: "Long + action" },
+  { value: "everything", label: "Everything at once" },
 ] as const;
 
 /** Single source for both the live toast and its code — preview and snippet can't drift. */
-const OVERFLOW_CONTENT: Record<OverflowPreset, { type: ToastType; title: string; description?: string; action?: string; note: string }> = {
+const OVERFLOW_CONTENT: Record<
+  OverflowPreset,
+  {
+    type: ToastType;
+    title: string;
+    description?: string;
+    action?: string;
+    /** The kitchen-sink case: every slot filled, every one of them too long. */
+    everything?: boolean;
+    note: string;
+  }
+> = {
   titleOnly: {
     type: "success",
     title: "Copied to clipboard",
@@ -680,13 +961,39 @@ const OVERFLOW_CONTENT: Record<OverflowPreset, { type: ToastType; title: string;
     action: "Retry now",
     note: "The action sits under the text column, so it stays left-aligned and reachable no matter how many lines the message wrapped to.",
   },
+  everything: {
+    type: "neutral",
+    title: "Katherine Moss commented on the Q3 revenue consolidation roadmap and asked three follow-up questions",
+    description:
+      "“Can you confirm the EU figures were restated after the September correction, and whether the forecast tab still points at the old workbook?” — plus 2 more replies in the thread.",
+    action: "Open the whole thread in a new tab",
+    everything: true,
+    note: "Every slot filled and every one of them too long: a wrapping title, a long meta, a long description, an avatar in `leading`, a count in `trailing`, a 16:9 addOn, and two actions whose labels are longer than the card. The things to check — meta stays on the title's FIRST line and never wraps (`shrink-0`), trailing keeps the right edge, the action row wraps to two lines instead of overflowing, and the countdown bar still sits flush on the bottom edge of a much taller card.",
+  },
 };
+
+/** The extra slots the `everything` preset fills — one place, so preview and snippet can't drift. */
+const OVERFLOW_META = "about 2 hours ago, on the shared workbook";
 
 function buildOverflowCode(preset: OverflowPreset, persistent: boolean): string {
   const c = OVERFLOW_CONTENT[preset];
   const opts: string[] = [];
   if (c.description) opts.push(`  description: ${JSON.stringify(c.description)},`);
-  if (c.action) opts.push(`  action: { label: ${JSON.stringify(c.action)}, onClick: () => {} },`);
+  if (c.everything) {
+    opts.push(
+      `  leading: <Avatar size="sm" src={photo} name="Katherine Moss" />,`,
+      `  meta: ${JSON.stringify(OVERFLOW_META)},`,
+      `  trailing: <Badge seamless size="sm">12</Badge>,`,
+      `  addOn: <img src={shot} alt="The commented slide" className="aspect-video" />,`
+    );
+  }
+  if (c.action) {
+    opts.push(
+      c.everything
+        ? `  actions: [{ label: "Not now, remind me tomorrow" }, { label: ${JSON.stringify(c.action)}, variant: "primary", onClick: () => {} }],`
+        : `  actions: [{ label: ${JSON.stringify(c.action)}, onClick: () => {} }],`
+    );
+  }
   if (persistent) opts.push(`  duration: Infinity,`);
   const title = JSON.stringify(c.title);
   if (opts.length === 0) return `toast.${c.type}(${title});`;
@@ -698,10 +1005,26 @@ function OverflowPlayground() {
   const [persistent, setPersistent] = React.useState(true);
   const content = OVERFLOW_CONTENT[preset];
 
+  // Same branch order as `buildOverflowCode`, off the same record — that single-source discipline is
+  // the only thing keeping the shown snippet honest, since no gate can prove render↔code parity.
   function fire() {
     const options: ToastOptions = {};
     if (content.description) options.description = content.description;
-    if (content.action) options.action = { label: content.action, onClick: () => toast("Retrying…") };
+    if (content.everything) {
+      options.leading = <Avatar size="sm" src={DEMO_PHOTO} name="Katherine Moss" />;
+      options.meta = OVERFLOW_META;
+      options.trailing = (
+        <Badge seamless size="sm">
+          12
+        </Badge>
+      );
+      options.addOn = <img src={DEMO_SHOT} alt="The commented slide" className="aspect-video" />;
+    }
+    if (content.action) {
+      options.actions = content.everything
+        ? [{ label: "Not now, remind me tomorrow" }, { label: content.action, variant: "primary", onClick: () => toast("Opening…") }]
+        : [{ label: content.action, onClick: () => toast("Retrying…") }];
+    }
     if (persistent) options.duration = Infinity;
     toast[content.type](content.title, options);
   }
@@ -709,7 +1032,7 @@ function OverflowPlayground() {
   return (
     <StoryPlayground
       title="Overflow — long messages"
-      description="The card is capped at max-w-sm and never truncates. Fire each content shape and watch how the text column wraps inside that fixed width."
+      description="The card is capped at max-w-sm and never truncates. Fire each content shape and watch how the text column wraps inside that fixed width. “Everything at once” is the real test: every slot filled and every one of them longer than the card."
       preview={<Button variant="secondary" onClick={fire}>{`Fire the “${OVERFLOW_OPTIONS.find((o) => o.value === preset)?.label}” toast`}</Button>}
       controls={
         <>
@@ -843,7 +1166,7 @@ const DISMISS_DURATION_OPTIONS = [
 
 function buildDismissCode(c: DismissCfg): string {
   const opts = [`  description: "Hover the card to freeze its timer.",`];
-  if (c.withAction) opts.push(`  action: { label: "Undo", onClick: () => {} },`);
+  if (c.withAction) opts.push(`  actions: [{ label: "Undo", onClick: () => {} }],`);
   if (c.duration === "Infinity") opts.push(`  duration: Infinity,`);
   else if (c.duration !== "5000") opts.push(`  duration: ${c.duration},`);
   opts.push(`  onClose: () => console.log("dismissed"),   // timeout, swipe, action, or the X`);
@@ -867,7 +1190,7 @@ function AutoDismissPlayground() {
         setClosed((n) => n + 1);
       },
     };
-    if (cfg.withAction) options.action = { label: "Undo", onClick: () => toast("Undone") };
+    if (cfg.withAction) options.actions = [{ label: "Undo", onClick: () => toast("Undone") }];
     options.duration = cfg.duration === "Infinity" ? Infinity : Number(cfg.duration);
 
     setOpen((n) => n + 1);
@@ -942,6 +1265,7 @@ function buildProviderCode(c: ToastProviderConfig): string {
   const props: string[] = [];
   if (c.position !== TOAST_PROVIDER_DEFAULTS.position) props.push(`  position="${c.position}"`);
   if (!c.stacked) props.push(`  stacked={false}`);
+  if (!c.countdown) props.push(`  countdown={false}`);
   if (c.limit !== TOAST_PROVIDER_DEFAULTS.limit) props.push(`  limit={${c.limit}}`);
   if (c.duration !== TOAST_PROVIDER_DEFAULTS.duration) props.push(`  duration={${c.duration}}`);
   const head = "// app root — mount exactly once; every toast() call feeds this one viewport";
@@ -1001,6 +1325,7 @@ function ProviderPlayground() {
         <>
           <ControlSelect label="Position" value={config.position} options={POSITION_OPTIONS} onChange={(v) => set("position", v)} />
           <ControlToggle label="Stacked (collapse into a stack)" checked={config.stacked} onChange={(v) => set("stacked", v)} />
+          <ControlToggle label="Countdown bar" checked={config.countdown} onChange={(v) => set("countdown", v)} />
           <ControlSelect label="Limit (visible at once)" value={String(config.limit)} options={LIMIT_OPTIONS} onChange={(v) => set("limit", Number(v))} />
           <ControlSelect
             label="Default duration"
@@ -1016,6 +1341,9 @@ function ProviderPlayground() {
             {config.stacked
               ? `Stacked: the newest card sits in front and the rest peek out ${config.position.startsWith("top") ? "below" : "above"} it at reduced scale — hover or focus the stack to fan it out. Anything past limit=${config.limit} is held back entirely.`
               : `Unstacked: every visible card is laid out in a plain list, all readable at once — nothing overlaps and there is nothing to hover open. limit=${config.limit} is what bounds the list's length.`}{" "}
+            {config.countdown
+              ? " The bar on each card's bottom edge drains over that card's own duration, so a reader can see how long is left — and it pauses with the timer while the stack is hovered or focused. A persistent card shows none, because there is nothing to count down."
+              : " With the countdown off, nothing signals how long a card has left — it just goes."}{" "}
             Cards enter and leave{" "}
             {config.position.endsWith("center")
               ? `through the ${config.position.startsWith("top") ? "top" : "bottom"} edge, and swipe that way to dismiss`
@@ -1033,13 +1361,17 @@ function ProviderPlayground() {
 /*  REFERENCE — the exhaustive matrix                                 */
 /* ================================================================== */
 
-const showInfo = () => toast.info("Heads up", { description: "A neutral, informational message." });
+const showNeutral = () => toast.neutral("Release notes are up", { description: "Version 1.4.1 shipped this morning." });
+const showInfo = () => toast.info("Heads up", { description: "An informational message." });
 const showSuccess = () => toast.success("Changes saved", { description: "Your profile was updated." });
 const showWarning = () => toast.warning("Storage almost full", { description: "You have used 90% of your quota." });
 const showError = () => toast.error("Upload failed", { description: "The file exceeds the 25 MB limit." });
 
-const TYPES_CODE = `// info — the neutral default (a bare toast() is the same intent)
-toast.info("Heads up", { description: "A neutral, informational message." });
+const TYPES_CODE = `// neutral — no verdict: a release note, a mention, an FYI
+toast.neutral("Release notes are up", { description: "Version 1.4.1 shipped this morning." });
+
+// info — the default (a bare toast() is the same intent), brand-tinted
+toast.info("Heads up", { description: "An informational message." });
 
 // success
 toast.success("Changes saved", { description: "Your profile was updated." });
@@ -1055,7 +1387,7 @@ const showWithDescription = () => toast.success("Invitation sent", { description
 const showWithBoth = () =>
   toast.success("Invitation sent", {
     description: "olivia@untitledui.com will receive an email shortly.",
-    action: { label: "Resend", onClick: () => toast("Invitation resent") },
+    actions: [{ label: "Resend", onClick: () => toast("Invitation resent") }],
   });
 
 const CONTENT_CODE = `// title only — the most common shape; a bare toast() defaults to info
@@ -1069,60 +1401,60 @@ toast.success("Invitation sent", {
 // title + description + action
 toast.success("Invitation sent", {
   description: "olivia@untitledui.com will receive an email shortly.",
-  action: { label: "Resend", onClick: () => {} },
+  actions: [{ label: "Resend", onClick: () => {} }],
 });`;
 
-const showUndoAction = () => toast("Message archived", { action: { label: "Undo", onClick: () => toast.success("Restored to inbox") } });
+const showUndoAction = () => toast("Message archived", { actions: [{ label: "Undo", onClick: () => toast.success("Restored to inbox") }] });
 const showErrorRetry = () =>
   toast.error("Upload failed", {
     description: "The file exceeds the 25 MB limit.",
-    action: { label: "Retry", onClick: () => toast.info("Retrying upload…") },
+    actions: [{ label: "Retry", onClick: () => toast.info("Retrying upload…") }],
   });
 const showDestructiveUndo = () =>
   toast("Project deleted", {
     description: "“Untitled UI Kit” was moved to trash.",
     duration: 10_000,
-    action: { label: "Undo", onClick: () => toast.success("Project restored") },
+    actions: [{ label: "Undo", onClick: () => toast.success("Project restored") }],
   });
 const showLinkAction = () =>
   toast.success("Invoice paid", {
     description: "USD 2,400.00 · receipt #8412",
-    action: { label: "View invoice", href: "#/components/toast" },
+    actions: [{ label: "View invoice", href: "#/components/toast" }],
   });
 const showExternalLinkAction = () =>
   toast.info("Base UI released 1.7", {
     description: "The toast primitive gained anchored positioning.",
-    action: { label: "Read the changelog", href: "https://base-ui.com", target: "_blank" },
+    actions: [{ label: "Read the changelog", href: "https://base-ui.com", target: "_blank" }],
   });
 
 const ACTION_CODE = `// undo — the action runs onClick, then dismisses the toast
 toast("Message archived", {
-  action: { label: "Undo", onClick: () => toast.success("Restored to inbox") },
+  actions: [{ label: "Undo", onClick: () => toast.success("Restored to inbox") }],
 });
 
 // error + retry — the action can itself fire another toast
 toast.error("Upload failed", {
   description: "The file exceeds the 25 MB limit.",
-  action: { label: "Retry", onClick: () => toast.info("Retrying upload…") },
+  actions: [{ label: "Retry", onClick: () => toast.info("Retrying upload…") }],
 });
 
 // destructive undo — give the user longer than the 5s default to catch it
 toast("Project deleted", {
   description: "“Untitled UI Kit” was moved to trash.",
   duration: 10_000,
-  action: { label: "Undo", onClick: () => toast.success("Project restored") },
+  actions: [{ label: "Undo", onClick: () => toast.success("Project restored") }],
 });
 
 // href — a REAL <a>, so ⌘-click / middle-click / the status bar all work
 toast.success("Invoice paid", {
   description: "USD 2,400.00 · receipt #8412",
-  action: { label: "View invoice", href: "/invoices/8412" },
+  actions: [{ label: "View invoice", href: "/invoices/8412" }],
 });
 
 // external link — target="_blank" defaults rel to "noreferrer"
 toast.info("Base UI released 1.7", {
   description: "The toast primitive gained anchored positioning.",
-  action: { label: "Read the changelog", href: "https://base-ui.com", target: "_blank" },
+  actions: [{ label: "Read the changelog", href: "https://base-ui.com", target: "_blank" }],
 });`;
 
 const showDefaultDuration = () => toast.info("Default duration", { description: "Auto-dismisses after 5 seconds." });
@@ -1292,7 +1624,7 @@ function PositionDiagram() {
     { position: "bottom-right", box: "bottom-3 right-3 items-end", label: "grows ↑" },
   ];
   return (
-    <div className="relative h-64 w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-bg-subtle">
+    <Card variant="outlined" padding="none" className="relative h-64 w-full max-w-2xl overflow-hidden">
       <div className="absolute inset-x-0 top-0 flex h-8 items-center gap-1.5 border-b border-border bg-bg px-3">
         <span className="size-2 rounded-full bg-bg-muted" />
         <span className="size-2 rounded-full bg-bg-muted" />
@@ -1305,7 +1637,7 @@ function PositionDiagram() {
           <span className="text-[11px] text-fg-muted">{cell.label}</span>
         </div>
       ))}
-    </div>
+    </Card>
   );
 }
 
@@ -1378,6 +1710,14 @@ export function ToastPage() {
         <ExportRowCard />
       </ExampleBlock>
 
+      <MentionStory />
+
+      <TrailingStory />
+
+      <UpdateOfferStory />
+
+      <ReleaseImageStory />
+
       <PromiseToastPlayground />
 
       {/* ============================ BEHAVIORAL (the rubric) =========================== */}
@@ -1422,10 +1762,13 @@ export function ToastPage() {
 
       <ExampleBlock
         title="Types"
-        description="Four feedback intents — each sets the leading icon and its soft-tinted circle. warning and error are announced assertively (aria-live), info and success politely. A plain toast() defaults to info."
+        description="Five intents — each sets the leading glyph and its circle tint. warning and error are announced assertively (aria-live), neutral/info/success politely. A plain toast() defaults to info; neutral is the one with no verdict, so it takes the quiet wash rather than the brand one."
         code={TYPES_CODE}
       >
         <div className={ROW}>
+          <Button variant="secondary" onClick={showNeutral}>
+            Neutral
+          </Button>
           <Button variant="secondary" onClick={showInfo}>
             Info
           </Button>
