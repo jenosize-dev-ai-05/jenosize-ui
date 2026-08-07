@@ -19,6 +19,8 @@ build/
 .playwright-mcp/
 test-results/
 playwright-report/
+# `pnpm coverage` output — a report to read, never a committed artefact (no threshold gates it)
+coverage/
 
 # editor / tooling local state
 # Track the shared harness (settings.json, hooks, skills); ignore personal/runtime state.

@@ -7,11 +7,12 @@
 //
 // Asserts: component/spec/page/test files exist; the barrel exports <Name>; the spec
 // keeps the required _TEMPLATE sections (no leftover <ComponentName> placeholder);
-// the registry entry is status:"ready" wired to <Name>Page; and the component has
-// NO raw Tailwind ramp stops (same vocabulary as eslint), `/* raw-ramp-ok */` aside.
+// the registry entry is status:"ready" wired to <Name>Page; the component's tests carry
+// an axe assertion; and the component has NO raw Tailwind ramp stops (same vocabulary
+// as eslint), `/* raw-ramp-ok */` aside.
 //
 // WAIVED slugs are skipped by design (documented reason), not silently.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -103,7 +104,40 @@ function checkOne(slug) {
     if (!registry.includes(`page: ${NAME}Page`)) errors.push(`registry entry not wired to ${NAME}Page`);
   }
 
-  // 5) token discipline — no raw ramp stops in the component (raw-ramp-ok aside)
+  /* 5) a11y — the component's tests must actually run axe.
+   *
+   * `pnpm test:run` is described as "unit + a11y", and today that is true: 38 of 38 components carry
+   * one, 74 assertions in total. Nothing REQUIRED it though, so it was a habit — and a habit is what
+   * the next component skips. Checking it here (rather than inventing a gate) is deliberate: this is
+   * already the file that says what "a finished component" means.
+   *
+   * Scans EVERY `*.test.tsx` in the folder, not just `<Name>.test.tsx`. Two components would fail a
+   * narrower check while being fully covered: `calendar` asserts across `Calendar.test.tsx` +
+   * `drag.test.tsx`, and `date-picker` across `DateCalendar.test.tsx` + `DatePicker.test.tsx`.
+   *
+   * Both halves are required. The import alone is satisfied by `import { axe }` with no expectation
+   * ever run, and a bare `toHaveNoViolations` alone would match the word in a comment.
+   *
+   * Matched by REGEX, not `includes` — a substring test passes on a near-miss, which the gate's own
+   * negative test caught: `toHaveNoViolationsXX` contains `toHaveNoViolations`, and
+   * `"vitest-axe-nope"` contains `"vitest-axe"`. So the import must be a real specifier and the
+   * matcher must be CALLED. (Same shape as the `py-2.5`-contains-`py-2` trap in the class tests.)
+   */
+  const dir = join(ROOT, `src/components/${slug}`);
+  if (existsSync(dir)) {
+    const tests = readdirSync(dir).filter((f) => f.endsWith(".test.tsx"));
+    const sources = tests.map((f) => readFileSync(join(dir, f), "utf8"));
+    const imports = sources.some((s) => /from\s*["']vitest-axe["']/.test(s));
+    const asserts = sources.some((s) => /\btoHaveNoViolations\s*\(/.test(s));
+    if (!imports || !asserts) {
+      errors.push(
+        `no axe assertion in src/components/${slug}/*.test.tsx — add \`import { axe } from "vitest-axe"\` ` +
+          `plus \`expect(await axe(container)).toHaveNoViolations()\` (missing: ${[!imports && "the import", !asserts && "the assertion"].filter(Boolean).join(" + ")})`
+      );
+    }
+  }
+
+  // 6) token discipline — no raw ramp stops in the component (raw-ramp-ok aside)
   if (existsSync(compPath)) {
     const lines = readFileSync(compPath, "utf8").split("\n");
     lines.forEach((line, i) => {

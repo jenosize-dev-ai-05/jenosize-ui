@@ -24,7 +24,11 @@ the historical record of where our values came from).
 A component is done only when ALL pass:
 
 1. `pnpm typecheck` clean.
-2. `pnpm check:component <name>` green (files exist, exported, spec sections, registry `ready`, no raw ramps).
+2. `pnpm check:component <name>` green (files exist, exported, spec sections, registry `ready`, **an
+   axe assertion in the component's tests**, no raw ramps). `gen:component` does not scaffold the test
+   file — write `src/components/<slug>/<Name>.test.tsx` with at minimum
+   `expect(await axe(container)).toHaveNoViolations()`; the gate requires both the `vitest-axe` import
+   and the assertion, and it accepts them in any `*.test.tsx` in the folder.
 3. `pnpm lint && pnpm format:check` clean.
 4. The **visual-review rubric** (`references/eval-rubric.md`) passes by eye in **light AND dark** — height, padding, radius, shadow, typography, color, and every interaction state are consistent with the closest shipped sibling (or with the named reference, if the task gave one).
 5. The **playground page is COMPLETE** (see step 4): every variant, size, applicable state, slot, and public prop is shown, grouped into clearly-titled categories, in light AND dark. A token sample is NOT enough.

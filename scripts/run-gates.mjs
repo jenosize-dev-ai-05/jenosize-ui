@@ -22,6 +22,8 @@ export const FAST = [
   "catalog:check",
   "api:check",
   "docs:check",
+  // The layer above docs:check — whether a spec is REACHABLE, not whether its prop table is right.
+  "index:check",
   "play:check",
   "snippet:check",
   "surface:check",
@@ -39,8 +41,14 @@ export const FAST = [
   // Same profile: reads theme.css + Tailwind's own theme, and greps sources.
   "typography:check",
 ];
-// Full: the fast set plus the heavier proofs. (test:visual is intentionally NOT here —
-// it boots Vite + is OS/font-sensitive; it runs in the pinned container in CI.)
+// Full: the fast set plus the heavier proofs.
+// `test:visual` boots Vite and screenshots every ready page in both themes — 90 tests, ~48s. It sits
+// here rather than in FAST because of that cost, and it sits here AT ALL because there is no CI: the
+// three GitHub Actions workflows were deleted (they could never fire on a GitLab remote), and this
+// suite was the one they were carrying. For months it therefore ran NOWHERE and 80 committed
+// baselines were compared by nothing — v1.0.0 shipped without a single pixel check. Pre-push and the
+// release ritual are now the only layers that exist, so a proof that is not in this list is a proof
+// that does not happen.
 // `styles:check` reads the BUILT dist/styles.css, so it can only run after `build` — which is why
 // it is a FULL-only gate rather than part of the fast set.
 // `boundary:check` reads dist too — same reason it is FULL-only. It has to run AFTER `build`
@@ -49,13 +57,17 @@ export const FAST = [
 // `styles:check`/`boundary:check` — it measures the BUILT artefact, not the source.
 // `pack:check` reads `exports` against the built dist/ + the dist import graph: same FULL-only
 // reason, and it is the LAST gate because it judges the exact artefact a consumer installs.
-export const FULL = [...FAST, "test:run", "build", "styles:check", "boundary:check", "treeshake:check", "pack:check"];
+export const FULL = [...FAST, "test:run", "test:visual", "build", "styles:check", "boundary:check", "treeshake:check", "pack:check"];
 
 /**
  * Gate scripts that exist in package.json but are deliberately NOT in FAST, each with its reason.
  * Anything else matching `*:check` must be listed above — see the completeness test below.
+ *
+ * Empty today. It used to hold `test:visual`, which is now in FULL — a name in both lists is a
+ * contradiction, and the reason it carried ("runs in the pinned container in CI") named a CI that
+ * no longer exists.
  */
-const NOT_A_GATE = new Map([["test:visual", "boots Vite + is OS/font-sensitive; runs in the pinned container in CI"]]);
+const NOT_A_GATE = new Map();
 
 /**
  * The list above claims to be the single source of truth for "what must pass". That claim is only

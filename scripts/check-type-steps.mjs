@@ -28,7 +28,8 @@
 // page's `text-4xl` would silently stop working and they would never guess why. (Untitled UI declines
 // to do this too — zero `initial` in their theme — and still has zero leaks.)
 //
-// So: the miss is made loud in CI, on the commit that introduces it, at zero cost to a consumer.
+// So: the miss is made loud in the pre-commit hook, on the commit that introduces it, at zero cost
+// to a consumer.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import process from "node:process";

@@ -18,6 +18,10 @@
 //     dragging the whole devDependency tree into every consumer install to rebuild a dist/
 //     the release tag already carries.
 //
+// It also asserts the toolchain declaration (`engines` + `packageManager`), which is metadata of the
+// same kind: it describes the package, it only ever breaks via a `package.json` edit, and there is no
+// other gate reading this file.
+//
 // Optional peers are legal, but only for an entry that is opt-in BY DESIGN: `jenosizeui/icons`
 // re-exports @untitledui/* (licence: re-export, never vendor — see docs/icon-policy.md), and a
 // consumer who never imports that subpath must not have to install them. Anything reachable
@@ -56,6 +60,15 @@ for (const name of deps) {
 if (pkg.scripts?.prepare)
   fail("`prepare` script present — it runs a full devDeps install + build in EVERY consumer of this git dependency. Use `hooks:install`.");
 if (!(pkg.files ?? []).includes("dist")) fail('`files` must include "dist" — nothing else is packed.');
+
+// The toolchain this package is BUILT and GATED on. Both fields are packaging metadata — `engines`
+// travels to consumers (npm warns EBADENGINE, pnpm fails under strict-engines), `packageManager`
+// pins the local install so a lockfile is never written by a different pnpm major. They live here
+// rather than in a gate of their own because a `package.json` edit is exactly how they go missing,
+// and this is the gate that already reads `package.json` the way a package manager does.
+if (!pkg.engines?.node) fail("`engines.node` is missing — the Node version this package is built and gated on is undeclared.");
+if (!pkg.engines?.pnpm) fail("`engines.pnpm` is missing — declare the pnpm major, since the lockfile format depends on it.");
+if (!pkg.packageManager) fail("`packageManager` is missing — without it corepack cannot pin the pnpm version that wrote pnpm-lock.yaml.");
 
 /** "@scope/name/sub" → "@scope/name" · "name/sub" → "name" */
 const packageOf = (spec) => (spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0]);

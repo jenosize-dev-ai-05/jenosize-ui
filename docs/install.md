@@ -134,8 +134,8 @@ Two consequences worth knowing as a consumer:
     "./styles.css": "./dist/styles.css", // precompiled utilities (dist path only)
   },
   "peerDependencies": {
-    "react": ">=18",
-    "react-dom": ">=18",
+    "react": ">=19",
+    "react-dom": ">=19",
     "tailwindcss": ">=4",
     "@base-ui/react": ">=1",
   },
@@ -261,7 +261,7 @@ pnpm add @base-ui/react@>=1    # headless behavior/a11y
 
 | Package                                        | You install it?                                 | Why                                                                                                       |
 | ---------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `react`, `react-dom`                           | **yes** (>=18) — peer                           | runtime                                                                                                   |
+| `react`, `react-dom`                           | **yes** (>=19) — peer                           | runtime — see the React 19 note below                                                                     |
 | `tailwindcss` (v4)                             | **yes** — peer (dev)                            | generates the utilities from our classes + tokens                                                         |
 | `@base-ui/react`                               | **yes** (>=1) — peer                            | headless primitive behind every interactive component                                                     |
 | `react-hook-form`                              | no — our `dependency`                           | the engine behind `jenosizeui/form` (hidden; see [§g](#g-forms-optional-subpath-and-the-template-bridge)) |
@@ -280,6 +280,20 @@ pnpm add @base-ui/react@>=1    # headless behavior/a11y
 >
 > The library's own chrome (`<Select>`'s chevron, `<Checkbox>`'s tick, the toast marks) draws from a
 > zero-dependency internal set, so skipping them never leaves a control glyph-less.
+
+> **Why React `>=19` and not `>=18`.** Nothing in the library uses a React-19-only API — every
+> provider is a `<Context.Provider>`, there is no `use()`, and the one inline ref callback returns no
+> cleanup function — so React 18 would very likely work. The range says 19 anyway because **19 is the
+> only version that is ever installed or tested**: the lockfile resolves React 19 and there is no
+> 18-matrix run. A peer range should state what was proven, not what is hoped, and an install-time
+> error is a better outcome than a runtime surprise inside someone's app. It widens the day an 18 run
+> exists.
+
+> **Node >= 22 is declared in `engines`.** npm prints `EBADENGINE` and pnpm fails outright under
+> `strict-engines` if your app is on an older Node. That is deliberate — the library is built and
+> gated only on Node 22 — but it is an install-time behaviour worth knowing about before you see it.
+> `engines` constrains **building and installing** this package, not what your app's own runtime has
+> to be.
 
 > **Per-component subpaths.** Import from `jenosizeui` (the barrel) **or** from a per-component
 > subpath — `import { Input } from "jenosizeui/input"`, `"jenosizeui/select"`, …, plus

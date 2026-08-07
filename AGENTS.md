@@ -24,7 +24,11 @@ Distributed as a **git dependency pinned by tag** — never published to npm.
 
 ## 2. Tech stack & toolchain
 
-- React 18+ (`react` / `react-dom` peer `>=18`; dev runs on React 19), `@base-ui/react` 1.6.
+- React 19 (`react` / `react-dom` peer `>=19`), `@base-ui/react` 1.6. The range says 19 because 19 is
+  the only version that is ever installed or tested — no React-18-only run exists, and a peer range is
+  a claim about what was proven, not a guess. Nothing here actually uses a 19-only API (every provider
+  is `<Context.Provider>`, there is no `use()`, and the one inline ref callback returns no cleanup), so
+  widening it back to `>=18` is a test run away, not a port.
 - **Tailwind CSS v4, CSS-first** — tokens in `src/styles/theme.css` via `@theme`. There is **NO
   `tailwind.config.js`** and there must never be one.
 - `tsup` → `dist/index.js` + `.d.ts` (ESM; react/react-dom/@base-ui externalized).
@@ -39,7 +43,9 @@ Distributed as a **git dependency pinned by tag** — never published to npm.
 | `pnpm typecheck`                            | `tsc --noEmit`                                                                             |
 | `pnpm build`                                | `tsup` + `build:css` → `dist/`                                                             |
 | `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                                                                    |
-| `pnpm test:run`                             | Vitest (unit + a11y)                                                                       |
+| `pnpm test:run`                             | Vitest (unit + a11y — an axe assertion per component is gated, see §10)                    |
+| `pnpm test:visual`                          | Playwright pixel gate: 40 ready pages × 2 themes (FULL-only — boots Vite, ~48s)            |
+| `pnpm coverage`                             | coverage report, deliberately NOT gated (no threshold — see §10)                           |
 | `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill)                                       |
 | `pnpm check:component <name>`               | the deterministic component gate                                                           |
 | `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)                                     |
@@ -57,6 +63,8 @@ Distributed as a **git dependency pinned by tag** — never published to npm.
 | `pnpm tokens` / `pnpm tokens:check`         | regenerate `docs/theme.md` §1–§2 from `theme.css` (never hand-edit it) + its gate          |
 | `pnpm treeshake:check`                      | proves one icon imports one icon (FULL-only — reads `dist/`)                               |
 | `pnpm pack:check`                           | packaging gate: every `exports` target exists ＋ every dist import is declared (FULL-only) |
+| `pnpm index:check`                          | docs-index gate: every spec is linked from `docs/README.md`; `README.md`'s count is right  |
+| `pnpm gates fast` / `pnpm gates full`       | the suites the git hooks run — the single source of truth for "what must pass"             |
 | `pnpm release <patch\|minor\|major> --push` | cut + PUBLISH a tag (gates → bump → dist committed on the tag → push). No CI does this.    |
 
 ## 4. LOCKED conventions (verbatim from `docs/IMPLEMENTATION-PLAN.md`)
@@ -422,14 +430,31 @@ theme via the `?theme=light|dark` URL override** and full-reload — e.g.
 tab's current toggle state. The `test:visual` harness already pins theme in an isolated headless
 context, so a human toggling elsewhere can't corrupt its baselines.
 
+**Every ready page is pixel-gated (`pnpm test:visual`, in the FULL suite).** 40 pages × 2 themes = 80
+baselines, plus the calendar-drag spec — 90 tests in ~48s, run by `pre-push` and by `pnpm release`.
+Flipping a page to `ready` enrolls it automatically, and its first run FAILS (a missing baseline is
+never quietly created): generate that one page's pair with
+`pnpm exec playwright test -g "<slug>" --update-snapshots`. **Never** bare `test:visual:update` —
+it rewrites all 80. Only the macOS `*-darwin.png` set exists; there is no Linux set and no container
+to make one.
+
 ## 10. Guardrails
 
 The "no raw ramp" and "no `as` prop" rules are enforced at three layers sharing one vocabulary:
 
 - **Edit-time** (advisory): a Claude Code hook (`.claude/hooks/guard-visual-contract.mjs`) warns on
   raw ramps and blocks an `as=` prop inside `src/components`.
-- **CI** (blocking): the eslint rule in `eslint.config.mjs` (`no-restricted-syntax`).
-- **Scaffold gate** (blocking): `pnpm check:component`.
+- **Commit-time** (blocking): the eslint rule in `eslint.config.mjs` (`no-restricted-syntax`), run by
+  `pnpm lint` in the FAST suite.
+- **Scaffold gate** (blocking): `pnpm check:component`, also in FAST.
+
+> **The blocking layer is the GIT HOOKS, not CI — there is no CI.** `.githooks/pre-commit` runs
+> `run-gates.mjs fast`, `.githooks/pre-push` runs `full`, and `pnpm release` runs `full` again. The
+> three GitHub Actions workflows this repo used to carry were deleted: `origin` is GitLab, so they
+> could never fire, and the one proof they were holding (`test:visual`) therefore ran nowhere for
+> months while 80 committed baselines went uncompared. Two consequences to keep in mind: `--no-verify`
+> is the whole bypass surface, so use it knowing that, and **a proof that is not in
+> `scripts/run-gates.mjs` does not happen** — adding a check means adding it to that list.
 
 Escape hatch for a genuinely irreducible raw ramp: annotate the line `/* raw-ramp-ok: <reason> */`.
 Prefer adding a semantic token instead (that's what `bg-overlay` / `bg-*-solid` are).
@@ -443,6 +468,19 @@ annotated decision rather than a silent one:
   appear in `OPEN_BY_DESIGN` (`scripts/check-prop-types.mjs`) with a reason, and a control exposing
   `options`/`items` must not leave its `value` bare.
 - **Runtime** (dev only): `src/lib/dev-warn.ts` for the values a type cannot reject.
+
+**a11y is a gate, not a habit.** `pnpm check:component` requires every component to CALL
+`toHaveNoViolations` in some `*.test.tsx` in its folder (both the `vitest-axe` import and the call —
+matched by regex, because `includes()` accepts `toHaveNoViolationsXX`). 36 of 36 pass; `icons` is
+waived with the rest of its entry. Adding the component and its axe test is one step, not two.
+
+**Coverage is measured and deliberately NOT gated.** `pnpm coverage` prints the map (currently ~91%
+statements / ~94% lines); `vitest.config.ts` sets **no `thresholds`** and coverage is in no suite. A
+floor would block changes that are fine — deleting a well-tested component or adding a large generated
+module drops the global number, v8 instrumentation perturbs the `requestAnimationFrame` and
+`document.fonts.ready` paths, and jsdom caps the honest ceiling well below 100. The reasoning is
+written out in `vitest.config.ts`; the gated proxies are the axe rule above, the `*.test-d.tsx` files,
+and `pnpm test:visual`.
 
 ## 11. List API policy — data-first, flat-only
 

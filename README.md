@@ -13,12 +13,17 @@ never published to npm.
 - **Implementation plan:** [`docs/IMPLEMENTATION-PLAN.md`](./docs/IMPLEMENTATION-PLAN.md).
 - **Install guide:** [`docs/install.md`](./docs/install.md).
 
-## Components (28)
+## Components (36)
 
-`Avatar` · `Badge` · `Breadcrumb` · `Button` · `Callout` · `Checkbox` · `Combobox` ·
-`DateInput` · `Dialog` · `Drawer` · `DropdownMenu` · `FileTrigger` · `Indicator` · `Input` ·
-`NumberInput` · `Pagination` · `PaymentInput` · `RadioGroup` · `Select` · `SidebarNavigation` ·
-`Switch` · `Table` · `Tabs` · `Tag` · `TagInput` · `Textarea` · `Toast` · `Tooltip`
+`Avatar` · `Badge` · `Breadcrumb` · `Button` · `Calendar` · `Callout` · `Card` · `Checkbox` ·
+`Combobox` · `DateInput` · `DatePicker` · `Dialog` · `Drawer` · `DropdownMenu` · `FileTrigger` ·
+`HeaderNavigation` · `Illustration` · `Indicator` · `Input` · `NumberInput` · `Pagination` ·
+`PaymentInput` · `Popover` · `Progress` · `RadioGroup` · `Select` · `SidebarNavigation` · `Switch` ·
+`Table` · `Tabs` · `Tag` · `TagInput` · `Textarea` · `Toast` · `Tooltip` · `Tree`
+
+Plus a **~1,900-icon catalogue** on its own subpaths (`jenosizeui/icons` ＋ `/payment` `/app`
+`/integration` `/flag` `/file`) and a **form layer** on `jenosizeui/form`. One spec per component in
+[`docs/components/`](./docs/components/); `pnpm index:check` keeps this list honest.
 
 ## Quick start
 

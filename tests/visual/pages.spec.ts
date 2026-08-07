@@ -2,8 +2,11 @@ import { test, expect } from "@playwright/test";
 
 import { REGISTRY } from "../../playground/components-registry";
 
-// Auto-grows: every registry entry flipped to `status: "ready"` is screenshotted
-// in light + dark. Today that's just `avatar`; the Button/Input pilot adds more.
+// Auto-grows: every registry entry flipped to `status: "ready"` is screenshotted in light + dark.
+// All 40 entries are ready today, so this is 80 baselines and it needs no maintenance to stay
+// exhaustive — flipping a new page to `ready` enrolls it. A page whose baseline does not exist yet
+// FAILS rather than being quietly created; generate it with
+// `pnpm exec playwright test -g "<slug>" --update-snapshots`.
 const ready = REGISTRY.flatMap((group) => group.items).filter((item) => item.status === "ready");
 
 // Local placeholder for the demo avatars (pravatar) so screenshots never depend
