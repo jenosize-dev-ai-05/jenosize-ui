@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.1.0 — 2026-08-07
+
+### Features
+
+- publish to npm as jenosizeui
+- lucide-react as a plain dependency — no optional peers, no restrictive terms
+
+### Build
+
+- make the proofs actually run — there is no CI
+
 ## v1.0.0 — 2026-08-06
 
 ### Features
