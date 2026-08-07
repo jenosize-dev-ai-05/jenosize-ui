@@ -186,4 +186,3 @@
 ### CI
 
 - the pixel gate could never bootstrap, so it never compared a pixel
-
