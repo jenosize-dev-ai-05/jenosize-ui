@@ -23,6 +23,9 @@
  * See `docs/icon-policy.md`.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+// lucide-react ships a CJS build alongside its ESM one; `require` is how we read its export list
+// without importing 2,000 React components into this script.
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -74,36 +77,45 @@ const DROP_ATTRS = new Set(["xmlns", "xmlnsXlink", "width", "height", "class", "
 /* ══════════════════════════════════════════════════════════ core + file: re-export only */
 
 function genCore() {
-  const dist = join(ROOT, "node_modules/@untitledui/icons/dist");
-  if (!existsSync(dist)) throw new Error("@untitledui/icons is not installed — run `pnpm install`");
+  const pkg = join(ROOT, "node_modules/lucide-react");
+  if (!existsSync(pkg)) throw new Error("lucide-react is not installed — run `pnpm install`");
 
-  /* Read the export names from the package's own barrel typings rather than from a hardcoded list,
-   * so a version bump that adds icons is picked up by regenerating instead of by remembering. */
-  const barrel = readFileSync(join(dist, "index.d.ts"), "utf8");
-  /* Case-INSENSITIVE sort, because that is the order `import-x/order` enforces: it puts `ArrowsLeft`
-   * before `ArrowSquareDown` ("arrowsl" < "arrowsq"), where a plain `.sort()` compares code points
-   * and puts the capital `S` first. Generated code is linted like any other, so it has to agree. */
-  const names = [...barrel.matchAll(/^export \{ ([A-Za-z0-9_]+) \}/gm)]
-    .map((m) => m[1])
+  /* Read the export names from the package itself rather than from a hardcoded list, so a version
+   * bump that adds icons is picked up by regenerating instead of by remembering.
+   *
+   * Lucide exports each icon THREE times: the bare name (`Search`), our own convention (`SearchIcon`)
+   * and a legacy `SearchLucideIcon` alias. Take the bare names — deriving from `*Icon` would double
+   * the suffix, and the legacy alias is theirs to remove. */
+  const all = Object.keys(createRequire(import.meta.url)("lucide-react"));
+  const names = all
+    .filter((n) => /^[A-Z]/.test(n) && !n.endsWith("Icon") && all.includes(`${n}Icon`))
+    /* Case-INSENSITIVE sort, because that is the order `import-x/order` enforces: it puts `ArrowsLeft`
+     * before `ArrowSquareDown` ("arrowsl" < "arrowsq"), where a plain `.sort()` compares code points
+     * and puts the capital `S` first. Generated code is linted like any other, so it has to agree. */
     .sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase(), "en") || a.localeCompare(b, "en"));
-  if (names.length === 0) throw new Error("could not read any export names from @untitledui/icons");
+  if (names.length === 0) throw new Error("could not read any export names from lucide-react");
 
   const lines = [
     BANNER("core"),
-    "/* The 1,100+ Untitled UI line icons, re-exported under our narrower `IconComponent` type.",
+    "/* The Lucide line icons, re-exported under our narrower `IconComponent` type.",
     " *",
-    " * NO GEOMETRY LIVES HERE — see the licence note in docs/icon-policy.md. Each entry is a `const`",
-    " * rather than a plain `export … from`, because a re-export would carry Untitled UI's own prop",
-    " * type (`size?: number`, `color?: string`) into our public API, and both are forbidden by",
-    " * AGENTS §4/§7. The assignment needs no cast: by prop contravariance a component accepting MORE",
-    " * props is assignable where one accepting FEWER is expected.",
+    " * NO GEOMETRY LIVES HERE. Each entry is a `const` rather than a plain `export … from`, because a",
+    " * re-export would carry Lucide's own prop type (`size?: number`, `color?: string`, the whole SVG",
+    " * spread) into our public API, and all three are forbidden by AGENTS §4/§7. The assignment needs",
+    " * no cast: by prop contravariance a component accepting MORE props is assignable where one",
+    " * accepting FEWER is expected. That narrowing is the ONLY thing this module adds — Lucide already",
+    " * ships the `-Icon` suffix natively, so the names below are theirs unchanged.",
     " *",
-    " * One module with ~1,200 imports still tree-shakes to exactly what a caller uses: the upstream",
-    " * package declares `sideEffects: false` and exposes a per-icon `./*` subpath, and our own build",
-    " * is ESM with `treeshake: true`. `scripts/check-icon-treeshake.mjs` proves it against a real",
-    " * bundle rather than trusting that reasoning. */",
+    " * Licence: Lucide is ISC (＋ Feather MIT for the subset Lucide derives from it) — genuinely",
+    " * redistributable, unlike the `@untitledui/icons` set this replaced, whose LICENSE forbids",
+    " * distributing the glyphs in original or modified form. Notices in THIRD-PARTY-NOTICES.md.",
+    " *",
+    " * One module with ~2,000 imports still tree-shakes to exactly what a caller uses: upstream",
+    " * declares `sideEffects: false` and our own build is ESM with `treeshake: true`.",
+    " * `scripts/check-icon-treeshake.mjs` proves it against a real bundle rather than trusting that",
+    " * reasoning. */",
     "",
-    ...names.map((n) => `import { ${n} } from "@untitledui/icons/${n}";`),
+    `import { ${names.join(", ")} } from "lucide-react";`,
     "",
     // Relative AFTER package imports — `import-x/order` again.
     'import type { IconComponent } from "../shared";',
@@ -113,64 +125,6 @@ function genCore() {
   ];
   emit(join(OUT, "core/index.ts"), lines.join("\n"));
   return names.length;
-}
-
-function genFile() {
-  const dts = join(ROOT, "node_modules/@untitledui/file-icons/dist/FileIcon.d.ts");
-  if (!existsSync(dts)) throw new Error("@untitledui/file-icons is not installed — run `pnpm install`");
-
-  const raw = readFileSync(dts, "utf8");
-  const tuple = raw.match(/SUPPORTED_FILE_TYPES:\s*readonly \[([^\]]+)\]/);
-  if (!tuple) throw new Error("could not read SUPPORTED_FILE_TYPES from @untitledui/file-icons");
-  const types = [...tuple[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-
-  const src = `${BANNER("file")}
-/* The file-format marks, as ONE component with a closed \`type\` union — the shape upstream already
- * has, and the shape \`<Illustration type>\` established here. Fifty small marks do not justify fifty
- * modules, and the upstream component holds all of them internally anyway, so per-icon exports would
- * buy no tree-shaking.
- *
- * Two narrowings from upstream, both required by AGENTS §4:
- *   - \`type\` is upstream \`SupportedFileTypes | (string & {})\` — an OPEN string that accepts any
- *     typo. We re-declare the closed union, so \`type="pfd"\` is a compile error.
- *   - \`size?: number\` is dropped; \`className\` sizes it, like every other icon in this library.
- *
- * \`theme\` is NOT exposed. This library's dark mode is a global \`.dark\` class, so a per-icon theme
- * prop would be a second source of truth that a caller could point the wrong way. */
-
-import { FileIcon as Raw } from "@untitledui/file-icons";
-
-/** Every file format the mark set covers. Closed on purpose — see above. */
-export type FileIconType =
-${types.map((t) => `  | ${JSON.stringify(t)}`).join("\n")};
-
-/** Canonical order — the catalogue page and the docs iterate this. */
-export const FILE_ICON_TYPES = [${types.map((t) => JSON.stringify(t)).join(", ")}] as const;
-
-export interface FileTypeIconProps {
-  /** Which format's mark to draw. */
-  type: FileIconType;
-  /**
-   * The mark's treatment. \`color\` is the full-colour sheet, \`mono\` the grey one, \`solid\` the
-   * filled tile. (Upstream calls these \`default\`/\`gray\`/\`solid\`; ours are named for what they are,
-   * matching the \`tone\` vocabulary the brand families use.)
-   * @default "color"
-   */
-  tone?: "color" | "mono" | "solid";
-  /** Sizing classes for the \`<svg>\` (e.g. \`size-10\`). Layout only. */
-  className?: string;
-}
-
-const TONE = { color: "default", mono: "gray", solid: "solid" } as const;
-
-export function FileTypeIcon({ type, tone = "color", className }: FileTypeIconProps) {
-  return <Raw type={type} variant={TONE[tone]} className={className} />;
-}
-
-FileTypeIcon.displayName = "FileTypeIcon";
-`;
-  emit(join(OUT, "file/index.tsx"), src);
-  return types.length;
 }
 
 /* ═══════════════════════════════════════════════ payment / app / integration: vendored from .refs */
@@ -252,8 +206,13 @@ function portBrandMark(source, exportName, family) {
 
   return (
     `${BANNER(family)}` +
-    `/* Ported from .refs/untitledui-react (MIT). A brand mark is a multi-colour trademark with no\n` +
-    ` * semantic-token equivalent, so it carries literal brand hex — the sanctioned exception to the\n` +
+    `/* Ported from Untitled UI React (github.com/untitleduico/react) — MIT, Copyright (c) 2025\n` +
+    ` * Untitled UI. Full licence text ships in THIRD-PARTY-NOTICES.md; the built bundle carries the\n` +
+    ` * same notice as a legal banner (tsup.config.ts). NOT the same work as the \`@untitledui/icons\`\n` +
+    ` * npm package, whose terms are restrictive — see docs/icon-policy.md.\n` +
+    ` *\n` +
+    ` * A brand mark is a multi-colour TRADEMARK of its owner (MIT grants copyright, never trademark)\n` +
+    ` * with no semantic-token equivalent, so it carries literal brand hex — the sanctioned exception to the\n` +
     ` * token rule. No \`raw-ramp-ok\` annotation is needed: these are SVG fill/stroke ATTRIBUTES, not\n` +
     ` * Tailwind ramp classes, so neither the eslint rule nor the edit-time hook looks at them. The\n` +
     ` * chrome that IS ours stays tokenised (\`stroke-border-secondary\`, \`fill-fg-quaternary\`). */\n\n` +
@@ -415,7 +374,12 @@ function genFlags() {
     emit(
       join(OUT, "flag", `${code}.tsx`),
       `${BANNER("flag")}` +
-        `/* Ported from flag-icons (MIT). A national flag is authored artwork: its colours are literal\n` +
+        `/* Ported from flag-icons (github.com/lipis/flag-icons) — MIT, Copyright (c) 2013 Panayiotis\n` +
+        ` * Lipiridis. Full licence text ships in THIRD-PARTY-NOTICES.md; the built bundle carries the\n` +
+        ` * same notice as a legal banner (tsup.config.ts). A flag is a state emblem — MIT grants\n` +
+        ` * copyright, never trademark.\n` +
+        ` *\n` +
+        ` * A national flag is authored artwork: its colours are literal\n` +
         ` * and have no semantic-token equivalent. They are SVG attributes, so the ramp rule does not\n` +
         ` * apply and no \`raw-ramp-ok\` annotation is needed. */\n\n` +
         (needsUid ? `import * as React from "react";\n\n` : "") +
@@ -447,7 +411,6 @@ const FAMILIES = {
   app: () => genBrandFamily("app", "social-icons", "App"),
   integration: () => genBrandFamily("integration", "integration-icons", "Integration"),
   flag: genFlags,
-  file: genFile,
 };
 
 const wanted = ONLY ? { [ONLY]: FAMILIES[ONLY] } : FAMILIES;

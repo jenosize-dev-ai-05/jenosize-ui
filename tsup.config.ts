@@ -70,6 +70,41 @@ function markClientEntries(names: readonly string[]): void {
   }
 }
 
+/* Carry the upstream copyright notice INTO the bundle that carries the artwork.
+ *
+ * MIT and ISC both require the notice "in all copies", and `files` publishes `dist/` — so a notice
+ * that lives only in `src/**` (where the generator writes it) reaches no consumer at all. The packed
+ * `THIRD-PARTY-NOTICES.md` is the primary discharge; this banner is for the case a single bundle is
+ * lifted out of the package, which is exactly what a 4.9 MB file of somebody else's flags invites.
+ *
+ * Only the five bundles that carry a large VERBATIM body are stamped. Everything else (the Lucide
+ * glyphs hoisted out of `house.tsx`, say) is short, scattered across every entry, and covered by the
+ * packed notices file.
+ *
+ * `/*!` is the conventional "legal comment" marker that minifiers preserve. Written on the SAME LINE
+ * for the reason `markClientEntries` documents, and inserted AFTER a leading `"use client"` because
+ * a directive has to remain the first STATEMENT. */
+const NOTICE: Record<string, string> = {
+  "icons/flag": "flag-icons — MIT, Copyright (c) 2013 Panayiotis Lipiridis",
+  "icons/payment": "Untitled UI React — MIT, Copyright (c) 2025 Untitled UI",
+  "icons/app": "Untitled UI React — MIT, Copyright (c) 2025 Untitled UI",
+  "icons/integration": "Untitled UI React — MIT, Copyright (c) 2025 Untitled UI",
+  illustration: "Untitled UI React — MIT, Copyright (c) 2025 Untitled UI",
+};
+
+function stampLegalNotices(names: readonly string[]): void {
+  for (const name of names) {
+    const credit = NOTICE[name];
+    if (!credit) continue;
+    const file = `dist/${name}.js`;
+    const code = readFileSync(file, "utf8");
+    if (code.includes("THIRD-PARTY-NOTICES.md")) continue;
+    const banner = `/*! Includes artwork from ${credit}. Full licence text in THIRD-PARTY-NOTICES.md, distributed with this package. */`;
+    const directive = /^(?:"use client"|'use client');/.exec(code)?.[0] ?? "";
+    writeFileSync(file, `${directive}${banner}${code.slice(directive.length)}`);
+  }
+}
+
 const CLIENT = {
   // Main barrel + form adapter + theme + one entry per public component (from
   // src/entries/*). Object keys pin the dist filenames (dist/select.js, …). Shared
@@ -96,16 +131,18 @@ const CLIENT = {
   // Every engine here is a plain `dependency` — and ONLY that. It used to be a real dependency
   // AND an optional peer, on the theory that an app pinning its own copy would win and dedupe;
   // what actually happens is that pnpm resolves a name listed in both AS THE PEER, and an unmet
-  // optional peer installs nothing. So `import { Button } from "jenosizeui"` threw
+  // optional peer installs nothing. So `import { Button } from "@jenosize/ui"` threw
   // `Cannot find package 'date-fns'` on a clean consumer install. Declare it once, as a dep.
   // No schema library on purpose: `src/` never imports zod or a resolver package —
   // every rule is a `validate={{…}}` bag evaluated by our own resolver (src/form/rules.ts).
   external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz"],
-  // Ship the @theme token layer next to the JS, per install.md (jenosizeui/theme.css), and stamp the
+  // Ship the @theme token layer next to the JS, per install.md (@jenosize/ui/theme.css), and stamp the
   // client boundary onto every entry in THIS build.
   onSuccess: async () => {
     copyFileSync("src/styles/theme.css", "dist/theme.css");
     markClientEntries(Object.keys(CLIENT_ENTRY));
+    // AFTER markClientEntries — the banner goes behind the directive it just wrote.
+    stampLegalNotices(Object.keys(CLIENT_ENTRY));
   },
 } satisfies Options;
 
@@ -151,7 +188,6 @@ const ICONS = {
     "icons/app": "src/entries/icons/app.ts",
     "icons/integration": "src/entries/icons/integration.ts",
     "icons/flag": "src/entries/icons/flag.ts",
-    "icons/file": "src/entries/icons/file.ts",
   },
   format: ["esm"],
   dts: true,
@@ -159,8 +195,19 @@ const ICONS = {
   clean: false,
   treeshake: true,
   splitting: true,
-  sourcemap: true,
+  // NO sourcemap, unlike the other two builds. These entries are 100% GENERATED (gen-icons.mjs) —
+  // stepping into `dist/icons/flag.js` to find the original `src/components/icons/flag/th.tsx` buys
+  // a reader nothing, because both files are the same machine-written `<path d>`. Meanwhile the map
+  // was 6.4 MB of a 17 MB package (38%, one file), and every `.map` embeds full `sourcesContent` —
+  // i.e. it publishes the source of everything it covers. Cost/benefit is one-sided here; the CLIENT
+  // and SERVER builds are hand-written and keep their maps.
+  sourcemap: false,
   external: ["react", "react-dom", "@untitledui/icons", "@untitledui/file-icons"],
+  // The four vendored-artwork bundles. Stamped from THIS build's onSuccess, not CLIENT's: the three
+  // builds run concurrently over one outDir, so CLIENT cannot know these files exist yet.
+  onSuccess: async () => {
+    stampLegalNotices(["icons/flag", "icons/payment", "icons/app", "icons/integration"]);
+  },
 } satisfies Options;
 
 export default defineConfig([CLIENT, SERVER, ICONS]);

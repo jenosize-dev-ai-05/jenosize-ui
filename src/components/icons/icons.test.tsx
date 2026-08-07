@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 
 import * as appIcons from "./app";
 import * as coreIcons from "./core";
-import { FILE_ICON_TYPES, FileTypeIcon } from "./file";
 import * as flagIcons from "./flag";
 import * as houseIcons from "./house";
 import * as integrationIcons from "./integration";
@@ -18,8 +17,14 @@ import * as paymentIcons from "./payment";
 
 type AnyIcon = (props: { className?: string; strokeWidth?: number; tone?: "color" | "mono" }) => React.ReactNode;
 
+/* `typeof === "function"` alone is NOT enough, and it failed OPEN rather than loudly: Lucide builds
+ * every icon with `forwardRef`, whose result is a plain OBJECT carrying `$$typeof`. The filter
+ * silently produced an empty core family, so every per-icon assertion below passed vacuously. Our
+ * hand-drawn glyphs and vendored brand marks ARE functions, so both forms have to be accepted. */
+const isComponent = (v: unknown): boolean => typeof v === "function" || (typeof v === "object" && v !== null && "$$typeof" in v);
+
 const componentsOf = (mod: Record<string, unknown>): [string, AnyIcon][] =>
-  Object.entries(mod).filter((e): e is [string, AnyIcon] => typeof e[1] === "function" && e[0].endsWith("Icon"));
+  Object.entries(mod).filter((e): e is [string, AnyIcon] => isComponent(e[1]) && e[0].endsWith("Icon"));
 
 const FAMILIES = {
   core: componentsOf(coreIcons),
@@ -37,7 +42,6 @@ describe("icon catalogue — shape", () => {
     expect(FAMILIES.integration.length).toBeGreaterThan(10);
     // 271 countries × rect + square.
     expect(FAMILIES.flag.length).toBeGreaterThan(500);
-    expect(FILE_ICON_TYPES.length).toBeGreaterThan(50);
   });
 
   it("names every export with the `Icon` suffix and its family's prefix", () => {
@@ -74,23 +78,20 @@ describe("icon catalogue — rendering", () => {
     }
   });
 
-  it("renders every file-format mark", () => {
-    for (const type of FILE_ICON_TYPES) {
-      const { container, unmount } = render(<FileTypeIcon type={type} />);
-      expect(container.querySelector("svg"), `file/${type} rendered no <svg>`).not.toBeNull();
-      unmount();
-    }
-  });
-
   it("puts `className` on the root <svg> and marks it decorative", () => {
-    const { container } = render(<coreIcons.SearchLgIcon className="size-5 text-tertiary" />);
+    const { container } = render(<coreIcons.SearchIcon className="size-5 text-tertiary" />);
     const svg = container.querySelector("svg");
-    expect(svg?.getAttribute("class")).toBe("size-5 text-tertiary");
+    /* Token match, not equality: Lucide prepends its own `lucide lucide-search` marker classes.
+     * They are inert (no Tailwind utility collides with them) and useful for debugging, so they are
+     * accepted rather than stripped — stripping would cost a wrapper component per icon and end the
+     * pure re-export. What must stay true is that OUR classes all land on the root <svg>. */
+    const classes = svg?.getAttribute("class")?.split(/\s+/) ?? [];
+    expect(classes).toEqual(expect.arrayContaining(["size-5", "text-tertiary"]));
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("forwards `strokeWidth` to the core family's <svg>", () => {
-    const { container } = render(<coreIcons.SearchLgIcon strokeWidth={1.5} />);
+    const { container } = render(<coreIcons.SearchIcon strokeWidth={1.5} />);
     expect(container.querySelector("svg")?.getAttribute("stroke-width")).toBe("1.5");
   });
 

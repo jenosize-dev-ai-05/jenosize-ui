@@ -5,41 +5,43 @@ How icons are sourced, named and shipped. Enforced by `pnpm icons:check`
 
 ---
 
-## Two tiers, and why they are separate
+## Two tiers, ONE source
 
-### Tier 1 — the house glyph set (`src/components/icons/house.tsx`)
+### Tier 1 — the chrome set (`src/components/icons/house.tsx`)
 
 Every fixed glyph the **library's own chrome** draws: chevrons, checks, spinners, the password eye,
-the toast type marks. Inline SVG. **Internal** — not exported by the package barrel.
+the toast type marks. **Internal** — not exported by the package barrel, and imported as `../icons` by
+~34 component files.
 
-**This tier has zero dependencies, and that is the whole point.** Tier 2 re-exports
-`@untitledui/icons`, which is an _optional_ peer. If the chrome drew from it, someone who installed
-`jenosizeui` and nothing else would get a `<Select>` with no chevron and a `<Button loading>` with
-no spinner. So Tier 1 draws its own.
+It is now **almost entirely typed re-exports of `lucide-react`**. It used to be 43 inline drawings,
+for one reason: the catalogue re-exported `@untitledui/icons`, an _optional_ peer, so a consumer who
+installed `@jenosize/ui` and nothing else would have got a `<Select>` with no chevron. Lucide is ISC
+and a plain `dependency`, so that constraint is gone. Seven shapes stay hand-drawn because Lucide has
+no equivalent — see [Tier-1 provenance](#tier-1-provenance-housetsx--audited-2026-08-07-then-largely-dissolved).
 
-### Tier 2 — the public catalogue (`src/components/icons/{core,payment,app,integration,flag,file}/`)
+### Tier 2 — the public catalogue (`src/components/icons/{core,payment,app,integration,flag}/`)
 
-What an **app author** imports. Generated, committed, and reachable through six subpaths.
-`@untitledui/icons`, `@untitledui/file-icons` and `flag-icons` are optional peers — needed only if
-you import the subpath that uses them.
+What an **app author** imports. Generated, committed, and reachable through five subpaths. Nothing is
+an optional peer: `lucide-react` arrives as a dependency, and the other four families ship their
+geometry inside the package.
 
-### The tiers overlap on purpose
+### The tiers no longer overlap
 
-Both ship a `ChevronDownIcon`, and their geometry differs slightly. That is **accepted, not a bug**.
-Repointing the components at Tier 2 would add a required runtime dependency _and_ rewrite every
-visual baseline, to buy nothing a reader can see.
-
----
+They used to: both shipped a `ChevronDownIcon`, `SunIcon`, `CheckIcon` and ~12 more, with slightly
+different geometry, and that was documented as accepted. It is now fixed rather than accepted — both
+tiers resolve to the same Lucide component, so a glyph has ONE drawing. What Tier 1 still adds is the
+stable house NAME (`HelpCircleIcon`, `DotsGridIcon`) that component files import, and Tier 2 adds the
+prop narrowing; neither adds geometry.
 
 ## Naming
 
 ```ts
-import { SearchLgIcon, Home01Icon } from "jenosizeui/icons"; // core, unprefixed
-import { PaymentVisaIcon } from "jenosizeui/icons/payment"; // 58
-import { AppFigmaIcon } from "jenosizeui/icons/app"; // 23
-import { IntegrationClaudeIcon } from "jenosizeui/icons/integration"; // 16
-import { FlagThRectIcon, FlagThSquareIcon } from "jenosizeui/icons/flag"; // 271 × 2
-import { FileTypeIcon } from "jenosizeui/icons/file"; // 1 component
+import { SearchIcon, HomeIcon } from "@jenosize/ui/icons"; // core, unprefixed
+import { PaymentVisaIcon } from "@jenosize/ui/icons/payment"; // 58
+import { AppFigmaIcon } from "@jenosize/ui/icons/app"; // 23
+import { IntegrationClaudeIcon } from "@jenosize/ui/icons/integration"; // 16
+import { FlagThRectIcon, FlagThSquareIcon } from "@jenosize/ui/icons/flag"; // 271 × 2
+import { FileTypeIcon } from "@jenosize/ui/icons/file"; // 1 component
 ```
 
 Three rules, in order of how much work they do:
@@ -50,9 +52,9 @@ Three rules, in order of how much work they do:
 2. **The family is a name prefix.** Not decoration: Untitled UI itself ships `FigmaIcon` in
    `integration-icons` and `Figma` in `social-icons`, and `GitHub` in both. `AppFigmaIcon` vs
    `IntegrationFigmaIcon` is what separates them. `core` is the unprefixed default family — an app
-   author writes `SearchLgIcon`, not `CoreSearchLgIcon`.
+   author writes `SearchIcon`, not `CoreSearchLgIcon`.
 3. **The source is a subpath, never an identifier prefix.** A second source later becomes
-   `jenosizeui/icons/lucide`, and its `SearchIcon` cannot collide with ours because they are
+   `@jenosize/ui/icons/lucide`, and its `SearchIcon` cannot collide with ours because they are
    different modules. Encoding the source in the name (`UuiSearchLgIcon`) would tax ~2,000
    identifiers forever to solve a problem the module system already solves.
 
@@ -89,6 +91,18 @@ components under our type.
 
 ## Licensing — read this before vendoring anything
 
+Every icon in this library now comes from a source whose licence text and npm metadata **agree**, and
+which explicitly permits redistribution. That was not always true, and the exception is why this
+section exists.
+
+| Source                    | Licence                                                        | Vendored?                                        |
+| ------------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
+| `lucide-react`            | **ISC** (＋ Feather MIT for the subset Lucide derives from it) | no — re-export; geometry stays in the dependency |
+| `.refs/untitledui-react/` | **MIT** (real MIT text)                                        | **yes** — payment / app / integration            |
+| `flag-icons`              | **MIT**                                                        | **yes** — geometry inlined                       |
+
+### What was removed, and why it is not coming back
+
 `@untitledui/icons@0.0.22` reports `license: MIT` in its npm metadata, but the LICENSE file it
 actually ships says:
 
@@ -96,24 +110,96 @@ actually ships says:
 > form)** • **Create derivative icon libraries based on the icons** • Use the icons in any form of UI
 > kit, library, or template intended for resale
 
-Generating those 1,100 glyphs into this repo would be "a derivative icon library" and "distributing
-them in modified form". The resale clause does not bite (this is private and never published to
-npm), but the first two do. **So the core set is referenced, never vendored** — `src/components/
-icons/core/` holds re-export lines and no geometry.
+Two documents from the same vendor, in direct contradiction. The package was survivable while it was
+an OPTIONAL peer that we only re-exported — nothing of theirs reached `dist`, so no clause was
+engaged. But that posture had to be argued, re-derived every time the terms were read, and it
+imposed a real cost: because the peer was optional, `pnpm` installed nothing for it, so the
+library's own chrome could not draw from it. That is the only reason Tier 1 hand-drew 43 glyphs, and
+why `SunIcon` / `CheckIcon` / ~12 others existed **twice** in this repo with different geometry.
 
-What _is_ freely vendorable, each verified against the actual licence file:
+Lucide is ISC — a genuine OSI grant naming distribution — so it can simply be a `dependency`. One
+source, one drawing per glyph, no argument to maintain. `@untitledui/file-icons` went with it: it
+ships **no licence file at all**, its MIT claim existing only in npm metadata, and the
+`@jenosize/ui/icons/file` subpath it backed was dropped rather than kept on an unverifiable grant.
 
-| Source                    | Licence                                     | Vendored?                             |
-| ------------------------- | ------------------------------------------- | ------------------------------------- |
-| `@untitledui/icons`       | restrictive (above), despite npm saying MIT | **No** — re-export only               |
-| `@untitledui/file-icons`  | **no LICENSE file at all**; npm says MIT    | **No** — re-export only               |
-| `.refs/untitledui-react/` | genuinely MIT (real MIT text)               | **Yes** — payment / app / integration |
-| `flag-icons`              | MIT                                         | **Yes** — geometry inlined            |
+**Do not reintroduce either package.** `pnpm icons:check` fails on any `@untitledui/*` import or
+dependency entry, and on `lucide-react` being anything other than a plain `dependency`.
 
-Untitled UI's flags are free on their site but were never packaged — no npm, no ZIP, no repo — and
-carry the same restrictive terms as the core set. `flag-icons` (MIT, 271 countries, 4x3 + 1x1) is
-the source instead. It costs ~2 MB of committed geometry, which is the accepted price of a family we
-are allowed to redistribute.
+### Untitled UI is still a source — just the MIT one
+
+`untitleduico/react` (the GitHub repo that `pnpm ref:uui` clones) ships real MIT text and is a
+**different work** from the icons npm package. Its payment / social / integration marks and its
+illustrations are vendored here, legitimately. Untitled UI's own flags were never packaged and carry
+the restrictive terms, so flags come from `flag-icons` (MIT) instead — ~2 MB of committed geometry,
+the accepted price of a family we may redistribute.
+
+**Vendoring obliges a NOTICE, and the notice has to reach `dist`.** MIT and ISC both require the
+copyright line "in all copies", and `files` publishes `dist/` — so the generator's `/* Ported from …
+*/` header, which lives in `src/`, reaches no consumer. Two mechanisms close that, both gated:
+`THIRD-PARTY-NOTICES.md` is packed alongside `LICENSE` (`pnpm license:check`), and the five bundles
+carrying a large verbatim body get a `/*!` legal banner written by `stampLegalNotices()` in
+`tsup.config.ts` (`pnpm pack:check`).
+
+**Provenance of every ported value: the MIT repo only.** Everything read from Untitled UI came from
+the `untitleduico/react` checkout — never from Untitled UI PRO, and never from their Figma UI kit.
+Those are separately licensed products whose terms restrict building competing kits, and neither was
+ever used here; `scripts/sync-uui-ref.mjs` clones only the public repo. This matters more than the
+pixels do: the house look is deliberately UUI-like, and it is that MIT grant — not a similarity
+argument — that makes the resemblance a non-issue.
+
+### Owner sign-off for the first `npm publish`
+
+`AGENTS.md` §1 and `scripts/release.mjs` both point here for it, so the procedure is written down
+here rather than assumed. Publishing is a one-way door — a version cannot be replaced, only
+deprecated, and unpublish is blocked after 72h — and it releases Jenosize-owned code as MIT under a
+Jenosize-scoped name. Neither is a gate's call to make, so it is a person's.
+
+**What sign-off attests**, all four of which the gates above already prove mechanically — the
+signature is the owner agreeing to publish given that they hold:
+
+1. Nothing restrictively licensed is redistributed — every icon source is ISC or MIT with matching
+   metadata, `@untitledui/*` is gone entirely, and `dist/icons.js` carries no geometry
+   (`pnpm icons:check` ＋ `pnpm pack:check`).
+2. Every vendored family is attributed in a `THIRD-PARTY-NOTICES.md` that ships inside the tarball
+   (`pnpm license:check`), with `/*!` banners surviving into the five affected bundles.
+3. No upstream brand appears in the package `name` / `description` / `keywords` / README title.
+4. The library's own code is released MIT, permanently and irrevocably, to anyone.
+
+**Signed off:** Jay (owner, jay@jenosize.com) — **2026-08-07**, for the first publish of
+`@jenosize/ui`. Recorded when the npm publish step was added to the release ritual. A change of
+licence, scope, or name needs a fresh line here; a routine version bump does not.
+
+---
+
+## Tier-1 provenance (`house.tsx`) — audited 2026-08-07, then largely dissolved
+
+Tier 1 is **inlined into every `dist` entry**, so it was the one place a restricted glyph could ship
+without anyone noticing. All 43 hand-drawn glyphs were measured — character-trigram similarity of
+each normalized `d` against `lucide-static` (ISC), `@untitledui/icons` (restricted) and
+`.refs/untitledui-react` (MIT). Two were verbatim copies of the restricted set: `EyeIcon` (0.86 vs
+their `Eye`) and `EyeOffIcon` (0.87), with no permissive counterpart above 0.28. Attribution could
+not cure those — their LICENSE forbids the distribution outright — so both were redrawn.
+
+**Exact matching is not enough, and this is the lesson worth keeping.** `EyeOffIcon` scored ZERO on
+exact match because upstream writes `a1.173 1.173` where the file wrote `a1.2 1.2` — same curve,
+different digits. Any future audit of vendored geometry must be **fuzzy**.
+
+The migration to Lucide then made most of this moot: 36 of the 43 became typed re-exports, so their
+provenance is now simply "Lucide, ISC, declared in `package.json`". Seven remain hand-drawn, and the
+bar for adding an eighth is the same one they met — **Lucide has no equivalent**, not "ours looks
+different":
+
+| glyph                                            | why it is not a Lucide re-export                                                                                                                |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SpinnerIcon`, `SpinnerRingIcon`                 | animation structure (a static track ＋ an `animate-spin` arc), not a glyph                                                                      |
+| `CheckSmIcon`, `DashSmIcon`, `AlertCircleSmIcon` | a 14/20 grid with a lighter stroke — Lucide's 24-grid stroke-2 reads too heavy inside a 14px checkbox, and scaling down is not the same drawing |
+| `XSmIcon`                                        | a 10/24 span against Lucide's 12/24 — the lighter ✕ every removable pill draws                                                                  |
+| `DotIcon`                                        | a constant 8×8 fill that does NOT scale with its host                                                                                           |
+
+A sweep of all non-generated `src/` files found **zero** paths where the restricted corpus beat every
+permissive one. The MIT-derived geometry outside the generated icon dirs —
+`payment-input/card-icons.tsx`, `illustration/art/*`, `Indicator.tsx`, `Tooltip.tsx` — is listed in
+`THIRD-PARTY-NOTICES.md` §2; note that `pnpm icons:check` does **not** cover those files.
 
 ---
 
@@ -142,7 +228,7 @@ glyph still keeps `aria-hidden` and still must not go through `<Slot>` (`docs/sl
 
 ## Demos import the public set
 
-`playground/` imports from `jenosizeui/icons`, never from a third-party icon package. A shown
+`playground/` imports from `@jenosize/ui/icons`, never from a third-party icon package. A shown
 snippet has to be copy-pasteable (`pnpm snippet:check`), and a demo that imports `lucide-react`
 teaches a package we do not ship. The gate enforces both the import ban and the absence of
 `lucide-react` from `package.json`.

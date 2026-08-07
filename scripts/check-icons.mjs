@@ -16,7 +16,8 @@
  *   3. no identifier is exported by two families      — UUI itself ships `Figma` in social AND
  *                                                       integration; the prefix is what separates them
  *   4. generated families are byte-identical to their generator's output
- *   5. no glyph component is defined outside the icons module, and `lucide-react` is gone
+ *   5. no glyph component is defined outside the icons module; `lucide-react` is reached only
+ *      through the catalogue, and `@untitledui/*` never reappears
  *
  * Rule 5 is the one doing the real work. The other four describe the convention; this one is why
  * the convention stays true next month.
@@ -38,7 +39,6 @@ const FAMILIES = {
   app: "App",
   integration: "Integration",
   flag: "Flag",
-  file: "File",
 };
 
 /* Tier 1 (`house.tsx` + `shared.ts` + `index.ts`) is deliberately absent from FAMILIES: it is not a
@@ -160,21 +160,44 @@ for (const file of walk(SRC)) {
   }
 }
 
-/* -------------------------------------------------------------- rule 5b: lucide-react is gone */
+/* ------------------------------------- rule 5b: lucide-react is reached through the catalogue */
+
+/* This rule used to ban `lucide-react` outright, back when it was a leftover to be removed. It is
+ * now the SOURCE of both tiers, so the ban inverted: what must not reappear is `@untitledui/*`,
+ * whose LICENSE forbids redistributing the glyphs in original or modified form (docs/icon-policy.md).
+ *
+ * `lucide-react` itself is still not free to import anywhere: everything outside the two icon
+ * modules must go through `@jenosize/ui/icons`, because the catalogue is what narrows Lucide's props
+ * to `IconComponent` (no `size`, no `color`, no SVG spread — AGENTS §4/§7). A demo importing Lucide
+ * directly would teach the wrong surface AND leak those props. */
+const ICON_SOURCE_MODULES = new Set([join(ROOT, "src/components/icons/core/index.ts"), join(ROOT, "src/components/icons/house.tsx")]);
 
 for (const dir of ["src", "playground"]) {
   const base = join(ROOT, dir);
   if (!existsSync(base) || !statSync(base).isDirectory()) continue;
   for (const file of walk(base)) {
-    if (readFileSync(file, "utf8").includes('from "lucide-react"')) {
-      errors.push(`${relative(ROOT, file)}: imports \`lucide-react\` — demos must teach the house icon set (\`jenosizeui/icons\`)`);
+    const src = readFileSync(file, "utf8");
+    if (src.includes('from "lucide-react"') && !ICON_SOURCE_MODULES.has(file)) {
+      errors.push(
+        `${relative(ROOT, file)}: imports \`lucide-react\` directly — go through \`@jenosize/ui/icons\`, which narrows the props to \`IconComponent\``
+      );
+    }
+    if (/from "@untitledui\//.test(src)) {
+      errors.push(`${relative(ROOT, file)}: imports \`@untitledui/*\` — its LICENSE forbids redistributing the glyphs; the catalogue is Lucide (ISC) now`);
     }
   }
 }
 
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
-if (pkg.devDependencies?.["lucide-react"] || pkg.dependencies?.["lucide-react"]) {
-  errors.push("package.json still lists `lucide-react` — remove it once every demo imports from `jenosizeui/icons`");
+const declared = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
+for (const name of Object.keys(declared)) {
+  if (name.startsWith("@untitledui/"))
+    errors.push(`package.json still lists \`${name}\` — the catalogue moved to lucide-react (ISC) and nothing should pull it back in`);
+}
+if (!pkg.dependencies?.["lucide-react"]) {
+  errors.push(
+    "`lucide-react` must be a plain `dependency` — it is the source of both icon tiers, so a consumer who installs nothing else still gets a chevron"
+  );
 }
 
 /* ------------------------------------------------------------------------------------ report */
