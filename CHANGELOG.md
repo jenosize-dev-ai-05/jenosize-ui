@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.0 — 2026-08-07
+
+_No conventional-commit changes since the last tag._
+
 ## v1.2.0 — 2026-08-07
 
 _No conventional-commit changes since the last tag._
