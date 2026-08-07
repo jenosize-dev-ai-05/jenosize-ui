@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Card, Avatar, Button, cn, FileTrigger, Input, type InputSize } from "../../src";
-import { AlertCircleIcon, Camera01Icon, CheckIcon, FolderPlusIcon, PaperclipIcon, Trash01Icon, UploadCloud01Icon } from "../../src/entries/icons";
+import { AlertCircleIcon, CameraIcon, CheckIcon, FolderPlusIcon, PaperclipIcon, TrashIcon, UploadCloudIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -136,7 +136,7 @@ function AttachmentRows({ files, onRemove }: { files: readonly Attachment[]; onR
             <span className="min-w-0 flex-1 truncate text-sm text-primary">{f.name}</span>
             <span className="shrink-0 text-sm text-tertiary tabular-nums">{fmtSize(f.size)}</span>
             {onRemove ? (
-              <Button variant="tertiary" size="sm" iconOnly aria-label={`Remove ${f.name}`} leading={<Trash01Icon />} onClick={() => onRemove(f)} />
+              <Button variant="tertiary" size="sm" iconOnly aria-label={`Remove ${f.name}`} leading={<TrashIcon />} onClick={() => onRemove(f)} />
             ) : null}
           </Card>
         </li>
@@ -193,15 +193,15 @@ type Cfg = {
 };
 
 const ICON_JSX: Record<Cfg["icon"], string> = {
-  upload: "<UploadCloud01Icon />",
-  camera: "<Camera01Icon />",
+  upload: "<UploadCloudIcon />",
+  camera: "<CameraIcon />",
   folder: "<FolderPlusIcon />",
   none: "",
 };
 
 function iconNode(icon: Cfg["icon"]): React.ReactNode {
-  if (icon === "upload") return <UploadCloud01Icon />;
-  if (icon === "camera") return <Camera01Icon />;
+  if (icon === "upload") return <UploadCloudIcon />;
+  if (icon === "camera") return <CameraIcon />;
   if (icon === "folder") return <FolderPlusIcon />;
   return undefined;
 }
@@ -450,7 +450,7 @@ const PROFILE_CODE = `function ProfileSettings() {
         {/* an avatar upload needs no field at all — the Avatar IS the preview and the empty state */}
         <div className="flex items-center gap-4">
           <Avatar size="xl" src={photo} name="Olivia Rhye" />
-          <FileTrigger accept="image/*" onFilesChange={pickPhoto} render={<Button variant="secondary" leading={<UploadCloud01Icon />} />}>
+          <FileTrigger accept="image/*" onFilesChange={pickPhoto} render={<Button variant="secondary" leading={<UploadCloudIcon />} />}>
             {photo ? "Replace photo" : "Upload photo"}
           </FileTrigger>
           {photo ? (
@@ -516,7 +516,7 @@ function ProfileSettingsStory() {
 
         <div className="flex items-center gap-4">
           <Avatar size="xl" src={photo} name="Olivia Rhye" />
-          <FileTrigger accept="image/*" onFilesChange={pickPhoto} render={<Button variant="secondary" leading={<UploadCloud01Icon />} />}>
+          <FileTrigger accept="image/*" onFilesChange={pickPhoto} render={<Button variant="secondary" leading={<UploadCloudIcon />} />}>
             {photo ? "Replace photo" : "Upload photo"}
           </FileTrigger>
           {photo ? (
@@ -614,7 +614,7 @@ ${picker}
         <PaperclipIcon className="size-4 shrink-0 text-fg-quaternary" />
         <span className="min-w-0 flex-1 truncate text-sm text-primary">{f.name}</span>
         <span className="shrink-0 text-sm tabular-nums text-tertiary">{Math.round(f.size / 1024)} KB</span>
-        <Button variant="tertiary" size="sm" iconOnly aria-label={\`Remove \${f.name}\`} leading={<Trash01Icon />} onClick={() => setFiles((prev) => prev.filter((p) => p !== f))} />
+        <Button variant="tertiary" size="sm" iconOnly aria-label={\`Remove \${f.name}\`} leading={<TrashIcon />} onClick={() => setFiles((prev) => prev.filter((p) => p !== f))} />
       </Card>
     </li>
   ))}
@@ -712,7 +712,7 @@ function Dropzone({ onFiles }: { onFiles: (files: File[]) => void }) {
       }
     >
       <span className="flex size-10 items-center justify-center rounded-lg border border-secondary bg-primary shadow-xs">
-        <UploadCloud01Icon className="size-5 text-secondary" />
+        <UploadCloudIcon className="size-5 text-secondary" />
       </span>
 
       {/* the click path — the same OS dialog, wrapped around a link Button */}
@@ -760,7 +760,7 @@ function DropzonePlayground() {
             )}
           >
             <span className="flex size-10 items-center justify-center rounded-lg border border-secondary bg-primary shadow-xs">
-              <UploadCloud01Icon className="size-5 text-secondary" />
+              <UploadCloudIcon className="size-5 text-secondary" />
             </span>
             <p className="text-sm text-tertiary">
               <FileTrigger accept="image/*" multiple={multiple} onFilesChange={setFiles} render={<Button variant="link" size="sm" />}>
@@ -1348,7 +1348,7 @@ const LOCKED_OPTIONS = [
 function buildDisabledCode(shape: "field" | "button", disabled: boolean): string {
   if (shape === "button") {
     return `{/* the trigger has no disabled of its own — the ELEMENT you render owns it */}
-<FileTrigger accept=".pdf" render={<Button variant="secondary"${disabled ? " disabled" : ""} leading={<UploadCloud01Icon />} />}>
+<FileTrigger accept=".pdf" render={<Button variant="secondary"${disabled ? " disabled" : ""} leading={<UploadCloudIcon />} />}>
   Upload contract
 </FileTrigger>`;
   }
@@ -1385,7 +1385,7 @@ function DisabledPlayground() {
           {shape === "field" ? (
             <PickerField files={[]} label="Signed contract" accept=".pdf" hint="Uploads reopen once the deal moves to Review." disabled={disabled} />
           ) : (
-            <FileTrigger accept=".pdf" render={<Button variant="secondary" disabled={disabled} leading={<UploadCloud01Icon />} />}>
+            <FileTrigger accept=".pdf" render={<Button variant="secondary" disabled={disabled} leading={<UploadCloudIcon />} />}>
               Upload contract
             </FileTrigger>
           )}
@@ -1420,7 +1420,7 @@ function DisabledPlayground() {
 const REF_TRIGGER_CODE = `const [files, setFiles] = React.useState<File[]>([]);
 
 {/* plain multi-file opener */}
-<FileTrigger accept="image/*" multiple onFilesChange={setFiles} render={<Button variant="secondary" leading={<UploadCloud01Icon />} />}>
+<FileTrigger accept="image/*" multiple onFilesChange={setFiles} render={<Button variant="secondary" leading={<UploadCloudIcon />} />}>
   Upload images
 </FileTrigger>
 
@@ -1430,7 +1430,7 @@ const REF_TRIGGER_CODE = `const [files, setFiles] = React.useState<File[]>([]);
 </FileTrigger>
 
 {/* camera capture on mobile — desktop falls back to the dialog */}
-<FileTrigger accept="image/*" defaultCamera="environment" onFilesChange={setFiles} render={<Button variant="secondary" leading={<Camera01Icon />} />}>
+<FileTrigger accept="image/*" defaultCamera="environment" onFilesChange={setFiles} render={<Button variant="secondary" leading={<CameraIcon />} />}>
   Take a photo
 </FileTrigger>
 
@@ -1443,13 +1443,13 @@ const REF_TRIGGER_CODE = `const [files, setFiles] = React.useState<File[]>([]);
 <FileTrigger accept="image/*" onFilesChange={setFiles} render={<Button variant="tertiary" iconOnly aria-label="Attach a file" leading={<PaperclipIcon />} />} />`;
 
 const REF_VARIANTS_CODE = `{/* FileTrigger contributes no styling — the trigger IS the Button you render */}
-<FileTrigger render={<Button leading={<UploadCloud01Icon />} />}>Primary</FileTrigger>
+<FileTrigger render={<Button leading={<UploadCloudIcon />} />}>Primary</FileTrigger>
 
-<FileTrigger render={<Button variant="secondary" leading={<UploadCloud01Icon />} />}>Secondary</FileTrigger>
+<FileTrigger render={<Button variant="secondary" leading={<UploadCloudIcon />} />}>Secondary</FileTrigger>
 
-<FileTrigger render={<Button variant="tertiary" leading={<UploadCloud01Icon />} />}>Tertiary</FileTrigger>
+<FileTrigger render={<Button variant="tertiary" leading={<UploadCloudIcon />} />}>Tertiary</FileTrigger>
 
-<FileTrigger render={<Button variant="link" leading={<UploadCloud01Icon />} />}>Link</FileTrigger>`;
+<FileTrigger render={<Button variant="link" leading={<UploadCloudIcon />} />}>Link</FileTrigger>`;
 
 const REF_SIZES_CODE = `{/* sm — the seamless add-on reads the host Input's size, so the pair can't mismatch */}
 <FileTrigger>
@@ -1527,13 +1527,13 @@ function TriggerReference() {
   return (
     <div className="flex w-full max-w-md flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <FileTrigger accept="image/*" multiple onFilesChange={setFiles} render={<Button variant="secondary" leading={<UploadCloud01Icon />} />}>
+        <FileTrigger accept="image/*" multiple onFilesChange={setFiles} render={<Button variant="secondary" leading={<UploadCloudIcon />} />}>
           Upload images
         </FileTrigger>
         <FileTrigger acceptDirectory onFilesChange={setFiles} render={<Button variant="secondary" leading={<FolderPlusIcon />} />}>
           Upload folder
         </FileTrigger>
-        <FileTrigger accept="image/*" defaultCamera="environment" onFilesChange={setFiles} render={<Button variant="secondary" leading={<Camera01Icon />} />}>
+        <FileTrigger accept="image/*" defaultCamera="environment" onFilesChange={setFiles} render={<Button variant="secondary" leading={<CameraIcon />} />}>
           Take a photo
         </FileTrigger>
         <FileTrigger accept="image/*" onFilesChange={setFiles} render={<Button variant="link" size="sm" />}>
@@ -1553,10 +1553,10 @@ function TriggerReference() {
 function VariantReference() {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <FileTrigger render={<Button leading={<UploadCloud01Icon />} />}>Primary</FileTrigger>
-      <FileTrigger render={<Button variant="secondary" leading={<UploadCloud01Icon />} />}>Secondary</FileTrigger>
-      <FileTrigger render={<Button variant="tertiary" leading={<UploadCloud01Icon />} />}>Tertiary</FileTrigger>
-      <FileTrigger render={<Button variant="link" leading={<UploadCloud01Icon />} />}>Link</FileTrigger>
+      <FileTrigger render={<Button leading={<UploadCloudIcon />} />}>Primary</FileTrigger>
+      <FileTrigger render={<Button variant="secondary" leading={<UploadCloudIcon />} />}>Secondary</FileTrigger>
+      <FileTrigger render={<Button variant="tertiary" leading={<UploadCloudIcon />} />}>Tertiary</FileTrigger>
+      <FileTrigger render={<Button variant="link" leading={<UploadCloudIcon />} />}>Link</FileTrigger>
     </div>
   );
 }

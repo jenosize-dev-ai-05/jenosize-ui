@@ -6,7 +6,7 @@ import { ButtonUtility } from "../button/ButtonUtility";
 import { Callout } from "../callout/Callout";
 import { AlertDialog } from "../dialog/AlertDialog";
 import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
-import { AlertCircleIcon, DotsVerticalIcon, InboxIcon } from "../icons";
+import { AlertCircleIcon, EllipsisVerticalIcon, InboxIcon } from "../icons";
 
 import type { RowAction, RowActions, RowMenuItem, TableColumn } from "./columns";
 import type { TableSize } from "./shared";
@@ -134,7 +134,7 @@ export function RowActionsCell<Row>({ row, config, size, onConfirm }: RowActions
     if (items.length === 0) return null;
     return (
       <DropdownMenu
-        trigger={<ButtonUtility size="sm" variant="tertiary" icon={<DotsVerticalIcon />} aria-label="Row actions" />}
+        trigger={<ButtonUtility size="sm" variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label="Row actions" />}
         items={toMenuItems(items, run)}
         align="end"
       />
@@ -181,7 +181,7 @@ export function RowActionsCell<Row>({ row, config, size, onConfirm }: RowActions
       )}
       {overflow.length > 0 ? (
         <DropdownMenu
-          trigger={<ButtonUtility size="sm" variant="tertiary" icon={<DotsVerticalIcon />} aria-label="More actions" />}
+          trigger={<ButtonUtility size="sm" variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label="More actions" />}
           items={toMenuItems(overflow, run)}
           align="end"
         />

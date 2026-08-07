@@ -14,7 +14,7 @@ import {
   type ToastPosition,
   type ToastType,
 } from "../../src";
-import { CheckIcon, Download01Icon, MessageSquare01Icon, RefreshCw01Icon, Rocket01Icon, Stars01Icon, Trash01Icon } from "../../src/entries/icons";
+import { CheckIcon, DownloadIcon, MessageSquareIcon, RefreshCwIcon, RocketIcon, StarsIcon, TrashIcon } from "../../src/entries/icons";
 import { TOAST_PROVIDER_DEFAULTS, useToastConfig, type ToastProviderConfig } from "../toast-config";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -153,7 +153,7 @@ function toastActions(c: ToastCfg): ToastActionConfig[] {
 /** The `leading` node for the current config. */
 function toastLeading(c: ToastCfg): React.ReactNode {
   if (c.leading === "avatar") return <Avatar size="sm" src={DEMO_PHOTO} name="Katherine Moss" />;
-  if (c.leading === "icon") return <Stars01Icon />;
+  if (c.leading === "icon") return <StarsIcon />;
   return undefined;
 }
 
@@ -168,7 +168,7 @@ function buildToastCode(c: ToastCfg): string {
   const opts: string[] = [];
   if (c.description) opts.push(`  description: ${JSON.stringify(c.description)},`);
   if (c.leading === "avatar") opts.push(`  leading: <Avatar size="sm" src={photo} name="Katherine Moss" />,`);
-  else if (c.leading === "icon") opts.push(`  leading: <Stars01Icon />,`);
+  else if (c.leading === "icon") opts.push(`  leading: <StarsIcon />,`);
   if (c.withTrailing) opts.push(`  trailing: <Badge seamless size="sm">3</Badge>,`);
   if (c.meta.trim()) opts.push(`  meta: ${JSON.stringify(c.meta.trim())},`);
   // The caller owns the intrinsic size (`aspect-video`) and the label — see ToastOptions.addOn.
@@ -406,7 +406,7 @@ function exportCsv() {
   });
 }
 
-<Button variant="secondary" leading={<Download01Icon />} onClick={exportCsv}>
+<Button variant="secondary" leading={<DownloadIcon />} onClick={exportCsv}>
   Export CSV
 </Button>`;
 
@@ -439,7 +439,7 @@ function ExportRowCard() {
         <h4 className="text-sm font-semibold text-primary">Transactions</h4>
         <p className="mt-1 text-sm text-tertiary">Q3 2026 · 8,412 rows</p>
       </div>
-      <Button variant="secondary" leading={<Download01Icon />} onClick={exportCsv}>
+      <Button variant="secondary" leading={<DownloadIcon />} onClick={exportCsv}>
         Export CSV
       </Button>
     </Card>
@@ -519,7 +519,7 @@ function PromiseToastPlayground() {
       title="Promise toast — loading → success | error"
       description="The pattern behind every async action: fire a persistent pending toast, keep its id, then resolve it IN PLACE. One card, one position in the stack, no flicker."
       preview={
-        <Button loading={running} showTextWhileLoading leading={<Rocket01Icon />} onClick={() => void deploy()}>
+        <Button loading={running} showTextWhileLoading leading={<RocketIcon />} onClick={() => void deploy()}>
           Deploy to production
         </Button>
       }
@@ -594,7 +594,7 @@ function TrailingStory() {
       align="center"
     >
       <div className={ROW}>
-        <Button variant="secondary" leading={<MessageSquare01Icon />} onClick={showTrailingCount}>
+        <Button variant="secondary" leading={<MessageSquareIcon />} onClick={showTrailingCount}>
           A count chip
         </Button>
         <Button variant="secondary" onClick={showTrailingDot}>
@@ -636,7 +636,7 @@ function MentionStory() {
       code={MENTION_CODE}
       align="center"
     >
-      <Button variant="secondary" leading={<MessageSquare01Icon />} onClick={showMention}>
+      <Button variant="secondary" leading={<MessageSquareIcon />} onClick={showMention}>
         Show the mention
       </Button>
     </ExampleBlock>
@@ -684,7 +684,7 @@ function UpdateOfferStory() {
       align="center"
     >
       <div className="flex flex-col items-center gap-3">
-        <Button variant="secondary" leading={<Rocket01Icon />} onClick={fire}>
+        <Button variant="secondary" leading={<RocketIcon />} onClick={fire}>
           Offer the update
         </Button>
         {installed ? <p className="text-sm text-tertiary">Installed — fire it again to reset.</p> : null}
@@ -728,7 +728,7 @@ function ReleaseImageStory() {
       code={RELEASE_CODE}
       align="center"
     >
-      <Button variant="secondary" leading={<Stars01Icon />} onClick={showRelease}>
+      <Button variant="secondary" leading={<StarsIcon />} onClick={showRelease}>
         Announce the release
       </Button>
     </ExampleBlock>
@@ -1383,10 +1383,10 @@ toast.warning("Storage almost full", { description: "You have used 90% of your q
 toast.error("Upload failed", { description: "The file exceeds the 25 MB limit." });`;
 
 const showTitleOnly = () => toast("Copied to clipboard");
-const showWithDescription = () => toast.success("Invitation sent", { description: "olivia@untitledui.com will receive an email shortly." });
+const showWithDescription = () => toast.success("Invitation sent", { description: "olivia@example.com will receive an email shortly." });
 const showWithBoth = () =>
   toast.success("Invitation sent", {
-    description: "olivia@untitledui.com will receive an email shortly.",
+    description: "olivia@example.com will receive an email shortly.",
     actions: [{ label: "Resend", onClick: () => toast("Invitation resent") }],
   });
 
@@ -1395,12 +1395,12 @@ toast("Copied to clipboard");
 
 // title + description
 toast.success("Invitation sent", {
-  description: "olivia@untitledui.com will receive an email shortly.",
+  description: "olivia@example.com will receive an email shortly.",
 });
 
 // title + description + action
 toast.success("Invitation sent", {
-  description: "olivia@untitledui.com will receive an email shortly.",
+  description: "olivia@example.com will receive an email shortly.",
   actions: [{ label: "Resend", onClick: () => {} }],
 });`;
 
@@ -1553,7 +1553,7 @@ function DismissDemo() {
       <Button variant="secondary" onClick={dismissFirst}>
         Dismiss first only
       </Button>
-      <Button color="error" leading={<Trash01Icon />} onClick={() => toast.dismiss()}>
+      <Button color="error" leading={<TrashIcon />} onClick={() => toast.dismiss()}>
         Dismiss all
       </Button>
     </div>
@@ -1587,7 +1587,7 @@ function OnCloseDemo() {
 
   return (
     <div className={ROW}>
-      <Button variant="secondary" leading={<RefreshCw01Icon />} onClick={fire}>
+      <Button variant="secondary" leading={<RefreshCwIcon />} onClick={fire}>
         Fire with onClose
       </Button>
       <span className="text-sm text-tertiary">

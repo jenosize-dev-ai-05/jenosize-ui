@@ -19,34 +19,34 @@ import {
   ArchiveIcon,
   BoxIcon,
   ChevronDownIcon,
-  ChevronRightDoubleIcon,
-  Cloud01Icon,
-  Copy01Icon,
-  CreditCard01Icon,
-  DotsVerticalIcon,
-  Download01Icon,
+  ChevronsRightIcon,
+  CloudIcon,
+  CopyIcon,
+  CreditCardIcon,
+  EllipsisVerticalIcon,
+  DownloadIcon,
   EyeIcon,
-  File02Icon,
-  Flag01Icon,
+  FileIcon,
+  FlagIcon,
   HelpCircleIcon,
-  Keyboard01Icon,
-  LayersThree01Icon,
-  LifeBuoy01Icon,
-  Link01Icon,
-  LinkExternal01Icon,
-  LogOut01Icon,
-  Mail01Icon,
-  MessageSquare01Icon,
-  Moon01Icon,
-  Pencil01Icon,
+  KeyboardIcon,
+  Layers3Icon,
+  LifeBuoyIcon,
+  LinkIcon,
+  ExternalLinkIcon,
+  LogOutIcon,
+  MailIcon,
+  MessageSquareIcon,
+  MoonIcon,
+  PencilIcon,
   PlusIcon,
-  Settings01Icon,
-  Share01Icon,
-  Star01Icon,
-  Trash01Icon,
-  User01Icon,
-  UserPlus01Icon,
-  Users01Icon,
+  SettingsIcon,
+  ShareIcon,
+  StarIcon,
+  TrashIcon,
+  UserIcon,
+  UserPlusIcon,
+  UsersIcon,
 } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -140,17 +140,17 @@ const chevron = (label: React.ReactNode, size?: DropdownMenuSize) => (
 
 /** The canonical account actions, reused across the reference blocks. */
 const ACCOUNT_ITEMS: DropdownMenuItem[] = [
-  { label: "Profile", leading: <User01Icon />, shortcut: "⌘P" },
-  { label: "Settings", leading: <Settings01Icon />, shortcut: "⌘S" },
+  { label: "Profile", leading: <UserIcon />, shortcut: "⌘P" },
+  { label: "Settings", leading: <SettingsIcon />, shortcut: "⌘S" },
   { separator: true },
-  { label: "Sign out", leading: <LogOut01Icon />, variant: "destructive" },
+  { label: "Sign out", leading: <LogOutIcon />, variant: "destructive" },
 ];
 
 const ACCOUNT_ITEMS_CODE = `const items = [
-  { label: "Profile", leading: <User01Icon />, shortcut: "⌘P" },
-  { label: "Settings", leading: <Settings01Icon />, shortcut: "⌘S" },
+  { label: "Profile", leading: <UserIcon />, shortcut: "⌘P" },
+  { label: "Settings", leading: <SettingsIcon />, shortcut: "⌘S" },
   { separator: true },
-  { label: "Sign out", leading: <LogOut01Icon />, variant: "destructive" },
+  { label: "Sign out", leading: <LogOutIcon />, variant: "destructive" },
 ];`;
 
 /** A plain item list (no icons) for the placement demos. */
@@ -174,12 +174,12 @@ const SIMPLE_ITEMS_CODE = `const items = [
  *  authored identically, proving the `items` union recurses to ANY depth via the same key. */
 function deepMenu(level: number, max: number): DropdownMenuItem[] {
   if (level >= max) {
-    return [{ label: `Level ${level} — bottom reached 🏁`, leading: <Flag01Icon />, variant: "destructive" }];
+    return [{ label: `Level ${level} — bottom reached 🏁`, leading: <FlagIcon />, variant: "destructive" }];
   }
   return [
     { label: `You are at level ${level}` },
     { separator: true },
-    { label: `Go deeper → level ${level + 1}`, leading: <ChevronRightDoubleIcon />, items: deepMenu(level + 1, max) },
+    { label: `Go deeper → level ${level + 1}`, leading: <ChevronsRightIcon />, items: deepMenu(level + 1, max) },
   ];
 }
 
@@ -230,7 +230,7 @@ const TRIGGER_OPTIONS = [
 
 const TRIGGER_CODE: Record<TriggerKind, string> = {
   button: '<Button variant="secondary" trailing={<ChevronDownIcon />}>Options</Button>',
-  utility: '<ButtonUtility variant="tertiary" icon={<DotsVerticalIcon />} aria-label="Open menu" />',
+  utility: '<ButtonUtility variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label="Open menu" />',
   avatar:
     '<button type="button" aria-label="Open account menu" className="rounded-full outline-none"><Avatar size="sm" src={olivia} name="Olivia Rhye" status="online" /></button>',
   text: '<button type="button" className="text-sm font-semibold text-secondary outline-none">More</button>',
@@ -239,7 +239,7 @@ const TRIGGER_CODE: Record<TriggerKind, string> = {
 function triggerNode(kind: TriggerKind, size: DropdownMenuSize): React.ReactElement {
   switch (kind) {
     case "utility": {
-      return <ButtonUtility variant="tertiary" icon={<DotsVerticalIcon />} aria-label="Open menu" />;
+      return <ButtonUtility variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label="Open menu" />;
     }
     case "avatar": {
       return (
@@ -281,10 +281,10 @@ type MenuCfg = {
   destructive: boolean;
 };
 
-const HEADER_CODE = '<AvatarLabelGroup size="md" src={olivia} title="Olivia Rhye" subtitle="olivia@untitledui.com" status="online" />';
+const HEADER_CODE = '<AvatarLabelGroup size="md" src={olivia} title="Olivia Rhye" subtitle="olivia@example.com" status="online" />';
 const FOOTER_CODE = '<Button variant="secondary" size="xs" className="w-full">Sign out</Button>';
 
-const headerNode = <AvatarLabelGroup size="md" src={photo(47)} title="Olivia Rhye" subtitle="olivia@untitledui.com" status="online" />;
+const headerNode = <AvatarLabelGroup size="md" src={photo(47)} title="Olivia Rhye" subtitle="olivia@example.com" status="online" />;
 const footerNode = (
   <Button variant="secondary" size="xs" className="w-full">
     Sign out
@@ -300,14 +300,14 @@ function kitchenRows(cfg: MenuCfg, state: { dark: boolean; setDark: (v: boolean)
   const sc = (key: string) => (cfg.shortcuts ? key : undefined);
 
   const account: Row[] = [
-    { item: { label: "Profile", leading: ic(<User01Icon />), shortcut: sc("⌘P") }, code: [`{ label: "Profile"${L("User")}${S("⌘P")} },`] },
-    { item: { label: "Settings", leading: ic(<Settings01Icon />), shortcut: sc("⌘S") }, code: [`{ label: "Settings"${L("Settings")}${S("⌘S")} },`] },
+    { item: { label: "Profile", leading: ic(<UserIcon />), shortcut: sc("⌘P") }, code: [`{ label: "Profile"${L("User")}${S("⌘P")} },`] },
+    { item: { label: "Settings", leading: ic(<SettingsIcon />), shortcut: sc("⌘S") }, code: [`{ label: "Settings"${L("Settings")}${S("⌘S")} },`] },
   ];
 
   const prefs: Row[] = [];
   if (cfg.checkbox) {
     prefs.push({
-      item: { type: "checkbox", label: "Dark mode", leading: ic(<Moon01Icon />), checked: state.dark, onCheckedChange: state.setDark },
+      item: { type: "checkbox", label: "Dark mode", leading: ic(<MoonIcon />), checked: state.dark, onCheckedChange: state.setDark },
       code: [`{ type: "checkbox", label: "Dark mode"${L("Moon")}, checked: dark, onCheckedChange: setDark },`],
     });
   }
@@ -335,10 +335,10 @@ function kitchenRows(cfg: MenuCfg, state: { dark: boolean; setDark: (v: boolean)
     prefs.push({
       item: {
         label: "Support",
-        leading: ic(<LifeBuoy01Icon />),
+        leading: ic(<LifeBuoyIcon />),
         items: [
           { label: "Help center", leading: ic(<HelpCircleIcon />) },
-          { label: "Contact support", leading: ic(<Mail01Icon />) },
+          { label: "Contact support", leading: ic(<MailIcon />) },
         ],
       },
       code: [
@@ -351,7 +351,7 @@ function kitchenRows(cfg: MenuCfg, state: { dark: boolean; setDark: (v: boolean)
   }
   if (cfg.disabled) {
     prefs.push({
-      item: { label: "Team settings (Pro)", leading: ic(<Users01Icon />), disabled: true },
+      item: { label: "Team settings (Pro)", leading: ic(<UsersIcon />), disabled: true },
       code: [`{ label: "Team settings (Pro)"${L("Users")}, disabled: true },`],
     });
   }
@@ -375,7 +375,7 @@ function kitchenRows(cfg: MenuCfg, state: { dark: boolean; setDark: (v: boolean)
   rows.push(
     { item: { separator: true }, code: ["{ separator: true },"] },
     {
-      item: { label: "Sign out", leading: ic(<LogOut01Icon />), variant: cfg.destructive ? "destructive" : "default" },
+      item: { label: "Sign out", leading: ic(<LogOutIcon />), variant: cfg.destructive ? "destructive" : "default" },
       code: [`{ label: "Sign out"${L("LogOut")}${cfg.destructive ? `, variant: "destructive"` : ""} },`],
     }
   );
@@ -526,18 +526,18 @@ const ACCOUNT_MENU_CODE = `const [darkMode, setDarkMode] = React.useState(false)
     </button>
   }
   {/* Pinned node slots — the flat analog of Dialog's title/footer. */}
-  header={<AvatarLabelGroup size="md" src={olivia} title="Olivia Rhye" subtitle="olivia@untitledui.com" status="online" />}
+  header={<AvatarLabelGroup size="md" src={olivia} title="Olivia Rhye" subtitle="olivia@example.com" status="online" />}
   footer={<Button variant="secondary" size="xs" className="w-full">Sign out</Button>}
   items={[
-    { label: "View profile", leading: <User01Icon />, shortcut: "⌘K→P" },
-    { label: "Settings", leading: <Settings01Icon />, shortcut: "⌘S" },
-    { type: "checkbox", label: "Dark mode", leading: <Moon01Icon />, checked: darkMode, onCheckedChange: setDarkMode },
+    { label: "View profile", leading: <UserIcon />, shortcut: "⌘K→P" },
+    { label: "Settings", leading: <SettingsIcon />, shortcut: "⌘S" },
+    { type: "checkbox", label: "Dark mode", leading: <MoonIcon />, checked: darkMode, onCheckedChange: setDarkMode },
     { separator: true },
-    { label: "Changelog", leading: <LayersThree01Icon />, shortcut: "⌘⇧C" },
-    { label: "Support", leading: <LifeBuoy01Icon />, items: [   // submenu (recursive items)
+    { label: "Changelog", leading: <Layers3Icon />, shortcut: "⌘⇧C" },
+    { label: "Support", leading: <LifeBuoyIcon />, items: [   // submenu (recursive items)
       { label: "Help center", leading: <HelpCircleIcon /> },
-      { label: "Contact support", leading: <Mail01Icon /> },
-      { label: "Send feedback", leading: <MessageSquare01Icon /> },
+      { label: "Contact support", leading: <MailIcon /> },
+      { label: "Send feedback", leading: <MessageSquareIcon /> },
     ]},
     { label: "API", leading: <BoxIcon /> },
   ]}
@@ -556,25 +556,25 @@ function AccountMenu() {
           <Avatar size="sm" src={photo(47)} name="Olivia Rhye" status="online" />
         </button>
       }
-      header={<AvatarLabelGroup size="md" src={photo(47)} title="Olivia Rhye" subtitle="olivia@untitledui.com" status="online" />}
+      header={<AvatarLabelGroup size="md" src={photo(47)} title="Olivia Rhye" subtitle="olivia@example.com" status="online" />}
       footer={
         <Button variant="secondary" size="xs" className="w-full">
           Sign out
         </Button>
       }
       items={[
-        { label: "View profile", leading: <User01Icon />, shortcut: "⌘K→P" },
-        { label: "Settings", leading: <Settings01Icon />, shortcut: "⌘S" },
-        { type: "checkbox", label: "Dark mode", leading: <Moon01Icon />, checked: darkMode, onCheckedChange: setDarkMode },
+        { label: "View profile", leading: <UserIcon />, shortcut: "⌘K→P" },
+        { label: "Settings", leading: <SettingsIcon />, shortcut: "⌘S" },
+        { type: "checkbox", label: "Dark mode", leading: <MoonIcon />, checked: darkMode, onCheckedChange: setDarkMode },
         { separator: true },
-        { label: "Changelog", leading: <LayersThree01Icon />, shortcut: "⌘⇧C" },
+        { label: "Changelog", leading: <Layers3Icon />, shortcut: "⌘⇧C" },
         {
           label: "Support",
-          leading: <LifeBuoy01Icon />,
+          leading: <LifeBuoyIcon />,
           items: [
             { label: "Help center", leading: <HelpCircleIcon /> },
-            { label: "Contact support", leading: <Mail01Icon /> },
-            { label: "Send feedback", leading: <MessageSquare01Icon /> },
+            { label: "Contact support", leading: <MailIcon /> },
+            { label: "Send feedback", leading: <MessageSquareIcon /> },
           ],
         },
         { label: "API", leading: <BoxIcon /> },
@@ -594,7 +594,7 @@ function AppBar() {
         <span className="text-sm font-semibold text-primary">Untitled UI</span>
       </div>
       <div className="flex items-center gap-3">
-        <Button variant="secondary" size="sm" leading={<UserPlus01Icon />}>
+        <Button variant="secondary" size="sm" leading={<UserPlusIcon />}>
           Invite
         </Button>
         <AccountMenu />
@@ -622,19 +622,19 @@ const ROW_TRIGGER_OPTIONS = [
 function rowMenuRows(cfg: RowCfg): Row[] {
   const rows: Row[] = [
     {
-      item: { label: "Open", leading: <LinkExternal01Icon />, href: "#/components/dropdown-menu" },
-      code: [`{ label: "Open", leading: <LinkExternal01Icon />, href: project.url },`],
+      item: { label: "Open", leading: <ExternalLinkIcon />, href: "#/components/dropdown-menu" },
+      code: [`{ label: "Open", leading: <ExternalLinkIcon />, href: project.url },`],
     },
-    { item: { label: "Rename", leading: <Pencil01Icon /> }, code: [`{ label: "Rename", leading: <Pencil01Icon /> },`] },
-    { item: { label: "Duplicate", leading: <Copy01Icon />, shortcut: "⌘D" }, code: [`{ label: "Duplicate", leading: <Copy01Icon />, shortcut: "⌘D" },`] },
-    { item: { label: "Copy link", leading: <Link01Icon /> }, code: [`{ label: "Copy link", leading: <Link01Icon /> },`] },
+    { item: { label: "Rename", leading: <PencilIcon /> }, code: [`{ label: "Rename", leading: <PencilIcon /> },`] },
+    { item: { label: "Duplicate", leading: <CopyIcon />, shortcut: "⌘D" }, code: [`{ label: "Duplicate", leading: <CopyIcon />, shortcut: "⌘D" },`] },
+    { item: { label: "Copy link", leading: <LinkIcon /> }, code: [`{ label: "Copy link", leading: <LinkIcon /> },`] },
     { item: { separator: true }, code: ["{ separator: true },"] },
     { item: { label: "Archive", leading: <ArchiveIcon /> }, code: [`{ label: "Archive", leading: <ArchiveIcon /> },`] },
   ];
   if (cfg.destructive) {
     rows.push({
-      item: { label: "Delete", leading: <Trash01Icon />, shortcut: "⌘⌫", variant: "destructive" },
-      code: [`{ label: "Delete", leading: <Trash01Icon />, shortcut: "⌘⌫", variant: "destructive" },`],
+      item: { label: "Delete", leading: <TrashIcon />, shortcut: "⌘⌫", variant: "destructive" },
+      code: [`{ label: "Delete", leading: <TrashIcon />, shortcut: "⌘⌫", variant: "destructive" },`],
     });
   }
   return rows;
@@ -644,7 +644,7 @@ function buildRowMenuCode(cfg: RowCfg): string {
   const rows = rowMenuRows(cfg);
   const trigger =
     cfg.trigger === "utility"
-      ? '<ButtonUtility variant="tertiary" icon={<DotsVerticalIcon />} aria-label={`Actions for ${project.name}`} />'
+      ? '<ButtonUtility variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label={`Actions for ${project.name}`} />'
       : '<Button variant="secondary" size="sm" trailing={<ChevronDownIcon />}>Actions</Button>';
   return [
     "const projects = [",
@@ -721,7 +721,7 @@ function RowActionsPlayground() {
                       align={cfg.align}
                       trigger={
                         cfg.trigger === "utility" ? (
-                          <ButtonUtility variant="tertiary" icon={<DotsVerticalIcon />} aria-label={`Actions for ${p.name}`} />
+                          <ButtonUtility variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label={`Actions for ${p.name}`} />
                         ) : (
                           <Button variant="secondary" size="sm" trailing={<ChevronDownIcon />}>
                             Actions
@@ -767,61 +767,61 @@ function RowActionsPlayground() {
 
 const DOC_ACTIONS_CODE = `<DropdownMenu
   align="end"
-  trigger={<ButtonUtility variant="tertiary" icon={<DotsVerticalIcon />} aria-label="Document actions" />}
+  trigger={<ButtonUtility variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label="Document actions" />}
   items={[
-    { label: "Rename", leading: <Pencil01Icon />, shortcut: "⌘R" },
-    { label: "Duplicate", leading: <Copy01Icon />, shortcut: "⌘D" },
+    { label: "Rename", leading: <PencilIcon />, shortcut: "⌘R" },
+    { label: "Duplicate", leading: <CopyIcon />, shortcut: "⌘D" },
 
     {/* submenu — the SAME items key, one level down */}
-    { label: "Share", leading: <Share01Icon />, items: [
-      { label: "Copy link", leading: <Link01Icon /> },
-      { label: "Email link", leading: <Mail01Icon /> },
+    { label: "Share", leading: <ShareIcon />, items: [
+      { label: "Copy link", leading: <LinkIcon /> },
+      { label: "Email link", leading: <MailIcon /> },
       { separator: true },
-      { label: "Invite teammates", leading: <Users01Icon />, items: [
+      { label: "Invite teammates", leading: <UsersIcon />, items: [
         { label: "Olivia Rhye" },
         { label: "Phoenix Baker" },
       ]},
     ]},
 
     {/* a second submenu — export formats */}
-    { label: "Export as", leading: <Download01Icon />, items: [
+    { label: "Export as", leading: <DownloadIcon />, items: [
       { label: "PDF" }, { label: "CSV" }, { label: "JSON" },
     ]},
 
     {/* plan-gated: a disabled submenu never opens */}
-    { label: "Version history (Pro)", leading: <Star01Icon />, disabled: true, items: [{ label: "Restore…" }] },
+    { label: "Version history (Pro)", leading: <StarIcon />, disabled: true, items: [{ label: "Restore…" }] },
 
     { separator: true },
 
     {/* destructive — error text + icon, error-soft highlight on hover */}
-    { label: "Delete document", leading: <Trash01Icon />, shortcut: "⌘⌫", variant: "destructive" },
+    { label: "Delete document", leading: <TrashIcon />, shortcut: "⌘⌫", variant: "destructive" },
   ]}
 />`;
 
 const DOC_ACTION_ITEMS: DropdownMenuItem[] = [
-  { label: "Rename", leading: <Pencil01Icon />, shortcut: "⌘R" },
-  { label: "Duplicate", leading: <Copy01Icon />, shortcut: "⌘D" },
+  { label: "Rename", leading: <PencilIcon />, shortcut: "⌘R" },
+  { label: "Duplicate", leading: <CopyIcon />, shortcut: "⌘D" },
   {
     label: "Share",
-    leading: <Share01Icon />,
+    leading: <ShareIcon />,
     items: [
-      { label: "Copy link", leading: <Link01Icon /> },
-      { label: "Email link", leading: <Mail01Icon /> },
+      { label: "Copy link", leading: <LinkIcon /> },
+      { label: "Email link", leading: <MailIcon /> },
       { separator: true },
-      { label: "Invite teammates", leading: <Users01Icon />, items: [{ label: "Olivia Rhye" }, { label: "Phoenix Baker" }] },
+      { label: "Invite teammates", leading: <UsersIcon />, items: [{ label: "Olivia Rhye" }, { label: "Phoenix Baker" }] },
     ],
   },
-  { label: "Export as", leading: <Download01Icon />, items: [{ label: "PDF" }, { label: "CSV" }, { label: "JSON" }] },
-  { label: "Version history (Pro)", leading: <Star01Icon />, disabled: true, items: [{ label: "Restore…" }] },
+  { label: "Export as", leading: <DownloadIcon />, items: [{ label: "PDF" }, { label: "CSV" }, { label: "JSON" }] },
+  { label: "Version history (Pro)", leading: <StarIcon />, disabled: true, items: [{ label: "Restore…" }] },
   { separator: true },
-  { label: "Delete document", leading: <Trash01Icon />, shortcut: "⌘⌫", variant: "destructive" },
+  { label: "Delete document", leading: <TrashIcon />, shortcut: "⌘⌫", variant: "destructive" },
 ];
 
 function DocumentCard() {
   return (
     <Card className="flex w-full max-w-md items-center gap-3">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-primary text-brand-secondary">
-        <File02Icon className="size-5" />
+        <FileIcon className="size-5" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-semibold text-primary">Q3 product strategy.pdf</span>
@@ -829,7 +829,7 @@ function DocumentCard() {
       </div>
       <DropdownMenu
         align="end"
-        trigger={<ButtonUtility variant="tertiary" icon={<DotsVerticalIcon />} aria-label="Document actions" />}
+        trigger={<ButtonUtility variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label="Document actions" />}
         items={DOC_ACTION_ITEMS}
       />
     </Card>
@@ -888,14 +888,14 @@ function OpenKeyboardPlayground() {
   const rows: Row[] = [
     { item: { label: "New file", leading: <PlusIcon />, shortcut: "⌘N" }, code: [`{ label: "New file", leading: <PlusIcon />, shortcut: "⌘N" },`] },
     {
-      item: { label: "Duplicate", leading: <Copy01Icon />, shortcut: "⌘D", onClick: bump, closeOnClick: !cfg.stayOpen },
-      code: [`{ label: "Duplicate", leading: <Copy01Icon />, shortcut: "⌘D", onClick: bump${cfg.stayOpen ? ", closeOnClick: false" : ""} },`],
+      item: { label: "Duplicate", leading: <CopyIcon />, shortcut: "⌘D", onClick: bump, closeOnClick: !cfg.stayOpen },
+      code: [`{ label: "Duplicate", leading: <CopyIcon />, shortcut: "⌘D", onClick: bump${cfg.stayOpen ? ", closeOnClick: false" : ""} },`],
     },
-    { item: { label: "Rename", leading: <Pencil01Icon /> }, code: [`{ label: "Rename", leading: <Pencil01Icon /> },`] },
+    { item: { label: "Rename", leading: <PencilIcon /> }, code: [`{ label: "Rename", leading: <PencilIcon /> },`] },
     { item: { separator: true }, code: ["{ separator: true },"] },
     {
-      item: { label: "Move to trash", leading: <Trash01Icon />, variant: "destructive" },
-      code: [`{ label: "Move to trash", leading: <Trash01Icon />, variant: "destructive" },`],
+      item: { label: "Move to trash", leading: <TrashIcon />, variant: "destructive" },
+      code: [`{ label: "Move to trash", leading: <TrashIcon />, variant: "destructive" },`],
     },
   ];
 
@@ -985,9 +985,9 @@ const COUNT_OPTIONS = [
 ] as const;
 
 const LONG_ROWS: DropdownMenuItem[] = [
-  { label: "Download quarterly financial report (PDF, 4.2 MB)", leading: <Download01Icon />, shortcut: "⌘⇧E" },
-  { label: "Copy shareable link with view-only permissions", leading: <Link01Icon />, shortcut: "⌘L" },
-  { label: "Short one", leading: <Copy01Icon /> },
+  { label: "Download quarterly financial report (PDF, 4.2 MB)", leading: <DownloadIcon />, shortcut: "⌘⇧E" },
+  { label: "Copy shareable link with view-only permissions", leading: <LinkIcon />, shortcut: "⌘L" },
+  { label: "Short one", leading: <CopyIcon /> },
 ];
 
 function overflowItems(cfg: OverflowCfg): DropdownMenuItem[] {
@@ -1004,9 +1004,9 @@ function buildOverflowCode(cfg: OverflowCfg): string {
       ...width,
       "  items={[",
       "    {/* the popup grows to the longest row, then the label ellipsizes at the 22rem cap */}",
-      '    { label: "Download quarterly financial report (PDF, 4.2 MB)", leading: <Download01Icon />, shortcut: "⌘⇧E" },',
-      '    { label: "Copy shareable link with view-only permissions", leading: <Link01Icon />, shortcut: "⌘L" },',
-      '    { label: "Short one", leading: <Copy01Icon /> },',
+      '    { label: "Download quarterly financial report (PDF, 4.2 MB)", leading: <DownloadIcon />, shortcut: "⌘⇧E" },',
+      '    { label: "Copy shareable link with view-only permissions", leading: <LinkIcon />, shortcut: "⌘L" },',
+      '    { label: "Short one", leading: <CopyIcon /> },',
       "  ]}",
       "/>",
     ].join("\n");
@@ -1096,19 +1096,19 @@ const d = (on: boolean) => (on ? ", disabled: true" : "");
 
 function disabledRows(cfg: DisabledCfg): Row[] {
   return [
-    { item: { label: "Edit", leading: <Pencil01Icon /> }, code: [`{ label: "Edit", leading: <Pencil01Icon /> },`] },
+    { item: { label: "Edit", leading: <PencilIcon /> }, code: [`{ label: "Edit", leading: <PencilIcon /> },`] },
     {
-      item: { label: "Add to favorites (Pro)", leading: <Star01Icon />, disabled: cfg.action },
-      code: [`{ label: "Add to favorites (Pro)", leading: <Star01Icon />${d(cfg.action)} },`],
+      item: { label: "Add to favorites (Pro)", leading: <StarIcon />, disabled: cfg.action },
+      code: [`{ label: "Add to favorites (Pro)", leading: <StarIcon />${d(cfg.action)} },`],
     },
     {
       item: {
         label: "Export as (Pro)",
-        leading: <Download01Icon />,
+        leading: <DownloadIcon />,
         disabled: cfg.submenu,
         items: [{ label: "PDF" }, { label: "CSV" }],
       },
-      code: [`{ label: "Export as (Pro)", leading: <Download01Icon />${d(cfg.submenu)}, items: [`, `  { label: "PDF" },`, `  { label: "CSV" },`, `]},`],
+      code: [`{ label: "Export as (Pro)", leading: <DownloadIcon />${d(cfg.submenu)}, items: [`, `  { label: "PDF" },`, `  { label: "CSV" },`, `]},`],
     },
     {
       item: {
@@ -1129,8 +1129,8 @@ function disabledRows(cfg: DisabledCfg): Row[] {
     },
     { item: { separator: true }, code: ["{ separator: true },"] },
     {
-      item: { label: "Delete", leading: <Trash01Icon />, variant: "destructive", disabled: cfg.destructive },
-      code: [`{ label: "Delete", leading: <Trash01Icon />, variant: "destructive"${d(cfg.destructive)} },`],
+      item: { label: "Delete", leading: <TrashIcon />, variant: "destructive", disabled: cfg.destructive },
+      code: [`{ label: "Delete", leading: <TrashIcon />, variant: "destructive"${d(cfg.destructive)} },`],
     },
   ];
 }
@@ -1195,7 +1195,7 @@ const CHECK_ROWS = [
   { key: "wrap", label: "Word wrap", icon: "Layers" },
 ] as const;
 
-const CHECK_ICON: Record<string, React.ReactNode> = { preview: <EyeIcon />, autosave: <Cloud01Icon />, wrap: <LayersThree01Icon /> };
+const CHECK_ICON: Record<string, React.ReactNode> = { preview: <EyeIcon />, autosave: <CloudIcon />, wrap: <Layers3Icon /> };
 
 function CheckboxPlayground() {
   const [cfg, setCfg] = React.useState<CheckCfg>({ indicator: "checkmark", icons: true, controlled: true, disabled: true });
@@ -1226,13 +1226,13 @@ function CheckboxPlayground() {
   });
 
   if (cfg.disabled) {
-    const lead = cfg.icons ? ", leading: <Cloud01Icon />" : "";
+    const lead = cfg.icons ? ", leading: <CloudIcon />" : "";
     const ind = cfg.indicator === "checkbox" ? `, selectionIndicator: "checkbox"` : "";
     rows.push({
       item: {
         type: "checkbox",
         label: "Sync across devices (Pro)",
-        leading: cfg.icons ? <Cloud01Icon /> : undefined,
+        leading: cfg.icons ? <CloudIcon /> : undefined,
         selectionIndicator: cfg.indicator,
         disabled: true,
       },
@@ -1307,7 +1307,7 @@ const SORTS = [
   { value: "size", label: "Size", icon: "Archive" },
 ] as const;
 
-const SORT_ICON: Record<string, React.ReactNode> = { name: <File02Icon />, date: <LayersThree01Icon />, size: <ArchiveIcon /> };
+const SORT_ICON: Record<string, React.ReactNode> = { name: <FileIcon />, date: <Layers3Icon />, size: <ArchiveIcon /> };
 
 function RadioPlayground() {
   const [cfg, setCfg] = React.useState<RadioCfg>({ controlled: true, heading: true, icons: false, disabled: true });
@@ -1405,7 +1405,7 @@ const TRIGGERS_CODE = `${ACCOUNT_ITEMS_CODE}
 <DropdownMenu trigger={<Button variant="secondary" trailing={<ChevronDownIcon />}>Button trigger</Button>} items={items} />
 
 {/* Icon-only ⋮ overflow — compose a ButtonUtility (there is no built-in DotsTrigger) */}
-<DropdownMenu align="end" trigger={<ButtonUtility variant="tertiary" icon={<DotsVerticalIcon />} aria-label="Row actions" />} items={items} />
+<DropdownMenu align="end" trigger={<ButtonUtility variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label="Row actions" />} items={items} />
 
 {/* Avatar wrapped in a focusable button — the account-menu pattern */}
 <DropdownMenu align="end" trigger={
@@ -1422,39 +1422,39 @@ const TRIGGERS_CODE = `${ACCOUNT_ITEMS_CODE}
 
 const ANATOMY_CODE = `items={[
   {/* leading icon + label + shortcut hint */}
-  { label: "Profile", leading: <User01Icon />, shortcut: "⌘P" },
+  { label: "Profile", leading: <UserIcon />, shortcut: "⌘P" },
 
   {/* trailing node — any element (Badge, kbd, dot); renders after the shortcut */}
-  { label: "Invite members", leading: <UserPlus01Icon />, trailing: <Badge size="sm" color="brand">New</Badge> },
+  { label: "Invite members", leading: <UserPlusIcon />, trailing: <Badge size="sm" color="brand">New</Badge> },
 
   {/* leading status dot — the same Indicator the Avatar uses */}
   { label: "Olivia Rhye", leading: <Indicator size="sm" color="success" /> },
 
   {/* onClick — the menu closes on click unless closeOnClick is false */}
-  { label: "Keyboard shortcuts", leading: <Keyboard01Icon />, shortcut: "⌘K", onClick: () => {} },
+  { label: "Keyboard shortcuts", leading: <KeyboardIcon />, shortcut: "⌘K", onClick: () => {} },
 
   {/* href — the row renders as an <a> */}
-  { label: "Open docs", leading: <LinkExternal01Icon />, href: "https://www.untitledui.com" },
+  { label: "Open docs", leading: <ExternalLinkIcon />, href: "https://example.com/docs" },
 
   {/* className — layout only, merged via cn() */}
-  { label: "Roomier row", leading: <Users01Icon />, className: "py-3" },
+  { label: "Roomier row", leading: <UsersIcon />, className: "py-3" },
 
   {/* variant: "destructive" — error text + icon, error-soft highlight */}
-  { label: "Delete", leading: <Trash01Icon />, shortcut: "⌘⌫", variant: "destructive" },
+  { label: "Delete", leading: <TrashIcon />, shortcut: "⌘⌫", variant: "destructive" },
 ]}`;
 
 const ACTIVE_CODE = `items={[
   {/* idle rows — the branch's other destinations */}
-  { label: "All employees", leading: <Users01Icon />, href: "/employee" },
-  { label: "Create", leading: <UserPlus01Icon />, href: "/employee/create" },
+  { label: "All employees", leading: <UsersIcon />, href: "/employee" },
+  { label: "Create", leading: <UserPlusIcon />, href: "/employee/create" },
 
   { separator: true },
 
   {/* active on a submenu — the branch HOLDING the current row. Same mark,
       but no aria-current: it is a path, not a destination, and only one
       element on a page may claim it. */}
-  { label: "Contracts", leading: <File02Icon />, active: true, items: [
-    { label: "Drafts", leading: <Pencil01Icon />, href: "/employee/contracts/drafts" },
+  { label: "Contracts", leading: <FileIcon />, active: true, items: [
+    { label: "Drafts", leading: <PencilIcon />, href: "/employee/contracts/drafts" },
 
     {/* active on an action row — where you ARE: brand fill + aria-current="page" */}
     { label: "Signed", leading: <ArchiveIcon />, href: "/employee/contracts/signed", active: true },
@@ -1464,31 +1464,31 @@ const ACTIVE_CODE = `items={[
 const GROUPS_CODE = `items={[
   {/* a titled cluster — the heading is aria-labelledby-wired */}
   { group: "My account", items: [
-    { label: "Profile", leading: <User01Icon />, shortcut: "⌘P" },
-    { label: "Billing", leading: <CreditCard01Icon />, shortcut: "⌘B" },
+    { label: "Profile", leading: <UserIcon />, shortcut: "⌘P" },
+    { label: "Billing", leading: <CreditCardIcon />, shortcut: "⌘B" },
   ]},
 
   { separator: true },
 
   {/* a second cluster */}
   { group: "Team", items: [
-    { label: "Invite users", leading: <UserPlus01Icon /> },
-    { label: "Manage team", leading: <Users01Icon /> },
+    { label: "Invite users", leading: <UserPlusIcon /> },
+    { label: "Manage team", leading: <UsersIcon /> },
   ]},
 
   { separator: true },
 
   {/* an ungrouped row, divided from the clusters above */}
-  { label: "Sign out", leading: <LogOut01Icon />, shortcut: "⇧⌘Q", variant: "destructive" },
+  { label: "Sign out", leading: <LogOutIcon />, shortcut: "⇧⌘Q", variant: "destructive" },
 ]}`;
 
 const DEEP_CODE = `// One recursive builder — every level is the same shape:
 function deepMenu(level, max) {
-  if (level >= max) return [{ label: \`Level \${level} — bottom reached\`, leading: <Flag01Icon />, variant: "destructive" }];
+  if (level >= max) return [{ label: \`Level \${level} — bottom reached\`, leading: <FlagIcon />, variant: "destructive" }];
   return [
     { label: \`You are at level \${level}\` },
     { separator: true },
-    { label: \`Go deeper → level \${level + 1}\`, leading: <ChevronRightDoubleIcon />, items: deepMenu(level + 1, max) },
+    { label: \`Go deeper → level \${level + 1}\`, leading: <ChevronsRightIcon />, items: deepMenu(level + 1, max) },
   ];
 }
 
@@ -1498,8 +1498,8 @@ const SLOTS_CODE = `{/* header — a pinned node above the item list, with a bot
 <DropdownMenu
   className="w-60"
   trigger={<Button variant="secondary" trailing={<ChevronDownIcon />}>Header slot</Button>}
-  header={<AvatarLabelGroup size="md" src="https://i.pravatar.cc/150?img=47" title="Olivia Rhye" subtitle="olivia@untitledui.com" />}
-  items={[{ label: "View profile", leading: <User01Icon /> }, { label: "Settings", leading: <Settings01Icon /> }]}
+  header={<AvatarLabelGroup size="md" src="https://i.pravatar.cc/150?img=47" title="Olivia Rhye" subtitle="olivia@example.com" />}
+  items={[{ label: "View profile", leading: <UserIcon /> }, { label: "Settings", leading: <SettingsIcon /> }]}
 />
 
 {/* footer — a pinned node below the item list, with a top hairline */}
@@ -1507,7 +1507,7 @@ const SLOTS_CODE = `{/* header — a pinned node above the item list, with a bot
   className="w-60"
   trigger={<Button variant="secondary" trailing={<ChevronDownIcon />}>Footer slot</Button>}
   footer={<Button variant="secondary" size="xs" className="w-full">Sign out</Button>}
-  items={[{ label: "View profile", leading: <User01Icon /> }, { label: "Settings", leading: <Settings01Icon /> }]}
+  items={[{ label: "View profile", leading: <UserIcon /> }, { label: "Settings", leading: <SettingsIcon /> }]}
 />`;
 
 const PLACEMENT_CODE = `${SIMPLE_ITEMS_CODE}
@@ -1609,7 +1609,11 @@ export function DropdownMenuPage() {
       >
         <DropdownMenu trigger={chevron("Button trigger")} items={ACCOUNT_ITEMS} />
 
-        <DropdownMenu align="end" trigger={<ButtonUtility variant="tertiary" icon={<DotsVerticalIcon />} aria-label="Row actions" />} items={ACCOUNT_ITEMS} />
+        <DropdownMenu
+          align="end"
+          trigger={<ButtonUtility variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label="Row actions" />}
+          items={ACCOUNT_ITEMS}
+        />
 
         <DropdownMenu
           align="end"
@@ -1641,10 +1645,10 @@ export function DropdownMenuPage() {
             className="w-72"
             trigger={chevron("Anatomy")}
             items={[
-              { label: "Profile", leading: <User01Icon />, shortcut: "⌘P" },
+              { label: "Profile", leading: <UserIcon />, shortcut: "⌘P" },
               {
                 label: "Invite members",
-                leading: <UserPlus01Icon />,
+                leading: <UserPlusIcon />,
                 trailing: (
                   <Badge size="sm" color="brand">
                     New
@@ -1652,11 +1656,11 @@ export function DropdownMenuPage() {
                 ),
               },
               { label: "Olivia Rhye", leading: <Indicator size="sm" color="success" /> },
-              { label: "Keyboard shortcuts", leading: <Keyboard01Icon />, shortcut: "⌘K", onClick: () => {} },
-              { label: "Open docs", leading: <LinkExternal01Icon />, href: "https://www.untitledui.com" },
-              { label: "Roomier row", leading: <Users01Icon />, className: "py-3" },
+              { label: "Keyboard shortcuts", leading: <KeyboardIcon />, shortcut: "⌘K", onClick: () => {} },
+              { label: "Open docs", leading: <ExternalLinkIcon />, href: "https://example.com/docs" },
+              { label: "Roomier row", leading: <UsersIcon />, className: "py-3" },
               { separator: true },
-              { label: "Delete", leading: <Trash01Icon />, shortcut: "⌘⌫", variant: "destructive" },
+              { label: "Delete", leading: <TrashIcon />, shortcut: "⌘⌫", variant: "destructive" },
             ]}
           />
         </div>
@@ -1665,10 +1669,10 @@ export function DropdownMenuPage() {
           <DropdownMenu
             trigger={chevron("Edit")}
             items={[
-              { label: "Duplicate", leading: <Copy01Icon />, shortcut: "⌘D" },
-              { label: "Rename", leading: <Pencil01Icon /> },
+              { label: "Duplicate", leading: <CopyIcon />, shortcut: "⌘D" },
+              { label: "Rename", leading: <PencilIcon /> },
               { separator: true },
-              { label: "Delete", leading: <Trash01Icon />, shortcut: "⌘⌫", variant: "destructive" },
+              { label: "Delete", leading: <TrashIcon />, shortcut: "⌘⌫", variant: "destructive" },
             ]}
           />
         </div>
@@ -1682,15 +1686,15 @@ export function DropdownMenuPage() {
         <DropdownMenu
           trigger={chevron("Employee")}
           items={[
-            { label: "All employees", leading: <Users01Icon />, href: "#/components/dropdown-menu" },
-            { label: "Create", leading: <UserPlus01Icon />, href: "#/components/dropdown-menu" },
+            { label: "All employees", leading: <UsersIcon />, href: "#/components/dropdown-menu" },
+            { label: "Create", leading: <UserPlusIcon />, href: "#/components/dropdown-menu" },
             { separator: true },
             {
               label: "Contracts",
-              leading: <File02Icon />,
+              leading: <FileIcon />,
               active: true,
               items: [
-                { label: "Drafts", leading: <Pencil01Icon />, href: "#/components/dropdown-menu" },
+                { label: "Drafts", leading: <PencilIcon />, href: "#/components/dropdown-menu" },
                 { label: "Signed", leading: <ArchiveIcon />, href: "#/components/dropdown-menu", active: true },
               ],
             },
@@ -1709,20 +1713,20 @@ export function DropdownMenuPage() {
             {
               group: "My account",
               items: [
-                { label: "Profile", leading: <User01Icon />, shortcut: "⌘P" },
-                { label: "Billing", leading: <CreditCard01Icon />, shortcut: "⌘B" },
+                { label: "Profile", leading: <UserIcon />, shortcut: "⌘P" },
+                { label: "Billing", leading: <CreditCardIcon />, shortcut: "⌘B" },
               ],
             },
             { separator: true },
             {
               group: "Team",
               items: [
-                { label: "Invite users", leading: <UserPlus01Icon /> },
-                { label: "Manage team", leading: <Users01Icon /> },
+                { label: "Invite users", leading: <UserPlusIcon /> },
+                { label: "Manage team", leading: <UsersIcon /> },
               ],
             },
             { separator: true },
-            { label: "Sign out", leading: <LogOut01Icon />, shortcut: "⇧⌘Q", variant: "destructive" },
+            { label: "Sign out", leading: <LogOutIcon />, shortcut: "⇧⌘Q", variant: "destructive" },
           ]}
         />
       </ExampleBlock>
@@ -1735,42 +1739,42 @@ export function DropdownMenuPage() {
   { separator: true },
 
   {/* level 1 */}
-  { label: "Share", leading: <Share01Icon />, items: [
-    { label: "Email link", leading: <Mail01Icon /> },
+  { label: "Share", leading: <ShareIcon />, items: [
+    { label: "Email link", leading: <MailIcon /> },
 
     {/* level 2 — the same key, one level deeper */}
-    { label: "Invite teammates", leading: <Users01Icon />, items: [
+    { label: "Invite teammates", leading: <UsersIcon />, items: [
       { label: "Olivia Rhye" },
       { label: "Phoenix Baker" },
     ]},
   ]},
 
   {/* a disabled submenu never opens */}
-  { label: "Favorites (Pro)", leading: <Star01Icon />, disabled: true, items: [{ label: "Starred" }] },
+  { label: "Favorites (Pro)", leading: <StarIcon />, disabled: true, items: [{ label: "Starred" }] },
 ]}`}
       >
         <DropdownMenu
           trigger={chevron("File")}
           items={[
             { label: "New file", leading: <PlusIcon />, shortcut: "⌘N" },
-            { label: "Duplicate", leading: <Copy01Icon /> },
+            { label: "Duplicate", leading: <CopyIcon /> },
             { separator: true },
             {
               label: "Share",
-              leading: <Share01Icon />,
+              leading: <ShareIcon />,
               items: [
-                { label: "Email link", leading: <Mail01Icon /> },
-                { label: "Message", leading: <MessageSquare01Icon /> },
+                { label: "Email link", leading: <MailIcon /> },
+                { label: "Message", leading: <MessageSquareIcon /> },
                 { separator: true },
                 {
                   label: "Invite teammates",
-                  leading: <Users01Icon />,
+                  leading: <UsersIcon />,
                   items: [{ label: "Olivia Rhye" }, { label: "Phoenix Baker" }, { label: "Lana Steiner" }],
                 },
               ],
             },
-            { label: "Export as", leading: <Download01Icon />, items: [{ label: "PDF" }, { label: "CSV" }, { label: "JSON" }] },
-            { label: "Favorites (Pro)", leading: <Star01Icon />, disabled: true, items: [{ label: "Starred files" }] },
+            { label: "Export as", leading: <DownloadIcon />, items: [{ label: "PDF" }, { label: "CSV" }, { label: "JSON" }] },
+            { label: "Favorites (Pro)", leading: <StarIcon />, disabled: true, items: [{ label: "Starred files" }] },
           ]}
         />
       </ExampleBlock>
@@ -1859,10 +1863,10 @@ export function DropdownMenuPage() {
         <DropdownMenu
           className="w-60"
           trigger={chevron("Header slot")}
-          header={<AvatarLabelGroup size="md" src={photo(47)} title="Olivia Rhye" subtitle="olivia@untitledui.com" />}
+          header={<AvatarLabelGroup size="md" src={photo(47)} title="Olivia Rhye" subtitle="olivia@example.com" />}
           items={[
-            { label: "View profile", leading: <User01Icon /> },
-            { label: "Settings", leading: <Settings01Icon /> },
+            { label: "View profile", leading: <UserIcon /> },
+            { label: "Settings", leading: <SettingsIcon /> },
           ]}
         />
         <DropdownMenu
@@ -1874,8 +1878,8 @@ export function DropdownMenuPage() {
             </Button>
           }
           items={[
-            { label: "View profile", leading: <User01Icon /> },
-            { label: "Settings", leading: <Settings01Icon /> },
+            { label: "View profile", leading: <UserIcon /> },
+            { label: "Settings", leading: <SettingsIcon /> },
           ]}
         />
       </ExampleBlock>

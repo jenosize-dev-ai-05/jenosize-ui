@@ -20,26 +20,26 @@ import {
   type NavLink,
 } from "../../src";
 import {
-  BarChart01Icon,
-  Bell01Icon,
-  Copy01Icon,
-  CreditCard01Icon,
-  DotsHorizontalIcon,
-  File02Icon,
-  FileCheck01Icon,
+  BarChartIcon,
+  BellIcon,
+  CopyIcon,
+  CreditCardIcon,
+  EllipsisIcon,
+  FileIcon,
+  FileCheckIcon,
   FolderIcon,
-  Home01Icon,
-  Inbox01Icon,
-  LifeBuoy01Icon,
-  LinkExternal01Icon,
-  Menu01Icon,
-  Pencil01Icon,
+  HomeIcon,
+  InboxIcon,
+  LifeBuoyIcon,
+  ExternalLinkIcon,
+  MenuIcon,
+  PencilIcon,
   PlusIcon,
-  SearchLgIcon,
-  Settings01Icon,
-  Trash01Icon,
-  UserPlus01Icon,
-  Users01Icon,
+  SearchIcon,
+  SettingsIcon,
+  TrashIcon,
+  UserPlusIcon,
+  UsersIcon,
 } from "../../src/entries/icons";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -148,31 +148,31 @@ function sinkItems(s: SinkState): NavItem[] {
   // Typed as links (not items) so they can also be nested under a group, whose
   // `items` are rows only — a separator inside a titled cluster is meaningless.
   const rows: NavLink[] = [
-    { label: "Dashboard", href: "/", match: "exact", leading: s.icons ? <Home01Icon /> : undefined },
+    { label: "Dashboard", href: "/", match: "exact", leading: s.icons ? <HomeIcon /> : undefined },
     {
       label: "Employee",
       href: "/employee",
-      leading: s.icons ? <Users01Icon /> : undefined,
+      leading: s.icons ? <UsersIcon /> : undefined,
       trailing: s.counts ? (
         <Badge seamless shape="pill" size="sm">
           12
         </Badge>
       ) : undefined,
-      action: s.action === "none" ? undefined : { label: "Add employee", icon: <UserPlus01Icon />, onClick: () => {}, reveal: s.action },
+      action: s.action === "none" ? undefined : { label: "Add employee", icon: <UserPlusIcon />, onClick: () => {}, reveal: s.action },
       items: [
-        { label: "All employees", href: "/employee", leading: s.icons ? <Users01Icon /> : undefined },
-        { label: "Create", href: "/employee/create", leading: s.icons ? <UserPlus01Icon /> : undefined },
+        { label: "All employees", href: "/employee", leading: s.icons ? <UsersIcon /> : undefined },
+        { label: "Create", href: "/employee/create", leading: s.icons ? <UserPlusIcon /> : undefined },
       ],
     },
     { label: "Employees archive", href: "/employees-archive", leading: s.icons ? <FolderIcon /> : undefined },
   ];
 
   if (!s.groups) {
-    return [...rows, { separator: true }, { label: "Settings", href: "/settings", leading: s.icons ? <Settings01Icon /> : undefined }];
+    return [...rows, { separator: true }, { label: "Settings", href: "/settings", leading: s.icons ? <SettingsIcon /> : undefined }];
   }
   return [
     { group: "Workspace", items: rows },
-    { group: "Account", items: [{ label: "Settings", href: "/settings", leading: s.icons ? <Settings01Icon /> : undefined }] },
+    { group: "Account", items: [{ label: "Settings", href: "/settings", leading: s.icons ? <SettingsIcon /> : undefined }] },
   ];
 }
 
@@ -182,13 +182,13 @@ function sinkItems(s: SinkState): NavItem[] {
  * but clipped chrome is still broken chrome. */
 const sinkHeader = (collapsed: boolean) =>
   collapsed ? (
-    <ButtonUtility icon={<SearchLgIcon />} tooltip="Search" />
+    <ButtonUtility icon={<SearchIcon />} tooltip="Search" />
   ) : (
     <Input
       size="sm"
       aria-label="Search"
       placeholder="Search"
-      leading={<SearchLgIcon />}
+      leading={<SearchIcon />}
       trailing={
         <Badge variant="outline" size="sm" className="pointer-events-none">
           ⌘K
@@ -206,7 +206,7 @@ function buildSinkCode(s: SinkState): string {
 
   // `hover` is the default, so it only appears in the code when `always` is in play.
   const reveal = s.action === "always" ? `, reveal: "always"` : "";
-  const action = s.action === "none" ? "" : `\n    action: { label: "Add employee", icon: <UserPlus01Icon />, onClick: () => {}${reveal} },`;
+  const action = s.action === "none" ? "" : `\n    action: { label: "Add employee", icon: <UserPlusIcon />, onClick: () => {}${reveal} },`;
 
   const rows = `  { label: "Dashboard", href: "/", match: "exact"${icon("Home")} },
   {
@@ -246,8 +246,8 @@ ${rows}
     // Serialized from the SAME helpers the preview renders, so the two can't drift.
     s.header
       ? s.collapsed
-        ? `  header={<ButtonUtility icon={<SearchLgIcon />} tooltip="Search" />}`
-        : `  header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<SearchLgIcon />} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} />}`
+        ? `  header={<ButtonUtility icon={<SearchIcon />} tooltip="Search" />}`
+        : `  header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<SearchIcon />} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} />}`
       : null,
     s.footer
       ? s.collapsed
@@ -341,48 +341,48 @@ const buildDeepCode = (guide: SidebarNavigationGuide) => `{/* items nests as dee
   aria-label="Main"
   activeHref={pathname}${guide === "line" ? "" : `\n  guide="${guide}"`}
   items={[
-    { label: "Dashboard", href: "/", match: "exact", leading: <Home01Icon /> },
+    { label: "Dashboard", href: "/", match: "exact", leading: <HomeIcon /> },
     {
       label: "Employee",
       href: "/employee",
-      leading: <Users01Icon />,
+      leading: <UsersIcon />,
       items: [
-        { label: "All employees", href: "/employee", leading: <Users01Icon /> },
+        { label: "All employees", href: "/employee", leading: <UsersIcon /> },
         {
           label: "Contracts",
           href: "/employee/contracts",
           leading: <FolderIcon />,
           items: [
-            { label: "Drafts", href: "/employee/contracts/drafts", leading: <File02Icon /> },
-            { label: "Signed", href: "/employee/contracts/signed", leading: <FileCheck01Icon /> },
+            { label: "Drafts", href: "/employee/contracts/drafts", leading: <FileIcon /> },
+            { label: "Signed", href: "/employee/contracts/signed", leading: <FileCheckIcon /> },
           ],
         },
       ],
     },
-    { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+    { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
   ]}
 />`;
 
 const DEEP_ITEMS: NavItem[] = [
-  { label: "Dashboard", href: "/", match: "exact", leading: <Home01Icon /> },
+  { label: "Dashboard", href: "/", match: "exact", leading: <HomeIcon /> },
   {
     label: "Employee",
     href: "/employee",
-    leading: <Users01Icon />,
+    leading: <UsersIcon />,
     items: [
-      { label: "All employees", href: "/employee", leading: <Users01Icon /> },
+      { label: "All employees", href: "/employee", leading: <UsersIcon /> },
       {
         label: "Contracts",
         href: "/employee/contracts",
         leading: <FolderIcon />,
         items: [
-          { label: "Drafts", href: "/employee/contracts/drafts", leading: <File02Icon /> },
-          { label: "Signed", href: "/employee/contracts/signed", leading: <FileCheck01Icon /> },
+          { label: "Drafts", href: "/employee/contracts/drafts", leading: <FileIcon /> },
+          { label: "Signed", href: "/employee/contracts/signed", leading: <FileCheckIcon /> },
         ],
       },
     ],
   },
-  { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+  { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
 ];
 
 function NestedStory() {
@@ -423,9 +423,9 @@ const PROVIDER_CODE = `{/* Collapse state lives in the provider, so ANY control 
       aria-label="Main"
       activeHref="/inbox"
       items={[
-        { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
-        { label: "Inbox", href: "/inbox", leading: <Inbox01Icon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
-        { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+        { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
+        { label: "Inbox", href: "/inbox", leading: <InboxIcon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
+        { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
       ]}
     />
 
@@ -438,11 +438,11 @@ const PROVIDER_CODE = `{/* Collapse state lives in the provider, so ANY control 
 </SidebarProvider>`;
 
 const PROVIDER_ITEMS: NavItem[] = [
-  { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
+  { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
   {
     label: "Inbox",
     href: "/inbox",
-    leading: <Inbox01Icon />,
+    leading: <InboxIcon />,
     trailing: (
       <Badge seamless shape="pill" size="sm">
         8
@@ -452,13 +452,13 @@ const PROVIDER_ITEMS: NavItem[] = [
   {
     label: "Employee",
     href: "/employee",
-    leading: <Users01Icon />,
+    leading: <UsersIcon />,
     items: [
-      { label: "All employees", href: "/employee", leading: <Users01Icon /> },
-      { label: "Create", href: "/employee/create", leading: <UserPlus01Icon /> },
+      { label: "All employees", href: "/employee", leading: <UsersIcon /> },
+      { label: "Create", href: "/employee/create", leading: <UserPlusIcon /> },
     ],
   },
-  { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+  { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
 ];
 
 function ProviderStory() {
@@ -529,27 +529,27 @@ const buildActionsCode = (reveal: NavActionReveal) => {
         {
           label: "Apollo",
           href: "/projects/apollo",
-          leading: <File02Icon />,
+          leading: <FileIcon />,
           action: {
             label: "Project options",
-            icon: <DotsHorizontalIcon />,
+            icon: <EllipsisIcon />,
             items: [
-              { label: "Rename", leading: <Pencil01Icon />, shortcut: "⌘R", onClick: () => {} },
-              { label: "Duplicate", leading: <Copy01Icon />, shortcut: "⌘D", onClick: () => {} },
-              { label: "Open in new tab", leading: <LinkExternal01Icon />, href: "/projects/apollo" },
+              { label: "Rename", leading: <PencilIcon />, shortcut: "⌘R", onClick: () => {} },
+              { label: "Duplicate", leading: <CopyIcon />, shortcut: "⌘D", onClick: () => {} },
+              { label: "Open in new tab", leading: <ExternalLinkIcon />, href: "/projects/apollo" },
               { separator: true },
               {
                 label: "Members",
-                leading: <Users01Icon />,
+                leading: <UsersIcon />,
                 trailing: <Badge seamless shape="pill" size="sm">4</Badge>,
                 onClick: () => {},
               },
               { separator: true },
-              { label: "Delete", leading: <Trash01Icon />, variant: "destructive", onClick: () => {} },
+              { label: "Delete", leading: <TrashIcon />, variant: "destructive", onClick: () => {} },
             ],
           },
         },
-        { label: "Borealis", href: "/projects/borealis", leading: <File02Icon /> },
+        { label: "Borealis", href: "/projects/borealis", leading: <FileIcon /> },
       ],
     },
   ]}
@@ -568,18 +568,18 @@ const actionItems = (reveal: NavActionReveal): NavItem[] => [
       {
         label: "Apollo",
         href: "/projects/apollo",
-        leading: <File02Icon />,
+        leading: <FileIcon />,
         action: {
           label: "Project options",
-          icon: <DotsHorizontalIcon />,
+          icon: <EllipsisIcon />,
           items: [
-            { label: "Rename", leading: <Pencil01Icon />, shortcut: "⌘R", onClick: () => {} },
-            { label: "Duplicate", leading: <Copy01Icon />, shortcut: "⌘D", onClick: () => {} },
-            { label: "Open in new tab", leading: <LinkExternal01Icon />, href: "/projects/apollo" },
+            { label: "Rename", leading: <PencilIcon />, shortcut: "⌘R", onClick: () => {} },
+            { label: "Duplicate", leading: <CopyIcon />, shortcut: "⌘D", onClick: () => {} },
+            { label: "Open in new tab", leading: <ExternalLinkIcon />, href: "/projects/apollo" },
             { separator: true },
             {
               label: "Members",
-              leading: <Users01Icon />,
+              leading: <UsersIcon />,
               trailing: (
                 <Badge seamless shape="pill" size="sm">
                   4
@@ -588,14 +588,14 @@ const actionItems = (reveal: NavActionReveal): NavItem[] => [
               onClick: () => {},
             },
             { separator: true },
-            { label: "Delete", leading: <Trash01Icon />, variant: "destructive", onClick: () => {} },
+            { label: "Delete", leading: <TrashIcon />, variant: "destructive", onClick: () => {} },
           ],
         },
       },
-      { label: "Borealis", href: "/projects/borealis", leading: <File02Icon /> },
+      { label: "Borealis", href: "/projects/borealis", leading: <FileIcon /> },
     ],
   },
-  { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+  { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
 ];
 
 const REVEALS = [
@@ -635,13 +635,13 @@ const PINNED_CODE = `{/* footerItems — real rows, same recipe, pinned at the b
   loading={isLoading}
   activeHref="/support/tickets"
   items={[
-    { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
-    { label: "Inbox", href: "/inbox", leading: <Inbox01Icon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
-    { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+    { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
+    { label: "Inbox", href: "/inbox", leading: <InboxIcon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
+    { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
   ]}
   footerItems={[
-    { label: "Support", href: "/support", leading: <LifeBuoy01Icon /> },
-    { label: "Settings", href: "/settings", leading: <Settings01Icon /> },
+    { label: "Support", href: "/support", leading: <LifeBuoyIcon /> },
+    { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
   ]}
   footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
 />`;
@@ -662,22 +662,22 @@ function PinnedStory() {
             activeHref={route}
             onNavigate={onNavigate}
             items={[
-              { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
+              { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
               {
                 label: "Inbox",
                 href: "/inbox",
-                leading: <Inbox01Icon />,
+                leading: <InboxIcon />,
                 trailing: (
                   <Badge seamless shape="pill" size="sm">
                     8
                   </Badge>
                 ),
               },
-              { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+              { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
             ]}
             footerItems={[
-              { label: "Support", href: "/support", leading: <LifeBuoy01Icon /> },
-              { label: "Settings", href: "/settings", leading: <Settings01Icon /> },
+              { label: "Support", href: "/support", leading: <LifeBuoyIcon /> },
+              { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
             ]}
             footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
           />
@@ -699,19 +699,19 @@ const COLLAPSED_CODE = `{/* collapsed — a 64px rail. A leaf keeps its label as
   aria-label="Main"
   activeHref="/employee/create"
   items={[
-    { label: "Dashboard", href: "/", match: "exact", leading: <Home01Icon /> },
+    { label: "Dashboard", href: "/", match: "exact", leading: <HomeIcon /> },
     {
       label: "Employee",
       href: "/employee",
-      leading: <Users01Icon />,
+      leading: <UsersIcon />,
       items: [
-        { label: "All employees", href: "/employee", leading: <Users01Icon /> },
-        { label: "Create", href: "/employee/create", leading: <UserPlus01Icon /> },
+        { label: "All employees", href: "/employee", leading: <UsersIcon /> },
+        { label: "Create", href: "/employee/create", leading: <UserPlusIcon /> },
       ],
     },
-    { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+    { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
     { separator: true },
-    { label: "Settings", href: "/settings", leading: <Settings01Icon /> },
+    { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
   ]}
 />`;
 
@@ -731,19 +731,19 @@ function CollapsedStory() {
           activeHref={route}
           onNavigate={onNavigate}
           items={[
-            { label: "Dashboard", href: "/", match: "exact", leading: <Home01Icon /> },
+            { label: "Dashboard", href: "/", match: "exact", leading: <HomeIcon /> },
             {
               label: "Employee",
               href: "/employee",
-              leading: <Users01Icon />,
+              leading: <UsersIcon />,
               items: [
-                { label: "All employees", href: "/employee", leading: <Users01Icon /> },
-                { label: "Create", href: "/employee/create", leading: <UserPlus01Icon /> },
+                { label: "All employees", href: "/employee", leading: <UsersIcon /> },
+                { label: "Create", href: "/employee/create", leading: <UserPlusIcon /> },
               ],
             },
-            { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+            { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
             { separator: true },
-            { label: "Settings", href: "/settings", leading: <Settings01Icon /> },
+            { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
           ]}
         />
       </AppFrame>
@@ -759,25 +759,25 @@ const SHELL_CODE = `{/* The real thing: header, groups, counts, status, account 
 <SidebarNavigation
   aria-label="Main"
   activeHref="/inbox"
-  header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<SearchLgIcon />} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} />}
+  header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<SearchIcon />} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} />}
   footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
   items={[
     {
       group: "Workspace",
       items: [
-        { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
-        { label: "Inbox", href: "/inbox", leading: <Inbox01Icon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
-        { label: "Documents", href: "/docs", leading: <File02Icon /> },
-        { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+        { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
+        { label: "Inbox", href: "/inbox", leading: <InboxIcon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
+        { label: "Documents", href: "/docs", leading: <FileIcon /> },
+        { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
       ],
     },
     {
       group: "Account",
       items: [
-        { label: "Billing", href: "/billing", leading: <CreditCard01Icon /> },
-        { label: "Notifications", href: "/alerts", leading: <Bell01Icon />, trailing: <Indicator color="error" /> },
-        { label: "Support", href: "/support", leading: <LifeBuoy01Icon /> },
-        { label: "Settings", href: "/settings", leading: <Settings01Icon />, disabled: true },
+        { label: "Billing", href: "/billing", leading: <CreditCardIcon /> },
+        { label: "Notifications", href: "/alerts", leading: <BellIcon />, trailing: <Indicator color="error" /> },
+        { label: "Support", href: "/support", leading: <LifeBuoyIcon /> },
+        { label: "Settings", href: "/settings", leading: <SettingsIcon />, disabled: true },
       ],
     },
   ]}
@@ -806,7 +806,7 @@ function ShellStory() {
               size="sm"
               aria-label="Search"
               placeholder="Search"
-              leading={<SearchLgIcon />}
+              leading={<SearchIcon />}
               trailing={
                 <Badge variant="outline" size="sm" className="pointer-events-none">
                   ⌘K
@@ -819,28 +819,28 @@ function ShellStory() {
             {
               group: "Workspace",
               items: [
-                { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
+                { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
                 {
                   label: "Inbox",
                   href: "/inbox",
-                  leading: <Inbox01Icon />,
+                  leading: <InboxIcon />,
                   trailing: (
                     <Badge seamless shape="pill" size="sm">
                       8
                     </Badge>
                   ),
                 },
-                { label: "Documents", href: "/docs", leading: <File02Icon /> },
-                { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+                { label: "Documents", href: "/docs", leading: <FileIcon /> },
+                { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
               ],
             },
             {
               group: "Account",
               items: [
-                { label: "Billing", href: "/billing", leading: <CreditCard01Icon /> },
-                { label: "Notifications", href: "/alerts", leading: <Bell01Icon />, trailing: <Indicator color="error" /> },
-                { label: "Support", href: "/support", leading: <LifeBuoy01Icon /> },
-                { label: "Settings", href: "/settings", leading: <Settings01Icon />, disabled: true },
+                { label: "Billing", href: "/billing", leading: <CreditCardIcon /> },
+                { label: "Notifications", href: "/alerts", leading: <BellIcon />, trailing: <Indicator color="error" /> },
+                { label: "Support", href: "/support", leading: <LifeBuoyIcon /> },
+                { label: "Settings", href: "/settings", leading: <SettingsIcon />, disabled: true },
               ],
             },
           ]}
@@ -862,7 +862,7 @@ const MOBILE_CODE = `{/* Mobile is NOT the sidebar's job. Drawer owns the overla
   size="fit"
   showClose={false}
   aria-label="Navigation"
-  trigger={<ButtonUtility icon={<Menu01Icon />} tooltip="Open navigation" />}
+  trigger={<ButtonUtility icon={<MenuIcon />} tooltip="Open navigation" />}
   className="p-0 md:p-0"
 >
   <SidebarNavigation
@@ -870,11 +870,11 @@ const MOBILE_CODE = `{/* Mobile is NOT the sidebar's job. Drawer owns the overla
     activeHref="/inbox"
     footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
     items={[
-      { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
-      { label: "Inbox", href: "/inbox", leading: <Inbox01Icon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
-      { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+      { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
+      { label: "Inbox", href: "/inbox", leading: <InboxIcon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
+      { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
       { separator: true },
-      { label: "Settings", href: "/settings", leading: <Settings01Icon /> },
+      { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
     ]}
   />
 </Drawer>`;
@@ -893,7 +893,7 @@ function MobileStory() {
         size="fit"
         showClose={false}
         aria-label="Navigation"
-        trigger={<ButtonUtility icon={<Menu01Icon />} tooltip="Open navigation" />}
+        trigger={<ButtonUtility icon={<MenuIcon />} tooltip="Open navigation" />}
         className="p-0 md:p-0"
       >
         <SidebarNavigation
@@ -902,20 +902,20 @@ function MobileStory() {
           onNavigate={onNavigate}
           footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
           items={[
-            { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
+            { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
             {
               label: "Inbox",
               href: "/inbox",
-              leading: <Inbox01Icon />,
+              leading: <InboxIcon />,
               trailing: (
                 <Badge seamless shape="pill" size="sm">
                   8
                 </Badge>
               ),
             },
-            { label: "Reports", href: "/reports", leading: <BarChart01Icon /> },
+            { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
             { separator: true },
-            { label: "Settings", href: "/settings", leading: <Settings01Icon /> },
+            { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
           ]}
         />
       </Drawer>
@@ -935,7 +935,7 @@ function buildOverflowCode(route: string, n: number, m: number): string {
   footerItems={Array.from({ length: ${m} }, (_, i) => ({
     label: \`Pinned \${i + 1}\`,
     href: \`/pinned-\${i + 1}\`,
-    leading: <LifeBuoy01Icon />,
+    leading: <LifeBuoyIcon />,
   }))}`
       : "";
 
@@ -944,12 +944,12 @@ function buildOverflowCode(route: string, n: number, m: number): string {
 <SidebarNavigation
   aria-label="Main"
   activeHref="${route}"
-  header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<SearchLgIcon />} />}${footerItems}
+  header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<SearchIcon />} />}${footerItems}
   footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
   items={Array.from({ length: ${n} }, (_, i) => ({
     label: \`Page \${i + 1}\`,
     href: \`/page-\${i + 1}\`,
-    leading: <File02Icon />,
+    leading: <FileIcon />,
   }))}
 />`;
 }
@@ -971,13 +971,13 @@ function OverflowStory() {
             aria-label="Main"
             activeHref={route}
             onNavigate={onNavigate}
-            header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<SearchLgIcon />} />}
+            header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<SearchIcon />} />}
             footerItems={
               m > 0
                 ? Array.from({ length: m }, (_, i) => ({
                     label: `Pinned ${i + 1}`,
                     href: `/pinned-${i + 1}`,
-                    leading: <LifeBuoy01Icon />,
+                    leading: <LifeBuoyIcon />,
                   }))
                 : undefined
             }
@@ -985,7 +985,7 @@ function OverflowStory() {
             items={Array.from({ length: n }, (_, i) => ({
               label: `Page ${i + 1}`,
               href: `/page-${i + 1}`,
-              leading: <File02Icon />,
+              leading: <FileIcon />,
             }))}
           />
         </AppFrame>
@@ -1017,8 +1017,8 @@ function buildTruncationCode(label: string, count: boolean, collapsed: boolean):
   aria-label="Main"${collapsed ? "\n  collapsed" : ""}
   activeHref="/employee/onboarding"
   items={[
-    { label: "Dashboard", href: "/", match: "exact", leading: <Home01Icon /> },
-    { label: ${text}, href: "/employee/onboarding", leading: <Users01Icon />${chip} },
+    { label: "Dashboard", href: "/", match: "exact", leading: <HomeIcon /> },
+    { label: ${text}, href: "/employee/onboarding", leading: <UsersIcon />${chip} },
 
     {/* the same label one level down — the indent leaves it 27px less room.
         defaultOpen because the current row is NOT in this branch, so nothing
@@ -1026,9 +1026,9 @@ function buildTruncationCode(label: string, count: boolean, collapsed: boolean):
     {
       label: "Employee",
       href: "/employee",
-      leading: <Users01Icon />,
+      leading: <UsersIcon />,
       defaultOpen: true,
-      items: [{ label: ${text}, href: "/employee/onboarding/tasks", leading: <File02Icon /> }],
+      items: [{ label: ${text}, href: "/employee/onboarding/tasks", leading: <FileIcon /> }],
     },
   ]}
 />`;
@@ -1041,11 +1041,11 @@ function TruncationStory() {
   const { route, onNavigate } = useDemoRoute("/employee/onboarding");
 
   const items: NavItem[] = [
-    { label: "Dashboard", href: "/", match: "exact", leading: <Home01Icon /> },
+    { label: "Dashboard", href: "/", match: "exact", leading: <HomeIcon /> },
     {
       label,
       href: "/employee/onboarding",
-      leading: <Users01Icon />,
+      leading: <UsersIcon />,
       trailing: count ? (
         <Badge seamless shape="pill" size="sm">
           12
@@ -1055,11 +1055,11 @@ function TruncationStory() {
     {
       label: "Employee",
       href: "/employee",
-      leading: <Users01Icon />,
+      leading: <UsersIcon />,
       // The current row lives in the OTHER branch, so nothing would auto-expand
       // this one and the depth comparison would sit hidden behind a chevron.
       defaultOpen: true,
-      items: [{ label, href: "/employee/onboarding/tasks", leading: <File02Icon /> }],
+      items: [{ label, href: "/employee/onboarding/tasks", leading: <FileIcon /> }],
     },
   ];
 
@@ -1088,43 +1088,43 @@ function TruncationStory() {
 
 const ROW_KINDS_CODE = `{/* a link — the ordinary row */}
 <SidebarNavigation aria-label="Links" activeHref="/inbox" items={[
-  { label: "Inbox", href: "/inbox", leading: <Inbox01Icon /> },
+  { label: "Inbox", href: "/inbox", leading: <InboxIcon /> },
 ]} />
 
 {/* no href — renders a <button>, for a sign-out or a modal opener */}
 <SidebarNavigation aria-label="Actions" items={[
-  { label: "Sign out", leading: <LifeBuoy01Icon />, onClick: () => {} },
+  { label: "Sign out", leading: <LifeBuoyIcon />, onClick: () => {} },
 ]} />
 
 {/* disabled — inert <span>, not a link and not focusable */}
 <SidebarNavigation aria-label="Disabled" items={[
-  { label: "Billing", href: "/billing", leading: <CreditCard01Icon />, disabled: true },
+  { label: "Billing", href: "/billing", leading: <CreditCardIcon />, disabled: true },
 ]} />
 
 {/* trailing slots — a count Badge and a status Indicator */}
 <SidebarNavigation aria-label="Slots" activeHref="/inbox" items={[
-  { label: "Inbox", href: "/inbox", leading: <Inbox01Icon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
-  { label: "Notifications", href: "/alerts", leading: <Bell01Icon />, trailing: <Indicator color="error" /> },
+  { label: "Inbox", href: "/inbox", leading: <InboxIcon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
+  { label: "Notifications", href: "/alerts", leading: <BellIcon />, trailing: <Indicator color="error" /> },
 ]} />`;
 
 const STRUCTURE_CODE = `{/* separator — an unlabelled break between clusters */}
 <SidebarNavigation aria-label="Separated" activeHref="/" items={[
-  { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
+  { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
   { separator: true },
-  { label: "Settings", href: "/settings", leading: <Settings01Icon /> },
+  { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
 ]} />
 
 {/* variant="dot" — the same rule, drawn softer, for a secondary break */}
 <SidebarNavigation aria-label="Dotted" activeHref="/" items={[
-  { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
+  { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
   { separator: true, variant: "dot" },
-  { label: "Settings", href: "/settings", leading: <Settings01Icon /> },
+  { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
 ]} />
 
 {/* group — a titled cluster under an uppercase subheading */}
 <SidebarNavigation aria-label="Grouped" activeHref="/" items={[
-  { group: "Workspace", items: [{ label: "Home", href: "/", match: "exact", leading: <Home01Icon /> }] },
-  { group: "Account", items: [{ label: "Settings", href: "/settings", leading: <Settings01Icon /> }] },
+  { group: "Workspace", items: [{ label: "Home", href: "/", match: "exact", leading: <HomeIcon /> }] },
+  { group: "Account", items: [{ label: "Settings", href: "/settings", leading: <SettingsIcon /> }] },
 ]} />`;
 
 export function SidebarNavigationPage() {
@@ -1178,13 +1178,13 @@ export function SidebarNavigationPage() {
               aria-label="Links"
               activeHref={kinds.route}
               onNavigate={kinds.onNavigate}
-              items={[{ label: "Inbox", href: "/inbox", leading: <Inbox01Icon /> }]}
+              items={[{ label: "Inbox", href: "/inbox", leading: <InboxIcon /> }]}
               className="h-auto"
             />
-            <SidebarNavigation aria-label="Actions" items={[{ label: "Sign out", leading: <LifeBuoy01Icon />, onClick: () => {} }]} className="h-auto" />
+            <SidebarNavigation aria-label="Actions" items={[{ label: "Sign out", leading: <LifeBuoyIcon />, onClick: () => {} }]} className="h-auto" />
             <SidebarNavigation
               aria-label="Disabled"
-              items={[{ label: "Billing", href: "/billing", leading: <CreditCard01Icon />, disabled: true }]}
+              items={[{ label: "Billing", href: "/billing", leading: <CreditCardIcon />, disabled: true }]}
               className="h-auto"
             />
             <SidebarNavigation
@@ -1195,14 +1195,14 @@ export function SidebarNavigationPage() {
                 {
                   label: "Inbox",
                   href: "/inbox",
-                  leading: <Inbox01Icon />,
+                  leading: <InboxIcon />,
                   trailing: (
                     <Badge seamless shape="pill" size="sm">
                       8
                     </Badge>
                   ),
                 },
-                { label: "Notifications", href: "/alerts", leading: <Bell01Icon />, trailing: <Indicator color="error" /> },
+                { label: "Notifications", href: "/alerts", leading: <BellIcon />, trailing: <Indicator color="error" /> },
               ]}
               className="h-auto"
             />
@@ -1220,9 +1220,9 @@ export function SidebarNavigationPage() {
               activeHref={structure.route}
               onNavigate={structure.onNavigate}
               items={[
-                { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
+                { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
                 { separator: true },
-                { label: "Settings", href: "/settings", leading: <Settings01Icon /> },
+                { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
               ]}
               className="h-auto"
             />
@@ -1231,9 +1231,9 @@ export function SidebarNavigationPage() {
               activeHref={structure.route}
               onNavigate={structure.onNavigate}
               items={[
-                { label: "Home", href: "/", match: "exact", leading: <Home01Icon /> },
+                { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
                 { separator: true, variant: "dot" },
-                { label: "Settings", href: "/settings", leading: <Settings01Icon /> },
+                { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
               ]}
               className="h-auto"
             />
@@ -1242,8 +1242,8 @@ export function SidebarNavigationPage() {
               activeHref={structure.route}
               onNavigate={structure.onNavigate}
               items={[
-                { group: "Workspace", items: [{ label: "Home", href: "/", match: "exact", leading: <Home01Icon /> }] },
-                { group: "Account", items: [{ label: "Settings", href: "/settings", leading: <Settings01Icon /> }] },
+                { group: "Workspace", items: [{ label: "Home", href: "/", match: "exact", leading: <HomeIcon /> }] },
+                { group: "Account", items: [{ label: "Settings", href: "/settings", leading: <SettingsIcon /> }] },
               ]}
               className="h-auto"
             />

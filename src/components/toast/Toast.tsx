@@ -5,7 +5,7 @@ import { cn } from "../../lib/cn";
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 import { Slot } from "../../lib/slot";
 import { Button } from "../button/Button";
-import { AlertTriangleIcon, BellIcon, CheckCircleIcon, InfoCircleIcon, XCircleIcon, XIcon } from "../icons";
+import { AlertTriangleIcon, BellIcon, CheckCircleIcon, InfoIcon, XCircleIcon, XIcon } from "../icons";
 
 import type { SemanticColor } from "../../lib/color";
 import type { IconComponent } from "../icons";
@@ -561,7 +561,7 @@ const ICON_TINT: Record<ToastType, string> = {
  * glyph: the drawings live in `../icons` with every other fixed glyph the library owns. */
 const TYPE_ICON: Record<ToastType, IconComponent> = {
   neutral: BellIcon,
-  info: InfoCircleIcon,
+  info: InfoIcon,
   success: CheckCircleIcon,
   warning: AlertTriangleIcon,
   error: XCircleIcon,

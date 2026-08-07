@@ -22,18 +22,18 @@ import {
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  BarChart01Icon,
-  Bell01Icon,
-  BookOpen01Icon,
-  CreditCard01Icon,
-  File02Icon,
-  Home01Icon,
-  Inbox01Icon,
-  LinkExternal01Icon,
+  BarChartIcon,
+  BellIcon,
+  BookOpenIcon,
+  CreditCardIcon,
+  FileIcon,
+  HomeIcon,
+  InboxIcon,
+  ExternalLinkIcon,
   ListIcon,
-  Settings01Icon,
-  User01Icon,
-  Users01Icon,
+  SettingsIcon,
+  UserIcon,
+  UsersIcon,
 } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -63,39 +63,39 @@ type DemoTab = {
 };
 
 const SECTION_TABS: DemoTab[] = [
-  { value: "overview", label: "Overview", icon: <Home01Icon />, body: "A summary of recent activity, key metrics, and anything that needs your attention." },
+  { value: "overview", label: "Overview", icon: <HomeIcon />, body: "A summary of recent activity, key metrics, and anything that needs your attention." },
   {
     value: "members",
     label: "Members",
-    icon: <Users01Icon />,
+    icon: <UsersIcon />,
     count: 8,
     body: "Everyone with access to this workspace, their roles, and any pending invitations.",
   },
-  { value: "settings", label: "Settings", icon: <Settings01Icon />, body: "Workspace name, billing, security, and notification preferences." },
+  { value: "settings", label: "Settings", icon: <SettingsIcon />, body: "Workspace name, billing, security, and notification preferences." },
 ];
 
 const COUNT_TABS: DemoTab[] = [
   { value: "all", label: "All", icon: <ListIcon />, count: 24, body: "Every item across all states." },
-  { value: "open", label: "Open", icon: <Inbox01Icon />, count: 8, body: "Items that still need action." },
-  { value: "closed", label: "Closed", icon: <File02Icon />, count: 16, body: "Resolved and archived items." },
+  { value: "open", label: "Open", icon: <InboxIcon />, count: 8, body: "Items that still need action." },
+  { value: "closed", label: "Closed", icon: <FileIcon />, count: 16, body: "Resolved and archived items." },
 ];
 
 /** Account sections — the disabled story/reference disable ONE of these by value. */
 const ACCOUNT_TABS: DemoTab[] = [
-  { value: "profile", label: "Profile", icon: <User01Icon />, iconName: "User01Icon", body: "Your name, avatar, and public details." },
+  { value: "profile", label: "Profile", icon: <UserIcon />, iconName: "UserIcon", body: "Your name, avatar, and public details." },
   {
     value: "notifications",
     label: "Notifications",
-    icon: <Bell01Icon />,
-    iconName: "Bell01Icon",
+    icon: <BellIcon />,
+    iconName: "BellIcon",
     count: 4,
     body: "Choose what you get notified about and where.",
   },
   {
     value: "billing",
     label: "Billing",
-    icon: <CreditCard01Icon />,
-    iconName: "CreditCard01Icon",
+    icon: <CreditCardIcon />,
+    iconName: "CreditCardIcon",
     body: "Upgrade to a paid plan to manage billing and invoices.",
   },
 ];
@@ -109,34 +109,34 @@ const COMBOS = [
 
 /** Long labels + a crowded set — exercises whitespace-nowrap in a width-constrained strip. */
 const OVERFLOW_TABS: DemoTab[] = [
-  { value: "overview", label: "Overview & activity", icon: <Home01Icon />, iconName: "Home01Icon", body: "A summary of recent activity and key metrics." },
+  { value: "overview", label: "Overview & activity", icon: <HomeIcon />, iconName: "HomeIcon", body: "A summary of recent activity and key metrics." },
   {
     value: "team",
     label: "Team members & permissions",
-    icon: <Users01Icon />,
-    iconName: "Users01Icon",
+    icon: <UsersIcon />,
+    iconName: "UsersIcon",
     count: 128,
     body: "Everyone with access, their roles, and pending invitations.",
   },
   {
     value: "integrations",
     label: "Integrations & connected apps",
-    icon: <BarChart01Icon />,
-    iconName: "BarChart01Icon",
+    icon: <BarChartIcon />,
+    iconName: "BarChartIcon",
     body: "Third-party apps connected to this workspace.",
   },
   {
     value: "billing",
     label: "Billing, invoices & usage limits",
-    icon: <CreditCard01Icon />,
-    iconName: "CreditCard01Icon",
+    icon: <CreditCardIcon />,
+    iconName: "CreditCardIcon",
     body: "Plan, payment method, invoices, and usage caps.",
   },
   {
     value: "settings",
     label: "Advanced workspace settings",
-    icon: <Settings01Icon />,
-    iconName: "Settings01Icon",
+    icon: <SettingsIcon />,
+    iconName: "SettingsIcon",
     body: "Security, notifications, and danger-zone actions.",
   },
 ];
@@ -144,25 +144,25 @@ const OVERFLOW_TABS: DemoTab[] = [
 /** A long run of short tabs — more than fit in a constrained container, so the strip overflows and
  *  the built-in scroll + edge fade (always on, no prop) kicks in. */
 const MANY_TABS: DemoTab[] = [
-  { value: "overview", label: "Overview", icon: <Home01Icon />, iconName: "Home01Icon", body: "A summary of recent activity and key metrics." },
-  { value: "analytics", label: "Analytics", icon: <BarChart01Icon />, iconName: "BarChart01Icon", body: "Charts, funnels, and trends over time." },
-  { value: "members", label: "Members", icon: <Users01Icon />, iconName: "Users01Icon", count: 8, body: "Everyone with access and their roles." },
-  { value: "inbox", label: "Inbox", icon: <Inbox01Icon />, iconName: "Inbox01Icon", count: 3, body: "Items that still need action." },
-  { value: "drafts", label: "Drafts", icon: <File02Icon />, iconName: "File02Icon", body: "Work in progress you haven't published." },
-  { value: "docs", label: "Docs", icon: <BookOpen01Icon />, iconName: "BookOpen01Icon", body: "Guides and reference material." },
-  { value: "billing", label: "Billing", icon: <CreditCard01Icon />, iconName: "CreditCard01Icon", body: "Plan, payment method, and invoices." },
+  { value: "overview", label: "Overview", icon: <HomeIcon />, iconName: "HomeIcon", body: "A summary of recent activity and key metrics." },
+  { value: "analytics", label: "Analytics", icon: <BarChartIcon />, iconName: "BarChartIcon", body: "Charts, funnels, and trends over time." },
+  { value: "members", label: "Members", icon: <UsersIcon />, iconName: "UsersIcon", count: 8, body: "Everyone with access and their roles." },
+  { value: "inbox", label: "Inbox", icon: <InboxIcon />, iconName: "InboxIcon", count: 3, body: "Items that still need action." },
+  { value: "drafts", label: "Drafts", icon: <FileIcon />, iconName: "FileIcon", body: "Work in progress you haven't published." },
+  { value: "docs", label: "Docs", icon: <BookOpenIcon />, iconName: "BookOpenIcon", body: "Guides and reference material." },
+  { value: "billing", label: "Billing", icon: <CreditCardIcon />, iconName: "CreditCardIcon", body: "Plan, payment method, and invoices." },
   {
     value: "notifications",
     label: "Notifications",
-    icon: <Bell01Icon />,
-    iconName: "Bell01Icon",
+    icon: <BellIcon />,
+    iconName: "BellIcon",
     count: 4,
     body: "Choose what you get notified about and where.",
   },
   { value: "activity", label: "Activity", icon: <ListIcon />, iconName: "ListIcon", body: "A running log of everything that happened." },
-  { value: "profile", label: "Profile", icon: <User01Icon />, iconName: "User01Icon", body: "Your name, avatar, and public details." },
-  { value: "links", label: "Links", icon: <LinkExternal01Icon />, iconName: "LinkExternal01Icon", body: "External resources connected to this workspace." },
-  { value: "settings", label: "Settings", icon: <Settings01Icon />, iconName: "Settings01Icon", body: "Workspace name, security, and preferences." },
+  { value: "profile", label: "Profile", icon: <UserIcon />, iconName: "UserIcon", body: "Your name, avatar, and public details." },
+  { value: "links", label: "Links", icon: <ExternalLinkIcon />, iconName: "ExternalLinkIcon", body: "External resources connected to this workspace." },
+  { value: "settings", label: "Settings", icon: <SettingsIcon />, iconName: "SettingsIcon", body: "Workspace name, security, and preferences." },
 ];
 
 /* ---------------------------------------------------------------- helpers */
@@ -239,17 +239,17 @@ function DemoTabs({
 type PlaygroundTab = { value: string; label: string; icon: React.ReactNode; iconName: string; count?: number; trailing?: boolean; body: string };
 
 const PLAYGROUND_TABS: PlaygroundTab[] = [
-  { value: "overview", label: "Overview", icon: <Home01Icon />, iconName: "Home01Icon", body: "A summary of recent activity and key metrics." },
+  { value: "overview", label: "Overview", icon: <HomeIcon />, iconName: "HomeIcon", body: "A summary of recent activity and key metrics." },
   {
     value: "analytics",
     label: "Analytics",
-    icon: <BarChart01Icon />,
-    iconName: "BarChart01Icon",
+    icon: <BarChartIcon />,
+    iconName: "BarChartIcon",
     trailing: true,
     body: "Charts, funnels, and trends over time.",
   },
-  { value: "members", label: "Members", icon: <Users01Icon />, iconName: "Users01Icon", count: 8, body: "Everyone with access and their roles." },
-  { value: "settings", label: "Settings", icon: <Settings01Icon />, iconName: "Settings01Icon", body: "Workspace name, billing, and preferences." },
+  { value: "members", label: "Members", icon: <UsersIcon />, iconName: "UsersIcon", count: 8, body: "Everyone with access and their roles." },
+  { value: "settings", label: "Settings", icon: <SettingsIcon />, iconName: "SettingsIcon", body: "Workspace name, billing, and preferences." },
 ];
 
 const TRAILING_DOT_CODE = `<Indicator size="sm" color="brand" />`;
@@ -462,7 +462,7 @@ const memberViews = [
     {
       value: "overview",
       label: "Overview",
-      leading: <Home01Icon />,
+      leading: <HomeIcon />,
       // a button INSIDE a panel drives the same controlled state
       content: (
         <div className="flex flex-col items-start gap-3">
@@ -477,7 +477,7 @@ const memberViews = [
       value: "members",
       label: "Members",
       ariaLabel: "Members, 24",
-      leading: <Users01Icon />,
+      leading: <UsersIcon />,
       trailing: <Badge seamless shape="pill" size="sm">24</Badge>,
       // a nested Tabs is just another item's content — its own pill/sm context
       content: <Tabs aria-label="Member views" variant="pill" size="sm" items={memberViews} />,
@@ -485,7 +485,7 @@ const memberViews = [
     {
       value: "integrations",
       label: "Integrations",
-      leading: <BarChart01Icon />,
+      leading: <BarChartIcon />,
       trailing: <Indicator size="sm" color="success" />,
       keepMounted: true, // the webhook draft survives leaving and coming back
       content: <Input label="Webhook URL" placeholder="https://example.com/hooks/acme" />,
@@ -493,7 +493,7 @@ const memberViews = [
     {
       value: "billing",
       label: "Billing",
-      leading: <CreditCard01Icon />,
+      leading: <CreditCardIcon />,
       disabled: true,
       content: <Panel title="Billing" body="Unreachable while the tab is disabled." />,
     },
@@ -539,7 +539,7 @@ function WorkspaceSettingsDemo() {
     {
       value: "overview",
       label: "Overview",
-      leading: <Home01Icon />,
+      leading: <HomeIcon />,
       content: (
         <div className="flex flex-col items-start gap-3">
           <PanelBody title="Acme workspace" body="24 members · 6 integrations connected · free plan (Billing unlocks on upgrade — its tab is disabled)." />
@@ -553,7 +553,7 @@ function WorkspaceSettingsDemo() {
       value: "members",
       label: "Members",
       ariaLabel: "Members, 24",
-      leading: <Users01Icon />,
+      leading: <UsersIcon />,
       trailing: (
         <Badge seamless shape="pill" size="sm">
           24
@@ -564,7 +564,7 @@ function WorkspaceSettingsDemo() {
     {
       value: "integrations",
       label: "Integrations",
-      leading: <BarChart01Icon />,
+      leading: <BarChartIcon />,
       trailing: <Indicator size="sm" color="success" />,
       keepMounted: true,
       content: (
@@ -574,7 +574,7 @@ function WorkspaceSettingsDemo() {
     {
       value: "billing",
       label: "Billing",
-      leading: <CreditCard01Icon />,
+      leading: <CreditCardIcon />,
       disabled: true,
       content: <PanelBody title="Billing" body="Unreachable while the tab is disabled." />,
     },
@@ -1080,20 +1080,20 @@ const ICON_ONLY_ITEMS: TabItem[] = [
   {
     value: "overview",
     ariaLabel: "Overview",
-    leading: <Home01Icon />,
+    leading: <HomeIcon />,
     content: <PanelBody title="Overview" body="A summary of recent activity and key metrics." />,
   },
   {
     value: "analytics",
     ariaLabel: "Analytics",
-    leading: <BarChart01Icon />,
+    leading: <BarChartIcon />,
     content: <PanelBody title="Analytics" body="Charts, funnels, and trends over time." />,
   },
-  { value: "members", ariaLabel: "Members", leading: <Users01Icon />, content: <PanelBody title="Members" body="Everyone with access and their roles." /> },
+  { value: "members", ariaLabel: "Members", leading: <UsersIcon />, content: <PanelBody title="Members" body="Everyone with access and their roles." /> },
   {
     value: "settings",
     ariaLabel: "Settings",
-    leading: <Settings01Icon />,
+    leading: <SettingsIcon />,
     content: <PanelBody title="Settings" body="Workspace name, billing, and preferences." />,
   },
 ];
@@ -1102,16 +1102,16 @@ const TRAILING_ITEMS: TabItem[] = [
   {
     value: "inbox",
     label: "Inbox",
-    leading: <Inbox01Icon />,
+    leading: <InboxIcon />,
     trailing: <Indicator size="sm" color="brand" />,
     content: <PanelBody title="Inbox" body="A brand status dot in the trailing slot flags unread items." />,
   },
-  { value: "drafts", label: "Drafts", leading: <File02Icon />, content: <PanelBody title="Drafts" body="No trailing node — the slot is optional per tab." /> },
+  { value: "drafts", label: "Drafts", leading: <FileIcon />, content: <PanelBody title="Drafts" body="No trailing node — the slot is optional per tab." /> },
   {
     value: "docs",
     label: "Docs",
-    leading: <BookOpen01Icon />,
-    trailing: <LinkExternal01Icon />,
+    leading: <BookOpenIcon />,
+    trailing: <ExternalLinkIcon />,
     content: <PanelBody title="Docs" body="An external-link glyph hints this opens elsewhere." />,
   },
 ];
@@ -1128,13 +1128,13 @@ const PRESSURE_ITEMS: TabItem[] = [
   {
     value: "notifications",
     label: "Notifications",
-    leading: <Bell01Icon />,
+    leading: <BellIcon />,
     content: <PanelBody title="Notifications" body="Choose what you get notified about and where." />,
   },
   {
     value: "preferences",
     label: "Preferences",
-    leading: <Settings01Icon />,
+    leading: <SettingsIcon />,
     trailing: (
       <Badge seamless shape="pill" size="sm">
         12
@@ -1146,7 +1146,7 @@ const PRESSURE_ITEMS: TabItem[] = [
   {
     value: "billing",
     label: "Billing & invoices",
-    leading: <CreditCard01Icon />,
+    leading: <CreditCardIcon />,
     ariaLabel: "Billing and invoices",
     content: <PanelBody title="Billing & invoices" body="Plan, payment method, and past invoices." />,
   },
@@ -1395,8 +1395,8 @@ function StickyPlayground() {
 const STICKY_HOSTS_CODE = `${STICKY_PANEL_SNIPPET}
 
 const items = [
-  { value: "overview", label: "Overview", leading: <Home01Icon />, content: <Panel title="Overview" /> },
-  { value: "members", label: "Members", leading: <Users01Icon />, content: <Panel title="Members" /> },
+  { value: "overview", label: "Overview", leading: <HomeIcon />, content: <Panel title="Overview" /> },
+  { value: "members", label: "Members", leading: <UsersIcon />, content: <Panel title="Members" /> },
 ];
 
 {/* ✅ a scrollable box IS a scrollport — the strip docks to its top edge.
@@ -1418,7 +1418,7 @@ const items = [
 
 const STICKY_BACKDROP_CODE = `${STICKY_PANEL_SNIPPET}
 
-const items = [{ value: "overview", label: "Overview", leading: <Home01Icon />, content: <Panel title="Overview" /> }];
+const items = [{ value: "overview", label: "Overview", leading: <HomeIcon />, content: <Panel title="Overview" /> }];
 
 {/* ❌ default backdrop is var(--color-bg-primary) — a seam against a sunken well */}
 <Card variant="subtle" padding="none" className="h-64">
@@ -1451,9 +1451,9 @@ const STICKY_VERTICAL_CODE = `${STICKY_PANEL_SNIPPET}
       sticky
       className="w-full px-4 pb-4"
       items={[
-        { value: "overview", label: "Overview", leading: <Home01Icon />, content: <Panel title="Overview" /> },
-        { value: "members", label: "Members", leading: <Users01Icon />, content: <Panel title="Members" /> },
-        { value: "settings", label: "Settings", leading: <Settings01Icon />, content: <Panel title="Settings" /> },
+        { value: "overview", label: "Overview", leading: <HomeIcon />, content: <Panel title="Overview" /> },
+        { value: "members", label: "Members", leading: <UsersIcon />, content: <Panel title="Members" /> },
+        { value: "settings", label: "Settings", leading: <SettingsIcon />, content: <Panel title="Settings" /> },
       ]}
     />
   </div>
@@ -1470,8 +1470,8 @@ const STICKY_HANDOFF_CODE = `${STICKY_PANEL_SNIPPET}
       sticky
       className="w-full"
       items={[
-        { value: "plan", label: "Plan", leading: <CreditCard01Icon />, content: <Panel title="Plan" /> },
-        { value: "invoices", label: "Invoices", leading: <File02Icon />, content: <Panel title="Invoices" /> },
+        { value: "plan", label: "Plan", leading: <CreditCardIcon />, content: <Panel title="Plan" /> },
+        { value: "invoices", label: "Invoices", leading: <FileIcon />, content: <Panel title="Invoices" /> },
       ]}
     />
 
@@ -1480,7 +1480,7 @@ const STICKY_HANDOFF_CODE = `${STICKY_PANEL_SNIPPET}
       sticky
       className="w-full"
       items={[
-        { value: "members", label: "Members", leading: <Users01Icon />, content: <Panel title="Members" /> },
+        { value: "members", label: "Members", leading: <UsersIcon />, content: <Panel title="Members" /> },
         { value: "activity", label: "Activity", leading: <ListIcon />, content: <Panel title="Activity" /> },
       ]}
     />
@@ -1520,8 +1520,8 @@ function MembersPanel() {
       sticky
       className="w-full"
       items={[
-        { value: "members", label: "Members", leading: <Users01Icon />, content: <MembersPanel /> },
-        { value: "settings", label: "Settings", leading: <Settings01Icon />, content: <p className="p-4 text-sm text-tertiary">Settings…</p> },
+        { value: "members", label: "Members", leading: <UsersIcon />, content: <MembersPanel /> },
+        { value: "settings", label: "Settings", leading: <SettingsIcon />, content: <p className="p-4 text-sm text-tertiary">Settings…</p> },
       ]}
     />
   </div>
@@ -1534,7 +1534,7 @@ const items = [
   {
     value: "overview",
     label: "Overview",
-    leading: <Home01Icon />,
+    leading: <HomeIcon />,
     content: (
       <>
         <Panel title="Overview" />
@@ -1545,7 +1545,7 @@ const items = [
   {
     value: "members",
     label: "Members",
-    leading: <Users01Icon />,
+    leading: <UsersIcon />,
     content: (
       <>
         <Panel title="Members" />
@@ -1597,7 +1597,7 @@ const STICKY_OVERLAY_ITEMS: TabItem[] = [
   {
     value: "overview",
     label: "Overview",
-    leading: <Home01Icon />,
+    leading: <HomeIcon />,
     // Two blocks, because an overlay body only scrolls once its content overflows — and a strip
     // that never travels demonstrates nothing.
     content: (
@@ -1610,7 +1610,7 @@ const STICKY_OVERLAY_ITEMS: TabItem[] = [
   {
     value: "members",
     label: "Members",
-    leading: <Users01Icon />,
+    leading: <UsersIcon />,
     content: (
       <>
         <StickyPanel title="Members" />
@@ -1732,8 +1732,8 @@ function StickySection() {
               sticky
               className="w-full"
               items={[
-                { value: "members", label: "Members", leading: <Users01Icon />, content: <StickyMembersPanel /> },
-                { value: "overview", label: "Overview", leading: <Home01Icon />, content: <StickyPanel title="Overview" /> },
+                { value: "members", label: "Members", leading: <UsersIcon />, content: <StickyMembersPanel /> },
+                { value: "overview", label: "Overview", leading: <HomeIcon />, content: <StickyPanel title="Overview" /> },
               ]}
             />
           </div>
@@ -1877,9 +1877,9 @@ export function TabsPage() {
         title="Slots — icons, counts, trailing"
         description="Per item: a leading icon (before the label, recolored to match state) and a free-form trailing node. A seamless <Badge> in the trailing slot drops its own color and inherits the tab's, so it tracks the variant (underline → brand, pill → fg) and the active state on its own; the slot equally takes a status dot or an external-link glyph."
         code={`items={[
-  { value: "inbox", label: "Inbox", leading: <Inbox01Icon />, trailing: <Indicator size="sm" color="brand" /> },
-  { value: "members", label: "Members", leading: <Users01Icon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
-  { value: "docs", label: "Docs", leading: <BookOpen01Icon />, trailing: <LinkExternal01Icon /> },
+  { value: "inbox", label: "Inbox", leading: <InboxIcon />, trailing: <Indicator size="sm" color="brand" /> },
+  { value: "members", label: "Members", leading: <UsersIcon />, trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
+  { value: "docs", label: "Docs", leading: <BookOpenIcon />, trailing: <ExternalLinkIcon /> },
 ]}`}
       >
         <div className="flex w-full flex-col gap-10">
@@ -1902,8 +1902,8 @@ export function TabsPage() {
         title="Icon-only"
         description="Omit label and set ariaLabel — the icon is decorative, so ariaLabel becomes the tab's accessible name. Keep this for tight toolbars where the icons are unambiguous."
         code={`items={[
-  { value: "overview", ariaLabel: "Overview", leading: <Home01Icon /> },
-  { value: "analytics", ariaLabel: "Analytics", leading: <BarChart01Icon /> },
+  { value: "overview", ariaLabel: "Overview", leading: <HomeIcon /> },
+  { value: "analytics", ariaLabel: "Analytics", leading: <BarChartIcon /> },
 ]}`}
       >
         <Tabs aria-label="Icon-only sections" defaultValue="overview" items={ICON_ONLY_ITEMS} className="w-full" />
@@ -1954,11 +1954,11 @@ export function TabsPage() {
         title="Fitted under pressure — equal width wins, the label truncates"
         description="Equal width is unconditional, so it has to hold when the labels do NOT fit. Without `fitted` a too-wide strip keeps every label intact and scrolls (the edge fade is the affordance — drag it). With `fitted` the tabs shrink to their equal share instead and the labels ellipsize; the leading icon and the trailing count chip never shrink, because a clipped word still reads and a squeezed chip would not. Set `ariaLabel` on a tab whose visible label truncates."
         code={`const items = [
-  { value: "notifications", label: "Notifications", leading: <Bell01Icon />, content: … },
+  { value: "notifications", label: "Notifications", leading: <BellIcon />, content: … },
   // ariaLabel keeps the spoken name whole even when the visible label is clipped
-  { value: "preferences", label: "Preferences", leading: <Settings01Icon />, ariaLabel: "Preferences, 12 changed",
+  { value: "preferences", label: "Preferences", leading: <SettingsIcon />, ariaLabel: "Preferences, 12 changed",
     trailing: <Badge seamless shape="pill" size="sm">12</Badge>, content: … },
-  { value: "billing", label: "Billing & invoices", leading: <CreditCard01Icon />, ariaLabel: "Billing and invoices", content: … },
+  { value: "billing", label: "Billing & invoices", leading: <CreditCardIcon />, ariaLabel: "Billing and invoices", content: … },
 ];
 
 {/* default — labels stay whole, the strip scrolls behind an edge fade */}
@@ -1986,9 +1986,9 @@ export function TabsPage() {
 <Tabs aria-label="Sections" items={items} />
 
 {/* one item carries \`disabled: true\` — faded + non-interactive in both variants */}
-<Tabs aria-label="Account settings" items={[…, { value: "billing", label: "Billing", leading: <CreditCard01Icon />, disabled: true }]} />
+<Tabs aria-label="Account settings" items={[…, { value: "billing", label: "Billing", leading: <CreditCardIcon />, disabled: true }]} />
 
-<Tabs aria-label="Account settings" variant="pill" items={[…, { value: "billing", label: "Billing", leading: <CreditCard01Icon />, disabled: true }]} />`}
+<Tabs aria-label="Account settings" variant="pill" items={[…, { value: "billing", label: "Billing", leading: <CreditCardIcon />, disabled: true }]} />`}
       >
         <div className="flex w-full flex-col gap-10">
           <div className="flex flex-col gap-2">

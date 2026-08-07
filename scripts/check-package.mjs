@@ -61,6 +61,62 @@ if (pkg.scripts?.prepare)
   fail("`prepare` script present — it runs a full devDeps install + build in EVERY consumer of this git dependency. Use `hooks:install`.");
 if (!(pkg.files ?? []).includes("dist")) fail('`files` must include "dist" — nothing else is packed.');
 
+// Sourcemaps are built (tsup `sourcemap: true`) but must NOT be published. They are ~11 MB of the
+// tarball and their `sourcesContent` embeds every .tsx verbatim, so packing them ships the whole
+// source tree to anyone who runs `npm pack`. The negation keeps them on disk for local debugging
+// and out of the artifact; asserting it here is what stops a future `files` edit re-adding 11 MB
+// silently, since nothing about a too-large tarball fails on its own.
+if (!(pkg.files ?? []).includes("!dist/**/*.map"))
+  fail('`files` must include the "!dist/**/*.map" negation — otherwise 117 sourcemaps (~11 MB, with full .tsx sourcesContent) are published.');
+
+// A scoped name defaults to RESTRICTED on npm, and a restricted publish on a free account fails
+// with `402 Payment Required` — at the very last step of a release, after four commits and a
+// pushed tag. One field prevents it, so the field is required rather than remembered.
+if (pkg.name?.startsWith("@") && pkg.publishConfig?.access !== "public")
+  fail(`\`${pkg.name}\` is scoped, so \`publishConfig.access\` must be "public" — npm defaults a scoped package to restricted and the publish 402s.`);
+
+// The dist-side half of `license:check` (that gate reads source; this one reads the built package).
+// MIT/ISC require the copyright notice "in all copies", and `files` publishes dist/ — so a notice
+// living only in a `src/` comment reaches nobody. Two things have to be true of the ARTIFACT:
+// the notice files are packed, and the bundles carrying a large verbatim body name their upstream.
+// `stampLegalNotices()` in tsup.config.ts writes the banners; this asserts they survived the build.
+const PACKED_NOTICES = ["LICENSE", "THIRD-PARTY-NOTICES.md"];
+for (const f of PACKED_NOTICES) {
+  if (!(pkg.files ?? []).includes(f)) fail(`\`files\` must include "${f}" — \`files\` is an allowlist, so the notice never reaches the tarball.`);
+  else if (!existsSync(join(ROOT, f)))
+    fail(`\`files\` lists "${f}" but the file does not exist — npm packs nothing and the licence claim has no text behind it.`);
+}
+/** Bundles carrying vendored artwork → the upstream their `/*!` banner must name. */
+const VENDORED_BUNDLES = {
+  "dist/icons/flag.js": "flag-icons",
+  "dist/icons/payment.js": "Untitled UI React",
+  "dist/icons/app.js": "Untitled UI React",
+  "dist/icons/integration.js": "Untitled UI React",
+  "dist/illustration.js": "Untitled UI React",
+};
+for (const [file, upstream] of Object.entries(VENDORED_BUNDLES)) {
+  const abs = join(ROOT, file);
+  if (!existsSync(abs)) continue; // a missing entry is already reported by the exports walk below
+  const head = readFileSync(abs, "utf8").slice(0, 1000);
+  if (!head.includes("/*!") || !head.includes(upstream) || !head.includes("THIRD-PARTY-NOTICES.md"))
+    fail(`${file} vendors ${upstream} artwork but carries no legal banner naming it — check \`stampLegalNotices()\` in tsup.config.ts.`);
+}
+
+// The inverse assertion, and the sharper one: the CORE catalogue must contain no geometry at all.
+// `@untitledui/icons` forbids distributing its glyphs "in original or modified form", so the entire
+// licensing posture in docs/icon-policy.md rests on `dist/icons.js` being pure re-export. Dropping
+// that package from `external` in tsup.config.ts would inline 1,179 glyphs and silently convert this
+// package into the "derivative icon library" that LICENSE names — with nothing else to catch it.
+const CORE_BUNDLE = "dist/icons.js";
+if (existsSync(join(ROOT, CORE_BUNDLE))) {
+  const core = readFileSync(join(ROOT, CORE_BUNDLE), "utf8");
+  const geometry = [...core.matchAll(/\bd:\s*"[Mm]\s*[-\d]/g)].length;
+  if (geometry > 0)
+    fail(
+      `${CORE_BUNDLE} contains ${geometry} inlined path(s) — the core catalogue must be re-export ONLY. \`@untitledui/icons\` forbids redistributing its geometry; check that it is still in \`external\` for the ICONS build.`
+    );
+}
+
 // The toolchain this package is BUILT and GATED on. Both fields are packaging metadata — `engines`
 // travels to consumers (npm warns EBADENGINE, pnpm fails under strict-engines), `packageManager`
 // pins the local install so a lockfile is never written by a different pnpm major. They live here

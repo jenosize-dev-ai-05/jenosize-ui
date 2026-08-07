@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Card, Button, DateInput, NativeSelect, type DateInputSize, type Era } from "../../src";
-import { CalendarIcon, CheckIcon, ClockIcon, Copy01Icon } from "../../src/entries/icons";
+import { CalendarIcon, CheckIcon, ClockIcon, CopyIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -853,7 +853,7 @@ function ClipboardSample({ clip, note }: { clip: string; note: string }) {
         }}
         className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-secondary bg-primary px-2.5 py-1.5 font-mono text-xs text-primary transition-colors outline-none hover:bg-tertiary focus-visible:ring-2 focus-visible:ring-focus-ring sm:w-[190px]"
       >
-        {copied ? <CheckIcon className="size-3.5 shrink-0 text-success-primary" /> : <Copy01Icon className="size-3.5 shrink-0 text-fg-quaternary" />}
+        {copied ? <CheckIcon className="size-3.5 shrink-0 text-success-primary" /> : <CopyIcon className="size-3.5 shrink-0 text-fg-quaternary" />}
         <span className="truncate">{clip}</span>
       </button>
       <span className="text-sm text-tertiary">{note}</span>

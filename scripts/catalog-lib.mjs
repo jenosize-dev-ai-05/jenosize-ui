@@ -21,14 +21,17 @@ function parseRegistry(root) {
   return out;
 }
 
-/** slug → import subpath, from package.json "exports" ("." for the main barrel). */
+/** slug → import subpath, from package.json "exports" ("." for the main barrel).
+ *  The specifier is read from `pkg.name`, never spelled here — the package has been renamed once
+ *  already, and a hardcoded copy in this file was one of the two sites that had to be found by
+ *  grep. Reading it means the next rename is one field. */
 function parseExports(root) {
   const pkg = JSON.parse(read(root, "package.json"));
   const map = {};
   for (const key of Object.keys(pkg.exports ?? {})) {
     if (key === "." || key.startsWith("./")) {
       const sub = key === "." ? "" : key.slice(2);
-      if (!sub.includes(".")) map[sub] = key === "." ? "jenosizeui" : `jenosizeui/${sub}`;
+      if (!sub.includes(".")) map[sub] = key === "." ? pkg.name : `${pkg.name}/${sub}`;
     }
   }
   return map;
@@ -209,7 +212,7 @@ export function buildCatalog(root) {
   }
 
   return {
-    name: "jenosizeui",
+    name: JSON.parse(read(root, "package.json")).name,
     generatedFrom: ["playground/components-registry.ts", "package.json#exports", "docs/components/*.md"],
     componentCount: components.length,
     components,

@@ -20,7 +20,11 @@ the always-loaded **static context**. Heavy, task-specific procedures live in **
 > It is **original code** — NOT a copy-paste registry, NOT shadcn or Untitled UI used as a base.
 
 Opinionated, not flexible: few fixed variants, strong defaults, no arbitrary color/style props.
-Distributed as a **git dependency pinned by tag** — never published to npm.
+Distributed as a **git dependency pinned by tag**, and **MIT-licensed for public npm** (`LICENSE` ＋
+`THIRD-PARTY-NOTICES.md`, both packed). The first `npm publish` is gated on written owner sign-off —
+see `docs/icon-policy.md` § Licensing. **Never put "Untitled UI" in the package `name`, `keywords`,
+`description`, README title, or any tagline** — factual attribution in comments and docs is required
+by the MIT sources and stays; brand positioning does not. Enforced by `pnpm license:check`.
 
 ## 2. Tech stack & toolchain
 
@@ -37,35 +41,35 @@ Distributed as a **git dependency pinned by tag** — never published to npm.
 
 ## 3. Commands
 
-| Command                                     | What                                                                                       |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `pnpm dev`                                  | Vite playground (http://localhost:5173)                                                    |
-| `pnpm typecheck`                            | `tsc --noEmit`                                                                             |
-| `pnpm build`                                | `tsup` + `build:css` → `dist/`                                                             |
-| `pnpm lint` / `pnpm format:check`           | eslint / prettier gates                                                                    |
-| `pnpm test:run`                             | Vitest (unit + a11y — an axe assertion per component is gated, see §10)                    |
-| `pnpm test:visual`                          | Playwright pixel gate: 40 ready pages × 2 themes (FULL-only — boots Vite, ~48s)            |
-| `pnpm coverage`                             | coverage report, deliberately NOT gated (no threshold — see §10)                           |
-| `pnpm gen:component <name> --primitive <x>` | scaffold a component (see the `new-component` skill)                                       |
-| `pnpm check:component <name>`               | the deterministic component gate                                                           |
-| `pnpm docs:check`                           | docs↔source prop-drift gate (bespoke props documented)                                     |
-| `pnpm play:check`                           | playground "always show the code" gate                                                     |
-| `pnpm snippet:check`                        | playground "code is self-contained" gate (no opaque refs shown)                            |
-| `pnpm surface:check`                        | playground "no hand-rolled card surface" gate (every in-flow panel is `<Card>`)            |
-| `pnpm compound:check`                       | opinionated-compound-API gate (flat default + dotted displayName)                          |
-| `pnpm slots:check`                          | slot-naming gate (`leading`/`trailing`, never `*Icon`)                                     |
-| `pnpm seamless:check`                       | seamless-affordance gate (boxless `seamless` prop; bans the hack)                          |
-| `pnpm field:check`                          | Field-family parity gate (every Field control ships the whole frame chrome)                |
-| `pnpm props:check`                          | prop type-safety gate (no open `string`/`number` prop without a written reason)            |
-| `pnpm state:check`                          | one-state-owner gate (a `Use*Result` prop is required, and excludes its options)           |
-| `pnpm gen:icons`                            | regenerate the Tier-2 icon catalogue (see the `icons` rule below)                          |
-| `pnpm icons:check`                          | icon naming + generation-freshness + no-stray-glyph gate                                   |
-| `pnpm tokens` / `pnpm tokens:check`         | regenerate `docs/theme.md` §1–§2 from `theme.css` (never hand-edit it) + its gate          |
-| `pnpm treeshake:check`                      | proves one icon imports one icon (FULL-only — reads `dist/`)                               |
-| `pnpm pack:check`                           | packaging gate: every `exports` target exists ＋ every dist import is declared (FULL-only) |
-| `pnpm index:check`                          | docs-index gate: every spec is linked from `docs/README.md`; `README.md`'s count is right  |
-| `pnpm gates fast` / `pnpm gates full`       | the suites the git hooks run — the single source of truth for "what must pass"             |
-| `pnpm release <patch\|minor\|major> --push` | cut + PUBLISH a tag (gates → bump → dist committed on the tag → push). No CI does this.    |
+| Command                                                              | What                                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                                           | Vite playground (http://localhost:5173)                                                                                                                                                                                               |
+| `pnpm typecheck`                                                     | `tsc --noEmit`                                                                                                                                                                                                                        |
+| `pnpm build`                                                         | `tsup` + `build:css` → `dist/`                                                                                                                                                                                                        |
+| `pnpm lint` / `pnpm format:check`                                    | eslint / prettier gates                                                                                                                                                                                                               |
+| `pnpm test:run`                                                      | Vitest (unit + a11y — an axe assertion per component is gated, see §10)                                                                                                                                                               |
+| `pnpm test:visual`                                                   | Playwright pixel gate: 40 ready pages × 2 themes (FULL-only — boots Vite, ~48s)                                                                                                                                                       |
+| `pnpm coverage`                                                      | coverage report, deliberately NOT gated (no threshold — see §10)                                                                                                                                                                      |
+| `pnpm gen:component <name> --primitive <x>`                          | scaffold a component (see the `new-component` skill)                                                                                                                                                                                  |
+| `pnpm check:component <name>`                                        | the deterministic component gate                                                                                                                                                                                                      |
+| `pnpm docs:check`                                                    | docs↔source prop-drift gate (bespoke props documented)                                                                                                                                                                                |
+| `pnpm play:check`                                                    | playground "always show the code" gate                                                                                                                                                                                                |
+| `pnpm snippet:check`                                                 | playground "code is self-contained" gate (no opaque refs shown)                                                                                                                                                                       |
+| `pnpm surface:check`                                                 | playground "no hand-rolled card surface" gate (every in-flow panel is `<Card>`)                                                                                                                                                       |
+| `pnpm compound:check`                                                | opinionated-compound-API gate (flat default + dotted displayName)                                                                                                                                                                     |
+| `pnpm slots:check`                                                   | slot-naming gate (`leading`/`trailing`, never `*Icon`)                                                                                                                                                                                |
+| `pnpm seamless:check`                                                | seamless-affordance gate (boxless `seamless` prop; bans the hack)                                                                                                                                                                     |
+| `pnpm field:check`                                                   | Field-family parity gate (every Field control ships the whole frame chrome)                                                                                                                                                           |
+| `pnpm props:check`                                                   | prop type-safety gate (no open `string`/`number` prop without a written reason)                                                                                                                                                       |
+| `pnpm state:check`                                                   | one-state-owner gate (a `Use*Result` prop is required, and excludes its options)                                                                                                                                                      |
+| `pnpm gen:icons`                                                     | regenerate the Tier-2 icon catalogue (see the `icons` rule below)                                                                                                                                                                     |
+| `pnpm icons:check`                                                   | icon naming + generation-freshness + no-stray-glyph gate                                                                                                                                                                              |
+| `pnpm tokens` / `pnpm tokens:check`                                  | regenerate `docs/theme.md` §1–§2 from `theme.css` (never hand-edit it) + its gate                                                                                                                                                     |
+| `pnpm treeshake:check`                                               | proves one icon imports one icon (FULL-only — reads `dist/`)                                                                                                                                                                          |
+| `pnpm pack:check`                                                    | packaging gate: every `exports` target exists ＋ every dist import is declared (FULL-only)                                                                                                                                            |
+| `pnpm index:check`                                                   | docs-index gate: every spec is linked from `docs/README.md`; `README.md`'s count is right                                                                                                                                             |
+| `pnpm gates fast` / `pnpm gates full`                                | the suites the git hooks run — the single source of truth for "what must pass"                                                                                                                                                        |
+| `pnpm release <patch\|minor\|major> --push [--npm] [--npm-tag next]` | cut + PUBLISH a version (gates → bump → dist committed on the tag → push → optional `npm publish`). No CI does this. `--npm` is refused with `--skip-checks` or without `--push`; `--npm-tag next` publishes without moving `latest`. |
 
 ## 4. LOCKED conventions (verbatim from `docs/IMPLEMENTATION-PLAN.md`)
 
@@ -132,25 +136,32 @@ size="sm">8</Badge>` is the tab chip, `<Badge seamless size="sm">` the tag one).
   **Badge** (color-inherit). **Both recipes live in `src/lib/seamless.tsx`** (`SEAMLESS_COLOR`/`SEAMLESS_CHIP` ·
   `SEAMLESS_CONTROL`/`SEAMLESS_BOX`/`addonSlotClasses`) — never inline a third one; the gate requires the
   import. Full doc: **`docs/seamless-policy.md`**. Enforced by `pnpm seamless:check`.
-- **Icons: TWO tiers, and never mix them.** **Tier 1** is `src/components/icons/house.tsx` — every
-  fixed glyph the LIBRARY'S OWN CHROME draws (chevrons, checks, spinners, the password eye, the toast
-  type marks). Inline SVG, **zero dependencies**, internal. **Tier 2** is the generated public
-  catalogue an APP author imports: `jenosizeui/icons` (1,179 core) ＋ `/payment` `/app` `/integration`
-  `/flag` `/file`. The chrome must never draw from Tier 2 — its upstream packages are OPTIONAL peers,
-  so a consumer who installed only `jenosizeui` would get a chevron-less `<Select>`. The two tiers
-  deliberately overlap (both ship a `ChevronDownIcon`, slightly different geometry): documented,
-  not a bug. **Naming:** `-Icon` suffix ALWAYS (a bare noun collides — `Input` vs `InputIcon`); the
-  **family is a name prefix** (`PaymentVisaIcon`, `FlagThRectIcon`) because Untitled UI ships `Figma`
-  and `GitHub` in BOTH its social and integration sets; the **source is a subpath, never an
-  identifier prefix**, so a second source later is `jenosizeui/icons/lucide` and nothing is renamed.
-  **Props are the narrow `IconProps`** (`className` ＋ `strokeWidth`) — no `size` number and no
-  `color` string, though upstream ships both, because §4/§7 forbid them. **One definition per glyph,
-  even with one consumer:** the old "single-consumer variants stay local" rule let 15 glyphs
-  re-accumulate, including the 14×14 check defined SIX times. **Licence:** `@untitledui/icons` says
-  MIT on npm but its shipped LICENSE forbids "distributing the icons in modified form" and
-  "derivative icon libraries" — so core ＋ file are **re-exported, never vendored**; payment/app/
-  integration come from `.refs` (genuinely MIT) and flags from `flag-icons` (MIT), and those ARE
-  vendored. Full doc: **`docs/icon-policy.md`**. Enforced by `pnpm icons:check` ＋ `pnpm treeshake:check`.
+- **Icons: ONE source — `lucide-react` (ISC), reached through two tiers.** **Tier 1** is
+  `src/components/icons/house.tsx`, the glyphs the LIBRARY'S OWN CHROME draws; **Tier 2** is the
+  generated public catalogue an APP author imports: `jenosizeui/icons` (2,007 core) ＋ `/payment`
+  `/app` `/integration` `/flag`. Both now resolve to the same Lucide components, so a glyph has ONE
+  drawing — Tier 1 used to hand-draw 43 of them and `SunIcon`/`CheckIcon`/~12 others existed TWICE
+  with different geometry. Tier 1 still exists because ~34 component files import stable house names
+  from `../icons`, and because a handful of shapes genuinely have no Lucide equivalent: the two
+  animated spinners, the `*Sm` cuts on a 14/20 grid (Lucide's 24-grid stroke reads too heavy inside a
+  14px checkbox), `XSmIcon`, `DotIcon`. Adding a NEW hand-drawn glyph needs that same justification.
+  **`lucide-react` is a plain `dependency`, never a peer** — that is what lets the chrome draw from
+  it at all; the previous `@untitledui/icons` was an OPTIONAL peer, so a consumer who installed only
+  `jenosizeui` would have got a chevron-less `<Select>`. **Naming:** `-Icon` suffix ALWAYS (a bare
+  noun collides — `Input` vs `InputIcon`), which is Lucide's own convention, so core names are theirs
+  unchanged; the **family is a name prefix** (`PaymentVisaIcon`, `FlagThRectIcon`) because upstream
+  ships `Figma` and `GitHub` in BOTH its social and integration sets; the **source is a subpath,
+  never an identifier prefix**, so a second source later is `jenosizeui/icons/<source>` and nothing
+  is renamed. **Props are the narrow `IconProps`** (`className` ＋ `strokeWidth`) — no `size` number,
+  no `color` string, no SVG spread, though Lucide ships all three, because §4/§7 forbid them; that
+  narrowing is the only thing the catalogue adds, and it is why nothing outside the two icon modules
+  may `import … from "lucide-react"` directly. **Licence:** Lucide is ISC ＋ Feather MIT — genuinely
+  redistributable, unlike `@untitledui/icons`, whose npm metadata says MIT while its shipped LICENSE
+  forbids "distributing the icons in modified form" and "derivative icon libraries"; that package and
+  `@untitledui/file-icons` (which ships NO licence text at all) are both gone, along with the
+  `/icons/file` subpath. payment/app/integration still come from `.refs` (genuinely MIT) and flags
+  from `flag-icons` (MIT), and those ARE vendored — with their notices in `THIRD-PARTY-NOTICES.md`.
+  Full doc: **`docs/icon-policy.md`**. Enforced by `pnpm icons:check` ＋ `pnpm treeshake:check`.
 - **Typing:** **a prop must not be looser than the thing it describes** — `string` is for text a human
   wrote, never for a vocabulary we own. Four cases: a **closed** set is a **named union** (and the
   member owns EVERY behaviour derived from it, in ONE table — never re-derive a second behaviour from

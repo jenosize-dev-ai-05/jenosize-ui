@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Card, Button, Input, TagInput, TagInputOuter, type TagInputSeparator, type TagInputSize, Textarea } from "../../src";
-import { CheckIcon, Copy01Icon, Send01Icon } from "../../src/entries/icons";
+import { CheckIcon, CopyIcon, SendIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -117,7 +117,7 @@ function CopySampleButton({ sample }: { sample: string }) {
       type="button"
       variant="secondary"
       size="sm"
-      leading={copied ? <CheckIcon /> : <Copy01Icon />}
+      leading={copied ? <CheckIcon /> : <CopyIcon />}
       onClick={() => {
         void navigator.clipboard?.writeText(sample);
         setCopied(true);
@@ -305,7 +305,7 @@ const COMPOSE_CODE = String.raw`const isEmail = (t: string) => /^\S+@\S+\.\S+$/.
 
   <Textarea label="Message" name="body" placeholder="Write your message…" rows={3} />
 
-  <Button type="submit" leading={<Send01Icon />}>Send</Button>
+  <Button type="submit" leading={<SendIcon />}>Send</Button>
 </form>`;
 
 function ComposeStory() {
@@ -342,7 +342,7 @@ function ComposeStory() {
         <Textarea label="Message" name="body" placeholder="Write your message…" rows={3} />
 
         <div className="flex items-center justify-between gap-4">
-          <Button type="submit" leading={<Send01Icon />}>
+          <Button type="submit" leading={<SendIcon />}>
             Send
           </Button>
           {sent ? <p className="truncate font-mono text-xs text-success-primary">to: {sent}</p> : null}

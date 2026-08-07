@@ -32,6 +32,9 @@ export const FAST = [
   "seamless:check",
   "field:check",
   "icons:check",
+  // Reads package.json + LICENSE + THIRD-PARTY-NOTICES.md + src comments — source-only, so FAST.
+  // Its dist-side half (banners reached the bundle, notices are packed) is inside pack:check.
+  "license:check",
   "props:check",
   "state:check",
   "contrast",

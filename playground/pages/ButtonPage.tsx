@@ -21,19 +21,19 @@ import {
 import {
   AlignLeftIcon,
   ArrowRightIcon,
-  Bold01Icon,
+  BoldIcon,
   CheckIcon,
-  Copy01Icon,
-  Dotpoints01Icon,
-  Edit02Icon,
-  Italic01Icon,
-  Link01Icon,
+  CopyIcon,
+  ListIcon,
+  EditIcon,
+  ItalicIcon,
+  LinkIcon,
   PlusIcon,
-  ReverseLeftIcon,
-  ReverseRightIcon,
-  Stars01Icon,
-  Trash01Icon,
-  Underline01Icon,
+  Undo2Icon,
+  Redo2Icon,
+  StarsIcon,
+  TrashIcon,
+  UnderlineIcon,
 } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -193,7 +193,7 @@ const ACTION_ROW_CODE = `<form onSubmit={(e) => { e.preventDefault(); save(); }}
   <Input label="Workspace name" defaultValue="Untitled workspace" />
   {/* the canonical action row: destructive left, cancel + submit right */}
   <div className="flex items-center justify-between">
-    <Button variant="secondary" color="error" type="button" leading={<Trash01Icon />} disabled={saving}>Delete</Button>
+    <Button variant="secondary" color="error" type="button" leading={<TrashIcon />} disabled={saving}>Delete</Button>
     <div className="flex gap-3">
       <Button variant="tertiary" type="button" disabled={saving}>Cancel</Button>
       <Button type="submit" loading={saving} leading={<CheckIcon />}>Save changes</Button>
@@ -240,7 +240,7 @@ function ActionRowCard() {
         <Input label="Workspace name" defaultValue="Untitled workspace" />
 
         <div className="flex items-center justify-between gap-3">
-          <Button variant="secondary" color="error" type="button" leading={<Trash01Icon />} disabled={saving}>
+          <Button variant="secondary" color="error" type="button" leading={<TrashIcon />} disabled={saving}>
             Delete
           </Button>
           <div className="flex items-center gap-3">
@@ -271,15 +271,15 @@ function ActionRowCard() {
 /* -------- Toolbar of ButtonUtility icon buttons -------- */
 
 const TOOLBAR_CODE = `<Card variant="outlined" padding="none" role="toolbar" aria-label="Text formatting" className="flex items-center gap-1 p-1">
-  <ButtonUtility variant="tertiary" icon={<ReverseLeftIcon />} tooltip="Undo" />
-  <ButtonUtility variant="tertiary" icon={<ReverseRightIcon />} tooltip="Redo" />
+  <ButtonUtility variant="tertiary" icon={<Undo2Icon />} tooltip="Undo" />
+  <ButtonUtility variant="tertiary" icon={<Redo2Icon />} tooltip="Redo" />
   <span className="mx-1 h-5 w-px bg-border-secondary" />
-  <ButtonUtility variant="tertiary" icon={<Bold01Icon />} tooltip="Bold" />
-  <ButtonUtility variant="tertiary" icon={<Italic01Icon />} tooltip="Italic" />
-  <ButtonUtility variant="tertiary" icon={<Underline01Icon />} tooltip="Underline" />
+  <ButtonUtility variant="tertiary" icon={<BoldIcon />} tooltip="Bold" />
+  <ButtonUtility variant="tertiary" icon={<ItalicIcon />} tooltip="Italic" />
+  <ButtonUtility variant="tertiary" icon={<UnderlineIcon />} tooltip="Underline" />
   <span className="mx-1 h-5 w-px bg-border-secondary" />
-  <ButtonUtility variant="tertiary" icon={<Link01Icon />} tooltip="Insert link" />
-  <ButtonUtility variant="tertiary" icon={<Dotpoints01Icon />} tooltip="Numbered list" />
+  <ButtonUtility variant="tertiary" icon={<LinkIcon />} tooltip="Insert link" />
+  <ButtonUtility variant="tertiary" icon={<ListIcon />} tooltip="Numbered list" />
   <ButtonUtility variant="tertiary" icon={<AlignLeftIcon />} tooltip="Align left" />
 </Card>`;
 
@@ -288,15 +288,15 @@ const Divider = () => <span aria-hidden="true" className="mx-1 h-5 w-px bg-borde
 function EditorToolbar() {
   return (
     <Card variant="outlined" padding="none" role="toolbar" aria-label="Text formatting" className="flex items-center gap-1 p-1">
-      <ButtonUtility variant="tertiary" icon={<ReverseLeftIcon />} tooltip="Undo" />
-      <ButtonUtility variant="tertiary" icon={<ReverseRightIcon />} tooltip="Redo" />
+      <ButtonUtility variant="tertiary" icon={<Undo2Icon />} tooltip="Undo" />
+      <ButtonUtility variant="tertiary" icon={<Redo2Icon />} tooltip="Redo" />
       <Divider />
-      <ButtonUtility variant="tertiary" icon={<Bold01Icon />} tooltip="Bold" />
-      <ButtonUtility variant="tertiary" icon={<Italic01Icon />} tooltip="Italic" />
-      <ButtonUtility variant="tertiary" icon={<Underline01Icon />} tooltip="Underline" />
+      <ButtonUtility variant="tertiary" icon={<BoldIcon />} tooltip="Bold" />
+      <ButtonUtility variant="tertiary" icon={<ItalicIcon />} tooltip="Italic" />
+      <ButtonUtility variant="tertiary" icon={<UnderlineIcon />} tooltip="Underline" />
       <Divider />
-      <ButtonUtility variant="tertiary" icon={<Link01Icon />} tooltip="Insert link" />
-      <ButtonUtility variant="tertiary" icon={<Dotpoints01Icon />} tooltip="Numbered list" />
+      <ButtonUtility variant="tertiary" icon={<LinkIcon />} tooltip="Insert link" />
+      <ButtonUtility variant="tertiary" icon={<ListIcon />} tooltip="Numbered list" />
       <ButtonUtility variant="tertiary" icon={<AlignLeftIcon />} tooltip="Align left" />
     </Card>
   );
@@ -306,7 +306,7 @@ function EditorToolbar() {
 
 const BANNER_CODE = `{/* light announcement banner */}
 <Card className="flex items-center gap-3">
-  <Stars01Icon className="text-brand-secondary" />
+  <StarsIcon className="text-brand-secondary" />
   <p className="flex-1 text-sm text-secondary">We’ve shipped a redesigned dashboard.</p>
   <Button variant="link" size="sm" trailing={<ArrowRightIcon />}>See what’s new</Button>
   <CloseButton size="sm" label="Dismiss announcement" onClick={dismiss} />
@@ -344,7 +344,7 @@ function DismissibleBanners() {
     <div className="flex w-full max-w-lg flex-col gap-3">
       {light ? (
         <Card className="flex items-center gap-3">
-          <Stars01Icon className="size-5 shrink-0 text-brand-secondary" />
+          <StarsIcon className="size-5 shrink-0 text-brand-secondary" />
           <p className="flex-1 text-sm text-secondary">We’ve shipped a redesigned dashboard.</p>
           <Button variant="link" size="sm" trailing={<ArrowRightIcon />} className="shrink-0">
             See what’s new
@@ -675,8 +675,8 @@ const UTILITY_ICON_OPTIONS = [
   { value: "delete", label: "Delete" },
 ] as const;
 type UtilityIconKey = (typeof UTILITY_ICON_OPTIONS)[number]["value"];
-const UTILITY_ICON: Record<UtilityIconKey, React.ReactNode> = { copy: <Copy01Icon />, edit: <Edit02Icon />, delete: <Trash01Icon /> };
-const UTILITY_ICON_NAME: Record<UtilityIconKey, string> = { copy: "Copy01Icon", edit: "Edit02Icon", delete: "Trash01Icon" };
+const UTILITY_ICON: Record<UtilityIconKey, React.ReactNode> = { copy: <CopyIcon />, edit: <EditIcon />, delete: <TrashIcon /> };
+const UTILITY_ICON_NAME: Record<UtilityIconKey, string> = { copy: "CopyIcon", edit: "EditIcon", delete: "TrashIcon" };
 const TOOLTIP_SIDE_OPTIONS = [
   { value: "top", label: "top" },
   { value: "right", label: "right" },
@@ -968,20 +968,20 @@ export function ButtonPage() {
         description="Leading and trailing icons, auto-sized to the control. Hover: icons rest LIGHTER than the label (gray-400 on secondary/tertiary, white/60 on solids) and darken one step separately."
         code={`{/* leading icons */}
 <Button leading={<CheckIcon />}>Save changes</Button>
-<Button variant="secondary" leading={<Edit02Icon />}>Edit</Button>
-<Button color="error" leading={<Trash01Icon />}>Delete</Button>
+<Button variant="secondary" leading={<EditIcon />}>Edit</Button>
+<Button color="error" leading={<TrashIcon />}>Delete</Button>
 
 {/* trailing icons */}
 <Button trailing={<ArrowRightIcon />}>Continue</Button>
 <Button variant="secondary" trailing={<ArrowRightIcon />}>Next step</Button>
-<Button variant="secondary" color="error" trailing={<Trash01Icon />}>Remove</Button>`}
+<Button variant="secondary" color="error" trailing={<TrashIcon />}>Remove</Button>`}
       >
         <div className="flex w-full flex-wrap items-center gap-4">
           <Button leading={<CheckIcon />}>Save changes</Button>
-          <Button variant="secondary" leading={<Edit02Icon />}>
+          <Button variant="secondary" leading={<EditIcon />}>
             Edit
           </Button>
-          <Button color="error" leading={<Trash01Icon />}>
+          <Button color="error" leading={<TrashIcon />}>
             Delete
           </Button>
         </div>
@@ -990,7 +990,7 @@ export function ButtonPage() {
           <Button variant="secondary" trailing={<ArrowRightIcon />}>
             Next step
           </Button>
-          <Button variant="secondary" color="error" trailing={<Trash01Icon />}>
+          <Button variant="secondary" color="error" trailing={<TrashIcon />}>
             Remove
           </Button>
         </div>
@@ -1006,10 +1006,10 @@ export function ButtonPage() {
           ))}
         </div>
         <div className="flex w-full flex-wrap items-center gap-4">
-          <Button variant="secondary" iconOnly aria-label="Copy" leading={<Copy01Icon />} />
-          <Button variant="tertiary" iconOnly aria-label="Edit" leading={<Edit02Icon />} />
-          <Button color="error" iconOnly aria-label="Delete" leading={<Trash01Icon />} />
-          <Button variant="tertiary" color="error" iconOnly aria-label="Delete" leading={<Trash01Icon />} />
+          <Button variant="secondary" iconOnly aria-label="Copy" leading={<CopyIcon />} />
+          <Button variant="tertiary" iconOnly aria-label="Edit" leading={<EditIcon />} />
+          <Button color="error" iconOnly aria-label="Delete" leading={<TrashIcon />} />
+          <Button variant="tertiary" color="error" iconOnly aria-label="Delete" leading={<TrashIcon />} />
         </div>
       </ExampleBlock>
 
@@ -1027,7 +1027,7 @@ export function ButtonPage() {
 <Button variant="link" leading={<PlusIcon />}>With icon</Button>
 <Button variant="link" trailing={<ArrowRightIcon />}>Continue</Button>
 <Button variant="link" color="neutral" trailing={<ArrowRightIcon />}>Learn more</Button>
-<Button variant="link" color="error" leading={<Trash01Icon />}>Delete account</Button>`}
+<Button variant="link" color="error" leading={<TrashIcon />}>Delete account</Button>`}
       >
         <div className="flex w-full flex-wrap items-center gap-4">
           {SIZES.map((s) => (
@@ -1046,7 +1046,7 @@ export function ButtonPage() {
           <Button variant="link" color="neutral" trailing={<ArrowRightIcon />}>
             Learn more
           </Button>
-          <Button variant="link" color="error" leading={<Trash01Icon />}>
+          <Button variant="link" color="error" leading={<TrashIcon />}>
             Delete account
           </Button>
         </div>
@@ -1174,7 +1174,7 @@ export function ButtonPage() {
 <Input
   label="Invite link"
   defaultValue="https://acme.jenosize.app/i/abc123"
-  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy invite link" />}
+  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<CopyIcon />} aria-label="Copy invite link" />}
 />
 
 {/* sm field — the same add-on adopts the field size from the slot */}
@@ -1182,20 +1182,20 @@ export function ButtonPage() {
   size="sm"
   label="Invite link (sm field)"
   defaultValue="https://acme.jenosize.app/i/abc123"
-  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy invite link" />}
+  trailingAddon={<Button variant="secondary" iconOnly seamless leading={<CopyIcon />} aria-label="Copy invite link" />}
 />`}
       >
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Input
             label="Invite link"
             defaultValue="https://acme.jenosize.app/i/abc123"
-            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy invite link" />}
+            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<CopyIcon />} aria-label="Copy invite link" />}
           />
           <Input
             size="sm"
             label="Invite link (sm field)"
             defaultValue="https://acme.jenosize.app/i/abc123"
-            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<Copy01Icon />} aria-label="Copy invite link" />}
+            trailingAddon={<Button variant="secondary" iconOnly seamless leading={<CopyIcon />} aria-label="Copy invite link" />}
           />
         </div>
       </ExampleBlock>
@@ -1219,22 +1219,22 @@ export function ButtonPage() {
         title="ButtonUtility — variants × sizes"
         description="Compact icon-only utility: secondary (white fill + ring) · tertiary (ghost), in xs (16px icon) and sm (20px icon), plus disabled."
         code={`{/* secondary — white fill + ring (sm 20px · xs 16px) */}
-<ButtonUtility icon={<Copy01Icon />} tooltip="Copy (secondary sm)" />
-<ButtonUtility size="xs" icon={<Copy01Icon />} tooltip="Copy (secondary xs)" />
+<ButtonUtility icon={<CopyIcon />} tooltip="Copy (secondary sm)" />
+<ButtonUtility size="xs" icon={<CopyIcon />} tooltip="Copy (secondary xs)" />
 
 {/* tertiary — ghost (sm · xs) */}
-<ButtonUtility variant="tertiary" icon={<Edit02Icon />} tooltip="Edit (tertiary sm)" />
-<ButtonUtility variant="tertiary" size="xs" icon={<Trash01Icon />} tooltip="Delete (tertiary xs)" />
+<ButtonUtility variant="tertiary" icon={<EditIcon />} tooltip="Edit (tertiary sm)" />
+<ButtonUtility variant="tertiary" size="xs" icon={<TrashIcon />} tooltip="Delete (tertiary xs)" />
 
 {/* disabled */}
-<ButtonUtility icon={<Copy01Icon />} tooltip="Disabled" disabled />`}
+<ButtonUtility icon={<CopyIcon />} tooltip="Disabled" disabled />`}
       >
         <div className="flex w-full flex-wrap items-center gap-4">
-          <ButtonUtility icon={<Copy01Icon />} tooltip="Copy (secondary sm)" />
-          <ButtonUtility size="xs" icon={<Copy01Icon />} tooltip="Copy (secondary xs)" />
-          <ButtonUtility variant="tertiary" icon={<Edit02Icon />} tooltip="Edit (tertiary sm)" />
-          <ButtonUtility variant="tertiary" size="xs" icon={<Trash01Icon />} tooltip="Delete (tertiary xs)" />
-          <ButtonUtility icon={<Copy01Icon />} tooltip="Disabled" disabled />
+          <ButtonUtility icon={<CopyIcon />} tooltip="Copy (secondary sm)" />
+          <ButtonUtility size="xs" icon={<CopyIcon />} tooltip="Copy (secondary xs)" />
+          <ButtonUtility variant="tertiary" icon={<EditIcon />} tooltip="Edit (tertiary sm)" />
+          <ButtonUtility variant="tertiary" size="xs" icon={<TrashIcon />} tooltip="Delete (tertiary xs)" />
+          <ButtonUtility icon={<CopyIcon />} tooltip="Disabled" disabled />
         </div>
       </ExampleBlock>
 

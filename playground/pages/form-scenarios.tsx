@@ -12,7 +12,7 @@
 import * as React from "react";
 
 import { Card, Badge, Button, Checkbox, toast, type RadioOption } from "../../src";
-import { MagicWand01Icon, RefreshCcw01Icon, Trash01Icon } from "../../src/entries/icons";
+import { WandSparklesIcon, RefreshCcwIcon, TrashIcon } from "../../src/entries/icons";
 import { useForm, useWatch, type BoundForm, type FieldOptions, type JzForm } from "../../src/form";
 import { CodeBlock } from "../ui/CodeBlock";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
@@ -108,7 +108,7 @@ function Panel({
         <div className="flex items-center justify-between gap-3">
           <h4 className="text-sm font-semibold text-primary">{title}</h4>
           {onFill ? (
-            <Button variant="tertiary" size="sm" leading={<MagicWand01Icon />} loading={filling} showTextWhileLoading onClick={fill}>
+            <Button variant="tertiary" size="sm" leading={<WandSparklesIcon />} loading={filling} showTextWhileLoading onClick={fill}>
               Fill sample data
             </Button>
           ) : null}
@@ -359,7 +359,7 @@ ${modeLine(mode)}  defaultValues: { date: null, slots: [{ startTime: "09:00", en
           }}
         />
 
-        <row.Remove leading={<Trash01Icon />} aria-label="Remove slot" className={row.first ? "mt-7" : undefined} />
+        <row.Remove leading={<TrashIcon />} aria-label="Remove slot" className={row.first ? "mt-7" : undefined} />
       </div>
     )}
   </Form.Array>
@@ -428,7 +428,7 @@ function CrossRowScenario({ mode, onModeChange }: ScenarioProps) {
                   },
                 }}
               />
-              <row.Remove leading={<Trash01Icon />} aria-label="Remove slot" className={row.first ? "mt-7" : undefined} />
+              <row.Remove leading={<TrashIcon />} aria-label="Remove slot" className={row.first ? "mt-7" : undefined} />
             </div>
           )}
         </Form.Array>
@@ -795,7 +795,7 @@ const items = useWatch({ control: form.control, name: "items" });
         <row.Input name="sku" label={row.first ? "SKU" : undefined} validate={{ required: true, pattern: /^[A-Z]{2}-\\d{3}$/ }} messages={{ pattern: "Format: AB-123" }} />
         <row.NumberInput name="qty" label={row.first ? "Qty" : undefined} validate={{ required: true, integer: true, min: 1 }} />
         <row.NumberInput name="unitPrice" label={row.first ? "Unit ฿" : undefined} validate={{ required: true, min: 1 }} />
-        <row.Remove leading={<Trash01Icon />} aria-label="Remove line" className={row.first ? "mt-7" : undefined} />
+        <row.Remove leading={<TrashIcon />} aria-label="Remove line" className={row.first ? "mt-7" : undefined} />
       </div>
     )}
   </Form.Array>
@@ -852,7 +852,7 @@ function OrderScenario({ mode, onModeChange }: ScenarioProps) {
               />
               <row.NumberInput name="qty" label={row.first ? "Qty" : undefined} validate={{ required: true, integer: true, min: 1 }} className="w-20" />
               <row.NumberInput name="unitPrice" label={row.first ? "Unit ฿" : undefined} validate={{ required: true, min: 1 }} className="w-28" />
-              <row.Remove leading={<Trash01Icon />} aria-label="Remove line" className={row.first ? "mt-7" : undefined} />
+              <row.Remove leading={<TrashIcon />} aria-label="Remove line" className={row.first ? "mt-7" : undefined} />
             </div>
           )}
         </Form.Array>
@@ -1255,7 +1255,7 @@ function AsyncLoadScenario({ strategy, keepDirty }: { strategy: LoadStrategy; ke
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h4 className="text-sm font-semibold text-primary">Edit profile</h4>
-          <Button variant="tertiary" size="sm" leading={<RefreshCcw01Icon />} onClick={() => setRunId((n) => n + 1)}>
+          <Button variant="tertiary" size="sm" leading={<RefreshCcwIcon />} onClick={() => setRunId((n) => n + 1)}>
             Replay the load
           </Button>
         </div>

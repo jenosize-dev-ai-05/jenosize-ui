@@ -1,24 +1,36 @@
 # Installing `jenosizeui` in a downstream project
 
-`jenosizeui` is **never published to the npm registry**. It is consumed as a **git dependency**, pinned by
-tag, across projects. This guide covers: (a) install forms, (b) private-repo auth, (c) packaging,
-(d) Tailwind v4 setup, (e) peer deps, (f) quick start.
+`jenosizeui` is published to the **public npm registry** (MIT — `LICENSE` and
+`THIRD-PARTY-NOTICES.md` ship inside the tarball). It is also installable as a **git dependency
+pinned by tag**, which is the form it shipped in before the registry existed and which still works
+for anything already pinned. This guide covers: (a) install forms, (b) private-repo auth,
+(c) packaging, (d) Tailwind v4 setup, (e) peer deps, (f) quick start.
 
-The repo's `package.json` `name` is **`jenosizeui`** — that is the name you import from, regardless of
-the dependency key you use.
+**The normal install:**
 
-**This repo lives at `git@gitlab.jenosize.io:package/jenosize-ui.git`.** Copy-paste line, from a machine
-whose SSH key can read it:
+```bash
+pnpm add jenosizeui
+```
+
+The package name is **unscoped** — `jenosizeui` — and that is also what you import from, regardless
+of which dependency form you use below.
+
+**The git form**, from a machine whose SSH key can read
+`git@gitlab.jenosize.io:package/jenosize-ui.git`:
 
 ```bash
 pnpm add jenosizeui@"git+ssh://git@gitlab.jenosize.io/package/jenosize-ui.git#v1.0.0"
 ```
 
-> **Pin `v1.0.0` or later.** `v0.1.0` is the one tag you must not install: it carries a 5-file `dist/`
-> built in June against a 4-entry `exports` map, so every subpath — and most of the barrel — fails to
-> resolve. It was never rebuilt because the publisher was a **GitHub Actions** workflow on a **GitLab**
-> repo, and so never ran once. The publisher is now `pnpm release` on the maintainer's machine
-> (§c), which is why v1.0.0 is the first tag that installs.
+> **Pin `v1.0.0` or later** on the git form. `v0.1.0` is the one tag you must not install: it carries
+> a 5-file `dist/` built in June against a 4-entry `exports` map, so every subpath — and most of the
+> barrel — fails to resolve. It was never rebuilt because the publisher was a **GitHub Actions**
+> workflow on a **GitLab** repo, and so never ran once. The publisher is now `pnpm release` on the
+> maintainer's machine (§c), which is why v1.0.0 is the first tag that installs.
+>
+> Tags at or before `v1.0.0` also predate the icon change: they expect `@untitledui/icons` as an
+> optional peer you install yourself. From `v1.1.0` the catalogue re-exports `lucide-react`, a plain
+> dependency, so `jenosizeui/icons` works on a bare install and `jenosizeui/icons/file` is gone.
 
 ---
 
@@ -127,7 +139,11 @@ Two consequences worth knowing as a consumer:
   "version": "1.0.0",
   "type": "module",
   "sideEffects": ["*.css"],
-  "files": ["dist"],
+  // The negation drops 117 sourcemaps — ~11 MB, and their `sourcesContent` embeds every .tsx.
+  // Maps are still built; they just never reach the tarball. Gated by `pnpm pack:check`.
+  "files": ["dist", "!dist/**/*.map", "LICENSE", "THIRD-PARTY-NOTICES.md"],
+  "publishConfig": { "access": "public" }, // explicit; also required if this ever becomes scoped
+
   "exports": {
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
     "./theme.css": "./dist/theme.css", // the @theme token layer (colors+type)
@@ -149,8 +165,6 @@ Two consequences worth knowing as a consumer:
     "react-hook-form": "^7.80.0",
     "tailwind-merge": "^3.0.0",
   },
-  // the ONLY optional peers: the upstream icon packages `jenosizeui/icons` re-exports.
-  "peerDependenciesMeta": { "@untitledui/icons": { "optional": true }, "@untitledui/file-icons": { "optional": true } },
 }
 ```
 
@@ -259,27 +273,25 @@ pnpm add -D tailwindcss @tailwindcss/postcss       # or @tailwindcss/vite
 pnpm add @base-ui/react@>=1    # headless behavior/a11y
 ```
 
-| Package                                        | You install it?                                 | Why                                                                                                       |
-| ---------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `react`, `react-dom`                           | **yes** (>=19) — peer                           | runtime — see the React 19 note below                                                                     |
-| `tailwindcss` (v4)                             | **yes** — peer (dev)                            | generates the utilities from our classes + tokens                                                         |
-| `@base-ui/react`                               | **yes** (>=1) — peer                            | headless primitive behind every interactive component                                                     |
-| `react-hook-form`                              | no — our `dependency`                           | the engine behind `jenosizeui/form` (hidden; see [§g](#g-forms-optional-subpath-and-the-template-bridge)) |
-| `@tanstack/react-table`                        | no — our `dependency`                           | the engine behind `Table`/`useTable` (hidden — no TanStack type reaches our public API)                   |
-| `date-fns`, `@date-fns/tz`, `react-day-picker` | no — our `dependency`                           | the engines behind `Calendar` / the date family                                                           |
-| `@untitledui/icons`, `@untitledui/file-icons`  | **only for `jenosizeui/icons`** — optional peer | the Tier-2 catalogue is **re-exported, never vendored** (licence — see `docs/icon-policy.md`)             |
+| Package                                        | You install it?                      | Why                                                                                                                   |
+| ---------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `react`, `react-dom`                           | **yes** (>=19) — peer                | runtime — see the React 19 note below                                                                                 |
+| `tailwindcss` (v4)                             | **yes** — peer (dev)                 | generates the utilities from our classes + tokens                                                                     |
+| `@base-ui/react`                               | **yes** (>=1) — peer                 | headless primitive behind every interactive component                                                                 |
+| `react-hook-form`                              | no — our `dependency`                | the engine behind `jenosizeui/form` (hidden; see [§g](#g-forms-optional-subpath-and-the-template-bridge))             |
+| `@tanstack/react-table`                        | no — our `dependency`                | the engine behind `Table`/`useTable` (hidden — no TanStack type reaches our public API)                               |
+| `date-fns`, `@date-fns/tz`, `react-day-picker` | no — our `dependency`                | the engines behind `Calendar` / the date family                                                                       |
+| `lucide-react`                                 | **automatic** — a plain `dependency` | the source of BOTH icon tiers. ISC, so redistributable; nothing for a consumer to install (see `docs/icon-policy.md`) |
 
 > **The four peers are the whole install.** Everything else the library needs at runtime is a plain
-> `dependency` and arrives with it. The two icon packages are the single exception: they are optional
-> peers, so nothing is installed for them, and a consumer who never imports `jenosizeui/icons` (or
-> `/icons/file`) never pays for them. If you DO import that subpath, add them yourself:
+> `dependency` and arrives with it — including `lucide-react`, which is the source of every icon in
+> `jenosizeui/icons` AND of the library's own chrome (`<Select>`'s chevron, `<Checkbox>`'s tick, the
+> toast marks). There is nothing optional and nothing extra to add: `pnpm add jenosizeui` gives you a
+> fully drawn library.
 >
-> ```bash
-> pnpm add @untitledui/icons @untitledui/file-icons
-> ```
->
-> The library's own chrome (`<Select>`'s chevron, `<Checkbox>`'s tick, the toast marks) draws from a
-> zero-dependency internal set, so skipping them never leaves a control glyph-less.
+> That is a deliberate change. The catalogue used to re-export `@untitledui/icons` as an OPTIONAL peer,
+> which meant `pnpm` installed nothing for it and an app that skipped it got a chevron-less control.
+> Lucide is ISC, so it can simply be a dependency. See [`docs/icon-policy.md`](./icon-policy.md).
 
 > **Why React `>=19` and not `>=18`.** Nothing in the library uses a React-19-only API — every
 > provider is a `<Context.Provider>`, there is no `use()`, and the one inline ref callback returns no

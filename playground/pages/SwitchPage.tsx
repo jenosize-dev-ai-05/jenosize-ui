@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Card, Button, cn, Switch, type SwitchSize } from "../../src";
-import { AlertTriangleIcon, CheckIcon, Loading02Icon } from "../../src/entries/icons";
+import { AlertTriangleIcon, CheckIcon, LoaderCircleIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -487,7 +487,7 @@ function OptimisticPlayground() {
           <p className="flex items-center gap-2 text-sm">
             {status === "saving" ? (
               <>
-                <Loading02Icon className="size-4 shrink-0 animate-spin text-tertiary" />
+                <LoaderCircleIcon className="size-4 shrink-0 animate-spin text-tertiary" />
                 <span className="text-tertiary">Saving…</span>
               </>
             ) : null}

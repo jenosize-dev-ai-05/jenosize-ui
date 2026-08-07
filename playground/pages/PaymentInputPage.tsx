@@ -14,7 +14,7 @@ import {
   type PaymentInputChangeMeta,
   type PaymentInputSize,
 } from "../../src";
-import { Lock01Icon } from "../../src/entries/icons";
+import { LockIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -159,7 +159,7 @@ type Cfg = {
 };
 
 /** A lock beside the brand plate is the clearest demo of the ordering rule on this control. */
-const PI_SLOT_DEMO = { icon: <Lock01Icon />, iconCode: "<Lock01Icon />", leadingText: "card", trailingText: "USD", addonText: "CVC", buttonLabel: "Verify" };
+const PI_SLOT_DEMO = { icon: <LockIcon />, iconCode: "<LockIcon />", leadingText: "card", trailingText: "USD", addonText: "CVC", buttonLabel: "Verify" };
 
 function buildCode(c: Cfg): string {
   const p = ['label="Card number"'];
@@ -350,7 +350,7 @@ function Checkout() {
       </Button>
 
       <p>
-        <Lock01Icon /> Encrypted end-to-end — we never store the full number.
+        <LockIcon /> Encrypted end-to-end — we never store the full number.
       </p>
 
       {paid ? <p>Approved — {BRAND_NAME[meta.cardType]} ending {meta.digits.slice(-4)}.</p> : null}
@@ -408,7 +408,7 @@ function CheckoutForm() {
         </Button>
 
         <p className="flex items-center justify-center gap-1.5 text-xs text-tertiary">
-          <Lock01Icon className="size-3.5 shrink-0" />
+          <LockIcon className="size-3.5 shrink-0" />
           Encrypted end-to-end — we never store the full number.
         </p>
 
@@ -1103,7 +1103,7 @@ const REF_EDGE_CODE = `{/* a long label wraps; the field + hint stay aligned */}
 /* ---------------------------------------------------------------- slots story */
 
 const SLOTS_CODE = `{/* leading — the caller's node sits LEFT of the brand plate, which slides right */}
-<PaymentInput label="Secure card number" leading={<Lock01Icon />} defaultValue="4242424242424242" />
+<PaymentInput label="Secure card number" leading={<LockIcon />} defaultValue="4242424242424242" />
 
 {/* trailing — an affix rides the end edge, outside the field's own content */}
 <PaymentInput label="Charged in" trailing="USD" defaultValue="4242424242424242" />
@@ -1123,7 +1123,7 @@ function SlotsStory() {
       code={SLOTS_CODE}
     >
       <div className="flex w-full max-w-md flex-col gap-4">
-        <PaymentInput label="Secure card number" leading={<Lock01Icon />} defaultValue="4242424242424242" />
+        <PaymentInput label="Secure card number" leading={<LockIcon />} defaultValue="4242424242424242" />
         <PaymentInput label="Charged in" trailing="USD" defaultValue="4242424242424242" />
         <PaymentInput label="Card number" trailingAddon={<InputAddon>CVC 123</InputAddon>} defaultValue="4242424242424242" />
       </div>

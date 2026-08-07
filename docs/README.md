@@ -15,8 +15,10 @@ It is **opinionated, not flexible**: few, fixed variants, strong defaults, no ar
 color/style props. `className` is allowed **only** for layout/spacing overrides (merged via
 `cn()`), never to restyle internals.
 
-It is **distributed via git dependency** (gitlab / github / local / `git+ssh` / `git+file`),
-pinned by tag — **never published to the npm registry**. See [`./install.md`](./install.md).
+It is **published to the public npm registry as `jenosizeui`** (MIT), and also installable as a
+**git dependency** pinned by tag (gitlab / github / local / `git+ssh` / `git+file`) — the form it
+shipped in before the registry existed, kept working for anything already pinned. See
+[`./install.md`](./install.md).
 
 ---
 

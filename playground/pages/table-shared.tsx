@@ -70,7 +70,7 @@ function makeMembers(count: number): Member[] {
     return {
       id: String(i + 1),
       name: wave === 0 ? name : `${name} ${wave + 1}`,
-      email: `${first}${i}@untitledui.com`,
+      email: `${first}${i}@example.com`,
       phone: `+66 8${i % 10} ${100 + (i % 9) * 11} ${4500 + i}`,
       // Three different strides, so role/status/plan are not perfectly correlated — otherwise
       // filtering to "Admin" would silently also be filtering to "active" and the facet counts

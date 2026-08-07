@@ -1,60 +1,54 @@
 # Icons
 
-> ~1,900 icons across six families, each on its own subpath. Import one, ship one.
+> ~2,600 icons across five families, each on its own subpath. Import one, ship one.
 
 - **Status:** ready
 - **Primitive:** none — an icon is a pure function returning an `<svg>`.
-- **Import:** `import { SearchLgIcon } from "jenosizeui/icons"`
-- **Peer deps:** `@untitledui/icons` (core) and `@untitledui/file-icons` (file) — **optional**, needed
-  only if you import those two subpaths. The other four families ship their geometry with the library.
+- **Import:** `import { SearchIcon } from "jenosizeui/icons"`
+- **Peer deps:** none. `lucide-react` (ISC) is a plain `dependency` and arrives with the library; the
+  other four families ship their geometry inside it.
 
 Full rationale — the two tiers, the naming scheme, and the licence constraint that shapes both — is
 in **[`docs/icon-policy.md`](../icon-policy.md)**. This page is the API.
 
-## The six families
+## The five families
 
 | Subpath                        | Count | Source                         | Vendored?     |
 | ------------------------------ | ----- | ------------------------------ | ------------- |
-| `jenosizeui/icons`             | 1,179 | `@untitledui/icons`            | no, re-export |
+| `jenosizeui/icons`             | 2,007 | `lucide-react` (ISC)           | no, re-export |
 | `jenosizeui/icons/payment`     | 56    | `.refs/untitledui-react` (MIT) | yes           |
 | `jenosizeui/icons/app`         | 22    | `.refs/untitledui-react` (MIT) | yes           |
 | `jenosizeui/icons/integration` | 16    | `.refs/untitledui-react` (MIT) | yes           |
 | `jenosizeui/icons/flag`        | 542   | `flag-icons` (MIT)             | yes           |
-| `jenosizeui/icons/file`        | 52    | `@untitledui/file-icons`       | no, re-export |
 
 ## Usage
 
 ```tsx
-import { SearchLgIcon } from "jenosizeui/icons";
+import { SearchIcon } from "jenosizeui/icons";
 import { PaymentVisaIcon } from "jenosizeui/icons/payment";
-import { FileTypeIcon } from "jenosizeui/icons/file";
 
 // Colour comes from the parent — an icon inherits `currentColor`.
-<SearchLgIcon className="size-5 text-tertiary" />;
+<SearchIcon className="size-5 text-tertiary" />;
 
 // A non-square trademark sizes on ONE axis, so it keeps its aspect.
 <PaymentVisaIcon className="h-6" />;
-
-// The file family is one component with a closed `type` union.
-<FileTypeIcon type="pdf" className="size-10" />;
 ```
 
 ## Naming
 
 ```tsx
-import { SearchLgIcon, Home01Icon } from "jenosizeui/icons"; // core — unprefixed
+import { SearchIcon, HomeIcon } from "jenosizeui/icons"; // core — unprefixed
 import { PaymentVisaIcon } from "jenosizeui/icons/payment";
 import { AppFigmaIcon } from "jenosizeui/icons/app";
 import { IntegrationFigmaIcon } from "jenosizeui/icons/integration";
 import { FlagThRectIcon, FlagThSquareIcon } from "jenosizeui/icons/flag";
-import { FileTypeIcon } from "jenosizeui/icons/file";
 ```
 
 - **`-Icon` suffix, always** — a bare noun would collide with a component (`Input` vs `InputIcon`).
-- **The family is a name prefix**, and it is load-bearing: Untitled UI ships `Figma` and `GitHub` in
+- **The family is a name prefix**, and it is load-bearing: upstream ships `Figma` and `GitHub` in
   _both_ its social and integration sets. `core` is the unprefixed default.
-- **The source is the subpath, never the name.** A second source later becomes
-  `jenosizeui/icons/lucide`; nothing gets renamed.
+- **The source is the subpath, never the name.** Core names are Lucide's own, so `lucide.dev` doubles
+  as the search index. A second source later becomes `jenosizeui/icons/<source>`; nothing gets renamed.
 
 Enforced by `pnpm icons:check`.
 
@@ -69,8 +63,8 @@ Enforced by `pnpm icons:check`.
 Icons inherit `currentColor`, so colour comes from the parent's `text-*`:
 
 ```tsx
-<SearchLgIcon className="size-5 text-tertiary" />
-<SearchLgIcon className="size-4" strokeWidth={1.5} />
+<SearchIcon className="size-5 text-tertiary" />
+<SearchIcon className="size-4" strokeWidth={1.5} />
 ```
 
 There is deliberately **no `size` number and no `color` string**, though Untitled UI's own icons take

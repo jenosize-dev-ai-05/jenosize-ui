@@ -118,7 +118,10 @@ const isScreaming = (name) => /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/.test(name) || /^
 // Modules whose imports a reader could reproduce — so a snippet may reference their symbols freely.
 // (Library entry, per-component subpaths, lucide icons, React.) Playground-internal helpers do NOT
 // count: a `<CodeBlock>`/`ControlPanel` name in a snippet would still be opaque to the reader.
-const READER_MODULE = /(^|\/)(src|jenosizeui)(\/|$)|^jenosizeui\b|lucide-react|^react$|^react-dom/;
+// The library specifier is `jenosizeui` — a SCOPED name, so the `/` in it is part of the name and
+// the subpath alternative has to allow a second one (`jenosizeui/button`). Anchored at `^` on
+// purpose: an unanchored `@jenosize\/ui` would also accept a relative path that merely ends in it.
+const READER_MODULE = /(^|\/)src(\/|$)|^@jenosize\/ui(\/|$)|lucide-react|^react$|^react-dom/;
 
 /** Names imported from reader-reproducible modules in one source file. */
 function importedNames(sf) {

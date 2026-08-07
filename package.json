@@ -1,8 +1,30 @@
 {
   "name": "jenosizeui",
   "version": "1.0.0",
-  "description": "Personal, opinionated React component library — styled-on-headless on Base UI.",
+  "description": "Opinionated React component library — styled-on-headless on Base UI.",
   "type": "module",
+  "license": "MIT",
+  "author": "Jenosize",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@gitlab.jenosize.io/package/jenosize-ui.git"
+  },
+  "homepage": "https://www.jenosize.com",
+  "bugs": {
+    "url": "https://gitlab.jenosize.io/package/jenosize-ui/-/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "react",
+    "components",
+    "ui",
+    "design-system",
+    "base-ui",
+    "tailwindcss",
+    "typescript"
+  ],
   "engines": {
     "node": ">=22",
     "pnpm": ">=10"
@@ -12,7 +34,10 @@
     "*.css"
   ],
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.map",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md"
   ],
   "exports": {
     ".": {
@@ -195,10 +220,6 @@
       "types": "./dist/icons/flag.d.ts",
       "import": "./dist/icons/flag.js"
     },
-    "./icons/file": {
-      "types": "./dist/icons/file.d.ts",
-      "import": "./dist/icons/file.js"
-    },
     "./theme.css": "./dist/theme.css",
     "./styles.css": "./dist/styles.css"
   },
@@ -259,6 +280,8 @@
     "boundary:check": "node scripts/check-client-boundary.mjs",
     "pack:audit": "node scripts/check-package.mjs",
     "pack:check": "node scripts/check-package.mjs --check",
+    "license:audit": "node scripts/check-licenses.mjs",
+    "license:check": "node scripts/check-licenses.mjs --check",
     "field:audit": "node scripts/check-field-parity.mjs",
     "field:check": "node scripts/check-field-parity.mjs --check",
     "gen:icons": "node scripts/gen-icons.mjs",
@@ -275,25 +298,16 @@
     "@tanstack/react-table": "^8.21.3",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
+    "lucide-react": "^1.29.0",
     "react-day-picker": "^10.0.1",
     "react-hook-form": "^7.80.0",
     "tailwind-merge": "^3.0.0"
   },
   "peerDependencies": {
     "@base-ui/react": ">=1",
-    "@untitledui/file-icons": ">=0.0.9",
-    "@untitledui/icons": ">=0.0.22",
     "react": ">=19",
     "react-dom": ">=19",
     "tailwindcss": ">=4"
-  },
-  "peerDependenciesMeta": {
-    "@untitledui/icons": {
-      "optional": true
-    },
-    "@untitledui/file-icons": {
-      "optional": true
-    }
   },
   "devDependencies": {
     "@base-ui/react": "^1.6.0",
@@ -308,8 +322,6 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@untitledui/file-icons": "0.0.9",
-    "@untitledui/icons": "0.0.22",
     "@vitejs/plugin-react": "^4.3.0",
     "@vitest/coverage-v8": "^4.1.10",
     "axe-core": "^4.12.1",

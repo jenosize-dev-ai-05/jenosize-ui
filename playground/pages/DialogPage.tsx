@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Card, cn, AlertDialog, Button, Checkbox, Dialog, Input, Select, Textarea, type DialogFooter, type DialogSize, type SelectOption } from "../../src";
-import { Mail01Icon, Trash01Icon, UserPlus01Icon } from "../../src/entries/icons";
+import { MailIcon, TrashIcon, UserPlusIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -44,7 +44,7 @@ const LONG_PARAGRAPHS = [
   "We now process a small amount of usage telemetry to improve reliability. This is aggregated and anonymized, and you can opt out from Settings → Privacy.",
   "Billing is unchanged. Your current plan, seats, and renewal date all carry over, and you'll get a 30-day notice before any pricing change takes effect.",
   "Support response times are now backed by a service-level commitment for paid workspaces, with priority routing for security and availability incidents.",
-  "By continuing you agree to the updated terms. If you have questions, reach out to legal@untitledui.com and our team will walk you through the specifics.",
+  "By continuing you agree to the updated terms. If you have questions, reach out to legal@example.com and our team will walk you through the specifics.",
   "These changes take effect immediately for new workspaces and in 14 days for existing ones, giving your administrators time to review and roll them out.",
 ];
 
@@ -163,7 +163,7 @@ function buildDialogCode(c: Cfg): string {
         "  {/* p-1 keeps the controls' focus rings clear of the scroll clip. */}",
         '  <div className="flex flex-col gap-4 p-1">',
         '    <Input label="Name" defaultValue="Olivia Rhye" />',
-        '    <Input label="Email address" type="email" defaultValue="olivia@untitledui.com" leading={<Mail01Icon />} />',
+        '    <Input label="Email address" type="email" defaultValue="olivia@example.com" leading={<MailIcon />} />',
         "  </div>",
       ].join("\n");
   return ["<Dialog", ...attrs, ">", body, "</Dialog>"].join("\n");
@@ -218,7 +218,7 @@ function DialogPlayground() {
               /* p-1 keeps the controls' focus rings clear of the scroll clip. */
               <div className="flex flex-col gap-4 p-1">
                 <Input label="Name" defaultValue="Olivia Rhye" />
-                <Input label="Email address" type="email" defaultValue="olivia@untitledui.com" leading={<Mail01Icon />} />
+                <Input label="Email address" type="email" defaultValue="olivia@example.com" leading={<MailIcon />} />
               </div>
             )}
           </Dialog>
@@ -261,7 +261,7 @@ function sendInvite(close: () => void) {
 }
 
 <Dialog
-  trigger={<Button leading={<UserPlus01Icon />}>Invite members</Button>}
+  trigger={<Button leading={<UserPlusIcon />}>Invite members</Button>}
   onOpenChange={(open) => { if (!open) setError(undefined); }}
   title="Invite your team"
   description="They'll get an email with a magic link — no password needed."
@@ -273,7 +273,7 @@ function sendInvite(close: () => void) {
   )}
 >
   <div className="flex flex-col gap-4 p-1">
-    <Input label="Email address" placeholder="olivia@untitledui.com" leading={<Mail01Icon />}
+    <Input label="Email address" placeholder="olivia@example.com" leading={<MailIcon />}
            value={email} onChange={(e) => setEmail(e.target.value)} error={error} />
     <Select label="Role" options={roles} defaultValue="viewer" />
     <Textarea label="Add a note (optional)" placeholder="Welcome to the team!" rows={2} />
@@ -300,7 +300,7 @@ function InviteTeamDemo() {
       // data-hero-open: the gallery clicks this, waits for the portal, and shoots
       // the open [role=dialog] surface — a dialog's only meaningful visual.
       trigger={
-        <Button data-hero-open="[role=dialog]" leading={<UserPlus01Icon />}>
+        <Button data-hero-open="[role=dialog]" leading={<UserPlusIcon />}>
           Invite members
         </Button>
       }
@@ -322,8 +322,8 @@ function InviteTeamDemo() {
       <div className="flex flex-col gap-4 p-1">
         <Input
           label="Email address"
-          placeholder="olivia@untitledui.com"
-          leading={<Mail01Icon />}
+          placeholder="olivia@example.com"
+          leading={<MailIcon />}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           error={error}
@@ -339,14 +339,14 @@ function InviteTeamDemo() {
 /* -------- Destructive confirm (AlertDialog) in a Danger zone card ----------- */
 
 const DELETE_CODE = `<AlertDialog
-  trigger={<Button color="error" leading={<Trash01Icon />}>Delete project</Button>}
+  trigger={<Button color="error" leading={<TrashIcon />}>Delete project</Button>}
   size="sm"
   title='Delete "Untitled UI Kit"?'
   description="This permanently removes the project and all of its data. This action cannot be undone."
   footer={(close) => (
     <>
       <Button variant="secondary" onClick={close}>Cancel</Button>
-      <Button color="error" leading={<Trash01Icon />} onClick={close}>Delete</Button>
+      <Button color="error" leading={<TrashIcon />} onClick={close}>Delete</Button>
     </>
   )}
 >
@@ -361,7 +361,7 @@ function DangerZoneCard() {
       <div className="mt-4">
         <AlertDialog
           trigger={
-            <Button color="error" leading={<Trash01Icon />}>
+            <Button color="error" leading={<TrashIcon />}>
               Delete project
             </Button>
           }
@@ -373,7 +373,7 @@ function DangerZoneCard() {
               <Button variant="secondary" onClick={close}>
                 Cancel
               </Button>
-              <Button color="error" leading={<Trash01Icon />} onClick={close}>
+              <Button color="error" leading={<TrashIcon />} onClick={close}>
                 Delete
               </Button>
             </>
@@ -817,7 +817,7 @@ function alertCopy(destructive: boolean) {
 function buildAlertCode(c: AdCfg): string {
   const copy = alertCopy(c.destructive);
   const confirmBtn = c.destructive
-    ? '      <Button color="error" leading={<Trash01Icon />} onClick={close}>Delete</Button>'
+    ? '      <Button color="error" leading={<TrashIcon />} onClick={close}>Delete</Button>'
     : "      <Button onClick={close}>Confirm</Button>";
   const attrs = [
     `  trigger={<Button variant="secondary">${copy.trigger}</Button>}`,
@@ -866,7 +866,7 @@ function AlertDialogPlayground() {
                 Cancel
               </Button>
               {cfg.destructive ? (
-                <Button color="error" leading={<Trash01Icon />} onClick={close}>
+                <Button color="error" leading={<TrashIcon />} onClick={close}>
                   Delete
                 </Button>
               ) : (

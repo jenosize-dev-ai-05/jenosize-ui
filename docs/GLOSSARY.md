@@ -254,9 +254,17 @@ _(`eval:visual` / `visual-judge` / `capture-candidates` — LM-judge pipeline �
 
 > "แปลง `gray-600` เป็น role ไหน ดู **cheat-sheet** ใน skill ก่อน"
 
-**git dependency (pinned by tag)** — distribute แบบ git dep ผูก tag ไม่เคย publish npm
+**git dependency (pinned by tag)** — distribute แบบ git dep ผูก tag; ยังใช้ได้ แต่ไม่ใช่ทางหลักแล้ว
 
-> "อย่า `pnpm publish` — ไลบรารีนี้เป็น **git dependency pinned by tag** เท่านั้น"
+> "ทาง default คือ `pnpm add jenosizeui` จาก npm — **git dep ผูก tag** เก็บไว้ให้ของที่ pin tag อยู่แล้ว"
+
+**publish (npm)** — `pnpm release <bump> --push --npm` เท่านั้น; ไม่มี CI, publisher คือเครื่อง maintainer
+
+> "อย่า `npm publish` มือเปล่า — ต้องผ่าน `pnpm release … --npm` เพราะมันรัน FULL gates + tag ให้ตรงกับ tarball"
+
+**dist-tag (`--npm-tag`)** — ชื่อที่ consumer resolve ถึง; `latest` คือตัวที่ `pnpm add` เปล่าๆ ได้ไป
+
+> "`--npm-tag next` = publish แล้วยังไม่ขยับ `latest` — ลง `@next` ไปเทสต์ tarball จริงก่อน แล้วค่อย `npm dist-tag add …@<ver> latest`. เลข version ถูกใช้ไปแล้วทั้งสองทาง dist-tag คุมแค่ว่าใคร resolve ถึง"
 
 **skill (dynamic context)** — procedure หนักๆ ที่โหลดตอนต้องใช้ (`.claude/skills/new-component/`)
 

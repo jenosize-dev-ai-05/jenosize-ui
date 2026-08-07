@@ -2,16 +2,16 @@ import * as React from "react";
 
 import { Card, cn, Button, Input, Tooltip, type TooltipAlign, type TooltipSide, type TooltipSize } from "../../src";
 import {
-  Bold01Icon,
+  BoldIcon,
   HelpCircleIcon,
-  InfoCircleIcon,
-  Italic01Icon,
-  Link01Icon,
-  ReverseLeftIcon,
-  ReverseRightIcon,
-  Settings01Icon,
-  Trash01Icon,
-  Underline01Icon,
+  InfoIcon,
+  ItalicIcon,
+  LinkIcon,
+  Undo2Icon,
+  Redo2Icon,
+  SettingsIcon,
+  TrashIcon,
+  UnderlineIcon,
 } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -202,7 +202,7 @@ function buildTruncatedLabelCode(name: string, width: "narrow" | "wide"): string
     `      ${name}`,
     `    </button>`,
     `  </Tooltip>`,
-    `  <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<Trash01Icon />} />`,
+    `  <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<TrashIcon />} />`,
     `</Card>`,
   ].join("\n");
 }
@@ -223,7 +223,7 @@ function TruncatedLabelStory() {
           {name}
         </button>
       </Tooltip>
-      <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<Trash01Icon />} />
+      <Button variant="tertiary" size="sm" iconOnly aria-label="Delete" leading={<TrashIcon />} />
     </Card>
   );
 
@@ -266,23 +266,23 @@ function TruncatedLabelStory() {
 /* ---------------------------------------------------------------- STORY · icon-button toolbar */
 
 const EDITOR_TOOLBAR = [
-  { label: "Bold", shortcut: "⌘B", icon: <Bold01Icon /> },
-  { label: "Italic", shortcut: "⌘I", icon: <Italic01Icon /> },
-  { label: "Underline", shortcut: "⌘U", icon: <Underline01Icon /> },
-  { label: "Insert link", shortcut: "⌘K", icon: <Link01Icon /> },
-  { label: "Undo", shortcut: "⌘Z", icon: <ReverseLeftIcon /> },
+  { label: "Bold", shortcut: "⌘B", icon: <BoldIcon /> },
+  { label: "Italic", shortcut: "⌘I", icon: <ItalicIcon /> },
+  { label: "Underline", shortcut: "⌘U", icon: <UnderlineIcon /> },
+  { label: "Insert link", shortcut: "⌘K", icon: <LinkIcon /> },
+  { label: "Undo", shortcut: "⌘Z", icon: <Undo2Icon /> },
 ] as const;
 
 const EDITOR_TOOLBAR_CODE = `<Tooltip.Provider delay={300} closeDelay={100} timeout={400}>
   <Card variant="outlined" padding="none" className="flex items-center gap-1 p-1">
     <Tooltip content="Bold" description="⌘B">
-      <Button variant="tertiary" iconOnly aria-label="Bold" leading={<Bold01Icon />} />
+      <Button variant="tertiary" iconOnly aria-label="Bold" leading={<BoldIcon />} />
     </Tooltip>
     {/* … Italic ⌘I · Underline ⌘U · Insert link ⌘K · Undo ⌘Z … */}
     {/* Disabled buttons swallow pointer events — wrap in a focusable span. */}
     <Tooltip content="Nothing to redo">
       <span tabIndex={0} className="inline-block rounded-lg outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
-        <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<ReverseRightIcon />} />
+        <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<Redo2Icon />} />
       </span>
     </Tooltip>
   </Card>
@@ -323,7 +323,7 @@ export function TooltipPage() {
             ))}
             <Tooltip content="Nothing to redo">
               <span tabIndex={0} className="inline-block rounded-lg outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
-                <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<ReverseRightIcon />} />
+                <Button variant="tertiary" iconOnly aria-label="Redo" disabled className="pointer-events-none" leading={<Redo2Icon />} />
               </span>
             </Tooltip>
           </Card>
@@ -600,14 +600,14 @@ const [nonce, setNonce] = React.useState(0);
 
 {/* labeled secondary button */}
 <Tooltip content="Open settings">
-  <Button variant="secondary" leading={<Settings01Icon />}>
+  <Button variant="secondary" leading={<SettingsIcon />}>
     Settings
   </Button>
 </Tooltip>
 
 {/* icon-only tertiary button */}
 <Tooltip content="More information">
-  <Button variant="tertiary" iconOnly aria-label="More information" leading={<InfoCircleIcon />} />
+  <Button variant="tertiary" iconOnly aria-label="More information" leading={<InfoIcon />} />
 </Tooltip>
 
 {/* inline dotted-underline term */}
@@ -638,13 +638,13 @@ const [nonce, setNonce] = React.useState(0);
           </div>
 
           <Tooltip content="Open settings">
-            <Button variant="secondary" leading={<Settings01Icon />}>
+            <Button variant="secondary" leading={<SettingsIcon />}>
               Settings
             </Button>
           </Tooltip>
 
           <Tooltip content="More information">
-            <Button variant="tertiary" iconOnly aria-label="More information" leading={<InfoCircleIcon />} />
+            <Button variant="tertiary" iconOnly aria-label="More information" leading={<InfoIcon />} />
           </Tooltip>
 
           <p className="text-sm text-tertiary">
@@ -966,10 +966,10 @@ function DisabledTriggerStory() {
 /** The triggers the Provider playground renders. `icon` drives the live preview, `iconName`
  *  lets the generated snippet inline the very same icon element (no page-local refs). */
 const PROVIDER_TOOLS = [
-  { label: "Bold", iconName: "Bold01Icon", icon: <Bold01Icon /> },
-  { label: "Italic", iconName: "Italic01Icon", icon: <Italic01Icon /> },
-  { label: "Underline", iconName: "Underline01Icon", icon: <Underline01Icon /> },
-  { label: "Insert link", iconName: "Link01Icon", icon: <Link01Icon /> },
+  { label: "Bold", iconName: "BoldIcon", icon: <BoldIcon /> },
+  { label: "Italic", iconName: "ItalicIcon", icon: <ItalicIcon /> },
+  { label: "Underline", iconName: "UnderlineIcon", icon: <UnderlineIcon /> },
+  { label: "Insert link", iconName: "LinkIcon", icon: <LinkIcon /> },
 ] as const;
 
 /** Grouped open delay — the wait before the FIRST tooltip of the region opens. */

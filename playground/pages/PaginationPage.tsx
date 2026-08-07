@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Card, cn, Avatar, Button, Indicator, Pagination, type PaginationAlign, type PaginationColor, type PaginationVariant } from "../../src";
-import { CheckIcon, MinusIcon, RefreshCw01Icon } from "../../src/entries/icons";
+import { CheckIcon, MinusIcon, RefreshCwIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -532,7 +532,7 @@ function DisabledStory() {
 />`}
     >
       <div className="flex w-full flex-col gap-3">
-        <Button variant="secondary" size="sm" leading={<RefreshCw01Icon />} onClick={refetch} disabled={pending}>
+        <Button variant="secondary" size="sm" leading={<RefreshCwIcon />} onClick={refetch} disabled={pending}>
           {pending ? "Fetching…" : "Simulate a fetch"}
         </Button>
         <Card variant="outlined" padding="sm">

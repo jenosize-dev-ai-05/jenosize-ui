@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // jenosizeui release ritual — the ONE step that cuts AND publishes a version tag.
 //
-//   pnpm release <patch|minor|major> [--dry-run] [--skip-checks] [--push]
+//   pnpm release <patch|minor|major> [--dry-run] [--skip-checks] [--push] [--npm] [--npm-tag <name>]
+//
+// `--npm` publishes to the registry; `--npm-tag next` publishes WITHOUT moving `latest`, so the
+// real tarball can be installed and tested before it becomes what everyone resolves to. Promote
+// with `npm dist-tag add <pkg>@<version> latest`. Default dist-tag is `latest`.
 //
 // Does, in order: verify a clean tree → run the full gate suite (unless --skip-checks)
 // → bump package.json → prepend a CHANGELOG.md section derived from the conventional
@@ -31,6 +35,16 @@ const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
 const skipChecks = args.includes("--skip-checks");
 const push = args.includes("--push");
+// `npm publish` is a ONE-WAY door (no replace, no unpublish after 72h), so it gets its own flag
+// rather than riding along on --push. See the npm block at the bottom.
+const npm = args.includes("--npm");
+// The npm DIST-TAG — which name consumers resolve this version by. `latest` is what a bare
+// `pnpm add jenosizeui` gets, so publishing there is the step that reaches everyone at once.
+// `--npm-tag next` publishes a version that is fully installable by exact name but moves nobody,
+// which is how you test the real tarball before it becomes the default. Note the version number
+// is burned either way — a dist-tag controls who RESOLVES to it, not whether it exists.
+const npmTagIdx = args.indexOf("--npm-tag");
+const npmTag = npmTagIdx === -1 ? "latest" : args[npmTagIdx + 1];
 const bump = args.find((a) => ["patch", "minor", "major"].includes(a));
 
 const die = (msg) => {
@@ -40,7 +54,7 @@ const die = (msg) => {
 const sh = (cmd, opts = {}) => execSync(cmd, { cwd: ROOT, encoding: "utf8", stdio: opts.capture ? "pipe" : "inherit", ...opts });
 const shOut = (cmd) => sh(cmd, { capture: true }).trim();
 
-if (!bump) die("usage: pnpm release <patch|minor|major> [--dry-run] [--skip-checks] [--push]");
+if (!bump) die("usage: pnpm release <patch|minor|major> [--dry-run] [--skip-checks] [--push] [--npm] [--npm-tag <name>]");
 
 // ─── next version ────────────────────────────────────────────────────────────
 const pkg = JSON.parse(readFileSync(PKG_PATH, "utf8"));
@@ -49,6 +63,29 @@ const next = { patch: `${maj}.${min}.${pat + 1}`, minor: `${maj}.${min + 1}.0`, 
 const tag = `v${next}`;
 
 // ─── preflight ───────────────────────────────────────────────────────────────
+// The --npm guards live HERE, not beside the publish call at the bottom: everything between the
+// two is a 48s gate suite plus four commits, and a flag combination that was never going to be
+// allowed should cost none of that.
+if (npm && skipChecks) {
+  die(
+    "--npm with --skip-checks is refused. pack:check is the gate that judges the exact tarball a\n" +
+      "  consumer installs, and an npm publish cannot be taken back — that trade is not on offer."
+  );
+}
+if (npm && !push) {
+  die(
+    "--npm without --push is refused. Publishing a version whose tag never reached origin leaves\n" +
+      "  the registry holding code nobody can audit. Add --push, or publish by hand afterwards."
+  );
+}
+// A flag that is accepted and then ignored is worse than one that does not exist: you would read
+// the green output as "published to next" and it went to latest.
+if (npmTagIdx !== -1 && !npm) die("--npm-tag has no meaning without --npm — nothing is being published.");
+if (npmTagIdx !== -1 && (!npmTag || npmTag.startsWith("-"))) die("--npm-tag needs a name, e.g. `--npm-tag next`.");
+// npm rejects a dist-tag that parses as a version, because `pnpm add pkg@1.2.3` would be ambiguous.
+// Catching it here costs nothing; catching it at publish time costs a pushed tag.
+if (/^v?\d+\.\d+/.test(npmTag)) die(`--npm-tag "${npmTag}" looks like a version — npm refuses dist-tags that parse as semver.`);
+
 if (!dryRun) {
   if (shOut("git status --porcelain")) die("working tree is not clean — commit or stash first.");
   const existing = shOut("git tag --list " + tag);
@@ -164,3 +201,48 @@ if (push) {
 }
 console.log(`\n  Consumers install it with:`);
 console.log(`    pnpm add jenosizeui@"git+ssh://git@gitlab.jenosize.io/package/jenosize-ui.git#${tag}"`);
+
+// ─── npm: a SEPARATE, opt-in step ────────────────────────────────────────────
+// Deliberately not automatic, and deliberately not implied by --push. Pushing a tag is reversible
+// within this org; `npm publish` is a one-way door — a published version cannot be replaced, only
+// deprecated, and unpublish is blocked after 72h. Two preconditions it cannot check for itself:
+//
+//  1. WRITTEN owner sign-off to release Jenosize-owned code as MIT under this name. Until that
+//     exists, publishing is the wrong action no matter how green the gates are.
+//  2. `pnpm license:check` + `pnpm pack:check` — both already ran in the FULL suite above, so the
+//     tarball's LICENSE, THIRD-PARTY-NOTICES.md and per-bundle legal banners are proven present.
+//
+// Ordering is deliberate: this runs AFTER both pushes. A push is retryable, a publish is not — so
+// the reversible half of the release goes first, and a publish that fails leaves a tag that is
+// merely un-published (recoverable with one command) rather than a registry version with no tag.
+const publishCmd = `npm publish --access public --tag ${npmTag}`;
+const promoteCmd = `npm dist-tag add ${pkg.name}@${next} latest`;
+
+if (npm) {
+  console.log(`\npublishing ${tag} to npm as dist-tag "${npmTag}"…`);
+  try {
+    sh(publishCmd);
+  } catch {
+    die(
+      `${tag} is committed, tagged and PUSHED — but not published.\n` +
+        `  Nothing needs undoing. Finish it with:  ${publishCmd}\n` +
+        `  (ENEEDAUTH means run 'npm login'; E403 means the name is taken by another account.)`
+    );
+  }
+  console.log(`✓ published ${pkg.name}@${next} to npm under "${npmTag}".`);
+
+  if (npmTag === "latest") {
+    console.log(`  Every consumer's next \`pnpm add ${pkg.name}\` resolves to this version.`);
+  } else {
+    // A non-latest publish is HALF a release: installable, but nobody is pointed at it. Say so
+    // loudly — the silent failure this guards against is believing you shipped when a bare
+    // `pnpm add` still resolves to the old version (or, on a first publish, to nothing).
+    console.log(`\n  ⚠ NOT the default version — a bare \`pnpm add ${pkg.name}\` does NOT resolve here.`);
+    console.log(`    Test it:     pnpm add ${pkg.name}@${npmTag}`);
+    console.log(`    Promote it:  ${promoteCmd}`);
+  }
+} else {
+  console.log(`\n  npm (opt-in, one-way): re-run with --npm, or publish this tag by hand:`);
+  console.log(`    ${publishCmd}`);
+  console.log(`  Requires written owner sign-off first — see docs/icon-policy.md § Licensing.`);
+}

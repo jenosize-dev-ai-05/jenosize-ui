@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Avatar, Badge, Button, Callout, Card, Indicator, Switch, type CardPadding, type CardVariant } from "../../src";
-import { AlertTriangleIcon, CreditCard01Icon, DotsHorizontalIcon } from "../../src/entries/icons";
+import { AlertTriangleIcon, CreditCardIcon, EllipsisIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -114,7 +114,7 @@ const BILLING_CODE = `<Card
   footer={<span className="text-sm text-tertiary">Next invoice 1 Sep · $240.00</span>}
 >
   <div className="flex items-center gap-3">
-    <CreditCard01Icon className="size-8 text-fg-quaternary" />
+    <CreditCardIcon className="size-8 text-fg-quaternary" />
     <div className="flex flex-col">
       <span className="text-sm font-medium text-primary">Visa ending in 4242</span>
       <span className="text-sm text-tertiary">Expires 04/2027</span>
@@ -137,7 +137,7 @@ function BillingCard() {
       className="w-full max-w-md"
     >
       <div className="flex items-center gap-3">
-        <CreditCard01Icon className="size-8 text-fg-quaternary" />
+        <CreditCardIcon className="size-8 text-fg-quaternary" />
         <div className="flex flex-col">
           <span className="text-sm font-medium text-primary">Visa ending in 4242</span>
           <span className="text-sm text-tertiary">Expires 04/2027</span>
@@ -195,7 +195,7 @@ function SettingsCard() {
 const MEMBER_CODE = `<Card
   leading={<Avatar size="md" src={olivia} name="Olivia Rhye" />}
   title="Olivia Rhye"
-  description="olivia@untitledui.com"
+  description="olivia@example.com"
   trailing={<Badge seamless>Owner</Badge>}
   footer={<Button variant="secondary" size="sm">Message</Button>}
 />`;
@@ -241,7 +241,7 @@ export function CardPage() {
         <Card
           leading={<Avatar size="md" src="https://i.pravatar.cc/150?img=1" name="Olivia Rhye" />}
           title="Olivia Rhye"
-          description="olivia@untitledui.com"
+          description="olivia@example.com"
           trailing={<Badge seamless>Owner</Badge>}
           footer={
             <Button variant="secondary" size="sm">
@@ -379,7 +379,7 @@ export function CardPage() {
           <Card title="Title" description="and a description" />
           <Card leading={<Indicator color="success" />} title="With leading" />
           <Card title="With trailing" trailing={<Badge color="brand">New</Badge>} />
-          <Card trailing={<DotsHorizontalIcon className="size-5 text-fg-quaternary" />}>Trailing with no title.</Card>
+          <Card trailing={<EllipsisIcon className="size-5 text-fg-quaternary" />}>Trailing with no title.</Card>
           <Card footer={<Button size="sm">Footer only</Button>}>No header at all.</Card>
         </div>
       </ExampleBlock>

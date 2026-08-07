@@ -15,7 +15,7 @@ import {
   type PopoverSize,
   type SelectOption,
 } from "../../src";
-import { CheckIcon, Copy01Icon, FilterFunnel01Icon, InfoCircleIcon, Share01Icon, Sliders02Icon } from "../../src/entries/icons";
+import { CheckIcon, CopyIcon, FunnelIcon, InfoIcon, ShareIcon, SlidersIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -290,7 +290,7 @@ const CHROME_CODE = `{/* bare — the default: no close icon, no dividers, one b
 <Popover
   trigger={<Button variant="secondary">Header slots</Button>}
   size="sm"
-  leading={<InfoCircleIcon />}
+  leading={<InfoIcon />}
   trailing={<Badge color="brand">Beta</Badge>}
   title="Usage insights"
   description="Refreshed hourly."
@@ -422,7 +422,7 @@ const FILTER_SCENE_CODE = `{/* A toolbar filter — the popover's most common jo
   <Input aria-label="Search invoices" placeholder="Search invoices" className="max-w-56" />
   <Popover
     trigger={
-      <Button variant="secondary" leading={<FilterFunnel01Icon />} trailing={<Badge seamless size="sm">2</Badge>}>
+      <Button variant="secondary" leading={<FunnelIcon />} trailing={<Badge seamless size="sm">2</Badge>}>
         Filters
       </Button>
     }
@@ -475,7 +475,7 @@ function CopyLinkPopover() {
   return (
     <Popover
       trigger={
-        <Button variant="secondary" leading={<Share01Icon />}>
+        <Button variant="secondary" leading={<ShareIcon />}>
           Share
         </Button>
       }
@@ -485,7 +485,7 @@ function CopyLinkPopover() {
     >
       <div className="flex items-end gap-2 p-1">
         <Input aria-label="Share link" readOnly value="https://app.example.com/r/9f2b" />
-        <Button variant="secondary" leading={copied ? <CheckIcon /> : <Copy01Icon />} onClick={() => setCopied(true)}>
+        <Button variant="secondary" leading={copied ? <CheckIcon /> : <CopyIcon />} onClick={() => setCopied(true)}>
           {copied ? "Copied" : "Copy"}
         </Button>
       </div>
@@ -502,14 +502,14 @@ React.useEffect(() => {
 }, [copied]);
 
 <Popover
-  trigger={<Button variant="secondary" leading={<Share01Icon />}>Share</Button>}
+  trigger={<Button variant="secondary" leading={<ShareIcon />}>Share</Button>}
   align="end"
   title="Share this report"
   description="Anyone with the link can view."
 >
   <div className="flex items-end gap-2 p-1">
     <Input aria-label="Share link" readOnly value="https://app.example.com/r/9f2b" />
-    <Button variant="secondary" leading={copied ? <CheckIcon /> : <Copy01Icon />} onClick={() => setCopied(true)}>
+    <Button variant="secondary" leading={copied ? <CheckIcon /> : <CopyIcon />} onClick={() => setCopied(true)}>
       {copied ? "Copied" : "Copy"}
     </Button>
   </div>
@@ -577,7 +577,7 @@ const CHROME_MATRIX_CODE = `{/* title only */}
 <Popover
   trigger={<Button variant="secondary" size="sm">+ slots</Button>}
   size="sm"
-  leading={<InfoCircleIcon />}
+  leading={<InfoIcon />}
   trailing={<Badge color="brand">New</Badge>}
   title="Title"
 >
@@ -619,7 +619,7 @@ const [open, setOpen] = React.useState(false);
 <Popover
   open={open}
   onOpenChange={setOpen}
-  trigger={<Button variant="secondary" leading={<Sliders02Icon />}>Open from anywhere</Button>}
+  trigger={<Button variant="secondary" leading={<SlidersIcon />}>Open from anywhere</Button>}
   size="sm"
   title="Controlled"
   footer={<Button variant="secondary" onClick={() => setOpen(false)}>Close from outside</Button>}
@@ -636,7 +636,7 @@ function ControlledDemo() {
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <Button variant="secondary" leading={<Sliders02Icon />}>
+        <Button variant="secondary" leading={<SlidersIcon />}>
           Open from anywhere
         </Button>
       }
@@ -717,7 +717,7 @@ export function PopoverPage() {
             <Popover
               trigger={<Button variant="secondary">Header slots</Button>}
               size="sm"
-              leading={<InfoCircleIcon />}
+              leading={<InfoIcon />}
               trailing={<Badge color="brand">Beta</Badge>}
               title="Usage insights"
               description="Refreshed hourly."
@@ -909,7 +909,7 @@ export function PopoverPage() {
               trigger={
                 <Button
                   variant="secondary"
-                  leading={<FilterFunnel01Icon />}
+                  leading={<FunnelIcon />}
                   trailing={
                     <Badge seamless size="sm">
                       2
@@ -1036,7 +1036,7 @@ export function PopoverPage() {
                 </Button>
               }
               size="sm"
-              leading={<InfoCircleIcon />}
+              leading={<InfoIcon />}
               trailing={<Badge color="brand">New</Badge>}
               title="Title"
             >

@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Card, Avatar, Badge, Breadcrumb, Button } from "../../src";
-import { Home01Icon, PlusIcon } from "../../src/entries/icons";
+import { HomeIcon, PlusIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -45,7 +45,7 @@ interface Cfg {
 
 /** The one source both the preview and the generated snippet render from, so the two cannot drift. */
 function playgroundItems(c: Cfg): BreadcrumbItem[] {
-  const home: BreadcrumbItem = c.homeIcon ? { leading: <Home01Icon />, ariaLabel: "Home", href: "/" } : { label: "Home", href: "/" };
+  const home: BreadcrumbItem = c.homeIcon ? { leading: <HomeIcon />, ariaLabel: "Home", href: "/" } : { label: "Home", href: "/" };
   return [
     home,
     { label: "Settings", href: "/settings" },
@@ -62,7 +62,7 @@ function buildBreadcrumbCode(c: Cfg): string {
   if (c.bordered) p.push("bordered");
   if (c.collapse !== "off") p.push(`maxItems={${c.collapse}}`);
   const attrs = p.length > 0 ? `\n  ${p.join("\n  ")}` : "";
-  const home = c.homeIcon ? '{ leading: <Home01Icon />, ariaLabel: "Home", href: "/" }' : '{ label: "Home", href: "/" }';
+  const home = c.homeIcon ? '{ leading: <HomeIcon />, ariaLabel: "Home", href: "/" }' : '{ label: "Home", href: "/" }';
 
   return `<Breadcrumb${attrs}
   items={[
@@ -127,7 +127,7 @@ function BreadcrumbPlayground() {
 const PAGE_HEADER_CODE = `<div className="flex flex-col gap-4">
   <Breadcrumb
     items={[
-      { leading: <Home01Icon />, ariaLabel: "Home", href: "/" },
+      { leading: <HomeIcon />, ariaLabel: "Home", href: "/" },
       { label: "Settings", href: "/settings" },
       { label: "Team members" },
     ]}
@@ -151,7 +151,7 @@ function PageHeaderStory() {
       hero
     >
       <div className="flex w-full max-w-xl flex-col gap-4">
-        <Breadcrumb items={[{ leading: <Home01Icon />, ariaLabel: "Home", href: "/" }, { label: "Settings", href: "/settings" }, { label: "Team members" }]} />
+        <Breadcrumb items={[{ leading: <HomeIcon />, ariaLabel: "Home", href: "/" }, { label: "Settings", href: "/settings" }, { label: "Team members" }]} />
 
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -204,7 +204,7 @@ const COLLAPSE_CODE = `// 7 crumbs, maxItems={4}: the first two stay, the curren
 <Breadcrumb
   maxItems={4}
   items={[
-    { leading: <Home01Icon />, ariaLabel: "Home", href: "/" },
+    { leading: <HomeIcon />, ariaLabel: "Home", href: "/" },
     { label: "Projects", href: "/projects" },
     { label: "Apollo", href: "/projects/apollo" },
     { label: "Releases", href: "/projects/apollo/releases" },
@@ -224,7 +224,7 @@ function CollapseStory() {
       <Breadcrumb
         maxItems={4}
         items={[
-          { leading: <Home01Icon />, ariaLabel: "Home", href: "/" },
+          { leading: <HomeIcon />, ariaLabel: "Home", href: "/" },
           { label: "Projects", href: "/projects" },
           { label: "Apollo", href: "/projects/apollo" },
           { label: "Releases", href: "/projects/apollo/releases" },
@@ -246,7 +246,7 @@ const EDGES_CODE = `{/* one crumb — the root IS the current page, so there is 
 <div className="w-64">
   <Breadcrumb
     items={[
-      { leading: <Home01Icon />, ariaLabel: "Home", href: "/" },
+      { leading: <HomeIcon />, ariaLabel: "Home", href: "/" },
       { label: "Files", href: "/files" },
       { label: "Q3-2026-consolidated-revenue-forecast-FINAL-v7.xlsx" },
     ]}
@@ -256,7 +256,7 @@ const EDGES_CODE = `{/* one crumb — the root IS the current page, so there is 
 {/* a crumb carrying real information — a count chip is announced, never hidden */}
 <Breadcrumb
   items={[
-    { leading: <Home01Icon />, ariaLabel: "Home", href: "/" },
+    { leading: <HomeIcon />, ariaLabel: "Home", href: "/" },
     { label: "Members", ariaLabel: "Members, 8 people", trailing: <Badge seamless shape="pill" size="sm">8</Badge> },
   ]}
 />`;
@@ -274,7 +274,7 @@ function EdgesStory() {
         <div className="w-64">
           <Breadcrumb
             items={[
-              { leading: <Home01Icon />, ariaLabel: "Home", href: "/" },
+              { leading: <HomeIcon />, ariaLabel: "Home", href: "/" },
               { label: "Files", href: "/files" },
               { label: "Q3-2026-consolidated-revenue-forecast-FINAL-v7.xlsx" },
             ]}
@@ -283,7 +283,7 @@ function EdgesStory() {
 
         <Breadcrumb
           items={[
-            { leading: <Home01Icon />, ariaLabel: "Home", href: "/" },
+            { leading: <HomeIcon />, ariaLabel: "Home", href: "/" },
             {
               label: "Members",
               ariaLabel: "Members, 8 people",
@@ -355,7 +355,7 @@ const LINK_FORMS_CODE = `{/* href — a plain anchor, for a full page navigation
 <Breadcrumb items={[{ label: "Home", onClick: () => {} }, { label: "Team" }]} />
 
 {/* icon-only crumb — no label, so ariaLabel is required */}
-<Breadcrumb items={[{ leading: <Home01Icon />, ariaLabel: "Home", href: "/" }, { label: "Team" }]} />`;
+<Breadcrumb items={[{ leading: <HomeIcon />, ariaLabel: "Home", href: "/" }, { label: "Team" }]} />`;
 
 function LinkForms() {
   return (
@@ -368,7 +368,7 @@ function LinkForms() {
         <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Team" }]} />
         <Breadcrumb items={[{ label: "Home", render: <a href="/" data-router="" /> }, { label: "Team" }]} />
         <Breadcrumb items={[{ label: "Home", onClick: () => {} }, { label: "Team" }]} />
-        <Breadcrumb items={[{ leading: <Home01Icon />, ariaLabel: "Home", href: "/" }, { label: "Team" }]} />
+        <Breadcrumb items={[{ leading: <HomeIcon />, ariaLabel: "Home", href: "/" }, { label: "Team" }]} />
       </div>
     </ExampleBlock>
   );

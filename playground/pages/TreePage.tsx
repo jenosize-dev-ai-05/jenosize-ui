@@ -16,7 +16,7 @@ import {
   type TreeSelectionMode,
   type TreeSize,
 } from "../../src";
-import { File02Icon, File05Icon, FolderIcon, Image01Icon, SearchLgIcon } from "../../src/entries/icons";
+import { FileIcon, FolderIcon, ImageIcon, SearchIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -109,18 +109,18 @@ const NODES: readonly TreeNode<string>[] = [
           </Badge>
         ),
         children: [
-          { id: "button", label: "Button.tsx", leading: <File02Icon /> },
-          { id: "input", label: "Input.tsx", leading: <File02Icon /> },
+          { id: "button", label: "Button.tsx", leading: <FileIcon /> },
+          { id: "input", label: "Input.tsx", leading: <FileIcon /> },
         ],
       },
-      { id: "lib", label: "lib", leading: FOLDER, children: [{ id: "cn", label: "cn.ts", leading: <File02Icon /> }] },
-      { id: "index", label: "index.ts", leading: <File02Icon /> },
+      { id: "lib", label: "lib", leading: FOLDER, children: [{ id: "cn", label: "cn.ts", leading: <FileIcon /> }] },
+      { id: "index", label: "index.ts", leading: <FileIcon /> },
     ],
   },
   { id: "dist", label: "dist", leading: FOLDER, hasChildren: true },
   { id: "scratch", label: "scratch", leading: FOLDER, children: [] },
-  { id: "readme", label: "README.md", leading: <File02Icon /> },
-  { id: "lockfile", label: "pnpm-lock.yaml", leading: <File05Icon />, disabled: true },
+  { id: "readme", label: "README.md", leading: <FileIcon /> },
+  { id: "lockfile", label: "pnpm-lock.yaml", leading: <FileIcon />, disabled: true },
 ];
 
 /* Inlined in the snippet below rather than referenced, because `snippet:check` requires shown code to
@@ -138,8 +138,8 @@ const NODES = [
     // so it tracks idle / hover / selected with no context threaded to it
     trailing: <Badge seamless shape="pill" size="sm">3</Badge>,
     children: [
-      { id: "components", label: "components", leading: FOLDER, children: [{ id: "button", label: "Button.tsx", leading: <File02Icon /> }] },
-      { id: "index", label: "index.ts", leading: <File02Icon /> },
+      { id: "components", label: "components", leading: FOLDER, children: [{ id: "button", label: "Button.tsx", leading: <FileIcon /> }] },
+      { id: "index", label: "index.ts", leading: <FileIcon /> },
     ],
   },
 
@@ -149,8 +149,8 @@ const NODES = [
   // \`children: []\` — an EMPTY branch. It keeps its chevron and opens to \`emptyMessage\`.
   { id: "scratch", label: "scratch", leading: FOLDER, children: [] },
 
-  { id: "readme", label: "README.md", leading: <File02Icon /> },
-  { id: "lockfile", label: "pnpm-lock.yaml", leading: <File05Icon />, disabled: true },
+  { id: "readme", label: "README.md", leading: <FileIcon /> },
+  { id: "lockfile", label: "pnpm-lock.yaml", leading: <FileIcon />, disabled: true },
 ];`;
 
 function buildTreeCode(state: {
@@ -393,7 +393,7 @@ const [query, setQuery] = React.useState("");
 
 const tree = useTree({ nodes: NODES, filter: query, defaultExpanded: ["server"] });
 
-<Input value={query} onChange={setQuery} leading={<SearchLgIcon />} placeholder="Filter files" />
+<Input value={query} onChange={setQuery} leading={<SearchIcon />} placeholder="Filter files" />
 <Tree aria-label="Files" tree={tree} />
 
 // searching the ID as well as the label, for rich labels the default cannot read
@@ -423,7 +423,7 @@ function FilterStory() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Filter files"
-            leading={<SearchLgIcon />}
+            leading={<SearchIcon />}
           />
           <ControlToggle label="Match on id" checked={byId} onChange={setById} hint="A custom `match`, for labels the default cannot read." />
           <Card variant="subtle" padding="sm" className="flex flex-col gap-1">
@@ -583,20 +583,20 @@ const FILE_TREE: readonly TreeNode<string>[] = [
     label: "Documents",
     leading: (state) => (state.expanded ? <FolderIcon /> : <FolderIcon />),
     children: [
-      { id: "brief", label: "Q3 brief.pdf", leading: <File02Icon /> },
-      { id: "budget", label: "budget.xlsx", leading: <File05Icon /> },
+      { id: "brief", label: "Q3 brief.pdf", leading: <FileIcon /> },
+      { id: "budget", label: "budget.xlsx", leading: <FileIcon /> },
       {
         id: "assets",
         label: "Assets",
         leading: (state) => (state.expanded ? <FolderIcon /> : <FolderIcon />),
         children: [
-          { id: "hero", label: "hero.png", leading: <Image01Icon /> },
-          { id: "logo", label: "logo.svg", leading: <Image01Icon /> },
+          { id: "hero", label: "hero.png", leading: <ImageIcon /> },
+          { id: "logo", label: "logo.svg", leading: <ImageIcon /> },
         ],
       },
     ],
   },
-  { id: "readme", label: "README.md", leading: <File02Icon /> },
+  { id: "readme", label: "README.md", leading: <FileIcon /> },
 ];
 
 const FILE_BROWSER_CODE = `const NODES = [
@@ -609,11 +609,11 @@ const FILE_BROWSER_CODE = `const NODES = [
     leading: (state) => (state.expanded ? <FolderIcon /> : <FolderIcon />),
 
     children: [
-      { id: "brief", label: "Q3 brief.pdf", leading: <File02Icon /> },
-      { id: "budget", label: "budget.xlsx", leading: <File05Icon /> },
+      { id: "brief", label: "Q3 brief.pdf", leading: <FileIcon /> },
+      { id: "budget", label: "budget.xlsx", leading: <FileIcon /> },
     ],
   },
-  { id: "readme", label: "README.md", leading: <File02Icon /> },
+  { id: "readme", label: "README.md", leading: <FileIcon /> },
 ];
 
 const [opened, setOpened] = React.useState(null);

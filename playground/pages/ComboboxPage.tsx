@@ -2,20 +2,20 @@ import * as React from "react";
 
 import { Card, Badge, Avatar, Button, Combobox, Indicator, InputAddon, cn } from "../../src";
 import {
-  Announcement01Icon,
-  Code02Icon,
+  MegaphoneIcon,
+  CodeIcon,
   CommandIcon,
-  CurrencyDollarIcon,
-  Globe01Icon,
-  Headphones01Icon,
-  LayersThree01Icon,
+  CircleDollarSignIcon,
+  GlobeIcon,
+  HeadphonesIcon,
+  Layers3Icon,
   PaletteIcon,
   PlusIcon,
-  SearchLgIcon,
-  Tag01Icon,
-  Translate01Icon,
-  User01Icon,
-  UserPlus01Icon,
+  SearchIcon,
+  TagIcon,
+  LanguagesIcon,
+  UserIcon,
+  UserPlusIcon,
 } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -75,7 +75,7 @@ const COUNTRY_RAW = [
 ] as const;
 
 const COUNTRIES: ComboboxOption[] = COUNTRY_RAW.map((c) => ({ value: c.value, label: c.label }));
-const COUNTRIES_ICON: ComboboxOption[] = COUNTRY_RAW.map((c) => ({ value: c.value, label: c.label, leading: <Globe01Icon /> }));
+const COUNTRIES_ICON: ComboboxOption[] = COUNTRY_RAW.map((c) => ({ value: c.value, label: c.label, leading: <GlobeIcon /> }));
 
 /** A deliberately long country list so the popup hits its per-size max-height cap and scrolls. */
 const MANY_COUNTRY_NAMES = [
@@ -117,14 +117,14 @@ const slugify = (s: string) => s.toLowerCase().replaceAll(/\s+/g, "-");
 
 /** The workspace directory — the async people-search dataset (avatar + email rows). */
 const PEOPLE_RAW = [
-  { value: "olivia", name: "Olivia Rhye", email: "olivia@untitledui.com", img: 5 },
-  { value: "phoenix", name: "Phoenix Baker", email: "phoenix@untitledui.com", img: 13 },
-  { value: "lana", name: "Lana Steiner", email: "lana@untitledui.com", img: 45 },
-  { value: "demi", name: "Demi Wilkinson", email: "demi@untitledui.com", img: 32 },
-  { value: "candice", name: "Candice Wu", email: "candice@untitledui.com", img: 47 },
-  { value: "natali", name: "Natali Craig", email: "natali@untitledui.com", img: 26 },
-  { value: "drew", name: "Drew Cano", email: "drew@untitledui.com", img: 8 },
-  { value: "orlando", name: "Orlando Diggs", email: "orlando@untitledui.com", img: 15 },
+  { value: "olivia", name: "Olivia Rhye", email: "olivia@example.com", img: 5 },
+  { value: "phoenix", name: "Phoenix Baker", email: "phoenix@example.com", img: 13 },
+  { value: "lana", name: "Lana Steiner", email: "lana@example.com", img: 45 },
+  { value: "demi", name: "Demi Wilkinson", email: "demi@example.com", img: 32 },
+  { value: "candice", name: "Candice Wu", email: "candice@example.com", img: 47 },
+  { value: "natali", name: "Natali Craig", email: "natali@example.com", img: 26 },
+  { value: "drew", name: "Drew Cano", email: "drew@example.com", img: 8 },
+  { value: "orlando", name: "Orlando Diggs", email: "orlando@example.com", img: 15 },
 ] as const;
 
 const PEOPLE: ComboboxOption[] = PEOPLE_RAW.map((p) => ({
@@ -137,11 +137,11 @@ const PEOPLE: ComboboxOption[] = PEOPLE_RAW.map((p) => ({
 /** Topic tags — the multi-select (removable chips) dataset. `code` drives the `renderChip` demo. */
 const TOPIC_RAW = [
   { value: "design", label: "Design", code: "DSGN", Icon: PaletteIcon, iconName: "PaletteIcon" },
-  { value: "eng", label: "Engineering", code: "ENG", Icon: Code02Icon, iconName: "Code02Icon" },
-  { value: "marketing", label: "Marketing", code: "MKTG", Icon: Announcement01Icon, iconName: "Announcement01Icon" },
-  { value: "sales", label: "Sales", code: "SALE", Icon: CurrencyDollarIcon, iconName: "CurrencyDollarIcon" },
-  { value: "support", label: "Support", code: "SUPP", Icon: Headphones01Icon, iconName: "Headphones01Icon" },
-  { value: "ops", label: "Operations", code: "OPS", Icon: LayersThree01Icon, iconName: "LayersThree01Icon" },
+  { value: "eng", label: "Engineering", code: "ENG", Icon: CodeIcon, iconName: "CodeIcon" },
+  { value: "marketing", label: "Marketing", code: "MKTG", Icon: MegaphoneIcon, iconName: "MegaphoneIcon" },
+  { value: "sales", label: "Sales", code: "SALE", Icon: CircleDollarSignIcon, iconName: "CircleDollarSignIcon" },
+  { value: "support", label: "Support", code: "SUPP", Icon: HeadphonesIcon, iconName: "HeadphonesIcon" },
+  { value: "ops", label: "Operations", code: "OPS", Icon: Layers3Icon, iconName: "Layers3Icon" },
 ] as const;
 
 const TOPICS: ComboboxOption[] = TOPIC_RAW.map((t) => ({ value: t.value, label: t.label }));
@@ -166,12 +166,12 @@ const STATUS_RAW = [
 const STATUSES: ComboboxOption[] = STATUS_RAW.map((s) => ({ value: s.value, label: s.label, leading: <Indicator color={s.tone} /> }));
 
 const LANGUAGES: ComboboxOption[] = [
-  { value: "en", label: "English", leading: <Translate01Icon /> },
-  { value: "th", label: "Thai", leading: <Translate01Icon /> },
-  { value: "ja", label: "Japanese", leading: <Translate01Icon /> },
-  { value: "de", label: "German", leading: <Translate01Icon /> },
-  { value: "fr", label: "French", leading: <Translate01Icon /> },
-  { value: "es", label: "Spanish", leading: <Translate01Icon />, disabled: true },
+  { value: "en", label: "English", leading: <LanguagesIcon /> },
+  { value: "th", label: "Thai", leading: <LanguagesIcon /> },
+  { value: "ja", label: "Japanese", leading: <LanguagesIcon /> },
+  { value: "de", label: "German", leading: <LanguagesIcon /> },
+  { value: "fr", label: "French", leading: <LanguagesIcon /> },
+  { value: "es", label: "Spanish", leading: <LanguagesIcon />, disabled: true },
 ];
 
 /** Command-palette rows — a leading glyph plus a trailing ⌘-hint, both via `options`. */
@@ -189,7 +189,7 @@ const COMMANDS: ComboboxOption[] = [
   {
     value: "search",
     label: "Search everything",
-    leading: <Globe01Icon />,
+    leading: <GlobeIcon />,
     trailing: (
       <Badge variant="outline" size="sm" className="pointer-events-none">
         ⌘K
@@ -199,7 +199,7 @@ const COMMANDS: ComboboxOption[] = [
   {
     value: "invite",
     label: "Invite teammate",
-    leading: <UserPlus01Icon />,
+    leading: <UserPlusIcon />,
     trailing: (
       <Badge variant="outline" size="sm" className="pointer-events-none">
         ⌘I
@@ -209,7 +209,7 @@ const COMMANDS: ComboboxOption[] = [
   {
     value: "settings",
     label: "Open settings",
-    leading: <LayersThree01Icon />,
+    leading: <Layers3Icon />,
     trailing: (
       <Badge variant="outline" size="sm" className="pointer-events-none">
         ⌘,
@@ -219,7 +219,7 @@ const COMMANDS: ComboboxOption[] = [
   {
     value: "profile",
     label: "Your profile",
-    leading: <User01Icon />,
+    leading: <UserIcon />,
     trailing: (
       <Badge variant="outline" size="sm" className="pointer-events-none">
         ⌘P
@@ -233,28 +233,28 @@ const FRAMEWORK_GROUPS: OptionOrGroup<ComboboxOption>[] = [
   {
     label: "Frontend",
     options: [
-      { value: "react", label: "React", leading: <LayersThree01Icon /> },
-      { value: "vue", label: "Vue", leading: <LayersThree01Icon /> },
-      { value: "svelte", label: "Svelte", leading: <LayersThree01Icon /> },
-      { value: "solid", label: "Solid", leading: <LayersThree01Icon /> },
+      { value: "react", label: "React", leading: <Layers3Icon /> },
+      { value: "vue", label: "Vue", leading: <Layers3Icon /> },
+      { value: "svelte", label: "Svelte", leading: <Layers3Icon /> },
+      { value: "solid", label: "Solid", leading: <Layers3Icon /> },
     ],
   },
   {
     label: "Backend",
     options: [
-      { value: "express", label: "Express", leading: <Code02Icon /> },
-      { value: "nest", label: "NestJS", leading: <Code02Icon /> },
-      { value: "fastify", label: "Fastify", leading: <Code02Icon /> },
-      { value: "django", label: "Django", leading: <Code02Icon /> },
+      { value: "express", label: "Express", leading: <CodeIcon /> },
+      { value: "nest", label: "NestJS", leading: <CodeIcon /> },
+      { value: "fastify", label: "Fastify", leading: <CodeIcon /> },
+      { value: "django", label: "Django", leading: <CodeIcon /> },
     ],
   },
 ];
 
 const LONG_OPTIONS: ComboboxOption[] = [
-  { value: "1", label: "Antidisestablishmentarianism research working group (Northern division)", leading: <Tag01Icon /> },
-  { value: "2", label: "Supercalifragilisticexpialidocious onboarding & enablement programme", leading: <Tag01Icon /> },
-  { value: "3", label: "Pneumonoultramicroscopicsilicovolcanoconiosis awareness committee", leading: <Tag01Icon /> },
-  { value: "4", label: "Short one", leading: <Tag01Icon /> },
+  { value: "1", label: "Antidisestablishmentarianism research working group (Northern division)", leading: <TagIcon /> },
+  { value: "2", label: "Supercalifragilisticexpialidocious onboarding & enablement programme", leading: <TagIcon /> },
+  { value: "3", label: "Pneumonoultramicroscopicsilicovolcanoconiosis awareness committee", leading: <TagIcon /> },
+  { value: "4", label: "Short one", leading: <TagIcon /> },
 ];
 
 /** A long query seeded into the field so its text overflows and the scroll-fade is visible. */
@@ -322,7 +322,7 @@ function styleData(style: OptionStyle): OptionOrGroup<ComboboxOption>[] {
 function styleOptionLines(style: OptionStyle): string[] {
   switch (style) {
     case "icons": {
-      return COUNTRY_RAW.map((c) => `  { value: "${c.value}", label: "${c.label}", leading: <Globe01Icon /> },`);
+      return COUNTRY_RAW.map((c) => `  { value: "${c.value}", label: "${c.label}", leading: <GlobeIcon /> },`);
     }
     case "avatars": {
       return PEOPLE_RAW.map(
@@ -338,8 +338,8 @@ function styleOptionLines(style: OptionStyle): string[] {
     }
     case "grouped": {
       return [
-        `  { label: "Frontend", options: [{ value: "react", label: "React", leading: <LayersThree01Icon /> }, { value: "vue", label: "Vue", leading: <LayersThree01Icon /> }] },`,
-        `  { label: "Backend", options: [{ value: "express", label: "Express", leading: <Code02Icon /> }, { value: "nest", label: "NestJS", leading: <Code02Icon /> }] },`,
+        `  { label: "Frontend", options: [{ value: "react", label: "React", leading: <Layers3Icon /> }, { value: "vue", label: "Vue", leading: <Layers3Icon /> }] },`,
+        `  { label: "Backend", options: [{ value: "express", label: "Express", leading: <CodeIcon /> }, { value: "nest", label: "NestJS", leading: <CodeIcon /> }] },`,
       ];
     }
     default: {
@@ -577,7 +577,7 @@ const countries = [
 
 {/* people search — avatar + email rows; the field shows the LABEL, not the raw value */}
 const people = [
-  { value: "olivia", label: "Olivia Rhye", supporting: "olivia@untitledui.com", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
+  { value: "olivia", label: "Olivia Rhye", supporting: "olivia@example.com", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   // …
 ];
 <Combobox options={people} defaultValue="olivia" placeholder="Search teammates…" clearable />
@@ -585,7 +585,7 @@ const people = [
 {/* multiple — every pick becomes a removable chip before the caret */}
 const topics = [
   { value: "design", label: "Design", leading: <PaletteIcon /> },
-  { value: "eng", label: "Engineering", leading: <Code02Icon /> },
+  { value: "eng", label: "Engineering", leading: <CodeIcon /> },
   // …
 ];
 <Combobox multiple options={topics} defaultValue={["design", "eng"]} placeholder="Add topics…" clearable />
@@ -593,7 +593,7 @@ const topics = [
 {/* command palette — leading glyph + trailing ⌘-hint + the ⌘K chip */}
 const commands = [
   { value: "new-doc", label: "New document", leading: <PlusIcon />, trailing: <kbd>⌘N</kbd> },
-  { value: "search", label: "Search everything", leading: <Globe01Icon />, trailing: <kbd>⌘K</kbd> },
+  { value: "search", label: "Search everything", leading: <GlobeIcon />, trailing: <kbd>⌘K</kbd> },
   // …
 ];
 <Combobox options={commands} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} placeholder="Type a command…" />`;
@@ -717,7 +717,7 @@ function ReviewerSearchStory() {
   return (
     <StoryPlayground
       title="Request a review — async search over a server directory"
-      description="The job Combobox exists for: a list too large to ship to the client. filter={null} hands filtering to the server, onInputChange drives the request, loading holds the popup with a spinner row, and emptyMessage covers both “haven't typed yet” and “nothing matched”. searchDebounce is what keeps that request off every keystroke: the input and the popup stay instant, only the callback waits. Flip it Off and type “untitledui” — the request counter climbs once per letter. Back On, the same word costs one. Clearing the field is exempt either way, so the results reset the moment the box is empty."
+      description="The job Combobox exists for: a list too large to ship to the client. filter={null} hands filtering to the server, onInputChange drives the request, loading holds the popup with a spinner row, and emptyMessage covers both “haven't typed yet” and “nothing matched”. searchDebounce is what keeps that request off every keystroke: the input and the popup stay instant, only the callback waits. Flip it Off and type “strawberry” — the request counter climbs once per letter. Back On, the same word costs one. Clearing the field is exempt either way, so the results reset the moment the box is empty."
       preview={
         <Card padding="none" className="w-full max-w-sm p-5">
           <p className="text-xs font-medium tracking-wide text-tertiary uppercase">Pull request #482</p>
@@ -883,10 +883,10 @@ function TopicTagsStory() {
 
 const COMMAND_PALETTE_CODE = `const commands = [
   { value: "new-doc", label: "New document", leading: <PlusIcon />, trailing: <kbd>⌘N</kbd> },
-  { value: "search", label: "Search everything", leading: <Globe01Icon />, trailing: <kbd>⌘K</kbd> },
-  { value: "invite", label: "Invite teammate", leading: <UserPlus01Icon />, trailing: <kbd>⌘I</kbd> },
-  { value: "settings", label: "Open settings", leading: <LayersThree01Icon />, trailing: <kbd>⌘,</kbd> },
-  { value: "profile", label: "Your profile", leading: <User01Icon />, trailing: <kbd>⌘P</kbd> },
+  { value: "search", label: "Search everything", leading: <GlobeIcon />, trailing: <kbd>⌘K</kbd> },
+  { value: "invite", label: "Invite teammate", leading: <UserPlusIcon />, trailing: <kbd>⌘I</kbd> },
+  { value: "settings", label: "Open settings", leading: <Layers3Icon />, trailing: <kbd>⌘,</kbd> },
+  { value: "profile", label: "Your profile", leading: <UserIcon />, trailing: <kbd>⌘P</kbd> },
 ];
 
 <Combobox
@@ -1505,7 +1505,7 @@ function buildErrorFormCode(multiple: boolean): string {
   return multiple
     ? `const topicOptions = [
   { value: "design", label: "Design", leading: <PaletteIcon /> },
-  { value: "eng", label: "Engineering", leading: <Code02Icon /> },
+  { value: "eng", label: "Engineering", leading: <CodeIcon /> },
   // …
 ];
 
@@ -1669,8 +1669,8 @@ function buildCreatableCode(creatable: boolean, gated: boolean): string {
   p.push('emptyMessage="No teammates found."');
   const directory = [
     "const [people, setPeople] = React.useState([",
-    '  { value: "olivia", label: "Olivia Rhye", supporting: "olivia@untitledui.com", leading: <Avatar size="xs" src="/olivia.jpg" name="Olivia Rhye" alt="" /> },',
-    '  { value: "phoenix", label: "Phoenix Baker", supporting: "phoenix@untitledui.com", leading: <Avatar size="xs" src="/phoenix.jpg" name="Phoenix Baker" alt="" /> },',
+    '  { value: "olivia", label: "Olivia Rhye", supporting: "olivia@example.com", leading: <Avatar size="xs" src="/olivia.jpg" name="Olivia Rhye" alt="" /> },',
+    '  { value: "phoenix", label: "Phoenix Baker", supporting: "phoenix@example.com", leading: <Avatar size="xs" src="/phoenix.jpg" name="Phoenix Baker" alt="" /> },',
     "  // …the rest of the directory",
     "]);",
     "const [value, setValue] = React.useState<string[]>([]);",
@@ -1958,7 +1958,7 @@ const REF_CREATABLE_CODE = [
   "<Combobox",
   "  multiple",
   '  label="Recipients"',
-  '  options={[{ value: "olivia@untitledui.com", label: "Olivia Rhye" }]}',
+  '  options={[{ value: "olivia@example.com", label: "Olivia Rhye" }]}',
   '  placeholder="Name or email…"',
   "  creatable",
   "  createLabel={(q) => `Invite “${q}”`}",
@@ -1996,7 +1996,7 @@ function CreatableGatedReference() {
       <Combobox
         multiple
         label="Recipients"
-        options={[{ value: "olivia@untitledui.com", label: "Olivia Rhye" }]}
+        options={[{ value: "olivia@example.com", label: "Olivia Rhye" }]}
         value={recipients}
         onValueChange={(v) => setRecipients(v)}
         placeholder="Name or email…"
@@ -2030,7 +2030,7 @@ const CB_SLOTS_CODE = `{/* no leading glyph by default — a combobox is not inh
 <Combobox label="Command" options={commands} />
 
 {/* opt into one, magnifier or otherwise — it is just a node */}
-<Combobox label="Search" leading={<SearchLgIcon />} options={commands} />
+<Combobox label="Search" leading={<SearchIcon />} options={commands} />
 
 {/* trailing sits OUTSIDE the chevron + clear, which shift inward */}
 <Combobox label="Search" trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} options={commands} />
@@ -2052,7 +2052,7 @@ function ComboboxSlotsStory() {
     >
       <div className="flex w-full max-w-md flex-col gap-4">
         <Combobox label="Command" options={CB_SLOT_OPTIONS} />
-        <Combobox label="Search" leading={<SearchLgIcon />} options={CB_SLOT_OPTIONS} />
+        <Combobox label="Search" leading={<SearchIcon />} options={CB_SLOT_OPTIONS} />
         <Combobox
           label="Search"
           trailing={
@@ -2190,7 +2190,7 @@ export function ComboboxPage() {
 
 const topics = [
   { value: "design", label: "Design", leading: <PaletteIcon /> },
-  { value: "eng", label: "Engineering", leading: <Code02Icon /> },
+  { value: "eng", label: "Engineering", leading: <CodeIcon /> },
   // …
 ];
 
@@ -2236,7 +2236,7 @@ const topics = [
 ];
 
 {/* opt into a search glyph — nothing renders there unless you ask */}
-<Combobox options={countries} leading={<SearchLgIcon />} placeholder="Search countries…" />
+<Combobox options={countries} leading={<SearchIcon />} placeholder="Search countries…" />
 
 {/* ghost-text autocomplete — typing “un” completes “United States” */}
 <Combobox options={countries} defaultInputValue="un" placeholder="Type “un”…" clearable />
@@ -2254,7 +2254,7 @@ const topics = [
       >
         <div className="flex w-full max-w-3xl flex-wrap items-start gap-4">
           <div className="w-full max-w-3xs">
-            <Combobox options={COUNTRIES} leading={<SearchLgIcon />} placeholder="Search countries…" emptyMessage="No countries found." />
+            <Combobox options={COUNTRIES} leading={<SearchIcon />} placeholder="Search countries…" emptyMessage="No countries found." />
           </div>
           <div className="w-full max-w-3xs">
             <Combobox options={COUNTRIES} defaultInputValue="un" placeholder="Type “un”…" emptyMessage="No countries found." clearable />
@@ -2316,7 +2316,7 @@ const topics = [
         description="Every row reads its display metadata from options: an <Avatar> or icon or status dot in leading, a muted supporting line, and a trailing node such as a ⌘-hint. Because it comes from options, a single-select mirrors the chosen row's label onto the field (and a multi-select onto its chips) with no per-row props."
         code={`{/* people — avatar leading + email supporting */}
 const people = [
-  { value: "olivia", label: "Olivia Rhye", supporting: "olivia@untitledui.com", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
+  { value: "olivia", label: "Olivia Rhye", supporting: "olivia@example.com", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   // …
 ];
 <Combobox options={people} defaultValue="olivia" placeholder="Search teammates…" clearable />
@@ -2331,8 +2331,8 @@ const statuses = [
 
 {/* icons — a bare glyph in leading (auto-sized by the slot); one row disabled */}
 const languages = [
-  { value: "en", label: "English", leading: <Translate01Icon /> },
-  { value: "es", label: "Spanish", leading: <Translate01Icon />, disabled: true },
+  { value: "en", label: "English", leading: <LanguagesIcon /> },
+  { value: "es", label: "Spanish", leading: <LanguagesIcon />, disabled: true },
   // …
 ];
 <Combobox options={languages} placeholder="Pick a language…" clearable />
@@ -2367,8 +2367,8 @@ const commands = [
         title="Chips — options-driven vs renderChip"
         description="In multiple mode the chips read their label and leading node from the value's options entry, so a rich row automatically yields a rich pill. renderChip overrides only the pill content (here: emails instead of names) while the rows keep their options display."
         code={`const people = [
-  { value: "olivia", label: "Olivia Rhye", supporting: "olivia@untitledui.com", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
-  { value: "lana", label: "Lana Steiner", supporting: "lana@untitledui.com", leading: <Avatar size="xs" src={src2} name="Lana Steiner" alt="" /> },
+  { value: "olivia", label: "Olivia Rhye", supporting: "olivia@example.com", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
+  { value: "lana", label: "Lana Steiner", supporting: "lana@example.com", leading: <Avatar size="xs" src={src2} name="Lana Steiner" alt="" /> },
   // …
 ];
 
@@ -2412,7 +2412,7 @@ const commands = [
         description='The two bounded layout knobs, shared verbatim with Select. display="tags" (the default) renders removable chips; display="count" collapses them to "N selected" (+ supportingText) and keeps the field typeable at a fixed bar height. For tags, maxRows caps the rows: off = wrap and grow, 1 = one sideways-scrolling line, 2 = two rows then vertical scroll.'
         code={`const topics = [
   { value: "design", label: "Design", leading: <PaletteIcon /> },
-  { value: "eng", label: "Engineering", leading: <Code02Icon /> },
+  { value: "eng", label: "Engineering", leading: <CodeIcon /> },
   // …
 ];
 const all = topics.map((t) => t.value);
@@ -2448,8 +2448,8 @@ const all = topics.map((t) => t.value);
         title="Groups"
         description="Nest options as { label, options }[] to section the list — filtering narrows within each group and hides groups that empty out. Group labels are inert and keyboard nav skips them. Groups compose with multiple too: checkbox rows plus chips."
         code={`const frameworks = [
-  { label: "Frontend", options: [{ value: "react", label: "React", leading: <LayersThree01Icon /> }, { value: "vue", label: "Vue", leading: <LayersThree01Icon /> }] },
-  { label: "Backend", options: [{ value: "express", label: "Express", leading: <Code02Icon /> }, { value: "nest", label: "NestJS", leading: <Code02Icon /> }] },
+  { label: "Frontend", options: [{ value: "react", label: "React", leading: <Layers3Icon /> }, { value: "vue", label: "Vue", leading: <Layers3Icon /> }] },
+  { label: "Backend", options: [{ value: "express", label: "Express", leading: <CodeIcon /> }, { value: "nest", label: "NestJS", leading: <CodeIcon /> }] },
 ];
 
 {/* single — filtering narrows within each group; empty groups disappear */}

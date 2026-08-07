@@ -15,7 +15,7 @@ the toast type marks. **Internal** — not exported by the package barrel, and i
 
 It is now **almost entirely typed re-exports of `lucide-react`**. It used to be 43 inline drawings,
 for one reason: the catalogue re-exported `@untitledui/icons`, an _optional_ peer, so a consumer who
-installed `@jenosize/ui` and nothing else would have got a `<Select>` with no chevron. Lucide is ISC
+installed `jenosizeui` and nothing else would have got a `<Select>` with no chevron. Lucide is ISC
 and a plain `dependency`, so that constraint is gone. Seven shapes stay hand-drawn because Lucide has
 no equivalent — see [Tier-1 provenance](#tier-1-provenance-housetsx--audited-2026-08-07-then-largely-dissolved).
 
@@ -36,12 +36,12 @@ prop narrowing; neither adds geometry.
 ## Naming
 
 ```ts
-import { SearchIcon, HomeIcon } from "@jenosize/ui/icons"; // core, unprefixed
-import { PaymentVisaIcon } from "@jenosize/ui/icons/payment"; // 58
-import { AppFigmaIcon } from "@jenosize/ui/icons/app"; // 23
-import { IntegrationClaudeIcon } from "@jenosize/ui/icons/integration"; // 16
-import { FlagThRectIcon, FlagThSquareIcon } from "@jenosize/ui/icons/flag"; // 271 × 2
-import { FileTypeIcon } from "@jenosize/ui/icons/file"; // 1 component
+import { SearchIcon, HomeIcon } from "jenosizeui/icons"; // core, unprefixed
+import { PaymentVisaIcon } from "jenosizeui/icons/payment"; // 58
+import { AppFigmaIcon } from "jenosizeui/icons/app"; // 23
+import { IntegrationClaudeIcon } from "jenosizeui/icons/integration"; // 16
+import { FlagThRectIcon, FlagThSquareIcon } from "jenosizeui/icons/flag"; // 271 × 2
+import { FileTypeIcon } from "jenosizeui/icons/file"; // 1 component
 ```
 
 Three rules, in order of how much work they do:
@@ -54,7 +54,7 @@ Three rules, in order of how much work they do:
    `IntegrationFigmaIcon` is what separates them. `core` is the unprefixed default family — an app
    author writes `SearchIcon`, not `CoreSearchLgIcon`.
 3. **The source is a subpath, never an identifier prefix.** A second source later becomes
-   `@jenosize/ui/icons/lucide`, and its `SearchIcon` cannot collide with ours because they are
+   `jenosizeui/icons/lucide`, and its `SearchIcon` cannot collide with ours because they are
    different modules. Encoding the source in the name (`UuiSearchLgIcon`) would tax ~2,000
    identifiers forever to solve a problem the module system already solves.
 
@@ -120,7 +120,7 @@ why `SunIcon` / `CheckIcon` / ~12 others existed **twice** in this repo with dif
 Lucide is ISC — a genuine OSI grant naming distribution — so it can simply be a `dependency`. One
 source, one drawing per glyph, no argument to maintain. `@untitledui/file-icons` went with it: it
 ships **no licence file at all**, its MIT claim existing only in npm metadata, and the
-`@jenosize/ui/icons/file` subpath it backed was dropped rather than kept on an unverifiable grant.
+`jenosizeui/icons/file` subpath it backed was dropped rather than kept on an unverifiable grant.
 
 **Do not reintroduce either package.** `pnpm icons:check` fails on any `@untitledui/*` import or
 dependency entry, and on `lucide-react` being anything other than a plain `dependency`.
@@ -152,7 +152,7 @@ argument — that makes the resemblance a non-issue.
 `AGENTS.md` §1 and `scripts/release.mjs` both point here for it, so the procedure is written down
 here rather than assumed. Publishing is a one-way door — a version cannot be replaced, only
 deprecated, and unpublish is blocked after 72h — and it releases Jenosize-owned code as MIT under a
-Jenosize-scoped name. Neither is a gate's call to make, so it is a person's.
+name that is public and permanent. Neither is a gate's call to make, so it is a person's.
 
 **What sign-off attests**, all four of which the gates above already prove mechanically — the
 signature is the owner agreeing to publish given that they hold:
@@ -166,7 +166,7 @@ signature is the owner agreeing to publish given that they hold:
 4. The library's own code is released MIT, permanently and irrevocably, to anyone.
 
 **Signed off:** Jay (owner, jay@jenosize.com) — **2026-08-07**, for the first publish of
-`@jenosize/ui`. Recorded when the npm publish step was added to the release ritual. A change of
+`jenosizeui`. Recorded when the npm publish step was added to the release ritual. A change of
 licence, scope, or name needs a fresh line here; a routine version bump does not.
 
 ---
@@ -228,7 +228,7 @@ glyph still keeps `aria-hidden` and still must not go through `<Slot>` (`docs/sl
 
 ## Demos import the public set
 
-`playground/` imports from `@jenosize/ui/icons`, never from a third-party icon package. A shown
+`playground/` imports from `jenosizeui/icons`, never from a third-party icon package. A shown
 snippet has to be copy-pasteable (`pnpm snippet:check`), and a demo that imports `lucide-react`
 teaches a package we do not ship. The gate enforces both the import ban and the absence of
 `lucide-react` from `package.json`.

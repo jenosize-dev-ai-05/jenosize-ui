@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Button, Callout, Card, ILLUSTRATION_TYPES, Illustration, type IllustrationSize, type IllustrationType } from "../../src";
-import { File02Icon } from "../../src/entries/icons";
+import { FileIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -202,7 +202,7 @@ const ICON_OR_DRAWING_CODE = `{/* page scale — the drawing */}
 
 {/* card scale — the glyph, because artwork out-shouts the panel around it */}
 <Callout
-  icon={<File02Icon />}
+  icon={<FileIcon />}
   size="sm"
   title="No invoices yet"
   description="Your first invoice will appear here."
@@ -226,7 +226,7 @@ function IconOrDrawingStory() {
         <div className="flex flex-col gap-2">
           <p className="font-mono text-xs text-tertiary">card scale — icon</p>
           <Card variant="outlined" padding="none" className="flex items-center justify-center">
-            <Callout icon={<File02Icon />} size="sm" title="No invoices yet" description="Your first invoice will appear here." />
+            <Callout icon={<FileIcon />} size="sm" title="No invoices yet" description="Your first invoice will appear here." />
           </Card>
         </div>
       </div>

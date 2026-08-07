@@ -2,7 +2,7 @@ import * as React from "react";
 import { z } from "zod";
 
 import { Card, cn, Badge, Button, Dialog, toast, type RadioOption, type SelectOption } from "../../src";
-import { Trash01Icon } from "../../src/entries/icons";
+import { TrashIcon } from "../../src/entries/icons";
 import { FormMessages, useForm, useWatch, type FieldOptions, type FieldValues, type FormMessagesValue, type JzForm } from "../../src/form";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -36,7 +36,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const hoursBetween = (from: string | null, to: string | null) => (from && to ? Math.abs(new Date(to).getTime() - new Date(from).getTime()) / 3_600_000 : 0);
 
 /** The one address the fake API rejects — every server-error story uses it. */
-const TAKEN_EMAIL = "olivia@untitledui.com";
+const TAKEN_EMAIL = "olivia@example.com";
 
 const ROLE_OPTIONS: FieldOptions<Role> = [
   { value: "design", label: "Design" },
@@ -586,7 +586,7 @@ const [, Form] = useForm<InviteValues>({
       />
 
       {/* disabled automatically at \`min\` */}
-      <row.Remove leading={<Trash01Icon />} aria-label="Remove invite" className={row.first ? "mt-7" : undefined} />
+      <row.Remove leading={<TrashIcon />} aria-label="Remove invite" className={row.first ? "mt-7" : undefined} />
     </div>
   )}
 </Form.Array>`;
@@ -619,7 +619,7 @@ function InvitesStory() {
                   className="min-w-0 flex-1"
                 />
                 <row.Select name="role" label={row.first ? "Role" : undefined} options={ROLE_OPTIONS} validate={{ required: true }} />
-                <row.Remove leading={<Trash01Icon />} aria-label="Remove invite" className={row.first ? "mt-7" : undefined} />
+                <row.Remove leading={<TrashIcon />} aria-label="Remove invite" className={row.first ? "mt-7" : undefined} />
               </div>
             )}
           </Form.Array>
@@ -724,7 +724,7 @@ function DirtyStory() {
   const [guard, setGuard] = React.useState(true);
 
   const [form, Form] = useForm<ProfileValues>({
-    defaultValues: { name: "Olivia Rhye", title: "Product Designer", email: "olivia@untitledui.com" },
+    defaultValues: { name: "Olivia Rhye", title: "Product Designer", email: "olivia@example.com" },
     onSubmit: async (_values, api) => {
       await sleep(300);
       setPatched(JSON.stringify(api.dirtyValues()));

@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Card, Button, InputAddon, NumberInput, type NumberInputSize, type NumberInputVariant } from "../../src";
-import { Headphones01Icon, PackageIcon, Trash01Icon } from "../../src/entries/icons";
+import { HeadphonesIcon, PackageIcon, TrashIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -84,7 +84,7 @@ type Cfg = {
 };
 
 /** Units read naturally on a number field, so the shared slot axis uses them here. */
-const NI_SLOT_DEMO = { icon: <Trash01Icon />, iconCode: "<Trash01Icon />", leadingText: "$", trailingText: "kg", addonText: "min", buttonLabel: "Max" };
+const NI_SLOT_DEMO = { icon: <TrashIcon />, iconCode: "<TrashIcon />", leadingText: "$", trailingText: "kg", addonText: "min", buttonLabel: "Max" };
 
 function buildCode(c: Cfg): string {
   const p = [`label="${c.label || "Quantity"}"`];
@@ -230,13 +230,13 @@ type CartLine = { id: string; name: string; meta: string; price: number; stock: 
 
 const CART_LINES: CartLine[] = [
   { id: "ch-1044", name: "Ergonomic desk chair", meta: "Graphite · SKU CH-1044", price: 149.99, stock: 8, icon: <PackageIcon /> },
-  { id: "hp-220", name: "Studio headphones", meta: "Black · SKU HP-220", price: 89.5, stock: 3, icon: <Headphones01Icon /> },
+  { id: "hp-220", name: "Studio headphones", meta: "Black · SKU HP-220", price: 89.5, stock: 3, icon: <HeadphonesIcon /> },
 ];
 
 const CART_CODE = `function CartRows() {
   const lines = [
     { id: "ch-1044", name: "Ergonomic desk chair", meta: "Graphite · SKU CH-1044", price: 149.99, stock: 8, icon: <PackageIcon /> },
-    { id: "hp-220", name: "Studio headphones", meta: "Black · SKU HP-220", price: 89.5, stock: 3, icon: <Headphones01Icon /> },
+    { id: "hp-220", name: "Studio headphones", meta: "Black · SKU HP-220", price: 89.5, stock: 3, icon: <HeadphonesIcon /> },
   ];
   const [qty, setQty] = React.useState<Record<string, number | null>>({ "ch-1044": 1, "hp-220": 2 });
   const [removed, setRemoved] = React.useState<string[]>([]);
@@ -272,7 +272,7 @@ const CART_CODE = `function CartRows() {
           <Button
             variant="tertiary"
             iconOnly
-            leading={<Trash01Icon />}
+            leading={<TrashIcon />}
             aria-label={\`Remove \${line.name}\`}
             onClick={() => setRemoved((r) => [...r, line.id])}
           />
@@ -319,7 +319,7 @@ function CartRows() {
             className="w-28"
           />
           <span className="w-20 shrink-0 text-right font-sans text-sm font-medium text-primary">{USD.format((qty[line.id] ?? 0) * line.price)}</span>
-          <Button variant="tertiary" iconOnly leading={<Trash01Icon />} aria-label={`Remove ${line.name}`} onClick={() => setRemoved((r) => [...r, line.id])} />
+          <Button variant="tertiary" iconOnly leading={<TrashIcon />} aria-label={`Remove ${line.name}`} onClick={() => setRemoved((r) => [...r, line.id])} />
         </div>
       ))}
 

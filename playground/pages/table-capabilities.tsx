@@ -17,16 +17,16 @@ import {
 import {
   AlertCircleIcon,
   ArchiveIcon,
-  Copy01Icon,
-  Download01Icon,
-  FolderDownloadIcon,
-  Inbox01Icon,
-  LinkExternal01Icon,
-  Pencil01Icon,
+  CopyIcon,
+  DownloadIcon,
+  FolderDownIcon,
+  InboxIcon,
+  ExternalLinkIcon,
+  PencilIcon,
   PlusIcon,
-  RefreshCw01Icon,
-  SearchLgIcon,
-  Trash01Icon,
+  RefreshCwIcon,
+  SearchIcon,
+  TrashIcon,
 } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -421,9 +421,9 @@ function serializeWidthColumns(widthCase: WidthCase) {
 function buildColumnWidthCode(state: { stage: Stage }) {
   // The THREE rows the preview renders, field for field — not a plausible-looking stand-in.
   const rows = `const rows = [
-  { id: "1", name: "Olivia Rhye", email: "olivia0@untitledui.com", plan: "Free", seats: 1 },
-  { id: "2", name: "Phoenix Baker", email: "phoenix1@untitledui.com", plan: "Team", seats: 2 },
-  { id: "3", name: "Lana Steiner", email: "lana2@untitledui.com", plan: "Business", seats: 3 },
+  { id: "1", name: "Olivia Rhye", email: "olivia0@example.com", plan: "Free", seats: 1 },
+  { id: "2", name: "Phoenix Baker", email: "phoenix1@example.com", plan: "Team", seats: 2 },
+  { id: "3", name: "Lana Steiner", email: "lana2@example.com", plan: "Business", seats: 3 },
 ];`;
 
   // A blank line + a naming comment per example, so four sibling column sets don't read as a wall.
@@ -728,7 +728,7 @@ function ToolbarBandBlock() {
         ...(columnVisibility && { columnVisibility: true as const }),
         ...(actions && {
           actions: (
-            <Button size="sm" variant="secondary" leading={<Download01Icon />}>
+            <Button size="sm" variant="secondary" leading={<DownloadIcon />}>
               Export
             </Button>
           ),
@@ -742,7 +742,7 @@ function ToolbarBandBlock() {
   const toolbarKeys = [
     search ? " search: true" : "",
     columnVisibility ? " columnVisibility: true" : "",
-    actions ? ' actions: <Button variant="secondary" leading={<Download01Icon />}>Export</Button>' : "",
+    actions ? ' actions: <Button variant="secondary" leading={<DownloadIcon />}>Export</Button>' : "",
   ].filter(Boolean);
 
   // Spelled `{{}}` rather than `{{ }}` when every key is off — that empty literal is the thing the
@@ -1017,7 +1017,7 @@ function ToolbarActionsBlock() {
     exportAction || inviteAction ? (
       <>
         {exportAction ? (
-          <Button size="sm" variant="secondary" leading={<Download01Icon />}>
+          <Button size="sm" variant="secondary" leading={<DownloadIcon />}>
             Export
           </Button>
         ) : null}
@@ -1067,7 +1067,7 @@ function ToolbarActionsBlock() {
       <>${
         exportAction
           ? `
-        <Button size="sm" variant="secondary" leading={<Download01Icon />}>Export</Button>`
+        <Button size="sm" variant="secondary" leading={<DownloadIcon />}>Export</Button>`
           : ""
       }${
         inviteAction
@@ -1132,7 +1132,7 @@ function CustomToolbarBlock() {
             <Input
               size="sm"
               type="text"
-              leading={<SearchLgIcon />}
+              leading={<SearchIcon />}
               placeholder="Search everything"
               aria-label="Search members"
               value={query}
@@ -1196,7 +1196,7 @@ const toggleStatus = (value) => {
 
 <Input
   size="sm"
-  leading={<SearchLgIcon />}
+  leading={<SearchIcon />}
   placeholder="Search everything"
   aria-label="Search members"
   value={query}
@@ -1312,7 +1312,7 @@ function HeaderBlock() {
           headerActions={
             actions ? (
               <div className="flex gap-2">
-                <Button size="sm" variant="secondary" leading={<Download01Icon />}>
+                <Button size="sm" variant="secondary" leading={<DownloadIcon />}>
                   Export
                 </Button>
                 <Button size="sm" leading={<PlusIcon />}>
@@ -1346,7 +1346,7 @@ ${[
   actions
     ? `  headerActions={
     <div className="flex gap-2">
-      <Button size="sm" variant="secondary" leading={<Download01Icon />}>Export</Button>
+      <Button size="sm" variant="secondary" leading={<DownloadIcon />}>Export</Button>
       <Button size="sm" leading={<PlusIcon />}>Invite</Button>
     </div>
   }`
@@ -1568,12 +1568,12 @@ function RowActionsBlock() {
             items: (row) => [
               // A real anchor, not an onClick that calls the router — so ⌘-click and "copy link
               // address" work. It points at this page, so the demo does not navigate away.
-              { label: "Open", icon: <LinkExternal01Icon />, href: `#/components/table?member=${row.id}` },
-              { label: "Edit", icon: <Pencil01Icon />, onClick: () => {} },
-              { label: "Move", icon: <FolderDownloadIcon />, onClick: () => {} },
+              { label: "Open", icon: <ExternalLinkIcon />, href: `#/components/table?member=${row.id}` },
+              { label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+              { label: "Move", icon: <FolderDownIcon />, onClick: () => {} },
               {
                 label: "Delete",
-                icon: <Trash01Icon />,
+                icon: <TrashIcon />,
                 tone: "error",
                 onClick: () => {},
                 confirm: { title: `Delete ${row.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
@@ -1610,13 +1610,13 @@ function RowActionsBlock() {
     variant: "${variant}",${maxValue === undefined ? "" : `\n    max: ${maxValue},   {/* ${maxValue - 1} inline + an overflow menu */}`}
     items: (r) => [
       {/* a real <a> — ⌘-click, middle-click and "copy link address" all work */}
-      { label: "Open", icon: <LinkExternal01Icon />, href: \`/members/\${r.id}\` },
+      { label: "Open", icon: <ExternalLinkIcon />, href: \`/members/\${r.id}\` },
 
-      { label: "Edit", icon: <Pencil01Icon />, onClick: () => edit(r) },
-      { label: "Move", icon: <FolderDownloadIcon />, onClick: () => move(r) },
+      { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+      { label: "Move", icon: <FolderDownIcon />, onClick: () => move(r) },
 
       {/* a confirm routes through the table's ONE shared dialog */}
-      { label: "Delete", icon: <Trash01Icon />, tone: "error", onClick: () => remove(r),
+      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
 
@@ -1638,13 +1638,13 @@ function RowActionsBlock() {
 function menuItems(row: Member, structured: boolean): readonly RowMenuItem[] {
   const del = {
     label: "Delete",
-    icon: <Trash01Icon />,
+    icon: <TrashIcon />,
     tone: "error" as const,
     onClick: () => {},
     confirm: { title: `Delete ${row.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
   };
-  const edit = { label: "Edit", icon: <Pencil01Icon />, onClick: () => {} };
-  const duplicate = { label: "Duplicate", icon: <Copy01Icon />, onClick: () => {} };
+  const edit = { label: "Edit", icon: <PencilIcon />, onClick: () => {} };
+  const duplicate = { label: "Duplicate", icon: <CopyIcon />, onClick: () => {} };
 
   if (!structured) return [edit, duplicate, del];
 
@@ -1653,7 +1653,7 @@ function menuItems(row: Member, structured: boolean): readonly RowMenuItem[] {
     { separator: true },
     {
       label: "Move to",
-      icon: <FolderDownloadIcon />,
+      icon: <FolderDownIcon />,
       items: [
         { label: "Engineering", onClick: () => {} },
         { label: "Design", onClick: () => {} },
@@ -1672,11 +1672,11 @@ const FLAT_MENU_CODE = `<Table
   rowActions={{
     variant: "menu",
     items: (r) => [
-      { label: "Edit", icon: <Pencil01Icon />, onClick: () => edit(r) },
-      { label: "Duplicate", icon: <Copy01Icon />, onClick: () => duplicate(r) },
+      { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+      { label: "Duplicate", icon: <CopyIcon />, onClick: () => duplicate(r) },
 
       {/* tone tints the row; confirm gates it through the table's ONE shared dialog */}
-      { label: "Delete", icon: <Trash01Icon />, tone: "error", onClick: () => remove(r),
+      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
     ],
@@ -1691,15 +1691,15 @@ const STRUCTURED_MENU_CODE = `<Table
     items: (r) => [
       {/* a titled cluster — the rows that change the record */}
       { group: "Manage", items: [
-        { label: "Edit", icon: <Pencil01Icon />, onClick: () => edit(r) },
-        { label: "Duplicate", icon: <Copy01Icon />, onClick: () => duplicate(r) },
+        { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+        { label: "Duplicate", icon: <CopyIcon />, onClick: () => duplicate(r) },
       ] },
 
       {/* a rule, so the destructive row is not one slip from Duplicate */}
       { separator: true },
 
       {/* a submenu — a label WITH items. Nests to any depth */}
-      { label: "Move to", icon: <FolderDownloadIcon />, items: [
+      { label: "Move to", icon: <FolderDownIcon />, items: [
         { label: "Engineering", onClick: () => move(r, "eng") },
         { label: "Design", onClick: () => move(r, "design") },
         { label: "Archive", icon: <ArchiveIcon />, onClick: () => archive(r) },
@@ -1711,7 +1711,7 @@ const STRUCTURED_MENU_CODE = `<Table
       { separator: true },
 
       {/* still a row ACTION at any depth: tone tints it, confirm gates it */}
-      { label: "Delete", icon: <Trash01Icon />, tone: "error", onClick: () => remove(r),
+      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
     ],
@@ -1824,8 +1824,8 @@ function RowClickBlock() {
           rowClick={mode === "handler" ? (row) => setOpened(row.name) : mode}
           rowActions={{
             items: (row) => [
-              { label: "Edit", icon: <Pencil01Icon />, onClick: () => setActioned(`Edit ${row.name}`) },
-              { label: "Delete", icon: <Trash01Icon />, tone: "error", onClick: () => setActioned(`Delete ${row.name}`) },
+              { label: "Edit", icon: <PencilIcon />, onClick: () => setActioned(`Edit ${row.name}`) },
+              { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => setActioned(`Delete ${row.name}`) },
             ],
           }}
         />
@@ -1861,8 +1861,8 @@ ${mode === "handler" ? "  // `open` is your own — a router push, a drawer, a d
   // the actions cell swallows its own clicks — an ✎ never fires the rowClick behind it
   rowActions={{
     items: (r) => [
-      { label: "Edit", icon: <Pencil01Icon />, onClick: () => edit(r) },
-      { label: "Delete", icon: <Trash01Icon />, tone: "error", onClick: () => remove(r) },
+      { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r) },
     ],
   }}
 />
@@ -2361,12 +2361,12 @@ type CustomVisual = (typeof CUSTOM_VISUALS)[number];
 /** One source of truth for the custom empty's visual — the preview and the snippet both read it. */
 function customVisualProps(visual: CustomVisual): CalloutVisual {
   const [kind, name] = visual.split(": ") as [string, string];
-  return kind === "illustration" ? { illustration: name as IllustrationType } : { icon: <Inbox01Icon /> };
+  return kind === "illustration" ? { illustration: name as IllustrationType } : { icon: <InboxIcon /> };
 }
 
 function customVisualSource(visual: CustomVisual) {
   const [kind, name] = visual.split(": ") as [string, string];
-  return kind === "illustration" ? `illustration="${name}"` : `icon={<Inbox01Icon />}`;
+  return kind === "illustration" ? `illustration="${name}"` : `icon={<InboxIcon />}`;
 }
 
 function StatesBlock() {
@@ -2409,8 +2409,8 @@ function StatesBlock() {
                 title="Couldn't reach the members service"
                 description="We retried twice and gave up. If this keeps happening, the status page will say why."
                 actions={[
-                  { label: "Try again", onClick: () => setPhase("loading"), leading: <RefreshCw01Icon />, variant: "primary" },
-                  { label: "Status page", href: "#/components/table", leading: <LinkExternal01Icon /> },
+                  { label: "Try again", onClick: () => setPhase("loading"), leading: <RefreshCwIcon />, variant: "primary" },
+                  { label: "Status page", href: "#/components/table", leading: <ExternalLinkIcon /> },
                 ]}
               />
             ) : undefined
@@ -2516,8 +2516,8 @@ const table = useTable({ rows: data ?? [], columns, getRowId: (r) => r.id });
       title="Couldn't reach the members service"
       description="We retried twice and gave up. If this keeps happening, the status page will say why."
       actions={[
-        { label: "Try again", onClick: refetch, leading: <RefreshCw01Icon />, variant: "primary" },
-        { label: "Status page", href: "/status", leading: <LinkExternal01Icon /> },
+        { label: "Try again", onClick: refetch, leading: <RefreshCwIcon />, variant: "primary" },
+        { label: "Status page", href: "/status", leading: <ExternalLinkIcon /> },
       ]}
     />
   }`

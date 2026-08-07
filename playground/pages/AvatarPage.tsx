@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Card, cn, Avatar, AvatarAddButton, AvatarGroup, AvatarLabelGroup, AvatarProfilePhoto, DropdownMenu } from "../../src";
-import { BoxIcon, Building02Icon, Camera01Icon, CpuChip01Icon, LogOut01Icon, Settings01Icon, User01Icon } from "../../src/entries/icons";
+import { BoxIcon, BuildingIcon, CameraIcon, CpuIcon, LogOutIcon, SettingsIcon, UserIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -25,15 +25,15 @@ function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<type
 const SIZES_ALL = ["xxs", "xs", "sm", "md", "lg", "xl", "2xl"] as const;
 
 const PEOPLE = [
-  { name: "Olivia Rhye", img: 1, email: "olivia@untitledui.com" },
-  { name: "Phoenix Baker", img: 12, email: "phoenix@untitledui.com" },
-  { name: "Lana Steiner", img: 5, email: "lana@untitledui.com" },
-  { name: "Demi Wilkinson", img: 9, email: "demi@untitledui.com" },
-  { name: "Candice Wu", img: 20, email: "candice@untitledui.com" },
-  { name: "Natali Craig", img: 16, email: "natali@untitledui.com" },
-  { name: "Drew Cano", img: 33, email: "drew@untitledui.com" },
-  { name: "Orlando Diggs", img: 68, email: "orlando@untitledui.com" },
-  { name: "Andi Lane", img: 47, email: "andi@untitledui.com" },
+  { name: "Olivia Rhye", img: 1, email: "olivia@example.com" },
+  { name: "Phoenix Baker", img: 12, email: "phoenix@example.com" },
+  { name: "Lana Steiner", img: 5, email: "lana@example.com" },
+  { name: "Demi Wilkinson", img: 9, email: "demi@example.com" },
+  { name: "Candice Wu", img: 20, email: "candice@example.com" },
+  { name: "Natali Craig", img: 16, email: "natali@example.com" },
+  { name: "Drew Cano", img: 33, email: "drew@example.com" },
+  { name: "Orlando Diggs", img: 68, email: "orlando@example.com" },
+  { name: "Andi Lane", img: 47, email: "andi@example.com" },
 ] as const;
 
 const photo = (img: number) => `https://i.pravatar.cc/150?img=${img}`;
@@ -63,15 +63,15 @@ const ICON_OPTIONS = [
 type IconKey = (typeof ICON_OPTIONS)[number]["value"];
 
 const ICON_ELEMENT: Record<Exclude<IconKey, "user">, React.ReactNode> = {
-  building: <Building02Icon />,
-  camera: <Camera01Icon />,
-  bot: <CpuChip01Icon />,
+  building: <BuildingIcon />,
+  camera: <CameraIcon />,
+  bot: <CpuIcon />,
 };
 
 const ICON_NAME: Record<Exclude<IconKey, "user">, string> = {
-  building: "Building02Icon",
-  camera: "Camera01Icon",
-  bot: "CpuChip01Icon",
+  building: "BuildingIcon",
+  camera: "CameraIcon",
+  bot: "CpuIcon",
 };
 
 /* ---------------------------------------------------------------- category heading */
@@ -369,7 +369,7 @@ function LabelPlayground() {
     size: "md",
     shape: "circle",
     title: "Olivia Rhye",
-    subtitle: "olivia@untitledui.com",
+    subtitle: "olivia@example.com",
     indicator: "none",
     src: photo(1),
   });
@@ -558,7 +558,7 @@ const VERIFIED_ROW = [
 ] as const;
 
 /** Cycle of custom placeholder icons — one size row demos both axes at once. */
-const CUSTOM_ICON_CYCLE = [<Building02Icon key="b" />, <Camera01Icon key="c" />, <CpuChip01Icon key="o" />] as const;
+const CUSTOM_ICON_CYCLE = [<BuildingIcon key="b" />, <CameraIcon key="c" />, <CpuIcon key="o" />] as const;
 
 /* ---------------------------------------------------------------- killer demo */
 
@@ -567,7 +567,7 @@ function ProjectMembersCard() {
     <Card padding="lg" className="w-full max-w-2xl">
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div className="flex flex-col gap-5">
-          <AvatarLabelGroup size="lg" src={photo(1)} title="Olivia Rhye" subtitle="olivia@untitledui.com" verified />
+          <AvatarLabelGroup size="lg" src={photo(1)} title="Olivia Rhye" subtitle="olivia@example.com" verified />
           <div className="flex items-center gap-3">
             <AvatarGroup aria-label="Project members" max={5} spacing="tight">
               {PEOPLE.slice(0, 4).map((p) => (
@@ -619,7 +619,7 @@ const GLANCE_CODE = `{/* photo */}
 
 const PROJECT_MEMBERS_CODE = `<Card padding="lg" className="w-full max-w-2xl">
   {/* owner */}
-  <AvatarLabelGroup size="lg" src={olivia} title="Olivia Rhye" subtitle="olivia@untitledui.com" verified />
+  <AvatarLabelGroup size="lg" src={olivia} title="Olivia Rhye" subtitle="olivia@example.com" verified />
 
   {/* members — one broken src falls back to initials inside the stack */}
   <AvatarGroup aria-label="Project members" max={5} spacing="tight">
@@ -926,7 +926,7 @@ function fallbackAvatar(state: FallbackState) {
       return <Avatar size="2xl" />;
     }
     case "custom-icon": {
-      return <Avatar size="2xl" placeholderIcon={<Building02Icon />} />;
+      return <Avatar size="2xl" placeholderIcon={<BuildingIcon />} />;
     }
     case "placeholder": {
       return <Avatar size="2xl" placeholder={<span className="text-display-sm">🦊</span>} />;
@@ -940,7 +940,7 @@ const FALLBACK_CODE: Record<FallbackState, string> = {
 {/* image fails → falls straight through to the initials */}`,
   initials: `<Avatar size="2xl" name="Phoenix Baker" /> {/* no image → derived initials */}`,
   icon: `<Avatar size="2xl" /> {/* no image, no name → default user icon */}`,
-  "custom-icon": `<Avatar size="2xl" placeholderIcon={<Building02Icon />} /> {/* overrides the default icon */}`,
+  "custom-icon": `<Avatar size="2xl" placeholderIcon={<BuildingIcon />} /> {/* overrides the default icon */}`,
   placeholder: `<Avatar size="2xl" placeholder={<span className="text-display-sm">🦊</span>} /> {/* free-form node, lowest priority */}`,
 };
 
@@ -1021,10 +1021,10 @@ export function AvatarPage() {
     </button>
   }
   items={[
-    { label: "Profile", leading: <User01Icon /> },
-    { label: "Settings", leading: <Settings01Icon /> },
+    { label: "Profile", leading: <UserIcon /> },
+    { label: "Settings", leading: <SettingsIcon /> },
     { separator: true },
-    { label: "Sign out", leading: <LogOut01Icon />, variant: "destructive" },
+    { label: "Sign out", leading: <LogOutIcon />, variant: "destructive" },
   ]}
 />`}
       >
@@ -1035,10 +1035,10 @@ export function AvatarPage() {
             </button>
           }
           items={[
-            { label: "Profile", leading: <User01Icon /> },
-            { label: "Settings", leading: <Settings01Icon /> },
+            { label: "Profile", leading: <UserIcon /> },
+            { label: "Settings", leading: <SettingsIcon /> },
             { separator: true },
-            { label: "Sign out", leading: <LogOut01Icon />, variant: "destructive" },
+            { label: "Sign out", leading: <LogOutIcon />, variant: "destructive" },
           ]}
         />
       </ExampleBlock>
@@ -1154,7 +1154,7 @@ export function AvatarPage() {
         title="Custom placeholder icon"
         description="Override the fallback with any icon via placeholderIcon — one size row with varied icons demonstrates both axes."
         code={`{["xxs", "xs", "sm", "md", "lg", "xl", "2xl"].map((size, i) => (
-  <Avatar key={size} size={size} placeholderIcon={[<Building02Icon />, <Camera01Icon />, <CpuChip01Icon />][i % 3]} />
+  <Avatar key={size} size={size} placeholderIcon={[<BuildingIcon />, <CameraIcon />, <CpuIcon />][i % 3]} />
 ))}`}
       >
         <div className="flex flex-wrap items-end gap-4">

@@ -3,11 +3,10 @@ import * as React from "react";
 import { Badge, Card, Input, Tabs } from "../../src";
 import * as appIcons from "../../src/components/icons/app";
 import * as coreIcons from "../../src/components/icons/core";
-import { FILE_ICON_TYPES, FileTypeIcon, type FileIconType } from "../../src/components/icons/file";
 import * as flagIcons from "../../src/components/icons/flag";
 import * as integrationIcons from "../../src/components/icons/integration";
 import * as paymentIcons from "../../src/components/icons/payment";
-import { SearchLgIcon } from "../../src/entries/icons";
+import { SearchIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { PageHeader } from "../ui/PageHeader";
@@ -37,10 +36,17 @@ interface Family {
   blurb: string;
 }
 
-/** `Object.entries` minus the non-component exports (`FILE_ICON_TYPES` and friends). */
+/** `Object.entries` minus the non-component exports.
+ *
+ * `typeof === "function"` is NOT sufficient and silently rendered an EMPTY core grid: Lucide builds
+ * every icon with `forwardRef`, and a `forwardRef` result is a plain OBJECT carrying `$$typeof`, not
+ * a function. Our own hand-drawn glyphs and the vendored brand marks ARE functions, so the two forms
+ * have to be accepted side by side. */
+const isComponent = (v: unknown): boolean => typeof v === "function" || (typeof v === "object" && v !== null && "$$typeof" in v);
+
 const iconsOf = (mod: Record<string, unknown>): [string, AnyIcon][] =>
   Object.entries(mod)
-    .filter((e): e is [string, AnyIcon] => typeof e[1] === "function" && e[0].endsWith("Icon"))
+    .filter((e): e is [string, AnyIcon] => isComponent(e[1]) && e[0].endsWith("Icon"))
     // eslint-disable-next-line unicorn/no-array-sort -- `toSorted` is ES2023; this repo targets ES2021.
     .sort((a, b) => a[0].localeCompare(b[0], "en"));
 
@@ -51,7 +57,8 @@ const FAMILIES: Family[] = [
     importPath: "jenosizeui/icons",
     entries: iconsOf(coreIcons),
     tileClass: "size-6",
-    blurb: "The Untitled UI line set — one stroke weight, one 24×24 grid, everything inherits currentColor.",
+    blurb:
+      "The Lucide line set (ISC) — one stroke weight, one 24×24 grid, everything inherits currentColor. Names are Lucide's own, so lucide.dev is the search index.",
   },
   {
     slug: "payment",
@@ -76,8 +83,7 @@ const FAMILIES: Family[] = [
     importPath: "jenosizeui/icons/integration",
     entries: iconsOf(integrationIcons),
     tileClass: "size-6",
-    blurb:
-      "The tools an app connects TO. Separate from App because Untitled UI ships Figma and GitHub in both sets — the family prefix is what keeps them apart.",
+    blurb: "The tools an app connects TO. Separate from App because upstream ships Figma and GitHub in both sets — the family prefix is what keeps them apart.",
   },
   {
     slug: "flag",
@@ -150,7 +156,7 @@ function FamilyGrid({ family }: { family: Family }) {
           placeholder={`Filter ${family.entries.length} icons…`}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          leading={<SearchLgIcon />}
+          leading={<SearchIcon />}
           className="max-w-72"
         />
         <Badge color="neutral" variant="subtle" className="mt-6 shrink-0">
@@ -177,84 +183,10 @@ function FamilyGrid({ family }: { family: Family }) {
   );
 }
 
-/* The file family is ONE component with a closed `type` union, not per-icon exports — 50 small marks
- * do not justify 50 modules, and upstream holds them all internally anyway. So it gets its own grid
- * keyed by `type` rather than by export name. */
-function FileGrid() {
-  const [query, setQuery] = React.useState("");
-  const [tone, setTone] = React.useState<"color" | "mono" | "solid">("color");
-  const [selected, setSelected] = React.useState<FileIconType | null>(null);
-
-  const matches = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return FILE_ICON_TYPES.filter((t) => !q || t.includes(q));
-  }, [query]);
-
-  const chosen = selected && matches.includes(selected) ? selected : (matches[0] ?? null);
-
-  return (
-    <div className="flex flex-col gap-4">
-      <p className="max-w-2xl text-sm text-tertiary">
-        File-format marks. One component with a closed <code className="font-mono text-xs">type</code> union — a typo is a compile error, not a blank box.
-      </p>
-
-      <div className="flex items-center gap-3">
-        <Input
-          label="Search"
-          placeholder="Filter 52 formats…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          leading={<SearchLgIcon />}
-          className="max-w-72"
-        />
-        <Tabs
-          variant="pill"
-          size="sm"
-          className="mt-6 shrink-0"
-          value={tone}
-          onValueChange={(v) => setTone(v as typeof tone)}
-          items={[
-            { value: "color", label: "color" },
-            { value: "mono", label: "mono" },
-            { value: "solid", label: "solid" },
-          ]}
-        />
-      </div>
-
-      {chosen ? (
-        <CodeBlock
-          code={`import { FileTypeIcon } from "jenosizeui/icons/file";\n\n<FileTypeIcon type="${chosen}"${tone === "color" ? "" : ` tone="${tone}"`} className="size-10" />`}
-        />
-      ) : null}
-
-      <Card variant="outlined" padding="md">
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-1">
-          {matches.map((type) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() => setSelected(type)}
-              title={type}
-              className={[
-                "flex cursor-pointer flex-col items-center gap-2 rounded-lg px-2 py-3 transition",
-                "outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2",
-                type === chosen ? "bg-brand-primary" : "hover:bg-ghost-hover",
-              ].join(" ")}
-            >
-              <FileTypeIcon type={type} tone={tone} className="size-8" />
-              <span className="w-full truncate text-center font-mono text-[10px] leading-tight text-tertiary">{type}</span>
-            </button>
-          ))}
-        </div>
-      </Card>
-    </div>
-  );
-}
-
 /* ─────────────────────────────────────────────────────────────────────── page */
 
 export function IconsPage() {
-  const total = FAMILIES.reduce((n, f) => n + f.entries.length, 0) + FILE_ICON_TYPES.length;
+  const total = FAMILIES.reduce((n, f) => n + f.entries.length, 0);
 
   return (
     <div className="flex flex-col gap-16">
@@ -262,17 +194,17 @@ export function IconsPage() {
         title="Icons"
         description={
           <>
-            {total.toLocaleString("en")} icons across six families, each on its own subpath so a second source could join later without renaming anything. Click
-            a tile for its import line. Importing one icon ships one icon — the whole family stays out of your bundle.
+            {total.toLocaleString("en")} icons across five families, each on its own subpath so a second source could join later without renaming anything.
+            Click a tile for its import line. Importing one icon ships one icon — the whole family stays out of your bundle.
           </>
         }
-        importLine='import { SearchLgIcon } from "jenosizeui/icons"'
+        importLine='import { SearchIcon } from "jenosizeui/icons"'
       />
 
       <section className="flex flex-col gap-8">
         <Category
           title="Catalogue"
-          description="Every icon the library ships. The core set is referenced from @untitledui/icons rather than copied — the payment, app, integration and flag families are vendored from MIT sources. See docs/icon-policy.md for why the two differ."
+          description="Every icon the library ships. The core set is re-exported from lucide-react (ISC) rather than copied — the payment, app, integration and flag families are vendored from MIT sources. See docs/icon-policy.md for why the two differ."
         />
         <Tabs
           items={[
@@ -286,16 +218,6 @@ export function IconsPage() {
               ),
               content: () => <FamilyGrid family={f} />,
             })),
-            {
-              value: "file",
-              label: "File",
-              trailing: (
-                <Badge seamless shape="pill" size="sm">
-                  {FILE_ICON_TYPES.length}
-                </Badge>
-              ),
-              content: () => <FileGrid />,
-            },
           ]}
         />
       </section>

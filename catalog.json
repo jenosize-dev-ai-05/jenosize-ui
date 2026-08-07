@@ -6353,8 +6353,8 @@
       "playground": "#/components/icons",
       "specPath": "docs/components/icons.md",
       "spec": {
-        "summary": "~1,900 icons across six families, each on its own subpath. Import one, ship one.",
-        "import": "import { SearchLgIcon } from \"jenosizeui/icons\"",
+        "summary": "~2,600 icons across five families, each on its own subpath. Import one, ship one.",
+        "import": "import { SearchIcon } from \"jenosizeui/icons\"",
         "props": [
           {
             "for": null,
@@ -6386,14 +6386,14 @@
             ]
           }
         ],
-        "usage": "import { SearchLgIcon } from \"jenosizeui/icons\";\nimport { PaymentVisaIcon } from \"jenosizeui/icons/payment\";\nimport { FileTypeIcon } from \"jenosizeui/icons/file\";\n\n// Colour comes from the parent — an icon inherits `currentColor`.\n<SearchLgIcon className=\"size-5 text-tertiary\" />;\n\n// A non-square trademark sizes on ONE axis, so it keeps its aspect.\n<PaymentVisaIcon className=\"h-6\" />;\n\n// The file family is one component with a closed `type` union.\n<FileTypeIcon type=\"pdf\" className=\"size-10\" />;",
+        "usage": "import { SearchIcon } from \"jenosizeui/icons\";\nimport { PaymentVisaIcon } from \"jenosizeui/icons/payment\";\n\n// Colour comes from the parent — an icon inherits `currentColor`.\n<SearchIcon className=\"size-5 text-tertiary\" />;\n\n// A non-square trademark sizes on ONE axis, so it keeps its aspect.\n<PaymentVisaIcon className=\"h-6\" />;",
         "variants": null,
         "states": null,
         "accessibility": null,
         "fixedByDesign": null,
         "doDont": null,
         "sections": [
-          "The six families",
+          "The five families",
           "Usage",
           "Naming",
           "Props",

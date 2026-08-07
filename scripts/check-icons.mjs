@@ -167,7 +167,7 @@ for (const file of walk(SRC)) {
  * whose LICENSE forbids redistributing the glyphs in original or modified form (docs/icon-policy.md).
  *
  * `lucide-react` itself is still not free to import anywhere: everything outside the two icon
- * modules must go through `@jenosize/ui/icons`, because the catalogue is what narrows Lucide's props
+ * modules must go through `jenosizeui/icons`, because the catalogue is what narrows Lucide's props
  * to `IconComponent` (no `size`, no `color`, no SVG spread — AGENTS §4/§7). A demo importing Lucide
  * directly would teach the wrong surface AND leak those props. */
 const ICON_SOURCE_MODULES = new Set([join(ROOT, "src/components/icons/core/index.ts"), join(ROOT, "src/components/icons/house.tsx")]);
@@ -178,9 +178,7 @@ for (const dir of ["src", "playground"]) {
   for (const file of walk(base)) {
     const src = readFileSync(file, "utf8");
     if (src.includes('from "lucide-react"') && !ICON_SOURCE_MODULES.has(file)) {
-      errors.push(
-        `${relative(ROOT, file)}: imports \`lucide-react\` directly — go through \`@jenosize/ui/icons\`, which narrows the props to \`IconComponent\``
-      );
+      errors.push(`${relative(ROOT, file)}: imports \`lucide-react\` directly — go through \`jenosizeui/icons\`, which narrows the props to \`IconComponent\``);
     }
     if (/from "@untitledui\//.test(src)) {
       errors.push(`${relative(ROOT, file)}: imports \`@untitledui/*\` — its LICENSE forbids redistributing the glyphs; the catalogue is Lucide (ISC) now`);

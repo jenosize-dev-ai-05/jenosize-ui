@@ -54,10 +54,10 @@ const cases = [
   {
     label: "core: 1 icon",
     key: "coreOne",
-    source: `import { SearchLgIcon } from ${JSON.stringify(CORE)};\nglobalThis.x = SearchLgIcon;\n`,
+    source: `import { SearchIcon } from ${JSON.stringify(CORE)};\nglobalThis.x = SearchIcon;\n`,
   },
   {
-    label: "core: all 1,179",
+    label: "core: all 2,007",
     key: "coreAll",
     source: `import * as icons from ${JSON.stringify(CORE)};\nglobalThis.x = icons;\n`,
   },
@@ -81,7 +81,14 @@ const errors = [];
 
 /* One icon must be a rounding error next to the whole family. The thresholds are deliberately loose
  * — this is catching "tree-shaking broke entirely", not a 3% regression. */
-const CORE_MAX = 2 * 1024;
+/* 2 KB when the catalogue was `@untitledui/icons`, whose per-icon modules are standalone
+ * `createElement` calls with nothing shared. Lucide builds every icon through one
+ * `createLucideIcon` factory + `Icon` base component, so a single icon carries ~1.5 KB of shared
+ * runtime that is amortised the moment a second icon is imported. That is a different shape, not a
+ * regression: the RATIO test below is what actually detects broken tree-shaking, and it reads 0.36%
+ * against a 5% limit. Raised to 4 KB so the absolute cap still catches "the whole barrel shipped"
+ * (618 KB) without failing on a fixed factory. */
+const CORE_MAX = 4 * 1024;
 const FLAG_MAX = 24 * 1024;
 const RATIO_MAX = 0.05;
 
@@ -90,7 +97,7 @@ if (size.flagOne > FLAG_MAX) errors.push(`one flag bundles to ${kb(size.flagOne)
 
 const coreRatio = size.coreOne / size.coreAll;
 const flagRatio = size.flagOne / size.flagAll;
-if (coreRatio > RATIO_MAX) errors.push(`one core icon is ${(coreRatio * 100).toFixed(1)}% of all 1,179 (limit ${RATIO_MAX * 100}%)`);
+if (coreRatio > RATIO_MAX) errors.push(`one core icon is ${(coreRatio * 100).toFixed(1)}% of all 2,007 (limit ${RATIO_MAX * 100}%)`);
 if (flagRatio > RATIO_MAX) errors.push(`one flag is ${(flagRatio * 100).toFixed(1)}% of all 542 (limit ${RATIO_MAX * 100}%)`);
 
 console.log("  icon tree-shaking, measured on real bundles:");

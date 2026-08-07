@@ -20,17 +20,7 @@ import {
   type OptionOrGroup,
   type NativeSelectSize,
 } from "../../src";
-import {
-  ArchiveIcon,
-  CreditCard01Icon,
-  EyeIcon,
-  Globe01Icon,
-  Pencil01Icon,
-  PlusIcon,
-  ShieldTickIcon,
-  User01Icon,
-  UserPlus01Icon,
-} from "../../src/entries/icons";
+import { ArchiveIcon, CreditCardIcon, EyeIcon, GlobeIcon, PencilIcon, PlusIcon, ShieldCheckIcon, UserIcon, UserPlusIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -125,11 +115,11 @@ const STATUSES: SelectOption[] = STATUS_RAW.map((s) => ({ value: s.value, label:
 
 /** Same roles, each with a leading house glyph (`iconName` drives the code-gen). */
 const ICON_ROLES = [
-  { value: "owner", label: "Owner", Icon: ShieldTickIcon, iconName: "ShieldTickIcon" },
-  { value: "admin", label: "Admin", Icon: User01Icon, iconName: "User01Icon" },
-  { value: "editor", label: "Editor", Icon: Pencil01Icon, iconName: "Pencil01Icon" },
+  { value: "owner", label: "Owner", Icon: ShieldCheckIcon, iconName: "ShieldCheckIcon" },
+  { value: "admin", label: "Admin", Icon: UserIcon, iconName: "UserIcon" },
+  { value: "editor", label: "Editor", Icon: PencilIcon, iconName: "PencilIcon" },
   { value: "viewer", label: "Viewer", Icon: EyeIcon, iconName: "EyeIcon" },
-  { value: "billing", label: "Billing manager", Icon: CreditCard01Icon, iconName: "CreditCard01Icon" },
+  { value: "billing", label: "Billing manager", Icon: CreditCardIcon, iconName: "CreditCardIcon" },
 ] as const;
 
 /** Roles as `SelectOption[]` with a bare icon node in `leading` (auto-sized by the slot). */
@@ -223,7 +213,7 @@ const COUNTRY_OPTIONS = [
   },
 ].map((g) => ({
   label: g.label,
-  options: g.items.map((it) => ({ value: it.value, label: it.label, leading: <Globe01Icon /> })),
+  options: g.items.map((it) => ({ value: it.value, label: it.label, leading: <GlobeIcon /> })),
 }));
 
 /** A deliberately long list so the popup hits its per-size max-height cap and scrolls. */
@@ -341,7 +331,7 @@ type Cfg = {
 };
 
 /** Watch the trailing choices: the chevron shifts inward instead of being replaced. */
-const SEL_SLOT_DEMO = { icon: <Globe01Icon />, iconCode: "<Globe01Icon />", leadingText: "$", trailingText: "USD", addonText: "$", buttonLabel: "Go" };
+const SEL_SLOT_DEMO = { icon: <GlobeIcon />, iconCode: "<GlobeIcon />", leadingText: "$", trailingText: "USD", addonText: "$", buttonLabel: "Go" };
 
 function buildSelectCode(c: Cfg): string {
   // Data-first, flat-only form: one `<Select options=… />` renders the whole
@@ -587,7 +577,7 @@ const roles = [
 
 {/* grouped listbox — nested { label, options }[] draws a section divider */}
 const countries = [
-  { label: "Asia", options: [{ value: "jp", label: "Japan", leading: <Globe01Icon /> }, /* … */] },
+  { label: "Asia", options: [{ value: "jp", label: "Japan", leading: <GlobeIcon /> }, /* … */] },
   // …
 ];
 <Select options={countries} defaultValue="jp" placeholder="Select a country" />
@@ -610,13 +600,13 @@ const REVIEWERS_CODE = `const groups = [
   defaultValue={["olivia", "phoenix"]}
   options={groups}
   actions={[
-    { label: "Invite teammate", icon: <UserPlus01Icon />, onClick: inviteTeammate },
+    { label: "Invite teammate", icon: <UserPlusIcon />, onClick: inviteTeammate },
     { label: "See all teammates", onClick: seeAll },
   ]}
 />`;
 
 const ADDRESS_CODE = `const countries = [
-  { label: "Asia", options: [{ value: "th", label: "Thailand", leading: <Globe01Icon /> }, /* … */] },
+  { label: "Asia", options: [{ value: "th", label: "Thailand", leading: <GlobeIcon /> }, /* … */] },
   { label: "Europe", options: [/* … */] },
   { label: "Americas", options: [/* … */] },
 ];
@@ -903,7 +893,7 @@ function buildFooterCode(config: FooterConfig, loaded: number, total: number): s
     case "multiple": {
       return `<Select label="Assignee" options={roles} placeholder="Assign a teammate"
   actions={[                                                     // 4 · 7 — rows stack
-    { label: "Invite teammate", icon: <UserPlus01Icon />, onClick: invite },
+    { label: "Invite teammate", icon: <UserPlusIcon />, onClick: invite },
     { label: "See all teammates", onClick: seeAll },
   ]}
 />`;
@@ -984,7 +974,7 @@ function FooterPlayground() {
         ? [{ label: "See all 42 results", onClick: NOOP }]
         : config === "multiple"
           ? [
-              { label: "Invite teammate", icon: <UserPlus01Icon />, onClick: NOOP },
+              { label: "Invite teammate", icon: <UserPlusIcon />, onClick: NOOP },
               { label: "See all teammates", onClick: NOOP },
             ]
           : config === "loadMore" && remaining > 0
@@ -1611,7 +1601,7 @@ function GroupsReference() {
 /* ---------------------------------------------------------------- slots story */
 
 const SELECT_SLOTS_CODE = `{/* leading — a caller node before the value */}
-<Select label="Timezone" leading={<Globe01Icon />} options={zones} defaultValue="bkk" />
+<Select label="Timezone" leading={<GlobeIcon />} options={zones} defaultValue="bkk" />
 
 {/* trailing — sits OUTSIDE the chevron, which shifts inward. Both stay. */}
 <Select label="Sort by" trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘S</Badge>} options={sorts} defaultValue="recent" />
@@ -1652,7 +1642,7 @@ function SelectSlotsStory() {
       code={SELECT_SLOTS_CODE}
     >
       <div className="flex w-full max-w-md flex-col gap-4">
-        <Select label="Timezone" leading={<Globe01Icon />} options={ZONES} defaultValue="bkk" />
+        <Select label="Timezone" leading={<GlobeIcon />} options={ZONES} defaultValue="bkk" />
         <Select
           label="Sort by"
           trailing={
@@ -1735,7 +1725,7 @@ export function SelectPage() {
             defaultValue={["olivia", "phoenix"]}
             options={REVIEWER_GROUPS}
             actions={[
-              { label: "Invite teammate", icon: <UserPlus01Icon className="size-4" />, onClick: () => {} },
+              { label: "Invite teammate", icon: <UserPlusIcon className="size-4" />, onClick: () => {} },
               { label: "See all teammates", onClick: () => {} },
             ]}
           />
@@ -1813,8 +1803,8 @@ export function SelectPage() {
         description="One `leading`-node axis, four datasets. Each option drops its own node into leading (an <Avatar>, a bare icon, or a colored dot) plus optional supporting text; because it comes from options, the selection mirrors onto the trigger too. Open any of them to see the rows."
         code={`{/* icon rows — a bare icon in \`leading\` (auto-sized by the slot) */}
 const iconRoles = [
-  { value: "owner", label: "Owner", leading: <ShieldTickIcon /> },
-  { value: "admin", label: "Admin", leading: <User01Icon /> },
+  { value: "owner", label: "Owner", leading: <ShieldCheckIcon /> },
+  { value: "admin", label: "Admin", leading: <UserIcon /> },
   // …
 ];
 <Select options={iconRoles} defaultValue="admin" placeholder="Pick a role" />
@@ -1954,7 +1944,7 @@ const all = skills.map((s) => s.value);
         title="Groups"
         description="Nest options as { label, options } to section the list — Select renders a group label per section. Labels are non-interactive; keyboard nav and type-ahead skip across them. Open the list to see the dividers."
         code={`const countries = [
-  { label: "Asia", options: [{ value: "jp", label: "Japan", leading: <Globe01Icon /> }, /* … */] },
+  { label: "Asia", options: [{ value: "jp", label: "Japan", leading: <GlobeIcon /> }, /* … */] },
   { label: "Europe", options: [/* … */] },
   { label: "Americas", options: [/* … */] },
 ];
@@ -2138,7 +2128,7 @@ const all = skills.map((s) => s.value);
         description="Every display slot is a node you pass — `leading` (an <Avatar>, an icon, a dot), `trailing` (a ⌘-hint / badge), and `supporting` — so even a heterogeneous list is a single data-first `<Select options=… />`. `actions` pins bounded, brand-styled footer rows (＋ Create, See all, …) under the options."
         code={`{/* per-option nodes — leading (icon / avatar), trailing (⌘-hint), and supporting */}
 const items = [
-  { value: "assign", label: "Assign", leading: <User01Icon />, supporting: "Pick a teammate" },
+  { value: "assign", label: "Assign", leading: <UserIcon />, supporting: "Pick a teammate" },
   { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={src} name="Olivia Rhye" alt="" /> },
   { value: "archive", label: "Archive", leading: <ArchiveIcon />, trailing: <kbd>⌘A</kbd> },
 ];
@@ -2157,7 +2147,7 @@ const items = [
             label="Quick action"
             placeholder="Choose an action"
             options={[
-              { value: "assign", label: "Assign", leading: <User01Icon />, supporting: "Pick a teammate" },
+              { value: "assign", label: "Assign", leading: <UserIcon />, supporting: "Pick a teammate" },
               { value: "olivia", label: "Olivia Rhye", supporting: "@olivia", leading: <Avatar size="xs" src={photo(5)} name="Olivia Rhye" alt="" /> },
               {
                 value: "archive",
