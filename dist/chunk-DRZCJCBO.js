@@ -1,0 +1,46 @@
+import { PanelChrome } from './chunk-J7ZQQFPT.js';
+import { SURFACE_BASE, SURFACE_VARIANT, SURFACE_EDGE_OVERLAY, SURFACE_PADDING } from './chunk-MFJP5FA7.js';
+import { cn } from './chunk-ZSNJ6UA3.js';
+import 'react';
+import { jsx } from 'react/jsx-runtime';
+
+function Card({
+  variant = "elevated",
+  padding = "md",
+  dividers = false,
+  title,
+  description,
+  leading,
+  trailing,
+  footer,
+  className,
+  children,
+  ...rest
+}) {
+  const hasHeader = title != null || description != null || leading != null || trailing != null;
+  const hasChrome = hasHeader || footer != null;
+  const surface = cn(SURFACE_BASE, SURFACE_VARIANT[variant], padding === "none" && SURFACE_EDGE_OVERLAY, className);
+  if (!hasChrome) {
+    return /* @__PURE__ */ jsx("div", { ...rest, className: cn(surface, SURFACE_PADDING[padding]), children });
+  }
+  return /* @__PURE__ */ jsx(
+    PanelChrome,
+    {
+      render: /* @__PURE__ */ jsx("div", { ...rest }),
+      className: surface,
+      padding,
+      dividers,
+      title,
+      description,
+      leading,
+      trailing,
+      footer,
+      children
+    }
+  );
+}
+Card.displayName = "Card";
+
+export { Card };
+//# sourceMappingURL=chunk-DRZCJCBO.js.map
+//# sourceMappingURL=chunk-DRZCJCBO.js.map

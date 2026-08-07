@@ -1,0 +1,297 @@
+import { DEFAULT_FORMAT, parseFormat, fromISO, toISO, dispBounds, SEG_LABEL, segValueText, getDisp, parsePastedDate, applyPastedDate, clamp, pad, displaySeg, setDisp, wrap } from './chunk-GFOAJVW5.js';
+import { useControlScrollFade } from './chunk-7EUAMHMU.js';
+import { FieldShell } from './chunk-QA74ITR4.js';
+import { useFieldValidity, FieldFrame } from './chunk-J2BCKBHC.js';
+import { cn } from './chunk-ZSNJ6UA3.js';
+import { Field } from '@base-ui/react/field';
+import * as React from 'react';
+import { jsx, jsxs } from 'react/jsx-runtime';
+
+var SEG_BASE = (
+  // UUI DateSegment: the focused (brand-boxed) segment bumps to `font-medium` (500).
+  "rounded-sm px-0.5 tabular-nums caret-transparent outline-none cursor-default select-none focus:bg-brand-solid focus:font-medium focus:text-fg-white"
+);
+function DateInput(props) {
+  const {
+    size = "md",
+    value,
+    defaultValue,
+    onValueChange,
+    min,
+    max,
+    format = DEFAULT_FORMAT,
+    era = "ce",
+    leading,
+    trailing,
+    leadingAddon,
+    trailingAddon,
+    label,
+    tooltip,
+    tooltipDescription,
+    hint,
+    invalid = false,
+    error,
+    required = false,
+    hideRequiredIndicator = false,
+    disabled = false,
+    fullWidth = true,
+    name,
+    id,
+    className
+  } = props;
+  const { ref: fadeRef, style: fadeStyle } = useControlScrollFade(true);
+  const parsed = React.useMemo(() => parseFormat(format), [format]);
+  const cfg = {
+    ...parsed,
+    era,
+    yearMin: fromISO(min).year ?? 1,
+    yearMax: fromISO(max).year ?? 9999
+  };
+  const specs = parsed.segs;
+  const isControlled = value !== void 0;
+  const [parts, setParts] = React.useState(() => fromISO(value ?? defaultValue));
+  React.useEffect(() => {
+    if (isControlled && value !== toISO(parts, cfg)) setParts(fromISO(value));
+  }, [value]);
+  const lastFormat = React.useRef(format);
+  React.useEffect(() => {
+    if (lastFormat.current === format) return;
+    lastFormat.current = format;
+    const next = toISO(parts, cfg);
+    if (next !== (value ?? null)) onValueChange?.(next);
+  }, [format]);
+  const { isInvalid, showError } = useFieldValidity(invalid, error);
+  const messageBase = React.useId();
+  const hintId = `${messageBase}-hint`;
+  const errorId = `${messageBase}-error`;
+  const describedBy = showError ? errorId : hint != null && hint !== "" ? hintId : void 0;
+  const refs = {
+    month: React.useRef(null),
+    day: React.useRef(null),
+    year: React.useRef(null),
+    hour: React.useRef(null),
+    minute: React.useRef(null),
+    second: React.useRef(null),
+    dayPeriod: React.useRef(null)
+  };
+  const buf = React.useRef({ seg: null, str: "" });
+  function update(next) {
+    setParts(next);
+    onValueChange?.(toISO(next, cfg));
+  }
+  function focusSeg(index) {
+    const seg = specs[clamp(index, 0, specs.length - 1)].seg;
+    refs[seg].current?.focus();
+  }
+  function setSeg(seg, v) {
+    update(setDisp(seg, parts, cfg, v));
+  }
+  function typeDigit(seg, index, digit) {
+    if (seg === "dayPeriod") return;
+    if (buf.current.seg !== seg) buf.current = { seg, str: "" };
+    const { lo, hi } = dispBounds(seg, parts, cfg);
+    if (seg === "year") {
+      const str2 = (buf.current.str + String(digit)).slice(-4);
+      buf.current.str = str2;
+      const next = setDisp("year", parts, cfg, Number(str2));
+      update(str2.length < 4 ? { ...next, day: parts.day } : next);
+      if (str2.length >= 4) {
+        buf.current = { seg: null, str: "" };
+        focusSeg(index + 1);
+      }
+      return;
+    }
+    let str = buf.current.str + String(digit);
+    if (Number(str) > hi) str = String(digit);
+    const n = Number(str);
+    buf.current.str = str;
+    const commit = n === 0 && lo >= 1 ? null : n;
+    setSeg(seg, commit);
+    const complete = str.length >= 2 || n * 10 > hi;
+    if (complete && commit != null) {
+      buf.current = { seg: null, str: "" };
+      focusSeg(index + 1);
+    }
+  }
+  function step(seg, delta) {
+    buf.current = { seg: null, str: "" };
+    const { lo, hi } = dispBounds(seg, parts, cfg);
+    const cur = getDisp(seg, parts, cfg);
+    if (cur == null) {
+      if (seg === "year") {
+        const nowY = (/* @__PURE__ */ new Date()).getFullYear() + (cfg.era === "be" ? 543 : 0);
+        setSeg("year", clamp(nowY, lo, hi));
+      } else {
+        setSeg(seg, delta > 0 ? lo : hi);
+      }
+    } else if (seg === "year") {
+      setSeg("year", clamp(cur + delta, lo, hi));
+    } else {
+      setSeg(seg, wrap(cur, delta, lo, hi));
+    }
+  }
+  function onSegKeyDown(seg, index) {
+    return (e) => {
+      if (disabled) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (seg === "dayPeriod" && ["a", "A", "p", "P"].includes(e.key)) {
+        e.preventDefault();
+        setSeg("dayPeriod", e.key.toLowerCase() === "a" ? 0 : 1);
+        return;
+      }
+      if (e.key >= "0" && e.key <= "9") {
+        e.preventDefault();
+        typeDigit(seg, index, Number(e.key));
+        return;
+      }
+      switch (e.key) {
+        case "ArrowUp": {
+          e.preventDefault();
+          step(seg, 1);
+          break;
+        }
+        case "ArrowDown": {
+          e.preventDefault();
+          step(seg, -1);
+          break;
+        }
+        case "ArrowRight": {
+          e.preventDefault();
+          buf.current = { seg: null, str: "" };
+          focusSeg(index + 1);
+          break;
+        }
+        case "ArrowLeft": {
+          e.preventDefault();
+          buf.current = { seg: null, str: "" };
+          focusSeg(index - 1);
+          break;
+        }
+        case "Backspace":
+        case "Delete": {
+          e.preventDefault();
+          if (getDisp(seg, parts, cfg) == null) {
+            focusSeg(index - 1);
+          } else {
+            buf.current = { seg: null, str: "" };
+            setSeg(seg, null);
+          }
+          break;
+        }
+      }
+    };
+  }
+  function onPaste(e) {
+    if (disabled) return;
+    const text = e.clipboardData.getData("text");
+    const parsed2 = parsePastedDate(text, cfg);
+    if (parsed2) {
+      e.preventDefault();
+      buf.current = { seg: null, str: "" };
+      update(applyPastedDate(parts, parsed2, cfg));
+      const filled = new Set(Object.keys(parsed2));
+      if (filled.has("hour")) filled.add("dayPeriod");
+      let last = -1;
+      for (const [index, spec] of specs.entries()) if (filled.has(spec.seg)) last = index;
+      if (last !== -1) globalThis.requestAnimationFrame(() => focusSeg(last));
+      return;
+    }
+    const trimmed = text.trim();
+    const target = e.target.closest?.("[data-segment]");
+    const seg = target?.dataset.segment;
+    if (!/^\d{1,4}$/.test(trimmed) || seg == null || seg === "dayPeriod") return;
+    e.preventDefault();
+    buf.current = { seg: null, str: "" };
+    const { lo, hi } = dispBounds(seg, parts, cfg);
+    setSeg(seg, clamp(Number(trimmed), lo, hi));
+  }
+  function onCopy(e) {
+    const iso = toISO(parts, cfg);
+    if (iso == null) return;
+    e.preventDefault();
+    e.clipboardData.setData("text/plain", iso);
+  }
+  function segText(seg) {
+    if (seg === "year" && buf.current.seg === "year" && buf.current.str !== "") return pad(Number(buf.current.str), 4);
+    return displaySeg(seg, parts, cfg);
+  }
+  function segEmpty(seg) {
+    if (seg === "year" && buf.current.seg === "year" && buf.current.str !== "") return false;
+    return getDisp(seg, parts, cfg) == null;
+  }
+  return /* @__PURE__ */ jsx(
+    FieldFrame,
+    {
+      label,
+      tooltip,
+      tooltipDescription,
+      labelId: id ? `${id}-label` : void 0,
+      messageId: { hint: hintId, error: errorId },
+      required,
+      hideRequiredIndicator,
+      hint,
+      error,
+      isInvalid,
+      showError,
+      size,
+      disabled,
+      fullWidth,
+      className,
+      children: /* @__PURE__ */ jsxs(
+        FieldShell,
+        {
+          size,
+          invalid: isInvalid,
+          disabled,
+          leading,
+          trailing,
+          leadingAddon,
+          trailingAddon,
+          children: [
+            /* @__PURE__ */ jsx(
+              "div",
+              {
+                ref: fadeRef,
+                style: fadeStyle,
+                role: "group",
+                "aria-label": label,
+                onPaste,
+                onCopy,
+                className: "flex min-w-0 flex-1 [scrollbar-width:none] items-center overflow-x-auto [&::-webkit-scrollbar]:hidden",
+                children: specs.map(({ seg, sep }, index) => {
+                  const { lo, hi } = dispBounds(seg, parts, cfg);
+                  return /* @__PURE__ */ jsxs(React.Fragment, { children: [
+                    sep != null ? /* @__PURE__ */ jsx("span", { "aria-hidden": "true", className: "px-0.5 text-fg-quaternary", children: sep }) : null,
+                    /* @__PURE__ */ jsx(
+                      "div",
+                      {
+                        ref: refs[seg],
+                        role: "spinbutton",
+                        "data-segment": seg,
+                        tabIndex: disabled ? -1 : 0,
+                        "aria-label": SEG_LABEL[seg],
+                        "aria-describedby": describedBy,
+                        "aria-valuenow": getDisp(seg, parts, cfg) ?? void 0,
+                        "aria-valuemin": lo,
+                        "aria-valuemax": hi,
+                        "aria-valuetext": segValueText(seg, parts, cfg),
+                        onKeyDown: onSegKeyDown(seg, index),
+                        className: cn(SEG_BASE, segEmpty(seg) ? "text-quaternary uppercase" : "text-primary"),
+                        children: segText(seg)
+                      }
+                    )
+                  ] }, seg);
+                })
+              }
+            ),
+            /* @__PURE__ */ jsx(Field.Control, { type: "hidden", name, required, value: toISO(parts, cfg) ?? "", readOnly: true })
+          ]
+        }
+      )
+    }
+  );
+}
+
+export { DateInput };
+//# sourceMappingURL=chunk-5NOBSXJN.js.map
+//# sourceMappingURL=chunk-5NOBSXJN.js.map
