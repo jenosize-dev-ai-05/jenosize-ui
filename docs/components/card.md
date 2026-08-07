@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** none (pure styled `<div>`) — a surface has no behaviour to borrow.
-- **Import:** `import { Card } from "jenosizeui"`
+- **Import:** `import { Card } from "jenosize-ui"`
 - **Peer deps:** none extra
 
 ## Anatomy
@@ -33,7 +33,7 @@ no imposed `flex` for the caller's `grid` to fight.
 ## Usage
 
 ```tsx
-import { Badge, Button, Card } from "jenosizeui";
+import { Badge, Button, Card } from "jenosize-ui";
 
 <Card title="Team plan" description="Billed annually" trailing={<Badge color="success">Active</Badge>} footer={<Button size="sm">Upgrade</Button>}>
   Your workspace has 8 members.

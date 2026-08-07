@@ -1,6 +1,6 @@
 # Third-party notices
 
-`jenosizeui` is MIT-licensed (see `LICENSE`). It **redistributes** third-party artwork inside its
+`jenosize-ui` is MIT-licensed (see `LICENSE`). It **redistributes** third-party artwork inside its
 published `dist/` bundles under the permissive licences reproduced below. Each licence requires its
 copyright notice to travel with every copy of the work — this file is that notice, and it ships
 inside the npm package.
@@ -17,7 +17,7 @@ are recorded in `docs/icon-policy.md` § Tier-1 provenance.
 | [Feather](https://github.com/feathericons/feather)         | MIT     | the subset of the Lucide glyphs above that Lucide itself derives from Feather                                                                                  |
 
 **Not redistributed.** `@untitledui/icons` and `@untitledui/file-icons` are **optional peer
-dependencies**, re-exported by name only — `jenosizeui/icons` contains no glyph geometry, and
+dependencies**, re-exported by name only — `jenosize-ui/icons` contains no glyph geometry, and
 nothing from those packages is present in `dist`. A consumer who installs them is bound by Untitled
 UI's own licence terms (<https://www.untitledui.com/license>), which are **not** MIT despite that
 package's npm metadata. See `docs/icon-policy.md` § Licensing.

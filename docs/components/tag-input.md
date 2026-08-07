@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `Field` wrapping a native `<input>` for the draft text (Base UI has no tags primitive — the add/remove/paste logic is our own `useTagInput` hook); one hidden `<input>` per tag is emitted for form submission.
-- **Import:** `import { TagInput, TagInputOuter } from "jenosizeui"`
+- **Import:** `import { TagInput, TagInputOuter } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -33,7 +33,7 @@ Two public components sharing one hook + pill:
 ## Usage
 
 ```tsx
-import { TagInput, TagInputOuter } from "jenosizeui";
+import { TagInput, TagInputOuter } from "jenosize-ui";
 
 export function Tags() {
   return (

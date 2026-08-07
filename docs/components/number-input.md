@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `NumberField` (`NumberField.Root` / `Group` / `Input` / `Increment` / `Decrement`) wrapped in Base UI `Field` — best-in-slot because NumberField handles parsing, clamping, `Intl` formatting, press-and-hold + arrow-key stepping, and a hidden form input, while Field gives us label/description/error a11y wiring. `NumberField.Input` is a **text input with numeric affordances**, so there are no native browser spinner arrows to suppress.
-- **Import:** `import { NumberInput } from "jenosizeui"`
+- **Import:** `import { NumberInput } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -25,7 +25,7 @@ Public surface is a **single** `<NumberInput>` component. Label, hint, and error
 ## Usage
 
 ```tsx
-import { NumberInput } from "jenosizeui";
+import { NumberInput } from "jenosize-ui";
 
 export function QuantityFields() {
   return (

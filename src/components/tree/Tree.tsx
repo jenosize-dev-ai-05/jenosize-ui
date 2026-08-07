@@ -8,7 +8,7 @@ import { useAutoScroll, useDrag, type DragHandlers, type Point } from "../../lib
 import { SkeletonBar } from "../../lib/skeleton";
 import { Slot } from "../../lib/slot";
 import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
-import { AlertCircleIcon, CheckSmIcon, ChevronRightIcon, DashSmIcon, DotsGridIcon, SpinnerRingIcon } from "../icons";
+import { CheckIcon, ChevronRightIcon, CircleAlertIcon, GripVerticalIcon, LoaderCircleIcon, MinusIcon } from "../icons/core";
 
 import { outdentSteps, rowHitbox, toMove } from "./dnd";
 import { treeKeydown } from "./keyboard";
@@ -147,14 +147,19 @@ const GLYPH_TO_EDGE: Record<TreeSize, number> = { md: ROW_H.md / 2 - HALF_GLYPH.
  * clipped away. So the PARENT row draws it — at the CHILDREN's axis, which is the parent's own chevron
  * centre, and reaching down through the row gap with the same {@link GAP_BLEED} every trunk uses.
  *
- * A HINT, not a full descent: it covers the bottom HALF of what the chevron leaves below its glyph box
- * ({@link GLYPH_TO_EDGE}), so md 28 / lg 32 — 4px of rule, clearing the glyph by another 4. Reaching
- * the box itself read as hanging off the chevron, and the glyph's own ink stops short of its box
- * anyway. Every term is already declared here, and `GAP_BLEED` closes the other end.
+ * It starts at the chevron's own glyph BOX — `ROW_H − GLYPH_TO_EDGE`, so md 24 / lg 28 — and that is
+ * the whole of what the chevron leaves below itself. A half descent was tried first, on the argument
+ * that reaching the box read as hanging off the glyph: it doesn't hold up, because the chevron's INK
+ * stops ~4px above its own box, so the half stub left an 8–9px hole between the glyph and the top of
+ * the line and the trunk read as detached from the branch it descends from — a broken line, at every
+ * open level at once. The remaining ~4px is the glyph's own ink inset, and it is the SAME clearance
+ * the elbow already leaves on the horizontal side (it stops at the next row's glyph box, not at its
+ * ink), so the two ends of one guide now agree. Every term is already declared here, and `GAP_BLEED`
+ * closes the other end.
  */
 const STUB_TOP: Record<TreeSize, number> = {
-  md: ROW_H.md - GLYPH_TO_EDGE.md / 2,
-  lg: ROW_H.lg - GLYPH_TO_EDGE.lg / 2,
+  md: ROW_H.md - GLYPH_TO_EDGE.md,
+  lg: ROW_H.lg - GLYPH_TO_EDGE.lg,
 };
 
 /** Where a row's CONTENT starts — its own padding plus one step per level. */
@@ -380,8 +385,8 @@ const MARKER_STATE: Record<TreeCheckedState, string> = {
 function MarkerGlyphs({ state }: { state: TreeCheckedState }) {
   return (
     <>
-      <CheckSmIcon className={cn(MARKER_GLYPH, state === "checked" && "opacity-100")} />
-      <DashSmIcon className={cn(MARKER_GLYPH, state === "mixed" && "opacity-100")} />
+      <CheckIcon className={cn(MARKER_GLYPH, state === "checked" && "opacity-100")} />
+      <MinusIcon className={cn(MARKER_GLYPH, state === "mixed" && "opacity-100")} />
     </>
   );
 }
@@ -666,9 +671,9 @@ function TreeRow<Id extends string>({
           {/* Three states in the chevron's own slot. The FAILED mark matters most: it is what makes a
               broken folder still legible once it has been collapsed again. */}
           {isLoading ? (
-            <SpinnerRingIcon className="size-4" />
+            <LoaderCircleIcon className="size-4 animate-spin" />
           ) : hasFailed ? (
-            <AlertCircleIcon className="size-4" strokeWidth={2.5} />
+            <CircleAlertIcon className="size-4" strokeWidth={2.5} />
           ) : (
             <ChevronRightIcon className={cn("size-4 transition-[transform,rotate] duration-200 ease-out", open && "rotate-90")} strokeWidth={2.5} />
           )}
@@ -727,7 +732,7 @@ function TreeRow<Id extends string>({
           onMouseDown={ctx.dragHandlers.onMouseDown}
           onTouchStart={ctx.dragHandlers.onTouchStart}
         >
-          <DotsGridIcon />
+          <GripVerticalIcon />
         </span>
       ) : null}
     </div>

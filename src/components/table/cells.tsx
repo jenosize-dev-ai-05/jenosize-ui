@@ -6,7 +6,7 @@ import { ButtonUtility } from "../button/ButtonUtility";
 import { Callout } from "../callout/Callout";
 import { AlertDialog } from "../dialog/AlertDialog";
 import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
-import { AlertCircleIcon, EllipsisVerticalIcon, InboxIcon } from "../icons";
+import { CircleAlertIcon, EllipsisVerticalIcon, InboxIcon } from "../icons/core";
 
 import type { RowAction, RowActions, RowMenuItem, TableColumn } from "./columns";
 import type { TableSize } from "./shared";
@@ -244,7 +244,7 @@ export function TableErrorState({ error, onRetry }: { error: React.ReactNode; on
   return (
     <Callout
       tone="error"
-      icon={<AlertCircleIcon />}
+      icon={<CircleAlertIcon />}
       title={error}
       description="The data could not be loaded."
       actions={onRetry ? [{ label: "Try again", onClick: onRetry, variant: "primary" }] : undefined}

@@ -5,7 +5,7 @@
 - **Status:** ready
 - **Primitive:** Base UI `Field` wrapping our own focusable `role="spinbutton"` segments + a hidden `<input>` carrying the composed ISO value. Base UI 1.6 ships no date/segment primitive, so the segment behavior (digit entry, arrow stepping, focus nav, a11y) is ours — keeping the single-headless-system rule (no second a11y library).
 - **Value contract:** the internal model is canonical — Gregorian **CE** year, **0–23** hour — so the emitted `value`/`onValueChange` follows the format's SHAPE but never its display: `YYYY-MM-DD` (date), `YYYY-MM-DDTHH:mm[:ss]` (date+time), or `HH:mm[:ss]` (time-only). `era="be"` and `hh a` change what is shown, never what is emitted.
-- **Import:** `import { DateInput } from "jenosizeui"`
+- **Import:** `import { DateInput } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## DateInput or DatePicker?
@@ -47,7 +47,7 @@ Public surface is a **single** `<DateInput>` component:
 ## Usage
 
 ```tsx
-import { DateInput } from "jenosizeui";
+import { DateInput } from "jenosize-ui";
 
 export function Birthday() {
   return <DateInput label="Date of birth" max="2020-12-31" onValueChange={(iso) => console.log(iso)} />;
@@ -171,7 +171,7 @@ Ambiguity rules worth knowing: a day/month pair is read in the FORMAT's order an
   therefore only rejects an earlier YEAR: with `min="2026-08-10"`, typing `08/05/2026` is accepted and emits
   `2026-08-05` (verified), while `08/15/2020` has its year clamped to 2026. Same-year ordering — the common
   case for a check-in/check-out pair — is **not** enforced by the component. Validate the pair at the form
-  layer (`jenosizeui/form`'s `after`/`before` rules compare full dates) and drive `invalid`/`error` from there.
+  layer (`jenosize-ui/form`'s `after`/`before` rules compare full dates) and drive `invalid`/`error` from there.
   `DatePicker`, which embeds this field, routes around the same limitation rather than inheriting it: real
   bounds come from the grid's disabled matcher **plus** a draft-level guard that refuses an out-of-range
   typed date. Do not "fix" either by trusting the field's own `min`/`max`.

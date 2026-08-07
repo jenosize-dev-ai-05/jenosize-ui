@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui — PreToolUse guardrail for the visual contract.
+// jenosize-ui — PreToolUse guardrail for the visual contract.
 //
 // Edit-time companion to the eslint rule in eslint.config.mjs (same vocabulary).
 // Scoped to src/components/**.{ts,tsx}. Two checks on the PROPOSED new content:
@@ -71,7 +71,7 @@ if (asLine !== -1) {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
-      permissionDecisionReason: `jenosizeui: an \`as\` prop is not allowed in components (${filePath}:${asLine + 1}). Use Base UI's polymorphic \`render\` prop via useRender — see src/components/button/Button.tsx.`,
+      permissionDecisionReason: `jenosize-ui: an \`as\` prop is not allowed in components (${filePath}:${asLine + 1}). Use Base UI's polymorphic \`render\` prop via useRender — see src/components/button/Button.tsx.`,
     },
   });
   process.exit(0);
@@ -81,7 +81,7 @@ if (asLine !== -1) {
 const rampLine = lines.findIndex((l) => RAMP_RE.test(l) && !l.includes("raw-ramp-ok"));
 if (rampLine !== -1) {
   emit({
-    systemMessage: `⚠️ jenosizeui: raw Tailwind ramp stop in ${filePath}:${rampLine + 1} ("${lines[rampLine].trim().slice(0, 80)}"). Use a semantic @theme role (bg-primary, text-secondary, border-secondary, bg-utility-<hue>-<stop>, …) or add one to src/styles/theme.css. eslint will block this in CI. Deliberate exception: annotate the line /* raw-ramp-ok: reason */.`,
+    systemMessage: `⚠️ jenosize-ui: raw Tailwind ramp stop in ${filePath}:${rampLine + 1} ("${lines[rampLine].trim().slice(0, 80)}"). Use a semantic @theme role (bg-primary, text-secondary, border-secondary, bg-utility-<hue>-<stop>, …) or add one to src/styles/theme.css. eslint will block this in CI. Deliberate exception: annotate the line /* raw-ramp-ok: reason */.`,
   });
   process.exit(0);
 }

@@ -8,5 +8,5 @@
 @import "./foundations/light-scope.generated.css";
 
 /* Tailwind ignores node_modules / sibling dirs by default — scan the lib source so the
-   utility classes used inside jenosizeui components actually emit CSS. */
+   utility classes used inside jenosize-ui components actually emit CSS. */
 @source "../src";

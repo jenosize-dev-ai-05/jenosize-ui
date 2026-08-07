@@ -524,7 +524,7 @@ export function ProgressPage() {
       <PageHeader
         title="Progress"
         description="A determinate bar — how far along a known-length operation is. One value, one brand fill, four places the percentage can read. Deliberately not a status: a failure is a Callout or an error toast, never a red bar."
-        importLine='import { Progress } from "jenosizeui"'
+        importLine='import { Progress } from "jenosize-ui"'
       />
 
       <ProgressPlayground />

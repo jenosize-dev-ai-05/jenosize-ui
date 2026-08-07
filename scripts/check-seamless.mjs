@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui `seamless` convention gate.
+// jenosize-ui `seamless` convention gate.
 //
 //   pnpm seamless:check       — fail on a fake-seamless className hack, a non-canonical spelling,
 //                               a seamless-capable component that dropped its `seamless` prop, or
@@ -37,6 +37,9 @@ const SEAMLESS_CAPABLE = [
   "src/components/select/NativeSelect.tsx",
   // Badge is seamless via COLOR-inherit (not box-strip) — see docs/seamless-policy.md "Mechanism A".
   "src/components/badge/Badge.tsx",
+  // Indicator is Mechanism A's other member: a DOT inherits the host color at full strength
+  // (`bg-current`, no wash) plus a flat 6px box. It is what a `<Badge>`'s leading status dot became.
+  "src/components/indicator/Indicator.tsx",
 ];
 const DECLARES_SEAMLESS = /^\s*seamless\??:/m;
 const IMPORTS_RECIPE = /from\s+"(?:\.\.\/)+lib\/seamless"/;

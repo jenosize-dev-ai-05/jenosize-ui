@@ -83,7 +83,7 @@ const confirmFooter =
 /* ---------------------------------------------------------------- demo helper */
 
 interface DemoDialogProps {
-  /** The element passed to Dialog's `trigger` prop (a jenosizeui Button). */
+  /** The element passed to Dialog's `trigger` prop (a jenosize-ui Button). */
   trigger: React.ReactElement;
   size?: DialogSize;
   showClose?: boolean;
@@ -1012,7 +1012,7 @@ export function DialogPage() {
       <PageHeader
         title="Dialog"
         description="A flat, modal, focus-trapping dialog — trigger or controlled open, title / description / footer props, and a scrollable body — plus an AlertDialog for blocking confirmations. Behavior + a11y come from Base UI; the trigger composes onto our Button, and a footer render-fn gets a close() helper."
-        importLine={'import { Dialog, AlertDialog } from "jenosizeui"'}
+        importLine={'import { Dialog, AlertDialog } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

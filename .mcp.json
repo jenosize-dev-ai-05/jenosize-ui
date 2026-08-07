@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "jenosizeui": {
+    "jenosize-ui": {
       "command": "node",
       "args": ["scripts/mcp-server.mjs"]
     }

@@ -433,7 +433,7 @@ export function HeaderNavigationPage() {
       <PageHeader
         title="HeaderNavigation"
         description="The app's primary navigation bar — the horizontal sibling of SidebarNavigation, sharing its item model and its longest-prefix active matching. One `items` tree renders the bar, the second tier, and the mobile sheet."
-        importLine={'import { HeaderNavigation } from "jenosizeui"'}
+        importLine={'import { HeaderNavigation } from "jenosize-ui"'}
       />
 
       <HeaderPlayground />

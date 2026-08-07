@@ -1679,7 +1679,7 @@ export function ToastPage() {
       <PageHeader
         title="Toast"
         description="Imperative, auto-dismissing notifications with four feedback types, an optional button-or-link action, and a single viewport you anchor once (six positions, stacked or a plain list). There is no element to render — fire them from anywhere via the toast() facade."
-        importLine={'import { toast } from "jenosizeui"'}
+        importLine={'import { toast } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

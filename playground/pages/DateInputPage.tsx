@@ -1285,7 +1285,7 @@ export function DateInputPage() {
       <PageHeader
         title="Date input"
         description="A segmented date field (MM/DD/YYYY or DD/MM/YYYY): type digits with auto-advance, or step each segment with ↑/↓ (clamp + rollover). Optional time segments (showTime, 12/24-hour, minute/second) and a Buddhist/Christian year era (ค.ศ. / พ.ศ.) — the emitted value stays Gregorian ISO. Own-built on Base UI Field — no calendar popover, no second a11y library."
-        importLine={'import { DateInput } from "jenosizeui"'}
+        importLine={'import { DateInput } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

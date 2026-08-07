@@ -6,7 +6,7 @@ import { cn } from "../../lib/cn";
 import { warnNeedsName } from "../../lib/dev-warn";
 import { overflowBounded, type OverflowMode } from "../../lib/overflow";
 import { Slot } from "../../lib/slot";
-import { XSmIcon } from "../icons";
+import { XIcon } from "../icons/core";
 
 import { TagCheckbox } from "./pieces";
 import { TAG_SELECTED, type TagSize, tagCloseClass, tagContentClass, tagLabelClass, tagRootClass, tagSlotClass } from "./shared";
@@ -103,7 +103,7 @@ export function Tag(props: TagProps) {
           onClick={onRemove}
           className={tagCloseClass(size)}
         >
-          <XSmIcon />
+          <XIcon />
         </button>
       ) : null}
     </span>

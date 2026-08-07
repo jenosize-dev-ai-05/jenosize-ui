@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI Menu (`Menu.Root`, `Trigger`, `Portal`, `Positioner`, `Popup`, `Item`, `Group`, `GroupLabel`, `CheckboxItem` + `CheckboxItemIndicator`, `RadioGroup`, `RadioItem` + `RadioItemIndicator`, `Separator`, `SubmenuRoot`, `SubmenuTrigger`) — best-in-slot: full keyboard nav, typeahead, focus trap, scroll-lock, nested submenu timing and ARIA roles are handled for us.
-- **Import:** `import { DropdownMenu } from "jenosizeui"`
+- **Import:** `import { DropdownMenu } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -54,7 +54,7 @@ width with `className`, as the account-menu example does.
 
 ```tsx
 import { useState } from "react";
-import { DropdownMenu, Button } from "jenosizeui";
+import { DropdownMenu, Button } from "jenosize-ui";
 import { Settings, User, LogOut, Plus, Copy, ChevronDown } from "lucide-react";
 
 export function AccountMenu() {
@@ -244,7 +244,7 @@ We add: the visible focus-ring + highlight styling, the leading-icon / shortcut 
 
 ## Do / Don't
 
-- ✅ Pass a `@jenosizeui` `Button` (or `ButtonUtility` for a ⋮ overflow) as the `trigger`.
+- ✅ Pass a `@jenosize-ui` `Button` (or `ButtonUtility` for a ⋮ overflow) as the `trigger`.
 - ✅ Group related actions with a `{ group, items }` entry, and separate distinct clusters with `{ separator: true }`.
 - ✅ Nest submenus by giving an entry its own `items` — same shape at any depth.
 - ✅ Use the `header` / `footer` slots for a profile card or a full-width action button around the list.

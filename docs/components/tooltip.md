@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI Tooltip (`Tooltip.Provider`, `Tooltip.Root`, `Tooltip.Trigger`, `Tooltip.Portal`, `Tooltip.Positioner`, `Tooltip.Popup`, `Tooltip.Arrow`) — best-in-slot: handles hover/focus/keyboard timing, the hoverable bridge, dismissal, and collision-aware positioning for free. It does NOT wire ARIA — see Accessibility.
-- **Import:** `import { Tooltip } from "jenosizeui"`
+- **Import:** `import { Tooltip } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -19,7 +19,7 @@ Tooltip.Provider        (optional · app/section scope · grouped delay/closeDel
 ## Usage
 
 ```tsx
-import { Tooltip } from "jenosizeui";
+import { Tooltip } from "jenosize-ui";
 
 export function CopyButton() {
   return (

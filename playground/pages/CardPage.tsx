@@ -208,7 +208,7 @@ export function CardPage() {
       <PageHeader
         title="Card"
         description="The in-flow panel surface — one recipe for every bordered/rounded box in the document flow. Flat like Dialog: title/description/leading/trailing/footer props plus a children body, and no compound parts."
-        importLine='import { Card } from "jenosizeui"'
+        importLine='import { Card } from "jenosize-ui"'
       />
 
       <CardPlayground />

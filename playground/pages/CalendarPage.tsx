@@ -885,7 +885,7 @@ const WHY_WIRE_CODE = `{/* Date in, UTC out — with ONE exception the library r
     A timed event's start is an INSTANT; an all-day event's start is a calendar DATE, and
     toISOString() on a local midnight is the PREVIOUS day everywhere east of UTC.
     serializeEvent picks the right form per event, so the choice is never a judgment call. */}
-import { serializeEvent } from "jenosizeui";
+import { serializeEvent } from "jenosize-ui";
 
 const timed = { id: "1", title: "Standup", start: ${dateLiteral(WIRE_TIMED.start, false)}, end: ${dateLiteral(WIRE_TIMED.end, false)} };
 const holiday = { id: "2", title: "Offsite", start: ${dateLiteral(WIRE_ALLDAY.start, true)}, end: ${dateLiteral(WIRE_ALLDAY.end, true)}, allDay: true };
@@ -1024,7 +1024,7 @@ export function CalendarPage() {
             everything it needs.
           </>
         }
-        importLine={'import { Calendar, useCalendar } from "jenosizeui"'}
+        importLine={'import { Calendar, useCalendar } from "jenosize-ui"'}
       />
 
       <SectionNav sections={SECTIONS} />

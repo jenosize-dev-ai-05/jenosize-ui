@@ -1675,7 +1675,7 @@ export function SelectPage() {
       <PageHeader
         title="Select"
         description="A single- or multi-select dropdown built on Base UI Select: a fixed-styled trigger with chevron, a portalled listbox popup with check or checkbox indicators, three sizes, rich options (leading icon / avatar / status dot + supporting text), a count or tags trigger for multi-select, groups, validity wiring, and a styled native <select> (NativeSelect) for platform pickers."
-        importLine={'import { Select, NativeSelect } from "jenosizeui"'}
+        importLine={'import { Select, NativeSelect } from "jenosize-ui"'}
       />
 
       {/* ============================ 1 · KITCHEN-SINK PLAYGROUND ============================ */}

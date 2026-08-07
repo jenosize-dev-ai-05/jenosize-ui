@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 /**
- * jenosizeui MCP server — the CONSUMPTION surface for AI coding agents.
+ * jenosize-ui MCP server — the CONSUMPTION surface for AI coding agents.
  *
  *   pnpm mcp            # run over stdio (what an MCP client spawns)
  *
- * It lets an agent building an app that USES jenosizeui ask the library about
+ * It lets an agent building an app that USES jenosize-ui ask the library about
  * itself — what components exist, their props/variants, and copy-paste usage — so
  * it generates correct, on-contract code instead of guessing. It reads the same
  * `buildCatalog()` the CLI does (registry + package.json exports + docs specs), so
  * there is no separate data source to drift.
  *
  * Register it with Claude Code:
- *   claude mcp add jenosizeui -- node /abs/path/to/scripts/mcp-server.mjs
+ *   claude mcp add jenosize-ui -- node /abs/path/to/scripts/mcp-server.mjs
  * or in .mcp.json:
- *   { "mcpServers": { "jenosizeui": { "command": "node", "args": ["scripts/mcp-server.mjs"] } } }
+ *   { "mcpServers": { "jenosize-ui": { "command": "node", "args": ["scripts/mcp-server.mjs"] } } }
  *
  * Uses the SDK's low-level Server + plain JSON-Schema tool inputs (no zod on our
  * side), so it's decoupled from the SDK's internal zod version.
@@ -57,7 +57,7 @@ const SLUG_INPUT = {
 const TOOLS = {
   list_components: {
     description:
-      "List every jenosizeui component with its slug, title, import path, status, and one-line summary. Call this first to discover what the library ships.",
+      "List every jenosize-ui component with its slug, title, import path, status, and one-line summary. Call this first to discover what the library ships.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     run: () =>
       text(
@@ -144,7 +144,7 @@ const TOOLS = {
   },
 };
 
-const server = new Server({ name: "jenosizeui", version: catalog.version ?? "0.1.0" }, { capabilities: { tools: {} } });
+const server = new Server({ name: "jenosize-ui", version: catalog.version ?? "0.1.0" }, { capabilities: { tools: {} } });
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, inputSchema: t.inputSchema })),
@@ -162,4 +162,4 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
 
 await server.connect(new StdioServerTransport());
 // stderr so we never corrupt the stdio JSON-RPC stream on stdout.
-console.error(`[jenosizeui-mcp] ready — ${catalog.components.length} components, ${Object.keys(TOOLS).length} tools.`);
+console.error(`[jenosize-ui-mcp] ready — ${catalog.components.length} components, ${Object.keys(TOOLS).length} tools.`);

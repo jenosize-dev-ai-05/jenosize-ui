@@ -807,7 +807,7 @@ export function DatePickerPage() {
             <code>dateInputFormat="dd/MM/yyyy HH:mm"</code> turns either picker into a datetime picker. There is no <code>showTime</code> prop to find.
           </>
         }
-        importLine={'import { DatePicker, DateRangePicker, DateCalendar, DateRangeCalendar, DATE_PRESETS } from "jenosizeui"'}
+        importLine={'import { DatePicker, DateRangePicker, DateCalendar, DateRangeCalendar, DATE_PRESETS } from "jenosize-ui"'}
       />
 
       <SectionNav sections={SECTIONS} />

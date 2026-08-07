@@ -54,7 +54,7 @@ const FAMILIES: Family[] = [
   {
     slug: "core",
     title: "Core",
-    importPath: "jenosizeui/icons",
+    importPath: "jenosize-ui/icons",
     entries: iconsOf(coreIcons),
     tileClass: "size-6",
     blurb:
@@ -63,7 +63,7 @@ const FAMILIES: Family[] = [
   {
     slug: "payment",
     title: "Payment",
-    importPath: "jenosizeui/icons/payment",
+    importPath: "jenosize-ui/icons/payment",
     entries: iconsOf(paymentIcons),
     // 34×24 — height only, so the trademark keeps its aspect instead of being squared.
     tileClass: "h-6",
@@ -72,7 +72,7 @@ const FAMILIES: Family[] = [
   {
     slug: "app",
     title: "App",
-    importPath: "jenosizeui/icons/app",
+    importPath: "jenosize-ui/icons/app",
     entries: iconsOf(appIcons),
     tileClass: "size-6",
     blurb: 'Product and social marks — the logos you sign in with. Most take tone="mono" for a flat single-colour cut.',
@@ -80,7 +80,7 @@ const FAMILIES: Family[] = [
   {
     slug: "integration",
     title: "Integration",
-    importPath: "jenosizeui/icons/integration",
+    importPath: "jenosize-ui/icons/integration",
     entries: iconsOf(integrationIcons),
     tileClass: "size-6",
     blurb: "The tools an app connects TO. Separate from App because upstream ships Figma and GitHub in both sets — the family prefix is what keeps them apart.",
@@ -88,7 +88,7 @@ const FAMILIES: Family[] = [
   {
     slug: "flag",
     title: "Flag",
-    importPath: "jenosizeui/icons/flag",
+    importPath: "jenosize-ui/icons/flag",
     entries: iconsOf(flagIcons),
     // Flags are 4:3 or 1:1 depending on the shape, so height only again.
     tileClass: "h-5 rounded-sm",
@@ -198,7 +198,7 @@ export function IconsPage() {
             Click a tile for its import line. Importing one icon ships one icon — the whole family stays out of your bundle.
           </>
         }
-        importLine='import { SearchIcon } from "jenosizeui/icons"'
+        importLine='import { SearchIcon } from "jenosize-ui/icons"'
       />
 
       <section className="flex flex-col gap-8">

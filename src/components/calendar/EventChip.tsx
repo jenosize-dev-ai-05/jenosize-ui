@@ -3,7 +3,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { formatIn } from "../../lib/date";
 import { Slot } from "../../lib/slot";
-import { ChevronLeftIcon, ChevronRightIcon } from "../icons";
+import { ChevronLeftIcon, ChevronRightIcon } from "../icons/core";
 
 import { BAR_PAD, BAR_TEXT, CHIP_BASE, CHIP_DISABLED, CHIP_PAD, CHIP_TEXT, CHIP_TIME, CHIP_VARIANT, chipAccent, chipTone, type ChipVariant } from "./shared";
 

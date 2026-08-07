@@ -7,7 +7,7 @@
   mature headless table engine, and Base UI has no table primitive. It is **completely hidden**: no
   `ColumnDef`, `Row<T>`, `flexRender` or `get*RowModel` appears in any public type, exactly as
   `useForm` hides react-hook-form.
-- **Import:** `import { Table, useTable } from "jenosizeui"`
+- **Import:** `import { Table, useTable } from "jenosize-ui"`
 - **Peer deps:** `@tanstack/react-table` (shipped as a real `dependency`; also declared an optional
   peer so an app pinning its own v8 wins and pnpm dedupes)
 
@@ -32,10 +32,10 @@ Flat and data-first — **no public compound parts** (`docs/api-policy.md`, the 
 
 **One state owner.** `useTable()` builds the engine — data, behaviour, every piece of state — and
 `<Table>` renders it. There is no self-managed mode and no second channel: the same rule
-`const [form, Form] = useForm()` holds in `jenosizeui/form`.
+`const [form, Form] = useForm()` holds in `jenosize-ui/form`.
 
 ```tsx
-import { Table, useTable } from "jenosizeui";
+import { Table, useTable } from "jenosize-ui";
 
 const rows = [
   { id: "1", name: "Olivia Rhye", email: "olivia@untitledui.com", status: "active", seats: 4 },

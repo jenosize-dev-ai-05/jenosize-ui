@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `Field` (`Field.Root`, `Field.Label`, `Field.Control`, `Field.Description`, `Field.Error`) rendering a native `<textarea>` — _Field wires label↔control ids, `aria-describedby`, `aria-invalid`, disabled + validation state for free; the textarea behavior is the platform's._
-- **Import:** `import { Textarea } from "jenosizeui"`
+- **Import:** `import { Textarea } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -23,7 +23,7 @@ Textarea            (Field.Root — vertical stack, gap-1.5)
 ## Usage
 
 ```tsx
-import { Textarea } from "jenosizeui";
+import { Textarea } from "jenosize-ui";
 
 export function FeedbackForm() {
   return (

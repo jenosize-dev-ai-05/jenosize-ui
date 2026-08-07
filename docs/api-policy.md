@@ -1,11 +1,11 @@
 # List API policy — data-first, flat-only
 
-> The authoritative rule for how **list-driven** components in `jenosizeui` shape their public API.
+> The authoritative rule for how **list-driven** components in `jenosize-ui` shape their public API.
 > AGENTS.md §11 is a short summary of this file; if the two disagree, **this file wins**.
 
 ## Why this exists
 
-`jenosizeui` is **opinionated, not flexible** (AGENTS §1). A compound API (`X.Root` / `X.Item` /
+`jenosize-ui` is **opinionated, not flexible** (AGENTS §1). A compound API (`X.Root` / `X.Item` /
 … as JSX children, à la Radix/shadcn) exists to give consumers _structural freedom_ — the opposite
 of what this library promises, and the thing "opinionated = single source of truth" refuses: with a
 compound escape hatch left open, the same control can be built two inconsistent ways, so a designer

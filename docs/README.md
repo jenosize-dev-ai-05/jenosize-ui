@@ -1,6 +1,6 @@
-# jenosizeui — design-system specs
+# jenosize-ui — design-system specs
 
-`jenosizeui` is a **personal, me-only React component library**. It is **original code** with its
+`jenosize-ui` is a **personal, me-only React component library**. It is **original code** with its
 own look — it is **not** a copy-paste registry, and it is **not** shadcn or Untitled UI used as a
 base. (Much of the visual vocabulary was originally derived from Untitled UI, and the older specs
 in `components/` still cite it as the source of a value — that is **provenance, not a contract**:
@@ -15,7 +15,7 @@ It is **opinionated, not flexible**: few, fixed variants, strong defaults, no ar
 color/style props. `className` is allowed **only** for layout/spacing overrides (merged via
 `cn()`), never to restyle internals.
 
-It is **published to the public npm registry as `jenosizeui`** (MIT), and also installable as a
+It is **published to the public npm registry as `jenosize-ui`** (MIT), and also installable as a
 **git dependency** pinned by tag (gitlab / github / local / `git+ssh` / `git+file`) — the form it
 shipped in before the registry existed, kept working for anything already pinned. See
 [`./install.md`](./install.md).
@@ -79,28 +79,28 @@ Sonner.
 
 The rest of the library, same shape — behavior from a primitive or a hidden engine, visuals ours:
 
-| Component              | Primitive / engine                            | Notes                                                                                              |
-| ---------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **number-input**       | Base UI `NumberField`                         | Increment/decrement, scrub, clamping + locale parsing from the primitive.                          |
-| **date-input**         | native `<input>` + Base UI `Field`            | Segment parsing/masking is ours; `Field` wires label / hint / error.                               |
-| **payment-input**      | native `<input>` + Base UI `Field`            | Brand detection + Luhn are ours; `Field` wiring as input.                                          |
-| **tag-input**          | Base UI `Field` + our `Tag` rows              | Multi-value entry; the pill row is `Tag`, not a bespoke chip.                                      |
-| **file-trigger**       | Base UI `useRender` over a hidden `<input>`   | Render-prop (`({ open }) => …`); no visual box of its own.                                         |
-| **tag**                | Base UI `Toggle` / `ToggleGroup`              | Selectable ≠ removable — two independent axes.                                                     |
-| **indicator**          | **none** — pure styled `<span>`               | Dot / ring / icon marker; hides itself from a11y.                                                  |
-| **card**               | **none** — styled `<div>` (`src/lib/surface`) | THE surface recipe: `ring-1 ring-inset`, never `border`.                                           |
-| **callout**            | **none** — styled `<div>` + `role="status"`   | The semantic-colour edge a `Card` deliberately isn't.                                              |
-| **illustration**       | **none** — inline SVG                         | Empty-state art; no behavior.                                                                      |
-| **progress**           | **none** — `role="progressbar"`               | Bar / ring, determinate + indeterminate.                                                           |
-| **pagination**         | **none** — `<nav>` + buttons                  | Flat, prop-driven; pairs with `useTable`'s `paginate`.                                             |
-| **breadcrumb**         | see above                                     | —                                                                                                  |
-| **table**              | **@tanstack/react-table**, fully hidden       | `columns` ＋ `rows` through `useTable()`; no TanStack type reaches our API.                        |
-| **tree**               | Base UI `useRender` + `role="tree(grid)"`     | Own keyboard model + `src/lib/drag.ts`; state via `useTree()`.                                     |
-| **date-picker**        | **react-day-picker** v10, contained           | `DatePicker` / `DateRangePicker` / `DateCalendar` / `DateRangeCalendar`; `Field` wiring.           |
-| **drawer**             | Base UI `Drawer`                              | Edge-anchored dialog; composes with `SidebarNavigation`.                                           |
-| **sidebar-navigation** | **none** — `<nav>` + recursive `src/lib/nav`  | Longest-prefix active matching; provider-driven.                                                   |
-| **header-navigation**  | **none** — `<nav>`, tier derived              | Not a third Tabs variant; mobile is composed, not a mode.                                          |
-| **icons**              | **none** — generated inline SVG               | Tier 1 (internal chrome) ＋ Tier 2 (public catalogue). See [`./icon-policy.md`](./icon-policy.md). |
+| Component              | Primitive / engine                            | Notes                                                                                                                   |
+| ---------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **number-input**       | Base UI `NumberField`                         | Increment/decrement, scrub, clamping + locale parsing from the primitive.                                               |
+| **date-input**         | native `<input>` + Base UI `Field`            | Segment parsing/masking is ours; `Field` wires label / hint / error.                                                    |
+| **payment-input**      | native `<input>` + Base UI `Field`            | Brand detection + Luhn are ours; `Field` wiring as input.                                                               |
+| **tag-input**          | Base UI `Field` + our `Tag` rows              | Multi-value entry; the pill row is `Tag`, not a bespoke chip.                                                           |
+| **file-trigger**       | Base UI `useRender` over a hidden `<input>`   | Render-prop (`({ open }) => …`); no visual box of its own.                                                              |
+| **tag**                | Base UI `Toggle` / `ToggleGroup`              | Selectable ≠ removable — two independent axes.                                                                          |
+| **indicator**          | **none** — pure styled `<span>`               | Dot / ring / icon marker; hides itself from a11y.                                                                       |
+| **card**               | **none** — styled `<div>` (`src/lib/surface`) | THE surface recipe: `ring-1 ring-inset`, never `border`.                                                                |
+| **callout**            | **none** — styled `<div>` + `role="status"`   | The semantic-colour edge a `Card` deliberately isn't.                                                                   |
+| **illustration**       | **none** — inline SVG                         | Empty-state art; no behavior.                                                                                           |
+| **progress**           | **none** — `role="progressbar"`               | Bar / ring, determinate + indeterminate.                                                                                |
+| **pagination**         | **none** — `<nav>` + buttons                  | Flat, prop-driven; pairs with `useTable`'s `paginate`.                                                                  |
+| **breadcrumb**         | see above                                     | —                                                                                                                       |
+| **table**              | **@tanstack/react-table**, fully hidden       | `columns` ＋ `rows` through `useTable()`; no TanStack type reaches our API.                                             |
+| **tree**               | Base UI `useRender` + `role="tree(grid)"`     | Own keyboard model + `src/lib/drag.ts`; state via `useTree()`.                                                          |
+| **date-picker**        | **react-day-picker** v10, contained           | `DatePicker` / `DateRangePicker` / `DateCalendar` / `DateRangeCalendar`; `Field` wiring.                                |
+| **drawer**             | Base UI `Drawer`                              | Edge-anchored dialog; composes with `SidebarNavigation`.                                                                |
+| **sidebar-navigation** | **none** — `<nav>` + recursive `src/lib/nav`  | Longest-prefix active matching; provider-driven.                                                                        |
+| **header-navigation**  | **none** — `<nav>`, tier derived              | Not a third Tabs variant; mobile is composed, not a mode.                                                               |
+| **icons**              | **none** — generated inline SVG               | ONE catalogue, five families, used by apps and by the library's own chrome. See [`./icon-policy.md`](./icon-policy.md). |
 
 ---
 
@@ -168,7 +168,7 @@ be documented-but-unreachable.
 
 **Families (not a single component)**
 
-- [icons](./components/icons.md) — the Tier-2 catalogue on `jenosizeui/icons*`
+- [icons](./components/icons.md) — the Tier-2 catalogue on `jenosize-ui/icons*`
 
 ---
 
@@ -178,7 +178,7 @@ be documented-but-unreachable.
   dark-mode strategy).
 - **[`./typography.md`](./typography.md)** — font families, weights, type scale, named text
   styles.
-- **[`./install.md`](./install.md)** — consuming `jenosizeui` as a git dependency + Tailwind
+- **[`./install.md`](./install.md)** — consuming `jenosize-ui` as a git dependency + Tailwind
   v4 setup.
 - **[`./GLOSSARY.md`](./GLOSSARY.md)** — the house vocabulary (slot, variant, tone, seamless,
   data-first, …) every spec and prop name is written in.
@@ -190,7 +190,7 @@ be documented-but-unreachable.
   thing it describes: closed set → named union, defined-by-`options` → threaded generic,
   genuinely open → an allowlisted reason plus a dev-mode tripwire. Source of truth for AGENTS §4
   `Typing`.
-- **[`./form-api-v2.md`](./form-api-v2.md)** — the `jenosizeui/form` v2 API:
+- **[`./form-api-v2.md`](./form-api-v2.md)** — the `jenosize-ui/form` v2 API:
   `const [form, Form] = useForm<Values>()` — the hook owns the state, the `<Form>` it returns
   renders AND type-checks every `name` / option value / array key, and `validate={{…}}` replaces
   hand-written Zod schemas.

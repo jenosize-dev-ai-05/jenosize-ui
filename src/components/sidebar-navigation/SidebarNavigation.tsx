@@ -16,7 +16,7 @@ import {
 import { SKELETON_WIDTHS, SkeletonBar } from "../../lib/skeleton";
 import { Slot } from "../../lib/slot";
 import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
-import { ChevronDownIcon, ChevronRightIcon } from "../icons";
+import { ChevronDownIcon, ChevronRightIcon } from "../icons/core";
 import { Tooltip } from "../tooltip/Tooltip";
 
 import { useSidebarContext } from "./context";

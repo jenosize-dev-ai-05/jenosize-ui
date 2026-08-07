@@ -1,7 +1,7 @@
 import * as React from "react";
 import { FormProvider, useFormState } from "react-hook-form";
 
-import { AlertCircleSmIcon } from "../components/icons";
+import { CircleAlertIcon } from "../components/icons/core";
 import { cn } from "../lib/cn";
 import { devWarn } from "../lib/dev-warn";
 
@@ -39,7 +39,7 @@ const BANNER = "flex items-start gap-2 rounded-[10px] border border-utility-red-
 function RootError({ messages }: { messages: string[] }) {
   return (
     <div role="alert" className={BANNER}>
-      <AlertCircleSmIcon className="mt-0.5 size-4 shrink-0" />
+      <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
       {messages.length === 1 ? (
         <span>{messages[0]}</span>
       ) : (

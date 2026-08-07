@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { axe } from "vitest-axe";
 
 import { Badge } from "../badge/Badge";
-import { PlusIcon } from "../icons";
+import { PlusIcon } from "../icons/core";
 
 import { SidebarNavigation, SidebarProvider, SidebarTrigger, useSidebar, type NavItem, type NavLink } from "./SidebarNavigation";
 

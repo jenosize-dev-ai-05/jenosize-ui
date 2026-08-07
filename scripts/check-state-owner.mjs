@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui one-state-owner gate.
+// jenosize-ui one-state-owner gate.
 //
 //   pnpm state:check   — fail when a component can be given its state two ways (CI / pre-commit)
 //   pnpm state:audit   — survey mode: print offenders, exit 0

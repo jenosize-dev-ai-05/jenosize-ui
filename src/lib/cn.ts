@@ -50,7 +50,7 @@ const twMerge = extendTailwindMerge({
 /**
  * Merge class strings: `clsx` resolves conditionals, `tailwind-merge` de-dupes
  * conflicting Tailwind utilities (last wins). The single allowed escape hatch for
- * layout/spacing overrides on jenosizeui components.
+ * layout/spacing overrides on jenosize-ui components.
  */
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));

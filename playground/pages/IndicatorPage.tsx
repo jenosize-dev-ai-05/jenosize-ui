@@ -416,7 +416,7 @@ export function IndicatorPage() {
       <PageHeader
         title="Indicator"
         description="The small status/marker family in one primitive — content (a status dot, an icon, or a numeric count) × shape (round or scalloped) × tone. A verified seal is just a scalloped, info-toned icon. Composes into any corner or trailing slot; Avatar uses it under the hood."
-        importLine={'import { Indicator } from "jenosizeui"'}
+        importLine={'import { Indicator } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK ============================ */}

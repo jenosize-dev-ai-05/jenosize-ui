@@ -1137,7 +1137,7 @@ export function PaymentInputPage() {
       <PageHeader
         title="Payment input"
         description="A card-number field that detects the brand from the digits as you type, shows its logo as a leading mark, groups the number the way that brand prints it (Amex 4-6-5, the rest 4-4-4-4) with the caret staying put mid-edit, catches a mistyped digit via Luhn, and can refuse the networks you don't accept."
-        importLine={'import { PaymentInput, CARD_ICON } from "jenosizeui"'}
+        importLine={'import { PaymentInput, CARD_ICON } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

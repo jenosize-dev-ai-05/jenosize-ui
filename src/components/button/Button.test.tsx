@@ -163,11 +163,12 @@ describe("Button", () => {
     expect(screen.getByText("Save").className).toContain("invisible");
     expect(screen.getByTestId("lead").parentElement?.className).toContain("invisible");
     expect(screen.getByTestId("trail").parentElement?.className).toContain("invisible");
-    // spinner: absolutely centered track+arc svg
+    /* spinner: an absolutely centered `LoaderCircleIcon` spun by `animate-spin`. The class is
+     * asserted because it is the whole animation — the catalogue glyph is a static arc, unlike the
+     * two-layer house spinner it replaced, which spun its arc against a dimmed track internally. */
     const spinner = container.querySelector("svg.absolute");
     expect(spinner).not.toBeNull();
-    expect(spinner?.getAttribute("viewBox")).toBe("0 0 20 20");
-    expect(spinner?.querySelectorAll("circle")).toHaveLength(2);
+    expect(spinner?.getAttribute("class")?.split(/\s+/)).toContain("animate-spin");
   });
 
   it("showTextWhileLoading keeps the label visible with an inline spinner and drops the icons", () => {

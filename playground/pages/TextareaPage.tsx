@@ -905,7 +905,7 @@ export function TextareaPage() {
       <PageHeader
         title="Textarea"
         description="A Field-based multi-line text input: three sizes with fixed row counts (plus a rows override), label + tooltip + hint + error wiring, a required indicator, vertical / locked / auto-grow resize, and disabled/read-only states."
-        importLine={'import { Textarea } from "jenosizeui"'}
+        importLine={'import { Textarea } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

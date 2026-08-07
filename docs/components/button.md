@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `useRender` over a native `<button>` — _polymorphic rendering (swap to `<a>`/router link) without losing native button semantics, focus, and disabled handling; styling stays entirely ours._
-- **Import:** `import { Button, ButtonUtility, CloseButton } from "jenosizeui"`
+- **Import:** `import { Button, ButtonUtility, CloseButton } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react` (provides `useRender`; `CloseButton`/`ButtonUtility` also use it, and `ButtonUtility` composes our `Tooltip`)
 
 ## Anatomy
@@ -32,7 +32,7 @@ The button family also ships two sibling leaf components from the same folder:
 ## Usage
 
 ```tsx
-import { Button, ButtonUtility, CloseButton } from "jenosizeui";
+import { Button, ButtonUtility, CloseButton } from "jenosize-ui";
 import { PlusIcon, ArrowRightIcon, TrashIcon, CopyIcon } from "lucide-react";
 
 export function Example() {

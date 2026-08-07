@@ -1,7 +1,7 @@
-/* jenosizeui — theme.css (the @theme token layer: colors + radii + shadows + typography).
- * Consumed as `jenosizeui/theme.css`. The consumer imports Tailwind itself:
+/* jenosize-ui — theme.css (the @theme token layer: colors + radii + shadows + typography).
+ * Consumed as `jenosize-ui/theme.css`. The consumer imports Tailwind itself:
  *   @import "tailwindcss";
- *   @import "jenosizeui/theme.css";
+ *   @import "jenosize-ui/theme.css";
  * so this file does NOT import tailwindcss.
  *
  * THE CONTRACT. Colour role names and the type scale are held 1:1 to Untitled UI v8 — its names, its

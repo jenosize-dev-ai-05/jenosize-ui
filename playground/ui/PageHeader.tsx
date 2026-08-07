@@ -5,7 +5,7 @@ import { CodeBlock } from "./CodeBlock";
 export interface PageHeaderProps {
   title: string;
   description?: React.ReactNode;
-  /** Optional import line shown as a small code block, e.g. `import { Avatar } from "jenosizeui"`. */
+  /** Optional import line shown as a small code block, e.g. `import { Avatar } from "jenosize-ui"`. */
   importLine?: string;
 }
 

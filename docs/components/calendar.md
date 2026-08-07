@@ -4,8 +4,8 @@
 
 - **Status:** ready
 - **Primitive:** **none** — own-built on [date-fns](https://date-fns.org) ＋ `@date-fns/tz`. There is no Base UI date or calendar primitive, and no headless scheduler exists (every option ships a stylesheet and `fc-*`/`rbc-*` classes to override, which breaks the golden rule). The grids are ours; `Popover` supplies the "+N more" surface and `Card` the agenda's edge.
-- **Import:** `import { Calendar, useCalendar, serializeEvent } from "jenosizeui"`
-- **Peer deps:** `date-fns`, `@date-fns/tz` (both real `dependencies` **and** optional peers, like `@tanstack/react-table` — so a bare `import { Calendar } from "jenosizeui"` works with nothing installed, while an app pinning its own copy wins)
+- **Import:** `import { Calendar, useCalendar, serializeEvent } from "jenosize-ui"`
+- **Peer deps:** `date-fns`, `@date-fns/tz` (both real `dependencies` **and** optional peers, like `@tanstack/react-table` — so a bare `import { Calendar } from "jenosize-ui"` works with nothing installed, while an app pinning its own copy wins)
 
 ## Anatomy
 
@@ -29,7 +29,7 @@ The toolbar is deliberately yours. The hook echoes every label it needs — `mon
 ## Usage
 
 ```tsx
-import { Calendar, useCalendar, Badge, Button, Tabs } from "jenosizeui";
+import { Calendar, useCalendar, Badge, Button, Tabs } from "jenosize-ui";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const events = [
@@ -274,7 +274,7 @@ const cal = useCalendar<Booking>({
 An all-day event serialized as an instant is **the most-shipped bug in calendar products**, so the choice is not left to the caller:
 
 ```tsx
-import { serializeEvent, parseEvent } from "jenosizeui";
+import { serializeEvent, parseEvent } from "jenosize-ui";
 
 serializeEvent({ id: "1", title: "Standup", start: new Date(2026, 7, 5, 9), end: new Date(2026, 7, 5, 9, 30) });
 // → { start: "2026-08-05T02:00:00.000Z", end: … }        an INSTANT

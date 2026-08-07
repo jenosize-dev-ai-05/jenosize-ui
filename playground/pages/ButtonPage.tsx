@@ -648,7 +648,7 @@ function IconOnlyPlayground() {
           <p className="text-sm text-tertiary">
             {labelled
               ? "Labelled — the button is announced as a “Add item” button."
-              : "Unlabelled — open the console: [jenosizeui] <Button iconOnly> requires an `aria-label`."}
+              : "Unlabelled — open the console: [jenosize-ui] <Button iconOnly> requires an `aria-label`."}
           </p>
           <CodeBlock code={buildIconOnlyCode(variant, size, labelled)} />
         </div>
@@ -839,7 +839,7 @@ export function ButtonPage() {
       <PageHeader
         title="Button"
         description="Four emphases (primary · secondary · tertiary · link) × six semantic colors × five sizes (xs·sm·md·lg·xl), with icon, loading, icon-only, and full-width treatments — plus the ButtonUtility and CloseButton family. Polymorphic via Base UI's render prop."
-        importLine={'import { Button, ButtonUtility, CloseButton } from "jenosizeui"'}
+        importLine={'import { Button, ButtonUtility, CloseButton } from "jenosize-ui"'}
       />
 
       {/* ============================ 1 · KITCHEN-SINK PLAYGROUND ============================ */}

@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** none for the bar itself — our own `<header>` + `<nav>` + `<ul>`. Behaviour it needs, it **composes**: `Drawer` (Base UI `Dialog`) is the mobile sheet, `SidebarNavigation` renders the tree inside it, `Tabs` (Base UI `Tabs`) is the optional second tier, `ButtonUtility` + `Tooltip` are the hamburger. HeaderNavigation owns no popup, no focus management, and no open state.
-- **Import:** `import { HeaderNavigation } from "jenosizeui"`
+- **Import:** `import { HeaderNavigation } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -40,7 +40,7 @@ A bar has one horizontal line to spend, so depth goes into the second tier; a co
 ## Usage
 
 ```tsx
-import { HeaderNavigation, Avatar, Badge, ButtonUtility, Input } from "jenosizeui";
+import { HeaderNavigation, Avatar, Badge, ButtonUtility, Input } from "jenosize-ui";
 import { House, BarChart3, Settings, Search, Bell } from "lucide-react";
 
 const items = [

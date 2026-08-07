@@ -1,4 +1,4 @@
-/* The message layer for `jenosizeui/form` (docs/form-api-v2.md §4.5).
+/* The message layer for `jenosize-ui/form` (docs/form-api-v2.md §4.5).
  *
  * ONE key space (the rule names), TWO scopes that cascade like CSS:
  *   1. <FormMessages value={…}>  — app-level defaults, where i18n plugs in

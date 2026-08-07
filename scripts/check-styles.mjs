@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui precompiled-stylesheet gate.
+// jenosize-ui precompiled-stylesheet gate.
 //
 //   pnpm styles:check   — fail if a semantic-token utility the sources use is absent from dist/styles.css
 //   pnpm styles:audit   — survey mode: print the report, exit 0
@@ -7,7 +7,7 @@
 // WHY: `src/styles/styles.css` uses `@import "tailwindcss" source(none)` plus explicit `@source`
 // globs, so ONLY the listed directories are scanned. `../lib` was missing — and since
 // `src/lib/color.ts` is the source of truth for the whole colour axis (a component imports the
-// class string rather than spelling it), the shipped `jenosizeui/styles.css` had no
+// class string rather than spelling it), the shipped `jenosize-ui/styles.css` had no
 // `hover:bg-bg-brand-hover`, no `bg-bg-neutral-solid`, no solid hover fills, no
 // `text-utility-*-accent` and no skeleton widths. Every consumer on the documented precompiled
 // path got a primary Button with no hover fill.
@@ -134,7 +134,7 @@ if (missing.length === 0) {
 console.error("✖ semantic-token utilities used by src/ but ABSENT from the shipped dist/styles.css:\n");
 for (const [cls, files] of missing)
   console.error(`  ${cls}\n      used by ${[...files].slice(0, 3).join(", ")}${files.size > 3 ? ` (+${files.size - 3} more)` : ""}`);
-console.error("\n  A consumer importing `jenosizeui/styles.css` gets these as no-ops — the component renders unstyled.");
+console.error("\n  A consumer importing `jenosize-ui/styles.css` gets these as no-ops — the component renders unstyled.");
 console.error("  Almost always a missing `@source` glob in src/styles/styles.css: it uses `source(none)`, so only");
 console.error("  the listed directories are scanned. Add the directory those files live in.\n");
 

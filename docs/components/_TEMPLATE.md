@@ -4,7 +4,7 @@
 
 - **Status:** draft
 - **Primitive:** <headless lib + sub-components used> — _why best-in-slot (1 line)_
-- **Import:** `import { <Name> } from "jenosizeui"`
+- **Import:** `import { <Name> } from "jenosize-ui"`
 - **Peer deps:** <e.g. @base-ui/react> (none extra if pure styled)
 
 ## Anatomy

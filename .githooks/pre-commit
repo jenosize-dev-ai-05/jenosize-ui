@@ -1,5 +1,5 @@
 #!/bin/sh
-# jenosizeui pre-commit gate — runs the FAST suite (types/lint/format + the
+# jenosize-ui pre-commit gate — runs the FAST suite (types/lint/format + the
 # deterministic contract gates) before every commit. Activated via core.hooksPath
 # (see scripts/setup-hooks.mjs — run `pnpm hooks:install` once per checkout).
 # Bypass once with `git commit --no-verify`.

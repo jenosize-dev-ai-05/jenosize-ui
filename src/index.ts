@@ -111,4 +111,4 @@ export * from "./components/card/Card";
 export * from "./theme";
 
 // Form adapter (React Hook Form + Zod) ships on a separate subpath to keep RHF
-// optional — import from "jenosizeui/form", not the main entry.
+// optional — import from "jenosize-ui/form", not the main entry.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui token-doc generator.
+// jenosize-ui token-doc generator.
 //
 //   pnpm tokens         — regenerate the GENERATED sections of docs/theme.md from src/styles/theme.css
 //   pnpm tokens:check   — fail if the committed doc has drifted from theme.css

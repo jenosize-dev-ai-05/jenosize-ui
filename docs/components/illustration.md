@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** none (inline SVG artwork) — a drawing has no behaviour to borrow.
-- **Import:** `import { Illustration } from "jenosizeui"`
+- **Import:** `import { Illustration } from "jenosize-ui"`
 - **Peer deps:** none extra
 
 ## Anatomy
@@ -31,7 +31,7 @@ Four drawings, and deliberately only four:
 ## Usage
 
 ```tsx
-import { Callout, Illustration } from "jenosizeui";
+import { Callout, Illustration } from "jenosize-ui";
 
 // Inside a state block — the Callout hands over its own size.
 <Callout illustration="cloud" title="No results" description="Try a different search." />;

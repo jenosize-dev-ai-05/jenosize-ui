@@ -1,4 +1,4 @@
-/* The rule engine for `jenosizeui/form` (docs/form-api-v2.md §4.3 + §6).
+/* The rule engine for `jenosize-ui/form` (docs/form-api-v2.md §4.3 + §6).
  *
  * Every bound control declares its rules in ONE `validate={{ … }}` bag — kept
  * separate from the control's own props on purpose: `max={99}` on a NumberInput

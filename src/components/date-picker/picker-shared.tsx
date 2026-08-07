@@ -31,7 +31,7 @@ import { cn } from "../../lib/cn";
 import { Button } from "../button/Button";
 import { DateInput } from "../date-input/DateInput";
 import { type ControlSize, CONTROL_ICON } from "../field/control-size";
-import { CalendarIcon } from "../icons";
+import { CalendarIcon } from "../icons/core";
 
 import { formatDateValue, toDateInputBound, toDateInputValue, fromDateInputValue } from "./adapter";
 import { resolvePreset, type DatePreset } from "./presets";

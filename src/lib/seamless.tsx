@@ -74,6 +74,31 @@ export const SEAMLESS_CHIP: Record<SeamlessSize, string> = {
 };
 
 /**
+ * A color-inherit **dot**'s whole recipe (today: `Indicator`) — Mechanism A's second member.
+ *
+ * The chip recipe above inherits color as a TRANSLUCENT wash (`bg-current/10` + a `/20` hairline)
+ * because a chip carries text that has to stay legible on it. A dot carries nothing, so it inherits
+ * the color at FULL strength: `bg-current` and no ring. That is why this is a second export and not a
+ * reuse — at 10% alpha a dot is a ghost.
+ *
+ * **The size is here, not on the `size` ramp, and it is FLAT.** A dot in a host slot has exactly one
+ * job (echo the host's tone at a glance) and `Badge`'s own leading dot — which this replaces — was a
+ * constant 5.5px at every badge size, matching Untitled UI's constant 8×8 Dot SVG. So a seamless dot
+ * is 6px whatever the host's size, and `size` is simply not consulted. Adding a 6px step to
+ * {@link IndicatorSize} instead would have made `<Indicator size="xs" count={3}/>` spellable — a
+ * 6px box cannot hold a digit, so the type would have invented a broken state (AGENTS.md §4).
+ *
+ * Unlike {@link SEAMLESS_CHIP} this needs no `min-h`/`min-w` floor: a dot IS a fixed square, so
+ * there is no content that could make it taller than the host's line.
+ *
+ * Two fields rather than one class string because a dot is two elements — an outer box that sizes it
+ * and an inner disc that fills it (the `pulse` ring needs a positioned parent). `bg-current` on the
+ * outer box would paint a 6px SQUARE behind the round inner one, since only the inner carries
+ * `rounded-full`.
+ */
+export const SEAMLESS_DOT = { box: "size-1.5", fill: "bg-current" } as const;
+
+/**
  * The squarish count chip's HORIZONTAL padding — Untitled UI's own values for this exact element
  * (`components/base/tags/tags.tsx`, the `count` span: `px-1` · `px-1.25` · `px-1.5`), which are a
  * step tighter than a standalone badge's `px-1.5/2/2.5`.

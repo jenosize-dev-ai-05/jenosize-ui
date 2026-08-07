@@ -3,7 +3,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { Slot } from "../../lib/slot";
-import { CheckIcon, CheckSmIcon, ChevronRightIcon } from "../icons";
+import { CheckIcon, ChevronRightIcon } from "../icons/core";
 import { POPUP_MOTION, POPUP_MOTION_HOST } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
 
@@ -344,7 +344,7 @@ function CheckboxBoxIndicator({ trailing = false }: { trailing?: boolean }) {
         trailing && "ml-1"
       )}
     >
-      <CheckSmIcon className="size-3 text-fg-white opacity-0 transition-opacity group-data-[checked]:opacity-100" />
+      <CheckIcon className="size-3 text-fg-white opacity-0 transition-opacity group-data-[checked]:opacity-100" />
     </span>
   );
 }

@@ -1,5 +1,5 @@
-/* The prop contract every icon in this library takes — Tier 1 (the internal house glyphs in
- * `house.tsx`) and Tier 2 (the generated public catalogue) alike. Deliberately NARROW: it is
+/* The prop contract every icon in this library takes — the generated core catalogue and the
+ * vendored brand/flag families alike. Deliberately NARROW: it is
  * `className` for size + colour and nothing else.
  *
  * What it excludes, and why (AGENTS §4 / §7):

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui internal dependency graph + boundary/cycle gate.
+// jenosize-ui internal dependency graph + boundary/cycle gate.
 //
 //   pnpm graph          — regenerate graph.json (edges + transitive closure + mermaid)
 //   pnpm graph:check     — fail if graph.json is stale, a cycle appears, or a
@@ -10,7 +10,7 @@
 // a heavy control, and the first sign would be a bundler warning in a CONSUMER's app.
 // This derives the graph from the actual imports, freezes it as a reviewable artifact,
 // and gates two invariants: (1) no cycles; (2) the FOUNDATION layer imports only
-// foundation. The transitive closure also tells a consuming agent what `jenosizeui/select`
+// foundation. The transitive closure also tells a consuming agent what `jenosize-ui/select`
 // really pulls in.
 import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -129,7 +129,7 @@ function mermaid() {
 }
 
 const model = {
-  name: "jenosizeui internal dependency graph",
+  name: "jenosize-ui internal dependency graph",
   generatedBy: "scripts/build-graph.mjs",
   foundation: [...FOUNDATION].filter((c) => graph.has(c)).sort(),
   components: [...graph.entries()].map(([comp, deps]) => ({

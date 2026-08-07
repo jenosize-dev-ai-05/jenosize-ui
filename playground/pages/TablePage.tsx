@@ -71,7 +71,7 @@ export function TablePage() {
       <PageHeader
         title="Table"
         description="A data table: columns describe the shape, rows are your own objects. Sorting, filtering, selection and pagination work with no wiring — and the state invariants everyone gets wrong live in useTable, not in your page."
-        importLine='import { Table, useTable } from "jenosizeui"'
+        importLine='import { Table, useTable } from "jenosize-ui"'
       />
 
       <SectionNav sections={SECTIONS} />

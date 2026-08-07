@@ -131,12 +131,12 @@ const CLIENT = {
   // Every engine here is a plain `dependency` — and ONLY that. It used to be a real dependency
   // AND an optional peer, on the theory that an app pinning its own copy would win and dedupe;
   // what actually happens is that pnpm resolves a name listed in both AS THE PEER, and an unmet
-  // optional peer installs nothing. So `import { Button } from "jenosizeui"` threw
+  // optional peer installs nothing. So `import { Button } from "jenosize-ui"` threw
   // `Cannot find package 'date-fns'` on a clean consumer install. Declare it once, as a dep.
   // No schema library on purpose: `src/` never imports zod or a resolver package —
   // every rule is a `validate={{…}}` bag evaluated by our own resolver (src/form/rules.ts).
   external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz"],
-  // Ship the @theme token layer next to the JS, per install.md (jenosizeui/theme.css), and stamp the
+  // Ship the @theme token layer next to the JS, per install.md (jenosize-ui/theme.css), and stamp the
   // client boundary onto every entry in THIS build.
   onSuccess: async () => {
     copyFileSync("src/styles/theme.css", "dist/theme.css");

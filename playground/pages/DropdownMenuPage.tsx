@@ -711,7 +711,12 @@ function RowActionsPlayground() {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <Badge size="sm" variant="outline" color={p.status === "Live" ? "success" : p.status === "In review" ? "warning" : "neutral"} dot>
+                    <Badge
+                      size="sm"
+                      variant="outline"
+                      color={p.status === "Live" ? "success" : p.status === "In review" ? "warning" : "neutral"}
+                      leading={<Indicator seamless />}
+                    >
                       {p.status}
                     </Badge>
                   </td>
@@ -1529,7 +1534,7 @@ export function DropdownMenuPage() {
       <PageHeader
         title="Dropdown menu"
         description="An action menu triggered by a button, expressed as flat data: a `trigger` element plus an `items` array whose entries are actions, separators, groups, submenus (recursive), checkbox items, or a radio cluster — with leading icons, trailing shortcuts, a destructive tone, and pinned header/footer node slots. Three sizes, four sides, three alignments. Behavior + a11y from Base UI Menu; portalled surface."
-        importLine={'import { DropdownMenu } from "jenosizeui"'}
+        importLine={'import { DropdownMenu } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

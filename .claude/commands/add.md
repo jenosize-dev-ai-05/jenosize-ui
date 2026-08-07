@@ -1,9 +1,9 @@
 ---
-description: Scaffold + build a jenosizeui component in the house style (drives the new-component skill end-to-end)
+description: Scaffold + build a jenosize-ui component in the house style (drives the new-component skill end-to-end)
 argument-hint: <component-name> [--primitive "..."] [--ref <screenshot|url|"match X">]
 ---
 
-Add (or finish) the jenosizeui component **`$ARGUMENTS`** by invoking the **new-component**
+Add (or finish) the jenosize-ui component **`$ARGUMENTS`** by invoking the **new-component**
 skill end-to-end. Figure out what I actually need from the argument + recent context:
 
 - If it names an existing `todo` component in `playground/components-registry.ts`, the job is:

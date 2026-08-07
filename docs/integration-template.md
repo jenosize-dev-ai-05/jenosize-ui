@@ -1,19 +1,19 @@
-# Using `jenosizeui` inside a `jenosize-template` app
+# Using `jenosize-ui` inside a `jenosize-template` app
 
-This is a **setup guide** for consuming `jenosizeui` from an app scaffolded by
+This is a **setup guide** for consuming `jenosize-ui` from an app scaffolded by
 `jenosize-template` (Next 16 or Vite). It changes only the **consuming app** — there
 are no changes to the `jenosize-template` repo itself. For the general install
 matrix (auth, packaging), see [`install.md`](./install.md).
 
-> If you later want a one-command `jenosize add jenosizeui` codemod, that belongs
+> If you later want a one-command `jenosize add jenosize-ui` codemod, that belongs
 > in the `jenosize-template` CLI (`modules/`) and is out of scope here.
 
 ## 1. Install
 
 ```bash
-pnpm add jenosizeui@"git+ssh://git@github.com/<owner>/jenosizeui.git#v0.1.0"
+pnpm add jenosize-ui@"git+ssh://git@github.com/<owner>/jenosize-ui.git#v0.1.0"
 pnpm add @base-ui/react@>=1
-# that's it — the engines behind jenosizeui/form and <Table> (react-hook-form,
+# that's it — the engines behind jenosize-ui/form and <Table> (react-hook-form,
 # @tanstack/react-table) are real dependencies and arrive with the library.
 ```
 
@@ -22,14 +22,14 @@ React + Tailwind v4 are already present in the template.
 ## 2. Wire Tailwind v4
 
 The template's `src/styles/globals.css` starts with `@import "tailwindcss";` and
-`@import "tw-animate-css";`. Add jenosizeui's token layer + a `@source` so Tailwind
+`@import "tw-animate-css";`. Add jenosize-ui's token layer + a `@source` so Tailwind
 emits the classes the library uses (it does not scan `node_modules` by default):
 
 ```css
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "jenosizeui/theme.css"; /* + .dark remap via @custom-variant */
-@source "../../node_modules/jenosizeui/dist"; /* adjust depth to this file */
+@import "jenosize-ui/theme.css"; /* + .dark remap via @custom-variant */
+@source "../../node_modules/jenosize-ui/dist"; /* adjust depth to this file */
 
 @layer base {
   /* …existing shadcn :root OkLCH vars… */
@@ -41,7 +41,7 @@ emits the classes the library uses (it does not scan `node_modules` by default):
 The two systems mostly **do not collide** because their utilities live in different
 namespaces:
 
-|         | shadcn (template)                   | jenosizeui                              |
+|         | shadcn (template)                   | jenosize-ui                             |
 | ------- | ----------------------------------- | --------------------------------------- |
 | surface | `bg-background` / `text-foreground` | `bg-primary` / `text-primary`           |
 | brand   | `bg-primary`                        | `bg-brand-solid`                        |
@@ -49,15 +49,15 @@ namespaces:
 
 The only real overlap is the generic **`border-secondary`** name (both define a
 `border` color). Whichever `@theme` is imported **last** wins for that one utility.
-Recommendation: treat **jenosizeui's `theme.css` as the source of truth** for any
-view built with jenosizeui, and swap the template's lone shadcn `Button` for
-jenosizeui's (next section) so you don't depend on two token systems in one tree.
-If you must keep both, import `jenosizeui/theme.css` last and verify the `* { @apply
+Recommendation: treat **jenosize-ui's `theme.css` as the source of truth** for any
+view built with jenosize-ui, and swap the template's lone shadcn `Button` for
+jenosize-ui's (next section) so you don't depend on two token systems in one tree.
+If you must keep both, import `jenosize-ui/theme.css` last and verify the `* { @apply
 border-secondary }` base rule still looks right.
 
 ## 3. Mount ThemeProvider + ThemeScript
 
-jenosizeui ships SSR-safe, no-flash theming. Two pieces:
+jenosize-ui ships SSR-safe, no-flash theming. Two pieces:
 
 **a) No-flash script** — in the Next **server** root layout `<head>`, plus
 `suppressHydrationWarning` on `<html>` (the script mutates the class before React
@@ -65,7 +65,7 @@ hydrates):
 
 ```tsx
 // src/app/layout.tsx (server component)
-import { ThemeScript } from "jenosizeui/theme-script";
+import { ThemeScript } from "jenosize-ui/theme-script";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -84,7 +84,7 @@ in `src/components/layout/provider/index.tsx` (those providers are already clien
 components, which is the boundary ThemeProvider needs):
 
 ```tsx
-import { ThemeProvider } from "jenosizeui";
+import { ThemeProvider } from "jenosize-ui";
 
 // …inside RootProviders, at the // jenosize:providers-anchor line:
 <EnvProvider env={env}>
@@ -99,33 +99,33 @@ Then anywhere in client code: `const { resolvedTheme, toggle } = useTheme()`, or
 in `<ThemeToggle />`.
 
 > **`"use client"`:** every built entry declares a client boundary, so a Server Component may
-> import from jenosizeui directly — no `transpilePackages` needed (and it would not have helped:
+> import from jenosize-ui directly — no `transpilePackages` needed (and it would not have helped:
 > it changes transpilation, not the `react-server` export condition). Mount
 > `ThemeProvider`/`ThemeToggle` inside a client boundary anyway (the providers file above
 > qualifies) — they hold state, which is a separate matter from being importable.
 >
-> `ThemeScript` is the exception and needs the **`jenosizeui/theme-script`** subpath. It is
-> hook-free markup, but the barrel and `jenosizeui/theme` both carry `ThemeProvider`'s module-scope
+> `ThemeScript` is the exception and needs the **`jenosize-ui/theme-script`** subpath. It is
+> hook-free markup, but the barrel and `jenosize-ui/theme` both carry `ThemeProvider`'s module-scope
 > `createContext`, which React's `react-server` build does not export — so importing it from either
 > threw at import time, in the one place it has to work: the server `<head>`.
 
-## 4. Swap the shadcn Button for jenosizeui
+## 4. Swap the shadcn Button for jenosize-ui
 
 The template ships one shadcn primitive, `src/components/ui/button.tsx`. To
-standardize on jenosizeui:
+standardize on jenosize-ui:
 
 ```tsx
 // before
 import { Button } from "@/components/ui/button";
 // after
-import { Button } from "jenosizeui";
+import { Button } from "jenosize-ui";
 
 <Button variant="primary" size="md">
   Save
 </Button>;
 ```
 
-jenosizeui's `Button` is polymorphic via Base UI's `render` prop (no `asChild`):
+jenosize-ui's `Button` is polymorphic via Base UI's `render` prop (no `asChild`):
 
 ```tsx
 import Link from "next/link";
@@ -137,12 +137,12 @@ no imports remain, or keep both side by side during migration.
 
 ## 5. Forms (optional)
 
-The template enforces React Hook Form + Zod. jenosizeui's `jenosizeui/form` subpath
+The template enforces React Hook Form + Zod. jenosize-ui's `jenosize-ui/form` subpath
 binds RHF to the Field-based controls — and replaces the schema with a `validate`
 bag on each control:
 
 ```tsx
-import { useForm } from "jenosizeui/form";
+import { useForm } from "jenosize-ui/form";
 
 interface Values {
   email: string;
@@ -167,8 +167,8 @@ whose `check` receives `(value, values)` — so a cross-field rule reads a sibli
 existing Zod schema is called _inside_ a `check` rather than handed to the form.
 
 `react-hook-form` needs no install of its own — it is a real dependency of the library
-(the main `jenosizeui` entry still never imports it, so you ship none of it unless you
-import `jenosizeui/form`). You never import from it either: every type has a house name
+(the main `jenosize-ui` entry still never imports it, so you ship none of it unless you
+import `jenosize-ui/form`). You never import from it either: every type has a house name
 (`FormPath`, `FormControl`, `FormPathValue`, …) and the one runtime helper is re-exported
 as `useWatch`. No resolver package and no schema library are needed — a rule is a
 `validate={{…}}` bag on the control, and `check` is the one escape.

@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `Drawer` (`Drawer.Root`, `Drawer.Trigger`, `Drawer.Portal`, `Drawer.Backdrop`, `Drawer.Viewport`, `Drawer.Popup`, `Drawer.Title`, `Drawer.Description`, `Drawer.Close`) — _best-in-slot: gives focus trap, focus restore, scroll lock, `aria-modal` labelling, Esc/outside dismissal, **and swipe-to-dismiss with touch scroll locking**, which a Dialog-based side sheet cannot._ Those primitive parts are an INTERNAL detail — the public API is flat.
-- **Import:** `import { Drawer } from "jenosizeui"`
+- **Import:** `import { Drawer } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -31,7 +31,7 @@ Two ways to drive open state, identical to `Dialog`:
 ## Usage
 
 ```tsx
-import { Drawer, Button } from "jenosizeui";
+import { Drawer, Button } from "jenosize-ui";
 
 // Uncontrolled — a trigger opens it, the footer's close() dismisses it.
 export function FiltersDrawer() {
@@ -60,7 +60,7 @@ export function FiltersDrawer() {
 The mobile navigation pattern — a left drawer holding a `SidebarNavigation`, shown only below the desktop breakpoint. The drawer owns the overlay; the sidebar owns the nav:
 
 ```tsx
-import { Drawer, SidebarNavigation, ButtonUtility } from "jenosizeui";
+import { Drawer, SidebarNavigation, ButtonUtility } from "jenosize-ui";
 import { Menu } from "lucide-react";
 
 export function MobileNav({ items, activeHref }) {

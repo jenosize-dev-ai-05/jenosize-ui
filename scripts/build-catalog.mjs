@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Build the CONSUMPTION CATALOG — the machine-readable index a human, an AI coding
- * agent, or the MCP server reads to USE jenosizeui (not to author it).
+ * agent, or the MCP server reads to USE jenosize-ui (not to author it).
  *
  *   pnpm catalog          # write catalog.json
  *   pnpm catalog --check   # verify catalog.json is up to date (CI)

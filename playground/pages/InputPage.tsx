@@ -1051,7 +1051,7 @@ export function InputPage() {
       <PageHeader
         title="Input"
         description="A Field-based text input: three sizes, label + hint + error wiring, a required indicator that turns red on error, password reveal, icon/text affixes, bordered/interactive add-ons, a ⌘K chip, and disabled/read-only states."
-        importLine={'import { Input, InputAddon } from "jenosizeui"'}
+        importLine={'import { Input, InputAddon } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

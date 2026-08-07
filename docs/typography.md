@@ -1,7 +1,7 @@
-# jenosizeui — Typography Tokens
+# jenosize-ui — Typography Tokens
 
-> The type system for `jenosizeui`. These tokens are **part 2 of `theme.css`** (exported as
-> `jenosizeui/theme.css`) — concatenated after the color/radius/shadow block in
+> The type system for `jenosize-ui`. These tokens are **part 2 of `theme.css`** (exported as
+> `jenosize-ui/theme.css`) — concatenated after the color/radius/shadow block in
 > [`theme.md`](./theme.md).
 
 Opinionated and tight: **one sans, one mono, three weights, a 12-step size scale**, and a small set

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui Field-family PARITY gate.
+// jenosize-ui Field-family PARITY gate.
 //
 //   pnpm field:check   — fail if a Field-based control drops a shared frame prop (CI / pre-commit)
 //   pnpm field:audit   — survey mode: print the matrix, exit 0

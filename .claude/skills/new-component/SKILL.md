@@ -1,14 +1,14 @@
 ---
 name: new-component
 description: >-
-  Use when adding, scaffolding, creating, or porting a jenosizeui component
+  Use when adding, scaffolding, creating, or porting a jenosize-ui component
   (button, input, badge, switch, tabs, …) — or building/finishing its playground
   page. Runs the spec → implement → match the house style → playground page →
   register → export → verify recipe, plus the opt-in port-an-external-reference
   workflow (read source → map to semantic token → apply on Base UI).
 ---
 
-# Authoring a jenosizeui component
+# Authoring a jenosize-ui component
 
 Always-on house rules live in `/AGENTS.md` (read it first if unsure). This skill is
 the **procedure**. Deep references load on demand:

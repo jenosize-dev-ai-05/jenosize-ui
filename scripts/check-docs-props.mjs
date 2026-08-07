@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui docs↔source prop-drift gate.
+// jenosize-ui docs↔source prop-drift gate.
 //
 //   pnpm docs:check          — fail if any documented component's `## Props` table drifts
 //                              from its exported `<Name>Props` interface (CI / pre-commit)

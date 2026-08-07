@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui playground "always show the code" gate.
+// jenosize-ui playground "always show the code" gate.
 //
 //   pnpm play:check          — fail if an interactive playground renders no source (CI / pre-commit)
 //   node scripts/check-playground-code.mjs   — survey mode: print the report, exit 0

@@ -8,7 +8,7 @@ import { warnNeedsName } from "../../lib/dev-warn";
 import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SEAMLESS_CONTROL, SEAMLESS_FILL_COUPLED_FG, SEAMLESS_INHERIT_FG, useSeamlessSlot } from "../../lib/seamless";
 import { Slot } from "../../lib/slot";
-import { SpinnerIcon } from "../icons";
+import { LoaderCircleIcon } from "../icons/core";
 
 /** Emphasis / shape — orthogonal to `color` (the tone). `primary` = solid fill ·
  *  `secondary` = outlined white box · `tertiary` = ghost · `link` = inline text. */
@@ -405,12 +405,14 @@ export function Button(props: ButtonProps) {
     <>
       {inlineSpinner ? (
         <Glyph>
-          <SpinnerIcon className={SPINNER_SIZE[effSize]} />
+          <LoaderCircleIcon className={cn(SPINNER_SIZE[effSize], "animate-spin")} />
         </Glyph>
       ) : leading ? (
         <Slot className={cn(SLOT_ICON[effSize], hideContent && "invisible")}>{leading}</Slot>
       ) : null}
-      {hideContent ? <SpinnerIcon className={cn(SPINNER_SIZE[effSize], "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2")} /> : null}
+      {hideContent ? (
+        <LoaderCircleIcon className={cn(SPINNER_SIZE[effSize], "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin")} />
+      ) : null}
       {label}
       {!iconOnly && !inlineSpinner && trailing ? <Slot className={cn(SLOT_ICON[effSize], hideContent && "invisible")}>{trailing}</Slot> : null}
     </>

@@ -5,43 +5,53 @@ How icons are sourced, named and shipped. Enforced by `pnpm icons:check`
 
 ---
 
-## Two tiers, ONE source
+## ONE tier, ONE source
 
-### Tier 1 — the chrome set (`src/components/icons/house.tsx`)
+### The catalogue (`src/components/icons/{core,payment,app,integration,flag}/`)
 
-Every fixed glyph the **library's own chrome** draws: chevrons, checks, spinners, the password eye,
-the toast type marks. **Internal** — not exported by the package barrel, and imported as `../icons` by
-~34 component files.
+Generated, committed, and reachable through five subpaths: 2,643 exports — 2,007 core (Lucide, ISC)
+plus payment (56), app (22), integration (16) and flag (542, 271 countries x rect/square). Nothing is
+an optional peer: `lucide-react` arrives as a plain `dependency`, and the other four families ship
+their geometry inside the package.
 
-It is now **almost entirely typed re-exports of `lucide-react`**. It used to be 43 inline drawings,
-for one reason: the catalogue re-exported `@untitledui/icons`, an _optional_ peer, so a consumer who
-installed `jenosizeui` and nothing else would have got a `<Select>` with no chevron. Lucide is ISC
-and a plain `dependency`, so that constraint is gone. Seven shapes stay hand-drawn because Lucide has
-no equivalent — see [Tier-1 provenance](#tier-1-provenance-housetsx--audited-2026-08-07-then-largely-dissolved).
+**An app author and the library's own chrome import the same thing.** Chevrons, checks, spinners, the
+password eye, the toast type marks — every fixed glyph a component draws comes from `../icons/core`.
+A component may not hand-draw an `<svg>`; `pnpm icons:check` fails one, and the escape hatch is
+`NOT_A_GLYPH` in that gate, reserved for component GEOMETRY (an arrow wedge, a seal mark) rather than
+an icon.
 
-### Tier 2 — the public catalogue (`src/components/icons/{core,payment,app,integration,flag}/`)
+### There used to be a second tier
 
-What an **app author** imports. Generated, committed, and reachable through five subpaths. Nothing is
-an optional peer: `lucide-react` arrives as a dependency, and the other four families ship their
-geometry inside the package.
+`src/components/icons/house.tsx` held 43 exports the chrome imported as `../icons`: 35 typed
+re-exports of `lucide-react` under house names, and 8 hand-drawn glyphs. It existed because the
+catalogue once re-exported `@untitledui/icons`, an _optional_ peer — chrome drawing from the public
+catalogue would have shipped a chevron-less `<Select>` to anyone who installed `jenosize-ui` alone.
+Lucide being a plain dependency removed that constraint, and the file is now deleted.
 
-### The tiers no longer overlap
+The 35 aliases were a second NAME for a glyph that already shipped, so they resolved to Lucide's own
+(`AlertTriangleIcon` -> `TriangleAlertIcon`, `HelpCircleIcon` -> `CircleHelpIcon`, `DotsGridIcon` ->
+`GripVerticalIcon`, and four more). The 8 hand-drawn ones were substituted from core; three of those
+changed behaviour and were accepted as changes, not equivalences:
 
-They used to: both shipped a `ChevronDownIcon`, `SunIcon`, `CheckIcon` and ~12 more, with slightly
-different geometry, and that was documented as accepted. It is now fixed rather than accepted — both
-tiers resolve to the same Lucide component, so a glyph has ONE drawing. What Tier 1 still adds is the
-stable house NAME (`HelpCircleIcon`, `DotsGridIcon`) that component files import, and Tier 2 adds the
-prop narrowing; neither adds geometry.
+| Was                                                                     | Now                                    | What changed                                                                                                                                                               |
+| ----------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DotIcon` (constant 8x8, 5px filled disc)                               | `CircleIcon` + `size-1.5 fill-current` | ~5.5px disc. Deliberately NOT core's `DotIcon`: Lucide's `Dot` is r=1 on a 24 grid, so its glyph is 1/6 of its box and any box small enough for a badge renders sub-pixel. |
+| `SpinnerIcon` (20-grid, arc spinning against a static opacity-30 track) | `LoaderCircleIcon` + `animate-spin`    | no dimmed track; the whole glyph spins.                                                                                                                                    |
+| `SpinnerRingIcon` (24-grid ring, same two-layer design)                 | `LoaderCircleIcon` + `animate-spin`    | same.                                                                                                                                                                      |
+
+The remaining five were a look change only, captured in the visual baselines: `CheckSmIcon` and
+`CheckBoldIcon` -> `CheckIcon`, `DashSmIcon` -> `MinusIcon`, `XSmIcon` -> `XIcon`,
+`AlertCircleSmIcon` -> `CircleAlertIcon`. Their point had been a lighter, tighter cut on a 14/20 grid
+for a small box; they now take the 24-grid catalogue drawing like everything else.
 
 ## Naming
 
 ```ts
-import { SearchIcon, HomeIcon } from "jenosizeui/icons"; // core, unprefixed
-import { PaymentVisaIcon } from "jenosizeui/icons/payment"; // 58
-import { AppFigmaIcon } from "jenosizeui/icons/app"; // 23
-import { IntegrationClaudeIcon } from "jenosizeui/icons/integration"; // 16
-import { FlagThRectIcon, FlagThSquareIcon } from "jenosizeui/icons/flag"; // 271 × 2
-import { FileTypeIcon } from "jenosizeui/icons/file"; // 1 component
+import { SearchIcon, HomeIcon } from "jenosize-ui/icons"; // core, unprefixed
+import { PaymentVisaIcon } from "jenosize-ui/icons/payment"; // 56
+import { AppFigmaIcon } from "jenosize-ui/icons/app"; // 22
+import { IntegrationClaudeIcon } from "jenosize-ui/icons/integration"; // 16
+import { FlagThRectIcon, FlagThSquareIcon } from "jenosize-ui/icons/flag"; // 271 × 2
 ```
 
 Three rules, in order of how much work they do:
@@ -54,12 +64,13 @@ Three rules, in order of how much work they do:
    `IntegrationFigmaIcon` is what separates them. `core` is the unprefixed default family — an app
    author writes `SearchIcon`, not `CoreSearchLgIcon`.
 3. **The source is a subpath, never an identifier prefix.** A second source later becomes
-   `jenosizeui/icons/lucide`, and its `SearchIcon` cannot collide with ours because they are
+   `jenosize-ui/icons/lucide`, and its `SearchIcon` cannot collide with ours because they are
    different modules. Encoding the source in the name (`UuiSearchLgIcon`) would tax ~2,000
    identifiers forever to solve a problem the module system already solves.
 
-Within Tier 1 the `*Sm` suffix means **a lighter, tighter cut of the same glyph, meant for a small
-box** — `CheckSmIcon` is the marker inside a 14px checkbox, not `CheckIcon` scaled down.
+There is no `*Sm` suffix any more. It used to mean _a lighter, tighter cut of the same glyph, for a
+small box_ — `CheckSmIcon` was the marker inside a 14px checkbox rather than `CheckIcon` scaled down
+— and it existed only inside the deleted house set. The catalogue ships one cut per glyph.
 
 ---
 
@@ -81,7 +92,7 @@ arbitrary colour prop — forbidden outright, AGENTS §7) nor `size` (a bare num
 own, §4), nor the SVG spread (which would let `className` restyle internals, contradicting §4).
 
 Narrowing needs **no cast**: by prop contravariance, a component accepting _more_ props is
-assignable where one accepting _fewer_ is expected. That is what lets Tier 2 re-export upstream
+assignable where one accepting _fewer_ is expected. That is what lets the catalogue re-export upstream
 components under our type.
 
 `GlyphProps` exists so a glyph whose stroke weight is baked into its path does not _declare_ a
@@ -114,13 +125,13 @@ Two documents from the same vendor, in direct contradiction. The package was sur
 an OPTIONAL peer that we only re-exported — nothing of theirs reached `dist`, so no clause was
 engaged. But that posture had to be argued, re-derived every time the terms were read, and it
 imposed a real cost: because the peer was optional, `pnpm` installed nothing for it, so the
-library's own chrome could not draw from it. That is the only reason Tier 1 hand-drew 43 glyphs, and
+library's own chrome could not draw from it. That is the only reason the house set hand-drew 43 glyphs, and
 why `SunIcon` / `CheckIcon` / ~12 others existed **twice** in this repo with different geometry.
 
 Lucide is ISC — a genuine OSI grant naming distribution — so it can simply be a `dependency`. One
 source, one drawing per glyph, no argument to maintain. `@untitledui/file-icons` went with it: it
 ships **no licence file at all**, its MIT claim existing only in npm metadata, and the
-`jenosizeui/icons/file` subpath it backed was dropped rather than kept on an unverifiable grant.
+`jenosize-ui/icons/file` subpath it backed was dropped rather than kept on an unverifiable grant.
 
 **Do not reintroduce either package.** `pnpm icons:check` fails on any `@untitledui/*` import or
 dependency entry, and on `lucide-react` being anything other than a plain `dependency`.
@@ -166,14 +177,14 @@ signature is the owner agreeing to publish given that they hold:
 4. The library's own code is released MIT, permanently and irrevocably, to anyone.
 
 **Signed off:** Jay (owner, jay@jenosize.com) — **2026-08-07**, for the first publish of
-`jenosizeui`. Recorded when the npm publish step was added to the release ritual. A change of
+`jenosize-ui`. Recorded when the npm publish step was added to the release ritual. A change of
 licence, scope, or name needs a fresh line here; a routine version bump does not.
 
 ---
 
-## Tier-1 provenance (`house.tsx`) — audited 2026-08-07, then largely dissolved
+## House-set provenance (`house.tsx`) — audited 2026-08-07, then dissolved entirely
 
-Tier 1 is **inlined into every `dist` entry**, so it was the one place a restricted glyph could ship
+The house set was **inlined into every `dist` entry**, so it was the one place a restricted glyph could ship
 without anyone noticing. All 43 hand-drawn glyphs were measured — character-trigram similarity of
 each normalized `d` against `lucide-static` (ISC), `@untitledui/icons` (restricted) and
 `.refs/untitledui-react` (MIT). Two were verbatim copies of the restricted set: `EyeIcon` (0.86 vs
@@ -184,17 +195,12 @@ not cure those — their LICENSE forbids the distribution outright — so both w
 exact match because upstream writes `a1.173 1.173` where the file wrote `a1.2 1.2` — same curve,
 different digits. Any future audit of vendored geometry must be **fuzzy**.
 
-The migration to Lucide then made most of this moot: 36 of the 43 became typed re-exports, so their
-provenance is now simply "Lucide, ISC, declared in `package.json`". Seven remain hand-drawn, and the
-bar for adding an eighth is the same one they met — **Lucide has no equivalent**, not "ours looks
-different":
-
-| glyph                                            | why it is not a Lucide re-export                                                                                                                |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SpinnerIcon`, `SpinnerRingIcon`                 | animation structure (a static track ＋ an `animate-spin` arc), not a glyph                                                                      |
-| `CheckSmIcon`, `DashSmIcon`, `AlertCircleSmIcon` | a 14/20 grid with a lighter stroke — Lucide's 24-grid stroke-2 reads too heavy inside a 14px checkbox, and scaling down is not the same drawing |
-| `XSmIcon`                                        | a 10/24 span against Lucide's 12/24 — the lighter ✕ every removable pill draws                                                                  |
-| `DotIcon`                                        | a constant 8×8 fill that does NOT scale with its host                                                                                           |
+The migration to Lucide made most of this moot — 35 of the 43 became typed re-exports — and deleting
+the file finished the job. Every glyph the chrome draws is now a catalogue re-export, so its
+provenance is simply "Lucide, ISC, declared in `package.json`". **There are no hand-drawn glyphs
+left**, and the bar for adding one back is the bar these eight met and were nevertheless retired at:
+Lucide has no equivalent, AND the difference is worth a second drawing to maintain. What the eight
+cost to give up is recorded above, in [There used to be a second tier](#there-used-to-be-a-second-tier).
 
 A sweep of all non-generated `src/` files found **zero** paths where the restricted corpus beat every
 permissive one. The MIT-derived geometry outside the generated icon dirs —
@@ -212,12 +218,12 @@ re-accumulated across the component tree under it, including **the 14×14 check 
 
 A judgement call cannot be gated. A location can. So the rule is now flat:
 
-> **A fixed glyph belongs in `house.tsx` even with one consumer.** `pnpm icons:check` fails an
-> inline `<svg>` glyph component defined anywhere else under `src/`.
+> **A fixed glyph comes from the catalogue, even with one consumer.** `pnpm icons:check` fails an
+> inline `<svg>` glyph component defined anywhere under `src/` outside the generated icon dirs.
 
-Genuinely different **drawings** get a distinct _name_ here, not a distinct _location_ —
-`SpinnerIcon` (Button's 20-grid dasharray) and `SpinnerRingIcon` (the 24-grid ring that replaces a
-chevron) are two glyphs in one file.
+Where a component needs the same glyph to read differently in two places, that is a `className` at
+the call site, not a second drawing — `LoaderCircleIcon` is Button's in-flight glyph at
+`SPINNER_SIZE[size] animate-spin` and Combobox's async-search glyph at plain `animate-spin`.
 
 **Not covered, because they are not glyphs:** a shape whose dimensions only make sense against its
 own component's box — Tooltip's 100×100 arrow wedge, Indicator's scalloped seal, Illustration's
@@ -228,7 +234,7 @@ glyph still keeps `aria-hidden` and still must not go through `<Slot>` (`docs/sl
 
 ## Demos import the public set
 
-`playground/` imports from `jenosizeui/icons`, never from a third-party icon package. A shown
+`playground/` imports from `jenosize-ui/icons`, never from a third-party icon package. A shown
 snippet has to be copy-pasteable (`pnpm snippet:check`), and a demo that imports `lucide-react`
 teaches a package we do not ship. The gate enforces both the import ban and the absence of
 `lucide-react` from `package.json`.

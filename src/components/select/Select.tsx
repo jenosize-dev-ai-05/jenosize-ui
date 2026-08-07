@@ -12,7 +12,7 @@ import { MultiValueCount, type MultiDisplay } from "../field/multi-value";
 import { buildOptionMap, mapOptions, type ListboxAction, type ListboxOption, type OptionList } from "../field/options";
 import { FieldShell } from "../field/shell";
 import { useTagRow } from "../field/tag-row";
-import { CheckIcon, CheckSmIcon, ChevronDownIcon } from "../icons";
+import { CheckIcon, ChevronDownIcon } from "../icons/core";
 import { NO_RETURN_FOCUS } from "../overlay/close-reasons";
 import { POPUP_MOTION } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
@@ -142,7 +142,7 @@ function SelectItemCheckbox({ size, className }: { size: SelectSize; className?:
         className
       )}
     >
-      <CheckSmIcon className={cn("text-fg-white opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
+      <CheckIcon className={cn("text-fg-white opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
     </span>
   );
 }

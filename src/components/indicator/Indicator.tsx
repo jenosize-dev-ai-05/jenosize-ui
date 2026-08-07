@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { SOLID, type SemanticColor } from "../../lib/color";
+import { SEAMLESS_DOT } from "../../lib/seamless";
 
 /* -------------------------------------------------------------------------- */
 /*  Indicator — the small corner/status marker family, in ONE primitive.       */
@@ -130,6 +131,18 @@ export interface IndicatorProps {
   pulse?: boolean;
   /** Contrast cutout ring, so the marker reads on a busy surface (a photo). @default false */
   bordered?: boolean;
+  /**
+   * Drop the dot's OWN color and size so it takes the HOST's instead — for a dot that sits inside
+   * another control's `leading`/`trailing` slot (a `<Badge>`'s status dot, a row's presence dot). The
+   * host already tints its slot per color/variant/state, so the dot follows by plain CSS inheritance:
+   * `color` is ignored and the fill becomes the inherited text color at full strength.
+   *
+   * **Dot content only** — a `count` or an `icon` needs a fill it can print white on, which is
+   * exactly what inheriting an arbitrary host color cannot promise, so `seamless` is ignored on both.
+   * The size is a flat 6px at every `size` (see `SEAMLESS_DOT`): the badge dot this replaces was a
+   * constant 5.5px at every badge size. @default false
+   */
+  seamless?: boolean;
   /** Accessible name. Omit → the marker is decorative (aria-hidden). */
   label?: string;
   /** Layout/spacing only (corner position + exact box size when hosted), merged via `cn()`. */
@@ -137,10 +150,15 @@ export interface IndicatorProps {
 }
 
 export function Indicator(props: IndicatorProps) {
-  const { count, max, icon, shape = "round", color, size = "md", raised = false, pulse = false, bordered = false, label, className } = props;
+  const { count, max, icon, shape = "round", color, size = "md", raised = false, pulse = false, bordered = false, seamless = false, label, className } = props;
 
   const isCount = count != null;
   const isIcon = !isCount && icon != null;
+
+  // `seamless` is a DOT affordance: a count/icon prints white on the fill, and an inherited host
+  // color carries no contrast promise, so content wins and the request is dropped. Gating here (not
+  // at the dot branch below) keeps `tone`/`fill` honest for the content markers.
+  const isSeamless = seamless && !isCount && !isIcon;
 
   // Default fill per content — a plain dot idles neutral, a count is the notification
   // red, an icon marker leans brand. Any `color` (incl. `info`) overrides.
@@ -165,7 +183,10 @@ export function Indicator(props: IndicatorProps) {
    * end — which had drifted in exactly the cells carrying a contrast requirement.
    */
   const glyphNeedsSafeFill = isIcon && (tone === "neutral" || tone === "success");
-  const fill = isCount || glyphNeedsSafeFill ? SOLID[tone] : DOT_FILL[tone];
+  // A seamless dot takes `bg-current` — the host's inherited text color at full strength — in place
+  // of the whole token pair. Its 6px box is the other half of the same recipe and lands on the outer
+  // span below; both live in `src/lib/seamless.tsx` because size and fill are one decision.
+  const fill = isSeamless ? SEAMLESS_DOT.fill : isCount || glyphNeedsSafeFill ? SOLID[tone] : DOT_FILL[tone];
 
   const scalloped = shape === "scalloped";
   // A CSS mask does not clip a box-shadow, so `bordered` (a ring) would leak a
@@ -221,7 +242,7 @@ export function Indicator(props: IndicatorProps) {
   // DOT — the default. Always round; `raised` adds the skeuomorphic gloss, `pulse` a live ring.
   return (
     <>
-      <span aria-hidden="true" className={cn("relative inline-flex", DOT_SIZE[size], className)}>
+      <span aria-hidden="true" className={cn("relative inline-flex", isSeamless ? SEAMLESS_DOT.box : DOT_SIZE[size], className)}>
         {/* Live "pulse" ring — sized a touch LARGER than the dot (`-inset-[18%]`) so it is a
             visible halo at rest and reads clearly as it pings outward (peak ~2.4× the dot),
             instead of the faint edge-only shimmer a dot-sized ring hidden behind the opaque

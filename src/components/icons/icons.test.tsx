@@ -5,13 +5,12 @@
  * the props reach the `<svg>`, the families do not collide, and a flag's internal ids are namespaced
  * per instance (the failure that makes the second copy of a gradient-using flag render as the first
  * one's colours). */
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import * as appIcons from "./app";
 import * as coreIcons from "./core";
 import * as flagIcons from "./flag";
-import * as houseIcons from "./house";
 import * as integrationIcons from "./integration";
 import * as paymentIcons from "./payment";
 
@@ -143,29 +142,5 @@ describe("icon catalogue — flag id namespacing", () => {
       .map((m) => m[1] ?? m[2])
       .filter((ref): ref is string => ref !== undefined);
     for (const ref of referenced) expect(defined.has(ref), `#${ref} is referenced but never defined`).toBe(true);
-  });
-});
-
-describe("house glyphs (Tier 1)", () => {
-  it("renders every internal glyph, dependency-free", () => {
-    for (const [name, Icon] of componentsOf(houseIcons)) {
-      const { container, unmount } = render(<Icon />);
-      expect(container.querySelector("svg"), `house/${name} rendered no <svg>`).not.toBeNull();
-      unmount();
-    }
-  });
-
-  it("keeps the 14px marker check as ONE definition shared by six components", () => {
-    // The drift this whole consolidation exists to end: `CheckSmIcon` used to be copy-pasted into
-    // Checkbox, Select, Combobox, DropdownMenu, Tree and Tag.
-    const { container } = render(<houseIcons.CheckSmIcon className="size-3.5" />);
-    const svg = container.querySelector("svg");
-    expect(svg?.getAttribute("viewBox")).toBe("0 0 14 14");
-    expect(svg?.getAttribute("class")).toBe("size-3.5");
-  });
-
-  it("does not announce itself — every glyph is decorative", () => {
-    render(<houseIcons.SpinnerIcon className="size-4" />);
-    expect(screen.queryByRole("img")).toBeNull();
   });
 });

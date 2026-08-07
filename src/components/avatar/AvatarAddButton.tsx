@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { PlusIcon } from "../icons";
+import { PlusIcon } from "../icons/core";
 import { Tooltip } from "../tooltip/Tooltip";
 
 /** Matches the avatar boxes it sits beside: xs 24px · sm 32px · md 40px. */

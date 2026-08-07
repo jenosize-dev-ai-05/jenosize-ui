@@ -3,7 +3,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { SkeletonBar, skeletonWidth } from "../../lib/skeleton";
 import { Checkbox } from "../checkbox/Checkbox";
-import { ChevronRightIcon } from "../icons";
+import { ChevronRightIcon } from "../icons/core";
 
 // The SAME helpers the table path uses — one implementation, so a cell can never say one thing
 // on desktop and another on a phone.

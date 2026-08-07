@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** none (pure styled composition over `Button`) — a state panel has no behaviour to borrow.
-- **Import:** `import { Callout } from "jenosizeui"`
+- **Import:** `import { Callout } from "jenosize-ui"`
 - **Peer deps:** none extra
 
 ## Anatomy
@@ -34,7 +34,7 @@ One shape covers four situations that look identical and read differently:
 ## Usage
 
 ```tsx
-import { Callout } from "jenosizeui";
+import { Callout } from "jenosize-ui";
 
 <Callout
   icon={<InboxIcon />}

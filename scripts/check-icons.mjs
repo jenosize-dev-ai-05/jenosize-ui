@@ -41,9 +41,9 @@ const FAMILIES = {
   flag: "Flag",
 };
 
-/* Tier 1 (`house.tsx` + `shared.ts` + `index.ts`) is deliberately absent from FAMILIES: it is not a
- * family but the library's own chrome, so the family-prefix rule does not apply to it and its names
- * are the ones ~24 component files already import. Only rule 5 covers it, via the directory skip.
+/* `shared.ts` is deliberately absent from FAMILIES: it is the prop contract (`IconProps` /
+ * `BrandIconProps`), not a family, so the family-prefix rule has nothing to check on it. There is no
+ * longer a Tier 1 — the library's own chrome imports from `../icons/core` like everyone else.
  *
  * Shapes that are NOT glyphs, and so are allowed to draw their own inline `<svg>`. Each is
  * component geometry whose dimensions only make sense against that component's own box — putting
@@ -154,7 +154,7 @@ for (const file of walk(SRC)) {
   for (const [i, line] of lines.entries()) {
     if (!/<svg[\s>]/.test(line)) continue;
     errors.push(
-      `${rel}:${i + 1}: an inline \`<svg>\` glyph — every fixed glyph belongs in \`src/components/icons/house.tsx\`.\n` +
+      `${rel}:${i + 1}: an inline \`<svg>\` glyph — every fixed glyph comes from the catalogue (\`../icons/core\`).\n` +
         `    If it is component GEOMETRY rather than an icon (an arrow wedge, a seal mark), add the file to NOT_A_GLYPH in this gate with a reason.`
     );
   }
@@ -167,10 +167,10 @@ for (const file of walk(SRC)) {
  * whose LICENSE forbids redistributing the glyphs in original or modified form (docs/icon-policy.md).
  *
  * `lucide-react` itself is still not free to import anywhere: everything outside the two icon
- * modules must go through `jenosizeui/icons`, because the catalogue is what narrows Lucide's props
+ * modules must go through `jenosize-ui/icons`, because the catalogue is what narrows Lucide's props
  * to `IconComponent` (no `size`, no `color`, no SVG spread — AGENTS §4/§7). A demo importing Lucide
  * directly would teach the wrong surface AND leak those props. */
-const ICON_SOURCE_MODULES = new Set([join(ROOT, "src/components/icons/core/index.ts"), join(ROOT, "src/components/icons/house.tsx")]);
+const ICON_SOURCE_MODULES = new Set([join(ROOT, "src/components/icons/core/index.ts")]);
 
 for (const dir of ["src", "playground"]) {
   const base = join(ROOT, dir);
@@ -178,7 +178,9 @@ for (const dir of ["src", "playground"]) {
   for (const file of walk(base)) {
     const src = readFileSync(file, "utf8");
     if (src.includes('from "lucide-react"') && !ICON_SOURCE_MODULES.has(file)) {
-      errors.push(`${relative(ROOT, file)}: imports \`lucide-react\` directly — go through \`jenosizeui/icons\`, which narrows the props to \`IconComponent\``);
+      errors.push(
+        `${relative(ROOT, file)}: imports \`lucide-react\` directly — go through \`jenosize-ui/icons\`, which narrows the props to \`IconComponent\``
+      );
     }
     if (/from "@untitledui\//.test(src)) {
       errors.push(`${relative(ROOT, file)}: imports \`@untitledui/*\` — its LICENSE forbids redistributing the glyphs; the catalogue is Lucide (ISC) now`);

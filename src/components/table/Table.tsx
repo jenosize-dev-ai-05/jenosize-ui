@@ -6,7 +6,7 @@ import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SkeletonBar, skeletonWidth } from "../../lib/skeleton";
 import { Badge } from "../badge/Badge";
 import { Checkbox } from "../checkbox/Checkbox";
-import { AlertCircleIcon, ArrowDownIcon, ChevronRightIcon, ChevronsUpDownIcon } from "../icons";
+import { ArrowDownIcon, ChevronRightIcon, ChevronsUpDownIcon, CircleAlertIcon } from "../icons/core";
 import { Pagination, type PaginationAlign, type PaginationColor, type PaginationVariant } from "../pagination/Pagination";
 import { Tooltip } from "../tooltip/Tooltip";
 
@@ -471,7 +471,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                 aria-label={`About ${typeof column.header === "string" ? column.header : column.key}`}
                 className="cursor-pointer text-fg-quaternary hover:text-tertiary"
               >
-                <AlertCircleIcon className="size-4" />
+                <CircleAlertIcon className="size-4" />
               </button>
             </Tooltip>
           ) : null}

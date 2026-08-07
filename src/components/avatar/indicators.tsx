@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { CheckBoldIcon } from "../icons";
+import { CheckIcon } from "../icons/core";
 import { Indicator } from "../indicator/Indicator";
 
 import { STATUS } from "./shared";
@@ -78,7 +78,7 @@ export function AvatarIndicator({ badge, verified, status, count, boxClass, dotC
   const pos = cn("absolute", positionClass);
 
   if (badge != null) return <Indicator icon={badge} color="brand" bordered className={cn(pos, boxClass)} />;
-  if (verified) return <Indicator shape="scalloped" color="info" icon={<CheckBoldIcon />} label="Verified" className={cn(pos, boxClass)} />;
+  if (verified) return <Indicator shape="scalloped" color="info" icon={<CheckIcon />} label="Verified" className={cn(pos, boxClass)} />;
   if (status != null) {
     return <Indicator raised bordered color={status === "online" ? "success" : "neutral"} label={STATUS[status].label} className={cn(pos, dotClass)} />;
   }

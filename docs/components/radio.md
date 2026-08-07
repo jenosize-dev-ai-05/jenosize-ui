@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `RadioGroup` + `Radio` (`Radio.Root`, `Radio.Indicator`) — gives roving focus, arrow-key navigation, `role="radio"`/`aria-checked`, and native form integration for free.
-- **Import:** `import { RadioGroup } from "jenosizeui"`
+- **Import:** `import { RadioGroup } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -24,7 +24,7 @@ RadioGroup  options=[…]                (flat, callable — the whole radio set
 **Data-first** — pass `options` (see [API policy](../api-policy.md)); each entry renders one radio. This is the canonical and only authoring surface.
 
 ```tsx
-import { RadioGroup } from "jenosizeui";
+import { RadioGroup } from "jenosize-ui";
 
 export function PlanPicker() {
   return (

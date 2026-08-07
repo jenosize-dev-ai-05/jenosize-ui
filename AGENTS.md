@@ -1,4 +1,4 @@
-# AGENTS.md — jenosizeui
+# AGENTS.md — jenosize-ui
 
 House rules for any AI agent (Claude Code, Codex, Cursor, …) working in this repo. This is
 the always-loaded **static context**. Heavy, task-specific procedures live in **skills**
@@ -12,7 +12,7 @@ the always-loaded **static context**. Heavy, task-specific procedures live in **
 
 ## 1. What this repo is — the one golden rule
 
-`jenosizeui` is a **personal, me-only, opinionated React component library**. Its shape is
+`jenosize-ui` is a **personal, me-only, opinionated React component library**. Its shape is
 **styled-on-headless**: behavior + accessibility come from a headless primitive (almost always
 [Base UI](https://base-ui.com) — `@base-ui/react`); **the visuals are 100% ours**.
 
@@ -136,25 +136,28 @@ size="sm">8</Badge>` is the tab chip, `<Badge seamless size="sm">` the tag one).
   **Badge** (color-inherit). **Both recipes live in `src/lib/seamless.tsx`** (`SEAMLESS_COLOR`/`SEAMLESS_CHIP` ·
   `SEAMLESS_CONTROL`/`SEAMLESS_BOX`/`addonSlotClasses`) — never inline a third one; the gate requires the
   import. Full doc: **`docs/seamless-policy.md`**. Enforced by `pnpm seamless:check`.
-- **Icons: ONE source — `lucide-react` (ISC), reached through two tiers.** **Tier 1** is
-  `src/components/icons/house.tsx`, the glyphs the LIBRARY'S OWN CHROME draws; **Tier 2** is the
-  generated public catalogue an APP author imports: `jenosizeui/icons` (2,007 core) ＋ `/payment`
-  `/app` `/integration` `/flag`. Both now resolve to the same Lucide components, so a glyph has ONE
-  drawing — Tier 1 used to hand-draw 43 of them and `SunIcon`/`CheckIcon`/~12 others existed TWICE
-  with different geometry. Tier 1 still exists because ~34 component files import stable house names
-  from `../icons`, and because a handful of shapes genuinely have no Lucide equivalent: the two
-  animated spinners, the `*Sm` cuts on a 14/20 grid (Lucide's 24-grid stroke reads too heavy inside a
-  14px checkbox), `XSmIcon`, `DotIcon`. Adding a NEW hand-drawn glyph needs that same justification.
-  **`lucide-react` is a plain `dependency`, never a peer** — that is what lets the chrome draw from
-  it at all; the previous `@untitledui/icons` was an OPTIONAL peer, so a consumer who installed only
-  `jenosizeui` would have got a chevron-less `<Select>`. **Naming:** `-Icon` suffix ALWAYS (a bare
+- **Icons: ONE source — `lucide-react` (ISC), reached through ONE tier.** The generated public
+  catalogue is the whole surface: `jenosize-ui/icons` (2,007 core) ＋ `/payment` `/app` `/integration`
+  `/flag`, 2,643 exports across five families. **The library's own chrome imports from it too**
+  (`../icons/core`), so a glyph has ONE drawing and there is no private set to drift against. _(This
+  REPLACES the former two-tier arrangement. `src/components/icons/house.tsx` — 35 Lucide aliases ＋ 8
+  hand-drawn glyphs — is deleted: the aliases were a second name for a catalogue glyph, and each
+  hand-drawn one was substituted from core. Three of those substitutions were accepted as deliberate
+  changes, not equivalences: `DotIcon`→`CircleIcon` at `size-1.5 fill-current` (Lucide's own `Dot` is
+  r=1 on a 24 grid, so it renders sub-pixel in a badge), and both spinners→`LoaderCircleIcon` ＋
+  `animate-spin` at the call site, which loses the two-layer dimmed-track design.)_ **A component must
+  not hand-draw a glyph** — `pnpm icons:check` fails an inline `<svg>` in `src/`, and the escape hatch
+  is `NOT_A_GLYPH` in that gate, for component GEOMETRY (an arrow wedge, a seal mark) rather than an
+  icon. **`lucide-react` is a plain `dependency`, never a peer** — that is what lets the chrome draw
+  from it at all; the previous `@untitledui/icons` was an OPTIONAL peer, so a consumer who installed
+  only `jenosize-ui` would have got a chevron-less `<Select>`. **Naming:** `-Icon` suffix ALWAYS (a bare
   noun collides — `Input` vs `InputIcon`), which is Lucide's own convention, so core names are theirs
   unchanged; the **family is a name prefix** (`PaymentVisaIcon`, `FlagThRectIcon`) because upstream
   ships `Figma` and `GitHub` in BOTH its social and integration sets; the **source is a subpath,
-  never an identifier prefix**, so a second source later is `jenosizeui/icons/<source>` and nothing
+  never an identifier prefix**, so a second source later is `jenosize-ui/icons/<source>` and nothing
   is renamed. **Props are the narrow `IconProps`** (`className` ＋ `strokeWidth`) — no `size` number,
   no `color` string, no SVG spread, though Lucide ships all three, because §4/§7 forbid them; that
-  narrowing is the only thing the catalogue adds, and it is why nothing outside the two icon modules
+  narrowing is the only thing the catalogue adds, and it is why nothing outside `icons/core/index.ts`
   may `import … from "lucide-react"` directly. **Licence:** Lucide is ISC ＋ Feather MIT — genuinely
   redistributable, unlike `@untitledui/icons`, whose npm metadata says MIT while its shipped LICENSE
   forbids "distributing the icons in modified form" and "derivative icon libraries"; that package and
@@ -593,13 +596,13 @@ in `TIER_B` **fails**.
 ```
 src/components/<name>/<Name>.tsx   components (barrel: src/index.ts)
 src/components/field/              internal Field scaffold: useFieldValidity + FieldFrame + control-size tokens
-src/entries/<name>.ts              per-component subpath entry barrels (import { X } from "jenosizeui/<name>")
-src/components/icons/house.tsx     Tier 1 — the internal house glyphs the library's own chrome draws
-src/components/icons/{core,payment,app,integration,flag,file}/   Tier 2 — GENERATED, do not hand-edit
+src/entries/<name>.ts              per-component subpath entry barrels (import { X } from "jenosize-ui/<name>")
+src/components/icons/shared.ts     the narrow prop contract (IconProps / GlyphProps / BrandIconProps)
+src/components/icons/{core,payment,app,integration,flag}/        the catalogue — GENERATED, do not hand-edit
 src/styles/theme.css               @theme tokens — source of truth for color/radius/shadow/type
 src/lib/cn.ts                      cn() = clsx + tailwind-merge
 src/theme/                         ThemeProvider / useTheme (shipped theming)
-src/form/                          form layer (subpath: jenosizeui/form) — `const [form, Form] = useForm<Values>()`; see docs/form-api-v2.md
+src/form/                          form layer (subpath: jenosize-ui/form) — `const [form, Form] = useForm<Values>()`; see docs/form-api-v2.md
 playground/                        Vite dev app (registry-driven)
 docs/components/_TEMPLATE.md       spec contract shape
 .claude/skills/new-component/      authoring skill (dynamic context)

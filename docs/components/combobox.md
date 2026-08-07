@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI Combobox / Autocomplete (internal) — _best-in-slot: type-ahead filtering, virtualization-ready list, full listbox a11y, keyboard nav, type-while-open focus management, hidden native form input, and collision-aware positioning out of the box._
-- **Import:** `import { Combobox } from "jenosizeui"`
+- **Import:** `import { Combobox } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react` (already a required peer; nothing extra)
 
 ## Anatomy
@@ -36,7 +36,7 @@ chevron sit inside it.
 case-insensitive "contains") as you type:
 
 ```tsx
-import { Combobox } from "jenosizeui";
+import { Combobox } from "jenosize-ui";
 
 <Combobox
   label="Country"

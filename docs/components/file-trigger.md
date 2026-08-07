@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** none — a hidden native `<input type="file">` plus house polymorphism (`useRender` + `mergeProps`, no `as` prop). Nothing here is styled, so there is no Base UI part to wrap.
-- **Import:** `import { FileTrigger } from "jenosizeui"`
+- **Import:** `import { FileTrigger } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react` (for `useRender` / `mergeProps` only)
 
 ## Anatomy
@@ -32,7 +32,7 @@ The **picker field** — the field-styled shape — is the render-fn form plus t
 ## Usage
 
 ```tsx
-import { FileTrigger, Input, Button } from "jenosizeui";
+import { FileTrigger, Input, Button } from "jenosize-ui";
 
 /* 1 · the element form — one trigger, no chrome */
 export function UploadButton({ onFiles }: { onFiles: (files: File[]) => void }) {
@@ -70,7 +70,7 @@ export function AttachmentField() {
 }
 ```
 
-Inside a form, don't hand-roll recipe 2 — `jenosizeui/form` ships it bound: `<Form.FileInput name="docs" label="Attachments" multiple validate={{ maxFiles: 3 }} />`.
+Inside a form, don't hand-roll recipe 2 — `jenosize-ui/form` ships it bound: `<Form.FileInput name="docs" label="Attachments" multiple validate={{ maxFiles: 3 }} />`.
 
 ## Props
 
@@ -137,7 +137,7 @@ None — the component ships no classes at all. The picker-field composition inh
 - Re-selecting the same file re-fires `onFilesChange` (the input value is cleared before each open).
 - `name` submits through a native `<form>`, but **`required` cannot**: the input is `display:none`, so
   the browser cannot anchor a validation bubble to it. Validate on submit, or bind the field with
-  `Form.FileInput` from `jenosizeui/form`.
+  `Form.FileInput` from `jenosize-ui/form`.
 - An icon-only trigger needs its own name — `render={<Button iconOnly aria-label="Attach a file" …/>}`.
 
 ## Fixed by design

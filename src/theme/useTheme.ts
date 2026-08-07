@@ -8,7 +8,7 @@ import type { ThemeContextValue } from "./types";
 export function useTheme(): ThemeContextValue {
   const ctx = React.useContext(ThemeContext);
   if (!ctx) {
-    throw new Error("[jenosizeui] useTheme must be used within <ThemeProvider>.");
+    throw new Error("[jenosize-ui] useTheme must be used within <ThemeProvider>.");
   }
   return ctx;
 }

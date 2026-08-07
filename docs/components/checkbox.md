@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `Checkbox.Root` (+ `CheckboxGroup`) — _gives us correct role, `aria-checked` (incl. `mixed`), Space-toggle, hidden form input, indeterminate handling, and the parent/child select-all logic for free; we only own the look._
-- **Import:** `import { Checkbox, CheckboxGroup } from "jenosizeui"`
+- **Import:** `import { Checkbox, CheckboxGroup } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -31,7 +31,7 @@ No compound sub-components are exported — `Checkbox.Root` etc. stay internal. 
 
 ```tsx
 import { useState } from "react";
-import { Checkbox } from "jenosizeui";
+import { Checkbox } from "jenosize-ui";
 
 export function Example() {
   const [checked, setChecked] = useState(false);

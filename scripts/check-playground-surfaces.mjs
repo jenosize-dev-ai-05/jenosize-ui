@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui playground "no hand-rolled card surface" gate.
+// jenosize-ui playground "no hand-rolled card surface" gate.
 //
 //   pnpm surface:check   — fail if a demo page spells the card surface by hand
 //   pnpm surface:audit   — survey mode: print the report, exit 0

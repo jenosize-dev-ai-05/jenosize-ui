@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui type-step gate.
+// jenosize-ui type-step gate.
 //
 //   pnpm typography:check   — fail if a source file uses a font-size step this library does not own
 //   pnpm typography:audit   — survey mode: print the report, exit 0
@@ -23,7 +23,7 @@
 // WHY A GATE RATHER THAN `--text-2xl: initial`. The `initial` route works (proven: the rule stops
 // being emitted entirely, so the element inherits its parent's size — loud and un-missable). It is
 // rejected because `theme.css` is a DISTRIBUTED token layer: on the documented main install path the
-// consumer writes `@import "tailwindcss"; @import "jenosizeui/theme.css";`, so an `initial` in our
+// consumer writes `@import "tailwindcss"; @import "jenosize-ui/theme.css";`, so an `initial` in our
 // `@theme` would delete `text-2xl` … `text-9xl` and `text-base` from THEIR app. Their marketing
 // page's `text-4xl` would silently stop working and they would never guess why. (Untitled UI declines
 // to do this too — zero `initial` in their theme — and still has zero leaks.)

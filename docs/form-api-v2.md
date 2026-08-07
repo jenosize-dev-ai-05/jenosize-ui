@@ -104,7 +104,7 @@ conditional-required × cross-field × async × server error × dirty guard
 
 ```tsx
 // app/providers.tsx
-import { FormMessages } from "jenosizeui/form";
+import { FormMessages } from "jenosize-ui/form";
 import { useTranslation } from "react-i18next";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -144,8 +144,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
 import { differenceInHours } from "date-fns";
 import { Trash2 } from "lucide-react";
 
-import { Badge, Button, Dialog, type RadioOption, type SelectOption } from "jenosizeui";
-import { useForm, type FieldOptions } from "jenosizeui/form";
+import { Badge, Button, Dialog, type RadioOption, type SelectOption } from "jenosize-ui";
+import { useForm, type FieldOptions } from "jenosize-ui/form";
 
 //  1️⃣ ชนิดของค่า ประกาศครั้งเดียว — enum เป็น UNION ไม่ใช่ string
 //     (นี่คือสิ่งที่ทำให้ option value กับ setValue ถูกเช็ค)
@@ -459,7 +459,7 @@ field ที่ `register()` เองด้วยมือจึงไม่เ
 พวกนี้แค่ซ้ำซ้อนหรือช้ากว่าทางบ้าน (`useWatch` ดีกว่า `watch` เพราะไม่ re-render ทั้งฟอร์ม)
 ไม่ใช่ผิด → กำกับด้วยเอกสาร ไม่ใช่ด้วย type
 
-**Import จาก `jenosizeui/form` ได้ทุกอย่าง — ไม่ต้องแตะ `react-hook-form`:** type ของ path/value
+**Import จาก `jenosize-ui/form` ได้ทุกอย่าง — ไม่ต้องแตะ `react-hook-form`:** type ของ path/value
 มีชื่อของเราให้แล้ว `FormPath` · `FormPathValue` · `FormPathByValue` · `FormControl` ·
 `FormArrayPath` · `FormArrayValue` · `FormErrorOption` (ที่มีของเราอยู่แล้วไม่ต้อง alias:
 `UseFormOptions` · `JzForm` · `FormFieldRenderArgs`) ทาง runtime เหลือ `useWatch` ตัวเดียว —
@@ -671,7 +671,7 @@ check?: (value, values) => string | false | undefined | Promise<…>   // string
 | `schema: z.object({…})`      | เรียก schema **ข้างใน** `check`: `check: (v) => !SLUG.safeParse(v).success && "…"`    |
 
 Zod/valibot/yup ยังใช้ได้เต็มที่ — แค่ในฐานะ **predicate ที่เราเรียก** ไม่ใช่ช่องตั้งค่าที่สอง
-(ผลพลอยได้: `jenosizeui/form` ไม่ import `zod` / `@hookform/resolvers` อีกแล้ว และข้อความทุกอันวิ่ง
+(ผลพลอยได้: `jenosize-ui/form` ไม่ import `zod` / `@hookform/resolvers` อีกแล้ว และข้อความทุกอันวิ่ง
 ผ่าน registry ของ §4.5 เหมือนกันหมด — ของเดิมข้อความจาก `schema` แหกกฎ i18n อยู่ชั้นเดียว)
 
 ### 4.8 type safety — อะไรที่คอมไพล์ไม่ผ่าน
@@ -863,14 +863,14 @@ registry อยู่ใน **ตัว form instance** (ไม่ใช่ใ�
 
 1. `<Form defaultValues={…} onSubmit={…}>` ทุกที่ → ย้าย config ขึ้นไปที่ `useForm()` แล้วเหลือ
    `<Form>` — เป็น mechanical แต่แตะทุกไฟล์ที่มีฟอร์ม
-2. `import { useForm } from "react-hook-form"` → `from "jenosizeui/form"` (ของเรา)
+2. `import { useForm } from "react-hook-form"` → `from "jenosize-ui/form"` (ของเรา)
    ตัว RHF ตรง ๆ จะไม่มี `onSubmit` และเชื่อมกับ `validate` bag ไม่ได้
 3. `required` บน `<Form.Input>` ฯลฯ → `validate={{ required: true }}` (TS แดง ไม่ใช่พังเงียบ)
 4. **(2026-07-31) `rules[]` + `schema` ถูกลบ** → กฎข้ามฟิลด์ย้ายไปเป็น `check` ที่ field ที่ต้องแก้,
    `name: "root"` ย้ายไป `form.setFormError()` ใน `onSubmit`, `schema` ทั้งก้อนแตกเป็น `check`
    ต่อ field (เรียก schema เดิมข้างในได้) — TS แดงทุกจุดเพราะ option หายไปจาก type
 5. **(2026-07-31) `const form = useForm(…)` → `const [form, Form] = useForm<Values>(…)`** และ
-   `import { Form } from "jenosizeui/form"` หายไป — `<Form form={form}>` เหลือ `<Form>`,
+   `import { Form } from "jenosize-ui/form"` หายไป — `<Form form={form}>` เหลือ `<Form>`,
    `<Form.Array form={form}>` เหลือ `<Form.Array>`, `<Form.Submit form={form}>` เหลือ
    `<Form.Submit>` · `FormInput`/`FormSelect`/… ที่เคย export แยกก็หายไปด้วย (เขียนได้โดยไม่ถูก
    เช็ค type) · TS แดงทุกจุด ไม่มีอะไรพังเงียบ

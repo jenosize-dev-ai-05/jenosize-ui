@@ -1,5 +1,5 @@
-// jenosizeui/form — the form layer for the Field-based controls (docs/form-api-v2.md).
-// Lives on its own subpath so the main "jenosizeui" entry never imports react-hook-form:
+// jenosize-ui/form — the form layer for the Field-based controls (docs/form-api-v2.md).
+// Lives on its own subpath so the main "jenosize-ui" entry never imports react-hook-form:
 // only `dist/form.js` does, so an app that skips this subpath ships zero bytes of it.
 // (rhf is a real `dependency` as of 2026-08-05 — the tanstack shape — so there is nothing
 // for a consumer to install; "optional" now means optional to IMPORT, not to install.)

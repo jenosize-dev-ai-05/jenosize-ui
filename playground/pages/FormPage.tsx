@@ -1216,7 +1216,7 @@ export function FormPage() {
       <PageHeader
         title="Form"
         description="const [form, Form] = useForm<Values>() — the hook owns the state and the rules, the <Form> it returns renders them. Reaching a control through that Form is what checks every name, option value and array key against Values, so there is no schema to keep in sync and no way to lose the typing."
-        importLine={`import { useForm, FormMessages } from "jenosizeui/form";`}
+        importLine={`import { useForm, FormMessages } from "jenosize-ui/form";`}
       />
 
       <FormPlayground />

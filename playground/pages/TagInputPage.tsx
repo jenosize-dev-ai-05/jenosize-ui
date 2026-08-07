@@ -1037,7 +1037,7 @@ export function TagInputPage() {
       <PageHeader
         title="Tag input"
         description="A multi-value field for an OPEN vocabulary with nothing to suggest — the user's typing is the data: type + Enter/comma to add removable pills, paste a list to split it, and walk the pills with the keyboard (Backspace/← from an empty draft focuses the last pill; Delete removes it). Two layouts — pills inside the field (TagInput) or in a block below it (TagInputOuter). If there IS a list to suggest from, that is Combobox instead — multiple for a closed set, creatable when the user may also coin values."
-        importLine={'import { TagInput, TagInputOuter } from "jenosizeui"'}
+        importLine={'import { TagInput, TagInputOuter } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

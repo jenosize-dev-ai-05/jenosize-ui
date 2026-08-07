@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Card, Badge, BadgeGroup, Button, cn, SEMANTIC_COLORS, Tabs, Tag } from "../../src";
+import { Avatar, Card, Badge, BadgeGroup, Button, cn, Indicator, SEMANTIC_COLORS, Tabs, Tag } from "../../src";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -81,13 +81,39 @@ type Cfg = {
   variant: BadgeVariant;
   shape: BadgeShape;
   size: BadgeSize;
-  dot: boolean;
-  leading: boolean;
-  image: boolean;
+  leading: LeadingChoice;
   trailing: boolean;
   dismiss: boolean;
   overflow: OverflowMode;
   label: string;
+};
+
+/* ONE leading channel, so ONE control. `dot` and `imageSrc` used to be separate toggles beside
+   this one and the three were mutually exclusive — a shape the type could not enforce, which is why
+   they collapsed into the single `leading` node slot. A status dot is now `<Indicator seamless/>`
+   (it inherits the badge's -500 accent through the slot's text color, so it names no color) and a
+   16px avatar is `<Avatar size="xxs">`. */
+type LeadingChoice = "none" | "icon" | "dot" | "avatar";
+
+const LEADING_OPTIONS = [
+  { value: "none", label: "None" },
+  { value: "icon", label: "Icon" },
+  { value: "dot", label: "Dot" },
+  { value: "avatar", label: "Avatar" },
+] as const;
+
+const LEADING_NODE: Record<LeadingChoice, React.ReactNode> = {
+  none: undefined,
+  icon: <CheckIcon />,
+  dot: <Indicator seamless />,
+  avatar: <Avatar size="xxs" src={photo(1)} />,
+};
+
+const LEADING_SOURCE: Record<LeadingChoice, string> = {
+  none: "",
+  icon: "leading={<CheckIcon />}",
+  dot: "leading={<Indicator seamless />}",
+  avatar: 'leading={<Avatar size="xxs" src="/avatar.jpg" />}',
 };
 
 const OVERFLOW_OPTIONS = [
@@ -102,14 +128,12 @@ function buildBadgeCode(c: Cfg): string {
   if (c.variant !== "subtle") p.push(`variant="${c.variant}"`);
   if (c.shape !== "badge") p.push(`shape="${c.shape}"`);
   if (c.size !== "md") p.push(`size="${c.size}"`);
-  if (c.leading) p.push("leading={<CheckIcon />}");
-  else if (c.image) p.push('imageSrc="/avatar.jpg"');
-  else if (c.dot) p.push("dot");
+  if (c.leading !== "none") p.push(LEADING_SOURCE[c.leading]);
   if (c.trailing) p.push("trailing={<ArrowUpIcon />}");
   if (c.overflow !== "visible") p.push(`overflow="${c.overflow}" className="max-w-40"`);
   if (c.dismiss) p.push('onDismiss={() => {}} dismissLabel="Remove badge"');
   const attrs = p.length > 0 ? ` ${p.join(" ")}` : "";
-  if (!c.label && c.leading && !c.trailing && !c.dismiss) return `<Badge${attrs} />`;
+  if (!c.label && c.leading !== "none" && !c.trailing && !c.dismiss) return `<Badge${attrs} />`;
   return `<Badge${attrs}>${c.label || "Label"}</Badge>`;
 }
 
@@ -119,9 +143,7 @@ function BadgePlayground() {
     variant: "subtle",
     shape: "badge",
     size: "md",
-    dot: false,
-    leading: false,
-    image: false,
+    leading: "none",
     trailing: false,
     dismiss: false,
     overflow: "visible",
@@ -132,7 +154,7 @@ function BadgePlayground() {
     setCfg((c) => ({ ...c, [key]: value }));
   }
 
-  const iconOnly = !cfg.label && cfg.leading && !cfg.trailing && !cfg.dismiss;
+  const iconOnly = !cfg.label && cfg.leading !== "none" && !cfg.trailing && !cfg.dismiss;
 
   const preview = (
     <Badge
@@ -140,9 +162,7 @@ function BadgePlayground() {
       variant={cfg.variant}
       shape={cfg.shape}
       size={cfg.size}
-      dot={cfg.dot}
-      leading={cfg.leading ? <CheckIcon /> : undefined}
-      imageSrc={cfg.image && !cfg.leading ? photo(1) : undefined}
+      leading={LEADING_NODE[cfg.leading]}
       trailing={cfg.trailing ? <ArrowUpIcon /> : undefined}
       overflow={cfg.overflow}
       className={cfg.overflow === "visible" ? undefined : "max-w-40"}
@@ -177,9 +197,9 @@ function BadgePlayground() {
             <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
           </Field>
           <ControlTextInput label="Label" value={cfg.label} onChange={(v) => set("label", v)} />
-          <ControlToggle label="Dot" checked={cfg.dot} onChange={(v) => set("dot", v)} />
-          <ControlToggle label="Leading icon" checked={cfg.leading} onChange={(v) => set("leading", v)} />
-          <ControlToggle label="Image" checked={cfg.image} onChange={(v) => set("image", v)} />
+          <Field label="Leading">
+            <SegmentedControl aria-label="Leading" value={cfg.leading} options={LEADING_OPTIONS} onChange={(v) => set("leading", v)} />
+          </Field>
           <ControlToggle label="Trailing icon" checked={cfg.trailing} onChange={(v) => set("trailing", v)} />
           <Field label="Long-text overflow">
             <SegmentedControl aria-label="Long-text overflow" value={cfg.overflow} options={OVERFLOW_OPTIONS} onChange={(v) => set("overflow", v)} />
@@ -191,8 +211,8 @@ function BadgePlayground() {
       <CodeBlock code={buildBadgeCode(cfg)} />
       <p className="text-xs text-tertiary">
         Six semantic tones (neutral · brand · success · warning · error · info), each working in every one of the three fill styles (<code>subtle</code> ·{" "}
-        <code>solid</code> · <code>outline</code>). Leading slots are exclusive (icon &gt; image &gt; dot); clear the label with a leading icon on to get the
-        icon-only square chip.
+        <code>solid</code> · <code>outline</code>). The leading slot takes ONE node — an icon, an <code>&lt;Indicator seamless&gt;</code> dot that inherits the
+        badge&rsquo;s accent, or an <code>&lt;Avatar size=&quot;xxs&quot;&gt;</code>. Clear the label with a leading node set to get the icon-only square chip.
       </p>
     </section>
   );
@@ -246,13 +266,13 @@ const GLANCE_CODE = `{/* subtle chip — the default fill */}
 <Badge color="success" variant="solid">Active</Badge>
 
 {/* outline — the unfilled status dot pill */}
-<Badge variant="outline" shape="pill" color="warning" dot>Pending</Badge>
+<Badge variant="outline" shape="pill" color="warning" leading={<Indicator seamless />}>Pending</Badge>
 
 {/* leading icon */}
 <Badge color="brand" leading={<StarsIcon />}>New</Badge>
 
 {/* avatar-in-badge (16px image) */}
-<Badge shape="pill" imageSrc="https://i.pravatar.cc/150?img=1">Olivia Rhye</Badge>
+<Badge shape="pill" leading={<Avatar size="xxs" src="https://i.pravatar.cc/150?img=1" />}>Olivia Rhye</Badge>
 
 {/* trailing trend icon */}
 <Badge color="success" shape="pill" trailing={<ArrowUpIcon />}>12%</Badge>
@@ -270,7 +290,7 @@ const STATUS_TABLE_CODE = `<table>
         <td><code>{r.name}</code></td>
         <td><Badge color={r.env.color} size="sm">{r.env.label}</Badge></td>
         {/* the status cell — an outline dot pill reads at a glance down the column */}
-        <td><Badge variant="outline" shape="pill" color={r.status.color} dot>{r.status.label}</Badge></td>
+        <td><Badge variant="outline" shape="pill" color={r.status.color} leading={<Indicator seamless />}>{r.status.label}</Badge></td>
         <td>{r.version}</td>
         <td>
           <Badge color={r.trend.up ? "success" : "error"} shape="pill" trailing={r.trend.up ? <ArrowUpIcon /> : <ArrowDownIcon />}>
@@ -307,7 +327,7 @@ function StatusTable() {
                 </Badge>
               </td>
               <td className="px-4 py-3">
-                <Badge variant="outline" shape="pill" color={r.status.color} dot>
+                <Badge variant="outline" shape="pill" color={r.status.color} leading={<Indicator seamless />}>
                   {r.status.label}
                 </Badge>
               </td>
@@ -638,12 +658,12 @@ const EMPTY_MINIMAL_CODE = `{/* empty — no label and no slot: a bare chip (avo
 <Badge color="neutral" />
 
 {/* dot only — name it, and the badge renders as role="img" */}
-<Badge color="neutral" shape="pill" dot aria-label="Inactive" />
-<Badge color="brand" shape="pill" dot aria-label="New" />
-<Badge color="success" shape="pill" dot aria-label="Active" />
-<Badge color="warning" shape="pill" dot aria-label="Pending" />
-<Badge color="error" shape="pill" dot aria-label="Failed" />
-<Badge color="info" shape="pill" dot aria-label="Info" />
+<Badge color="neutral" shape="pill" leading={<Indicator seamless />} aria-label="Inactive" />
+<Badge color="brand" shape="pill" leading={<Indicator seamless />} aria-label="New" />
+<Badge color="success" shape="pill" leading={<Indicator seamless />} aria-label="Active" />
+<Badge color="warning" shape="pill" leading={<Indicator seamless />} aria-label="Pending" />
+<Badge color="error" shape="pill" leading={<Indicator seamless />} aria-label="Failed" />
+<Badge color="info" shape="pill" leading={<Indicator seamless />} aria-label="Info" />
 
 {/* icon only — the square chip, one per size */}
 <Badge size="sm" color="brand" shape="pill" leading={<PlusIcon />} aria-label="Add" />
@@ -681,22 +701,22 @@ const ICONS_CODE = `{/* leading — tinted to the -500 accent on soft variants *
 <Badge color="success" leading={<CheckIcon />} />
 <Badge variant="outline" color="warning" leading={<ZapIcon />} />`;
 
-const IMAGES_CODE = `{/* avatar-in-badge — imageAlt defaults to "" (decorative); the label carries the meaning */}
-<Badge shape="pill" imageSrc="https://i.pravatar.cc/150?img=1">Olivia Rhye</Badge>
-<Badge color="brand" shape="pill" imageSrc="https://i.pravatar.cc/150?img=12">Phoenix Baker</Badge>
-<Badge color="neutral" imageSrc="https://i.pravatar.cc/150?img=5">Lana Steiner</Badge>
-<Badge variant="outline" imageSrc="https://i.pravatar.cc/150?img=9" onDismiss={() => {}} dismissLabel="Remove assignee">
+const IMAGES_CODE = `{/* avatar-in-badge — <Avatar> is decorative without a name; the label carries the meaning */}
+<Badge shape="pill" leading={<Avatar size="xxs" src="https://i.pravatar.cc/150?img=1" />}>Olivia Rhye</Badge>
+<Badge color="brand" shape="pill" leading={<Avatar size="xxs" src="https://i.pravatar.cc/150?img=12" />}>Phoenix Baker</Badge>
+<Badge color="neutral" leading={<Avatar size="xxs" src="https://i.pravatar.cc/150?img=5" />}>Lana Steiner</Badge>
+<Badge variant="outline" leading={<Avatar size="xxs" src="https://i.pravatar.cc/150?img=9" />} onDismiss={() => {}} dismissLabel="Remove assignee">
   Demi Wilkinson
 </Badge>
 
-{/* a broken src keeps its 16px slot — the label never collapses */}
-<Badge shape="pill" imageSrc="/broken-src.jpg" imageAlt="">Broken image</Badge>
+{/* a broken src falls back to <Avatar>'s placeholder — the 16px slot and the label both hold */}
+<Badge shape="pill" leading={<Avatar size="xxs" src="/broken-src.jpg" />}>Broken image</Badge>
 
 {/* country flags — the same slot, a flag bitmap */}
-<Badge shape="pill" imageSrc="https://flagcdn.com/w40/au.png">Australia</Badge>
-<Badge shape="pill" color="info" imageSrc="https://flagcdn.com/w40/us.png">United States</Badge>
-<Badge imageSrc="https://flagcdn.com/w40/th.png">Thailand</Badge>
-<Badge size="lg" shape="pill" imageSrc="https://flagcdn.com/w40/de.png">Germany</Badge>`;
+<Badge shape="pill" leading={<Avatar size="xxs" src="https://flagcdn.com/w40/au.png" />}>Australia</Badge>
+<Badge shape="pill" color="info" leading={<Avatar size="xxs" src="https://flagcdn.com/w40/us.png" />}>United States</Badge>
+<Badge leading={<Avatar size="xxs" src="https://flagcdn.com/w40/th.png" />}>Thailand</Badge>
+<Badge size="lg" shape="pill" leading={<Avatar size="xxs" src="https://flagcdn.com/w40/de.png" />}>Germany</Badge>`;
 
 const GROUP_MATRIX_CODE = `{/* align — leading puts the addon first, trailing puts it after the message */}
 <BadgeGroup color="brand" addonText="New feature">Check out the team dashboard</BadgeGroup>
@@ -750,8 +770,8 @@ export function BadgePage() {
     <div className="flex flex-col gap-12">
       <PageHeader
         title="Badge"
-        description="A small non-interactive status/label chip. Six semantic tones (neutral · brand · success · warning · error · info), three fill styles (subtle · solid · outline), two shapes (chip · pill), three sizes, plus a leading dot, icon, or 16px image, a trailing icon, an icon-only mode, and a dismiss button. BadgeGroup adds the badge-in-badge announcement pill."
-        importLine={'import { Badge, BadgeGroup } from "jenosizeui"'}
+        description="A small non-interactive status/label chip. Six semantic tones (neutral · brand · success · warning · error · info), three fill styles (subtle · solid · outline), two shapes (chip · pill), three sizes, plus one leading node (an icon, an <Indicator seamless> dot, a 16px <Avatar>), a trailing icon, an icon-only mode, and a dismiss button. BadgeGroup adds the badge-in-badge announcement pill."
+        importLine={'import { Badge, BadgeGroup } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}
@@ -770,13 +790,13 @@ export function BadgePage() {
         <Badge color="success" variant="solid">
           Active
         </Badge>
-        <Badge variant="outline" shape="pill" color="warning" dot>
+        <Badge variant="outline" shape="pill" color="warning" leading={<Indicator seamless />}>
           Pending
         </Badge>
         <Badge color="brand" leading={<StarsIcon />}>
           New
         </Badge>
-        <Badge shape="pill" imageSrc={photo(1)}>
+        <Badge shape="pill" leading={<Avatar size="xxs" src={photo(1)} />}>
           Olivia Rhye
         </Badge>
         <Badge color="success" shape="pill" trailing={<ArrowUpIcon />}>
@@ -820,16 +840,16 @@ export function BadgePage() {
         title="Long text — visible · truncate · wrap"
         description="A badge is a 1–3 word chip, so `overflow` defaults to `visible` — one line that overflows a too-narrow container rather than reflowing. For text you can't control, pick another member: `truncate` clips to an ellipsis inside a fixed-width cell/nav; `wrap` flows to multiple lines (dot/icon stay vertically centered). `truncate` needs a bounding width; `wrap` does not. Numeric counts clamp with a “99+” convention."
         code={`{/* overflow="visible" (default) — stays one line, overflows a narrow parent */}
-<Badge color="brand" shape="pill" dot>Very long topic label in a narrow slot</Badge>
+<Badge color="brand" shape="pill" leading={<Indicator seamless />}>Very long topic label in a narrow slot</Badge>
 
 {/* truncate — single line + ellipsis (needs a max width) */}
-<Badge color="brand" shape="pill" dot overflow="truncate" className="max-w-48">Very long topic label in a narrow slot</Badge>
+<Badge color="brand" shape="pill" leading={<Indicator seamless />} overflow="truncate" className="max-w-48">Very long topic label in a narrow slot</Badge>
 
 {/* wrap — multiple lines; dot/icon stay vertically centered */}
-<Badge color="brand" shape="pill" dot overflow="wrap" className="max-w-48">Very long topic label in a narrow slot</Badge>
+<Badge color="brand" shape="pill" leading={<Indicator seamless />} overflow="wrap" className="max-w-48">Very long topic label in a narrow slot</Badge>
 
 {/* wrap keeps a leading image / trailing dismiss vertically centered */}
-<Badge shape="pill" imageSrc="https://i.pravatar.cc/150?img=1" overflow="wrap" className="max-w-44">Olivia Rhye — product design lead</Badge>
+<Badge shape="pill" leading={<Avatar size="xxs" src="https://i.pravatar.cc/150?img=1" />} overflow="wrap" className="max-w-44">Olivia Rhye — product design lead</Badge>
 <Badge color="brand" overflow="wrap" onDismiss={() => {}} dismissLabel="Remove" className="max-w-44">A long dismissible filter value</Badge>
 
 {/* numeric counts — clamp at 99+ */}
@@ -852,7 +872,13 @@ export function BadgePage() {
                   <span className="text-xs text-fg-quaternary">{m.note}</span>
                 </div>
                 <div className="w-48 overflow-hidden rounded-lg border border-dashed border-secondary p-3">
-                  <Badge color="brand" shape="pill" dot overflow={m.key} className={m.key === "visible" ? undefined : "max-w-full"}>
+                  <Badge
+                    color="brand"
+                    shape="pill"
+                    leading={<Indicator seamless />}
+                    overflow={m.key}
+                    className={m.key === "visible" ? undefined : "max-w-full"}
+                  >
                     Very long topic label in a narrow slot
                   </Badge>
                 </div>
@@ -862,7 +888,7 @@ export function BadgePage() {
           <div className="flex flex-col gap-2">
             <span className="text-xs text-tertiary">wrap keeps a leading image / trailing dismiss vertically centered:</span>
             <div className="flex flex-wrap items-start gap-3">
-              <Badge shape="pill" imageSrc={photo(1)} overflow="wrap" className="max-w-44">
+              <Badge shape="pill" leading={<Avatar size="xxs" src={photo(1)} />} overflow="wrap" className="max-w-44">
                 Olivia Rhye — product design lead
               </Badge>
               <Badge color="brand" overflow="wrap" onDismiss={() => {}} dismissLabel="Remove" className="max-w-44">
@@ -900,7 +926,7 @@ export function BadgePage() {
           <div className="flex flex-wrap items-center gap-4">
             <span className="w-28 text-sm text-tertiary">Dot only</span>
             {SEMANTIC_COLORS.map((c) => (
-              <Badge key={c} color={c} shape="pill" dot aria-label={STATUS_LABEL[c]} />
+              <Badge key={c} color={c} shape="pill" leading={<Indicator seamless />} aria-label={STATUS_LABEL[c]} />
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-4">
@@ -965,7 +991,7 @@ export function BadgePage() {
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-center gap-3">
             {SEMANTIC_COLORS.map((c) => (
-              <Badge key={c} variant="outline" color={c} shape="pill" dot>
+              <Badge key={c} variant="outline" color={c} shape="pill" leading={<Indicator seamless />}>
                 {STATUS_LABEL[c]}
               </Badge>
             ))}
@@ -1013,7 +1039,7 @@ export function BadgePage() {
 
       <ExampleBlock
         title="Sizes"
-        description="Three fixed sizes — sm (text-xs), md (text-sm, default), and lg (text-sm with taller py-1 padding; the lg chip steps up to an 8px radius). The dot and icons stay a constant 8px/12px at every size; only the gap scales (gap-0.5 at sm → gap-1 from md up)."
+        description="Three fixed sizes — sm (text-xs), md (text-sm, default), and lg (text-sm with taller py-1 padding; the lg chip steps up to an 8px radius). The leading={<Indicator seamless />} and icons stay a constant 8px/12px at every size; only the gap scales (gap-0.5 at sm → gap-1 from md up)."
       >
         <div className="flex w-full flex-col gap-5">
           {SIZE_OPTIONS.map((s) => (
@@ -1023,7 +1049,7 @@ export function BadgePage() {
               <Badge size={s.value} color="brand" variant="solid">
                 Label
               </Badge>
-              <Badge size={s.value} color="success" dot>
+              <Badge size={s.value} color="success" leading={<Indicator seamless />}>
                 Active
               </Badge>
               <Badge size={s.value} color="warning" leading={<ZapIcon />}>
@@ -1045,19 +1071,19 @@ export function BadgePage() {
 
       <ExampleBlock
         title="Status dots"
-        description="A leading status dot — Untitled UI's constant 8×8 Dot SVG (a 5px visual circle) at every size — in the palette's saturated -500 accent, one step brighter than the label. The classic at-a-glance status cue; pairs naturally with the pill shape."
+        description="A leading status dot, composed through the one leading slot as `<Indicator seamless />` — a constant 6px disc at every badge size. `seamless` is what makes it inherit the badge's saturated -500 accent through the slot's text color, so the tone is named ONCE on the badge and never repeated on the dot. The classic at-a-glance status cue; pairs naturally with the pill shape."
       >
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-center gap-3">
             {SEMANTIC_COLORS.map((c) => (
-              <Badge key={c} color={c} shape="pill" dot>
+              <Badge key={c} color={c} shape="pill" leading={<Indicator seamless />}>
                 {STATUS_LABEL[c]}
               </Badge>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {SEMANTIC_COLORS.map((c) => (
-              <Badge key={c} color={c} variant="solid" shape="pill" dot>
+              <Badge key={c} color={c} variant="solid" shape="pill" leading={<Indicator seamless />}>
                 {STATUS_LABEL[c]}
               </Badge>
             ))}
@@ -1117,36 +1143,36 @@ export function BadgePage() {
 
       <ExampleBlock
         title="Images & flags"
-        description="imageSrc renders a leading 16px round image hugging the left edge (pl-1 at md) — Untitled UI's avatar-in-badge and country-flag compositions. imageAlt defaults to empty (decorative); the label carries the meaning. A broken src keeps its 16px slot without collapsing the label."
+        description="A 16px round image is `leading={<Avatar size='xxs' src=… />}` — Untitled UI's avatar-in-badge and country-flag compositions, composed rather than built in. It replaces the old `imageSrc`/`imageAlt` pair: Avatar's xxs box is the same 16px and it brings a placeholder fallback the raw `<img>` never had, so a broken src degrades instead of leaving a hole. Being one node in the one leading slot, it takes the shared leading geometry (pl-2 at md/pill) rather than the tighter gutter the dedicated prop used to claim."
         code={IMAGES_CODE}
       >
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-center gap-3">
-            <Badge shape="pill" imageSrc={photo(1)}>
+            <Badge shape="pill" leading={<Avatar size="xxs" src={photo(1)} />}>
               Olivia Rhye
             </Badge>
-            <Badge color="brand" shape="pill" imageSrc={photo(12)}>
+            <Badge color="brand" shape="pill" leading={<Avatar size="xxs" src={photo(12)} />}>
               Phoenix Baker
             </Badge>
-            <Badge color="neutral" imageSrc={photo(5)}>
+            <Badge color="neutral" leading={<Avatar size="xxs" src={photo(5)} />}>
               Lana Steiner
             </Badge>
-            <Badge variant="outline" imageSrc={photo(9)} onDismiss={() => {}} dismissLabel="Remove assignee">
+            <Badge variant="outline" leading={<Avatar size="xxs" src={photo(9)} />} onDismiss={() => {}} dismissLabel="Remove assignee">
               Demi Wilkinson
             </Badge>
-            <Badge shape="pill" imageSrc="/broken-src.jpg" imageAlt="">
+            <Badge shape="pill" leading={<Avatar size="xxs" src="/broken-src.jpg" />}>
               Broken image
             </Badge>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Badge shape="pill" imageSrc={flag("au")}>
+            <Badge shape="pill" leading={<Avatar size="xxs" src={flag("au")} />}>
               Australia
             </Badge>
-            <Badge shape="pill" color="info" imageSrc={flag("us")}>
+            <Badge shape="pill" color="info" leading={<Avatar size="xxs" src={flag("us")} />}>
               United States
             </Badge>
-            <Badge imageSrc={flag("th")}>Thailand</Badge>
-            <Badge size="lg" shape="pill" imageSrc={flag("de")}>
+            <Badge leading={<Avatar size="xxs" src={flag("th")} />}>Thailand</Badge>
+            <Badge size="lg" shape="pill" leading={<Avatar size="xxs" src={flag("de")} />}>
               Germany
             </Badge>
           </div>

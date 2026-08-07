@@ -50,7 +50,7 @@ export function CalloutPage() {
       <PageHeader
         title="Callout"
         description="The full-panel state block — the final, intended UI for a region with no content. One shape covers no-results, no-data-yet onboarding, request-failed and offline: a tone, honest copy, and one visual that is either a glyph or a page-scale drawing — not four components."
-        importLine='import { Callout } from "jenosizeui"'
+        importLine='import { Callout } from "jenosize-ui"'
       />
 
       <KitchenSink />

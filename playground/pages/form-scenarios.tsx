@@ -11,7 +11,7 @@
 
 import * as React from "react";
 
-import { Card, Badge, Button, Checkbox, toast, type RadioOption } from "../../src";
+import { Card, Badge, Button, Checkbox, Indicator, toast, type RadioOption } from "../../src";
 import { WandSparklesIcon, RefreshCcwIcon, TrashIcon } from "../../src/entries/icons";
 import { useForm, useWatch, type BoundForm, type FieldOptions, type JzForm } from "../../src/form";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -1260,7 +1260,7 @@ function AsyncLoadScenario({ strategy, keepDirty }: { strategy: LoadStrategy; ke
           </Button>
         </div>
         <div className="flex items-center gap-2">
-          <Badge color={loading ? "warning" : "success"} size="sm" dot>
+          <Badge color={loading ? "warning" : "success"} size="sm" leading={<Indicator seamless />}>
             {loading ? `GET /me — ${FETCH_MS}ms` : "200 OK"}
           </Badge>
           {/* What the wait LOOKS like is the whole difference between the branches: two of them

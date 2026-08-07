@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `Popover` (`Popover.Root`, `Popover.Trigger`, `Popover.Portal`, `Popover.Positioner`, `Popover.Popup`, `Popover.Title`, `Popover.Description`, `Popover.Close`) — _best-in-slot: gives collision-aware anchored positioning, focus return, `aria-labelledby` labelling, and Esc / outside-press dismissal for free._ Those primitive parts are an INTERNAL detail — the public API is flat.
-- **Import:** `import { Popover } from "jenosizeui"`
+- **Import:** `import { Popover } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -44,7 +44,7 @@ Reach for `Popover` whenever the surface is _about_ the thing that opened it. Re
 ## Usage
 
 ```tsx
-import { Popover, Button } from "jenosizeui";
+import { Popover, Button } from "jenosize-ui";
 
 // Uncontrolled — a trigger opens it, the footer's close() dismisses it.
 export function FilterPopover() {

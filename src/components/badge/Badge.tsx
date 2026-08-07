@@ -6,7 +6,7 @@ import { devWarn } from "../../lib/dev-warn";
 import { overflowBounded, overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SEAMLESS_CHIP, SEAMLESS_CHIP_NUM, SEAMLESS_CHIP_PX, SEAMLESS_COLOR } from "../../lib/seamless";
 import { Slot } from "../../lib/slot";
-import { DotIcon, XIcon } from "../icons";
+import { XIcon } from "../icons/core";
 
 import { ELEVATION } from "./shared";
 
@@ -33,14 +33,20 @@ export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">,
   shape?: BadgeShape;
   /** Three fixed sizes (`sm` = text-xs · `md` = text-sm, default · `lg` = text-sm with taller py-1 padding). @default "md" */
   size?: BadgeSize;
-  /** Leading status dot — Untitled UI's constant 8×8 Dot SVG (5px visual circle) at every size, tinted the palette's saturated -500 accent. Ignored if `leading` or `imageSrc` is set. @default false */
-  dot?: boolean;
-  /** Leading icon (a `ReactNode`); auto-sized (12px), tinted to the -500 accent (subtle/outline). The node keeps its own a11y semantics — decorative nodes hide themselves (`docs/slot-policy.md`). With no `children`, the badge becomes an icon-only square chip (Untitled UI's BadgeIcon). */
+  /**
+   * Leading node — the ONE leading channel. Auto-sized (a bare `<svg>` is capped at 12px) and tinted
+   * to the -500 accent, which reaches the node as `currentColor`, so a node that draws from it needs
+   * no color of its own. The node keeps its own a11y semantics — decorative nodes hide themselves
+   * (`docs/slot-policy.md`). With no `children`, the badge becomes an icon-only square chip
+   * (Untitled UI's BadgeIcon).
+   *
+   * **A status dot is `leading={<Indicator seamless/>}`** and a 16px avatar/flag is
+   * `leading={<Avatar size="xxs" src=…/>}`. Both used to be bespoke props (`dot`, `imageSrc`
+   * ＋`imageAlt`) that occupied this same position while bypassing it — three channels for one slot,
+   * with a dev-warn to police the contradiction. The caller composes the node and owns its size and
+   * semantics (AGENTS.md §4 Slots).
+   */
   leading?: React.ReactNode;
-  /** Leading 16px round image (avatar / country flag) — Untitled UI's BadgeWithImage/BadgeWithFlag slot. Ignored if `leading` is set. */
-  imageSrc?: string;
-  /** Alt text for `imageSrc`. Defaults to `""` (decorative — screen readers announce only the label). */
-  imageAlt?: string;
   /** Trailing icon (a `ReactNode`); auto-sized (12px), tinted like `leading`; keeps its own a11y semantics (`docs/slot-policy.md`). Renders before the dismiss button when both are set. */
   trailing?: React.ReactNode;
   /**
@@ -128,9 +134,17 @@ function rootClasses(color: BadgeColor, variant: BadgeVariant): string {
 // count pushed a `<Tag>` 2–4px past its plain siblings.
 
 // ── Slot-aware geometry (Untitled UI padding, sm/md/lg) ──────────────────────
-// A leading dot/icon/image tightens the left; a trailing icon or dismiss button
-// tightens the right. `pill` mirrors UUI's `pill-color`; `badge` its `color` chip.
-type LeadingKind = "none" | "dot" | "icon" | "image";
+// A leading node tightens the left; a trailing icon or dismiss button tightens the
+// right. `pill` mirrors UUI's `pill-color`; `badge` its `color` chip.
+//
+// ONE leading row, not three. This table used to key on WHAT the leading thing was
+// (`dot` | `icon` | `image`), which only worked because `dot`/`imageSrc` told the badge
+// directly — a 5.5px disc took a roomier gap than a 12px glyph, and a 16px image hugged
+// the edge harder than both. With `leading` as the single channel the node is opaque at
+// render (a `ReactNode` cannot be measured), so the icon row serves every node. A dot
+// composed through the slot therefore sits one gap step (2px) tighter than the old `dot`
+// prop rendered it, and an avatar one step (4px) further from the edge — the accepted
+// cost of one honest channel over three.
 type Geo = { pl: string; pr: string; gap: string };
 
 const PY: Record<BadgeSize, string> = { sm: "py-0.5", md: "py-0.5", lg: "py-1" };
@@ -149,40 +163,16 @@ const GEO_BASE: Record<BadgeShape, Record<BadgeSize, { pl: string; pr: string }>
   badge: { sm: { pl: "pl-1.5", pr: "pr-1.5" }, md: { pl: "pl-2", pr: "pr-2" }, lg: { pl: "pl-2.5", pr: "pr-2.5" } },
 };
 
-const GEO_LEADING: Record<BadgeShape, Record<"dot" | "icon" | "image", Record<BadgeSize, Geo>>> = {
+const GEO_LEADING: Record<BadgeShape, Record<BadgeSize, Geo>> = {
   pill: {
-    dot: {
-      sm: { pl: "pl-1.5", pr: "pr-2", gap: "gap-1" },
-      md: { pl: "pl-2", pr: "pr-2.5", gap: "gap-1.5" },
-      lg: { pl: "pl-2.5", pr: "pr-3", gap: "gap-1.5" },
-    },
-    icon: {
-      sm: { pl: "pl-1.5", pr: "pr-2", gap: "gap-0.5" },
-      md: { pl: "pl-2", pr: "pr-2.5", gap: "gap-1" },
-      lg: { pl: "pl-2.5", pr: "pr-3", gap: "gap-1" },
-    },
-    image: {
-      sm: { pl: "pl-0.75", pr: "pr-2", gap: "gap-1" },
-      md: { pl: "pl-1", pr: "pr-2.5", gap: "gap-1.5" },
-      lg: { pl: "pl-1.5", pr: "pr-3", gap: "gap-1.5" },
-    },
+    sm: { pl: "pl-1.5", pr: "pr-2", gap: "gap-0.5" },
+    md: { pl: "pl-2", pr: "pr-2.5", gap: "gap-1" },
+    lg: { pl: "pl-2.5", pr: "pr-3", gap: "gap-1" },
   },
   badge: {
-    dot: {
-      sm: { pl: "pl-1.5", pr: "pr-1.5", gap: "gap-1" },
-      md: { pl: "pl-2", pr: "pr-2", gap: "gap-1.5" },
-      lg: { pl: "pl-2.5", pr: "pr-2.5", gap: "gap-1.5" },
-    },
-    icon: {
-      sm: { pl: "pl-1.5", pr: "pr-2", gap: "gap-0.5" },
-      md: { pl: "pl-1.5", pr: "pr-2", gap: "gap-1" },
-      lg: { pl: "pl-2", pr: "pr-2.5", gap: "gap-1" },
-    },
-    image: {
-      sm: { pl: "pl-1", pr: "pr-1.5", gap: "gap-1" },
-      md: { pl: "pl-1.5", pr: "pr-2", gap: "gap-1.5" },
-      lg: { pl: "pl-2", pr: "pr-2.5", gap: "gap-1.5" },
-    },
+    sm: { pl: "pl-1.5", pr: "pr-2", gap: "gap-0.5" },
+    md: { pl: "pl-1.5", pr: "pr-2", gap: "gap-1" },
+    lg: { pl: "pl-2", pr: "pr-2.5", gap: "gap-1" },
   },
 };
 
@@ -217,14 +207,14 @@ function slotOnlyGeometry(size: BadgeSize, seamless: boolean): string {
   return seamless ? SLOT_ONLY_PX[size] : SLOT_ONLY_PAD[size];
 }
 
-function badgeGeometry(shape: BadgeShape, size: BadgeSize, leading: LeadingKind, dismiss: boolean, trailing: boolean, seamless: boolean): string {
+function badgeGeometry(shape: BadgeShape, size: BadgeSize, leading: boolean, dismiss: boolean, trailing: boolean, seamless: boolean): string {
   // A bare `seamless` chip in `badge` shape is UUI's TAG count span, which is a step tighter than a
   // standalone badge (`SEAMLESS_CHIP_PX`). In `pill` shape it is UUI's TAB count badge instead — a
   // real `pill-color` Badge — so that row keeps `GEO_BASE`, which already matches it exactly. Only
   // the slot-less base row moves: a chip carrying a dot/icon still wants the roomier slot geometry
   // (and UUI's count span never has one), so `GEO_LEADING`/`GEO_TRAILING` win below as before.
   const base = seamless && shape === "badge" ? { pl: SEAMLESS_CHIP_PX[size], pr: SEAMLESS_CHIP_PX[size] } : GEO_BASE[shape][size];
-  const lead = leading === "none" ? null : GEO_LEADING[shape][leading][size];
+  const lead = leading ? GEO_LEADING[shape][size] : null;
   const trail = trailing ? GEO_TRAILING[shape][size] : null;
   const pl = (lead ?? trail ?? base).pl;
   const pr = dismiss ? GEO_DISMISS_PR[shape][size] : (trail ?? lead ?? base).pr;
@@ -257,10 +247,7 @@ export function Badge(props: BadgeProps) {
     variant = "subtle",
     shape = "badge",
     size = "md",
-    dot = false,
     leading,
-    imageSrc,
-    imageAlt = "",
     trailing,
     overflow = "visible",
     seamless = false,
@@ -276,18 +263,14 @@ export function Badge(props: BadgeProps) {
   if (seamless && (props.color !== undefined || props.variant !== undefined)) {
     devWarn("<Badge seamless> takes its color from the host — `color`/`variant` are ignored.");
   }
-  if ((dot || imageSrc) && leading) {
-    devWarn("<Badge> received `leading` alongside `dot`/`imageSrc`; `leading` wins and the others are ignored.");
-  } else if (dot && imageSrc) {
-    devWarn("<Badge> received both `dot` and `imageSrc`; `imageSrc` wins and `dot` is ignored.");
-  }
-
-  // Leading slots are mutually exclusive — icon > image > dot.
-  const leadingKind: LeadingKind = leading ? "icon" : imageSrc ? "image" : dot ? "dot" : "none";
+  // ONE leading channel, so there is nothing left to resolve or warn about — the two dev-warns that
+  // used to sit here policed a contradiction (`dot` + `imageSrc` + `leading`) that the type can no
+  // longer express.
+  const hasLeading = leading != null && leading !== false;
   const hasLabel = children !== undefined && children !== null && children !== false && children !== "";
-  // A leading dot/icon/image with no label (and nothing trailing) collapses to a square
-  // chip with uniform padding — the glyph centers instead of inheriting label geometry.
-  const slotOnly = leadingKind !== "none" && !hasLabel && !trailing && !onDismiss;
+  // A leading node with no label (and nothing trailing) collapses to a square chip with uniform
+  // padding — the glyph centers instead of inheriting label geometry.
+  const slotOnly = hasLeading && !hasLabel && !trailing && !onDismiss;
   // A badge with NO text label but an accessible name (a dot-only status chip, an icon-only
   // chip) needs a role that PERMITS naming: `aria-label`/`aria-labelledby` is prohibited on a
   // role-less <span> (role=generic — axe `aria-prohibited-attr`), so the name would be dropped
@@ -309,17 +292,12 @@ export function Badge(props: BadgeProps) {
   // When wrapping, the leading dot/icon/image and trailing icon/dismiss stay VERTICALLY
   // CENTERED against the whole multi-line badge (plain `items-center`) — pinning them to the
   // first line reads as detached from a tall rounded `pill`.
-  const leadingSlot =
-    leadingKind === "icon" ? (
-      // The caller's node — no blanket `aria-hidden` (docs/slot-policy.md). The `dot` below IS the
-      // badge's own glyph (an 8×8 svg it authors), so it stays decorative.
-      <Slot className={cn(accent, GLYPH)}>{leading}</Slot>
-    ) : leadingKind === "image" ? (
-      // 16px round image (UUI BadgeWithImage / BadgeWithFlag); alt="" = decorative.
-      <img src={imageSrc} alt={imageAlt} className="size-4 max-w-none shrink-0 rounded-full" />
-    ) : leadingKind === "dot" ? (
-      <DotIcon className={accent} />
-    ) : null;
+  /* The caller's node — no blanket `aria-hidden` (docs/slot-policy.md). `accent` puts the -500 tint on
+   * the slot as its TEXT color, so a node drawing from `currentColor` inherits it and names no color
+   * of its own: that is the whole mechanism behind `leading={<Indicator seamless/>}` (a `bg-current`
+   * disc) replacing the old `dot` prop, and it is why the tint stays derived from `color` rather than
+   * moving to the call site. */
+  const leadingSlot = hasLeading ? <Slot className={cn(accent, GLYPH)}>{leading}</Slot> : null;
 
   return (
     <span
@@ -328,7 +306,7 @@ export function Badge(props: BadgeProps) {
         ovf.root,
         shapeClasses(shape, size),
         seamless ? SEAMLESS_COLOR : cn(rootClasses(color, variant), ELEVATION),
-        slotOnly ? slotOnlyGeometry(size, seamless) : badgeGeometry(shape, size, leadingKind, !!onDismiss, !!trailing, seamless),
+        slotOnly ? slotOnlyGeometry(size, seamless) : badgeGeometry(shape, size, hasLeading, !!onDismiss, !!trailing, seamless),
         badgeFloor(size, seamless, slotOnly, bounded),
         TEXT_SIZE[size],
         className

@@ -1,4 +1,4 @@
-// jenosizeui — flat ESLint config.
+// jenosize-ui — flat ESLint config.
 //
 // A curated FORK of @jenosize/eslint-config (jenosize-template), trimmed for a
 // component LIBRARY: we keep the strict TS floor + import hygiene + a light
@@ -34,7 +34,7 @@ const STOP = "(?:25|50|100|200|300|400|500|600|700|800|900|950)";
 const RAMP_RE = `${PROP}-${RAMP}-${STOP}`;
 const RAMP_MSG =
   "Raw Tailwind ramp stop in a component. Use a semantic @theme role (bg-primary, text-secondary, border-secondary, outline-focus-ring, bg-utility-<hue>-<stop>) from src/styles/theme.css, or add a role there. Deliberate exception: annotate the line /* raw-ramp-ok: reason */ (eslint-disable-next-line no-restricted-syntax).";
-const AS_MSG = "No `as` prop in jenosizeui components. Use Base UI's polymorphic `render` prop via useRender (see src/components/button/Button.tsx).";
+const AS_MSG = "No `as` prop in jenosize-ui components. Use Base UI's polymorphic `render` prop via useRender (see src/components/button/Button.tsx).";
 
 /** mof/4hw5 naming-convention, with trailingUnderscore allowed (for `className_`). */
 const namingConvention = [

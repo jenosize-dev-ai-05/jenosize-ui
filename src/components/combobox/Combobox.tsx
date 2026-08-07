@@ -14,7 +14,7 @@ import { buildOptionMap, isOptionGroup, mapOptions, type ListboxAction, type Lis
 import { FieldShell } from "../field/shell";
 import { useTagRow } from "../field/tag-row";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
-import { CheckIcon, CheckSmIcon, ChevronDownIcon, PlusIcon, SpinnerRingIcon, XIcon, XSmIcon } from "../icons";
+import { CheckIcon, ChevronDownIcon, LoaderCircleIcon, PlusIcon, XIcon } from "../icons/core";
 import { POPUP_MOTION } from "../overlay/motion";
 import { tagCloseClass, tagContentClass, tagRootClass, tagSlotClass } from "../tag/shared";
 
@@ -460,7 +460,7 @@ function ComboboxInput({
                       aria-label={`Remove ${typeof chip.label === "string" ? chip.label : String(value)}`}
                       className={tagCloseClass(CHIP_SIZE[size])}
                     >
-                      <XSmIcon />
+                      <XIcon />
                     </BaseCombobox.ChipRemove>
                   </BaseCombobox.Chip>
                 );
@@ -675,7 +675,7 @@ function ComboboxItemCheckbox({ size, className }: { size: ComboboxSize; classNa
         className
       )}
     >
-      <CheckSmIcon className={cn("text-fg-white opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
+      <CheckIcon className={cn("text-fg-white opacity-0 transition-opacity group-data-[selected]:opacity-100", CB_ICON[size])} />
     </span>
   );
 }
@@ -804,7 +804,7 @@ interface ComboboxLoadingProps {
 function ComboboxLoading({ children = "Loading…", className }: ComboboxLoadingProps) {
   return (
     <BaseCombobox.Status className={cn("flex items-center justify-center gap-2 px-3 py-6 text-sm text-tertiary [&_svg]:size-4", className)}>
-      <SpinnerRingIcon />
+      <LoaderCircleIcon className="animate-spin" />
       <span>{children}</span>
     </BaseCombobox.Status>
   );

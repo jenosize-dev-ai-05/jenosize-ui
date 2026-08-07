@@ -2,7 +2,8 @@ import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { UserIcon } from "../icons";
+import { warnExclusive } from "../../lib/dev-warn";
+import { UserIcon } from "../icons/core";
 
 import { AvatarIndicator, ContrastBorder } from "./indicators";
 import { getInitials } from "./shared";
@@ -128,6 +129,16 @@ export function AvatarProfilePhoto(props: AvatarProfilePhotoProps) {
   const initials = hasName ? getInitials(name!) : "";
   const sizing = PROFILE[size];
   const radius = SHAPE[shape];
+
+  // THREE props target ONE bottom-right slot, resolved by the same documented priority chain
+  // `Avatar` uses (badge › verified › status; there is no `count` here). This host reaches
+  // `AvatarIndicator` directly rather than through `<Avatar>`, so it does not inherit that
+  // component's check and owes its own — otherwise `verified` + `status` silently drops the status.
+  warnExclusive("AvatarProfilePhoto", "indicator slot", [
+    ["badge", badge != null],
+    ["verified", verified],
+    ["status", status != null],
+  ]);
 
   return (
     <AvatarPrimitive.Root

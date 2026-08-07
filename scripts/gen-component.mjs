@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui component scaffold generator (zero deps).
+// jenosize-ui component scaffold generator (zero deps).
 //
 //   pnpm gen:component <name> --primitive "<x>" [--archetype pure|render] [--group "<label>"]
 //
@@ -139,7 +139,7 @@ function main() {
     log.push(`src/index.ts: export exists (skip)`);
   }
 
-  console.warn(`\njenosizeui — scaffolded "${SLUG}" (${NAME}, archetype=${archetype})\n`);
+  console.warn(`\njenosize-ui — scaffolded "${SLUG}" (${NAME}, archetype=${archetype})\n`);
   for (const line of log) console.warn("  " + line);
   console.warn(
     [

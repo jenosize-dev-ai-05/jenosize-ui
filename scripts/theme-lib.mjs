@@ -1,4 +1,4 @@
-// jenosizeui — ONE parser for the token layer.
+// jenosize-ui — ONE parser for the token layer.
 //
 // `src/styles/theme.css` is the source of truth for every colour in the system (AGENTS §7). Several
 // gates and generators need to know two things about it: WHAT IS DECLARED (the vocabulary) and WHAT

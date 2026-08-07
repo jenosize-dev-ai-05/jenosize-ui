@@ -1766,7 +1766,7 @@ export function TabsPage() {
       <PageHeader
         title="Tabs"
         description="Flat, data-driven tab navigation with fixed Untitled UI styling — underline or pill, three sizes, horizontal or vertical. Pass one `items` array and the whole control (strip + panels) renders from data; behaviour and a11y come from Base UI."
-        importLine={'import { Tabs } from "jenosizeui"'}
+        importLine={'import { Tabs } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

@@ -1,4 +1,4 @@
-# GLOSSARY — jenosizeui doc lingo
+# GLOSSARY — jenosize-ui doc lingo
 
 ศัพท์เฉพาะที่ใช้ทั่ว repo นี้ (AGENTS.md, docs/, harness scripts, memory). แต่ละคำมี
 **นิยามสั้น** + **ประโยคตัวอย่างการใช้** แบบที่พูดจริงเวลารีวิว/สั่ง agent/เขียน commit.
@@ -238,11 +238,11 @@ _(`eval:visual` / `visual-judge` / `capture-candidates` — LM-judge pipeline �
 
 > "export คอมโพเนนต์ใหม่จาก **barrel** `src/index.ts` ด้วย ไม่งั้น import ไม่เจอ"
 
-**subpath entry** — barrel ต่อคอมโพเนนต์ (`src/entries/<name>.ts`) → `import { X } from "jenosizeui/<name>"`
+**subpath entry** — barrel ต่อคอมโพเนนต์ (`src/entries/<name>.ts`) → `import { X } from "jenosize-ui/<name>"`
 
-> "ทำ **subpath entry** ให้ tag ด้วย เพื่อ import แบบ `jenosizeui/tag` ได้"
+> "ทำ **subpath entry** ให้ tag ด้วย เพื่อ import แบบ `jenosize-ui/tag` ได้"
 
-**MCP server** — `scripts/mcp-server.mjs` เสิร์ฟ props/usage/screenshot ให้ agent ผ่าน `mcp__jenosizeui__*`
+**MCP server** — `scripts/mcp-server.mjs` เสิร์ฟ props/usage/screenshot ให้ agent ผ่าน `mcp__jenosize-ui__*`
 
 > "agent ดึงรูปคอมโพเนนต์จาก gallery ผ่าน **MCP server** ได้เลย ไม่ต้องเปิด browser"
 
@@ -256,7 +256,7 @@ _(`eval:visual` / `visual-judge` / `capture-candidates` — LM-judge pipeline �
 
 **git dependency (pinned by tag)** — distribute แบบ git dep ผูก tag; ยังใช้ได้ แต่ไม่ใช่ทางหลักแล้ว
 
-> "ทาง default คือ `pnpm add jenosizeui` จาก npm — **git dep ผูก tag** เก็บไว้ให้ของที่ pin tag อยู่แล้ว"
+> "ทาง default คือ `pnpm add jenosize-ui` จาก npm — **git dep ผูก tag** เก็บไว้ให้ของที่ pin tag อยู่แล้ว"
 
 **publish (npm)** — `pnpm release <bump> --push --npm` เท่านั้น; ไม่มี CI, publisher คือเครื่อง maintainer
 

@@ -982,7 +982,7 @@ export function AvatarPage() {
       <PageHeader
         title="Avatar"
         description="A user image with automatic initials/icon fallback, seven sizes, two shapes, a single bottom-right indicator slot (presence dot · verified · custom badge · count), plus AvatarGroup, AvatarLabelGroup, AvatarProfilePhoto, and AvatarAddButton."
-        importLine={'import { Avatar } from "jenosizeui"'}
+        importLine={'import { Avatar } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

@@ -960,7 +960,7 @@ export function RadioPage() {
       <PageHeader
         title="Radio group"
         description="A single-select group built on Base UI Radio and driven entirely by data: pass options and the whole control renders. Two sizes, vertical or horizontal layout, per-item hints, group/per-item disabling, bordered cards, and Field-wired error state — selection is always brand."
-        importLine={'import { RadioGroup } from "jenosizeui"'}
+        importLine={'import { RadioGroup } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

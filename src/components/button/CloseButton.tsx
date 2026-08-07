@@ -3,7 +3,7 @@ import { useRender } from "@base-ui/react/use-render";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { XIcon } from "../icons";
+import { XIcon } from "../icons/core";
 
 export type CloseButtonSize = "xs" | "sm" | "md" | "lg";
 export type CloseButtonTheme = "light" | "dark";

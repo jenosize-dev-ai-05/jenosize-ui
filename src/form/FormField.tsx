@@ -27,7 +27,7 @@ export interface FormFieldProps<TFieldValues extends FieldValues = FieldValues, 
 
 /**
  * The generic Controller binder + escape hatch. Surfaces `{ field, fieldState,
- * invalid, error }` so any jenosizeui control can be wired to the form.
+ * invalid, error }` so any jenosize-ui control can be wired to the form.
  *
  * Note it registers NO rules — the registry only knows about `validate` bags, so
  * a hand-wired control is validated by whatever bound field it sits next to, or

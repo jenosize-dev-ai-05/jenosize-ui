@@ -5,7 +5,7 @@
 - **Status:** ready
 - **Primitive:** none — paging is a handful of buttons and a number, all rendered here (the arrows
   were `ButtonUtility`s until `color` needed to reach them; see **States**).
-- **Import:** `import { Pagination } from "jenosizeui"`
+- **Import:** `import { Pagination } from "jenosize-ui"`
 - **Peer deps:** none extra
 
 ## Anatomy
@@ -37,7 +37,7 @@ tier of the pair it sits between — so a rule with nothing beside it is unspell
 ## Usage
 
 ```tsx
-import { Pagination } from "jenosizeui";
+import { Pagination } from "jenosize-ui";
 
 const [page, setPage] = useState(1);
 

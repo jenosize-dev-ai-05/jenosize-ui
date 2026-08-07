@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui slot-naming gate.
+// jenosize-ui slot-naming gate.
 //
 //   pnpm slots:check       — fail on a non-canonical slot NAME, a slot host that hand-rolls its
 //                            own wrapper instead of the shared `Slot`, or a wrapper that

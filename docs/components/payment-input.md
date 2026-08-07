@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `Field` wrapping a native `<input>` — the brand logo is absolutely positioned over the padded input; detection/formatting are pure functions.
-- **Import:** `import { PaymentInput } from "jenosizeui"`
+- **Import:** `import { PaymentInput } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -40,7 +40,7 @@ Also exported, so a caller can reuse the field's own logic instead of re-derivin
 ## Usage
 
 ```tsx
-import { PaymentInput } from "jenosizeui";
+import { PaymentInput } from "jenosize-ui";
 
 export function Checkout() {
   return <PaymentInput label="Card number" onValueChange={(value, { cardType }) => console.log(value, cardType)} />;

@@ -5,7 +5,7 @@ import { linkMatches, resolveActive, type NavLink } from "../../lib/nav";
 import { Slot } from "../../lib/slot";
 import { ButtonUtility } from "../button/ButtonUtility";
 import { Drawer } from "../drawer/Drawer";
-import { MenuIcon } from "../icons";
+import { MenuIcon } from "../icons/core";
 import { SidebarNavigation } from "../sidebar-navigation/SidebarNavigation";
 import { Tabs, type TabItem } from "../tabs/Tabs";
 

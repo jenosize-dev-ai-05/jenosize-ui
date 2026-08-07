@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnNonNegativeInt, warnPositiveInt } from "../../lib/dev-warn";
-import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "../icons";
+import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "../icons/core";
 import { Input } from "../input/Input";
 import { NativeSelect } from "../select/NativeSelect";
 import { Tooltip } from "../tooltip/Tooltip";

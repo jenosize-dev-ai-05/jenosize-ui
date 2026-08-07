@@ -32,7 +32,7 @@ const check = process.argv.includes("--check");
  * Specs that are NOT a component, so they belong in the docs index but not in the component COUNT.
  * Keep this reasoned and tiny — it is the only place the two lists are allowed to differ.
  */
-const NOT_A_COMPONENT = new Map([["icons", "a generated ~1,900-glyph catalogue on the jenosizeui/icons* subpaths — a family, not a component"]]);
+const NOT_A_COMPONENT = new Map([["icons", "a generated ~1,900-glyph catalogue on the jenosize-ui/icons* subpaths — a family, not a component"]]);
 
 /**
  * Slugs whose exported name is not the PascalCase of the slug. One entry today; a second spelling

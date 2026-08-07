@@ -6,7 +6,7 @@
  * then quietly misbehave. Those props stay `number`/`string` AND owe a warning here.
  *
  * Centralised because there were already a dozen hand-rolled `NODE_ENV` guards drifting apart in
- * wording; one helper keeps the `[jenosizeui]` prefix and the production strip identical everywhere.
+ * wording; one helper keeps the `[jenosize-ui]` prefix and the production strip identical everywhere.
  */
 
 import { nearestScrollport, scrollportScrolls } from "./scrollport";
@@ -30,9 +30,9 @@ const isDev = () => {
   return typeof process !== "undefined" && process.env.NODE_ENV !== "production";
 };
 
-/** Emit a `[jenosizeui]`-prefixed dev warning. No-op in production. */
+/** Emit a `[jenosize-ui]`-prefixed dev warning. No-op in production. */
 export function devWarn(message: string): void {
-  if (isDev()) console.warn(`[jenosizeui] ${message}`);
+  if (isDev()) console.warn(`[jenosize-ui] ${message}`);
 }
 
 /**

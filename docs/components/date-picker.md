@@ -7,7 +7,7 @@
   roving focus) ＋ our own `<Popover>` on Base UI, `<DateInput>` for the typed row, and `FieldFrame` /
   `FieldShell` for the field chrome. Base UI ships no date primitive; rdp is the same kind of hidden
   engine `useTable()` is for TanStack — **zero of its vocabulary is public**.
-- **Import:** `import { DatePicker, DateRangePicker, DateCalendar, DateRangeCalendar, DATE_PRESETS } from "jenosizeui"`
+- **Import:** `import { DatePicker, DateRangePicker, DateCalendar, DateRangeCalendar, DATE_PRESETS } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`, `date-fns` (>=4), `react-day-picker` (>=10) — the last two are real
   dependencies too, so a consumer installs nothing; the optional peer is only there so an app pinning
   its own copy wins and pnpm dedupes to one.
@@ -61,7 +61,7 @@ flow. That is what lets one grid serve both:
 
 ```tsx
 import { useState } from "react";
-import { DatePicker, DateRangePicker, DATE_PRESETS, type DateRangeValue } from "jenosizeui";
+import { DatePicker, DateRangePicker, DATE_PRESETS, type DateRangeValue } from "jenosize-ui";
 
 function Booking() {
   const [checkIn, setCheckIn] = useState<Date | null>(null);

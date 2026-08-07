@@ -3,7 +3,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { ACCENT, type SemanticColor } from "../../lib/color";
 import { Slot } from "../../lib/slot";
-import { ArrowRightIcon } from "../icons";
+import { ArrowRightIcon } from "../icons/core";
 
 import { ELEVATION } from "./shared";
 

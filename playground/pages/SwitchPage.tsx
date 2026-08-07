@@ -820,7 +820,7 @@ export function SwitchPage() {
       <PageHeader
         title="Switch"
         description="A binary on/off setting: a sliding thumb, a fixed brand fill, two sizes, and an optional clickable label + supporting text row. Behavior and a11y come from Base UI; the visuals are ours."
-        importLine={'import { Switch } from "jenosizeui"'}
+        importLine={'import { Switch } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

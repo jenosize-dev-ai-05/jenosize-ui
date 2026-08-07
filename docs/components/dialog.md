@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `Dialog` (`Dialog.Root`, `Dialog.Trigger`, `Dialog.Portal`, `Dialog.Backdrop`, `Dialog.Popup`, `Dialog.Title`, `Dialog.Description`, `Dialog.Close`) — _best-in-slot: gives focus trap, focus restore, scroll lock, `aria-modal` labelling, and Esc/outside dismissal for free._ `AlertDialog` rides Base UI `AlertDialog` (same parts, `role="alertdialog"`, no outside-press dismissal). Those primitive parts are an INTERNAL detail — the public API is flat.
-- **Import:** `import { Dialog, AlertDialog } from "jenosizeui"`
+- **Import:** `import { Dialog, AlertDialog } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -31,7 +31,7 @@ Two ways to drive open state:
 ## Usage
 
 ```tsx
-import { Dialog, Button } from "jenosizeui";
+import { Dialog, Button } from "jenosize-ui";
 
 // Uncontrolled — a trigger opens it, footer's close() dismisses it.
 export function EditProfileDialog() {
@@ -86,7 +86,7 @@ export function PublishDialog() {
 Destructive confirmations use `AlertDialog` — same flat props, `role="alertdialog"`, no backdrop dismissal, no close icon by default:
 
 ```tsx
-import { AlertDialog, Button } from "jenosizeui";
+import { AlertDialog, Button } from "jenosize-ui";
 
 export function DeleteProjectConfirm() {
   return (

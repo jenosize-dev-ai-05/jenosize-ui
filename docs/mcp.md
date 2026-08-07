@@ -1,7 +1,7 @@
-# jenosizeui MCP server
+# jenosize-ui MCP server
 
 The **consumption surface** for AI coding agents. It lets an agent building an app that
-_uses_ jenosizeui ask the library about itself — what components exist, their props and
+_uses_ jenosize-ui ask the library about itself — what components exist, their props and
 variants, and copy-paste usage — so it generates correct, on-contract code instead of
 guessing. (This is the opposite of the _authoring_ tooling in `.claude/` / `AGENTS.md`,
 which is for agents building the library.)
@@ -59,7 +59,7 @@ This repo ships `.mcp.json`, so opening it in Claude Code auto-discovers the ser
 it once). To register elsewhere:
 
 ```bash
-claude mcp add jenosizeui -- node /abs/path/to/jenosizeui/scripts/mcp-server.mjs
+claude mcp add jenosize-ui -- node /abs/path/to/jenosize-ui/scripts/mcp-server.mjs
 ```
 
 ## Notes

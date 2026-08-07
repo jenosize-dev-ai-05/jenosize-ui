@@ -2073,7 +2073,7 @@ export function ComboboxPage() {
       <PageHeader
         title="Combobox"
         description="A searchable select / autocomplete: one data-first <Combobox options> renders AND filters the field + popup (built-in contains, a custom predicate, or filter={null} for server search). Three sizes, single + multiple (removable chips), checkmark or checkbox indicators (left/right), rich option rows (avatar / icon / status dot / supporting text), ghost-text inline autocomplete, an optional ⌘K chip, clear button, groups, pinned footer actions, and async loading / empty states — all wired through Base UI for full listbox a11y."
-        importLine={'import { Combobox } from "jenosizeui"'}
+        importLine={'import { Combobox } from "jenosize-ui"'}
       />
 
       {/* ============================ 1 · KITCHEN-SINK PLAYGROUND ============================ */}

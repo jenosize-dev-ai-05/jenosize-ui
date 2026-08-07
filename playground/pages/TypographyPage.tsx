@@ -93,7 +93,7 @@ export function TypographyPage() {
       <PageHeader
         title="Typography"
         description="One sans, one mono, three weights, and a size ladder whose names are Untitled UI's. Every value on this page is generated from theme.css."
-        importLine={'@import "jenosizeui/theme.css"'}
+        importLine={'@import "jenosize-ui/theme.css"'}
       />
       <SectionNav sections={SECTIONS} />
 

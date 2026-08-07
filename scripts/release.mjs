@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui release ritual — the ONE step that cuts AND publishes a version tag.
+// jenosize-ui release ritual — the ONE step that cuts AND publishes a version tag.
 //
 //   pnpm release <patch|minor|major> [--dry-run] [--skip-checks] [--push] [--npm] [--npm-tag <name>]
 //
@@ -13,7 +13,7 @@
 // annotated `v<x.y.z>` tag THERE → rewind the branch off the dist commit → push (or print
 // the two push lines). --dry-run previews the next version + changelog and mutates nothing.
 //
-// Why the local dist commit: `jenosizeui` installs as a GIT DEPENDENCY pinned by tag, so the
+// Why the local dist commit: `jenosize-ui` installs as a GIT DEPENDENCY pinned by tag, so the
 // tagged tree must already contain dist/ (`files: ["dist"]` packs it) — a consumer runs no
 // build. That used to be a GitHub Actions job (.github/workflows/release.yml) which could
 // never fire: this repo lives on GitLab, so v0.1.0 shipped a stale 5-file dist for months.
@@ -39,7 +39,7 @@ const push = args.includes("--push");
 // rather than riding along on --push. See the npm block at the bottom.
 const npm = args.includes("--npm");
 // The npm DIST-TAG — which name consumers resolve this version by. `latest` is what a bare
-// `pnpm add jenosizeui` gets, so publishing there is the step that reaches everyone at once.
+// `pnpm add jenosize-ui` gets, so publishing there is the step that reaches everyone at once.
 // `--npm-tag next` publishes a version that is fully installable by exact name but moves nobody,
 // which is how you test the real tarball before it becomes the default. Note the version number
 // is burned either way — a dist-tag controls who RESOLVES to it, not whether it exists.
@@ -200,7 +200,7 @@ if (push) {
   console.log(`    ${pushTag}`);
 }
 console.log(`\n  Consumers install it with:`);
-console.log(`    pnpm add jenosizeui@"git+ssh://git@gitlab.jenosize.io/package/jenosize-ui.git#${tag}"`);
+console.log(`    pnpm add jenosize-ui@"git+ssh://git@gitlab.jenosize.io/package/jenosize-ui.git#${tag}"`);
 
 // ─── npm: a SEPARATE, opt-in step ────────────────────────────────────────────
 // Deliberately not automatic, and deliberately not implied by --push. Pushing a tag is reversible

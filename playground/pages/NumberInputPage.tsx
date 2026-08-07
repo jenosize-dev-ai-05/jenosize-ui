@@ -1112,7 +1112,7 @@ export function NumberInputPage() {
       <PageHeader
         title="Number input"
         description="A numeric field with custom stepper buttons — vertical (a stacked chevron column, the default) or horizontal (Minus/Plus flanking). Built on Base UI NumberField for parsing, clamping, Intl formatting, and press-and-hold stepping; no native browser spinners."
-        importLine={'import { NumberInput } from "jenosizeui"'}
+        importLine={'import { NumberInput } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

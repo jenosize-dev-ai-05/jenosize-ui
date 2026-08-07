@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** none (pure styled `<div>` + ARIA) — a determinate bar has no behaviour to borrow, only a value to report.
-- **Import:** `import { Progress } from "jenosizeui"`
+- **Import:** `import { Progress } from "jenosize-ui"`
 - **Peer deps:** none extra
 
 ## Anatomy
@@ -26,7 +26,7 @@ a spinner (`Button`'s `loading`) or a skeleton.
 ## Usage
 
 ```tsx
-import { Progress } from "jenosizeui";
+import { Progress } from "jenosize-ui";
 
 // Bare bar — the surrounding copy already says what it measures.
 <Progress value={75} aria-label="Upload progress" />

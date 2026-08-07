@@ -665,7 +665,7 @@ export function PopoverPage() {
         description={
           <>An anchored, non-modal surface — Dialog's prop shape plus positioning, minus the modality. Flat: no compound parts, every slot is a prop.</>
         }
-        importLine={'import { Popover } from "jenosizeui"'}
+        importLine={'import { Popover } from "jenosize-ui"'}
       />
 
       <SectionNav sections={SECTIONS} />

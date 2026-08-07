@@ -1,5 +1,5 @@
 {
-  "name": "jenosizeui internal dependency graph",
+  "name": "jenosize-ui internal dependency graph",
   "generatedBy": "scripts/build-graph.mjs",
   "foundation": [
     "avatar",

@@ -6,7 +6,7 @@ import { cn } from "../../lib/cn";
 import { devWarn } from "../../lib/dev-warn";
 import { useFieldValidity } from "../field/field";
 import { OptionRow } from "../field/option-row";
-import { CheckSmIcon, DashSmIcon } from "../icons";
+import { CheckIcon, MinusIcon } from "../icons/core";
 
 import { CheckboxGroupStyleContext } from "./group-context";
 
@@ -183,8 +183,8 @@ export function Checkbox(props: CheckboxProps) {
       className={cn(BOX_BASE, BOX_SIZE[size], boxState, hasText && "mt-0.5")}
     >
       {/* Both glyphs stay mounted and crossfade (UUI 1:1) — see GLYPH_BASE. */}
-      <DashSmIcon className={cn(GLYPH_BASE, "group-data-[indeterminate]/box:opacity-100", DASH_SIZE[size])} />
-      <CheckSmIcon className={cn(GLYPH_BASE, "group-data-[checked]/box:opacity-100", CHECK_SIZE[size])} />
+      <MinusIcon className={cn(GLYPH_BASE, "group-data-[indeterminate]/box:opacity-100", DASH_SIZE[size])} />
+      <CheckIcon className={cn(GLYPH_BASE, "group-data-[checked]/box:opacity-100", CHECK_SIZE[size])} />
     </BaseCheckbox.Root>
   );
 

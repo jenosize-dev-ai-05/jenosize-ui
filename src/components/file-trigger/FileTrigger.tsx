@@ -29,7 +29,7 @@ export interface FileTriggerProps extends Omit<useRender.ComponentProps<"button"
   /** Form name for the HIDDEN file input (not the trigger element) — set it and the
    *  selection rides a native `<form>` submit / `FormData`. The input is CSS-hidden, so
    *  it still submits, but the browser cannot anchor a `required` bubble to it: validate
-   *  in `onFilesChange`, or bind the field through `jenosizeui/form`. */
+   *  in `onFilesChange`, or bind the field through `jenosize-ui/form`. */
   name?: string;
   /**
    * Trigger content, in one of two forms:

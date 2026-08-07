@@ -296,7 +296,7 @@ export function TooltipPage() {
       <PageHeader
         title="Tooltip"
         description="A small, text-only hint shown on hover or keyboard focus of a trigger. Dark inverse surface with an optional title + supporting line, eight placements (side × align), an optional pointer arrow, and a tunable (per-trigger or grouped) open delay — behavior and a11y from Base UI, visuals fixed by us."
-        importLine={'import { Tooltip } from "jenosizeui"'}
+        importLine={'import { Tooltip } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

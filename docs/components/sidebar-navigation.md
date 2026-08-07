@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** none for the column itself — it is our own `<nav>` + `<ul>` + a hand-wired disclosure. Behaviour it does need, it **composes** rather than reimplements: `Tooltip` (Base UI `Tooltip`) labels a collapsed row, and `DropdownMenu` (Base UI `Menu`) is both the collapsed flyout for a row with children and the popup for a row `action`. SidebarNavigation owns no popup, no focus management, and no overlay of its own.
-- **Import:** `import { SidebarNavigation, SidebarProvider, SidebarTrigger, useSidebar } from "jenosizeui"`
+- **Import:** `import { SidebarNavigation, SidebarProvider, SidebarTrigger, useSidebar } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Migration — renamed from `Sidebar`
@@ -20,7 +20,7 @@ pinned by tag (`docs/install.md`), so bump the tag and rename:
 | `SidebarAccent` / `SidebarGuide`                                                        | `SidebarNavigationAccent` / `SidebarNavigationGuide`                    |
 | `SidebarItem` / `SidebarLink` / `SidebarGroup` / `SidebarSeparator`                     | `NavItem` / `NavLink` / `NavGroup` / `NavSeparator`                     |
 | `SidebarMatch` / `SidebarRowAction` / `SidebarActionReveal` / `SidebarSeparatorVariant` | `NavMatch` / `NavRowAction` / `NavActionReveal` / `NavSeparatorVariant` |
-| `jenosizeui/sidebar`                                                                    | `jenosizeui/sidebar-navigation`                                         |
+| `jenosize-ui/sidebar`                                                                   | `jenosize-ui/sidebar-navigation`                                        |
 
 The item model and the active-row matcher now live in `src/lib/nav.ts` under the neutral `Nav*` names,
 because `HeaderNavigation` describes the same tree and needs the same longest-prefix resolution — two
@@ -108,7 +108,7 @@ With the default `reveal: "hover"` it is hidden until the row is hovered, but **
 ## Usage
 
 ```tsx
-import { SidebarNavigation, Badge } from "jenosizeui";
+import { SidebarNavigation, Badge } from "jenosize-ui";
 import { Home, Users, Settings, Plus } from "lucide-react";
 
 export function AppNav({ pathname }: { pathname: string }) {
@@ -141,7 +141,7 @@ export function AppNav({ pathname }: { pathname: string }) {
 The toggle almost never lives inside the sidebar: it is a hamburger in the page header, a keyboard shortcut, or a viewport breakpoint. Threading a `collapsed` boolean from the app root down to whichever button owns it is exactly the prop-drilling a context exists to kill.
 
 ```tsx
-import { SidebarNavigation, SidebarProvider, SidebarTrigger, useSidebar } from "jenosizeui";
+import { SidebarNavigation, SidebarProvider, SidebarTrigger, useSidebar } from "jenosize-ui";
 
 <SidebarProvider storageKey="app-sidebar" collapseBelow="md">
   <div className="flex h-dvh">

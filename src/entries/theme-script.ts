@@ -2,7 +2,7 @@
  * Component, and therefore the one entry with no `"use client"` banner.
  *
  * `ThemeScript` is already hook-free (it returns a `<script>` with a string), but it used to be
- * reachable only through `jenosizeui` or `jenosizeui/theme`, and both of those chunks carry
+ * reachable only through `jenosize-ui` or `jenosize-ui/theme`, and both of those chunks carry
  * `ThemeProvider` — a module-scope `createContext`, which React's `react-server` build does not
  * export. So importing it in a server root layout threw at IMPORT time, and the one thing that has
  * to be in the server-rendered `<head>` (it must run before first paint, or there is no point) was

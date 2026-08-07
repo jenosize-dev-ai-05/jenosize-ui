@@ -28,7 +28,7 @@ import { DayFlag, DayPicker, type Matcher, SelectionState, UI } from "react-day-
 import { cn } from "../../lib/cn";
 import { weekStartIndex, type WeekStart } from "../../lib/date";
 import { warnPositiveInt } from "../../lib/dev-warn";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "../icons";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "../icons/core";
 
 import { eraFormatters, eraLabels, fromRdpRange, toRdpRange } from "./adapter";
 import { dayGridClasses, type SelectionPaint } from "./shared";

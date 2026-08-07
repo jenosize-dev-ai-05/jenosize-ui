@@ -1,11 +1,11 @@
-# jenosizeui
+# jenosize-ui
 
 An **opinionated** React component library. Every interactive component ships **fixed styling that
 is ours**, built on a best-in-slot **headless primitive** ([Base UI](https://base-ui.com) —
 `@base-ui/react`); behavior + accessibility come from the primitive, the look comes from us.
 
 It is **opinionated, not flexible**: few fixed variants, strong defaults, no arbitrary color/style
-props. `className` is for layout/spacing only. Published to npm as **`jenosizeui`** (MIT), and
+props. `className` is for layout/spacing only. Published to npm as **`jenosize-ui`** (MIT), and
 still installable as a **git dependency** pinned by tag.
 
 **ESM-only, Node ≥ 22.** There is no `main`, no `types`, and no `require` export condition — the
@@ -24,15 +24,15 @@ resolves nothing.
 `PaymentInput` · `Popover` · `Progress` · `RadioGroup` · `Select` · `SidebarNavigation` · `Switch` ·
 `Table` · `Tabs` · `Tag` · `TagInput` · `Textarea` · `Toast` · `Tooltip` · `Tree`
 
-Plus a **~1,900-icon catalogue** on its own subpaths (`jenosizeui/icons` ＋ `/payment` `/app`
-`/integration` `/flag` `/file`) and a **form layer** on `jenosizeui/form`. One spec per component in
+Plus a **~1,900-icon catalogue** on its own subpaths (`jenosize-ui/icons` ＋ `/payment` `/app`
+`/integration` `/flag` `/file`) and a **form layer** on `jenosize-ui/form`. One spec per component in
 [`docs/components/`](./docs/components/); `pnpm index:check` keeps this list honest.
 
 ## Quick start
 
 ```bash
 # install from npm + peers
-pnpm add jenosizeui
+pnpm add jenosize-ui
 pnpm add react react-dom @base-ui/react
 pnpm add -D tailwindcss @tailwindcss/postcss      # or @tailwindcss/vite
 # nothing else — the hidden engines (react-hook-form, @tanstack/react-table, date-fns,
@@ -43,13 +43,13 @@ pnpm add -D tailwindcss @tailwindcss/postcss      # or @tailwindcss/vite
 ```css
 /* app/global.css — Tailwind v4 (CSS-first, no tailwind.config.js) */
 @import "tailwindcss";
-@import "jenosizeui/theme.css"; /* @theme tokens + .dark remap   */
-@source "../node_modules/jenosizeui/dist"; /* let Tailwind scan the lib      */
-/* …or skip @source and use the precompiled bundle: @import "jenosizeui/styles.css"; */
+@import "jenosize-ui/theme.css"; /* @theme tokens + .dark remap   */
+@source "../node_modules/jenosize-ui/dist"; /* let Tailwind scan the lib      */
+/* …or skip @source and use the precompiled bundle: @import "jenosize-ui/styles.css"; */
 ```
 
 ```tsx
-import { Button } from "jenosizeui";
+import { Button } from "jenosize-ui";
 
 export default function Page() {
   return (
@@ -81,8 +81,8 @@ then publishes to npm. That local step **is** the publisher — there is no CI i
 retryable, an npm publish is a one-way door.
 
 Add **`--npm-tag next`** to publish a version that is installable by name but is **not** what a bare
-`pnpm add jenosizeui` resolves to — the way to test the real tarball before it becomes everyone's
-default. Promote it with `npm dist-tag add jenosizeui@<version> latest`.
+`pnpm add jenosize-ui` resolves to — the way to test the real tarball before it becomes everyone's
+default. Promote it with `npm dist-tag add jenosize-ui@<version> latest`.
 
 ## License
 
@@ -91,7 +91,7 @@ MIT — see [`LICENSE`](./LICENSE).
 This package redistributes third-party artwork (national flags, payment/app/integration brand
 marks, and four illustrations) under separate permissive licences. Their copyright notices and
 full licence texts are in [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md), which ships inside
-the package. The Tier-2 core icon catalogue (`jenosizeui/icons`) contains **no** glyph data — it
+the package. The Tier-2 core icon catalogue (`jenosize-ui/icons`) contains **no** glyph data — it
 re-exports lucide-react (ISC), which installs automatically as a plain dependency, so there is no
 optional peer to install and no upstream terms for a consumer to accept. See
 [`docs/icon-policy.md`](./docs/icon-policy.md) § Licensing.

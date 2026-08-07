@@ -382,7 +382,7 @@ export function BreadcrumbPage() {
       <PageHeader
         title="Breadcrumb"
         description="A navigation trail: where the current page sits in the hierarchy, and one click back to any ancestor. Flat and data-driven — pass `items` and the whole `<nav><ol>` renders itself, with the last entry marked as the current page."
-        importLine={'import { Breadcrumb } from "jenosizeui";'}
+        importLine={'import { Breadcrumb } from "jenosize-ui";'}
       />
 
       <BreadcrumbPlayground />

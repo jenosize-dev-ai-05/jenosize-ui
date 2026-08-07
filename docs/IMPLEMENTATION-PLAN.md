@@ -1,4 +1,4 @@
-# jenosizeui — Implementation Plan
+# jenosize-ui — Implementation Plan
 
 > ⚠️ **ARCHIVED — finished work, kept for provenance only. Do not follow this document.**
 >
@@ -24,7 +24,7 @@ Vite + `@tailwindcss/vite` for the dev playground, `tailwind-merge` + `clsx` for
 
 Goal: prove the pipeline end-to-end with the smallest real slice.
 
-- Project scaffold: `package.json` (name `jenosizeui`, ESM, exports, peer deps), `tsconfig`, `tsup`, `.gitignore`.
+- Project scaffold: `package.json` (name `jenosize-ui`, ESM, exports, peer deps), `tsconfig`, `tsup`, `.gitignore`.
 - `src/styles/theme.css` — the real `@theme` token layer (colors/radii/shadows + typography + `.dark` remap), transcribed from `theme.md` + `typography.md`.
 - `src/lib/cn.ts` — `clsx` + `tailwind-merge`.
 - **Pilot components:** `Button` (Base UI `useRender`, 5 variants × 3 sizes, icon/loading/iconOnly/fullWidth) and `Input` (Base UI `Field`, `invalid` + `error?` contract, sizes, affix/icon slots, password reveal).

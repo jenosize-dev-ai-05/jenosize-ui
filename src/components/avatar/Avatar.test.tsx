@@ -248,6 +248,22 @@ describe("AvatarProfilePhoto", () => {
     // no loaded image -> placeholder padding p-[5px] on the root
     expect(screen.getByRole("img", { name: "Jane Doe" }).className).toContain("p-[5px]");
   });
+
+  // This host reaches `AvatarIndicator` directly instead of through `<Avatar>`, so it does NOT
+  // inherit that component's exclusivity check and owes its own — `verified` + `status` used to
+  // drop the status with nothing logged. Three props here, not four: there is no `count`.
+  it("warns when two indicator props compete for the single slot, naming the winner", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<AvatarProfilePhoto name="Olivia Rhye" verified status="online" />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("<AvatarProfilePhoto>"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("`verified` + `status`"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("`verified` wins"));
+
+    warn.mockClear();
+    render(<AvatarProfilePhoto name="Olivia Rhye" status="online" />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });
 
 describe("AvatarAddButton", () => {

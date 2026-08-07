@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `Switch.Root` + `Switch.Thumb` — gives `role="switch"`, `aria-checked`, keyboard toggle, and a hidden form input for free; styling is ours.
-- **Import:** `import { Switch } from "jenosizeui"`
+- **Import:** `import { Switch } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -26,7 +26,7 @@ Radio/Checkbox/Switch), so clicking ANY of the text — label or hint — toggle
 ## Usage
 
 ```tsx
-import { Switch } from "jenosizeui";
+import { Switch } from "jenosize-ui";
 import { useState } from "react";
 
 function NotificationToggle() {

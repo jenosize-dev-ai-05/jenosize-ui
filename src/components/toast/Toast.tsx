@@ -5,10 +5,10 @@ import { cn } from "../../lib/cn";
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 import { Slot } from "../../lib/slot";
 import { Button } from "../button/Button";
-import { AlertTriangleIcon, BellIcon, CheckCircleIcon, InfoIcon, XCircleIcon, XIcon } from "../icons";
+import { BellIcon, CircleCheckIcon, CircleXIcon, InfoIcon, TriangleAlertIcon, XIcon } from "../icons/core";
 
 import type { SemanticColor } from "../../lib/color";
-import type { IconComponent } from "../icons";
+import type { IconComponent } from "../icons/shared";
 
 /* -------------------------------------------------------------------------- */
 /*  Public types                                                              */
@@ -562,9 +562,9 @@ const ICON_TINT: Record<ToastType, string> = {
 const TYPE_ICON: Record<ToastType, IconComponent> = {
   neutral: BellIcon,
   info: InfoIcon,
-  success: CheckCircleIcon,
-  warning: AlertTriangleIcon,
-  error: XCircleIcon,
+  success: CircleCheckIcon,
+  warning: TriangleAlertIcon,
+  error: CircleXIcon,
 };
 
 function TypeIcon({ type }: { type: ToastType }) {

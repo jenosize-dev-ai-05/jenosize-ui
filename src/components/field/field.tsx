@@ -16,7 +16,7 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { HelpCircleIcon } from "../icons";
+import { CircleHelpIcon } from "../icons/core";
 import { Tooltip } from "../tooltip/Tooltip";
 
 import { HINT_TEXT, type ControlSize } from "./control-size";
@@ -79,7 +79,7 @@ function LabelInner({ label, required, hideRequiredIndicator, isInvalid, tooltip
             aria-label={tooltip}
             className="flex cursor-pointer text-fg-quaternary transition-colors duration-200 outline-none hover:text-fg-quaternary_hover focus-visible:text-fg-quaternary_hover"
           >
-            <HelpCircleIcon className="size-4" />
+            <CircleHelpIcon className="size-4" />
           </button>
         </Tooltip>
       ) : null}

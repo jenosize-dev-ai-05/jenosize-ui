@@ -33,7 +33,7 @@ export function IllustrationPage() {
       <PageHeader
         title="Illustration"
         description="The large, wordless drawing at the top of a state block — the page-scale alternative to a glyph. Four drawings, each hand-drawn three times over so a small one is a simpler picture rather than a shrunken one, and the whole palette inverts for dark in one place."
-        importLine='import { Illustration } from "jenosizeui"'
+        importLine='import { Illustration } from "jenosize-ui"'
       />
 
       <KitchenSink />

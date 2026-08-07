@@ -25,7 +25,7 @@ describe("resolveTimeZone", () => {
       const bogus = `Nonsense/Zone_${Math.trunc(performance.now() * 1000)}`;
       expect(resolveTimeZone(bogus)).toBe(localTimeZone());
       expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn.mock.calls[0]?.[0]).toContain("[jenosizeui]");
+      expect(warn.mock.calls[0]?.[0]).toContain("[jenosize-ui]");
       expect(warn.mock.calls[0]?.[0]).toContain("not a valid IANA zone");
 
       // Second read of the SAME bad value is silent — a clamp would hide the mistake, but repeating

@@ -5,7 +5,7 @@
 - **Status:** ready
 - **Primitive:** none — a `<nav><ol>` landmark is plain semantics and Base UI has no breadcrumb.
   Each crumb is polymorphic via Base UI `useRender`.
-- **Import:** `import { Breadcrumb } from "jenosizeui"` (or `"jenosizeui/breadcrumb"`)
+- **Import:** `import { Breadcrumb } from "jenosize-ui"` (or `"jenosize-ui/breadcrumb"`)
 - **Peer deps:** `@base-ui/react`
 - **Reference:** Untitled UI ships breadcrumbs only in its **paid** tier, so there is no source in
   `.refs/untitledui-react/`. The look here was derived from the **public demo page's rendered result**
@@ -27,7 +27,7 @@ The trail is rendered entirely from `items`; there are no exported compound part
 ## Usage
 
 ```tsx
-import { Breadcrumb } from "jenosizeui";
+import { Breadcrumb } from "jenosize-ui";
 import { House } from "lucide-react";
 
 <Breadcrumb

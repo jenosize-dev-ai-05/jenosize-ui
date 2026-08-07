@@ -86,7 +86,7 @@ export function PaginationPage() {
       <PageHeader
         title="Pagination"
         description="Page navigation for a table, a card grid, or any paged list. State is always the caller's — this renders it and emits intent. Responsive via CONTAINER queries, because the footer's width has nothing to do with the window's."
-        importLine='import { Pagination } from "jenosizeui"'
+        importLine='import { Pagination } from "jenosize-ui"'
       />
 
       <KitchenSink />

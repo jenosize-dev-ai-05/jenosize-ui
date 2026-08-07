@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI Avatar (`Avatar.Root`, `Avatar.Image`, `Avatar.Fallback`) — best-in-slot: it tracks image `loading | loaded | error` status and swaps to the fallback with a flicker-free `delay`, so we never reimplement load detection. `AvatarGroup` / `AvatarLabelGroup` are pure styled compositions; `AvatarAddButton` is a native `<button>` wrapped in our Tooltip.
-- **Import:** `import { Avatar, AvatarGroup, AvatarLabelGroup, AvatarProfilePhoto, AvatarAddButton } from "jenosizeui"`
+- **Import:** `import { Avatar, AvatarGroup, AvatarLabelGroup, AvatarProfilePhoto, AvatarAddButton } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -31,7 +31,7 @@ The consumer never wires `Image`/`Fallback` themselves — passing `src`/`name` 
 ## Usage
 
 ```tsx
-import { Avatar, AvatarGroup, AvatarAddButton } from "jenosizeui";
+import { Avatar, AvatarGroup, AvatarAddButton } from "jenosize-ui";
 
 export function Example() {
   return (

@@ -6,7 +6,7 @@ import { SEAMLESS_BOX, useSeamlessSlot, warnSeamlessFieldChrome } from "../../li
 import { type ControlSize } from "../field/control-size";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FieldShell } from "../field/shell";
-import { ChevronDownIcon } from "../icons";
+import { ChevronDownIcon } from "../icons/core";
 
 export type NativeSelectSize = ControlSize;
 

@@ -11,7 +11,7 @@
 //  1. an `exports` subpath whose target file does not exist in dist/ (the tag that shipped
 //     a 5-file dist against a 48-entry exports map: every subpath was a hard resolve error);
 //  2. a runtime import that NOTHING declares, or that only an OPTIONAL peer declares — pnpm
-//     honours `optional: true` and installs nothing, so `import { Button } from "jenosizeui"`
+//     honours `optional: true` and installs nothing, so `import { Button } from "jenosize-ui"`
 //     died on `Cannot find package 'date-fns'` even though date-fns sat in `dependencies`
 //     (a name listed in BOTH is resolved as the peer, and an unmet optional peer is absent);
 //  3. a `prepare` script — npm/pnpm run it when a package is installed as a git dependency,
@@ -22,10 +22,10 @@
 // same kind: it describes the package, it only ever breaks via a `package.json` edit, and there is no
 // other gate reading this file.
 //
-// Optional peers are legal, but only for an entry that is opt-in BY DESIGN: `jenosizeui/icons`
+// Optional peers are legal, but only for an entry that is opt-in BY DESIGN: `jenosize-ui/icons`
 // re-exports @untitledui/* (licence: re-export, never vendor — see docs/icon-policy.md), and a
 // consumer who never imports that subpath must not have to install them. Anything reachable
-// from the root barrel must resolve with nothing but `pnpm add jenosizeui`.
+// from the root barrel must resolve with nothing but `pnpm add jenosize-ui`.
 import { existsSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
@@ -168,7 +168,7 @@ for (const [subpath, target] of Object.entries(pkg.exports ?? {})) {
         if (!optionalPeers.has(name)) continue;
         if (OPTIONAL_PEER_OK.has(subpath)) continue;
         fail(
-          `exports["${subpath}"] imports \`${spec}\`, declared only as an OPTIONAL peer — pnpm installs nothing for it, so this entry throws on a plain \`pnpm add jenosizeui\`.`
+          `exports["${subpath}"] imports \`${spec}\`, declared only as an OPTIONAL peer — pnpm installs nothing for it, so this entry throws on a plain \`pnpm add jenosize-ui\`.`
         );
         continue;
       }

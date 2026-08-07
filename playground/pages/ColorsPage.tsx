@@ -149,7 +149,7 @@ export function ColorsPage() {
       <PageHeader
         title="Colors"
         description="A three-tier contract: primitive ramps feed semantic roles, and only the middle tier is public. Every value on this page is generated from theme.css — nothing here is typed by hand."
-        importLine={'@import "jenosizeui/theme.css"'}
+        importLine={'@import "jenosize-ui/theme.css"'}
       />
       <SectionNav sections={SECTIONS} />
 

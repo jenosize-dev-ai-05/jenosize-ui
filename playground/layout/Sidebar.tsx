@@ -24,7 +24,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         )}
       >
         <a href="#/" onClick={onClose} className="mb-6 block px-3 font-sans text-lg font-semibold text-primary">
-          jenosizeui
+          jenosize-ui
         </a>
 
         <nav className="flex flex-col gap-6">

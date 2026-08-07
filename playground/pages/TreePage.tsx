@@ -35,7 +35,7 @@ export function TreePage() {
       <PageHeader
         title="Tree"
         description="A content hierarchy — file browsers, org charts, nested category pickers, permission trees. The one component in the library that claims role=tree, which is why it owes the whole APG keyboard model. Depth is structural: a real <ul role=group> per level."
-        importLine='import { Tree, useTree } from "jenosizeui"'
+        importLine='import { Tree, useTree } from "jenosize-ui"'
       />
 
       <KitchenSink />

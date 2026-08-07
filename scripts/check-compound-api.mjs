@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui opinionated-compound-API gate.
+// jenosize-ui opinionated-compound-API gate.
 //
 //   pnpm compound:check      — fail on an un-opinionated compound export or a leaked part name (CI)
 //   node scripts/check-compound-api.mjs   — survey mode: print the report, exit 0

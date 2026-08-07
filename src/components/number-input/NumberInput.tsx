@@ -6,7 +6,7 @@ import { warnPositiveNumber } from "../../lib/dev-warn";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
-import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon } from "../icons";
+import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon } from "../icons/core";
 
 export type NumberInputSize = "sm" | "md" | "lg";
 export type NumberInputVariant = "horizontal" | "vertical";

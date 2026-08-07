@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui playground "self-contained code" gate.
+// jenosize-ui playground "self-contained code" gate.
 //
 //   pnpm snippet:check   — fail if a shown code snippet references a symbol the reader can't see
 //   pnpm snippet:audit    — survey mode: print the report, exit 0
@@ -35,7 +35,7 @@ function resolveModule(fromFile, spec) {
 }
 
 /** Public library surface: every name re-exported (transitively, following `export *`) from src/index.ts.
- *  These are exactly the symbols a reader can `import { X } from "jenosizeui"`, so a snippet may use them. */
+ *  These are exactly the symbols a reader can `import { X } from "jenosize-ui"`, so a snippet may use them. */
 function libraryExports(entry = join(SRC_DIR, "index.ts"), seen = new Set()) {
   const names = new Set();
   if (seen.has(entry) || !existsSync(entry)) return names;
@@ -118,8 +118,8 @@ const isScreaming = (name) => /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/.test(name) || /^
 // Modules whose imports a reader could reproduce — so a snippet may reference their symbols freely.
 // (Library entry, per-component subpaths, lucide icons, React.) Playground-internal helpers do NOT
 // count: a `<CodeBlock>`/`ControlPanel` name in a snippet would still be opaque to the reader.
-// The library specifier is `jenosizeui` — a SCOPED name, so the `/` in it is part of the name and
-// the subpath alternative has to allow a second one (`jenosizeui/button`). Anchored at `^` on
+// The library specifier is `jenosize-ui` — a SCOPED name, so the `/` in it is part of the name and
+// the subpath alternative has to allow a second one (`jenosize-ui/button`). Anchored at `^` on
 // purpose: an unanchored `@jenosize\/ui` would also accept a relative path that merely ends in it.
 const READER_MODULE = /(^|\/)src(\/|$)|^@jenosize\/ui(\/|$)|lucide-react|^react$|^react-dom/;
 

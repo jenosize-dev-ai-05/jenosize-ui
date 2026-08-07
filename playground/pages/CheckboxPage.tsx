@@ -1116,7 +1116,7 @@ export function CheckboxPage() {
       <PageHeader
         title="Checkbox"
         description="A single boolean / tri-state checkbox on Base UI — two sizes, an always-brand fill, optional label + supporting hint, disabled / required / invalid states — plus CheckboxGroup for value-array state and one-liner select-all. Light and dark."
-        importLine={'import { Checkbox, CheckboxGroup } from "jenosizeui"'}
+        importLine={'import { Checkbox, CheckboxGroup } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

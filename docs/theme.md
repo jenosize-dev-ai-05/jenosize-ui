@@ -1,10 +1,10 @@
-# jenosizeui — Theme Tokens
+# jenosize-ui — Theme Tokens
 
-> The single source of truth for **color, radius, shadow, and sizing** tokens in `jenosizeui`.
+> The single source of truth for **color, radius, shadow, and sizing** tokens in `jenosize-ui`.
 > Typography lives in [`typography.md`](./typography.md). Both blocks are concatenated into the
-> shipped **`theme.css`** (exported as `jenosizeui/theme.css`).
+> shipped **`theme.css`** (exported as `jenosize-ui/theme.css`).
 
-`jenosizeui` is an opinionated, me-only library. There are **no arbitrary color/style props**. Every
+`jenosize-ui` is an opinionated, me-only library. There are **no arbitrary color/style props**. Every
 component references the **semantic role tokens** below (never a raw ramp stop, except inside this
 theme layer). Component specs reference token **names** only — never hardcoded values.
 

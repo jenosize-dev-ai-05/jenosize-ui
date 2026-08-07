@@ -509,7 +509,7 @@ export function DrawerPage() {
       <PageHeader
         title="Drawer"
         description="An edge-anchored, focus-trapping modal panel — the side-docked counterpart to Dialog, with the same flat API. Built on Base UI's Drawer primitive, so it gets swipe-to-dismiss and touch scroll locking for free."
-        importLine={'import { Drawer } from "jenosizeui"'}
+        importLine={'import { Drawer } from "jenosize-ui"'}
       />
 
       <KitchenSink />

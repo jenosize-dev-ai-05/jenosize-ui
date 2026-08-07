@@ -3,7 +3,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnExclusive } from "../../lib/dev-warn";
-import { UserIcon } from "../icons";
+import { UserIcon } from "../icons/core";
 
 import { AvatarIndicator, ContrastBorder } from "./indicators";
 import { AVATAR_SIZE, AVATAR_SHAPE, BORDER_PAD, INDICATOR_BOX, getInitials } from "./shared";

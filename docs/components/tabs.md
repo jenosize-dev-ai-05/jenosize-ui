@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI `Tabs` (`Tabs.Root`, `Tabs.List`, `Tabs.Tab`, `Tabs.Indicator`, `Tabs.Panel`) — _used internally; gives roving focus, arrow-key navigation, `role="tab"`/`tablist`/`tabpanel`, tab↔panel id wiring, and a position-tracking indicator for free; the styling is ours._
-- **Import:** `import { Tabs } from "jenosizeui"`
+- **Import:** `import { Tabs } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react`
 
 ## Anatomy
@@ -14,7 +14,7 @@
 ## Usage
 
 ```tsx
-import { Tabs, Badge } from "jenosizeui";
+import { Tabs, Badge } from "jenosize-ui";
 import { House, Users, Settings } from "lucide-react";
 
 export function AccountTabs() {

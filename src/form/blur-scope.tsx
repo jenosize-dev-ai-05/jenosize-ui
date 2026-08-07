@@ -1,7 +1,7 @@
 /* "The user is done with this field" — the ONE definition, for every bound control.
  *
  * RHF learns a field was blurred only when the binding calls `field.onBlur()`, and with
- * `Controller` (which is how every jenosizeui control is bound) nothing calls it for you.
+ * `Controller` (which is how every jenosize-ui control is bound) nothing calls it for you.
  * That is why `mode: "onBlur"` / `"onTouched"` used to work on `Form.Input` alone: it was
  * the only control that happened to wire a handler — the Select, the DateInput, the
  * NumberInput and every group silently validated on submit no matter what `mode` said.

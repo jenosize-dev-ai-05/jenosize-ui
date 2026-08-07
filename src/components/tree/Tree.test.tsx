@@ -368,8 +368,8 @@ describe("Tree — geometry", () => {
    * top edge, half a row BELOW the chevron that owns it. That row cannot draw the missing piece either:
    * the collapse animation wraps every group in `overflow-hidden`. So the PARENT hands it down. */
   it.each([
-    ["md", "14px", "34px", "28px"],
-    ["lg", "18px", "38px", "32px"],
+    ["md", "14px", "34px", "24px"],
+    ["lg", "18px", "38px", "28px"],
   ] as const)("size=%s: an OPEN branch hands its trunk down into its own row with a stub", (size, axis, nextAxis, top) => {
     setup({ guide: "line", size, options: { defaultExpanded: ["docs", "notes"] } });
     const docs = stub("Documents")!;
@@ -377,8 +377,8 @@ describe("Tree — geometry", () => {
     // The CHILDREN's axis — which is this row's OWN chevron centre, and one 20px step per level down.
     expect(docs.style.left).toBe(axis);
     expect(stub("Notes")!.style.left).toBe(nextAxis);
-    /* `ROW_H − GLYPH_TO_EDGE / 2`: a HINT, covering the bottom half of what the chevron leaves below
-     * its glyph box. Reaching the box itself read as hanging off the glyph. */
+    /* `ROW_H − GLYPH_TO_EDGE`: the stub starts at the chevron's own glyph BOX. A half descent left an
+     * 8–9px hole under the glyph (whose ink stops ~4px above its box), and the trunk read as broken. */
     expect(docs.style.top).toBe(top);
     // …and it reaches DOWN through the row gap, exactly as a trunk does, or it stops 2px short.
     expect(tokens(docs)).toContain("-bottom-0.5");

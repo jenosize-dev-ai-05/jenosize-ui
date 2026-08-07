@@ -160,7 +160,7 @@ function parseSpec(md) {
  * the same waiver `scripts/check-component.mjs` keeps, spelled here so the two cannot disagree.
  */
 const WAIVED = new Map([
-  ["form", "src/form/ subpath package (jenosizeui/form) — documented in docs/form-api-v2.md instead"],
+  ["form", "src/form/ subpath package (jenosize-ui/form) — documented in docs/form-api-v2.md instead"],
   // Foundations pages: they document `src/styles/theme.css`, so there is no component, no export
   // and no prop table. Kept identical to scripts/check-component.mjs's list on purpose.
   ["colors", "foundations page — documents the theme.css token layer; there is no src/components/colors"],
@@ -171,7 +171,7 @@ const WAIVED = new Map([
  * Build the whole catalog object from the repo at `root`.
  *
  * Every missing input used to degrade to a plausible default — no spec file became `spec: null`,
- * a missing `exports` entry became `import: "jenosizeui"` — so renaming `badge.md` to `Badge.md`
+ * a missing `exports` entry became `import: "jenosize-ui"` — so renaming `badge.md` to `Badge.md`
  * silently published a WRONG import line to the MCP server and every consuming agent, and the
  * gate stayed green because the artifact still matched itself. A `ready` component's inputs are
  * now required: a default that stands in for a missing input is a lie the catalog then serves.

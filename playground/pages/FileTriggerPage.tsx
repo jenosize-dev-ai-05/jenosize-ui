@@ -1068,7 +1068,7 @@ const REJECTION_NOTE: Record<Rejection, string> = {
   type: "accept only FILTERS the OS dialog — it is a convenience, not a guarantee (a user can switch the dialog to “All files”). Always re-check the type in onFilesChange, as this scenario does.",
   size: "There is no size limit to configure — the browser can’t enforce one. Read file.size in onFilesChange and set error yourself.",
   missing:
-    "A readOnly input is exempt from native constraint validation, so an empty required file field can’t raise the browser bubble: check it on submit, or bind the field through jenosizeui/form, which does it for you.",
+    "A readOnly input is exempt from native constraint validation, so an empty required file field can’t raise the browser bubble: check it on submit, or bind the field through jenosize-ui/form, which does it for you.",
 };
 
 function buildRejectionCode(r: Rejection): string {
@@ -1520,7 +1520,7 @@ const REF_FORM_CODE = `const [files, setFiles] = React.useState<File[]>([]);
 </form>
 
 {/* NOTE: required can't ride it — a hidden input can't anchor the browser's validation
-    bubble. Check on submit, or bind the field with <Form.FileInput> from jenosizeui/form. */}`;
+    bubble. Check on submit, or bind the field with <Form.FileInput> from jenosize-ui/form. */}`;
 
 function TriggerReference() {
   const [files, setFiles] = React.useState<Attachment[]>([]);
@@ -1616,7 +1616,7 @@ export function FileTriggerPage() {
       <PageHeader
         title="File trigger"
         description="The headless opener: wrap ANY element (via the house render prop, never an as string) and it opens the OS file dialog, with accept / multiple / folder / camera staying native. It has no visuals of its own — the field-styled picker below is a composition of Input + a seamless add-on Button, not a component."
-        importLine={'import { FileTrigger, Input, Button } from "jenosizeui"'}
+        importLine={'import { FileTrigger, Input, Button } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}
@@ -1701,7 +1701,7 @@ export function FileTriggerPage() {
 
       <ExampleBlock
         title="In a native form"
-        description="name rides the hidden file input, so a native submit puts the File in FormData. required cannot — a hidden input can't anchor the browser's bubble — so check on submit, or use jenosizeui/form."
+        description="name rides the hidden file input, so a native submit puts the File in FormData. required cannot — a hidden input can't anchor the browser's bubble — so check on submit, or use jenosize-ui/form."
         code={REF_FORM_CODE}
       >
         <NativeFormDemo />

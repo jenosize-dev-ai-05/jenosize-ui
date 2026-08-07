@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui token rename — ours → Untitled UI v8 semantic role names.
+// jenosize-ui token rename — ours → Untitled UI v8 semantic role names.
 //
 //   node scripts/rename-tokens.mjs --verify     five invariants over the map (run BEFORE editing)
 //   node scripts/rename-tokens.mjs --census     the (prefix × role) occurrence grid, measured

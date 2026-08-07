@@ -61,7 +61,7 @@ wrap?: boolean;      // @default false
 truncate?: boolean;  // @default false — "mutually exclusive with `wrap` (wins)"
 
 if (isDev && wrap && truncate) {
-  console.warn("[jenosizeui] <Badge> received both `wrap` and `truncate`; they are mutually exclusive…");
+  console.warn("[jenosize-ui] <Badge> received both `wrap` and `truncate`; they are mutually exclusive…");
 }
 
 // ✓ after — the contradiction is unrepresentable, so the warning is deleted, not silenced
@@ -159,7 +159,7 @@ Why a warning and not a clamp: `formatCardNumber` used to do `Math.max(0, maxDig
 the mistake; a warning reports it.**
 
 Helpers live in `src/lib/dev-warn.ts` — `devWarn`, `warnPositiveInt`, `warnExclusive` — so the
-`[jenosizeui]` prefix and the production strip are identical everywhere.
+`[jenosize-ui]` prefix and the production strip are identical everywhere.
 
 ### 4 · Forbidden by the house rules → out of the type
 

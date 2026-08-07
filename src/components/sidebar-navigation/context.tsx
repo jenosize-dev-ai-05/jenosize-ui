@@ -6,7 +6,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { ButtonUtility } from "../button/ButtonUtility";
-import { PanelLeftIcon } from "../icons";
+import { PanelLeftIcon } from "../icons/core";
 
 /* -------------------------------------------------------------------------- */
 /*  SidebarNavigation collapse state — lifted out of the component on purpose.           */
@@ -45,7 +45,7 @@ const SidebarContext = React.createContext<SidebarContextValue | null>(null);
  */
 export function useSidebar(): SidebarContextValue {
   const value = React.useContext(SidebarContext);
-  if (!value) throw new Error("[jenosizeui] `useSidebar()` must be called inside a <SidebarProvider>.");
+  if (!value) throw new Error("[jenosize-ui] `useSidebar()` must be called inside a <SidebarProvider>.");
   return value;
 }
 

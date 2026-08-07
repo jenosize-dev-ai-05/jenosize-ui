@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 import { Slot } from "../../lib/slot";
-import { ChevronRightIcon, SlashIcon } from "../icons";
+import { ChevronRightIcon, SlashIcon } from "../icons/core";
 
 /** Emphasis: `text` is the bare trail (current crumb in brand); `button` gives every
  *  crumb a hover chip and paints the current one as a filled chip. */

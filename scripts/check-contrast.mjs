@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui a11y contrast + theme-parity gate.
+// jenosize-ui a11y contrast + theme-parity gate.
 //
 //   pnpm contrast            — check WCAG AA contrast for the meaningful semantic
 //                              role pairs in BOTH light and .dark, plus theme parity.

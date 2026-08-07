@@ -1084,7 +1084,7 @@ export function TagPage() {
       <PageHeader
         title="Tag"
         description="A neutral pill for labels, keywords, and filters. Display or removable via Tag; selectable (roving focus + aria-pressed + a persistent mini checkbox) via TagGroup. For semantic color, use Badge."
-        importLine={'import { Tag, TagGroup } from "jenosizeui"'}
+        importLine={'import { Tag, TagGroup } from "jenosize-ui"'}
       />
 
       {/* ============================ KITCHEN-SINK PLAYGROUND ============================ */}

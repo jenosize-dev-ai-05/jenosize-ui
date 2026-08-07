@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Capture the VISUAL GALLERY — one screenshot per component × theme of OUR own
- * rendered component, for a consumer / AI agent to *see* what jenosizeui ships
+ * rendered component, for a consumer / AI agent to *see* what jenosize-ui ships
  * (not the dropped UUI 1:1 QA crops — these are our components, the product).
  *
  *   pnpm gallery              # capture every `ready` component, light + dark

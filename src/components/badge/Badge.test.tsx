@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { Indicator } from "../indicator/Indicator";
+
 import { Badge, BadgeGroup } from "./Badge";
 
 describe("Badge", () => {
@@ -230,12 +232,12 @@ describe("Badge", () => {
 
   it("a seamless chip WITH a slot keeps the roomier slot geometry (UUI's count span never has one)", () => {
     const { container } = render(
-      <Badge seamless dot>
+      <Badge seamless leading={<Indicator seamless />}>
         8
       </Badge>
     );
     const el = container.firstElementChild as HTMLElement;
-    expect(el.className).toContain("pl-2"); // GEO_LEADING.badge.dot.md, not the tight base row
+    expect(el.className.split(/\s+/)).toContain("pl-1.5"); // GEO_LEADING.badge.md, not the tight base row
     expect(el.className).not.toContain("px-1.25");
   });
 
@@ -257,7 +259,7 @@ describe("Badge", () => {
   });
 
   it("a slot-only chip takes NO floor — uniform padding already squares it (a 22px floor would turn an 18px dot landscape)", () => {
-    const { container } = render(<Badge dot aria-label="Active" size="sm" />);
+    const { container } = render(<Badge leading={<Indicator seamless />} aria-label="Active" size="sm" />);
     expect((container.firstElementChild as HTMLElement).className).not.toContain("min-w-5.5");
   });
 
@@ -277,27 +279,34 @@ describe("Badge", () => {
     }
   });
 
-  it("the leading dot takes the -500 accent on outline too (both unfilled variants sit on a light surface)", () => {
+  it("the leading slot carries the -500 accent on outline too (both unfilled variants sit on a light surface)", () => {
     const { container } = render(
-      <Badge variant="outline" color="success" dot>
+      <Badge variant="outline" color="success" leading={<svg />}>
         Active
       </Badge>
     );
-    expect(container.querySelector("svg")?.getAttribute("class")).toContain("text-utility-green-500");
+    // the accent lands on the SLOT as its text color, so it reaches the node as `currentColor`
+    expect(container.querySelector(":scope > span > span")?.getAttribute("class")).toContain("text-utility-green-500");
   });
 
-  it("the dot is Untitled UI's constant 8×8 SVG tinted the -500 accent, at every size", () => {
+  /* The whole `dot` → `leading={<Indicator seamless/>}` mechanism, end to end. Badge no longer draws
+   * a disc of its own: it puts the -500 accent on the slot as a TEXT color and the composed dot picks
+   * that up through `bg-current`. What this proves is that no color is named at the call site — the
+   * tint is still derived from `color`, which is the one thing the deleted `dot` prop was buying. */
+  it("a composed seamless dot inherits the accent — 6px, bg-current, and no color of its own", () => {
     const { container } = render(
-      <Badge color="success" dot size="sm">
+      <Badge color="success" size="sm" leading={<Indicator seamless />}>
         Active
       </Badge>
     );
-    const dot = container.querySelector("svg");
-    expect(dot).not.toBeNull();
-    expect(dot?.getAttribute("width")).toBe("8");
-    expect(dot?.getAttribute("viewBox")).toBe("0 0 8 8");
-    expect(dot?.querySelector("circle")?.getAttribute("r")).toBe("2.5");
-    expect(dot?.getAttribute("class")).toContain("text-utility-green-500");
+    const slot = container.querySelector(":scope > span > span");
+    expect(slot?.getAttribute("class")).toContain("text-utility-green-500");
+
+    const dot = slot?.firstElementChild;
+    expect(dot?.getAttribute("class")?.split(/\s+/)).toContain("size-1.5");
+    expect(dot?.firstElementChild?.getAttribute("class")?.split(/\s+/)).toContain("bg-current");
+    // no fill token anywhere in the dot — the hue comes only from the inherited accent
+    expect(container.innerHTML).not.toContain("bg-fg-success-secondary");
   });
 
   it("trailing tightens the right edge and scales the gap (md: gap-1 pr-1.5 on the chip)", () => {
@@ -317,7 +326,7 @@ describe("Badge", () => {
   });
 
   it("a dot with no label collapses to a uniform-padded square chip (centered, no label geometry)", () => {
-    const { container } = render(<Badge color="success" dot aria-label="Active" />);
+    const { container } = render(<Badge color="success" leading={<Indicator seamless />} aria-label="Active" />);
     const el = container.firstElementChild as HTMLElement;
     expect(el.className).toContain("p-1.5");
     // no asymmetric label geometry / leftover gap
@@ -327,7 +336,7 @@ describe("Badge", () => {
   });
 
   it("a named slot-only badge takes role='img' (aria-label is prohibited on a role-less span)", () => {
-    const { container } = render(<Badge color="success" dot aria-label="Active" />);
+    const { container } = render(<Badge color="success" leading={<Indicator seamless />} aria-label="Active" />);
     expect((container.firstElementChild as HTMLElement).getAttribute("role")).toBe("img");
   });
 
@@ -341,9 +350,13 @@ describe("Badge", () => {
     for (const el of container.children) expect(el.getAttribute("role")).toBeNull();
   });
 
-  it("imageSrc renders a leading 16px round image and tightens the left edge", () => {
+  /* Was `imageSrc`, which drew its own 16px `<img>` and claimed a tighter `pl-1` image geometry row.
+   * A 16px round image is now the caller's node (`leading={<Avatar size="xxs" src=…/>}`, whose box is
+   * the same `size-4`) placed through the one leading channel — so it takes the one leading geometry
+   * row like every other node, and the badge no longer renders an `<img>` of its own. */
+  it("places a caller's 16px image through the leading slot and takes the leading geometry", () => {
     render(
-      <Badge shape="pill" imageSrc="/x.jpg" imageAlt="">
+      <Badge shape="pill" leading={<img src="/x.jpg" alt="" className="size-4 rounded-full" />}>
         Olivia
       </Badge>
     );
@@ -351,8 +364,7 @@ describe("Badge", () => {
     const img = el.querySelector("img");
     expect(img).not.toBeNull();
     expect(img?.className).toContain("size-4");
-    expect(img?.className).toContain("rounded-full");
-    expect(el.className).toContain("pl-1");
+    expect(el.className.split(/\s+/)).toContain("pl-2"); // GEO_LEADING.pill.md
   });
 
   it("every tone (incl. info) supports the solid variant — a filled fill + white label", () => {
@@ -366,16 +378,10 @@ describe("Badge", () => {
     expect(el.className).toContain("text-fg-white");
   });
 
-  it("warns when both dot and leading are supplied", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    render(
-      <Badge dot leading={<svg />}>
-        Tag
-      </Badge>
-    );
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("leading"));
-    warn.mockRestore();
-  });
+  /* The "warns when dot and leading collide" test is deliberately gone, not ported: `dot` and
+   * `imageSrc` are deleted, so there is exactly ONE leading channel and the contradiction that
+   * warning policed is no longer spellable. A type that cannot express the mistake beats a runtime
+   * report of it (AGENTS.md §4). */
 
   it("onDismiss renders a labelled dismiss button that fires on click", async () => {
     const user = userEvent.setup();
@@ -518,7 +524,7 @@ describe("Badge", () => {
   it("has no axe violations for the named dot-only / icon-only chips (no aria-prohibited-attr)", async () => {
     const { container } = render(
       <>
-        <Badge color="success" shape="pill" dot aria-label="Active" />
+        <Badge color="success" shape="pill" leading={<Indicator seamless />} aria-label="Active" />
         <Badge color="brand" shape="pill" leading={<svg />} aria-label="Add" />
       </>
     );

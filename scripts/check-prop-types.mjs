@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// jenosizeui prop type-safety gate.
+// jenosize-ui prop type-safety gate.
 //
 //   pnpm props:check   — fail on an unexplained open prop, or a list control whose `value`
 //                        ignores its own `options`/`items` (CI / pre-commit)

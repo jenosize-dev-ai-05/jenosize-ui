@@ -1,5 +1,5 @@
 #!/bin/sh
-# jenosizeui pre-push gate — runs the FULL suite (fast gates + tests + build) before
+# jenosize-ui pre-push gate — runs the FULL suite (fast gates + tests + build) before
 # code leaves the machine. Activated via core.hooksPath (scripts/setup-hooks.mjs).
 # Bypass once with `git push --no-verify`.
 exec node "$(dirname "$0")/../scripts/run-gates.mjs" full

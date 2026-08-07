@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Button, type ButtonSize } from "../components/button/Button";
-import { MoonIcon, SunIcon } from "../components/icons";
+import { MoonIcon, SunIcon } from "../components/icons/core";
 
 import { useTheme } from "./useTheme";
 

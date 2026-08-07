@@ -37,17 +37,17 @@ This is a **required consideration when authoring any component** — the answer
 one line of _why_ in the spec's "Fixed by design") is part of the Definition of Done, so the convention
 never silently skips a control that needed it. Most components answer **no**, and that is correct.
 
-**Seamless-capable today** — **`Button`, `Select`, `NativeSelect`** (box-strip) ＋ **`Badge`** (color-inherit)
+**Seamless-capable today** — **`Button`, `Select`, `NativeSelect`** (box-strip) ＋ **`Badge`** and **`Indicator`** (color-inherit)
 (the `SEAMLESS_CAPABLE` allowlist in `scripts/check-seamless.mjs`; each must declare `seamless?:`, enforced by
 `pnpm seamless:check`).
 
 **Not seamless — and the reason it fails a criterion** (record the matching reason if asked):
 
-| Component kind               | Example                                                                      | Fails criterion                                                                                                                                                                                                                                                         |
-| ---------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Display-only / decorative    | **Indicator** (a small `rounded-full` `aria-hidden` status dot), Tag, Avatar | **(2)** — nothing of theirs clashes with a host: a dot/avatar carries no color or box the host would want to override. (**Badge is the exception** — it is display-only but its `color` DOES clash inside a tab/tag slot, so it is seamless-capable via color-inherit.) |
-| Inline-in-padding control    | search-clear ✕, password-reveal eye                                          | **(2)** — nothing of its own clashes: it is authored boxless for that spot and lives _inside_ the field padding with no divider/bleed (a `trailing` node, not a bordered add-on segment). See [Not seamless](#not-seamless).                                            |
-| Field host (it IS the field) | Input, Textarea, DateInput, Combobox                                         | **(1)** — it is the shell others embed into, not a control embedded in one. Combobox is **deferred** for the rare nested case; its internal trigger/clear are already boxless.                                                                                          |
+| Component kind               | Example                              | Fails criterion                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display-only / decorative    | Tag, Avatar                          | **(2)** — nothing of theirs clashes with a host: an avatar carries no color or box the host would want to override. (**Badge and Indicator are the exceptions** — both are display-only, but each has a `color` that DOES clash inside a host slot: a chip's fill inside a tab/tag, and a dot's fill inside a `<Badge>` whose own `color` already says the tone. Both are seamless-capable via color-inherit.) |
+| Inline-in-padding control    | search-clear ✕, password-reveal eye  | **(2)** — nothing of its own clashes: it is authored boxless for that spot and lives _inside_ the field padding with no divider/bleed (a `trailing` node, not a bordered add-on segment). See [Not seamless](#not-seamless).                                                                                                                                                                                   |
+| Field host (it IS the field) | Input, Textarea, DateInput, Combobox | **(1)** — it is the shell others embed into, not a control embedded in one. Combobox is **deferred** for the rare nested case; its internal trigger/clear are already boxless.                                                                                                                                                                                                                                 |
 
 The takeaway for a new component: ask _"is it ever placed in another control's slot, and would anything of
 its own fight the host there?"_ If nothing fights, the honest answer is **no** — do not add `seamless`, and
@@ -82,7 +82,10 @@ Two mechanisms exist today, one per kind of clash — **both recipes live in the
 quietly fork a third variant (`pnpm seamless:check` requires every capable component to import
 from there):
 
-- **color-inherit** (`Badge`) — the host tints its slot and owns the line, the chip inherits both. Needs
+- **color-inherit** (`Badge`, `Indicator`) — the host tints its slot and owns the line, the chip/dot inherits both.
+  A **chip** takes the color as a translucent wash (`bg-current/10` + a `/20` hairline) because it carries text that
+  must stay legible on it; a **dot** takes it at full strength (`bg-current`, no ring) because it carries nothing.
+  That is why `SEAMLESS_COLOR` and `SEAMLESS_DOT` are two recipes rather than one reused string. Needs
   **nothing** from the host but a text color and a line box. See [Mechanism A](#mechanism-a--color-inherit-no-context-at-all).
 - **box-strip** (`Button`, `Select`, `NativeSelect`) — the control drops radius/shadow/ring/bg + the
   offset focus outline and fills the host height; the host owns the divider + bleed and passes

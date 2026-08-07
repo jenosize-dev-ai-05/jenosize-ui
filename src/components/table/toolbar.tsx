@@ -3,7 +3,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { Button } from "../button/Button";
 import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
-import { ColumnsIcon, SearchIcon } from "../icons";
+import { Columns3Icon, SearchIcon } from "../icons/core";
 import { Input } from "../input/Input";
 import { Select } from "../select/Select";
 import { Tag } from "../tag/Tag";
@@ -124,7 +124,7 @@ export function TableToolbarBar<Row, K extends string>({
           {toolbar.columnVisibility && hideable.length > 0 ? (
             <DropdownMenu
               trigger={
-                <Button variant="secondary" size={size === "sm" ? "sm" : "md"} leading={<ColumnsIcon />} disabled={disabled}>
+                <Button variant="secondary" size={size === "sm" ? "sm" : "md"} leading={<Columns3Icon />} disabled={disabled}>
                   Columns
                 </Button>
               }

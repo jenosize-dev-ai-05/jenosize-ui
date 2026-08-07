@@ -4,7 +4,7 @@
 
 - **Status:** ready
 - **Primitive:** Base UI Toast (`Toast.Provider`, `Toast.Portal`, `Toast.Viewport`, `Toast.Root`, `Toast.Title`, `Toast.Description`, `Toast.Action`, `Toast.Close`) + `Toast.createToastManager()` — _the Provider owns the queue, auto-dismiss timeout, limit, pause-on-hover/focus, swipe-to-dismiss, focus management, and a single persistent `aria-live` region; we only supply styling and a Sonner-like `toast()` facade._
-- **Import:** `import { ToastProvider, toast } from "jenosizeui"`
+- **Import:** `import { ToastProvider, toast } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react` (required)
 
 ## Anatomy
@@ -46,7 +46,7 @@ The countdown sits **outside** `Toast.Content`, as a sibling. `Content` is `over
 
 ```tsx
 // app/layout.tsx — mount once
-import { ToastProvider } from "jenosizeui";
+import { ToastProvider } from "jenosize-ui";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -62,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 ```tsx
 // anywhere — fire imperatively (no hook required)
-import { toast } from "jenosizeui";
+import { toast } from "jenosize-ui";
 
 // default = info
 toast("Saved as draft");

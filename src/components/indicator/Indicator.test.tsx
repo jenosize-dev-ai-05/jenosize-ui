@@ -145,3 +145,51 @@ describe("Indicator — a fill that carries content must be able to hold it", ()
     expect(container.innerHTML).toContain("bg-fg-success-secondary");
   });
 });
+
+/* `seamless` is Mechanism A applied to a dot: the fill comes from the host's inherited text color at
+   full strength (`bg-current`, not the chip recipe's 10% wash) and the box is a flat 6px. It is what
+   `<Badge dot>` became — a caller composes `leading={<Indicator seamless/>}` and the badge's own -500
+   accent reaches the dot through the slot's text color, so no color is named twice. */
+const tokens = (el: Element | null) => (el?.getAttribute("class") ?? "").split(/\s+/);
+
+describe("Indicator — seamless (host-inherited dot)", () => {
+  it("takes bg-current and the flat 6px box in place of the token pair", () => {
+    const { container } = render(<Indicator seamless />);
+    const outer = container.querySelector("[aria-hidden='true']");
+    // token match, not substring: "size-1.5" contains "size-1"
+    expect(tokens(outer)).toContain("size-1.5");
+    expect(tokens(outer?.firstElementChild ?? null)).toContain("bg-current");
+    expect(container.innerHTML).not.toContain("bg-border-primary"); // the neutral default is gone
+  });
+
+  it("ignores `color` — the point is that the host, not the caller, owns the tone", () => {
+    const { container } = render(<Indicator seamless color="success" />);
+    expect(container.innerHTML).not.toContain("bg-fg-success-secondary");
+    expect(tokens(container.querySelector("[aria-hidden='true']")?.firstElementChild ?? null)).toContain("bg-current");
+  });
+
+  it("is FLAT across the size ramp — a badge dot is one size at every badge size", () => {
+    for (const size of ["sm", "md", "lg"] as const) {
+      const { container, unmount } = render(<Indicator seamless size={size} />);
+      expect(tokens(container.querySelector("[aria-hidden='true']"))).toContain("size-1.5");
+      unmount();
+    }
+  });
+
+  it("is ignored by a count or an icon — white content needs a fill with a contrast promise", () => {
+    const count = render(<Indicator seamless count={3} />);
+    expect(count.container.innerHTML).not.toContain("bg-current");
+    expect(count.container.innerHTML).toContain("bg-error-solid"); // still the notification red
+    count.unmount();
+
+    const icon = render(<Indicator seamless icon={<svg />} />);
+    expect(icon.container.innerHTML).not.toContain("bg-current");
+    icon.unmount();
+  });
+
+  it("still honors `label` and stays decorative without one", async () => {
+    const { container } = render(<Indicator seamless label="Active" />);
+    expect(screen.getByText("Active")).toHaveClass("sr-only");
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

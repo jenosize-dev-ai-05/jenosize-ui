@@ -6,7 +6,7 @@ import { useSeamlessSlot } from "../../lib/seamless";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
-import { EyeIcon, EyeOffIcon } from "../icons";
+import { EyeIcon, EyeOffIcon } from "../icons/core";
 
 export type InputSize = "sm" | "md" | "lg";
 

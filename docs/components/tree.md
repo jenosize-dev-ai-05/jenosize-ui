@@ -6,7 +6,7 @@
 - **Primitive:** none. Base UI ships no tree, and its `internals/composite` models _movement only_ —
   a tree's `→` is "expand, else descend", which Composite cannot express. The keyboard model is
   hand-rolled against APG.
-- **Import:** `import { Tree, useTree } from "jenosizeui"` (or `"jenosizeui/tree"`)
+- **Import:** `import { Tree, useTree } from "jenosize-ui"` (or `"jenosize-ui/tree"`)
 - **Peer deps:** none extra
 
 ## Why this is a third tree
@@ -47,7 +47,7 @@ subtree boundary.
 ## Usage
 
 ```tsx
-import { Tree, useTree } from "jenosizeui";
+import { Tree, useTree } from "jenosize-ui";
 
 const NODES = [
   { id: "docs", label: "Documents", children: [{ id: "spec", label: "spec.md" }] },

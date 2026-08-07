@@ -1138,7 +1138,7 @@ export function SidebarNavigationPage() {
       <PageHeader
         title="SidebarNavigation"
         description="The app's primary navigation column. One items array renders rows, separators, titled groups, and nesting as deep as you need; activeHref resolves the current row by longest prefix, so deep routes light up their section. Collapse state can live in a SidebarProvider, where a header button, the edge handle, and ⌘B all reach it."
-        importLine={'import { SidebarNavigation } from "jenosizeui"'}
+        importLine={'import { SidebarNavigation } from "jenosize-ui"'}
       />
 
       <KitchenSink />
