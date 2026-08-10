@@ -1,9 +1,12 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { SkeletonBar, skeletonWidth } from "../../lib/skeleton";
+import { type PanelDividers } from "../../lib/panel";
+import { ruleEdge } from "../../lib/rule";
+import { skeletonWidth } from "../../lib/skeleton";
 import { Checkbox } from "../checkbox/Checkbox";
 import { ChevronRightIcon } from "../icons/core";
+import { Skeleton } from "../skeleton/Skeleton";
 
 // The SAME helpers the table path uses — one implementation, so a cell can never say one thing
 // on desktop and another on a phone.
@@ -33,6 +36,9 @@ export interface TableCardStackProps<Row, K extends string> {
   columns: readonly TableColumn<Row, K>[];
   getRowId: (row: Row) => string;
   size: TableSize;
+  /** How the card stack's chrome seams are drawn — the table's `dividers`, threaded down.
+   *  Optional with a default because this stack is rendered directly by tests. */
+  dividers?: PanelDividers;
   selection: "none" | "single" | "multiple";
   rowActions?: RowActions<Row>;
   expansion?: ExpansionResolver<Row>;
@@ -59,6 +65,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
   const {
     table,
     columns,
+    dividers = "line",
     getRowId,
     size,
     selection,
@@ -101,9 +108,9 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
       <ul aria-busy="true" className="divide-y divide-border-secondary">
         {Array.from({ length: loadingRows }, (_, index) => (
           <li key={index} className={cn("flex flex-col gap-3", pad)}>
-            <SkeletonBar className="h-5 w-1/2" />
-            <SkeletonBar className={cn("h-4", skeletonWidth(index))} />
-            <SkeletonBar className={cn("h-4", skeletonWidth(index + 2))} />
+            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className={cn("h-4", skeletonWidth(index))} />
+            <Skeleton className={cn("h-4", skeletonWidth(index + 2))} />
           </li>
         ))}
       </ul>
@@ -119,7 +126,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
     <>
       {/* The header row is gone, so sorting needs somewhere else to live. */}
       {sortable.length > 0 ? (
-        <div className="flex items-center gap-2 border-b border-secondary px-4 py-3">
+        <div className={cn("flex items-center gap-2 px-4 py-3", ruleEdge(dividers, "bottom"))}>
           <label className="flex items-center gap-2 text-sm text-tertiary">
             <span className="whitespace-nowrap">Sort by</span>
             <select

@@ -195,11 +195,11 @@ describe("HeaderNavigation", () => {
       expect(tokens(container.querySelector("header"))).not.toContain("[--tabs-sticky-top:4rem]");
     });
 
-    it("`divider` draws the bottom hairline and can be dropped", () => {
+    it("`dividers` draws the bar's seams and can be dropped", () => {
       const { container, rerender } = render(<HeaderNavigation items={ITEMS} />);
       expect(tokens(container.querySelector("header"))).toContain("border-b");
 
-      rerender(<HeaderNavigation items={ITEMS} divider={false} />);
+      rerender(<HeaderNavigation items={ITEMS} dividers="none" />);
       expect(tokens(container.querySelector("header"))).not.toContain("border-b");
     });
 

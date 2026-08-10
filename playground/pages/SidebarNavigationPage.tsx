@@ -28,6 +28,7 @@ import {
   FileIcon,
   FileCheckIcon,
   FolderIcon,
+  HexagonIcon,
   HomeIcon,
   InboxIcon,
   LifeBuoyIcon,
@@ -115,6 +116,7 @@ type SinkState = {
   // is it visible" are the same question here, and `none` names the off state.
   action: "none" | NavActionReveal;
   loading: boolean;
+  brand: boolean;
   header: boolean;
   footer: boolean;
 };
@@ -176,11 +178,14 @@ function sinkItems(s: SinkState): NavItem[] {
   ];
 }
 
-/* A 280px search field and a name+email card do not fit a 64px rail, so the CALLER
+/* A 280px search field and a name+email card do not fit a 64px rail, so the SLOT
  * swaps them for rail-sized equivalents — exactly what Untitled UI's slim sidebar
- * does (minimal logo, bare avatar). SidebarNavigation clips rather than bleeds if you don't,
- * but clipped chrome is still broken chrome. */
-const sinkHeader = (collapsed: boolean) =>
+ * does (minimal logo, bare avatar). `header` and `footer` take a FUNCTION of the
+ * collapsed state for precisely this; passing a static node still clips rather
+ * than bleeds, but clipped chrome is still broken chrome.
+ *
+ * The logo lockup is NOT one of these: `brand` knows to drop its own wordmark. */
+const sinkHeader = ({ collapsed }: { collapsed: boolean }) =>
   collapsed ? (
     <ButtonUtility icon={<SearchIcon />} tooltip="Search" />
   ) : (
@@ -197,8 +202,10 @@ const sinkHeader = (collapsed: boolean) =>
     />
   );
 
-const sinkFooter = (collapsed: boolean) =>
+const sinkFooter = ({ collapsed }: { collapsed: boolean }) =>
   collapsed ? <Avatar size="sm" name="Olivia Rhye" /> : <AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />;
+
+const SINK_BRAND = { logo: <HexagonIcon className="text-fg-brand-secondary" />, name: "Acme Platform", href: "/" };
 
 function buildSinkCode(s: SinkState): string {
   const icon = (name: string) => (s.icons ? ` leading={<${name} />}` : "");
@@ -238,21 +245,28 @@ ${rows}
   const props = [
     `  aria-label="Main"`,
     `  activeHref="${s.activeHref}"`,
-    // `brand` is the default, so it only appears in the code when it is NOT in play.
+    // `accent="brand"` is the default, so it only appears in the code when it is NOT in play.
     s.accent === "neutral" ? `  accent="neutral"` : null,
     s.guide === "line" ? null : `  guide="${s.guide}"`,
     s.collapsed ? `  collapsed` : null,
     s.loading ? `  loading` : null,
-    // Serialized from the SAME helpers the preview renders, so the two can't drift.
+    // `brand` needs no collapsed variant — dropping the wordmark at 64px is the prop's whole job.
+    s.brand ? `  brand={{ logo: <HexagonIcon className="text-fg-brand-secondary" />, name: "Acme Platform", href: "/" }}` : null,
+    // The render-fn form, serialized from the SAME helpers the preview renders — so what a reader
+    // copies is the API, not a snapshot of one collapsed state.
     s.header
-      ? s.collapsed
-        ? `  header={<ButtonUtility icon={<SearchIcon />} tooltip="Search" />}`
-        : `  header={<Input size="sm" aria-label="Search" placeholder="Search" leading={<SearchIcon />} trailing={<Badge variant="outline" size="sm" className="pointer-events-none">⌘K</Badge>} />}`
+      ? `  header={({ collapsed }) =>
+    collapsed ? (
+      <ButtonUtility icon={<SearchIcon />} tooltip="Search" />
+    ) : (
+      <Input size="sm" aria-label="Search" placeholder="Search" leading={<SearchIcon />} trailing={<Badge variant="outline" size="sm">⌘K</Badge>} />
+    )
+  }`
       : null,
     s.footer
-      ? s.collapsed
-        ? `  footer={<Avatar size="sm" name="Olivia Rhye" />}`
-        : `  footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}`
+      ? `  footer={({ collapsed }) =>
+    collapsed ? <Avatar size="sm" name="Olivia Rhye" /> : <AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />
+  }`
       : null,
     items
       .split("\n")
@@ -274,6 +288,7 @@ function KitchenSink() {
     groups: false,
     action: "hover",
     loading: false,
+    brand: true,
     header: true,
     footer: true,
   });
@@ -299,8 +314,9 @@ function KitchenSink() {
             guide={s.guide}
             collapsed={s.collapsed}
             loading={s.loading}
-            header={s.header ? sinkHeader(s.collapsed) : undefined}
-            footer={s.footer ? sinkFooter(s.collapsed) : undefined}
+            brand={s.brand ? SINK_BRAND : undefined}
+            header={s.header ? sinkHeader : undefined}
+            footer={s.footer ? sinkFooter : undefined}
           />
         </AppFrame>
       }
@@ -315,6 +331,7 @@ function KitchenSink() {
           <ControlToggle label="icons" checked={s.icons} onChange={(v) => set("icons", v)} />
           <ControlToggle label="counts" checked={s.counts} onChange={(v) => set("counts", v)} />
           <ControlSelect label="action" value={s.action} options={SINK_ACTIONS} onChange={(v) => set("action", v)} />
+          <ControlToggle label="brand" checked={s.brand} onChange={(v) => set("brand", v)} />
           <ControlToggle label="header" checked={s.header} onChange={(v) => set("header", v)} />
           <ControlToggle label="footer" checked={s.footer} onChange={(v) => set("footer", v)} />
         </>
@@ -856,7 +873,9 @@ const MOBILE_CODE = `{/* Mobile is NOT the sidebar's job. Drawer owns the overla
     SidebarNavigation owns the nav — so neither hides itself at a breakpoint
     and both stay reusable. p-0 hands the panel padding to the nav,
     and size="fit" hands it the WIDTH: the panel shrinks to the
-    sidebar's own w-70 (280px) instead of imposing a number on it. */}
+    sidebar's own w-70 (280px) instead of imposing a number on it.
+    border-r-0 drops the nav's own right edge — the Drawer panel
+    already draws one on the side facing the page. */}
 <Drawer
   side="left"
   size="fit"
@@ -868,6 +887,7 @@ const MOBILE_CODE = `{/* Mobile is NOT the sidebar's job. Drawer owns the overla
   <SidebarNavigation
     aria-label="Main"
     activeHref="/inbox"
+    className="border-r-0"
     footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
     items={[
       { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
@@ -900,6 +920,7 @@ function MobileStory() {
           aria-label="Main"
           activeHref={route}
           onNavigate={onNavigate}
+          className="border-r-0"
           footer={<AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />}
           items={[
             { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
@@ -1114,10 +1135,17 @@ const STRUCTURE_CODE = `{/* separator — an unlabelled break between clusters *
   { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
 ]} />
 
-{/* variant="dot" — the same rule, drawn softer, for a secondary break */}
+{/* texture: "dot" — the same rule and the same token, drawn softer, for a secondary break */}
 <SidebarNavigation aria-label="Dotted" activeHref="/" items={[
   { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
-  { separator: true, variant: "dot" },
+  { separator: true, texture: "dot" },
+  { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
+]} />
+
+{/* texture: "dashed" — the third texture in the library-wide vocabulary */}
+<SidebarNavigation aria-label="Dashed" activeHref="/" items={[
+  { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
+  { separator: true, texture: "dashed" },
   { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
 ]} />
 
@@ -1211,7 +1239,9 @@ export function SidebarNavigationPage() {
 
         <ExampleBlock
           title="Structure"
-          description={'A separator breaks clusters silently — solid by default, or variant="dot" for a lighter break; a group titles them.'}
+          description={
+            'A separator breaks clusters silently — solid by default, or texture: "dot" / "dashed" for a lighter break. All three draw the SAME token from the library-wide vocabulary in src/lib/rule.ts, so mixing them reads as weights of one rule rather than two colours. A group titles them instead.'
+          }
           code={STRUCTURE_CODE}
         >
           <div className="flex flex-wrap gap-6">
@@ -1232,7 +1262,18 @@ export function SidebarNavigationPage() {
               onNavigate={structure.onNavigate}
               items={[
                 { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
-                { separator: true, variant: "dot" },
+                { separator: true, texture: "dot" },
+                { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
+              ]}
+              className="h-auto"
+            />
+            <SidebarNavigation
+              aria-label="Dashed"
+              activeHref={structure.route}
+              onNavigate={structure.onNavigate}
+              items={[
+                { label: "Home", href: "/", match: "exact", leading: <HomeIcon /> },
+                { separator: true, texture: "dashed" },
                 { label: "Settings", href: "/settings", leading: <SettingsIcon /> },
               ]}
               className="h-auto"

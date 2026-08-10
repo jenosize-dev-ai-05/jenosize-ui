@@ -1,8 +1,10 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { Skeleton } from "../skeleton/Skeleton";
 
 import { Avatar } from "./Avatar";
+import { AVATAR_SHAPE, AVATAR_SIZE } from "./shared";
 
 import type { AvatarShape, AvatarStatus } from "./shared";
 
@@ -34,6 +36,16 @@ export interface AvatarLabelGroupProps {
    *  second channel for the same thing that quietly loses. `className` is merged.
    *  See `docs/type-safety-policy.md`. */
   imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">;
+  /**
+   * Draw the placeholder instead of the person — same box, same two line heights, same gaps, so
+   * nothing moves when the data lands. @default false
+   *
+   * The placeholder always draws BOTH lines, even though `subtitle` is optional: while loading the
+   * caller usually has neither value yet, so mirroring `subtitle != null` would draw one line and
+   * then jump when the second arrives. A label group that never has a subtitle pays one line of
+   * over-draw for that; the jump is the worse of the two.
+   */
+  loading?: boolean;
   /** **Layout/spacing only** (margin, width for truncation), merged via `cn()`. */
   className?: string;
 }
@@ -50,8 +62,32 @@ const LABEL_GAP: Record<AvatarLabelGroupSize, string> = {
   lg: "gap-2",
 };
 
+/* Placeholder line heights, one per size, tracking `LABEL_TEXT` above: `text-xs` → h-3,
+ * `text-sm` → h-3.5, `text-md` → h-4. Widths are fixed rather than staggered because a name and an
+ * email are two known-ish lengths, not prose — `SkeletonText`'s rhythm is for a paragraph. */
+const LABEL_SKELETON: Record<AvatarLabelGroupSize, { title: string; subtitle: string }> = {
+  sm: { title: "h-3.5 w-24", subtitle: "h-3 w-32" },
+  md: { title: "h-3.5 w-28", subtitle: "h-3.5 w-36" },
+  lg: { title: "h-4 w-32", subtitle: "h-4 w-40" },
+};
+
 export function AvatarLabelGroup(props: AvatarLabelGroupProps) {
-  const { src, alt, title, subtitle, size = "md", shape = "circle", status, verified, placeholderIcon, imageProps, className } = props;
+  const { src, alt, title, subtitle, size = "md", shape = "circle", status, verified, placeholderIcon, imageProps, loading = false, className } = props;
+
+  if (loading) {
+    const bars = LABEL_SKELETON[size];
+    return (
+      // `aria-busy` on the region, never on the bars — they are `aria-hidden`, so this is the one
+      // place the "loading" state is announced (see `src/components/skeleton/Skeleton.tsx`).
+      <div aria-busy="true" className={cn("inline-flex items-center", LABEL_GAP[size], className)}>
+        <Skeleton shape={shape === "circle" ? "circle" : "bar"} className={cn(AVATAR_SIZE[size].box, shape === "square" && AVATAR_SHAPE.square)} />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Skeleton className={bars.title} />
+          <Skeleton className={bars.subtitle} />
+        </div>
+      </div>
+    );
+  }
 
   const text = LABEL_TEXT[size];
   const name = typeof title === "string" ? title : undefined;

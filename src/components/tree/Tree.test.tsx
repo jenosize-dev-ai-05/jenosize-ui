@@ -1120,7 +1120,7 @@ describe("Tree — reorder", () => {
       // 3px — below the 4px threshold, so no drag ever activates and no preview appears.
       fireEvent.mouseDown(box, { clientX: 200, clientY: 118 });
       fireEvent.mouseMove(document, { clientX: 200, clientY: 121 });
-      expect(document.querySelector(".shadow-md")).toBeNull();
+      expect(document.querySelector("[data-drag-ghost]")).toBeNull();
       fireEvent.mouseUp(document, { clientX: 200, clientY: 121 });
       expect(onMove).not.toHaveBeenCalled();
     } finally {
@@ -1137,13 +1137,13 @@ describe("Tree — reorder", () => {
       fireEvent.mouseDown(row("One"), { clientX: 200, clientY: 118 });
       fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
       // The preview follows the cursor.
-      expect(document.querySelector(".shadow-md")?.textContent).toBe("One");
+      expect(document.querySelector("[data-drag-ghost]")?.textContent).toBe("One");
       fireEvent.mouseUp(document, { clientX: 200, clientY: 240 });
 
       expect(onMove).toHaveBeenCalledTimes(1);
       expect(onMove).toHaveBeenCalledWith({ id: "one", target: "three", position: "after" });
       // …and the preview is gone.
-      expect(document.querySelector(".shadow-md")).toBeNull();
+      expect(document.querySelector("[data-drag-ghost]")).toBeNull();
     } finally {
       stub.restore();
     }
@@ -1192,7 +1192,7 @@ describe("Tree — reorder", () => {
       fireEvent.mouseDown(row("One"), { clientX: 200, clientY: 118 });
       fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
       fireEvent.keyDown(document, { key: "Escape" });
-      expect(document.querySelector(".shadow-md")).toBeNull();
+      expect(document.querySelector("[data-drag-ghost]")).toBeNull();
 
       fireEvent.mouseUp(document, { clientX: 200, clientY: 240 });
       expect(onMove).not.toHaveBeenCalled();
@@ -1242,7 +1242,7 @@ describe("Tree — reorder", () => {
     try {
       fireEvent.mouseDown(row("One"), { clientX: 200, clientY: 118 });
       fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
-      expect(document.querySelector(".shadow-md")).not.toBeNull();
+      expect(document.querySelector("[data-drag-ghost]")).not.toBeNull();
       fireEvent.keyDown(document, { key: "Escape" });
     } finally {
       stub.restore();
@@ -1268,14 +1268,14 @@ describe("Tree — reorder", () => {
       // The row itself no longer answers a press — it is left entirely to selection and activation.
       fireEvent.mouseDown(row("One"), { clientX: 200, clientY: 118 });
       fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
-      expect(document.querySelector(".shadow-md")).toBeNull();
+      expect(document.querySelector("[data-drag-ghost]")).toBeNull();
       fireEvent.mouseUp(document, { clientX: 200, clientY: 240 });
       expect(onMove).not.toHaveBeenCalled();
 
       // The grip does.
       fireEvent.mouseDown(grip("One")!, { clientX: 200, clientY: 118 });
       fireEvent.mouseMove(document, { clientX: 200, clientY: 240 });
-      expect(document.querySelector(".shadow-md")).not.toBeNull();
+      expect(document.querySelector("[data-drag-ghost]")).not.toBeNull();
       fireEvent.keyDown(document, { key: "Escape" });
     } finally {
       stub.restore();

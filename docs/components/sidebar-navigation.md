@@ -13,14 +13,15 @@ This component shipped as `Sidebar` until the app top-nav (`HeaderNavigation`) a
 same tree, so the family is now named after the reference's own vocabulary. **No aliases** — the package is
 pinned by tag (`docs/install.md`), so bump the tag and rename:
 
-| Was                                                                                     | Now                                                                     |
-| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `Sidebar`                                                                               | `SidebarNavigation`                                                     |
-| `SidebarProps`                                                                          | `SidebarNavigationProps`                                                |
-| `SidebarAccent` / `SidebarGuide`                                                        | `SidebarNavigationAccent` / `SidebarNavigationGuide`                    |
-| `SidebarItem` / `SidebarLink` / `SidebarGroup` / `SidebarSeparator`                     | `NavItem` / `NavLink` / `NavGroup` / `NavSeparator`                     |
-| `SidebarMatch` / `SidebarRowAction` / `SidebarActionReveal` / `SidebarSeparatorVariant` | `NavMatch` / `NavRowAction` / `NavActionReveal` / `NavSeparatorVariant` |
-| `jenosize-ui/sidebar`                                                                   | `jenosize-ui/sidebar-navigation`                                        |
+| Was                                                                 | Now                                                      |
+| ------------------------------------------------------------------- | -------------------------------------------------------- |
+| `Sidebar`                                                           | `SidebarNavigation`                                      |
+| `SidebarProps`                                                      | `SidebarNavigationProps`                                 |
+| `SidebarAccent` / `SidebarGuide`                                    | `SidebarNavigationAccent` / `SidebarNavigationGuide`     |
+| `SidebarItem` / `SidebarLink` / `SidebarGroup` / `SidebarSeparator` | `NavItem` / `NavLink` / `NavGroup` / `NavSeparator`      |
+| `SidebarMatch` / `SidebarRowAction` / `SidebarActionReveal`         | `NavMatch` / `NavRowAction` / `NavActionReveal`          |
+| `SidebarSeparatorVariant` / `NavSeparatorVariant`, field `variant`  | `RuleTexture` (`jenosize-ui/separator`), field `texture` |
+| `jenosize-ui/sidebar`                                               | `jenosize-ui/sidebar-navigation`                         |
 
 The item model and the active-row matcher now live in `src/lib/nav.ts` under the neutral `Nav*` names,
 because `HeaderNavigation` describes the same tree and needs the same longest-prefix resolution — two
@@ -37,7 +38,8 @@ component's collapse + mobile state; `HeaderNavigation` does not use them (its m
 
 ```
 <SidebarNavigation>
-  header       →  node slot — a logo, a search <Input>
+  brand        →  logo + product name; collapsed, only the logo survives
+  header       →  node slot — a search <Input>
   items        →  the navigation tree (rows · separators · titled groups)
   footerItems  →  pinned ROWS — Support, Settings; same recipe, still route-matched
   footer       →  node slot — an <AvatarLabelGroup> account card, a plan chip
@@ -48,6 +50,42 @@ component's collapse + mobile state; `HeaderNavigation` does not use them (its m
 
 `footerItems` is the exception, and it earns it: Support and Settings are _destinations_, so they must render with the row recipe **and enter route matching**. A raw node in `footer` can do neither — it cannot light up at `/support/tickets`.
 
+### `brand` — the one slot the component owns
+
+A logo lockup is the second exception, for a reason a node slot cannot cover: **it has to change shape at 64px.** A caller who put `<Logo /> AJT CRM & Loyalty` in `header` got it sliced mid-word, because the rail's only tool for an oversized node is `overflow-hidden`. Dropping the wordmark is not a matter of taste — it is what every collapsed sidebar does — so the component does it.
+
+| Field     | Type              | Notes                                                                                                  |
+| --------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `logo`    | `ReactNode`       | The mark. Always rendered, centred in the rail. A bare `<svg>` auto-sizes to 32px.                     |
+| `name`    | `string`          | The wordmark. **Removed** when collapsed — not hidden, not truncated.                                  |
+| `href`    | `string`          | Makes the lockup a link home.                                                                          |
+| `onClick` | `(event) => void` | Without `href` this renders a `<button>`: an `<a>` with no destination has no role and takes no focus. |
+
+When the lockup is interactive, `name` becomes its `aria-label` while collapsed — the text is gone but the destination is not, so the accessible name has to come from somewhere. Expanded, the visible wordmark is the better name and no override is set.
+
+### `header` / `footer` swap themselves
+
+Both take `ReactNode` **or** `({ collapsed }) => ReactNode`. A 280px search field and a name+email card have no meaningful rendering at 64px, so the function form is how they become a `ButtonUtility` and a bare `<Avatar>`:
+
+```tsx
+<SidebarNavigation
+  brand={{ logo: <HexagonIcon />, name: "Acme Platform", href: "/" }}
+  header={({ collapsed }) => (collapsed ? <ButtonUtility icon={<SearchIcon />} tooltip="Search" /> : <Input size="sm" aria-label="Search" placeholder="Search" leading={<SearchIcon />} />)}
+  footer={({ collapsed }) => (collapsed ? <Avatar size="sm" name="Olivia Rhye" /> : <AvatarLabelGroup title="Olivia Rhye" subtitle="olivia@untitled.com" size="sm" />)}
+  items={[...]}
+/>
+```
+
+A static node still works and is still clipped rather than allowed to bleed over the page — that containment is the backstop, not the answer.
+
+### The right edge
+
+The `<nav>` draws `border-r border-secondary` against the page, unconditionally — the same single structural seam its sibling `HeaderNavigation` draws along its bottom. There is no prop: to drop it (a nav nested in a `<Drawer side="left">`, which draws its own edge) pass `className="border-r-0"`, which wins through `tailwind-merge`.
+
+### Scrolling
+
+Both scroll regions — the main row list and the `footerItems` cluster — use the library's overlay scrollbar (`src/lib/scroll-area.tsx`, on Base UI's `ScrollArea`), so the bar looks the same on macOS, Windows and Linux and appears on hover or scroll. It sits **flush against the right edge**: the column's horizontal gutter is on the scroll viewport, not on the `<nav>`, because a scrollbar paints at the edge of the box that scrolls and a gutter on the parent pushes it inward.
+
 ### The item tree — recursive
 
 A `NavLink` carries more `NavLink`s, so the tree goes as deep as the app's information architecture actually does. This is the same shape `DropdownMenuItem` already uses, which is why a collapsed section can be handed to `DropdownMenu` wholesale and come back as nested submenus.
@@ -57,7 +95,7 @@ type NavItem = NavSeparator | NavGroup | NavLink;
 
 interface NavSeparator {
   separator: true;
-  variant?: "line" | "dot"; // @default "line"
+  texture?: "line" | "dot" | "dashed"; // @default "line"
 }
 interface NavGroup {
   group: ReactNode;
@@ -73,7 +111,7 @@ Depth is expressed **structurally, never as a number**: each level renders its c
 
 Items are discriminated **structurally**, in the same order `DropdownMenu`'s `ItemList` uses, so the library's two data-driven nav components read identically: `"separator" in item` → `"group" in item` → `"items" in item` (a disclosure) → else a leaf.
 
-A separator's `variant` picks its **texture, not its color** — `line` is the solid hairline (Untitled UI's only divider) and `dot` draws the same `--color-border-secondary` as 2px dots on a 5px pitch. Two weights of one rule, so a nav can mark a major seam with `line` and a minor one with `dot` without introducing a second color. `dot` is a repeating radial-gradient rather than `border-dotted`: at hairline weight a dotted border is 1px _squares_ with 1px gaps, which renders as a fuzzy dash at fractional device pixels and never as dots.
+A separator's `texture` picks its **ink, not its color** — all three draw the same `--color-border-secondary`, so a nav can mark a major seam with `line` and a minor one with `dot` or `dashed` without introducing a second color. It is the **library-wide texture vocabulary**, the same one `<Separator>` and a panel's `dividers` take, drawn from the shared paint in `src/lib/rule.ts`; the full policy is [rule-policy.md](../rule-policy.md). Never `border-dotted` / `border-dashed`: at hairline weight a dotted border is 1px _squares_ with 1px gaps, which renders as a fuzzy dash at fractional device pixels and never as dots. The gradient pins the geometry — 2px round dots on a 5px pitch, or 3px on / 3px off.
 
 | `NavLink` field | Type                  | Notes                                                                               |
 | --------------- | --------------------- | ----------------------------------------------------------------------------------- |
@@ -181,14 +219,15 @@ Mobile is **not** SidebarNavigation's job — wrap it in a `Drawer`. Owning a br
 | `onNavigate`  | `(item: NavLink, event) => void` | —         | Fires when any row is activated, before that row's own `onClick`.                                                                        |
 | `accent`      | `"brand" \| "neutral"`           | `"brand"` | How the current row is coloured. See [Variants](#variants).                                                                              |
 | `guide`       | `"line" \| "dot" \| "none"`      | `"line"`  | How a nested level is marked in the gutter. See [Variants](#variants).                                                                   |
-| `header`      | `ReactNode`                      | —         | Pinned above the rows — a logo, a search `Input`.                                                                                        |
+| `brand`       | `SidebarNavigationBrand`         | —         | Logo + product name, pinned above everything. Collapsed, only the mark survives — see [Anatomy](#anatomy).                               |
+| `header`      | `SidebarNavigationSlot`          | —         | Pinned under `brand` — a search `Input`. A function `({ collapsed }) => node` swaps it for a rail-sized node.                            |
 | `footerItems` | `NavLink[]`                      | —         | Rows pinned at the bottom, above `footer` — Support, Settings. Same recipe, and they compete for `activeHref`.                           |
-| `footer`      | `ReactNode`                      | —         | Pinned below everything — an `AvatarLabelGroup` account card, a plan chip.                                                               |
+| `footer`      | `SidebarNavigationSlot`          | —         | Pinned below everything — an `AvatarLabelGroup` account card, a plan chip. Same function form as `header`.                               |
 | `collapsed`   | `boolean`                        | `false`   | Collapse to a 64px icon rail. Omit to inherit from a `SidebarProvider`; passing it explicitly always wins.                               |
 | `toggle`      | `boolean`                        | `false`   | Render the built-in collapse handle on the trailing edge. Requires a `SidebarProvider`.                                                  |
 | `loading`     | `boolean`                        | `false`   | Replace the rows with placeholder bars while the menu is being fetched.                                                                  |
 | `aria-label`  | `string`                         | `"Main"`  | Accessible name for the `<nav>` landmark. Give each nav on a page a distinct one.                                                        |
-| `className`   | `string`                         | —         | Layout/spacing overrides for the `<nav>` only (merged via `cn()`). Cannot restyle rows.                                                  |
+| `className`   | `string`                         | —         | Layout/spacing overrides for the `<nav>` only (merged via `cn()`). Cannot restyle rows. `border-r-0` drops the right edge.               |
 
 ### `SidebarProvider`
 
@@ -343,7 +382,7 @@ Where a section repeats its own href on a child (`Employee` → `All employees`,
 - ✅ Reach for `SidebarProvider` the moment more than one thing can collapse the column; pass `storageKey` so the choice survives a reload.
 - ✅ Wrap in `<Drawer side="left">` for mobile, and render the plain `<SidebarNavigation>` at desktop widths.
 - ✅ Give every row a `leading` icon if any row has one — a collapsed rail is unusable otherwise (a missing icon falls back to a dot, which carries no meaning).
-- ✅ Swap `header` / `footer` for rail-sized content when you collapse: a search `Input` becomes a `ButtonUtility`, an `AvatarLabelGroup` becomes a bare `Avatar`. They are caller nodes sized for a 280px column; the rail clips them rather than letting them bleed over the page, but clipped chrome is still broken chrome. (Untitled UI's slim sidebar does the same — minimal logo, bare avatar.)
+- ✅ Pass `header` / `footer` as a **function** so they swap when you collapse: a search `Input` becomes a `ButtonUtility`, an `AvatarLabelGroup` becomes a bare `Avatar`. A static node sized for a 280px column is clipped rather than allowed to bleed over the page, but clipped chrome is still broken chrome. A logo needs no swap — that is what `brand` is for.
 - ❌ Don't nest deeper than the app's actual hierarchy just because the type allows it — every level costs 26px of indent, and the collapsed rail flattens to submenus that get unwieldy fast.
 - ❌ Don't use `Tabs orientation="vertical"` for page navigation: tabs swap panels within a view, and carry `role="tab"`, not `<nav>` + `aria-current`.
 - ❌ Don't restyle rows through `className` — it lands on the `<nav>`.

@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { warnExclusive } from "../../lib/dev-warn";
 import { UserIcon } from "../icons/core";
+import { Skeleton } from "../skeleton/Skeleton";
 
 import { AvatarIndicator, ContrastBorder } from "./indicators";
 import { getInitials } from "./shared";
@@ -40,6 +41,15 @@ export interface AvatarProfilePhotoProps {
    *  second channel for the same thing that quietly loses. `className` is merged.
    *  See `docs/type-safety-policy.md`. */
   imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">;
+  /**
+   * Draw the placeholder instead of the photo — the same outer box at the same `size`/`shape`, so
+   * nothing moves when the photo lands. @default false
+   *
+   * It replaces the whole two-layer frame rather than filling the inner circle: the hairline, gloss
+   * and shadow are the PHOTO's treatment (they already gate on `!isFailed`), and painting them
+   * around a grey disc reads as a broken image rather than as a pending one.
+   */
+  loading?: boolean;
   /** **Layout/spacing only**, merged via `cn()`. */
   className?: string;
 }
@@ -118,7 +128,21 @@ const SHAPE: Record<AvatarShape, string> = {
 };
 
 export function AvatarProfilePhoto(props: AvatarProfilePhotoProps) {
-  const { src, alt, name, size = "md", shape = "circle", status, verified = false, placeholderIcon, placeholder, badge, imageProps, className } = props;
+  const {
+    src,
+    alt,
+    name,
+    size = "md",
+    shape = "circle",
+    status,
+    verified = false,
+    placeholderIcon,
+    placeholder,
+    badge,
+    imageProps,
+    loading = false,
+    className,
+  } = props;
 
   // Mirrors Untitled UI's `!isFailed` gate: the photo treatment (hairline + gloss
   // + narrow frame padding) applies only while the image is actually shown.
@@ -139,6 +163,16 @@ export function AvatarProfilePhoto(props: AvatarProfilePhotoProps) {
     ["verified", verified],
     ["status", status != null],
   ]);
+
+  if (loading) {
+    return (
+      // `aria-busy` on the region, never on the bar — it is `aria-hidden`, so this is the one place
+      // the "loading" state is announced (see `src/components/skeleton/Skeleton.tsx`).
+      <div aria-busy="true" className={cn("inline-flex shrink-0", className)}>
+        <Skeleton shape={shape === "circle" ? "circle" : "bar"} className={cn(sizing.box, shape === "square" && SHAPE.square)} />
+      </div>
+    );
+  }
 
   return (
     <AvatarPrimitive.Root

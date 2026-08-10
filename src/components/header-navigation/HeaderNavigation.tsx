@@ -2,6 +2,8 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { linkMatches, resolveActive, type NavLink } from "../../lib/nav";
+import { type PanelDividers } from "../../lib/panel";
+import { ruleEdge } from "../../lib/rule";
 import { Slot } from "../../lib/slot";
 import { ButtonUtility } from "../button/ButtonUtility";
 import { Drawer } from "../drawer/Drawer";
@@ -78,9 +80,18 @@ export interface HeaderNavigationProps {
   /** Where the primary nav sits. `center` shares the free space either side of it (the
    *  reference's `centered`); `start` packs it beside the logo. @default "start" */
   align?: HeaderNavigationAlign;
-  /** The hairline under the bar. Drop it when the header sits on a colored hero that supplies its
-   *  own edge. @default true */
-  divider?: boolean;
+  /**
+   * The rules the bar draws — its bottom seam against the page, and the seam between tier 1 and a
+   * `secondary` tier. The library-wide texture vocabulary (`src/lib/rule.ts`), with `"none"` naming
+   * the off state: drop it when the header sits on a coloured hero that supplies its own edge.
+   *
+   * A union rather than the boolean this shipped as, for the same reason `dividers` is one on
+   * Card/Dialog/Drawer/Popover: `true` and `"line"` would be two spellings of one answer (AGENTS §4).
+   * Named `dividers` — plural, and the same word every other band seam in the library uses — because
+   * it governs both rules, and a caller moving between components must not have to guess.
+   * @default "line"
+   */
+  dividers?: PanelDividers;
   /**
    * Pin the bar to the top of the nearest scrollable ancestor (usually the document) at `z-20`.
    * When a `secondary="tabs"` strip is also showing, it is handed tier 1's height through
@@ -110,9 +121,8 @@ export interface HeaderNavigationProps {
 const HEADER_BASE = "w-full bg-primary";
 const TIER = "flex w-full items-center gap-4 px-4 md:px-6";
 const TIER_1 = cn(TIER, "h-16");
-const TIER_2 = cn(TIER, "h-16 border-t border-secondary");
+const TIER_2 = cn(TIER, "h-16");
 const TIER_2_TABS = "w-full px-4 md:px-6";
-const DIVIDER = "border-b border-secondary";
 
 // `z-20` matches the playground's own topbar and sits deliberately ABOVE the `z-4` a pinned
 // `Tabs` strip takes: an app's chrome must always win against content pinning inside it.
@@ -233,7 +243,7 @@ export function HeaderNavigation(props: HeaderNavigationProps) {
     subItems,
     secondaryActions,
     align = "start",
-    divider = true,
+    dividers = "line",
     sticky = false,
     mobile = "sheet",
     className,
@@ -268,7 +278,7 @@ export function HeaderNavigation(props: HeaderNavigationProps) {
     <header
       className={cn(
         HEADER_BASE,
-        divider && DIVIDER,
+        ruleEdge(dividers, "bottom"),
         sticky && STICKY,
         // Tier 1's height, handed to a pinned `Tabs` strip so it docks BELOW the bar instead of at
         // the viewport's top edge. Set here because only the header knows its own height — which
@@ -349,7 +359,7 @@ export function HeaderNavigation(props: HeaderNavigationProps) {
             />
           </div>
         ) : (
-          <div className={TIER_2}>
+          <div className={cn(TIER_2, ruleEdge(dividers, "top"))}>
             <NavRowList
               links={tier2}
               activeHref={activeHref}

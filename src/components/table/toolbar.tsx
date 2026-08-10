@@ -1,6 +1,8 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { type PanelDividers } from "../../lib/panel";
+import { ruleEdge } from "../../lib/rule";
 import { Button } from "../button/Button";
 import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
 import { Columns3Icon, SearchIcon } from "../icons/core";
@@ -32,6 +34,9 @@ export interface TableToolbarBarProps<Row, K extends string> {
   toolbar?: TableToolbar;
   bulkActions?: readonly BulkAction[];
   size: TableSize;
+  /** How the band's own bottom seam is drawn — the table's `dividers`, threaded down.
+   *  Optional with a default because this bar is rendered directly by tests. */
+  dividers?: PanelDividers;
   disabled?: boolean;
   /** Hands a confirm-guarded bulk action up to the table's single shared dialog. */
   onConfirm: (action: PendingConfirm) => void;
@@ -41,7 +46,10 @@ export interface TableToolbarBarProps<Row, K extends string> {
   rootRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-const BAND = "flex flex-wrap items-center gap-3 border-b border-secondary px-4 py-3 md:px-6";
+/* The band's own bottom seam is `ruleEdge()` (`src/lib/rule.ts`): a transparent border box keeping the
+ * 1px of layout, with the paint on a `::after` so it can carry a texture at all. The BAND const holds
+ * only what the seam does not — geometry — because the seam is now a function of `dividers`. */
+const BAND = "flex flex-wrap items-center gap-3 px-4 py-3 md:px-6";
 
 /**
  * The selection announcer — a live region that is ALWAYS mounted, separate from the bulk bar.
@@ -73,6 +81,7 @@ export function TableToolbarBar<Row, K extends string>({
   toolbar,
   bulkActions,
   size,
+  dividers = "line",
   disabled,
   onConfirm,
   rootRef,
@@ -101,7 +110,7 @@ export function TableToolbarBar<Row, K extends string>({
   return (
     <>
       {announcer}
-      <div className={BAND}>
+      <div className={cn(BAND, ruleEdge(dividers, "bottom"))}>
         {search ? (
           <Input
             size={size === "sm" ? "sm" : "md"}
@@ -144,7 +153,7 @@ export function TableToolbarBar<Row, K extends string>({
       {/* The chip band. Returns null when nothing is active so it vanishes rather than sitting
           empty — an always-present strip reads as chrome the user cannot dismiss. */}
       {table.activeFilters.length > 0 ? (
-        <div className={cn(BAND, "gap-2 py-2")}>
+        <div className={cn(BAND, "gap-2 py-2", ruleEdge(dividers, "bottom"))}>
           {table.activeFilters.map((filter) => (
             <Tag key={filter.key} size="sm" onRemove={filter.clear} removeLabel={`Remove ${filter.label} filter`}>
               {filter.label}: {filter.display}

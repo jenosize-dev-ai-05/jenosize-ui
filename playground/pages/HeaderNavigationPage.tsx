@@ -12,6 +12,7 @@ import {
   type HeaderNavigationAlign,
   type HeaderNavigationSecondary,
   type NavLink,
+  type PanelDividers,
 } from "../../src";
 import { BarChartIcon, BellIcon, CreditCardIcon, FileIcon, HomeIcon, SearchIcon, SettingsIcon, UsersIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
@@ -94,6 +95,9 @@ const ALIGN_OPTIONS = [
 ] as const;
 
 /** The demo brand mark. A node, so the caller owns its size — the component never scales it. */
+/** The bar's seams — the library-wide rule vocabulary, plus the named off state. */
+const HEADER_DIVIDERS: PanelDividers[] = ["line", "dot", "dashed", "none"];
+
 function Logo() {
   return (
     <span className="flex items-center gap-2">
@@ -147,7 +151,7 @@ type Cfg = {
   route: string;
   secondary: HeaderNavigationSecondary;
   align: HeaderNavigationAlign;
-  divider: boolean;
+  dividers: PanelDividers;
   logo: boolean;
   actions: boolean;
   secondaryActions: boolean;
@@ -197,7 +201,7 @@ function buildCode(c: Cfg): string {
   if (c.secondary !== "buttons") attrs.push(`  secondary="${c.secondary}"`);
   if (c.secondaryActions) attrs.push(`  secondaryActions={<Input size="sm" leading={<SearchIcon />} placeholder="Search" aria-label="Search" />}`);
   if (c.align !== "start") attrs.push(`  align="${c.align}"`);
-  if (!c.divider) attrs.push(`  divider={false}`);
+  if (c.dividers !== "line") attrs.push(`  dividers="${c.dividers}"`);
 
   return [ITEMS_CODE, "", "<HeaderNavigation", ...attrs, "/>"].join("\n");
 }
@@ -207,7 +211,7 @@ function HeaderPlayground() {
     route: "/settings/billing",
     secondary: "buttons",
     align: "start",
-    divider: true,
+    dividers: "line",
     logo: true,
     actions: true,
     secondaryActions: false,
@@ -238,7 +242,7 @@ function HeaderPlayground() {
               cfg.secondaryActions ? <Input size="sm" leading={<SearchIcon />} placeholder="Search" aria-label="Search" className="w-56" /> : undefined
             }
             align={cfg.align}
-            divider={cfg.divider}
+            dividers={cfg.dividers}
           />
           <PageBody lines={2} />
         </Stage>
@@ -255,7 +259,7 @@ function HeaderPlayground() {
           <ControlToggle label="Logo" checked={cfg.logo} onChange={(v) => set("logo", v)} />
           <ControlToggle label="Actions" checked={cfg.actions} onChange={(v) => set("actions", v)} />
           <ControlToggle label="Tier-2 search" checked={cfg.secondaryActions} onChange={(v) => set("secondaryActions", v)} />
-          <ControlToggle label="Divider" checked={cfg.divider} onChange={(v) => set("divider", v)} />
+          <ControlSelect label="Dividers" value={cfg.dividers} options={HEADER_DIVIDERS} onChange={(v) => set("dividers", v)} />
           <ControlToggle label="Crowded nav (10 items)" checked={cfg.crowded} onChange={(v) => set("crowded", v)} />
         </>
       }
@@ -392,7 +396,7 @@ const STATES_CODE = `{/* No props involved — these are the built-in states. Ho
 
 const DIVIDER_CODE = `<HeaderNavigation items={items} activeHref="/dashboard" />
 
-<HeaderNavigation items={items} activeHref="/dashboard" divider={false} />`;
+<HeaderNavigation items={items} activeHref="/dashboard" dividers="none" />`;
 
 const SLOTS_CODE = `const items = [
   { label: "Dashboard", href: "/dashboard", leading: <HomeIcon /> },
@@ -625,15 +629,15 @@ export function HeaderNavigationPage() {
       >
         <div className="flex w-full flex-col gap-8">
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-tertiary">divider (default)</span>
+            <span className="text-sm font-medium text-tertiary">dividers="line" (default)</span>
             <Stage>
               <HeaderNavigation items={ITEMS} activeHref="/dashboard" logo={<Logo />} logoHref="/" />
             </Stage>
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-tertiary">divider=&#123;false&#125;</span>
+            <span className="text-sm font-medium text-tertiary">dividers=&quot;none&quot;</span>
             <Stage>
-              <HeaderNavigation items={ITEMS} activeHref="/dashboard" logo={<Logo />} logoHref="/" divider={false} />
+              <HeaderNavigation items={ITEMS} activeHref="/dashboard" logo={<Logo />} logoHref="/" dividers="none" />
             </Stage>
           </div>
         </div>

@@ -195,6 +195,13 @@ export const SORT_ICON = "size-3 shrink-0 text-fg-quaternary";
  *  stripe and the selected wash instead of punching a flat hole through them.
  *  The shadow is applied only while the scroller is actually clipping — see `data-overflowing` on
  *  the scroller in `Table.tsx`. */
+/** The `ScrollView` VIEWPORT's classes — deliberately not the Root's. Three things have to sit on
+ *  the element that actually scrolls, and they all break quietly if they drift up to the Root:
+ *  `group/scroller` (the two shadows below read `data-overflowing`, which `Table.tsx` writes onto
+ *  the scrolling node), `relative` (a pinned cell's `::before` positions against it), and the
+ *  `maxHeight` cap that makes `stickyHeader` mean anything. */
+export const SCROLLER_VIEWPORT = "group/scroller relative";
+
 export const PIN_BASE = "sticky z-2";
 export const PIN_SHADOW_START =
   "before:pointer-events-none before:absolute before:inset-y-0 before:-right-2 before:w-2 before:opacity-0 before:transition-opacity before:shadow-[inset_8px_0_8px_-8px_rgb(0_0_0/0.15)] group-data-[overflowing]/scroller:before:opacity-100";

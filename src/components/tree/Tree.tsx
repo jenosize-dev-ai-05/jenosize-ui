@@ -5,10 +5,12 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { warnNeedsName } from "../../lib/dev-warn";
 import { useAutoScroll, useDrag, type DragHandlers, type Point } from "../../lib/drag";
-import { SkeletonBar } from "../../lib/skeleton";
+import { DRAG_GHOST, dragGhostProps, ghostPosition } from "../../lib/drag-ghost";
+import { DROP_LINE, DROP_LINE_Y } from "../../lib/drop-line";
 import { Slot } from "../../lib/slot";
 import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
 import { CheckIcon, ChevronRightIcon, CircleAlertIcon, GripVerticalIcon, LoaderCircleIcon, MinusIcon } from "../icons/core";
+import { Skeleton } from "../skeleton/Skeleton";
 
 import { outdentSteps, rowHitbox, toMove } from "./dnd";
 import { treeKeydown } from "./keyboard";
@@ -419,17 +421,25 @@ const EMPTY_ROW: Record<TreeSize, string> = {
 /** The row being dragged, in place. Faded rather than removed, so the list does not reflow. */
 const DRAG_SOURCE = "opacity-50";
 
-/** The custom preview: the row's label on a raised chip. `bg-primary_alt` because a black shadow is
- *  invisible in dark, which is why that role steps up a stop there. */
-const DRAG_PREVIEW =
-  "pointer-events-none fixed z-50 max-w-64 truncate rounded-lg bg-primary_alt px-2 py-1 text-sm text-primary shadow-md ring-1 ring-secondary ring-inset";
+/** The custom preview: the row's label on a raised chip. The lift, the fill and the edge come from
+ *  the shared {@link DRAG_GHOST} — a board carries the same object under the same cursor, and the
+ *  two drifted (`shadow-md` here against `shadow-lg` there) for no recorded reason. Only the parts
+ *  that are genuinely a TREE ROW's are local: a one-line label, capped and clipped. */
+const DRAG_PREVIEW = cn(DRAG_GHOST, "max-w-64 truncate px-2 py-1 text-sm text-primary");
+
+/** `max-w-64` in pixels, for the ghost's viewport clamp — the two MUST move together.
+ *
+ *  It is the cap rather than the measured width, deliberately: a short label therefore stops a
+ *  little further from the right edge than it strictly needs to, which is the cheap side of the
+ *  trade against measuring the node on every pointer move. */
+const PREVIEW_MAX_PX = 256;
 
 /** `before`/`after`: a 2px rule in the GAP beside the row ({@link GAP_LINE}), so it points between two
  *  rows rather than through one — it is `h-0.5` against a 2px gap, which it therefore fills exactly.
  *  INSET to the target's own indent so it starts where the new sibling would: `left` is `contentLeft`,
  *  since a full-bleed row's `left-0` is the tree's edge and would promise a root-level drop.
  *  `child`: a ring around the whole row, which follows the row's own radius. */
-const DROP_LINE = "pointer-events-none absolute right-0 h-0.5 rounded-full bg-brand-solid";
+const DROP_RULE = cn(DROP_LINE, DROP_LINE_Y, "absolute right-0");
 const DROP_INTO = "ring-2 ring-focus-ring ring-inset";
 
 /**
@@ -650,8 +660,8 @@ function TreeRow<Id extends string>({
       ) : null}
 
       {/* No indicator at all for a drop `canMove` refuses — a rejected drop must never look legal. */}
-      {dropPosition === "before" ? <span aria-hidden="true" className={cn(DROP_LINE, GAP_LINE.before)} style={{ left: contentLeft(size, depth) }} /> : null}
-      {dropPosition === "after" ? <span aria-hidden="true" className={cn(DROP_LINE, GAP_LINE.after)} style={{ left: contentLeft(size, depth) }} /> : null}
+      {dropPosition === "before" ? <span aria-hidden="true" className={cn(DROP_RULE, GAP_LINE.before)} style={{ left: contentLeft(size, depth) }} /> : null}
+      {dropPosition === "after" ? <span aria-hidden="true" className={cn(DROP_RULE, GAP_LINE.after)} style={{ left: contentLeft(size, depth) }} /> : null}
 
       {branch ? (
         <span
@@ -857,8 +867,8 @@ function TreeItem<Id extends string>({
                  `aria-hidden` — `aria-busy` on the treeitem is what announces the state. */
               <li role="none" className={cn("flex flex-col gap-1.5", EMPTY_ROW[size])} style={groupRowStyle}>
                 {groupRules}
-                <SkeletonBar className={cn(SKELETON_ROW[size], "w-3/5")} />
-                <SkeletonBar className={cn(SKELETON_ROW[size], "w-4/5")} />
+                <Skeleton className={cn(SKELETON_ROW[size], "w-3/5")} />
+                <Skeleton className={cn(SKELETON_ROW[size], "w-4/5")} />
               </li>
             ) : (
               /* The ONE genuinely focusable control inside a tree, and it needs the care: a `<button>`
@@ -1377,7 +1387,7 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
           scrollport or by a level's `overflow-hidden`. Rendered inline rather than in a portal: it is
           `position: fixed`, so it escapes layout without needing one. */}
       {drag !== null ? (
-        <div aria-hidden="true" className={DRAG_PREVIEW} style={{ top: drag.point.y + 8, left: drag.point.x + 8 }}>
+        <div {...dragGhostProps} className={DRAG_PREVIEW} style={ghostPosition(drag.point, PREVIEW_MAX_PX)}>
           {drag.label}
         </div>
       ) : null}

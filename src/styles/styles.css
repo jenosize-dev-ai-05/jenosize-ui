@@ -13,7 +13,7 @@
 /* Scan the library's component sources so every utility they use is emitted. */
 @source "../components";
 /* The SHARED class tables. `../lib/color.ts` is the source of truth for the whole colour axis
- * (SOLID / SOLID_HOVER / SUBTLE / the dismiss tints) and `../lib/skeleton.tsx` holds the width
+ * (SOLID / SOLID_HOVER / SUBTLE / the dismiss tints) and `../lib/skeleton.ts` holds the width
  * steps — none of which appear in ../components, because the point of those modules is that a
  * component imports the class string rather than spelling it. Omitting this glob shipped a
  * dist/styles.css with no `hover:bg-brand-solid_hover`, no `bg-secondary-solid`, no solid hover

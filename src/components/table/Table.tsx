@@ -3,11 +3,15 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 import { overflowClasses, type OverflowMode } from "../../lib/overflow";
-import { SkeletonBar, skeletonWidth } from "../../lib/skeleton";
+import { type PanelDividers } from "../../lib/panel";
+import { ruleEdge } from "../../lib/rule";
+import { ScrollView } from "../../lib/scroll-area";
+import { skeletonWidth } from "../../lib/skeleton";
 import { Badge } from "../badge/Badge";
 import { Checkbox } from "../checkbox/Checkbox";
 import { ArrowDownIcon, ChevronRightIcon, ChevronsUpDownIcon, CircleAlertIcon } from "../icons/core";
 import { Pagination, type PaginationAlign, type PaginationColor, type PaginationVariant } from "../pagination/Pagination";
+import { Skeleton } from "../skeleton/Skeleton";
 import { Tooltip } from "../tooltip/Tooltip";
 
 import { TableCardStack } from "./cards";
@@ -43,6 +47,7 @@ import {
   ROW_SELECTED,
   ROW_HOVER_STRIPED,
   ROW_STRIPE,
+  SCROLLER_VIEWPORT,
   SHELL,
   SIZE,
   SORT_ICON,
@@ -94,8 +99,25 @@ export interface TableProps<Row, K extends string = string> {
 
   /** `sm` (36px header / 56px rows) · `md` (44 / 72). @default "md" */
   size?: TableSize;
-  /** Hairline dividers, or alternating fills. @default "divided" */
+  /**
+   * How the BODY ROWS are separated — hairline rules, or alternating fills. @default "divided"
+   *
+   * Distinct from {@link TableProps.dividers}, and the split is deliberate: this answers "rules or
+   * stripes for the data?", which is a question about the rows and has an either/or answer that a
+   * texture cannot express. `dividers` answers "how is the CHROME seamed?".
+   */
   treatment?: TableTreatment;
+  /**
+   * How the CHROME band seams are drawn — under the toolbar, under the header band, above the
+   * pagination footer, and around the card stack's own bands. The library-wide texture vocabulary
+   * (`src/lib/rule.ts`), with `"none"` naming the off state.
+   *
+   * NOT the body rows: those are {@link TableProps.treatment}, because "rules vs stripes" is a
+   * different question from "which ink". A table showing 200 dotted row rules is noise; a dotted
+   * seam under its toolbar is a legitimate quiet-chrome choice.
+   * @default "line"
+   */
+  dividers?: PanelDividers;
   /**
    * Whether a row washes under the pointer. `"none"` turns the wash off for a table that is pure
    * output — nothing on the row responds to a click, so feedback that says "this is interactive"
@@ -247,6 +269,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
     table,
     size = "md",
     treatment = "divided",
+    dividers = "line",
     rowHover = "highlight",
     title,
     badge,
@@ -331,7 +354,11 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
 
   /* A pinned edge shadow only means anything while the scroller is actually clipping. A
    * ResizeObserver flags the scroller; pinned cells read it through a group selector — so a
-   * narrow table shows no shadow at all rather than a permanent fake edge. */
+   * narrow table shows no shadow at all rather than a permanent fake edge.
+   *
+   * `group/scroller` and the `data-overflowing` this writes must be the SAME element, and it must
+   * be the one that SCROLLS — which is now the `ScrollView` viewport, not its Root. `relative` for
+   * the same reason: a pinned cell's `::before` edge shadow is positioned against it. */
   const scrollerRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     const node = scrollerRef.current;
@@ -604,7 +631,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                   style={pinGutter ? { left: expanderWidth } : undefined}
                   className={cn("relative", geometry.gutterPx, pinGutter && cn(PIN_BASE, "bg-inherit"))}
                 >
-                  <SkeletonBar className="size-4" />
+                  <Skeleton className="size-4" />
                 </td>
               ) : null}
               {visibleColumns.map((column, columnIndex) => (
@@ -615,12 +642,12 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                   style={isTree && columnIndex === 0 ? { paddingLeft: `calc(${geometry.pxValue} + ${TREE_LEAD}px)` } : undefined}
                   className={cn("relative", geometry.px, geometry.cellPy)}
                 >
-                  <SkeletonBar className={cn("h-4", skeletonWidth(index + columnIndex))} />
+                  <Skeleton className={cn("h-4", skeletonWidth(index + columnIndex))} />
                 </td>
               ))}
               {rowActions ? (
                 <td className={cn("relative", geometry.actionsPx)}>
-                  <SkeletonBar className="ml-auto h-4 w-12" />
+                  <Skeleton className="ml-auto h-4 w-12" />
                 </td>
               ) : null}
             </tr>
@@ -841,7 +868,8 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
       {title || description || headerActions ? (
         <div
           className={cn(
-            "flex flex-col items-start gap-4 border-b border-secondary px-4 md:flex-row md:items-center",
+            "flex flex-col items-start gap-4 px-4 md:flex-row md:items-center",
+            ruleEdge(dividers, "bottom"),
             geometry.cardPy,
             size === "sm" ? "md:px-5" : "md:px-6"
           )}
@@ -865,6 +893,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
 
       {toolbar || (bulkActions && bulkActions.length > 0) ? (
         <TableToolbarBar
+          dividers={dividers}
           table={table}
           columns={leafColumns}
           toolbar={toolbar}
@@ -882,17 +911,19 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
               `display:block` on tr/td, which destroys the a11y tree. Rendering both and hiding one
               would double every `cell` call and duplicate ids. */}
           <div className="hidden md:block">
-            <div
-              ref={scrollerRef}
-              className={cn("group/scroller relative overflow-x-auto", stickyHeader && "overflow-y-auto")}
-              style={maxHeight ? { maxHeight } : undefined}
+            <ScrollView
+              axis={stickyHeader ? "both" : "horizontal"}
+              viewportRef={scrollerRef}
+              viewportClassName={SCROLLER_VIEWPORT}
+              viewportStyle={maxHeight ? { maxHeight } : undefined}
             >
               {body}
-            </div>
+            </ScrollView>
           </div>
           <div className="md:hidden">
             <TableCardStack
               table={table}
+              dividers={dividers}
               columns={visibleColumns}
               getRowId={getRowId}
               size={size}
@@ -911,17 +942,18 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
           </div>
         </>
       ) : (
-        <div
-          ref={scrollerRef}
-          className={cn("group/scroller relative overflow-x-auto", stickyHeader && "overflow-y-auto")}
-          style={maxHeight ? { maxHeight } : undefined}
+        <ScrollView
+          axis={stickyHeader ? "both" : "horizontal"}
+          viewportRef={scrollerRef}
+          viewportClassName={SCROLLER_VIEWPORT}
+          viewportStyle={maxHeight ? { maxHeight } : undefined}
         >
           {body}
-        </div>
+        </ScrollView>
       )}
 
       {showPagination ? (
-        <div className={cn("border-t border-secondary px-4 py-3", size === "sm" ? "md:px-5" : "md:px-6")}>
+        <div className={cn("px-4 py-3", ruleEdge(dividers, "top"), size === "sm" ? "md:px-5" : "md:px-6")}>
           <Pagination
             /* Spread FIRST, the engine's props after: the view may choose how the footer LOOKS, and
                nothing it can pass may reach what the footer is looking at. `variant` is the one

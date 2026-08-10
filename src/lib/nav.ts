@@ -1,3 +1,4 @@
+import type { RuleTexture } from "./rule";
 import type { DropdownMenuItem } from "../components/dropdown-menu/DropdownMenu";
 import type * as React from "react";
 
@@ -99,23 +100,18 @@ export interface NavLink {
   defaultOpen?: boolean;
 }
 
-/**
- * How the break between two clusters is drawn. `line` is the solid hairline
- * (Untitled UI's only divider); `dot` is the same rule drawn as dots — a
- * quieter break for a nav that already uses `line` to mark its major seams,
- * so the two weights can read as two levels of separation.
- */
-export type NavSeparatorVariant = "line" | "dot";
-
 /** A horizontal rule between clusters. */
 export interface NavSeparator {
   separator: true;
   /**
-   * The rule's texture — a solid hairline or a dotted one. Same footprint and
-   * same token either way; the dots simply lay down less ink.
+   * How the break is drawn — the library-wide texture vocabulary, the same one
+   * `<Separator>` and a panel's `dividers` take. `line` is the solid hairline;
+   * `dot` and `dashed` are the same rule and the same token laying down less
+   * ink, so a nav can mark a major seam and a minor one without introducing a
+   * second colour. Texture, never colour. See `docs/rule-policy.md`.
    * @default "line"
    */
-  variant?: NavSeparatorVariant;
+  texture?: RuleTexture;
 }
 
 /** A titled cluster of rows, rendered under an uppercase subheading. */

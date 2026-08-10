@@ -409,22 +409,43 @@ describe("SidebarNavigation", () => {
       <SidebarNavigation items={[{ label: "Home", href: "/" }, { separator: true }, { label: "Settings", href: "/settings" }]} />
     );
     const line = container.querySelector("hr");
-    expect(line?.className).toContain("bg-border-secondary");
+    // The shared paint (`src/lib/rule.ts`): a reader class plus the three inheriting setters.
+    // `--rule-image: initial` is how `line` opts back into the reader's solid fallback.
+    expect(line?.className).toContain("rule-y");
+    expect(line?.className).toContain("[--rule-image:initial]");
+    expect(line?.className).toContain("[--rule:var(--color-border-secondary)]");
     expect(line?.className).not.toContain("radial-gradient");
 
     rerender(
       <SidebarNavigation
         items={[
           { label: "Home", href: "/" },
-          { separator: true, variant: "dot" },
+          { separator: true, texture: "dot" },
           { label: "Settings", href: "/settings" },
         ]}
       />
     );
     const dotted = container.querySelector("hr");
-    // Same token either way — the variant changes the texture, never the color.
-    expect(dotted?.className).toContain("radial-gradient(circle,var(--color-border-secondary)");
-    expect(dotted?.className).not.toContain("bg-border-secondary");
+    // Same token either way — the texture changes the ink, never the color.
+    expect(dotted?.className).toContain("radial-gradient(circle,var(--rule,var(--color-border-secondary))");
+    expect(dotted?.className).toContain("[--rule-size:5px_3px]");
+    expect(dotted?.className).toContain("[--rule:var(--color-border-secondary)]");
+    // 3px is the smallest box a 2px dot survives device-pixel snapping in — at an exact 2px fit it
+    // loses an edge whenever the paint rect snaps (`src/lib/rule.ts` has the measurements).
+    expect(dotted?.className).toContain("h-[3px]");
+
+    rerender(
+      <SidebarNavigation
+        items={[
+          { label: "Home", href: "/" },
+          { separator: true, texture: "dashed" },
+          { label: "Settings", href: "/settings" },
+        ]}
+      />
+    );
+    const dashed = container.querySelector("hr");
+    expect(dashed?.className).toContain("repeating-linear-gradient(to_right,");
+    expect(dashed?.className).toContain("h-px");
   });
 
   it("resolves the active row inside a group", () => {
@@ -833,5 +854,94 @@ describe("SidebarNavigation — hash-router routes", () => {
     // `#intro` is a fragment; `#/intro` is a route. Only the second form is a hash router.
     render(<SidebarNavigation aria-label="Main" activeHref="/docs#intro" items={[{ label: "Docs", href: "/docs" }]} />);
     expect(screen.getByRole("link", { name: "Docs" })).toHaveAttribute("aria-current", "page");
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/*  brand · slots · the right edge                                            */
+/* -------------------------------------------------------------------------- */
+
+/** TOKEN matching, not `toContain` — `"border-r"` is a substring of `"border-r-0"`, which is the
+ *  documented way a caller DROPS this edge, so a substring assertion would pass on its own opt-out. */
+const classTokens = (el: Element | null): string[] => (el?.className ?? "").split(/\s+/).filter(Boolean);
+
+describe("SidebarNavigation — the right edge", () => {
+  it("draws a border against the page", () => {
+    render(<SidebarNavigation aria-label="Main" items={BASIC} />);
+    expect(classTokens(screen.getByRole("navigation", { name: "Main" }))).toContain("border-r");
+  });
+
+  it("lets a caller drop it through `className`, for a nav nested in a Drawer", () => {
+    render(<SidebarNavigation aria-label="Main" items={BASIC} className="border-r-0" />);
+    const tokens = classTokens(screen.getByRole("navigation", { name: "Main" }));
+    // tailwind-merge resolves both in the `border-w-r` group and the caller's wins.
+    expect(tokens).toContain("border-r-0");
+    expect(tokens).not.toContain("border-r");
+  });
+});
+
+describe("SidebarNavigation — brand", () => {
+  const LOGO = <svg data-testid="logo" />;
+
+  it("shows the mark and the name when open", () => {
+    render(<SidebarNavigation aria-label="Main" items={BASIC} brand={{ logo: LOGO, name: "Acme Platform" }} />);
+    expect(screen.getByTestId("logo")).toBeInTheDocument();
+    expect(screen.getByText("Acme Platform")).toBeInTheDocument();
+  });
+
+  it("REMOVES the name when collapsed rather than hiding or truncating it", () => {
+    // The defect this prop exists for: a static `header` lockup was clipped mid-word at 64px.
+    // `aria-hidden` would be a one-way door the caller can't reopen (AGENTS §4), and `truncate`
+    // would still render a sliced wordmark — so the name leaves the DOM entirely.
+    render(<SidebarNavigation aria-label="Main" items={BASIC} collapsed brand={{ logo: LOGO, name: "Acme Platform" }} />);
+    expect(screen.getByTestId("logo")).toBeInTheDocument();
+    expect(screen.queryByText("Acme Platform")).not.toBeInTheDocument();
+  });
+
+  it("keeps the accessible name at 64px by moving it onto the link", () => {
+    // Without this the rail's home link announces as bare "link" — the text is gone but the
+    // destination is not.
+    render(<SidebarNavigation aria-label="Main" items={BASIC} collapsed brand={{ logo: LOGO, name: "Acme Platform", href: "/" }} />);
+    expect(screen.getByRole("link", { name: "Acme Platform" })).toHaveAttribute("href", "/");
+  });
+
+  it("does not label the link while the wordmark is visible — the text is the better name", () => {
+    render(<SidebarNavigation aria-label="Main" items={BASIC} brand={{ logo: LOGO, name: "Acme Platform", href: "/" }} />);
+    expect(screen.getByRole("link", { name: "Acme Platform" })).not.toHaveAttribute("aria-label");
+  });
+
+  it("renders no link at all when there is nowhere to go", () => {
+    render(<SidebarNavigation aria-label="Main" items={[]} brand={{ logo: LOGO, name: "Acme Platform" }} />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("fires `onClick` without an href", async () => {
+    const onClick = vi.fn();
+    render(<SidebarNavigation aria-label="Main" items={[]} brand={{ logo: LOGO, name: "Acme", onClick }} />);
+    // No `href` means no destination, so the lockup is a BUTTON — an `<a>` without one has no
+    // role, no focus and no Enter key.
+    await userEvent.click(screen.getByRole("button", { name: "Acme" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SidebarNavigation — header/footer render-fn slots", () => {
+  it("passes the collapsed state to `header`", () => {
+    const { rerender } = render(<SidebarNavigation aria-label="Main" items={BASIC} header={({ collapsed }) => <p>{collapsed ? "rail" : "wide"}</p>} />);
+    expect(screen.getByText("wide")).toBeInTheDocument();
+
+    rerender(<SidebarNavigation aria-label="Main" items={BASIC} collapsed header={({ collapsed }) => <p>{collapsed ? "rail" : "wide"}</p>} />);
+    expect(screen.getByText("rail")).toBeInTheDocument();
+  });
+
+  it("passes the collapsed state to `footer`", () => {
+    render(<SidebarNavigation aria-label="Main" items={BASIC} collapsed footer={({ collapsed }) => <p>{collapsed ? "rail" : "wide"}</p>} />);
+    expect(screen.getByText("rail")).toBeInTheDocument();
+  });
+
+  it("still accepts a plain node — the function form is additive", () => {
+    render(<SidebarNavigation aria-label="Main" items={BASIC} header={<p>static</p>} footer={<p>card</p>} />);
+    expect(screen.getByText("static")).toBeInTheDocument();
+    expect(screen.getByText("card")).toBeInTheDocument();
   });
 });

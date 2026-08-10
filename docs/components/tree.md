@@ -329,7 +329,7 @@ The focus ring is **inset**. A positive offset gets eaten at depth ≥ 1 by the 
 | Drag grip       | `text-quaternary`                                                       |
 | Focus ring      | `outline-focus-ring`                                                    |
 | Match highlight | `bg-warning-primary` + `text-primary`                                   |
-| Skeleton        | `bg-tertiary` (via `src/lib/skeleton.tsx`)                              |
+| Skeleton        | `bg-tertiary` (via `src/lib/skeleton.ts`)                               |
 | Drag preview    | `bg-primary_alt` + `shadow-md`                                          |
 | Drop indicator  | `bg-brand-solid` (line) · `ring-focus-ring` (into)                      |
 

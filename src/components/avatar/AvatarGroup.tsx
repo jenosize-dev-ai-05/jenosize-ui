@@ -3,7 +3,9 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { devWarn } from "../../lib/dev-warn";
+import { ScrollView } from "../../lib/scroll-area";
 import { POPUP_MOTION } from "../overlay/motion";
+import { Skeleton } from "../skeleton/Skeleton";
 
 import { AVATAR_SIZE, AVATAR_SHAPE } from "./shared";
 
@@ -127,30 +129,39 @@ export function AvatarGroup(props: AvatarGroupProps) {
               <Popover.Portal>
                 <Popover.Positioner side="top" sideOffset={8} className="z-50 outline-none">
                   <Popover.Popup
-                    className={cn(
-                      "max-h-72 min-w-48 overflow-auto rounded-lg bg-primary p-1 text-sm text-primary shadow-lg ring-1 ring-secondary_alt ring-inset",
-                      POPUP_MOTION
-                    )}
+                    // `min-w-36` (144px) is DropdownMenu's floor — the two popups are deliberately one
+                    // family, so they move together. Measured naturals here are 141–160px, i.e. the
+                    // old 192px floor was padding every reveal by 32–51px.
+                    className={cn("min-w-36 rounded-lg bg-primary p-1 text-sm text-primary shadow-lg ring-1 ring-secondary_alt ring-inset", POPUP_MOTION)}
                   >
-                    <ul role="list" aria-busy={revealing || undefined} className="flex flex-col gap-0.5">
-                      {revealing ? (
-                        Array.from({ length: pendingRows }, (_, i) => (
-                          <li key={i} className="flex items-center gap-2 rounded-md px-2 py-1.5">
-                            <span className={cn("animate-pulse bg-tertiary", AVATAR_SIZE.sm.box, radius)} />
-                            <span className="h-3 w-24 animate-pulse rounded-full bg-tertiary" />
-                          </li>
-                        ))
-                      ) : hidden.length > 0 ? (
-                        hidden.map((child, i) => (
-                          <li key={i} className="flex items-center gap-2 rounded-md px-2 py-1.5">
-                            {React.cloneElement(child, { size: "sm", shape })}
-                            <span className="truncate text-secondary">{child.props.name ?? "Unknown"}</span>
-                          </li>
-                        ))
-                      ) : (
-                        <li className="px-2 py-1.5 text-tertiary">No one to show</li>
-                      )}
-                    </ul>
+                    {/* The cap + the scroll sit on an inner viewport, not on the Popup: the house
+                        overlay bar positions against the ScrollView Root, and a mask on the Popup
+                        would fade its own ring and ride the open/close translate. Same shape as
+                        `PopupScrollViewport`, which Select and DropdownMenu already use. */}
+                    <ScrollView viewportClassName="max-h-72">
+                      <ul role="list" aria-busy={revealing || undefined} className="flex flex-col gap-0.5">
+                        {revealing ? (
+                          Array.from({ length: pendingRows }, (_, i) => (
+                            <li key={i} className="flex items-center gap-2 rounded-md px-2 py-1.5">
+                              {/* The avatar placeholder keeps the group's own `radius` (a square group
+                                must not reveal circles), which is why it passes one rather than
+                                taking `shape="circle"` — the name bar takes the house bar corner. */}
+                              <Skeleton className={cn(AVATAR_SIZE.sm.box, radius)} />
+                              <Skeleton className="h-3 w-24" />
+                            </li>
+                          ))
+                        ) : hidden.length > 0 ? (
+                          hidden.map((child, i) => (
+                            <li key={i} className="flex items-center gap-2 rounded-md px-2 py-1.5">
+                              {React.cloneElement(child, { size: "sm", shape })}
+                              <span className="truncate text-secondary">{child.props.name ?? "Unknown"}</span>
+                            </li>
+                          ))
+                        ) : (
+                          <li className="px-2 py-1.5 text-tertiary">No one to show</li>
+                        )}
+                      </ul>
+                    </ScrollView>
                   </Popover.Popup>
                 </Popover.Positioner>
               </Popover.Portal>

@@ -2,21 +2,14 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { devWarn } from "../../lib/dev-warn";
-import {
-  isNavGroup,
-  isNavSeparator,
-  resolveActive,
-  type NavActionReveal,
-  type NavGroup,
-  type NavItem,
-  type NavLink,
-  type NavRowAction,
-  type NavSeparatorVariant,
-} from "../../lib/nav";
-import { SKELETON_WIDTHS, SkeletonBar } from "../../lib/skeleton";
+import { isNavGroup, isNavSeparator, resolveActive, type NavActionReveal, type NavGroup, type NavItem, type NavLink, type NavRowAction } from "../../lib/nav";
+import { ScrollView } from "../../lib/scroll-area";
+import { SKELETON_WIDTHS } from "../../lib/skeleton";
 import { Slot } from "../../lib/slot";
 import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
 import { ChevronDownIcon, ChevronRightIcon } from "../icons/core";
+import { Separator } from "../separator/Separator";
+import { Skeleton } from "../skeleton/Skeleton";
 import { Tooltip } from "../tooltip/Tooltip";
 
 import { useSidebarContext } from "./context";
@@ -24,7 +17,7 @@ import { useSidebarContext } from "./context";
 /* The nav model + the active-row solver live in `src/lib/nav.ts` — `HeaderNavigation` describes the
  * same tree and needs the same longest-prefix matcher, and two copies would be two spellings of one
  * contract. They are re-exported here (and only here) so the public surface is unchanged by the move. */
-export type { NavMatch, NavLink, NavSeparator, NavSeparatorVariant, NavGroup, NavItem, NavRowAction, NavActionReveal } from "../../lib/nav";
+export type { NavMatch, NavLink, NavSeparator, NavGroup, NavItem, NavRowAction, NavActionReveal } from "../../lib/nav";
 export { SidebarProvider, SidebarTrigger, useSidebar } from "./context";
 export type { SidebarProviderProps, SidebarTriggerProps, SidebarContextValue, SidebarBreakpoint } from "./context";
 
@@ -201,20 +194,6 @@ const GUIDE_DOT = "absolute top-1/2 left-4 size-1 -translate-y-1/2 rounded-full 
 // up with its PARENT's fill, so the pills form one column instead of stair-stepping.
 const GUIDE_DOT_ROW = "-ml-7 pl-9";
 
-// The two textures a `{ separator: true }` row can wear. Both draw the SAME token,
-// so a nav that mixes them reads as two weights of one rule rather than two colors.
-//
-// `dot` is a repeating radial-gradient rather than `border-dotted`: at our hairline
-// weight a dotted border is 1px SQUARES with 1px gaps, which renders as a fuzzy dash
-// at fractional device pixels and never as dots. The gradient pins the geometry —
-// 2px round dots on a 5px pitch — so it looks the same at any DPR and any width.
-// The 1px height difference against `line` is real but only lands when the caller
-// opts in, and a 2px box is the smallest one a 2px dot fits in.
-const SEPARATOR_VARIANT: Record<NavSeparatorVariant, string> = {
-  line: "h-px bg-border-secondary",
-  dot: "h-0.5 bg-[image:radial-gradient(circle,var(--color-border-secondary)_1px,transparent_1px)] bg-[length:5px_2px] bg-repeat-x",
-};
-
 // `hover:bg-ghost-hover`, a translucent wash, NOT a ramp stop: this is a ghost inside a row that
 // has three different fills, and `bg-tertiary` was one of them. `ROW_ACTIVE.neutral` hovers to
 // `bg-tertiary` exactly, so on the CURRENT row of a `accent="neutral"` sidebar this button washed to
@@ -245,6 +224,43 @@ const ACTION_REVEAL: Record<NavActionReveal, string> = {
   always: "",
 };
 
+/**
+ * The identity lockup pinned at the very top of the column.
+ *
+ * It exists because `header` could not do this job. `header` is an opaque caller node, and at 64px
+ * the rail simply CLIPS it — a "AJT CRM & Loyalty" wordmark came out sliced mid-word. A brand is the
+ * one top-of-column thing whose collapse behaviour is not a matter of taste: the mark survives, the
+ * name goes. So the component owns it, and `header` goes back to being what every demo already used
+ * it for — the search field under the logo, exactly UUI's own stacking order.
+ */
+export interface SidebarNavigationBrand {
+  /** The mark. The one thing that survives the rail. Sized by the slot; ~32px square reads best. */
+  logo: React.ReactNode;
+  /**
+   * Product or workspace name, beside the mark. **Dropped when collapsed** — and when the lockup is
+   * interactive it becomes the link's `aria-label`, so the accessible name survives the rail even
+   * though the text does not.
+   *
+   * `string`, not `ReactNode`: this is text a human wrote (AGENTS §4), and a string is what makes
+   * that `aria-label` derivable at all.
+   */
+  name?: string;
+  /** Makes the lockup a link home. Without it (and without `onClick`) it renders as a plain `<div>`. */
+  href?: string;
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
+}
+
+/**
+ * A pinned slot that may swap its content when the column collapses.
+ *
+ * The function form is the same DATA → NODE category `TabItem.content` and `Dialog`'s `close()`
+ * render-fn already occupy (AGENTS §11): the caller chooses what the slot SAYS, never how the nav is
+ * built. It exists because a 280px `<Input>` or `<AvatarLabelGroup>` has no meaningful rendering at
+ * 64px — the playground was already hand-rolling this swap off `useSidebar()`, which is the tell that
+ * the component owed it.
+ */
+export type SidebarNavigationSlot = React.ReactNode | ((state: { collapsed: boolean }) => React.ReactNode);
+
 export interface SidebarNavigationProps {
   /** The navigation tree: rows, separators, and titled groups. Rows nest recursively. */
   items: NavItem[];
@@ -265,12 +281,20 @@ export interface SidebarNavigationProps {
    * same indent and the same axis. @default "line"
    */
   guide?: SidebarNavigationGuide;
-  /** Pinned above the rows — a logo, a search `<Input>`. */
-  header?: React.ReactNode;
+  /** Logo + product name, pinned above everything. Collapsed, only the mark survives. */
+  brand?: SidebarNavigationBrand;
+  /**
+   * Pinned under `brand`, above the rows — a search `<Input>`. Pass a function to swap it for a
+   * rail-sized node when the column collapses.
+   */
+  header?: SidebarNavigationSlot;
   /** Rows pinned at the bottom, above `footer` — Support, Settings. Same recipe as `items`. */
   footerItems?: NavLink[];
-  /** Pinned below everything — an `<AvatarLabelGroup>` account card, a plan chip. */
-  footer?: React.ReactNode;
+  /**
+   * Pinned below everything — an `<AvatarLabelGroup>` account card, a plan chip. Pass a function to
+   * swap it (an `<Avatar>` alone, say) when the column collapses.
+   */
+  footer?: SidebarNavigationSlot;
   /**
    * Collapse to an icon rail: rows become icon-only with a tooltip, and a row with
    * children opens a flyout menu. Omit to inherit from an enclosing
@@ -639,15 +663,64 @@ function RailRows({ links, ctx }: { links: NavLink[]; ctx: RowContext }) {
 /* ------------------------------------------------------------------ loading */
 
 // Staggered widths so the placeholder reads as a menu rather than a stack of
-// identical bars. The set lives in `src/lib/skeleton.tsx` — shared with Table so
+// identical bars. The set lives in `src/lib/skeleton.ts` — shared with Table so
 // every skeleton in the library pulses at the same rhythm.
-function Skeleton({ collapsed }: { collapsed: boolean }) {
+function NavSkeleton({ collapsed }: { collapsed: boolean }) {
   return (
     <div aria-hidden="true" className={cn("flex flex-col py-2", collapsed ? "items-center gap-2" : "gap-2 px-2")}>
       {SKELETON_WIDTHS.map((width) => (
-        <SkeletonBar key={width} className={cn("h-6", collapsed ? "w-6" : width)} />
+        <Skeleton key={width} className={cn("h-6", collapsed ? "w-6" : width)} />
       ))}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------- brand */
+
+// The mark keeps its own box at both widths so the column's top-left anchor never moves when the
+// nav collapses — the name is what leaves, not the logo's position.
+const BRAND_ROW = "flex items-center gap-2 rounded-lg outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2";
+
+function Brand({ brand, collapsed }: { brand: SidebarNavigationBrand; collapsed: boolean }) {
+  const { logo, name, href, onClick } = brand;
+  const interactive = href != null || onClick != null;
+
+  const content = (
+    <>
+      {/* Through the ONE slot wrapper, which deliberately does NOT `aria-hidden` the caller's node —
+          a logo may well be an `<img alt>` or an inline `<svg role="img">` that carries the name. */}
+      <Slot className="[&>svg]:size-8">{logo}</Slot>
+      {/* Collapsed, the name is REMOVED, not hidden: `aria-hidden` on an ancestor is a one-way door,
+          and `truncate` would just render a sliced wordmark — the defect this prop exists to fix. */}
+      {!collapsed && name != null ? <span className="truncate text-md font-semibold text-primary">{name}</span> : null}
+    </>
+  );
+
+  if (!interactive) {
+    return <div className={cn(BRAND_ROW, collapsed && "justify-center")}>{content}</div>;
+  }
+
+  // The text is gone at 64px but the destination is not, so the NAME has to come from somewhere:
+  // without this the rail's home control announces as a bare "link"/"button" (or as the logo's own
+  // alt, if it happens to have one). Only while collapsed — expanded, the visible wordmark is the
+  // better name and an override would just shout over it.
+  const shared = {
+    onClick,
+    "aria-label": collapsed ? name : undefined,
+    className: cn(BRAND_ROW, "cursor-pointer", collapsed && "justify-center"),
+  };
+
+  // An `<a>` with no `href` is NOT a link: it has no role, takes no focus, and answers no Enter key
+  // — so a caller who passes only `onClick` (a router that intercepts navigation itself) gets the
+  // element that is actually correct for a click target with no destination.
+  return href != null ? (
+    <a href={href} {...shared}>
+      {content}
+    </a>
+  ) : (
+    <button type="button" {...shared}>
+      {content}
+    </button>
   );
 }
 
@@ -659,12 +732,36 @@ function Skeleton({ collapsed }: { collapsed: boolean }) {
  * actions, and an icon-rail collapsed mode.
  */
 export function SidebarNavigation(props: SidebarNavigationProps) {
-  const { items, activeHref, onNavigate, accent = "brand", guide = "line", header, footerItems, footer, toggle = false, loading = false, className } = props;
+  const {
+    items,
+    activeHref,
+    onNavigate,
+    accent = "brand",
+    guide = "line",
+    brand,
+    header,
+    footerItems,
+    footer,
+    toggle = false,
+    loading = false,
+    className,
+  } = props;
   const ariaLabel = props["aria-label"] ?? "Main";
 
   const sidebar = useSidebarContext();
   // An explicit prop always wins; otherwise inherit the provider; otherwise open.
   const collapsed = props.collapsed ?? sidebar?.collapsed ?? false;
+
+  // The gutter is the CHILDREN's, never the `<nav>`'s. A scrollbar paints at the edge of the box
+  // that scrolls, so a gutter on the root pushed the bar 16px inside the panel — and the overlay
+  // bar this component now uses positions against its own Root, which has the same requirement.
+  const pad = collapsed ? "px-3" : "px-4";
+
+  // A ReactNode is never a function, so this discriminates cleanly. (A caller who passes a COMPONENT
+  // by mistake gets it invoked rather than rendered — but React would not have rendered it either,
+  // so there is no state here worth a dev-warn: AGENTS §4 forbids warnings that police a state the
+  // type invented.)
+  const slot = (value: SidebarNavigationSlot): React.ReactNode => (typeof value === "function" ? value({ collapsed }) : value);
 
   if (toggle && !sidebar) devWarn("<SidebarNavigation toggle> renders nothing outside a <SidebarProvider> — there is no state for it to flip.");
 
@@ -682,7 +779,10 @@ export function SidebarNavigation(props: SidebarNavigationProps) {
       {/* Collapsed, a subheading has no room and no rail equivalent — the cluster
           survives as a separator so the grouping still reads as a grouping. */}
       {collapsed ? (
-        <hr className="mx-auto my-2 h-px w-6 border-none bg-border-secondary" />
+        // `render={<hr />}` because a thematic break in a document flow IS an `<hr>` — and a `<div>`
+        // would be the wrong element for it. `w-6` beats the component's `w-full` through
+        // tailwind-merge, since `className` lands last.
+        <Separator render={<hr />} className="mx-auto my-2 w-6" />
       ) : (
         <div className="px-2 pb-1">
           {/* Same token as an idle row icon (UUI's `text-quaternary`) — a subheading
@@ -713,40 +813,57 @@ export function SidebarNavigation(props: SidebarNavigationProps) {
         // moment (a rail row is a tooltip'd icon, not a squeezed row), so the width
         // carries the motion and the content lands where it settles.
         "transition-[width] duration-200 ease-out",
-        collapsed ? "w-16 items-center px-3" : "w-70 px-4",
+        // The seam against the page. Its sibling `HeaderNavigation` has always drawn one
+        // (`DIVIDER`, there); this column drew none, so on a white page the nav and the content
+        // were one undivided sheet. A `border-<side>` rather than a ring because this is ONE
+        // structural edge between regions, not a box perimeter (`Drawer`'s `SIDE_EDGE` is the same
+        // call). To drop it — a nav nested in a `<Drawer>`, which draws its own — pass
+        // `className="border-r-0"`: tailwind-merge resolves both in the `border-w-r` group.
+        "border-r border-secondary",
+        collapsed ? "w-16 items-center" : "w-70",
         className
       )}
     >
-      {/* `overflow-hidden` while collapsed is containment, not styling: `header` and
-          `footer` are caller nodes sized for a 280px column, and at 64px an
-          <Input> or an <AvatarLabelGroup> will otherwise BLEED out over the page
-          beside it. Clipping keeps a mis-sized slot a local problem. The real fix
-          is the caller's — swap in rail-sized content when collapsed, the way
-          Untitled UI's slim sidebar drops to a minimal logo and a bare avatar. */}
-      {header != null ? <div className={cn("shrink-0 pt-5 pb-2", collapsed && "flex w-full justify-center overflow-hidden")}>{header}</div> : null}
+      {brand != null ? (
+        <div className={cn("shrink-0 overflow-hidden pt-5", header != null ? "pb-4" : "pb-2", pad, collapsed && "flex w-full justify-center")}>
+          <Brand brand={brand} collapsed={collapsed} />
+        </div>
+      ) : null}
+
+      {/* `overflow-hidden` while collapsed is containment, not styling: a caller node sized for a
+          280px column would otherwise BLEED out over the page at 64px. It is now only the backstop
+          — pass a FUNCTION to swap in rail-sized content (`header={({collapsed}) => …}`), and use
+          `brand` for a logo, which knows how to drop its own wordmark. */}
+      {header != null ? (
+        <div className={cn("shrink-0 pb-2", brand == null && "pt-5", pad, collapsed && "flex w-full justify-center overflow-hidden")}>{slot(header)}</div>
+      ) : null}
 
       {loading ? (
-        <div className="min-h-0 flex-1">
-          <Skeleton collapsed={collapsed} />
+        <div className={cn("min-h-0 flex-1", pad)}>
+          <NavSkeleton collapsed={collapsed} />
         </div>
       ) : (
-        <ul className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto py-2", collapsed && "w-full items-center gap-0.5")}>
-          {items.map((item, index) => {
-            if (isNavSeparator(item)) {
+        // The gutter is the VIEWPORT's, not this box's — that is what puts the bar on the panel's
+        // edge instead of 16px inside it.
+        <ScrollView className="min-h-0 flex-1" viewportClassName={cn("py-2", pad)}>
+          <ul className={cn("flex flex-col", collapsed && "w-full items-center gap-0.5")}>
+            {items.map((item, index) => {
+              if (isNavSeparator(item)) {
+                return (
+                  <li key={`separator-${index}`} className={cn("w-full", collapsed ? "py-2" : "px-0.5 py-2")}>
+                    <Separator render={<hr />} texture={item.texture ?? "line"} className={collapsed ? "mx-auto w-6" : "w-full"} />
+                  </li>
+                );
+              }
+              if (isNavGroup(item)) return renderGroup(item, `group-${index}`);
               return (
-                <li key={`separator-${index}`} className={cn("w-full", collapsed ? "py-2" : "px-0.5 py-2")}>
-                  <hr className={cn("border-none", SEPARATOR_VARIANT[item.variant ?? "line"], collapsed ? "mx-auto w-6" : "w-full")} />
+                <li key={item.label} className={collapsed ? undefined : "py-px"}>
+                  {collapsed ? <RailNode link={item} ctx={ctx} /> : <NavRows links={[item]} ctx={ctx} />}
                 </li>
               );
-            }
-            if (isNavGroup(item)) return renderGroup(item, `group-${index}`);
-            return (
-              <li key={item.label} className={collapsed ? undefined : "py-px"}>
-                {collapsed ? <RailNode link={item} ctx={ctx} /> : <NavRows links={[item]} ctx={ctx} />}
-              </li>
-            );
-          })}
-        </ul>
+            })}
+          </ul>
+        </ScrollView>
       )}
 
       {footerItems != null && footerItems.length > 0 && !loading ? (
@@ -760,12 +877,14 @@ export function SidebarNavigation(props: SidebarNavigationProps) {
         // The cap makes it degrade the honest way round: the cluster keeps at most a
         // minority share and scrolls inside it, and the menu — the reason the column
         // exists — always keeps the rest. `min-h-0` so the cap can actually bite.
-        <div className={cn("max-h-[40%] min-h-0 shrink-0 overflow-y-auto pt-2", collapsed && "flex w-full justify-center")}>
+        <ScrollView className="max-h-[40%] min-h-0 shrink-0" viewportClassName={cn("pt-2", pad, collapsed && "flex w-full justify-center")}>
           {collapsed ? <RailRows links={footerItems} ctx={ctx} /> : <NavRows links={footerItems} ctx={ctx} />}
-        </div>
+        </ScrollView>
       ) : null}
 
-      {footer != null ? <div className={cn("mt-auto shrink-0 py-4", collapsed && "flex w-full justify-center overflow-hidden")}>{footer}</div> : null}
+      {footer != null ? (
+        <div className={cn("mt-auto shrink-0 py-4", pad, collapsed && "flex w-full justify-center overflow-hidden")}>{slot(footer)}</div>
+      ) : null}
 
       {/* The built-in handle. A full-height hit strip on the trailing edge with a
           short visible grip — the affordance apps like Linear and shadcn use,
@@ -780,7 +899,7 @@ export function SidebarNavigation(props: SidebarNavigationProps) {
         >
           <span
             aria-hidden="true"
-            className="h-8 w-0.5 rounded-full bg-border-secondary transition-colors duration-100 ease-linear group-hover/handle:bg-brand-solid"
+            className="h-8 w-0.5 rounded-full bg-border-secondary transition-colors duration-100 ease-linear group-hover/handle:bg-brand-solid" /* rule-ok: a GRIP, not a rule — it separates no two contents, it marks a drag affordance, and it turns brand on hover */
           />
         </button>
       ) : null}
