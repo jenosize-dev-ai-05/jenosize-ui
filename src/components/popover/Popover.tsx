@@ -6,6 +6,8 @@ import { EXPLICIT_CLOSE } from "../overlay/close-reasons";
 
 import { PopoverSurface, type PopoverAlign, type PopoverFooter, type PopoverSide, type PopoverSize } from "./shared";
 
+import type { PanelDividers } from "../../lib/panel";
+
 export type { PopoverSize, PopoverFooter, PopoverSide, PopoverAlign } from "./shared";
 
 /* -------------------------------------------------------------------------- */
@@ -42,9 +44,13 @@ export interface PopoverProps {
   /** Render the top-right close icon button. A popover already dismisses on outside-press
    *  and Esc and sits beside its trigger, so this is off unless you ask for it. @default false */
   showClose?: boolean;
-  /** Draw a full-bleed hairline between the header and body, and the body and footer. Reads as
-   *  a fence rather than a section across a short surface, so it is off by default. @default false */
-  dividers?: boolean;
+  /**
+   * Full-bleed rule between the header and body, and the body and footer — in the library-wide
+   * texture vocabulary (`line` · `dot` · `dashed`), with `"none"` naming the off state. All three
+   * draw the same token; the texture changes the ink, never the colour. See `docs/rule-policy.md`.
+   * @default "none"
+   */
+  dividers?: PanelDividers;
   /** Enter a modal state when open — scrim-free focus trap plus scroll lock, so `Tab` stays
    *  inside. Off by default: non-modal is what lets a footer or a preset rail be reachable
    *  without a trap, and it is the structural difference from `Dialog`. @default false */
@@ -83,7 +89,7 @@ export function Popover(props: PopoverProps) {
     alignOffset = 0,
     size = "md",
     showClose = false,
-    dividers = false,
+    dividers = "none",
     modal = false,
     keepMounted = false,
     dismissible = true,

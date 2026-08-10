@@ -3,7 +3,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnNonNegativeInt } from "../../lib/dev-warn";
-import { useScrollFade } from "../../lib/scroll-fade";
+import { ScrollView } from "../../lib/scroll-area";
 import { Slot as NodeSlot } from "../../lib/slot";
 import { useDebouncedCallback } from "../../lib/use-debounced";
 import { CONTROL_ICON, LISTBOX_PX_SM, SLOT_ICON } from "../field/control-size";
@@ -574,7 +574,6 @@ function ComboboxClear({ className }: ComboboxClearProps) {
 const POPUP = cn("w-full rounded-lg bg-primary p-1 text-primary shadow-lg ring-1 ring-secondary_alt outline-none ring-inset", POPUP_MOTION);
 // UUI popover height caps step with the field size (`max-h-56/64/80` = 14/16/20rem),
 // still bounded by the real viewport space via --available-height.
-const LIST_BASE = "overflow-y-auto overscroll-contain outline-none";
 const LIST_MAX_H: Record<ComboboxSize, string> = {
   sm: "max-h-[min(var(--available-height),14rem)]",
   md: "max-h-[min(var(--available-height),16rem)]",
@@ -595,8 +594,6 @@ interface ComboboxContentProps {
 
 function ComboboxContent({ children, footer, className }: ComboboxContentProps) {
   const { size, anchorRef } = useComboboxContext();
-  const listRef = React.useRef<HTMLDivElement | null>(null);
-  const { maskImage } = useScrollFade(listRef, { axis: "vertical" });
   return (
     <BaseCombobox.Portal>
       {/* The trigger is the FLOOR, not the width — same rule as Select's popup: a long option
@@ -610,13 +607,14 @@ function ComboboxContent({ children, footer, className }: ComboboxContentProps) 
         className="z-50 w-fit max-w-[var(--available-width)] min-w-[var(--anchor-width)] outline-none"
       >
         <BaseCombobox.Popup className={cn(POPUP, className)}>
-          <BaseCombobox.List
-            ref={listRef}
-            className={cn(LIST_BASE, LIST_MAX_H[size])}
-            style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
-          >
-            {children}
-          </BaseCombobox.List>
+          {/* The cap + the scroll move OUT of `List` and onto the viewport, so the row list stays a
+              clean `role="listbox"` and the house overlay bar comes with it. `composite` because
+              that listbox owns its own keyboard model — the viewport must not be a second tab stop
+              and must not read as a disallowed listbox child. Base UI still scrolls the active row
+              into view: it walks to the nearest scrollport, which is now the viewport. */}
+          <ScrollView composite viewportClassName={LIST_MAX_H[size]}>
+            <BaseCombobox.List className="outline-none">{children}</BaseCombobox.List>
+          </ScrollView>
           {footer}
         </BaseCombobox.Popup>
       </BaseCombobox.Positioner>

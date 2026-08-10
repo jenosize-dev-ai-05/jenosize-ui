@@ -225,8 +225,13 @@ export const ALL_DAY_ROW = "sticky top-0 z-3 border-b border-secondary bg-primar
 export const HOUR_GUTTER = "sticky left-0 z-3 shrink-0 bg-primary text-quaternary text-xs tabular-nums";
 
 /** The scrollport is a CHILD of the host, never the `Card` itself — a full-bleed Card that IS the
- *  scroller slides its `::after` hairline across the content. */
-export const SCROLLER = "relative min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[inherit]";
+ *  scroller slides its `::after` hairline across the content.
+ *
+ *  Split in two because the scroll region is now a `ScrollView` (two boxes): the Root takes the
+ *  layout and the corner, the VIEWPORT takes `relative` — the time grid measures `gridEl.offsetTop`
+ *  against the element that scrolls, so the positioning context has to travel with the scroll. */
+export const SCROLLER_ROOT = "min-h-0 flex-1 rounded-[inherit]";
+export const SCROLLER_VIEWPORT = "relative rounded-[inherit]";
 
 /* ── the chip ─────────────────────────────────────────────────────────────────────────────────── */
 

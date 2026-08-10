@@ -1,16 +1,34 @@
 import * as React from "react";
 
-import { Card, cn, AlertDialog, Button, Checkbox, Dialog, Input, Select, Textarea, type DialogFooter, type DialogSize, type SelectOption } from "../../src";
+import {
+  Card,
+  cn,
+  AlertDialog,
+  Button,
+  Checkbox,
+  Dialog,
+  Input,
+  Select,
+  Textarea,
+  type DialogFooter,
+  type DialogSize,
+  type PanelDividers,
+  type SelectOption,
+} from "../../src";
 import { MailIcon, TrashIcon, UserPlusIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
+import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
+
+/** The library-wide rule vocabulary, plus the named off state. */
+const DIVIDERS: PanelDividers[] = ["none", "line", "dot", "dashed"];
 
 /** This page's stage geometry, bound once so every story below stays consistent. */
 function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
@@ -87,7 +105,7 @@ interface DemoDialogProps {
   trigger: React.ReactElement;
   size?: DialogSize;
   showClose?: boolean;
-  dividers?: boolean;
+  dividers?: PanelDividers;
   dismissible?: boolean;
   /** Layout-only `className` forwarded to the popup (e.g. a tighter gap). */
   className?: string;
@@ -127,7 +145,7 @@ type Cfg = {
   size: DialogSize;
   footer: boolean;
   showClose: boolean;
-  dividers: boolean;
+  dividers: PanelDividers;
   keepMounted: boolean;
   dismissible: boolean;
   longBody: boolean;
@@ -138,7 +156,7 @@ function buildDialogCode(c: Cfg): string {
     "  trigger={<Button>Open dialog</Button>}",
     ...(c.size !== "md" ? [`  size="${c.size}"`] : []),
     ...(c.showClose ? [] : ["  showClose={false}"]),
-    ...(c.dividers ? [] : ["  dividers={false}"]),
+    ...(c.dividers === "line" ? [] : [`  dividers="${c.dividers}"`]),
     ...(c.keepMounted ? ["  keepMounted"] : []),
     ...(c.dismissible ? [] : ["  dismissible={false}"]),
     ...(c.longBody ? [`  className="${DEMO_CAP}" // demo-only: cap height so the long body scrolls (default caps at the viewport)`] : []),
@@ -174,7 +192,7 @@ function DialogPlayground() {
     size: "md",
     footer: true,
     showClose: true,
-    dividers: true,
+    dividers: "line",
     keepMounted: false,
     dismissible: true,
     longBody: false,
@@ -230,7 +248,7 @@ function DialogPlayground() {
           </Field>
           <ControlToggle label="Footer actions" checked={cfg.footer} onChange={(v) => set("footer", v)} />
           <ControlToggle label="Show close icon" checked={cfg.showClose} onChange={(v) => set("showClose", v)} />
-          <ControlToggle label="Dividers (header / footer lines)" checked={cfg.dividers} onChange={(v) => set("dividers", v)} />
+          <ControlSelect label="Dividers (header / footer lines)" value={cfg.dividers} options={DIVIDERS} onChange={(v) => set("dividers", v)} />
           <ControlToggle label="Keep mounted when closed" checked={cfg.keepMounted} onChange={(v) => set("keepMounted", v)} />
           <ControlToggle label="Dismissible (Esc / backdrop)" checked={cfg.dismissible} onChange={(v) => set("dismissible", v)} />
           <ControlToggle label="Long, scrolling body" checked={cfg.longBody} onChange={(v) => set("longBody", v)} />
@@ -795,7 +813,7 @@ function KeepMountedPlayground() {
 /*  THE FAMILY — AlertDialog                                                    */
 /* ============================================================================ */
 
-type AdCfg = { size: DialogSize; destructive: boolean; body: boolean; showClose: boolean; dividers: boolean; keepMounted: boolean };
+type AdCfg = { size: DialogSize; destructive: boolean; body: boolean; showClose: boolean; dividers: PanelDividers; keepMounted: boolean };
 
 /** One source of copy for BOTH the preview and the generated code, so they can't drift. */
 function alertCopy(destructive: boolean) {
@@ -823,7 +841,7 @@ function buildAlertCode(c: AdCfg): string {
     `  trigger={<Button variant="secondary">${copy.trigger}</Button>}`,
     ...(c.size !== "md" ? [`  size="${c.size}"`] : []),
     ...(c.showClose ? ["  showClose"] : []),
-    ...(c.dividers ? [] : ["  dividers={false}"]),
+    ...(c.dividers === "line" ? [] : [`  dividers="${c.dividers}"`]),
     ...(c.keepMounted ? ["  keepMounted"] : []),
     `  title="${copy.title}"`,
     `  description="${copy.description}"`,
@@ -839,7 +857,7 @@ function buildAlertCode(c: AdCfg): string {
 }
 
 function AlertDialogPlayground() {
-  const [cfg, setCfg] = React.useState<AdCfg>({ size: "sm", destructive: true, body: true, showClose: false, dividers: true, keepMounted: false });
+  const [cfg, setCfg] = React.useState<AdCfg>({ size: "sm", destructive: true, body: true, showClose: false, dividers: "line", keepMounted: false });
 
   function set<K extends keyof AdCfg>(key: K, value: AdCfg[K]) {
     setCfg((c) => ({ ...c, [key]: value }));
@@ -886,7 +904,7 @@ function AlertDialogPlayground() {
           <ControlToggle label="Destructive action" checked={cfg.destructive} onChange={(v) => set("destructive", v)} />
           <ControlToggle label="Body content" checked={cfg.body} onChange={(v) => set("body", v)} />
           <ControlToggle label="Show close icon (off by default)" checked={cfg.showClose} onChange={(v) => set("showClose", v)} />
-          <ControlToggle label="Dividers (header / footer lines)" checked={cfg.dividers} onChange={(v) => set("dividers", v)} />
+          <ControlSelect label="Dividers (header / footer lines)" value={cfg.dividers} options={DIVIDERS} onChange={(v) => set("dividers", v)} />
           <ControlToggle label="Keep mounted when closed" checked={cfg.keepMounted} onChange={(v) => set("keepMounted", v)} />
         </>
       }
@@ -1215,7 +1233,9 @@ export function DialogPage() {
 
       <ExampleBlock
         title="Dividers"
-        description="Full-bleed hairlines between the header and body, and the body and footer — a sectioned look that frames a scrolling body so the title and actions read as pinned bands. On by default; pass dividers={false} to remove them."
+        description={
+          'Full-bleed rules between the header and body, and the body and footer — a sectioned look that frames a scrolling body so the title and actions read as pinned bands. Defaults to "line"; pass "none" to remove them, or "dot" / "dashed" for a quieter rule from the library-wide vocabulary.'
+        }
         code={`{/* default — dividers on */}
 <Dialog
   trigger={<Button variant="secondary">Review changes</Button>}
@@ -1233,7 +1253,7 @@ export function DialogPage() {
 </Dialog>
 
 {/* opt out */}
-<Dialog dividers={false} title="Review changes" …>…</Dialog>`}
+<Dialog dividers="none" title="Review changes" …>…</Dialog>`}
       >
         <DemoDialog
           trigger={<Button variant="secondary">With dividers (default)</Button>}
@@ -1243,7 +1263,7 @@ export function DialogPage() {
           footer={confirmFooter("Merge")}
         />
         <DemoDialog
-          dividers={false}
+          dividers="none"
           trigger={<Button variant="secondary">Without dividers</Button>}
           title="Review changes"
           description="42 files changed across 3 packages."

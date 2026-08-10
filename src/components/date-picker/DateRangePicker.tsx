@@ -252,7 +252,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
           // Two months plus a rail is well past both of Popover's own caps — see `DatePicker` for why
           // each is lifted. The popup is `w-max`, so it still hugs exactly what it holds.
           className="max-h-[var(--available-height)] max-w-none"
-          dividers={commit === "confirm"}
+          dividers={commit === "confirm" ? "line" : "none"}
           aria-label={label ?? "Choose a date range"}
           footer={commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} /> : undefined}
         >

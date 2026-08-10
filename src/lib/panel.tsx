@@ -173,15 +173,21 @@ export interface PanelChromeProps {
   titleScale?: PanelTitleScale;
   /** @default "start" */
   footerAlign?: PanelFooterAlign;
-  /** Make the body the scrolling region (`flex-1` + `overflow-y-auto`) with an automatic scroll
-   *  fade. Only meaningful under a root that bounds its own height. @default false */
+  /** Make the body the scrolling region — the house overlay scrollbar plus an automatic edge-fade
+   *  mask, both owned by `ScrollView`. Only meaningful under a root that bounds its own height.
+   *  @default false */
   scrollBody?: boolean;
-  /** Mask applied to the scrolling body, from the host's `useScrollFade`. */
-  bodyMask?: string | undefined;
-  /** Ref for the scrolling body, so the host can measure it for `bodyMask`. */
-  bodyRef?: React.Ref<HTMLDivElement>;
-  /** Full-bleed hairline between header and body, and body and footer. @default false */
-  dividers?: boolean;
+  /**
+   * Full-bleed rule between header and body, and body and footer — in the library-wide texture
+   * vocabulary (`src/lib/rule.ts`), with `"none"` naming the off state.
+   *
+   * A union rather than `boolean | RuleTexture`, because `true` and `"line"` would be two spellings
+   * of one answer (AGENTS §4). The "neither" state gets a real name instead of being an unspellable
+   * default — same shape as `OverflowMode`.
+   *
+   * @default "none"
+   */
+  dividers?: PanelDividers;
   title?: React.ReactNode;
   description?: React.ReactNode;
   /** Leading header node — an `<Avatar>`, an icon. Keeps its own a11y semantics. */
@@ -269,13 +275,18 @@ export function PanelChrome(props: PanelChromeProps) {
       ) : null}
 
       {children != null ? (
-        <div
-          ref={bodyRef}
-          className={cn("min-w-0", BODY, scrollBody && "min-h-0 flex-1 overflow-y-auto")}
-          style={bodyMask ? { maskImage: bodyMask, WebkitMaskImage: bodyMask } : undefined}
-        >
-          {children}
-        </div>
+        scrollBody ? (
+          // `ScrollView` owns the overflow, the house overlay bar AND the edge-fade mask, so the
+          // three overlays that render this scaffold (Dialog, Drawer, Popover) no longer each
+          // hand-wire a ref + a `useScrollFade` + a `maskImage` style — the mask is still on the
+          // element that scrolls, which is the whole reason it lives here and not on the Popup
+          // (a masked box fades its own ring, and rides the open/close translate).
+          <ScrollView className={cn("min-h-0 min-w-0 flex-1", BODY)} viewportClassName="min-w-0">
+            {children}
+          </ScrollView>
+        ) : (
+          <div className={cn("min-w-0", BODY)}>{children}</div>
+        )
       ) : null}
 
       {footer != null ? <div className={footerClassName}>{footer}</div> : null}

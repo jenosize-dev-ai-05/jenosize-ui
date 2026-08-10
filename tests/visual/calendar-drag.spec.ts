@@ -281,8 +281,10 @@ test("autoscroll engages when a drag reaches the scrollport edge", async ({ page
   const chip = stage.getByRole("button", { name: /Standup/ }).first();
   await chip.scrollIntoViewIfNeeded();
 
-  // The scroller is a CHILD of the host card, never the card itself.
-  const scroller = stage.locator(".overflow-y-auto").first();
+  // The scroller is a CHILD of the host card, never the card itself. Matched on
+  // `overscroll-contain` — the marker every `ScrollView` viewport carries — because the overflow
+  // itself is now set inline by Base UI and there is no `overflow-y-auto` class to find.
+  const scroller = stage.locator(".overscroll-contain").first();
   const before = await scroller.evaluate((el) => el.scrollTop);
   const box = await scroller.boundingBox();
   const from = await grabPoint(chip);

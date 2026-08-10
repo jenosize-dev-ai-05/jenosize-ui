@@ -9,6 +9,8 @@ import { EXPLICIT_CLOSE, ALL_CLOSE_REASONS } from "../overlay/close-reasons";
 import { AlertDialog } from "./AlertDialog";
 import { Dialog } from "./Dialog";
 
+import type { PanelDividers } from "../../lib/panel";
+
 /* The header ROW — `PanelChrome` nests the title in a text COLUMN so `leading`/`trailing` have a
  * row to sit in, so the row that carries the divider and the close gutter is two levels up from the
  * title text. See `src/lib/panel.tsx`. */
@@ -17,7 +19,7 @@ const headerRow = (titleText: string) => screen.getByText(titleText).parentEleme
 function renderDialog(ui?: {
   size?: "sm" | "md" | "lg";
   showClose?: boolean;
-  dividers?: boolean;
+  dividers?: PanelDividers;
   dismissible?: boolean;
   description?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -143,8 +145,8 @@ describe("Dialog", () => {
   // padded content edge (pr-10 clears the 36px icon), bled by `dividers` it starts at the
   // popup edge, so it needs the extra 24px of bleed back (pr-16) for the same clearance.
   it.each([
-    [true, "pr-16", "pr-10"],
-    [false, "pr-10", "pr-16"],
+    ["line", "pr-16", "pr-10"],
+    ["none", "pr-10", "pr-16"],
   ] as const)("dividers=%s reserves %s for the close icon (not %s)", (dividers, expected, notExpected) => {
     renderDialog({ dividers });
     const header = headerRow("Edit profile");
@@ -154,7 +156,7 @@ describe("Dialog", () => {
 
   it("dividers draws a hairline on the header (border-b) and footer (border-t)", () => {
     render(
-      <Dialog defaultOpen dividers title="Edit profile" footer={(close) => <Button onClick={close}>Save</Button>}>
+      <Dialog defaultOpen dividers="line" title="Edit profile" footer={(close) => <Button onClick={close}>Save</Button>}>
         <p>Body content</p>
       </Dialog>
     );
@@ -164,9 +166,9 @@ describe("Dialog", () => {
     expect(footer.className).toContain("border-t");
   });
 
-  it("dividers={false} drops both hairlines and the full-bleed", () => {
+  it('dividers="none" drops both hairlines and the full-bleed', () => {
     render(
-      <Dialog defaultOpen dividers={false} title="Edit profile" footer={(close) => <Button onClick={close}>Save</Button>}>
+      <Dialog defaultOpen dividers="none" title="Edit profile" footer={(close) => <Button onClick={close}>Save</Button>}>
         <p>Body content</p>
       </Dialog>
     );
@@ -259,7 +261,10 @@ describe("Dialog", () => {
     expect(column.className).toContain("flex-col");
     expect(column.className).toContain("gap-1.5");
     const body = screen.getByText("Body content").parentElement as HTMLElement;
-    for (const cls of ["min-h-0", "flex-1", "overflow-y-auto"]) expect(body.className).toContain(cls);
+    for (const cls of ["min-h-0", "flex-1"]) expect(body.className).toContain(cls);
+    // The overflow itself is Base UI's, set inline on the ScrollView viewport — asserting the old
+    // `overflow-y-auto` CLASS would only prove which library writes the rule, not that it scrolls.
+    expect(body.style.overflow).toBe("scroll");
     const footer = screen.getByRole("button", { name: "Save" }).parentElement as HTMLElement;
     expect(footer.className).toContain("justify-end");
     expect(footer.className).toContain("gap-3");

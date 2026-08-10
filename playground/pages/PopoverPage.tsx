@@ -10,6 +10,7 @@ import {
   Popover,
   Select,
   cn,
+  type PanelDividers,
   type PopoverAlign,
   type PopoverSide,
   type PopoverSize,
@@ -19,6 +20,7 @@ import { CheckIcon, CopyIcon, FunnelIcon, InfoIcon, ShareIcon, SlidersIcon } fro
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
+import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
@@ -26,6 +28,9 @@ import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { SectionNav } from "../ui/SectionNav";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
+
+/** The library-wide rule vocabulary, plus the named off state. */
+const DIVIDERS: PanelDividers[] = ["none", "line", "dot", "dashed"];
 
 /** This page's stage geometry, bound once so every story below stays consistent. A popover is
  *  portaled and anchored, so each stage needs vertical room for the surface to open into. */
@@ -65,7 +70,7 @@ interface Cfg {
   sideOffset: number;
   size: PopoverSize;
   showClose: boolean;
-  dividers: boolean;
+  dividers: PanelDividers;
   modal: boolean;
   dismissible: boolean;
   description: boolean;
@@ -80,7 +85,7 @@ function buildPopoverCode(c: Cfg): string {
     ...(c.sideOffset === 8 ? [] : [`  sideOffset={${c.sideOffset}}`]),
     ...(c.size === "md" ? [] : [`  size="${c.size}"`]),
     ...(c.showClose ? ["  showClose"] : []),
-    ...(c.dividers ? ["  dividers"] : []),
+    ...(c.dividers === "none" ? [] : [`  dividers="${c.dividers}"`]),
     ...(c.modal ? ["  modal"] : []),
     ...(c.dismissible ? [] : ["  dismissible={false}"]),
     '  title="Filter results"',
@@ -116,7 +121,7 @@ function PopoverPlayground() {
     sideOffset: 8,
     size: "md",
     showClose: false,
-    dividers: false,
+    dividers: "none",
     modal: false,
     dismissible: true,
     description: true,
@@ -194,7 +199,7 @@ function PopoverPlayground() {
           <ControlToggle label="Description" checked={cfg.description} onChange={(v) => set("description", v)} />
           <ControlToggle label="Footer actions" checked={cfg.footer} onChange={(v) => set("footer", v)} />
           <ControlToggle label="Show close icon" checked={cfg.showClose} onChange={(v) => set("showClose", v)} hint="off by default — Dialog's is on" />
-          <ControlToggle label="Dividers" checked={cfg.dividers} onChange={(v) => set("dividers", v)} hint="off by default — Dialog's is on" />
+          <ControlSelect label="Dividers" value={cfg.dividers} options={DIVIDERS} onChange={(v) => set("dividers", v)} />
           <ControlToggle label="Modal (trap focus)" checked={cfg.modal} onChange={(v) => set("modal", v)} hint="pair with the close icon" />
           <ControlToggle label="Dismissible (Esc / outside press)" checked={cfg.dismissible} onChange={(v) => set("dismissible", v)} />
         </ControlPanel>
@@ -303,7 +308,7 @@ const CHROME_CODE = `{/* bare — the default: no close icon, no dividers, one b
   trigger={<Button variant="secondary">Full chrome</Button>}
   size="sm"
   showClose
-  dividers
+  dividers="line"
   title="Notifications"
   footer={(close) => <Button variant="secondary" onClick={close}>Done</Button>}
 >
@@ -341,7 +346,7 @@ const SCROLL_CODE = `{/* The surface caps at min(--available-height, 24rem). Ove
 <Popover
   trigger={<Button variant="secondary">Audit log</Button>}
   showClose
-  dividers
+  dividers="line"
   title="Audit log retention"
   footer={(close) => <Button onClick={close}>Got it</Button>}
 >
@@ -599,7 +604,7 @@ const CHROME_MATRIX_CODE = `{/* title only */}
   trigger={<Button variant="secondary" size="sm">+ close · dividers</Button>}
   size="sm"
   showClose
-  dividers
+  dividers="line"
   title="Title"
   footer={(close) => <Button size="sm" onClick={close}>Done</Button>}
 >
@@ -729,7 +734,7 @@ export function PopoverPage() {
               trigger={<Button variant="secondary">Full chrome</Button>}
               size="sm"
               showClose
-              dividers
+              dividers="line"
               title="Notifications"
               footer={(close) => (
                 <Button variant="secondary" onClick={close}>
@@ -783,7 +788,7 @@ export function PopoverPage() {
           <Popover
             trigger={<Button variant="secondary">Audit log</Button>}
             showClose
-            dividers
+            dividers="line"
             title="Audit log retention"
             footer={(close) => <Button onClick={close}>Got it</Button>}
           >
@@ -1068,7 +1073,7 @@ export function PopoverPage() {
               }
               size="sm"
               showClose
-              dividers
+              dividers="line"
               title="Title"
               footer={(close) => (
                 <Button size="sm" onClick={close}>

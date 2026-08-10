@@ -3,6 +3,8 @@ import * as React from "react";
 
 import { DialogSurface, useControllableOpen, type DialogFooter, type DialogSize } from "./shared";
 
+import type { PanelDividers } from "../../lib/panel";
+
 /* -------------------------------------------------------------------------- */
 /*  AlertDialog — a flat blocking confirmation on Base UI's AlertDialog.      */
 /*                                                                             */
@@ -28,8 +30,13 @@ export interface AlertDialogProps {
   size?: DialogSize;
   /** Render the top-right close icon button. @default false */
   showClose?: boolean;
-  /** Draw a full-bleed hairline between the header and body, and the body and footer. @default true */
-  dividers?: boolean;
+  /**
+   * Full-bleed rule between the header and body, and the body and footer — in the library-wide
+   * texture vocabulary (`line` · `dot` · `dashed`), with `"none"` naming the off state. All three
+   * draw the same token; the texture changes the ink, never the colour. See `docs/rule-policy.md`.
+   * @default "line"
+   */
+  dividers?: PanelDividers;
   /** Keep the portal mounted (hidden) while closed, preserving body state instead of unmounting. @default false */
   keepMounted?: boolean;
   /** Title text (wired to `aria-labelledby`). Provide this or `aria-label`. */
@@ -58,7 +65,7 @@ export function AlertDialog(props: AlertDialogProps) {
     onOpenChange,
     size = "md",
     showClose = false,
-    dividers = true,
+    dividers = "line",
     keepMounted = false,
     title,
     description,

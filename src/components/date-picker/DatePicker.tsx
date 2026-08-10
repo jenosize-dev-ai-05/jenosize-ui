@@ -344,7 +344,7 @@ export function DatePicker(props: DatePickerProps) {
           //     ceiling, so a genuinely short viewport still scrolls rather than overflowing.
           size="lg"
           className="max-h-[var(--available-height)] max-w-none"
-          dividers={commit === "confirm"}
+          dividers={commit === "confirm" ? "line" : "none"}
           aria-label={label ?? "Choose a date"}
           footer={commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} /> : undefined}
         >

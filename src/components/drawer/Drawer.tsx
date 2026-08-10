@@ -2,8 +2,7 @@ import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { PanelChrome } from "../../lib/panel";
-import { useScrollFade } from "../../lib/scroll-fade";
+import { PanelChrome, type PanelDividers } from "../../lib/panel";
 import { CloseButton } from "../button/CloseButton";
 import { useControllableOpen, type DialogFooter } from "../dialog/shared";
 import { EXPLICIT_CLOSE } from "../overlay/close-reasons";
@@ -111,8 +110,13 @@ export interface DrawerProps {
   size?: DrawerSize;
   /** Render the top-right close icon button. @default true */
   showClose?: boolean;
-  /** Draw a full-bleed hairline between the header and body, and the body and footer. @default true */
-  dividers?: boolean;
+  /**
+   * Full-bleed rule between the header and body, and the body and footer — in the library-wide
+   * texture vocabulary (`line` · `dot` · `dashed`), with `"none"` naming the off state. All three
+   * draw the same token; the texture changes the ink, never the colour. See `docs/rule-policy.md`.
+   * @default "line"
+   */
+  dividers?: PanelDividers;
   /** Keep the portal mounted (hidden) while closed, preserving body state instead of unmounting. @default false */
   keepMounted?: boolean;
   /** Allow closing via backdrop click, swipe, `Esc`, and the Android back gesture. The close icon,
@@ -160,7 +164,7 @@ export function Drawer(props: DrawerProps) {
     side = "right",
     size = "md",
     showClose = true,
-    dividers = true,
+    dividers = "line",
     keepMounted = false,
     dismissible = true,
     container,
@@ -176,10 +180,6 @@ export function Drawer(props: DrawerProps) {
 
   const [value, setOpen] = useControllableOpen(open, defaultOpen, onOpenChange);
   const close = React.useCallback(() => setOpen(false), [setOpen]);
-
-  // The body scrolls; the panel owns the edge/shadow/padding, so masking the body is edge-safe.
-  const bodyRef = React.useRef<HTMLDivElement | null>(null);
-  const { maskImage } = useScrollFade(bodyRef, { axis: "vertical" });
 
   const horizontal = isHorizontal(side);
   const contained = container != null;
@@ -257,8 +257,6 @@ export function Drawer(props: DrawerProps) {
             titleScale="lg"
             footerAlign="end"
             scrollBody
-            bodyRef={bodyRef}
-            bodyMask={maskImage}
             dividers={dividers}
             title={title}
             description={description}

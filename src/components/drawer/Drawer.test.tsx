@@ -9,6 +9,8 @@ import { ALL_CLOSE_REASONS, EXPLICIT_CLOSE } from "../overlay/close-reasons";
 
 import { Drawer, type DrawerSide, type DrawerSize } from "./Drawer";
 
+import type { PanelDividers } from "../../lib/panel";
+
 /** Assert on the class LIST, not the string: `max-w-full` contains `w-full` as a
  *  substring, so a `toContain` check on the raw className passes on exactly the
  *  markup it is meant to reject. */
@@ -42,7 +44,7 @@ function renderDrawer(ui?: {
   side?: DrawerSide;
   size?: DrawerSize;
   showClose?: boolean;
-  dividers?: boolean;
+  dividers?: PanelDividers;
   dismissible?: boolean;
   description?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -253,11 +255,11 @@ describe("Drawer", () => {
   /* ---------------------------------------------------------------- chrome */
 
   it("drops the header/footer hairlines when dividers=false", () => {
-    const { unmount } = renderDrawer({ dividers: true });
+    const { unmount } = renderDrawer({ dividers: "line" });
     expect(headerRow("Filters").className).toContain("border-b");
     unmount();
 
-    renderDrawer({ dividers: false });
+    renderDrawer({ dividers: "none" });
     expect(headerRow("Filters").className).not.toContain("border-b");
   });
 

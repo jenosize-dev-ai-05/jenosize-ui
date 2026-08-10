@@ -2,8 +2,7 @@ import { Popover as BasePopover } from "@base-ui/react/popover";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { PanelChrome } from "../../lib/panel";
-import { useScrollFade } from "../../lib/scroll-fade";
+import { PanelChrome, type PanelDividers } from "../../lib/panel";
 import { CloseButton } from "../button/CloseButton";
 import { NO_RETURN_FOCUS } from "../overlay/close-reasons";
 import { POPUP_MOTION } from "../overlay/motion";
@@ -63,7 +62,7 @@ interface PopoverSurfaceProps {
   sideOffset: number;
   alignOffset: number;
   showClose: boolean;
-  dividers: boolean;
+  dividers: PanelDividers;
   keepMounted: boolean;
   title?: React.ReactNode;
   description?: React.ReactNode;
@@ -103,10 +102,6 @@ export function PopoverSurface(props: PopoverSurfaceProps) {
   } = props;
   const ariaLabel = props["aria-label"];
 
-  // The Body scrolls; the Popup owns the edge/shadow/padding, so masking the Body is edge-safe.
-  const bodyRef = React.useRef<HTMLDivElement | null>(null);
-  const { maskImage } = useScrollFade(bodyRef, { axis: "vertical" });
-
   return (
     <BasePopover.Portal keepMounted={keepMounted}>
       <BasePopover.Positioner side={side} align={align} sideOffset={sideOffset} alignOffset={alignOffset} className="z-50 outline-none">
@@ -136,8 +131,6 @@ export function PopoverSurface(props: PopoverSurfaceProps) {
           titleScale="md"
           footerAlign="end"
           scrollBody
-          bodyRef={bodyRef}
-          bodyMask={maskImage}
           dividers={dividers}
           title={title}
           description={description}

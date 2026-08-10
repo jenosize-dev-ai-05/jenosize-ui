@@ -3,6 +3,7 @@ import * as React from "react";
 import { cn } from "../../../lib/cn";
 import { formatIn } from "../../../lib/date";
 import { warnStickyNoScrollport } from "../../../lib/dev-warn";
+import { ScrollView } from "../../../lib/scroll-area";
 import { useIsomorphicLayoutEffect } from "../../../lib/use-isomorphic-layout-effect";
 import { DAY_ATTR, useCalendarDrag } from "../drag";
 import { LaneGhost, TimeGhost } from "../DragGhost";
@@ -24,7 +25,8 @@ import {
   NOW_DOT,
   NOW_LINE,
   RESIZE_ZONE,
-  SCROLLER,
+  SCROLLER_ROOT,
+  SCROLLER_VIEWPORT,
   SLOT_HOVER,
   SLOT_PX,
   SLOT_UNAVAILABLE,
@@ -181,7 +183,7 @@ export function TimeGridView<E extends CalendarEvent>({ instance, size, showNowL
         </div>
       </div>
 
-      <div ref={scrollerRef} className={cn(SCROLLER)}>
+      <ScrollView className={SCROLLER_ROOT} viewportClassName={SCROLLER_VIEWPORT} viewportRef={scrollerRef}>
         {/* All-day row — the SAME `laneMultiDay` output month view draws as spanning bars. */}
         <div
           ref={allDayRef}
@@ -344,7 +346,7 @@ export function TimeGridView<E extends CalendarEvent>({ instance, size, showNowL
             ) : null}
           </div>
         </div>
-      </div>
+      </ScrollView>
     </div>
   );
 }

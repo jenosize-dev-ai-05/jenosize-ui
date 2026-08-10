@@ -2,8 +2,7 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { PanelChrome } from "../../lib/panel";
-import { useScrollFade } from "../../lib/scroll-fade";
+import { PanelChrome, type PanelDividers } from "../../lib/panel";
 import { CloseButton } from "../button/CloseButton";
 import { BACKDROP_MOTION, DIALOG_POPUP_MOTION } from "../overlay/motion";
 
@@ -48,9 +47,13 @@ export interface DialogSurfaceProps {
   size?: DialogSize;
   /** Render the top-right close icon button. */
   showClose?: boolean;
-  /** Draw a full-bleed hairline between the header and body, and the body and footer.
-   *  Reads as a sectioned dialog — useful when the body scrolls. @default true */
-  dividers?: boolean;
+  /**
+   * Full-bleed rule between the header and body, and the body and footer — in the library-wide
+   * texture vocabulary (`line` · `dot` · `dashed`), with `"none"` naming the off state. All three
+   * draw the same token; the texture changes the ink, never the colour. See `docs/rule-policy.md`.
+   * @default "line"
+   */
+  dividers?: PanelDividers;
   /** Keep the portal mounted (hidden) while closed, preserving body state (form
    *  values, scroll) instead of unmounting on close. @default false */
   keepMounted?: boolean;
@@ -109,10 +112,6 @@ export function DialogSurface(props: SurfaceRenderProps) {
   const { size = "md", showClose, dividers, keepMounted, title, description, leading, trailing, footer, className, children, close } = props;
   const ariaLabel = props["aria-label"];
 
-  // The Body scrolls; the Popup owns the edge/shadow/padding, so masking the Body is edge-safe.
-  const bodyRef = React.useRef<HTMLDivElement | null>(null);
-  const { maskImage } = useScrollFade(bodyRef, { axis: "vertical" });
-
   return (
     <BaseDialog.Portal keepMounted={keepMounted}>
       {/*
@@ -155,8 +154,6 @@ export function DialogSurface(props: SurfaceRenderProps) {
           titleScale="lg"
           footerAlign="end"
           scrollBody
-          bodyRef={bodyRef}
-          bodyMask={maskImage}
           dividers={dividers}
           title={title}
           description={description}

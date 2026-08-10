@@ -1,8 +1,9 @@
 import * as React from "react";
 
-import { Badge, Button, ButtonUtility, Checkbox, Drawer, Input, Switch, type DrawerSide, type DrawerSize } from "../../src";
+import { Badge, Button, ButtonUtility, Checkbox, Drawer, Input, Switch, type DrawerSide, type DrawerSize, type PanelDividers } from "../../src";
 import { FunnelIcon, MenuIcon, ShoppingCartIcon, SlidersIcon, TrashIcon } from "../../src/entries/icons";
 import { CodeBlock } from "../ui/CodeBlock";
+import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
@@ -24,13 +25,21 @@ const SIZES: ReadonlyArray<{ value: DrawerSize; label: string }> = [
   { value: "fit", label: "fit" },
 ];
 
+/** The library-wide rule vocabulary, plus the named off state. */
+const DIVIDERS: ReadonlyArray<{ value: PanelDividers; label: string }> = [
+  { value: "none", label: "none" },
+  { value: "line", label: "line" },
+  { value: "dot", label: "dot" },
+  { value: "dashed", label: "dashed" },
+];
+
 /* ------------------------------------------------------------ kitchen sink */
 
 type SinkState = {
   side: DrawerSide;
   size: DrawerSize;
   showClose: boolean;
-  dividers: boolean;
+  dividers: PanelDividers;
   dismissible: boolean;
   description: boolean;
   footer: boolean;
@@ -42,7 +51,7 @@ function buildSinkCode(s: SinkState): string {
     s.side === "right" ? null : `  side="${s.side}"`,
     s.size === "md" ? null : `  size="${s.size}"`,
     s.showClose ? null : `  showClose={false}`,
-    s.dividers ? null : `  dividers={false}`,
+    s.dividers === "line" ? null : `  dividers="${s.dividers}"`,
     s.dismissible ? null : `  dismissible={false}`,
     `  title="Filters"`,
     s.description ? `  description="Narrow down the result set."` : null,
@@ -70,7 +79,7 @@ function KitchenSink() {
     side: "right",
     size: "md",
     showClose: true,
-    dividers: true,
+    dividers: "line",
     dismissible: true,
     description: true,
     footer: true,
@@ -116,7 +125,7 @@ function KitchenSink() {
             <SegmentedControl value={s.size} onChange={(v) => set("size", v)} options={SIZES} />
           </Field>
           <ControlToggle label="showClose" checked={s.showClose} onChange={(v) => set("showClose", v)} />
-          <ControlToggle label="dividers" checked={s.dividers} onChange={(v) => set("dividers", v)} />
+          <ControlSelect label="dividers" value={s.dividers} options={DIVIDERS} onChange={(v) => set("dividers", v)} />
           <ControlToggle label="dismissible" checked={s.dismissible} onChange={(v) => set("dismissible", v)} />
           <ControlToggle label="description" checked={s.description} onChange={(v) => set("description", v)} />
           <ControlToggle label="footer" checked={s.footer} onChange={(v) => set("footer", v)} />
@@ -489,7 +498,7 @@ const SIZES_CODE = `{/* sm — compact */}
 </Drawer>`;
 
 const CHROME_CODE = `{/* no dividers — one uniform gutter, no hairlines */}
-<Drawer dividers={false} title="No dividers" description="Chrome and body share a gutter." trigger={<Button variant="secondary">dividers={"{false}"}</Button>}>
+<Drawer dividers="none" title="No dividers" description="Chrome and body share a gutter." trigger={<Button variant="secondary">dividers="none"</Button>}>
   <p>Body content.</p>
 </Drawer>
 
@@ -581,10 +590,10 @@ export function DrawerPage() {
         >
           <div className="flex flex-wrap gap-3">
             <Drawer
-              dividers={false}
+              dividers="none"
               title="No dividers"
               description="Chrome and body share a gutter."
-              trigger={<Button variant="secondary">dividers=false</Button>}
+              trigger={<Button variant="secondary">dividers=&quot;none&quot;</Button>}
             >
               <p>Body content.</p>
             </Drawer>

@@ -5,6 +5,8 @@ import { EXPLICIT_CLOSE } from "../overlay/close-reasons";
 
 import { DialogSurface, useControllableOpen, type DialogFooter, type DialogSize } from "./shared";
 
+import type { PanelDividers } from "../../lib/panel";
+
 export type { DialogSize, DialogFooter } from "./shared";
 
 /* -------------------------------------------------------------------------- */
@@ -31,8 +33,13 @@ export interface DialogProps {
   size?: DialogSize;
   /** Render the top-right close icon button. @default true */
   showClose?: boolean;
-  /** Draw a full-bleed hairline between the header and body, and the body and footer. @default true */
-  dividers?: boolean;
+  /**
+   * Full-bleed rule between the header and body, and the body and footer — in the library-wide
+   * texture vocabulary (`line` · `dot` · `dashed`), with `"none"` naming the off state. All three
+   * draw the same token; the texture changes the ink, never the colour. See `docs/rule-policy.md`.
+   * @default "line"
+   */
+  dividers?: PanelDividers;
   /** Keep the portal mounted (hidden) while closed, preserving body state instead of unmounting. @default false */
   keepMounted?: boolean;
   /** Allow closing via backdrop click and `Esc`. The close icon and footer still close when `false`. @default true */
@@ -63,7 +70,7 @@ export function Dialog(props: DialogProps) {
     onOpenChange,
     size = "md",
     showClose = true,
-    dividers = true,
+    dividers = "line",
     keepMounted = false,
     dismissible = true,
     title,

@@ -7,6 +7,8 @@ import { Button } from "../button/Button";
 
 import { Popover } from "./Popover";
 
+import type { PanelDividers } from "../../lib/panel";
+
 /* The header ROW — `PanelChrome` nests the title in a text COLUMN so `leading`/`trailing` have a
  * row to sit in, so the row that carries the divider and the close gutter is two levels up from
  * the title text. Same helper as `Dialog.test.tsx`. See `src/lib/panel.tsx`. */
@@ -20,7 +22,7 @@ function renderPopover(ui?: {
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
   showClose?: boolean;
-  dividers?: boolean;
+  dividers?: PanelDividers;
   dismissible?: boolean;
   modal?: boolean;
   description?: boolean;
@@ -261,7 +263,7 @@ describe("Popover", () => {
   });
 
   it("showClose + dividers opt back into Dialog's chrome (bled header keeps the wider gutter)", () => {
-    renderPopover({ showClose: true, dividers: true });
+    renderPopover({ showClose: true, dividers: "line" });
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
     const tokens = headerRow("Filter results").className.split(/\s+/);
     expect(tokens).toContain("border-b");
@@ -291,7 +293,8 @@ describe("Popover", () => {
     // ring and the open/close translate are never faded.
     expect(tokens).toContain("max-h-[min(var(--available-height),24rem)]");
     const body = screen.getByText("Body content").parentElement as HTMLElement;
-    expect(body.className.split(/\s+/)).toContain("overflow-y-auto");
+    // Overflow is set inline by the ScrollView viewport; the class it used to carry is gone.
+    expect(body.style.overflow).toBe("scroll");
   });
 
   it("a11y: axe clean open and closed", async () => {
