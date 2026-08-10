@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.2.0 — 2026-08-10
+
+### Features
+
+- derive the new/updated change tags from git status
+- a chart core and six chart components
+- <Dropzone> + <FileList>, and Form.Dropzone / Form.Uploads
+- a drag-and-drop board
+- the step rail
+- the OTP field
+- a tone axis — surface | inverse
+- share the glyph and box colour tables, and give ButtonUtility a tone
+- rowActions becomes a flat slot array
+- one vocabulary — line · dot · dashed — and <Separator>
+
+### Refactors
+
+- adopt the rule, scroll and skeleton layers — and ship <Skeleton>
+- move every scroller onto <ScrollView>, and ship <ScrollArea>
+- add the shared scroll, drag-ghost, drop-line and tooltip-surface layers
+
+### CI
+
+- restore the .refs reference checkout before the gate suite
+
 ### Highlights
 
 - **Fourteen new components** — six charts, `Dropzone`, `FileList`, `KanbanBoard`, `ProgressSteps`,
