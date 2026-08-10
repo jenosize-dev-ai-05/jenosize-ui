@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Card, Button, Checkbox, CheckboxGroup, type CheckboxGroupOption, type CheckboxSize, cn } from "../../src";
+import { Card, Button, Checkbox, CheckboxGroup, Separator, type CheckboxGroupOption, type CheckboxSize, cn } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -342,7 +342,7 @@ function NotificationSettings() {
         <p className="text-sm text-tertiary">Choose what we send you, and where.</p>
       </div>
       <CheckboxGroup label="Email" size="lg" hint="Sent to olivia@acme.com." options={EMAIL_TOPICS} defaultValue={["mentions", "security"]} />
-      <div className="h-px bg-border-secondary" />
+      <Separator />
       <CheckboxGroup label="Push" options={PUSH_TOPICS} defaultValue={["mentions", "assigned"]} />
     </Card>
   );

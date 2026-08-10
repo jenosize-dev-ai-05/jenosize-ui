@@ -225,6 +225,18 @@
    * falls. Reads as backwards in a diff; it is not. */
   --color-border-secondary: var(--color-neutral-200);
   --color-border-primary: var(--color-neutral-300);
+  /* The EMPHATIC edge — `<Separator tone="strong">` and the rule vocabulary's `--rule` (src/lib/rule.ts).
+   *
+   * A WEIGHT word, not a fourth ordinal: the tertiary → secondary → primary rank has no name above
+   * `primary`, and `strong` matches the `RuleTone` member 1:1 so the token and the prop read the same.
+   *
+   * Minted because `strong` used to BE `border-primary`, one ramp stop off the default — measured
+   * ΔL 5.2 in light on a 1px line, which is not a weight the eye can resolve, so the prop moved and
+   * nothing happened. neutral-400 / dark neutral-600 puts it at ΔL 21.4 / 17.0: two weights of one
+   * rule, which is the whole point of the tone axis. It is NOT `fg-quaternary` (same light value):
+   * that role is non-text FOREGROUND and a rule is an EDGE — the §7 mis-file, invisible in light and
+   * wrong in dark, where the two diverge. */
+  --color-border-strong: var(--color-neutral-400);
   /* One stop softer than `border-secondary` — a subordinate rule that must read as beneath the grid
    * it subdivides. Minted for the calendar's sub-hour slot line: ruling every 30-minute step at full
    * weight turns a time grid into ruled paper. DARK IS HOUSE (neutral-900): UUI's own value there is
@@ -427,6 +439,7 @@
   /* ── border-color ── */
   --border-color-secondary: var(--color-border-secondary);
   --border-color-primary: var(--color-border-primary);
+  --border-color-strong: var(--color-border-strong);
   --border-color-tertiary: var(--color-border-tertiary);
   --border-color-secondary_alt: var(--color-border-secondary_alt);
   --border-color-brand: var(--color-border-brand);
@@ -438,6 +451,7 @@
   /* ── ring-color ── */
   --ring-color-secondary: var(--color-border-secondary);
   --ring-color-primary: var(--color-border-primary);
+  --ring-color-strong: var(--color-border-strong);
   --ring-color-tertiary: var(--color-border-tertiary);
   --ring-color-secondary_alt: var(--color-border-secondary_alt);
   --ring-color-brand: var(--color-border-brand);
@@ -449,6 +463,7 @@
   /* ── outline-color ── */
   --outline-color-secondary: var(--color-border-secondary);
   --outline-color-primary: var(--color-border-primary);
+  --outline-color-strong: var(--color-border-strong);
   --outline-color-tertiary: var(--color-border-tertiary);
   --outline-color-secondary_alt: var(--color-border-secondary_alt);
   --outline-color-brand: var(--color-border-brand);
@@ -716,6 +731,9 @@
   /* Borders */
   --color-border-secondary: var(--color-neutral-800);
   --color-border-primary: var(--color-neutral-700);
+  /* neutral-600, TWO stops past `border-primary` — dark needs the extra step because the emphatic
+   * rule has to climb away from a near-black page, not sink toward it. ΔL 17.0 against the default. */
+  --color-border-strong: var(--color-neutral-600);
   /* neutral-900 — HOUSE. UUI's own value here is neutral-800, identical to its `border-secondary`. */
   --color-border-tertiary: var(--color-neutral-900);
   /* Resolves to a solid gray in dark, not a translucent black — matches `border-secondary`. */
@@ -843,6 +861,7 @@
   /* ── border-color ── */
   --border-color-secondary: var(--color-border-secondary);
   --border-color-primary: var(--color-border-primary);
+  --border-color-strong: var(--color-border-strong);
   --border-color-tertiary: var(--color-border-tertiary);
   --border-color-secondary_alt: var(--color-border-secondary_alt);
   --border-color-brand: var(--color-border-brand);
@@ -854,6 +873,7 @@
   /* ── ring-color ── */
   --ring-color-secondary: var(--color-border-secondary);
   --ring-color-primary: var(--color-border-primary);
+  --ring-color-strong: var(--color-border-strong);
   --ring-color-tertiary: var(--color-border-tertiary);
   --ring-color-secondary_alt: var(--color-border-secondary_alt);
   --ring-color-brand: var(--color-border-brand);
@@ -865,6 +885,7 @@
   /* ── outline-color ── */
   --outline-color-secondary: var(--color-border-secondary);
   --outline-color-primary: var(--color-border-primary);
+  --outline-color-strong: var(--color-border-strong);
   --outline-color-tertiary: var(--color-border-tertiary);
   --outline-color-secondary_alt: var(--color-border-secondary_alt);
   --outline-color-brand: var(--color-border-brand);
@@ -905,6 +926,39 @@
     border: 2px solid transparent;
     background-clip: padding-box;
   }
+}
+
+/* The RULE readers — the paint half of every divider, separator and connector in the library.
+ * The table that drives them is `src/lib/rule.ts`; the policy is `docs/rule-policy.md`.
+ *
+ * Why the texture arrives as a custom property instead of a class: three consumer shapes need the
+ * same paint — a real element (`<Separator>`), a pseudo-element (a panel header's `::after`) and an
+ * absolutely-positioned connector (ProgressSteps). A variant prefix (`after:`) cannot be
+ * interpolated and Tailwind's JIT scans source TEXT, so no class may be built from fragments. But
+ * custom properties INHERIT into pseudo-elements, so if texture and tone are property SETTERS they
+ * are prefix-free by construction and only this reader ever needs prefixing (`after:rule-y`).
+ *
+ * `background-image` even for the solid case: it is the one property all three textures can express,
+ * so the reader stays texture-agnostic. A 1px `linear-gradient(c,c)` is pixel-identical to a
+ * `background-color` — no edge falls inside the box, so there is nothing to antialias differently.
+ *
+ * The `var()` fallbacks are the chosen failure mode: a rule whose properties never arrived degrades
+ * to the house hairline, never to nothing. `--rule-image: initial` is how the `line` texture opts
+ * back into that fallback — `initial` on a custom property IS the guaranteed-invalid value, so
+ * `var(--rule-image, …)` takes the fallback branch. That keeps the long expression here, once,
+ * instead of in every table cell. */
+@utility rule-y {
+  background-image: var(--rule-image, linear-gradient(var(--rule, var(--color-border-secondary)), var(--rule, var(--color-border-secondary))));
+  background-size: var(--rule-size, auto);
+  background-repeat: repeat-x;
+}
+
+/* The same, for a rule that runs DOWN. Named after `src/lib/drop-line.ts`: the axis a rule
+ * SEPARATES, never the dimension it sets — `rule-x` separates side-by-side columns. */
+@utility rule-x {
+  background-image: var(--rule-image, linear-gradient(var(--rule, var(--color-border-secondary)), var(--rule, var(--color-border-secondary))));
+  background-size: var(--rule-size, auto);
+  background-repeat: repeat-y;
 }
 
 /* Toast's auto-dismiss countdown — the bar pinned to the card's bottom edge that shows how long

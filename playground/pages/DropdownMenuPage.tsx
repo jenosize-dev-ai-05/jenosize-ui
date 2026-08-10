@@ -14,6 +14,7 @@ import {
   type DropdownMenuItem,
   type DropdownMenuSide,
   type DropdownMenuSize,
+  type PanelDividers,
 } from "../../src";
 import {
   ArchiveIcon,
@@ -271,6 +272,7 @@ type MenuCfg = {
   wide: boolean;
   header: boolean;
   footer: boolean;
+  dividers: PanelDividers;
   icons: boolean;
   shortcuts: boolean;
   groups: boolean;
@@ -420,6 +422,7 @@ function DropdownMenuPlayground() {
     controlled: false,
     wide: false,
     header: false,
+    dividers: "line" as PanelDividers,
     footer: false,
     icons: true,
     shortcuts: true,
@@ -468,6 +471,7 @@ function DropdownMenuPlayground() {
               className={cfg.wide ? "w-80" : undefined}
               header={cfg.header ? headerNode : undefined}
               footer={cfg.footer ? footerNode : undefined}
+              dividers={cfg.dividers}
               trigger={triggerNode(cfg.trigger, cfg.size)}
               items={rows.map((r) => r.item)}
             />
@@ -1055,7 +1059,7 @@ function OverflowPlayground() {
           Two directions of overflow. <strong>Vertically</strong>, the popup caps at Base UI's{" "}
           <code className="rounded bg-tertiary px-1 text-xs">--available-height</code> and the rows scroll inside an inner viewport, with a soft edge-fade
           masking whichever edge is clipped — the surface never grows past the viewport. <strong>Horizontally</strong>, the popup is content-width (
-          <code className="rounded bg-tertiary px-1 text-xs">w-fit</code>): the widest row is the width, floored at 192px so a three-row menu still reads as a
+          <code className="rounded bg-tertiary px-1 text-xs">w-fit</code>): the widest row is the width, floored at 144px so a one-row menu still reads as a
           panel, and capped at <code className="rounded bg-tertiary px-1 text-xs">min(--available-width, 22rem)</code> — where a long label finally truncates
           with an ellipsis while its shortcut stays pinned right.
         </>
@@ -1891,7 +1895,7 @@ export function DropdownMenuPage() {
 
       <ExampleBlock
         title="Placement & width"
-        description="side picks the edge the popup grows from (8px offset from the trigger); align positions it along that edge. Placement is collision-aware and flips when there is no room. The popup is content-width by default (w-fit, floored at 192px, capped at min(--available-width, 22rem)); pin or widen it through the layout-only className."
+        description="side picks the edge the popup grows from (8px offset from the trigger); align positions it along that edge. Placement is collision-aware and flips when there is no room. The popup is content-width by default (w-fit, floored at 144px, capped at min(--available-width, 22rem)); pin or widen it through the layout-only className."
         code={PLACEMENT_CODE}
       >
         {SIDE_ALIGN_DEMOS.map((d) => (

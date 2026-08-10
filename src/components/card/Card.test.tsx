@@ -68,13 +68,18 @@ describe("Card", () => {
 
   it("bleeds dividers to the radius so the rule is not inset by the gutter", () => {
     const { container } = render(
-      <Card dividers padding="lg" title="Header" footer="Footer">
+      <Card dividers="line" padding="lg" title="Header" footer="Footer">
         body
       </Card>
     );
     expect(container.innerHTML).toMatch(/-mx-6 px-6/);
-    expect(container.innerHTML).toMatch(/border-b border-secondary/);
-    expect(container.innerHTML).toMatch(/border-t border-secondary/);
+    // The rule is a `::after` inside a TRANSPARENT border box: the border keeps the 1px of layout
+    // the panel rhythm is measured against, while the paint moves somewhere a texture can live.
+    // Asserted as separate tokens — `cn()` decides the order, and that is not the contract.
+    expect(container.innerHTML).toContain("border-transparent");
+    expect(container.innerHTML).toContain("border-b");
+    expect(container.innerHTML).toContain("border-t");
+    expect(container.innerHTML).toContain("after:rule-y");
   });
 
   it("draws no dividers by default", () => {
@@ -83,7 +88,7 @@ describe("Card", () => {
         body
       </Card>
     );
-    expect(container.innerHTML).not.toMatch(/border-b border-secondary/);
+    expect(container.innerHTML).not.toMatch(/after:rule-y/);
   });
 
   it("rings the edge rather than bordering it, at every variant", () => {
@@ -167,7 +172,7 @@ describe("Card", () => {
   it("has no axe violations", async () => {
     const { container } = render(
       <Card
-        dividers
+        dividers="line"
         title={<h3>Team plan</h3>}
         description="Billed annually"
         leading={<Glyph />}

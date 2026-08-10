@@ -50,9 +50,11 @@ function classTokens(el: Element | null | undefined) {
   return (el?.className ?? "").split(/\s+/);
 }
 
-/** The metadata row's separators — the `aria-hidden` hairlines interleaved between its members. */
+/** The metadata row's separators — the `aria-hidden` hairlines interleaved between its members.
+ *  Selected by ROLE, not by tag: these are `<Separator decorative />`, whose element is the
+ *  component's to choose. */
 function metadataRules(container: HTMLElement) {
-  return [...container.querySelectorAll(":scope nav > div > span[aria-hidden]")];
+  return [...container.querySelectorAll(":scope nav > div > [role='separator'][aria-hidden]")];
 }
 
 describe("Pagination", () => {

@@ -99,6 +99,48 @@ describe("DropdownMenu", () => {
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
+  // The band seam is the SAME recipe Card/Dialog/Drawer/Popover use (`ruleEdge` in `src/lib/rule.ts`):
+  // a transparent border box keeping the 1px of layout, with the paint on a `::after` so it can carry
+  // a texture at all. `"none"` must remove the paint and leave no stray rule behind.
+  it.each([
+    ["line", "[--rule-image:initial]"],
+    ["dot", "radial-gradient"],
+    ["dashed", "repeating-linear-gradient"],
+  ] as const)("draws the header/footer band rules at dividers=%s", async (dividers, ink) => {
+    render(
+      <DropdownMenu
+        trigger={<button type="button">Account</button>}
+        header={<div>Olivia Rhye</div>}
+        footer={<button type="button">Sign out</button>}
+        dividers={dividers}
+        items={[{ label: "Settings" }]}
+      />
+    );
+    await openMenu("Account");
+    await screen.findByRole("menu");
+    const band = screen.getByText("Olivia Rhye").parentElement as HTMLElement;
+    expect(band.className).toContain("after:rule-y");
+    expect(band.className).toContain("border-transparent");
+    expect(band.className).toContain(ink);
+  });
+
+  it("drops both band rules at dividers='none'", async () => {
+    render(
+      <DropdownMenu
+        trigger={<button type="button">Account</button>}
+        header={<div>Olivia Rhye</div>}
+        footer={<button type="button">Sign out</button>}
+        dividers="none"
+        items={[{ label: "Settings" }]}
+      />
+    );
+    await openMenu("Account");
+    await screen.findByRole("menu");
+    const band = screen.getByText("Olivia Rhye").parentElement as HTMLElement;
+    expect(band.className).not.toContain("after:rule-y");
+    expect(band.className).not.toContain("border-b");
+  });
+
   it("has no axe violations while open", async () => {
     const { baseElement } = render(<BasicMenu />);
     await openMenu("Options");
@@ -116,7 +158,7 @@ describe("DropdownMenu", () => {
     const popup = await screen.findByRole("menu");
     for (const cls of [
       "w-fit",
-      "min-w-48",
+      "min-w-36",
       "max-w-[min(var(--available-width),22rem)]",
       "rounded-lg",
       "shadow-lg",
@@ -124,7 +166,10 @@ describe("DropdownMenu", () => {
       "ring-secondary_alt",
       "ring-inset",
     ]) {
-      expect(popup.className).toContain(cls);
+      // TOKEN matching, not `toContain`: a substring check passes a near-miss (`min-w-36` would be
+      // satisfied by `min-w-360`, `ring-1` by `ring-10`) — the exact failure this repo has been
+      // burned by before.
+      expect(popup.className.split(/\s+/)).toContain(cls);
     }
     // The fixed 248px is gone — the rows are the width now. jsdom has no layout, so the class
     // contract is the only thing assertable here; the shape itself is a browser check.
@@ -203,9 +248,12 @@ describe("DropdownMenu", () => {
     const menu = screen.getByRole("menu");
     expect(menu.outerHTML).not.toContain("text-fg-disabled");
 
+    // Base UI's `Menu.Separator` (only a menu-scoped part may live in `role="menu"`), wearing the
+    // shared paint from `src/lib/rule.ts` so it matches every other rule in the library.
     const separator = screen.getByRole("separator");
     expect(separator.className).toContain("h-px");
-    expect(separator.className).toContain("bg-border-secondary");
+    expect(separator.className).toContain("rule-y");
+    expect(separator.className).toContain("[--rule:var(--color-border-secondary)]");
   });
 
   it("active: the current-destination row takes the brand mark and aria-current, holding it while highlighted", async () => {
@@ -444,8 +492,8 @@ describe('DropdownMenu — pinned chrome lives OUTSIDE `role="menu"`', () => {
     const menu = await screen.findByRole("menu");
     const box = menu.parentElement;
     expect(box).not.toBeNull();
-    for (const cls of ["w-fit", "min-w-48", "max-w-[min(var(--available-width),22rem)]"]) {
-      expect(box?.className).toContain(cls);
+    for (const cls of ["w-fit", "min-w-36", "max-w-[min(var(--available-width),22rem)]"]) {
+      expect(box?.className.split(/\s+/)).toContain(cls);
     }
     expect(menu.className).not.toContain("w-fit");
   });

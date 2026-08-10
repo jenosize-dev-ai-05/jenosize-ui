@@ -54,18 +54,18 @@ A bare surface, and a full-bleed one:
 Extends `Omit<React.ComponentPropsWithoutRef<"div">, "title">` — the DOM's `title` is a `string`
 tooltip attribute and ours is a `ReactNode`, so it is replaced rather than shadowed.
 
-| Prop          | Type                                   | Default      | Description                                                                                               |
-| ------------- | -------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------- |
-| `variant`     | `"elevated" \| "outlined" \| "subtle"` | `"elevated"` | Edge + fill. See [Variants](#variants).                                                                   |
-| `padding`     | `"none" \| "sm" \| "md" \| "lg"`       | `"md"`       | Inner gutter. `none` hands ALL spacing to the caller — for full-bleed content that must reach the radius. |
-| `dividers`    | `boolean`                              | `false`      | Draw a full-bleed hairline between the header and the body, and the body and the footer.                  |
-| `title`       | `React.ReactNode`                      | —            | The headline. Pass a heading element (`<h3>`) when the card should sit in the document outline.           |
-| `description` | `React.ReactNode`                      | —            | One supporting line under the title.                                                                      |
-| `leading`     | `React.ReactNode`                      | —            | Leading header node — an `<Avatar>`, an icon. The node keeps its own a11y semantics.                      |
-| `trailing`    | `React.ReactNode`                      | —            | Trailing header node — a `<Badge>`, a `<DropdownMenu>` trigger, an action `<Button>`.                     |
-| `footer`      | `React.ReactNode`                      | —            | Footer row, below the body.                                                                               |
-| `className`   | `string`                               | —            | Layout/spacing only (width, margin, grid/flex), merged via `cn()`. Never restyles the surface.            |
-| `children`    | `React.ReactNode`                      | —            | The body.                                                                                                 |
+| Prop          | Type                                    | Default      | Description                                                                                                                                                                              |
+| ------------- | --------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`     | `"elevated" \| "outlined" \| "subtle"`  | `"elevated"` | Edge + fill. See [Variants](#variants).                                                                                                                                                  |
+| `padding`     | `"none" \| "sm" \| "md" \| "lg"`        | `"md"`       | Inner gutter. `none` hands ALL spacing to the caller — for full-bleed content that must reach the radius.                                                                                |
+| `dividers`    | `"line" \| "dot" \| "dashed" \| "none"` | `"none"`     | Full-bleed rule between the header and body, and the body and footer, in the library-wide texture vocabulary ([rule-policy](../rule-policy.md)). All three textures draw the same token. |
+| `title`       | `React.ReactNode`                       | —            | The headline. Pass a heading element (`<h3>`) when the card should sit in the document outline.                                                                                          |
+| `description` | `React.ReactNode`                       | —            | One supporting line under the title.                                                                                                                                                     |
+| `leading`     | `React.ReactNode`                       | —            | Leading header node — an `<Avatar>`, an icon. The node keeps its own a11y semantics.                                                                                                     |
+| `trailing`    | `React.ReactNode`                       | —            | Trailing header node — a `<Badge>`, a `<DropdownMenu>` trigger, an action `<Button>`.                                                                                                    |
+| `footer`      | `React.ReactNode`                       | —            | Footer row, below the body.                                                                                                                                                              |
+| `className`   | `string`                                | —            | Layout/spacing only (width, margin, grid/flex), merged via `cn()`. Never restyles the surface.                                                                                           |
+| `children`    | `React.ReactNode`                       | —            | The body.                                                                                                                                                                                |
 
 ## Variants
 

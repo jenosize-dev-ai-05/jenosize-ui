@@ -5,6 +5,7 @@ import { warnNonNegativeInt, warnPositiveInt } from "../../lib/dev-warn";
 import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "../icons/core";
 import { Input } from "../input/Input";
 import { NativeSelect } from "../select/NativeSelect";
+import { Separator } from "../separator/Separator";
 import { Tooltip } from "../tooltip/Tooltip";
 
 /**
@@ -417,15 +418,11 @@ export function Pagination({
             return (
               <React.Fragment key={member.id}>
                 {/* The rule takes the LATER of the two tiers it sits between, so it cannot outlive
-                    either neighbour — the one thing a hand-placed separator gets wrong. `h-5` (the
-                    `text-sm` line box) rather than `self-stretch`: the row also holds a 36px
-                    `NativeSelect`, and a 36px rule against 20px text reads as a table border. */}
-                {previous ? (
-                  <span
-                    aria-hidden="true"
-                    className={cn("h-5 w-px shrink-0 bg-border-secondary", TIER_SHOW[Math.max(previous.tier, member.tier) as MetadataTier])}
-                  />
-                ) : null}
+                    either neighbour — the one thing a hand-placed separator gets wrong. `length`
+                    stays the default `md` (the `text-sm` line box) rather than `full`: the row also
+                    holds a 36px `NativeSelect`, and a 36px rule against 20px text reads as a table
+                    border. That lesson is why `Separator` owns its vertical size at all. */}
+                {previous ? <Separator orientation="vertical" decorative className={TIER_SHOW[Math.max(previous.tier, member.tier) as MetadataTier]} /> : null}
                 {member.node(TIER_SHOW[member.tier])}
               </React.Fragment>
             );

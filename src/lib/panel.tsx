@@ -40,6 +40,8 @@ import { useRender } from "@base-ui/react/use-render";
 import * as React from "react";
 
 import { cn } from "./cn";
+import { ruleEdge, type RuleTexture } from "./rule";
+import { ScrollView } from "./scroll-area";
 import { Slot } from "./slot";
 import { SURFACE_PADDING, type SurfacePadding } from "./surface";
 
@@ -52,6 +54,18 @@ export type PanelPadding = SurfacePadding;
  * grid shout. Overlays take `lg`, in-flow cards `md`.
  */
 export type PanelTitleScale = "md" | "lg";
+
+/**
+ * How a panel's header/footer rules are drawn — the library-wide texture vocabulary plus the named
+ * off state. See {@link PanelChromeProps.dividers}.
+ */
+export type PanelDividers = RuleTexture | "none";
+
+/* The rule itself is `ruleEdge()` from `src/lib/rule.ts` — the border box stays (transparent) so the
+ * HEADER_GUTTER rhythm above keeps the 1px it is measured against, and a `::after` paints inside it,
+ * because a border cannot carry a texture. This scaffold was where that trick was worked out; it
+ * moved into `rule.ts` once DropdownMenu, Table, HeaderNavigation and Calendar needed the same band
+ * seam. The header's rule sits on its BOTTOM edge, the footer's on its TOP. */
 
 /** Where the footer's contents sit. An overlay's footer is an action row (`end`); a card's is as
  *  often meta text or links (`start`). */
@@ -194,9 +208,7 @@ export function PanelChrome(props: PanelChromeProps) {
     titleScale = "md",
     footerAlign = "start",
     scrollBody = false,
-    bodyMask,
-    bodyRef,
-    dividers = false,
+    dividers = "none",
     title,
     description,
     leading,
@@ -215,19 +227,23 @@ export function PanelChrome(props: PanelChromeProps) {
 
   const closeClassName = cn("absolute shrink-0", CLOSE_INSET[padding], paddingMd && CLOSE_INSET_MD[paddingMd]);
 
+  // The bleed + gutter + close-inset arithmetic keys off WHETHER there is a rule, never which
+  // texture it is — a `dot` occupies the same 1px border box as a `line`.
+  const hasDividers = dividers !== "none";
+
   const headerClassName = cn(
     "flex shrink-0 gap-3",
     // A lone title centers against its leading/trailing nodes; once a description makes the text
     // column two lines tall, centering would float the avatar into the gap between them.
     description != null ? "items-start" : "items-center",
-    dividers && cn("border-b border-secondary", BLEED[padding], HEADER_GUTTER[padding], paddingMd && cn(BLEED_MD[paddingMd], HEADER_GUTTER_MD[paddingMd])),
-    closeSlot && (dividers ? cn(CLOSE_GUTTER_BLEED[padding], paddingMd && CLOSE_GUTTER_BLEED_MD[paddingMd]) : CLOSE_GUTTER)
+    hasDividers && cn(ruleEdge(dividers, "bottom"), BLEED[padding], HEADER_GUTTER[padding], paddingMd && cn(BLEED_MD[paddingMd], HEADER_GUTTER_MD[paddingMd])),
+    closeSlot && (hasDividers ? cn(CLOSE_GUTTER_BLEED[padding], paddingMd && CLOSE_GUTTER_BLEED_MD[paddingMd]) : CLOSE_GUTTER)
   );
 
   const footerClassName = cn(
     "flex shrink-0 flex-wrap items-center gap-3",
     footerAlign === "end" && "justify-end",
-    dividers && cn("border-t border-secondary", BLEED[padding], FOOTER_GUTTER[padding], paddingMd && cn(BLEED_MD[paddingMd], FOOTER_GUTTER_MD[paddingMd]))
+    hasDividers && cn(ruleEdge(dividers, "top"), BLEED[padding], FOOTER_GUTTER[padding], paddingMd && cn(BLEED_MD[paddingMd], FOOTER_GUTTER_MD[paddingMd]))
   );
 
   const content = (

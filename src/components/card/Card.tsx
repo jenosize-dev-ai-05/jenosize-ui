@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { PanelChrome } from "../../lib/panel";
+import { PanelChrome, type PanelDividers } from "../../lib/panel";
 import { SURFACE_BASE, SURFACE_EDGE_OVERLAY, SURFACE_PADDING, SURFACE_VARIANT, type SurfacePadding, type SurfaceVariant } from "../../lib/surface";
 
 /*  Card — the in-flow panel surface.                                          */
@@ -34,10 +34,12 @@ export interface CardProps extends Omit<React.ComponentPropsWithoutRef<"div">, "
    */
   padding?: CardPadding;
   /**
-   * Draw a full-bleed hairline between the header and the body, and the body and the footer.
-   * @default false
+   * Full-bleed rule between the header and body, and the body and footer — in the library-wide
+   * texture vocabulary (`line` · `dot` · `dashed`), with `"none"` naming the off state. All three
+   * draw the same token; the texture changes the ink, never the colour. See `docs/rule-policy.md`.
+   * @default "none"
    */
-  dividers?: boolean;
+  dividers?: PanelDividers;
   /**
    * The card's headline. A `ReactNode`, so pass a heading element (`<h3>`) when the card should sit
    * in the document outline — the wrapper is a `<div>` precisely so that stays valid HTML.
@@ -60,7 +62,7 @@ export interface CardProps extends Omit<React.ComponentPropsWithoutRef<"div">, "
 export function Card({
   variant = "elevated",
   padding = "md",
-  dividers = false,
+  dividers = "none",
   title,
   description,
   leading,

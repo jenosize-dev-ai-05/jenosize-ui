@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Avatar, Badge, Button, Callout, Card, Indicator, Switch, type CardPadding, type CardVariant } from "../../src";
+import { Avatar, Badge, Button, Callout, Card, Indicator, Switch, type CardPadding, type CardVariant, type PanelDividers } from "../../src";
 import { AlertTriangleIcon, CreditCardIcon, EllipsisIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -13,13 +13,15 @@ import { PageHeader } from "../ui/PageHeader";
 
 const VARIANTS: CardVariant[] = ["elevated", "outlined", "subtle"];
 const PADDINGS: CardPadding[] = ["none", "sm", "md", "lg"];
+/** The library-wide rule vocabulary, plus the named off state. */
+const DIVIDERS: PanelDividers[] = ["none", "line", "dot", "dashed"];
 
 /* ---------------------------------------------------------------- kitchen sink */
 
 interface Cfg {
   variant: CardVariant;
   padding: CardPadding;
-  dividers: boolean;
+  dividers: PanelDividers;
   title: string;
   description: string;
   leading: boolean;
@@ -32,7 +34,7 @@ function buildCardCode(c: Cfg): string {
   const p: string[] = [];
   if (c.variant !== "elevated") p.push(`variant="${c.variant}"`);
   if (c.padding !== "md") p.push(`padding="${c.padding}"`);
-  if (c.dividers) p.push("dividers");
+  if (c.dividers !== "none") p.push(`dividers="${c.dividers}"`);
   if (c.leading) p.push('leading={<Avatar size="sm" name="Olivia Rhye" />}');
   if (c.title) p.push(`title="${c.title}"`);
   if (c.description) p.push(`description="${c.description}"`);
@@ -47,7 +49,7 @@ function CardPlayground() {
   const [cfg, setCfg] = React.useState<Cfg>({
     variant: "elevated",
     padding: "md",
-    dividers: false,
+    dividers: "none",
     title: "Team plan",
     description: "Billed annually",
     leading: false,
@@ -87,7 +89,7 @@ function CardPlayground() {
         <ControlPanel>
           <ControlSelect label="Variant" value={cfg.variant} options={VARIANTS} onChange={(v) => set("variant", v)} />
           <ControlSelect label="Padding" value={cfg.padding} options={PADDINGS} onChange={(v) => set("padding", v)} />
-          <ControlToggle label="Dividers" checked={cfg.dividers} onChange={(v) => set("dividers", v)} />
+          <ControlSelect label="Dividers" value={cfg.dividers} options={DIVIDERS} onChange={(v) => set("dividers", v)} />
           <ControlTextInput label="Title" value={cfg.title} onChange={(v) => set("title", v)} />
           <ControlTextInput label="Description" value={cfg.description} onChange={(v) => set("description", v)} />
           <ControlTextInput label="Body" value={cfg.body} onChange={(v) => set("body", v)} />
@@ -107,7 +109,7 @@ function CardPlayground() {
 /* ---------------------------------------------------------------- story: billing */
 
 const BILLING_CODE = `<Card
-  dividers
+  dividers="line"
   title="Payment method"
   description="Charged on the 1st of each month"
   trailing={<Button variant="tertiary" size="sm">Edit</Button>}
@@ -125,7 +127,7 @@ const BILLING_CODE = `<Card
 function BillingCard() {
   return (
     <Card
-      dividers
+      dividers="line"
       title="Payment method"
       description="Charged on the 1st of each month"
       trailing={
@@ -364,7 +366,7 @@ export function CardPage() {
           <Card title="Without dividers" description="Proximity alone groups the rows." footer={<Button size="sm">Save</Button>}>
             The body sits in the middle.
           </Card>
-          <Card dividers title="With dividers" description="Each rule reaches the radius." footer={<Button size="sm">Save</Button>}>
+          <Card dividers="line" title="With dividers" description="Each rule reaches the radius." footer={<Button size="sm">Save</Button>}>
             The body sits in the middle.
           </Card>
         </div>

@@ -2,6 +2,8 @@ import { Menu } from "@base-ui/react/menu";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { type PanelDividers } from "../../lib/panel";
+import { RULE_WEIGHT, rulePaint, ruleEdge } from "../../lib/rule";
 import { Slot } from "../../lib/slot";
 import { CheckIcon, ChevronRightIcon } from "../icons/core";
 import { POPUP_MOTION, POPUP_MOTION_HOST } from "../overlay/motion";
@@ -489,9 +491,24 @@ function SubmenuRow({ item, size }: { item: DropdownMenuSubmenuItem; size: Dropd
  *                    `flex-1 truncate` contributes the FULL single-line label through the
  *                    max-content flex fraction (base 0 × grow 1). Every other slot is `shrink-0`
  *                    already, so no row class changes — `Select.tsx` is the shipped proof.
- *    · `min-w-48`  — a 192px floor, matching `AvatarGroup`'s reveal popup so the two are one family.
+ *    · `min-w-36`  — a 144px floor, matching `AvatarGroup`'s reveal popup so the two are one family.
  *                    `--anchor-width` (Select's floor) is useless here: a ⋮ `ButtonUtility` anchor
  *                    is 28px and an avatar trigger 40px.
+ *
+ *                    It was 192px, and that was too wide — set for the account menu, which turns out
+ *                    not to use it (it sits at 240px on its own header's intrinsic width). MEASURED
+ *                    natural widths, light theme, floor lifted: a Table row ⋮ 123px · "Options" 147 ·
+ *                    the three "Actions for …" menus and "File" 156 · the AvatarGroup reveals 141–160.
+ *                    So the floor was padding 5 of 8 sampled menus by 36–69px while the two menus that
+ *                    are genuinely wide (219px, 249px) never touched it. Nothing measured lands
+ *                    between 160 and 191, so 144 is a real gap rather than a split difference: it lets
+ *                    everything from 144 up render at its true width and still stops a one-row menu
+ *                    (~90px) becoming a sliver beside a 28px trigger — which is the only thing this
+ *                    floor was ever for.
+ *
+ *                    NOT pixel-gated, and cannot be: the 80 baselines screenshot pages at REST and no
+ *                    popup is open in any of them, so `test:visual` passes identically at any floor.
+ *                    Re-measure rather than eyeball if this is ever revisited.
  *    · `max-w-…`   — `--available-width` comes free from `Menu.Positioner`'s `size` middleware (same
  *                    source as the `--available-height` cap below); the `min(var(…), Nrem)` clamp is
  *                    `Combobox`'s height idiom applied to width, and it is what still makes a long
@@ -500,7 +517,7 @@ function SubmenuRow({ item, size }: { item: DropdownMenuSubmenuItem; size: Dropd
  *  In a FRAMED popup the box is the wrapper, so `header`/`footer` now participate in the intrinsic
  *  width too — a caller node with unbounded text (a long email in an `AvatarLabelGroup` title, which
  *  truncates its subtitle but not its title) should pin a width, as the account-menu demo does. */
-const POPUP_BOX = "w-fit max-w-[min(var(--available-width),22rem)] min-w-48 rounded-lg bg-primary shadow-lg ring-1 ring-secondary_alt ring-inset";
+const POPUP_BOX = "w-fit max-w-[min(var(--available-width),22rem)] min-w-36 rounded-lg bg-primary shadow-lg ring-1 ring-secondary_alt ring-inset";
 
 function ItemList({ items, size }: { items: readonly DropdownMenuItem[]; size: DropdownMenuSize }) {
   return (
@@ -511,7 +528,11 @@ function ItemList({ items, size }: { items: readonly DropdownMenuItem[]; size: D
         // prefixed apart so a caller's `id` of `"0"` can never collide with an un-id'd sibling.
         const id = "separator" in item ? undefined : item.id;
         const key = id === undefined ? `ix:${i}` : `id:${id}`;
-        if ("separator" in item) return <Menu.Separator key={key} className="my-1 h-px w-full bg-border-secondary" />;
+        // Base UI's `Menu.Separator`, NOT our `<Separator>`: `role="menu"` may own only menu items,
+        // groups and separators, and this part is what mints the menu-scoped one. It takes the shared
+        // PAINT (`src/lib/rule.ts`) so the rule matches every other rule in the library, which is the
+        // half that was actually duplicated.
+        if ("separator" in item) return <Menu.Separator key={key} className={cn("my-1 w-full", RULE_WEIGHT.line.y, rulePaint())} />;
         if ("type" in item)
           return item.type === "checkbox" ? <CheckboxRow key={key} item={item} size={size} /> : <RadioCluster key={key} item={item} size={size} />;
         if ("group" in item) return <GroupCluster key={key} item={item} size={size} />;
@@ -531,6 +552,7 @@ function MenuPopup({
   inSub = false,
   header,
   footer,
+  dividers = "line",
 }: {
   items: readonly DropdownMenuItem[];
   size: DropdownMenuSize;
@@ -540,6 +562,7 @@ function MenuPopup({
   inSub?: boolean;
   header?: React.ReactNode;
   footer?: React.ReactNode;
+  dividers?: PanelDividers;
 }) {
   // UUI offsets: root popovers sit 8px from the trigger; submenus OVERLAP the
   // parent popup by 6px, top-aligned.
@@ -566,7 +589,7 @@ function MenuPopup({
            * behaviour it owns; only our own box moves out. */
           <div className={cn(POPUP_BOX, "overflow-hidden", POPUP_MOTION_HOST, className)}>
             {/* Pinned header (e.g. a profile card) — stays put while the item list scrolls. */}
-            {header != null ? <div className="border-b border-secondary p-3">{header}</div> : null}
+            {header != null ? <div className={cn("p-3", ruleEdge(dividers, "bottom"))}>{header}</div> : null}
             <Menu.Popup className={cn("text-primary outline-none", POPUP_MOTION)}>
               {/* Scroll + fade live on an inner viewport so the box's ring/shadow aren't masked.
                   flex-col so the rows' my-px margins never collapse. */}
@@ -577,7 +600,7 @@ function MenuPopup({
             {/* Pinned footer (e.g. an action button) — stays put below the item list, and OUTSIDE
                 the menu, so a control here is a normal focusable element rather than an
                 unreachable non-row inside `role="menu"`. */}
-            {footer != null ? <div className="border-t border-secondary p-3">{footer}</div> : null}
+            {footer != null ? <div className={cn("p-3", ruleEdge(dividers, "top"))}>{footer}</div> : null}
           </div>
         ) : (
           <Menu.Popup className={cn(POPUP_BOX, "text-primary outline-none", POPUP_MOTION, className)}>
@@ -619,23 +642,42 @@ export interface DropdownMenuProps<V extends string = string> {
   onOpenChange?: (open: boolean) => void;
   /** Trap focus + lock background scroll while open. @default true */
   modal?: boolean;
-  /** Pinned node above the item list (e.g. a profile card). Renders with a bottom hairline. */
+  /** Pinned node above the item list (e.g. a profile card). Renders with a bottom rule. */
   header?: React.ReactNode;
-  /** Pinned node below the item list (e.g. an action button). Renders with a top hairline. */
+  /** Pinned node below the item list (e.g. an action button). Renders with a top rule. */
   footer?: React.ReactNode;
+  /**
+   * How the rules under `header` and above `footer` are drawn — the library-wide texture vocabulary
+   * (`src/lib/rule.ts`), with `"none"` naming the off state. Same prop, same type and same default
+   * spelling as `Card` / `Dialog` / `Drawer` / `Popover`, because it is the same band seam.
+   *
+   * Only ever visible when `header` or `footer` is set: with neither, the popup has no bands to
+   * separate. The rule BETWEEN two menu items is a `{ separator: true }` item, not this.
+   * @default "line"
+   */
+  dividers?: PanelDividers;
   /** Layout/spacing overrides for the popup only (merged via `cn()`). */
   className?: string;
 }
 
 export function DropdownMenu<V extends string = string>(props: DropdownMenuProps<V>) {
-  const { items, trigger, size = "md", side, align, open, defaultOpen, onOpenChange, modal = true, header, footer, className } = props;
+  const { items, trigger, size = "md", side, align, open, defaultOpen, onOpenChange, modal = true, header, footer, dividers, className } = props;
 
   return (
     <Menu.Root open={open} defaultOpen={defaultOpen} modal={modal} onOpenChange={onOpenChange ? (next) => onOpenChange(next) : undefined}>
       {trigger ? <Menu.Trigger render={trigger} /> : null}
       {/* The renderer is value-agnostic — it only reads each row's shape — so the narrow `V` the
           caller's `items` carry is widened ONCE here at the internal boundary. */}
-      <MenuPopup items={items as readonly DropdownMenuItem[]} size={size} side={side} align={align} className={className} header={header} footer={footer} />
+      <MenuPopup
+        items={items as readonly DropdownMenuItem[]}
+        size={size}
+        side={side}
+        align={align}
+        className={className}
+        header={header}
+        footer={footer}
+        dividers={dividers}
+      />
     </Menu.Root>
   );
 }
