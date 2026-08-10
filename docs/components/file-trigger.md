@@ -143,9 +143,11 @@ None — the component ships no classes at all. The picker-field composition inh
 ## Fixed by design
 
 - **No visuals, ever** — no variant/size/color props. If you want a styled control, render one.
-- **Not a dropzone** — no drag-and-drop surface. Compose it: your own drop handlers for the drag path
-  plus a `FileTrigger` for the click path (see the playground story).
+- **Not a dropzone** — no drag-and-drop surface of its own. Use **`<Dropzone>`** for that;
+  `FileTrigger` is the click path it composes internally, so the two are the same dialog.
 - **No upload** — no progress, no `loading`, no success state. It picks files; the network is yours.
+  **`<FileList>`** is what renders an upload in flight (per-file status, progress, cancel and retry)
+  — it still does not issue the request.
 - **No controlled `files` value** — the selection is reported, never stored. Hold it in your own state
   (which is what makes "clear" a plain `setState`).
 - **No `className`/`style`** of its own — there is no element of ours to style.

@@ -128,6 +128,25 @@ export interface RegisteredField<T extends FieldValues = FieldValues> {
   optionValues?: string[];
   /** Whether the control is disabled (disabled controls are never validated). */
   disabled?: boolean;
+  /**
+   * A verdict that does NOT come from the value — evaluated BEFORE every rule, `required` included.
+   *
+   * Internal, set by `Form.Uploads` and nothing else. Three things it has to be, and `check` is none
+   * of them:
+   *   · **first.** While the only row is still uploading the value is `[]`, so `required` would fire
+   *     and tell the user to attach a file they already attached. "Wait for the uploads to finish"
+   *     outranks every rule, because no rule can be satisfied yet.
+   *   · **run on an empty value.** The empty branch below skips everything on purpose — an untouched
+   *     optional field is absent, not wrong — and in-flight is exactly the empty case.
+   *   · **never memoized.** `useForm` caches a `check` verdict under `value|values`; removing a
+   *     failed row leaves both at `[]`, so a cached answer would outlive the row it described and
+   *     the form could never be submitted again.
+   *
+   * Kept out of `check` rather than bending it, because all three are RIGHT for a rule that
+   * describes the value, and the published `check` examples assume a non-empty one
+   * (`await slugTaken(value)` would query for the empty slug).
+   */
+  guard?: () => string | undefined;
   /** Where the error is stored, when that differs from the value's own path —
    *  `<Form.Array>` reads values at `invites` but writes its error to
    *  `invites.root` so it can't clobber the per-row errors. */
@@ -352,6 +371,10 @@ export async function evaluateField<T extends FieldValues>(
   if (entry.disabled) return undefined;
   const v = entry.validate;
   const emit: Emit = (rule, extra) => ({ rule, message: makeMessage(rule, extra) });
+
+  // Before EVERY rule, `required` included — see `RegisteredField.guard`.
+  const blocked = entry.guard?.();
+  if (blocked) return { rule: "check", message: blocked };
 
   const empty = isEmpty(entry.kind, value);
   const required = call(v?.required, values) === true;

@@ -44,6 +44,8 @@ export interface RegisterArgs<TFieldValues extends FieldValues> {
   optionValues?: string[];
   disabled?: boolean;
   errorPath?: string;
+  /** Internal — `Form.Uploads` only. @see RegisteredField.guard */
+  guard?: () => string | undefined;
 }
 
 /**
@@ -57,7 +59,7 @@ export interface RegisterArgs<TFieldValues extends FieldValues> {
  */
 export function useRegisterField<TFieldValues extends FieldValues>(args: RegisterArgs<TFieldValues>): void {
   const registry = React.useContext(RegistryContext) as FieldRegistry<TFieldValues> | null;
-  const { name, kind, validate, label, messages, optionValues, disabled, errorPath } = args;
+  const { name, kind, validate, label, messages, optionValues, disabled, errorPath, guard } = args;
 
   const entryRef = React.useRef<RegisteredField<TFieldValues>>({ name, kind });
   entryRef.current = {
@@ -69,6 +71,7 @@ export function useRegisterField<TFieldValues extends FieldValues>(args: Registe
     ...(optionValues && { optionValues }),
     ...(disabled !== undefined && { disabled }),
     ...(errorPath && { errorPath }),
+    ...(guard && { guard }),
   };
 
   const context = useFormContext();

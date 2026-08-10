@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Badge, Card, Input, Tabs } from "../../src";
+import { Badge, Card, FILE_TONE_BUCKETS, FileTypeGlyph, Input, Tabs } from "../../src";
 import * as appIcons from "../../src/components/icons/app";
 import * as coreIcons from "../../src/components/icons/core";
 import * as flagIcons from "../../src/components/icons/flag";
@@ -195,7 +195,8 @@ export function IconsPage() {
         description={
           <>
             {total.toLocaleString("en")} icons across five families, each on its own subpath so a second source could join later without renaming anything.
-            Click a tile for its import line. Importing one icon ships one icon — the whole family stays out of your bundle.
+            Click a tile for its import line. Importing one icon ships one icon — the whole family stays out of your bundle. The sixth tab, File types, is a
+            composition over Core rather than a family, so it imports from the main barrel instead.
           </>
         }
         importLine='import { SearchIcon } from "jenosize-ui/icons"'
@@ -204,7 +205,7 @@ export function IconsPage() {
       <section className="flex flex-col gap-8">
         <Category
           title="Catalogue"
-          description="Every icon the library ships. The core set is re-exported from lucide-react (ISC) rather than copied — the payment, app, integration and flag families are vendored from MIT sources. See docs/icon-policy.md for why the two differ."
+          description="Every icon the library ships. The core set is re-exported from lucide-react (ISC) rather than copied — the payment, app, integration and flag families are vendored from MIT sources. See docs/icon-policy.md for why the two differ. The last tab is the odd one out: file types are a COMPOSITION over the core family, so FileTypeGlyph ships from the main barrel beside FileList rather than from an icons subpath."
         />
         <Tabs
           items={[
@@ -218,9 +219,86 @@ export function IconsPage() {
               ),
               content: () => <FamilyGrid family={f} />,
             })),
+            {
+              value: "file",
+              label: "File types",
+              trailing: (
+                <Badge seamless shape="pill" size="sm">
+                  {FILE_TYPE_COUNT}
+                </Badge>
+              ),
+              content: () => <FileTypeGrid />,
+            },
           ]}
         />
       </section>
+    </div>
+  );
+}
+
+/* ───────────────────────────────────────────────────────── file-type reference
+ *
+ * Iterates the table `dropzone/shared.ts` EXPORTS, never a hand-kept copy — a second literal list
+ * here is exactly the thing that goes stale the first time a bucket gains an extension. */
+
+const FILE_TYPE_COUNT = FILE_TONE_BUCKETS.reduce((n, b) => n + b.extensions.length, 0);
+
+/** The import line, same as every family tab shows — the tile is public, it is just not an icon.
+ *
+ * It leads with the literal `extension="xlsx"` because that IS the checked case now: the prop is the
+ * type, and the 27 known members autocomplete. The runtime form (`fileExtension(fileGlyphSource(…))`)
+ * comes second, so the snippet shows both that parsing is the caller's step and that an unlisted
+ * extension is an answer rather than a failure. */
+const FILE_GLYPH_CODE = `import { FileTypeGlyph, extensionTone, fileExtension, fileGlyphSource } from "jenosize-ui";
+import type { KnownFileExtension } from "jenosize-ui";
+
+// the prop is the TYPE, required — the 27 known members autocomplete
+<FileTypeGlyph extension="xlsx" />
+
+// a real row: pick the MIME-or-name, then reduce it. Parsing is the CALLER's step.
+<FileTypeGlyph extension={fileExtension(fileGlyphSource(file))} />
+
+// anything unlisted still renders — neutral is an answer, not an error
+<FileTypeGlyph extension="parquet" />
+extensionTone("parquet"); // → "neutral"
+extensionTone("xlsx"); // → "success"
+
+// holding a literal? annotate it and a typo stops compiling
+const sheet: KnownFileExtension = "xlsx";`;
+
+function FileTypeGrid() {
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="max-w-2xl text-sm text-tertiary">
+        The 40px tile a <code className="font-mono text-xs">FileList</code> row leads with, and the one tab that is not an icon family — so it is the one that
+        does NOT import from <code className="font-mono text-xs">jenosize-ui/icons</code>. An icon is a fixed drawing taking{" "}
+        <code className="font-mono text-xs">IconProps</code>, interchangeable with its neighbours; this takes a required{" "}
+        <code className="font-mono text-xs">extension</code> and derives its chip and tone from it. The page silhouette is{" "}
+        <code className="font-mono text-xs">FileIcon</code> from Core and the chip is filled from <code className="font-mono text-xs">src/lib/color.ts</code>
+        &rsquo;s six-tone axis — no new artwork, no new hue vocabulary. There is no colour prop: the colour IS what the type means. Any extension works; an
+        unrecognised one is <code className="font-mono text-xs">neutral</code>. Pass <code className="font-mono text-xs">fileIcon</code> to{" "}
+        <code className="font-mono text-xs">&lt;FileList&gt;</code> to replace the tile per row.
+      </p>
+
+      <CodeBlock code={FILE_GLYPH_CODE} />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {FILE_TONE_BUCKETS.map((bucket) => (
+          <Card key={bucket.tone} variant="outlined" className="flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+              {bucket.extensions.slice(0, 3).map((ext) => (
+                <FileTypeGlyph key={ext} extension={ext} />
+              ))}
+            </div>
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-medium text-secondary">
+                {bucket.label} <span className="font-mono text-xs text-tertiary">· {bucket.tone}</span>
+              </p>
+              <p className="font-mono text-xs break-words text-tertiary">{bucket.extensions.join(" · ")}</p>
+            </div>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

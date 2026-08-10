@@ -1,7 +1,7 @@
 import * as React from "react";
 import { z } from "zod";
 
-import { Card, cn, Badge, Button, Dialog, toast, type RadioOption, type SelectOption } from "../../src";
+import { Card, cn, Badge, Button, Dialog, FileList, toast, toUploadFile, type RadioOption, type SelectOption } from "../../src";
 import { TrashIcon } from "../../src/entries/icons";
 import { FormMessages, useForm, useWatch, type FieldOptions, type FieldValues, type FormMessagesValue, type JzForm } from "../../src/form";
 import { Category } from "../ui/Category";
@@ -956,6 +956,79 @@ function FamilyForm() {
   );
 }
 
+/* ------------------------------------------------------- Form.Dropzone */
+
+const DROPZONE_FIELD_CODE = `interface TicketValues {
+  attachments: File[];
+}
+
+const [form, Form] = useForm<TicketValues>({
+  defaultValues: { attachments: [] },
+  onSubmit: (values) => upload(values.attachments),
+});
+
+const picked = form.watch("attachments");
+
+<Form>
+  {/* no accept / maxSize / maxFiles props — the rules ARE those numbers */}
+  <Form.Dropzone
+    name="attachments"
+    label="Attachments"
+    hint="PDF or images, up to 2 MB each"
+    validate={{ required: true, maxFiles: 3, maxSize: 2 * 1024 * 1024, accept: ".pdf,image/*" }}
+  />
+
+  {/* the zone renders no rows — pair it with a FileList off the form value */}
+  <FileList
+    files={picked.map(toUploadFile)}
+    onRemove={(file) => form.setValue("attachments", picked.filter((f) => f.name !== file.name))}
+  />
+
+  <Form.Submit fullWidth>Submit</Form.Submit>
+</Form>`;
+
+interface TicketValues {
+  attachments: File[];
+}
+
+function DropzoneFieldDemo() {
+  const [form, Form] = useForm<TicketValues>({
+    defaultValues: { attachments: [] },
+    onSubmit: async (values) => {
+      await sleep(400);
+      toast.success(`${values.attachments.length} file${values.attachments.length === 1 ? "" : "s"} submitted`);
+    },
+  });
+
+  const picked = form.watch("attachments");
+
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-4">
+      <Form className="min-w-0 flex-1">
+        <Form.Dropzone
+          name="attachments"
+          label="Attachments"
+          hint="PDF or images, up to 2 MB each"
+          validate={{ required: true, maxFiles: 3, maxSize: 2 * 1024 * 1024, accept: ".pdf,image/*" }}
+        />
+        {/* Every row is `complete`, because these files never left the browser — nothing is
+            uploading, so a progress bar here would be theatre (and a moving one would make the
+            visual baseline non-deterministic). */}
+        <FileList
+          files={picked.map((file) => ({ ...toUploadFile(file), status: "complete" as const }))}
+          onRemove={(row) =>
+            form.setValue(
+              "attachments",
+              picked.filter((file) => file.name !== row.name)
+            )
+          }
+        />
+        <Form.Submit fullWidth>Submit</Form.Submit>
+      </Form>
+    </div>
+  );
+}
+
 /* ================================================================= reference */
 
 /** What the compiler rejects — the whole point of the tuple's second slot. */
@@ -1000,7 +1073,7 @@ function RuleTable() {
     ["boolean", "Checkbox", "required = must be checked"],
     ["boolean", "Switch", "no validate at all — a setting toggle has no validity"],
     ["T[] (union items)", "TagInput · CheckboxGroup · multi Select", "minItems · maxItems · unique"],
-    ["File[]", "FileInput", "minFiles · maxFiles · maxSize · accept"],
+    ["File[]", "FileInput (picker bar) · Dropzone (drop surface)", "minFiles · maxFiles · maxSize · accept"],
   ];
   return (
     <Card variant="outlined" padding="none" className="overflow-x-auto">
@@ -1238,6 +1311,14 @@ export function FormPage() {
         code={FAMILY_CODE}
       >
         <FamilyForm />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="`Form.Dropzone` — the same `File[]` field, with room to drag onto"
+        description="`Form.FileInput` is the one-line picker bar; this is the full drop surface. Same value type, same file kind, same rules — but `accept`/`maxSize`/`maxFiles` come from `validate` alone, a drop APPENDS rather than replaces, and a refused file becomes the field's own message. It renders the zone only: where the picked rows go is the page's decision, so this one pairs it with a `FileList` built from the watched value."
+        code={DROPZONE_FIELD_CODE}
+      >
+        <DropzoneFieldDemo />
       </ExampleBlock>
 
       <Category

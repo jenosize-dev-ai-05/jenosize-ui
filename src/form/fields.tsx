@@ -6,6 +6,9 @@ import { Checkbox, type CheckboxProps } from "../components/checkbox/Checkbox";
 import { CheckboxGroup, type CheckboxGroupOption, type CheckboxGroupProps } from "../components/checkbox/CheckboxGroup";
 import { Combobox, type ComboboxOption, type ComboboxProps } from "../components/combobox/Combobox";
 import { DateInput, type DateInputProps } from "../components/date-input/DateInput";
+import { Dropzone, type DropzoneProps } from "../components/dropzone/Dropzone";
+import { FileList } from "../components/dropzone/FileList";
+import { formatFileSize, type FileRejectReason, type FileRejection } from "../components/dropzone/shared";
 import { FileTrigger } from "../components/file-trigger/FileTrigger";
 import { Input, type InputProps } from "../components/input/Input";
 import { NumberInput, type NumberInputProps } from "../components/number-input/NumberInput";
@@ -23,6 +26,7 @@ import type { BoundArray } from "./FormArray";
 import type { FormMessagesValue } from "./messages";
 import type { ArrayValidate, BooleanValidate, DateValidate, EnumValidate, FieldKind, FileValidate, NumberValidate, StringValidate } from "./rules";
 import type { JzForm } from "./useForm";
+import type { UseUploadsResult } from "../components/dropzone/use-uploads";
 import type { Option, OptionOrGroup } from "../components/field/options";
 import type { Control, FieldPath, FieldPathByValue, FieldPathValue, FieldValues } from "react-hook-form";
 
@@ -103,6 +107,8 @@ function useBound<TFieldValues extends FieldValues>(args: {
    *  can be derived from it — see `optionValuesOf`. */
   partialOptions?: boolean;
   disabled?: boolean;
+  /** Internal — `Form.Uploads` only. @see RegisteredField.guard */
+  guard?: () => string | undefined;
   control?: Control<TFieldValues>;
 }): { path: string; required: boolean } {
   const path = useFieldName(args.name);
@@ -114,6 +120,7 @@ function useBound<TFieldValues extends FieldValues>(args: {
     messages: args.messages,
     optionValues: args.partialOptions ? undefined : optionValuesOf(args.options),
     disabled: args.disabled,
+    guard: args.guard,
   });
 
   const conditional = typeof args.validate?.required === "function";
@@ -595,6 +602,242 @@ export function FormFileInput<TFieldValues extends FieldValues = FieldValues>({
   );
 }
 
+/**
+ * The full drop surface, bound.
+ *
+ * Unlike `Form.FileInput` — a one-line picker BAR showing "3 files selected" — this binds
+ * `<Dropzone>`: a drop target with its own hero, hover and drag states. Same value type (`File[]`),
+ * same `kind: "file"`, same `FileValidate` rules. Pick by how much room the form has.
+ *
+ * `accept` / `maxSize` / `maxFiles` are NOT props here: they come from `validate`, so the numbers
+ * the drop is bucketed against and the numbers the resolver validates against cannot disagree
+ * (AGENTS §11 — a second channel is props that are silently dead and duplicates that can differ).
+ * `fileCount` is supplied from the form value for the same reason.
+ */
+export interface FormDropzoneProps extends Omit<
+  DropzoneProps,
+  "onFilesChange" | "onReject" | "invalid" | "error" | "fileCount" | "accept" | "maxSize" | "maxFiles"
+> {
+  /** Where a rejection goes. By default it becomes the field's message, so a bad drop reports
+   *  through the same `Field.Error` a validation failure does. Pass a function to take over
+   *  entirely — then nothing is set. */
+  onReject?: (rejections: readonly FileRejection[]) => void;
+}
+
+/**
+ * ONE table: a reject reason becomes a sentence here and nowhere else.
+ *
+ * Adding a rule is adding a member to `FileRejectReason` and a row to this map — never a fourth
+ * callback, which is the shape the reference shipped.
+ */
+const REJECT_MESSAGE: Record<FileRejectReason, (context: { name: string; maxSize?: number; maxFiles?: number }) => string> = {
+  type: ({ name }) => `${name} isn't an accepted file type.`,
+  size: ({ name, maxSize }) => (maxSize === undefined ? `${name} is too large.` : `${name} is larger than ${formatFileSize(maxSize)}.`),
+  count: ({ maxFiles }) => (maxFiles === undefined ? "That's more files than this field accepts." : `You can upload at most ${maxFiles} files.`),
+  directory: () => "Folders can't be uploaded — drop files instead.",
+};
+
+function rejectionMessage(rejections: readonly FileRejection[], bounds: { maxSize?: number; maxFiles?: number }): string {
+  const first = rejections[0];
+  if (!first) return "";
+  const head = REJECT_MESSAGE[first.reason]({ name: first.file.name, ...bounds });
+  // The remainder is a count, not five more sentences — a field's message is one line.
+  return rejections.length > 1 ? `${head} (and ${rejections.length - 1} more)` : head;
+}
+
+export function FormDropzone<TFieldValues extends FieldValues = FieldValues>({
+  name,
+  control,
+  validate,
+  messages,
+  onReject,
+  ...rest
+}: BoundProps<FormDropzoneProps, TFieldValues, FieldPathByValue<TFieldValues, File[]>, FileValidate<TFieldValues>>) {
+  const { path, required } = useBound<TFieldValues>({ name, kind: "file", validate, label: rest.label, messages, disabled: rest.disabled, control });
+
+  /* A rejection is TRANSIENT, so it lives here rather than in RHF's error store: `setError` writes a
+   * manual error that the next validation pass wipes, and "you dropped a .exe once" must not block a
+   * submit the user has since fixed. It renders through the same `Field.Error` a rule does, and the
+   * next accepted drop clears it. */
+  const [rejected, setRejected] = React.useState<string>();
+
+  const bounds = { maxSize: validate?.maxSize, maxFiles: validate?.maxFiles };
+
+  return (
+    <FormField<TFieldValues>
+      name={path as never}
+      control={control}
+      absolute
+      render={({ field, invalid, error }) => (
+        <Dropzone
+          {...rest}
+          required={required}
+          accept={validate?.accept}
+          maxSize={validate?.maxSize}
+          maxFiles={validate?.maxFiles}
+          // `maxFiles` bounds the LIST, so the drop has to know what is already in it.
+          fileCount={(field.value as File[] | undefined)?.length ?? 0}
+          // A drop APPENDS. Replacing is what a PICKER does; a dropzone that silently discarded the
+          // previous three files on the fourth drop would be a defect.
+          onFilesChange={(files) => {
+            setRejected(undefined);
+            field.onChange([...((field.value as File[] | undefined) ?? []), ...files]);
+          }}
+          onReject={onReject ?? ((rejections) => setRejected(rejectionMessage(rejections, bounds)))}
+          invalid={invalid}
+          error={error ?? rejected}
+        />
+      )}
+    />
+  );
+}
+
+/* ── Form.Uploads ──────────────────────────────────────────────────────────── */
+
+/**
+ * The drop surface bound to ALREADY-UPLOADED files: the field holds `string[]` — the ids your
+ * transport returned — not `File[]`.
+ *
+ * **This is the other upload timing, not a variant of `Form.Dropzone`.** `Form.Dropzone` uploads at
+ * SUBMIT: the field carries `File[]`, and one multipart POST sends everything (no progress, no
+ * cancel, one request a proxy can time out). `Form.Uploads` uploads at PICK: `useUploads` sends each
+ * file as it lands, and by the time Save is pressed the bytes are stored, so the form submits small
+ * JSON references. Two field types, so they are two components — a mode flag would make the value
+ * type depend on a boolean, and half the props dead on each side.
+ *
+ * **`uploads` is the single state owner (AGENTS §11), and it is REQUIRED.** The rows, the progress,
+ * the `AbortController`s and the retry all belong to the hook instance; this field renders its
+ * `<FileList>` and PROJECTS `uploads.results` onto the form value. There is no `File[]` mode here and
+ * no second data channel.
+ *
+ * Two guarantees the projection buys, both of which a hand-rolled version keeps missing:
+ *   · **submit is blocked while anything is in flight** — otherwise Save posts a value that is still
+ *     growing, and the last file is silently dropped;
+ *   · **a failed row blocks it too** — the user must retry or remove it, because a form that submits
+ *     "4 of 5 attachments" without saying so is worse than one that refuses.
+ *
+ * `accept` / `maxSize` stay PROPS here rather than moving into `validate` (which is where
+ * `Form.Dropzone` puts them): they describe a `File` at drop time, and the field's value is ids — a
+ * resolver reading `["att_9f3"]` has nothing left to check them against. `maxFiles` is NOT a prop,
+ * because the count IS checkable from ids: it comes from `validate.maxItems`, one number, one source.
+ */
+export interface FormUploadsProps extends Omit<DropzoneProps, "onFilesChange" | "onReject" | "invalid" | "error" | "fileCount" | "maxFiles"> {
+  /** **Required.** The hook instance that owns the rows. @see useUploads */
+  uploads: UseUploadsResult<string>;
+  /** Where a rejection goes. Defaults to the field's message, like `Form.Dropzone`. */
+  onReject?: (rejections: readonly FileRejection[]) => void;
+  /** Drop the `<FileList>` this field renders under the surface, to place it yourself.
+   *  @default false */
+  hideList?: boolean;
+}
+
+export function FormUploads<TFieldValues extends FieldValues = FieldValues>({
+  name,
+  control,
+  validate,
+  messages,
+  uploads,
+  onReject,
+  hideList = false,
+  ...rest
+}: BoundProps<FormUploadsProps, TFieldValues, FieldPathByValue<TFieldValues, string[]>, ArrayValidate<TFieldValues>>) {
+  /* The two blocking conditions read through a ref, because the guard runs OUTSIDE render and would
+   * otherwise close over whatever `uploads` was when the field registered. */
+  const live = React.useRef(uploads);
+  live.current = uploads;
+
+  /* NOT a `check`: this verdict does not come from the value, and it has to outrank `required` —
+   * while the only row is uploading the value is `[]`, so `required` would tell the user to attach
+   * the file they just attached. @see RegisteredField.guard */
+  const guard = React.useCallback(() => {
+    if (live.current.activeCount > 0) return "Wait for the uploads to finish.";
+    if (live.current.files.some((file) => file.status === "failed")) return "Retry or remove the failed upload.";
+    return;
+  }, []);
+
+  const { path, required } = useBound<TFieldValues>({
+    name,
+    kind: "array",
+    validate,
+    label: rest.label,
+    messages,
+    disabled: rest.disabled,
+    guard,
+    control,
+  });
+
+  const [rejected, setRejected] = React.useState<string>();
+  const bounds = { maxFiles: validate?.maxItems };
+
+  /* The ids of the rows that FINISHED, in row order — `results` is keyed by id and a Map's order is
+   * insertion order, which is COMPLETION order, and an attachment list that reshuffles itself as
+   * requests land is a defect a user can see. */
+  const ids = React.useMemo(
+    () => uploads.files.map((file) => uploads.results.get(file.id)).filter((id): id is string => id !== undefined),
+    [uploads.files, uploads.results]
+  );
+
+  return (
+    <FormField<TFieldValues>
+      name={path as never}
+      control={control}
+      absolute
+      render={({ field, invalid, error }) => (
+        <UploadsBinding
+          field={field}
+          ids={ids}
+          render={() => (
+            <div className="flex flex-col gap-4">
+              <Dropzone
+                {...rest}
+                required={required}
+                maxFiles={validate?.maxItems}
+                fileCount={uploads.files.length}
+                onFilesChange={(files) => {
+                  setRejected(undefined);
+                  uploads.add(files);
+                }}
+                onReject={onReject ?? ((rejections) => setRejected(rejectionMessage(rejections, bounds)))}
+                invalid={invalid}
+                error={error ?? rejected}
+              />
+              {!hideList && uploads.files.length > 0 && <FileList {...uploads.listProps} />}
+            </div>
+          )}
+        />
+      )}
+    />
+  );
+}
+
+/**
+ * Push the projected `ids` into the form value when they change, and nowhere else.
+ *
+ * An effect, because RHF's store must PHYSICALLY hold the value for submit to see it — the hook
+ * cannot be read at submit time. It is a projection and not a second owner: nothing writes back the
+ * other way, and the comparison keeps a re-render from looping through `onChange`.
+ */
+function UploadsBinding({
+  field,
+  ids,
+  render,
+}: {
+  field: { value: unknown; onChange: (value: unknown) => void };
+  ids: string[];
+  render: () => React.ReactElement;
+}) {
+  const onChange = React.useRef(field.onChange);
+  onChange.current = field.onChange;
+  const current = field.value as string[] | undefined;
+  const same = current?.length === ids.length && ids.every((id, i) => current?.[i] === id);
+
+  React.useEffect(() => {
+    if (!same) onChange.current(ids);
+  }, [same, ids]);
+
+  return render();
+}
+
 export interface FormSubmitProps<TFieldValues extends FieldValues = FieldValues> extends Omit<ButtonProps, "type" | "form"> {
   /** Only needed when the button renders OUTSIDE `<Form>` (a `Dialog` footer):
    *  pass the instance and the button owns the form through its `form` attribute. */
@@ -677,6 +920,12 @@ export interface ScopedFields<TFieldValues extends FieldValues, TScope extends F
   FileInput: <TName extends PathOf<TScope, File[]>>(
     props: BoundProps<FormFileInputProps, TFieldValues, TName, FileValidate<TFieldValues>>
   ) => React.ReactElement;
+  Dropzone: <TName extends PathOf<TScope, File[]>>(props: BoundProps<FormDropzoneProps, TFieldValues, TName, FileValidate<TFieldValues>>) => React.ReactElement;
+  /** Uploads at PICK, so the field holds the ids your transport returned. `Form.Dropzone` is the
+   *  upload-at-SUBMIT sibling, whose field holds `File[]`. */
+  Uploads: <TName extends PathOf<TScope, string[]>>(
+    props: BoundProps<FormUploadsProps, TFieldValues, TName, ArrayValidate<TFieldValues>>
+  ) => React.ReactElement;
   /** Dynamic rows. At the top level it is `Form.Array`; inside a row it is the
    *  NESTED array (`orders.2.items` → `orders.2.items.5.qty`), already scoped by
    *  its parent — either way there is no `form` prop to remember. */
@@ -700,4 +949,6 @@ export const BOUND_FIELDS = {
   TagInput: FormTagInput,
   PaymentInput: FormPaymentInput,
   FileInput: FormFileInput,
+  Dropzone: FormDropzone,
+  Uploads: FormUploads,
 } as const;

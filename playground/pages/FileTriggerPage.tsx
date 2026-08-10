@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Card, Avatar, Button, cn, FileTrigger, Input, type InputSize } from "../../src";
+import { Card, Avatar, Button, cn, Dropzone, FileList, FileTrigger, Input, toUploadFile, type InputSize, type UploadFile } from "../../src";
 import { AlertCircleIcon, CameraIcon, CheckIcon, FolderPlusIcon, PaperclipIcon, TrashIcon, UploadCloudIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -687,109 +687,47 @@ function AttachmentsPlayground() {
   );
 }
 
-/* ---- Dropzone — a composition, not a component ---- */
+/* ---- Dropzone — the component that used to be this page's composition ---- */
 
-const DROPZONE_CODE = `// The library ships no Dropzone component. This is the composition: your own surface for the
-// drag path + FileTrigger for the click path. The drag events are plain DOM.
-function Dropzone({ onFiles }: { onFiles: (files: File[]) => void }) {
-  const [over, setOver] = React.useState(false);
+const DROPZONE_CODE = `// This used to be a composition here: a hand-rolled surface for the drag path plus a
+// FileTrigger for the click path. It is a component now — and Dropzone composes the very
+// same FileTrigger internally, so the click path is still exactly this one.
+<Dropzone
+  label="Attachments"
+  hint="SVG, PNG or JPG (max. 800×400px)"
+  accept="image/*"
+  onFilesChange={(picked) => setFiles((held) => [...held, ...picked.map(toUploadFile)])}
+/>
 
-  return (
-    <div
-      onDragOver={(e) => {
-        e.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setOver(false);
-        onFiles([...e.dataTransfer.files]);
-      }}
-      className={
-        "flex flex-col items-center gap-3 rounded-xl border px-6 py-5 text-center transition-colors " +
-        (over ? "border-brand bg-brand-primary" : "border-secondary bg-primary")
-      }
-    >
-      <span className="flex size-10 items-center justify-center rounded-lg border border-secondary bg-primary shadow-xs">
-        <UploadCloudIcon className="size-5 text-secondary" />
-      </span>
-
-      {/* the click path — the same OS dialog, wrapped around a link Button */}
-      <p className="text-sm text-tertiary">
-        <FileTrigger accept="image/*" multiple onFilesChange={onFiles} render={<Button variant="link" size="sm" />}>
-          Click to upload
-        </FileTrigger>{" "}
-        or drag and drop
-      </p>
-      <p className="text-xs text-tertiary">SVG, PNG or JPG (max. 800×400px)</p>
-    </div>
-  );
-}`;
+<FileList files={files} onRemove={(row) => setFiles((held) => held.filter((f) => f.id !== row.id))} />`;
 
 function DropzonePlayground() {
-  const [forceOver, setForceOver] = React.useState(false);
-  const [dragOver, setDragOver] = React.useState(false);
   const [multiple, setMultiple] = React.useState(true);
-  const [files, setFiles] = React.useState<Attachment[]>([]);
-  const over = forceOver || dragOver;
+  const [files, setFiles] = React.useState<readonly UploadFile[]>([]);
 
   return (
     <StoryPlayground
-      title="Dropzone (composition) & the drag-over state"
-      description="There is no Dropzone component. When you need one, compose it: your own surface handles the drag events, FileTrigger handles the click path. Toggle “Force drag-over” to inspect the hover state without dragging, or drag a real file onto the surface."
+      title="Dropzone — where the drag path went"
+      description="This story used to hand-roll a drop surface, because the library shipped none. It ships one now, and `<Dropzone>` composes THIS component for its click path — so the two are the same dialog, one owned by a real Field-framed surface. See the Dropzone page for the whole API."
       preview={
         <div className="flex w-full max-w-sm flex-col gap-4">
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              setFiles([...e.dataTransfer.files]);
-            }}
-            /* surface-ok: this story's POINT is that the library ships no Dropzone — the reader is
-               meant to see a surface composed by hand. It also swaps to a brand-tinted edge + fill
-               on drag-over, which is a state Card has no variant for. */
-            className={cn(
-              "flex flex-col items-center gap-3 rounded-xl border px-6 py-5 text-center transition-colors",
-              over ? "border-brand bg-brand-primary" : "border-secondary bg-primary"
-            )}
-          >
-            <span className="flex size-10 items-center justify-center rounded-lg border border-secondary bg-primary shadow-xs">
-              <UploadCloudIcon className="size-5 text-secondary" />
-            </span>
-            <p className="text-sm text-tertiary">
-              <FileTrigger accept="image/*" multiple={multiple} onFilesChange={setFiles} render={<Button variant="link" size="sm" />}>
-                Click to upload
-              </FileTrigger>{" "}
-              or drag and drop
-            </p>
-            <p className="text-xs text-tertiary">SVG, PNG or JPG (max. 800×400px)</p>
-          </div>
-          <AttachmentRows files={files.slice(0, 3)} />
+          <Dropzone
+            label="Attachments"
+            hint="SVG, PNG or JPG (max. 800×400px)"
+            accept="image/*"
+            multiple={multiple}
+            onFilesChange={(picked) => setFiles((held) => [...held, ...picked.map((file) => ({ ...toUploadFile(file), status: "complete" as const }))])}
+          />
+          <FileList files={files} onRemove={(row) => setFiles((held) => held.filter((f) => f.id !== row.id))} />
         </div>
       }
       controls={
         <>
-          <ControlToggle label="Force drag-over" checked={forceOver} onChange={setForceOver} />
           <ControlToggle label="Multiple" checked={multiple} onChange={setMultiple} />
           <ControlButton label="Clear" onClick={() => setFiles([])} />
         </>
       }
-      footer={
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-tertiary">
-            {over
-              ? "Drag-over — the surface recolours to the brand soft wash with a brand border. Nothing about this state is built in: it is your own boolean, so it can be as loud or as quiet as your product needs."
-              : "Resting — a neutral card. Remember to preventDefault on BOTH dragover and drop, or the browser navigates to the dropped file instead."}
-          </p>
-          <CodeBlock code={DROPZONE_CODE} />
-        </div>
-      }
+      footer={<CodeBlock code={DROPZONE_CODE} />}
     />
   );
 }

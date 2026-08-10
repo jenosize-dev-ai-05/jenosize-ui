@@ -514,16 +514,68 @@ field ที่ `register()` เองด้วยมือจึงไม่เ
 
 ที่เหลือแคบตามชนิด control (ใส่ผิดชนิด TS แดงตอน compile):
 
-| payload                | control                                      | rule                                                                                                         |
-| ---------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `string`               | `Input` `Textarea` `PaymentInput`            | `minLength` `maxLength` `pattern: RegExp` `email` `url` `equals: (v) => string`                              |
-| `string` (enum)        | `Select` `Combobox` `RadioGroup`             | — (ค่าที่ถูกต้อง **derive จาก `options`** ให้ฟรี)                                                            |
-| `number \| null`       | `NumberInput`                                | `min` `max` (`number \| ((v) => number \| null)`) `integer` `positive` `negative` `nonNegative` `multipleOf` |
-| `string \| null` (ISO) | `DateInput`                                  | `min` `max` `after` `before` — รับ ISO, `"today"`, หรือ `(v) => string \| null`                              |
-| `boolean`              | `Checkbox`                                   | `required` = ต้องเป็น `true`                                                                                 |
-| `boolean`              | `Switch`                                     | **ไม่มี `validate`** — setting toggle ไม่มี validity (AGENTS §6)                                             |
-| `string[]`             | `TagInput` `Select multiple` `CheckboxGroup` | `minItems` `maxItems` `unique`                                                                               |
-| `File[]`               | `FileInput` (Input + FileTrigger)            | `minFiles` `maxFiles` `maxSize` (bytes) `accept`                                                             |
+| payload                 | control                                      | rule                                                                                                         |
+| ----------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `string`                | `Input` `Textarea` `PaymentInput`            | `minLength` `maxLength` `pattern: RegExp` `email` `url` `equals: (v) => string`                              |
+| `string` (enum)         | `Select` `Combobox` `RadioGroup`             | — (ค่าที่ถูกต้อง **derive จาก `options`** ให้ฟรี)                                                            |
+| `number \| null`        | `NumberInput`                                | `min` `max` (`number \| ((v) => number \| null)`) `integer` `positive` `negative` `nonNegative` `multipleOf` |
+| `string \| null` (ISO)  | `DateInput`                                  | `min` `max` `after` `before` — รับ ISO, `"today"`, หรือ `(v) => string \| null`                              |
+| `boolean`               | `Checkbox`                                   | `required` = ต้องเป็น `true`                                                                                 |
+| `boolean`               | `Switch`                                     | **ไม่มี `validate`** — setting toggle ไม่มี validity (AGENTS §6)                                             |
+| `string[]`              | `TagInput` `Select multiple` `CheckboxGroup` | `minItems` `maxItems` `unique`                                                                               |
+| `string[]` (upload ids) | `Uploads`                                    | `minItems` `maxItems` — ตัวไฟล์คัดที่ prop (`accept`/`maxSize`) เพราะ value เป็น id ไม่ใช่ `File`            |
+| `File[]`                | `FileInput` `Dropzone`                       | `minFiles` `maxFiles` `maxSize` (bytes) `accept`                                                             |
+
+**`File[]` มีสอง control และเลือกจาก "ฟอร์มมีที่ว่างแค่ไหน"** — `Form.FileInput` คือ **แถบเลือกไฟล์
+บรรทัดเดียว** (readOnly `Input` + ปุ่ม Upload, ขึ้นว่า "3 files selected"); `Form.Dropzone` คือ
+**พื้นที่ลากวาง**เต็มกล่อง (hero + hover + drag state). value type เดียวกัน (`File[]`), `kind` เดียวกัน
+(`"file"`), กฎชุดเดียวกัน. ข้อต่างของ `Form.Dropzone` ที่ต้องรู้ 3 ข้อ:
+
+1. **ไม่มี prop `accept` / `maxSize` / `maxFiles`** — อ่านจาก `validate` ตัวเดียว เพื่อไม่ให้ตัวเลข
+   ที่ใช้คัดตอน drop กับตัวเลขที่ resolver ตรวจ **ขัดกันเองได้** (AGENTS §11)
+2. **drop คือ APPEND ไม่ใช่ replace** — การทิ้งไฟล์ก้อนที่สองไม่ลบสามไฟล์แรกทิ้ง (`maxFiles` จึงนับ
+   ทั้ง LIST ไม่ใช่ต่อ drop)
+3. **ไฟล์ที่ถูกปฏิเสธกลายเป็นข้อความของ field เอง** (ผ่าน `Field.Error` เดียวกับกฎ) และจะหายไปเมื่อ
+   drop ครั้งถัดไปผ่าน — ส่ง `onReject` เองเมื่อไหร่ ตัวมันจะไม่ set อะไรเลย
+4. **`Form.Dropzone` เรนเดอร์เฉพาะพื้นที่ลากวาง ไม่มี `FileList`** — จะโชว์แถวไฟล์ที่เลือกไว้ตรงไหน
+   เป็นการตัดสินใจของหน้า: `<FileList files={form.watch("attachments").map(toUploadFile)} />`
+
+#### `Form.Uploads` — อัปโหลดตอน PICK (value เป็น `string[]`)
+
+**นี่คือ "จังหวะอัปโหลด" อีกแบบ ไม่ใช่ variant ของ `Form.Dropzone`.** `Form.Dropzone` อัปโหลดตอน
+**SUBMIT** — field ถือ `File[]`, กด Save แล้วยิง multipart ก้อนเดียว (ไม่มี %, ยกเลิกไม่ได้, และเป็น
+request เดียวที่ proxy timeout ได้). `Form.Uploads` อัปโหลดตอน **PICK** — `useUploads` ส่งไฟล์ทันทีที่
+ทิ้งลงมา, พอกด Save ไฟล์อยู่บนเซิร์ฟเวอร์แล้ว ฟอร์มจึง submit **id** เป็น JSON ก้อนเล็ก. value type
+คนละชนิด ⇒ **เป็นคนละ component** — ถ้าทำเป็น flag ตัวเดียว value type จะขึ้นกับ boolean และ prop
+ครึ่งหนึ่งจะตายในแต่ละโหมด
+
+```tsx
+const uploads = useUploads({ transport: post }); // post = wire ของคุณเอง
+const [form, Form] = useForm<{ attachments: string[] }>({ defaultValues: { attachments: [] }, onSubmit });
+
+<Form.Uploads
+  name="attachments"
+  label="Attachments"
+  accept=".pdf,image/*"
+  maxSize={2 * 1024 * 1024}
+  uploads={uploads}
+  validate={{ required: true, maxItems: 3 }}
+/>;
+```
+
+4 ข้อที่ต้องรู้:
+
+1. **`uploads` เป็น state owner ตัวเดียว และ REQUIRED** (AGENTS §11) — แถว, progress,
+   `AbortController`, retry เป็นของ hook; field แค่เรนเดอร์ `<FileList>` ของมันและ **project**
+   `uploads.results` ลง value. ไม่มีโหมด `File[]` ที่นี่ และไม่มี data channel ที่สอง
+2. **`accept` / `maxSize` เป็น prop ไม่ใช่ `validate`** (ตรงข้ามกับ `Form.Dropzone`) — สองตัวนี้พูดถึง
+   `File` ตอน drop แต่ value คือ id, resolver ที่อ่าน `["att_9f3"]` ไม่มีอะไรให้ตรวจแล้ว.
+   **`maxFiles` ไม่ใช่ prop** เพราะ "จำนวน" ตรวจจาก id ได้ ⇒ มาจาก `validate.maxItems` ตัวเลขเดียว
+3. **submit ถูกบล็อกระหว่างยังอัปโหลดไม่เสร็จ** — ไม่งั้น Save จะยิงค่าที่ยังโตอยู่ แล้วไฟล์สุดท้าย
+   หายเงียบ ๆ; และ **บล็อกอีกครั้งเมื่อมีแถว failed** — ฟอร์มที่ submit "4 จาก 5 ไฟล์" โดยไม่บอก
+   แย่กว่าฟอร์มที่ปฏิเสธ
+4. **ลำดับ id เรียงตาม ROW ไม่ใช่ตามคิวที่เสร็จก่อน** — `results` เป็น Map ที่ order = ลำดับที่ resolve,
+   ซึ่งคือลำดับที่ request จบ; attachment ที่สลับที่เองระหว่างอัปโหลดคือ defect ที่ผู้ใช้เห็น
 
 **"อย่างน้อยหนึ่งในสอง" = `required` ที่อ่านอีก field** (ไม่ใช่ `check`) — เพราะ field ที่ว่างและไม่ required
 จะข้ามกฎที่เหลือทั้งหมด `check` ก็ถูกข้ามด้วย ⇒ กฎที่ต้อง "ยิงตอนว่าง" คือความ required เสมอ:
@@ -534,6 +586,13 @@ field ที่ `register()` เองด้วยมือจึงไม่เ
 ต่อ (`min` บนตัวเลขที่ยังไม่กรอกไม่ใช่ความผิด มันแค่ยังไม่มีค่า) **แต่** `minItems` / `minFiles`
 (รวมถึง `<Form.Array min>`) ยังตรวจ เพราะมันพูดถึงตัว collection เอง — ไม่งั้น "อย่างน้อย 1 อัน"
 จะต้องเขียน `required` กำกับด้วยทุกครั้ง
+
+> **`Form.Uploads` มีคำตัดสินที่ไม่ได้มาจาก value** และมันมาก่อนทุกกฎ รวมถึง `required`:
+> `RegisteredField.guard` (internal, ใช้ที่เดียว). ระหว่างไฟล์เดียวยังบินอยู่ value **คือ** `[]` —
+> ถ้าปล่อยให้ `required` ยิงก่อน ผู้ใช้จะเห็น "Attachments is required" ทั้งที่เพิ่งแนบไฟล์ไป.
+> เหตุที่ไม่ทำเป็น `check`: `check` ถูกข้ามเมื่อ value ว่าง (ถูกแล้วสำหรับกฎที่พูดถึง value) และถูก
+> **memoize** ด้วยคีย์ `value|values` — ลบแถว failed ทิ้งแล้วทั้งคู่ยังเป็น `[]` เท่าเดิม คำตอบเก่าจะค้าง
+> จนฟอร์ม submit ไม่ได้อีกเลย
 
 **ลำดับการตรวจ (คงที่ ไม่ขึ้นกับลำดับ key ใน object):**
 `required` → format (`email`/`url`/`pattern`/`integer`) → bounds (`min`/`max`/`minLength`/…) →
