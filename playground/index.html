@@ -21,8 +21,13 @@
     <script>
       (function () {
         try {
-          var q = new URLSearchParams(window.location.search).get("theme");
+          var params = new URLSearchParams(window.location.search);
+          var q = params.get("theme");
           if (q === "light" || q === "dark" || q === "system") localStorage.setItem("jz-theme", q);
+          // Same shape for the dev-only sidebar change tags: `?changed=off|on` pins them so a
+          // screenshot never depends on how dirty the working tree happens to be.
+          var c = params.get("changed");
+          if (c === "off" || c === "on") localStorage.setItem("jz-changed", c);
           var t = localStorage.getItem("jz-theme") || "system";
           var s = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
           var r = t === "system" ? s : t;

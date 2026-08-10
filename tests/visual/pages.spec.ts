@@ -48,6 +48,11 @@ for (const item of ready) {
       await page.addInitScript((value) => {
         try {
           localStorage.setItem("jz-theme", value);
+          // Kill the dev-only sidebar change tags. The sidebar is in every one of these fullPage
+          // baselines, and the tags track `git status` — so without this, a dirty working tree
+          // (i.e. every working tree) would fail all 80. Set before first paint: the hook reads
+          // this key at module scope and then never fetches.
+          localStorage.setItem("jz-changed", "off");
         } catch {
           /* ignore */
         }

@@ -2,9 +2,13 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+import { changedComponents } from "./playground/dev/changed-components";
+
 export default defineConfig({
   root: "playground",
-  plugins: [react(), tailwindcss()],
+  // `changedComponents()` is dev-only (`apply: "serve"`) — it serves the sidebar's new/updated tags
+  // straight from `git status`, so they clear themselves on commit. See playground/dev/.
+  plugins: [react(), tailwindcss(), changedComponents()],
   server: {
     // Pin the port so every tool (Playwright, the capture script, MCP screenshots) has one
     // canonical URL. `strictPort` makes a second `pnpm dev` FAIL LOUDLY ("Port 5173 is in use")

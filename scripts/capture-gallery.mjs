@@ -129,7 +129,9 @@ async function main() {
   try {
     for (const slug of slugs) {
       for (const theme of THEMES) {
-        await page.goto(`${BASE}/?theme=${theme}#/components/${slug}`, { waitUntil: "networkidle" });
+        // `changed=off` pins the dev-only sidebar change tags away, same way `theme` pins the theme —
+        // a gallery shot must not depend on how dirty the working tree happens to be.
+        await page.goto(`${BASE}/?theme=${theme}&changed=off#/components/${slug}`, { waitUntil: "networkidle" });
         // Let fonts/transitions settle so the hero isn't captured mid-animation.
         await page.waitForTimeout(250);
         const out = join(OUT, `${slug}.${theme}.png`);
