@@ -48,12 +48,74 @@ import { cn } from "../../lib/cn";
 import { addonSlotClasses, SeamlessProvider } from "../../lib/seamless";
 import { Slot } from "../../lib/slot";
 
-import { BAR_SIZE, type ControlSize, SHELL_SIZE, SLOT_ICON } from "./control-size";
+import { BAR_SIZE, CONTROL_RADIUS, CONTROL_TEXT, type ControlSize, SHELL_SIZE, SLOT_ICON } from "./control-size";
 
 /** The padding an add-on edge MUST carry, mirroring `BAR_PX` — see the `className_` note below.
  *  These are the exact values `seamlessBleed` negates, so the pair has to move together. */
 const ADDON_EDGE_PL: Record<ControlSize, string> = { sm: "pl-3", md: "pl-3", lg: "pl-3.5" };
 const ADDON_EDGE_PR: Record<ControlSize, string> = { sm: "pr-3", md: "pr-3", lg: "pr-3.5" };
+
+/** Which element receives focus.
+ *  `"within"` — the box WRAPS the focusable control. Every bar control: the box is a `<div>` and
+ *  the `<input>` / trigger lives inside it.
+ *  `"self"`   — the box IS the focusable element. A `VerificationCodeInput` slot, where the box
+ *  classes land on the `<input>` itself.
+ *
+ *  Spelled as four literal tables rather than one interpolated prefix because Tailwind v4 scans for
+ *  WHOLE class strings: a built `${v}outline-2` emits no CSS and the ring silently does not exist. */
+type BoxFocus = "within" | "self";
+
+const FOCUS_WIDEN: Record<BoxFocus, string> = {
+  within: "focus-within:outline-2 focus-within:-outline-offset-2",
+  self: "focus:outline-2 focus:-outline-offset-2",
+};
+const FOCUS_VALID: Record<BoxFocus, string> = {
+  within: "outline-primary focus-within:outline-focus-ring",
+  self: "outline-primary focus:outline-focus-ring",
+};
+const FOCUS_INVALID: Record<BoxFocus, string> = {
+  within: "outline-error_subtle focus-within:outline-focus-ring-error",
+  self: "outline-error_subtle focus:outline-focus-ring-error",
+};
+const FOCUS_DATA_INVALID: Record<BoxFocus, string> = {
+  within: "data-[invalid]:outline-error_subtle data-[invalid]:focus-within:outline-focus-ring-error",
+  self: "data-[invalid]:outline-error_subtle data-[invalid]:focus:outline-focus-ring-error",
+};
+
+/** The BOX every Field control draws — fill, shadow, edge, focus, invalid, disabled, radius, text
+ *  size. Extracted from `FieldShell` so a control whose box is NOT a bar draws the identical
+ *  treatment from ONE source: `VerificationCodeInput`'s square slot is the same box at a different
+ *  geometry, and if the Input edge ever changes it must change there too.
+ *
+ *  Deliberately EXCLUDES everything bar-shaped — `flex w-full items-center`, `overflow-hidden`,
+ *  `BAR_SIZE`/`SHELL_SIZE`, and the add-on edge padding — because a square slot has no use for any
+ *  of it. Callers add their own display + geometry. */
+export function controlBoxClasses(opts: {
+  size: ControlSize;
+  invalid?: boolean;
+  disabled?: boolean;
+  /** @default "within" */
+  focus?: BoxFocus;
+}): string {
+  const { size, invalid = false, disabled = false, focus = "within" } = opts;
+  return cn(
+    "bg-primary text-primary shadow-xs transition-all duration-100 ease-linear",
+    // See the file header: an OUTLINE (not a ring) is what lets a full-height add-on divider sit
+    // under the edge instead of eating it. Focus widens it to 2px brand — one clean line.
+    "outline-1 -outline-offset-1",
+    FOCUS_WIDEN[focus],
+    invalid ? FOCUS_INVALID[focus] : FOCUS_VALID[focus],
+    disabled && "cursor-not-allowed opacity-50",
+    // Data-attribute forms for hosts whose box element is a Base UI part that sets them itself
+    // (Combobox's `InputGroup`, NumberInput's `Group`, `OTPField.Input`). Harmless where the
+    // selector never matches, and they are VARIANT classes, so tailwind-merge keeps them alongside
+    // the boolean-driven base colors above rather than collapsing one into the other.
+    FOCUS_DATA_INVALID[focus],
+    "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
+    CONTROL_RADIUS,
+    CONTROL_TEXT[size]
+  );
+}
 
 /** The caller's affix — the library slot policy applied through the shared `Slot`
  *  (`src/lib/slot.tsx`).
@@ -163,22 +225,14 @@ export function FieldShell(props: FieldShellProps) {
   const hasAddon = hasLeadingAddon || hasTrailingAddon;
 
   const className_ = cn(
-    "flex w-full items-center bg-primary text-primary shadow-xs transition-all duration-100 ease-linear",
-    // See the file header: an OUTLINE (not a ring) is what lets a full-height add-on divider sit
-    // under the edge instead of eating it. Focus widens it to 2px brand — one clean line.
-    "outline-1 -outline-offset-1 focus-within:outline-2 focus-within:-outline-offset-2",
+    "flex w-full items-center",
+    // The box itself — see `controlBoxClasses`. `focus` defaults to `"within"`: a shell WRAPS its
+    // focusable control.
+    controlBoxClasses({ size, invalid, disabled }),
     // Clip full-height add-on fills/dividers to the rounded corners (outlines are NOT clipped, so
     // the edge survives). This is also what squares off a nested add-on's inner corner for free.
     hasAddon && "overflow-hidden",
     fluid ? SHELL_SIZE[size] : BAR_SIZE[size],
-    invalid ? "outline-error_subtle focus-within:outline-focus-ring-error" : "outline-primary focus-within:outline-focus-ring",
-    disabled && "cursor-not-allowed opacity-50",
-    // Data-attribute forms for hosts whose shell element is a Base UI part that sets them itself
-    // (Combobox's `InputGroup`, NumberInput's `Group`). Harmless on a plain <div> — the selector
-    // simply never matches — and they are VARIANT classes, so tailwind-merge keeps them alongside
-    // the boolean-driven base colors above rather than collapsing one into the other.
-    "data-[invalid]:outline-error_subtle data-[invalid]:focus-within:outline-focus-ring-error",
-    "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
     className,
     // AFTER `className` on purpose — an edge that carries an add-on belongs to the SHELL, not the
     // caller. `addonSlotClasses`'s negative bleed is calibrated against the standard `BAR_PX`, so a

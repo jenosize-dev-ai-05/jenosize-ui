@@ -15,6 +15,7 @@ import { Select } from "../select/Select";
 import { TagInput } from "../tag-input/TagInput";
 import { TagInputOuter } from "../tag-input/TagInputOuter";
 import { Textarea } from "../textarea/Textarea";
+import { VerificationCodeInput } from "../verification-code-input/VerificationCodeInput";
 
 /** The Field-family chrome contract is centralized in FieldFrame/FieldGroupFrame, so a shared
  *  prop must behave the SAME on every control wrapped in one — not just on whichever component
@@ -43,6 +44,7 @@ const CONTROLS: ReadonlyArray<{
   { name: "TagInputOuter", render: (p) => <TagInputOuter label="Field" {...p} /> },
   { name: "RadioGroup", render: (p) => <RadioGroup label="Field" options={OPTIONS} {...p} /> },
   { name: "CheckboxGroup", render: (p) => <CheckboxGroup label="Field" options={OPTIONS} {...p} /> },
+  { name: "VerificationCodeInput", render: (p) => <VerificationCodeInput label="Field" length={6} {...p} /> },
 ];
 
 describe("Field family — shared frame props", () => {
@@ -97,7 +99,12 @@ describe("Field family — shared frame props", () => {
     // on the column, so it shrink-wrapped its value while every sibling filled. That made a width
     // utility on `className` a CAP with no floor — the table toolbar's `min-w-40` facet filter
     // rendered ~103px inside the 160px slot it had reserved. Width is the COLUMN's to decide.
-    const BAR_CONTROLS = CONTROLS.filter((c) => c.name !== "RadioGroup" && c.name !== "CheckboxGroup");
+    // VerificationCodeInput is excluded for the same reason as the two group controls, by a
+    // different mechanism: its box is a fixed SQUARE slot repeated N times, so the row's width is
+    // `length × box + gaps` and no single box can carry `w-full`. The COLUMN still fills (asserted
+    // by the fullWidth suites below); `shrink-0` on each slot is what keeps the boxes square, which
+    // is the guarantee this test is really protecting.
+    const BAR_CONTROLS = CONTROLS.filter((c) => c.name !== "RadioGroup" && c.name !== "CheckboxGroup" && c.name !== "VerificationCodeInput");
     for (const c of BAR_CONTROLS) {
       const { container, unmount } = render(c.render({ required: true }));
       // The FieldShell — the ring-bearing box every bar control wraps its input in.

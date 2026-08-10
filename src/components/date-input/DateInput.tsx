@@ -431,7 +431,9 @@ export function DateInput(props: DateInputProps) {
           // the row serves every segment (and knows which one via `data-segment`).
           onPaste={onPaste}
           onCopy={onCopy}
-          className="flex min-w-0 flex-1 [scrollbar-width:none] items-center overflow-x-auto [&::-webkit-scrollbar]:hidden"
+          // `scrollbar-none` (the shared utility) rather than the arbitrary-variant pair it spells:
+          // a segment row is bar-height, so a bar would eat the digits — the fade is the affordance.
+          className="scrollbar-none flex min-w-0 flex-1 items-center overflow-x-auto"
         >
           {specs.map(({ seg, sep }, index) => {
             const { lo, hi } = dispBounds(seg, parts, cfg);

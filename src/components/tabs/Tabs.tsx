@@ -187,10 +187,6 @@ const LIST_INNER: Record<TabsVariant, Record<TabsOrientation, string>> = {
   },
 };
 
-// Hide the native scrollbar — the edge fade is the sole overflow affordance (native scrollbars
-// auto-hide on macOS and would look heavy under a tab strip elsewhere).
-const NO_SCROLLBAR = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
-
 /* -------------------------------------------------------------------------- */
 /*  `sticky` — a WRAPPER around the strip, never the strip itself.             */
 /*                                                                             */
@@ -375,7 +371,11 @@ export function Tabs<V extends string = string>(props: TabsProps<V>) {
           // Clip (and thus scroll) ONLY when overflowing — otherwise overflow stays visible so the
           // pill shadow + a tab's outset focus outline aren't sheared by the scroll box. See above.
           scrollable && (horizontal ? "overflow-x-auto" : "overflow-y-auto"),
-          NO_SCROLLBAR
+          // The shared `scrollbar-none` utility (`theme.css`), not a hand-rolled pair of arbitrary
+          // variants: the edge fade is the sole overflow affordance here, which is the documented
+          // reason that utility exists. A strip 36-44px tall cannot host a bar without eating its
+          // own content, so this is one of the four places deliberately NOT converted to `ScrollView`.
+          "scrollbar-none"
         )}
       >
         {items.map((it) => (
