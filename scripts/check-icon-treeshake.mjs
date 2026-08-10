@@ -14,14 +14,26 @@
  * The comparison, not the absolute number, is the test. A bundler version bump can move byte counts
  * a few percent; what must never change is that ONE icon is a tiny fraction of ALL icons.
  */
-import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/* The JS API, NOT `node_modules/.bin/esbuild`.
+ *
+ * This used to shell out to that path, which worked only by accident: esbuild is not resolvable from
+ * the project root at all (it lives nested under `tsup`/`vite` in pnpm's strict layout), and the
+ * `.bin` shim was a leftover from an earlier install. On a clean `pnpm install --frozen-lockfile`
+ * pnpm links no transitive binary there, so the gate died with `spawnSync … ENOENT` the first time
+ * it ran anywhere but a long-lived dev machine.
+ *
+ * An `import` resolves through Node's own algorithm, which holds whether the package is hoisted,
+ * linked or nested — so the fix is not a better path, it is not asserting a filesystem layout that
+ * pnpm never promised. `esbuild` is a declared devDependency now, which is what makes the import
+ * legitimate: a gate that needs a bundler should say so. */
+import { buildSync } from "esbuild";
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TMP = join(ROOT, "node_modules/.cache/icon-treeshake");
-const ESBUILD = join(ROOT, "node_modules/.bin/esbuild");
 
 if (!existsSync(join(ROOT, "dist/icons.js"))) {
   console.error("✖ dist/icons.js is missing — run `pnpm build` first");
@@ -36,11 +48,17 @@ function sizeOf(name, source) {
   /* React is EXTERNAL, so what we measure is icon bytes and nothing else. Bundling it put ~8 KB of
    * React into every case and made "one icon" look like 8.5 KB — swamping the very thing under test
    * and leaving the threshold measuring the React version instead of the tree-shaking. */
-  execFileSync(
-    ESBUILD,
-    [entry, "--bundle", "--minify", "--format=esm", "--platform=browser", "--external:react", "--external:react-dom", `--outfile=${out}`, "--log-level=error"],
-    { cwd: ROOT, stdio: "pipe" }
-  );
+  buildSync({
+    entryPoints: [entry],
+    bundle: true,
+    minify: true,
+    format: "esm",
+    platform: "browser",
+    external: ["react", "react-dom"],
+    outfile: out,
+    logLevel: "error",
+    absWorkingDir: ROOT,
+  });
   return statSync(out).size;
 }
 
