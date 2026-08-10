@@ -44,7 +44,7 @@ mode works by re-pointing ROLES at different stops.
 
 ## 2. Semantic roles
 
-109 roles. The **light** / **dark** columns give what the role POINTS AT; the two
+116 roles. The **light** / **dark** columns give what the role POINTS AT; the two
 `resolves to` columns give the composited sRGB value, so a translucent role shows the pixel a
 reader would sample rather than its recipe. A dark cell reading _constant_ means the role has no
 `.dark` override **on purpose** — that is declared by absence plus an allowlist entry in
@@ -100,7 +100,7 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 | `--color-text-warning-primary`       | `amber-600`   | `amber-400`   | `#e17100`         | `#ffb900`        |
 | `--color-text-error-primary`         | `red-600`     | `red-400`     | `#e7000b`         | `#ff6467`        |
 
-### Foreground (icons, dots, bars) (9)
+### Foreground (icons, dots, bars) (15)
 
 | role                               | light         | dark          | light resolves to | dark resolves to |
 | ---------------------------------- | ------------- | ------------- | ----------------- | ---------------- |
@@ -109,17 +109,24 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 | `--color-fg-quaternary_hover`      | `neutral-500` | _constant_    | `#737373`         | `#737373`        |
 | `--color-fg-disabled`              | `neutral-400` | `neutral-600` | `#a1a1a1`         | `#525252`        |
 | `--color-fg-white`                 | `#ffffff`     | _constant_    | `#ffffff`         | `#ffffff`        |
+| `--color-fg-success-primary`       | `green-600`   | `green-500`   | `#00a63e`         | `#00c950`        |
+| `--color-fg-warning-primary`       | `amber-600`   | `amber-500`   | `#e17100`         | `#fe9a00`        |
+| `--color-fg-error-primary`         | `red-600`     | `red-500`     | `#e7000b`         | `#fb2c36`        |
+| `--color-fg-success-primary_hover` | `green-700`   | `green-400`   | `#008236`         | `#05df72`        |
+| `--color-fg-warning-primary_hover` | `amber-700`   | `amber-400`   | `#bb4d00`         | `#ffb900`        |
+| `--color-fg-error-primary_hover`   | `red-700`     | `red-400`     | `#c10007`         | `#ff6467`        |
 | `--color-fg-brand-secondary`       | `brand-500`   | `brand-400`   | `#9e77ed`         | `#b692f6`        |
 | `--color-fg-brand-secondary_hover` | `brand-600`   | `brand-300`   | `#7f56d9`         | `#d6bbfb`        |
 | `--color-fg-error-secondary`       | `red-500`     | `red-400`     | `#fb2c36`         | `#ff6467`        |
 | `--color-fg-success-secondary`     | `green-500`   | `green-400`   | `#00c950`         | `#05df72`        |
 
-### Borders (8)
+### Borders (9)
 
 | role                           | light              | dark          | light resolves to | dark resolves to |
 | ------------------------------ | ------------------ | ------------- | ----------------- | ---------------- |
 | `--color-border-secondary`     | `neutral-200`      | `neutral-800` | `#e5e5e5`         | `#262626`        |
 | `--color-border-primary`       | `neutral-300`      | `neutral-700` | `#d4d4d4`         | `#404040`        |
+| `--color-border-strong`        | `neutral-400`      | `neutral-600` | `#a1a1a1`         | `#525252`        |
 | `--color-border-tertiary`      | `neutral-100`      | `neutral-900` | `#f5f5f5`         | `#171717`        |
 | `--color-border-secondary_alt` | `rgb(0 0 0 / 0.1)` | `neutral-800` | `#0000001a`       | `#262626`        |
 | `--color-border-brand`         | `brand-500`        | `brand-400`   | `#9e77ed`         | `#b692f6`        |

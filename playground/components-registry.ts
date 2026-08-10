@@ -29,6 +29,7 @@ const SidebarNavigationPage = page(() => import("./pages/SidebarNavigationPage")
 const HeaderNavigationPage = page(() => import("./pages/HeaderNavigationPage"), "HeaderNavigationPage");
 const DropdownMenuPage = page(() => import("./pages/DropdownMenuPage"), "DropdownMenuPage");
 const FileTriggerPage = page(() => import("./pages/FileTriggerPage"), "FileTriggerPage");
+const DropzonePage = page(() => import("./pages/DropzonePage"), "DropzonePage");
 const FormPage = page(() => import("./pages/FormPage"), "FormPage");
 const IconsPage = page(() => import("./pages/IconsPage"), "IconsPage");
 const IllustrationPage = page(() => import("./pages/IllustrationPage"), "IllustrationPage");
@@ -37,6 +38,7 @@ const InputPage = page(() => import("./pages/InputPage"), "InputPage");
 const NumberInputPage = page(() => import("./pages/NumberInputPage"), "NumberInputPage");
 const PaymentInputPage = page(() => import("./pages/PaymentInputPage"), "PaymentInputPage");
 const ProgressPage = page(() => import("./pages/ProgressPage"), "ProgressPage");
+const ProgressStepsPage = page(() => import("./pages/ProgressStepsPage"), "ProgressStepsPage");
 const RadioPage = page(() => import("./pages/RadioPage"), "RadioPage");
 const SelectPage = page(() => import("./pages/SelectPage"), "SelectPage");
 const SwitchPage = page(() => import("./pages/SwitchPage"), "SwitchPage");
@@ -44,6 +46,7 @@ const TabsPage = page(() => import("./pages/TabsPage"), "TabsPage");
 const TagInputPage = page(() => import("./pages/TagInputPage"), "TagInputPage");
 const TagPage = page(() => import("./pages/TagPage"), "TagPage");
 const TextareaPage = page(() => import("./pages/TextareaPage"), "TextareaPage");
+const VerificationCodeInputPage = page(() => import("./pages/VerificationCodeInputPage"), "VerificationCodeInputPage");
 const ToastPage = page(() => import("./pages/ToastPage"), "ToastPage");
 const TablePage = page(() => import("./pages/TablePage"), "TablePage");
 const TreePage = page(() => import("./pages/TreePage"), "TreePage");
@@ -51,6 +54,16 @@ const CalendarPage = page(() => import("./pages/CalendarPage"), "CalendarPage");
 const PaginationPage = page(() => import("./pages/PaginationPage"), "PaginationPage");
 const CalloutPage = page(() => import("./pages/CalloutPage"), "CalloutPage");
 const CardPage = page(() => import("./pages/CardPage"), "CardPage");
+const SkeletonPage = page(() => import("./pages/SkeletonPage"), "SkeletonPage");
+const ScrollAreaPage = page(() => import("./pages/ScrollAreaPage"), "ScrollAreaPage");
+const SeparatorPage = page(() => import("./pages/SeparatorPage"), "SeparatorPage");
+const AreaChartPage = page(() => import("./pages/AreaChartPage"), "AreaChartPage");
+const BarChartPage = page(() => import("./pages/BarChartPage"), "BarChartPage");
+const LineChartPage = page(() => import("./pages/LineChartPage"), "LineChartPage");
+const PieChartPage = page(() => import("./pages/PieChartPage"), "PieChartPage");
+const RadarChartPage = page(() => import("./pages/RadarChartPage"), "RadarChartPage");
+const RadialChartPage = page(() => import("./pages/RadialChartPage"), "RadialChartPage");
+const KanbanBoardPage = page(() => import("./pages/KanbanBoardPage"), "KanbanBoardPage");
 const TooltipPage = page(() => import("./pages/TooltipPage"), "TooltipPage");
 
 export type ComponentStatus = "ready" | "todo";
@@ -85,9 +98,11 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "number-input", title: "Number input", page: NumberInputPage, status: "ready" },
       { slug: "payment-input", title: "Payment input", page: PaymentInputPage, status: "ready" },
       { slug: "file-trigger", title: "File trigger", page: FileTriggerPage, status: "ready" },
+      { slug: "dropzone", title: "Dropzone", page: DropzonePage, status: "ready" },
       { slug: "date-input", title: "Date input", page: DateInputPage, status: "ready" },
       { slug: "date-picker", title: "Date picker", page: DatePickerPage, status: "ready" },
       { slug: "tag-input", title: "Tag input", page: TagInputPage, status: "ready" },
+      { slug: "verification-code-input", title: "Verification code", page: VerificationCodeInputPage, status: "ready" },
       { slug: "textarea", title: "Textarea", page: TextareaPage, status: "ready" },
       { slug: "select", title: "Select", page: SelectPage, status: "ready" },
       { slug: "combobox", title: "Combobox", page: ComboboxPage, status: "ready" },
@@ -118,6 +133,7 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "indicator", title: "Indicator", page: IndicatorPage, status: "ready" },
       { slug: "avatar", title: "Avatar", page: AvatarPage, status: "ready" },
       { slug: "progress", title: "Progress", page: ProgressPage, status: "ready" },
+      { slug: "progress-steps", title: "ProgressSteps", page: ProgressStepsPage, status: "ready" },
       { slug: "toast", title: "Toast", page: ToastPage, status: "ready" },
     ],
   },
@@ -129,6 +145,20 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "calendar", title: "Calendar", page: CalendarPage, status: "ready", wide: true },
       { slug: "pagination", title: "Pagination", page: PaginationPage, status: "ready" },
       { slug: "callout", title: "Callout", page: CalloutPage, status: "ready" },
+      { slug: "kanban-board", title: "Kanban board", page: KanbanBoardPage, status: "ready", wide: true },
+    ],
+  },
+  {
+    // The six chart components share ONE hidden recharts engine and one `series[]`/`ChartDatum[]`
+    // vocabulary, so they read as a family rather than as six more `Data` rows.
+    label: "Charts",
+    items: [
+      { slug: "area-chart", title: "Area chart", page: AreaChartPage, status: "ready", wide: true },
+      { slug: "bar-chart", title: "Bar chart", page: BarChartPage, status: "ready", wide: true },
+      { slug: "line-chart", title: "Line chart", page: LineChartPage, status: "ready", wide: true },
+      { slug: "pie-chart", title: "Pie chart", page: PieChartPage, status: "ready", wide: true },
+      { slug: "radar-chart", title: "Radar chart", page: RadarChartPage, status: "ready", wide: true },
+      { slug: "radial-chart", title: "Radial chart", page: RadialChartPage, status: "ready", wide: true },
     ],
   },
   {
@@ -144,7 +174,12 @@ export const REGISTRY: RegistryGroup[] = [
   },
   {
     label: "Layout",
-    items: [{ slug: "card", title: "Card", page: CardPage, status: "ready" }],
+    items: [
+      { slug: "card", title: "Card", page: CardPage, status: "ready" },
+      { slug: "scroll-area", title: "Scroll area", page: ScrollAreaPage, status: "ready" },
+      { slug: "separator", title: "Separator", page: SeparatorPage, status: "ready" },
+      { slug: "skeleton", title: "Skeleton", page: SkeletonPage, status: "ready" },
+    ],
   },
   {
     label: "Forms",

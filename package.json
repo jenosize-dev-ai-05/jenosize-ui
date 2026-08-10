@@ -88,6 +88,10 @@
       "types": "./dist/file-trigger.d.ts",
       "import": "./dist/file-trigger.js"
     },
+    "./dropzone": {
+      "types": "./dist/dropzone.d.ts",
+      "import": "./dist/dropzone.js"
+    },
     "./payment-input": {
       "types": "./dist/payment-input.d.ts",
       "import": "./dist/payment-input.js"
@@ -99,6 +103,10 @@
     "./tag-input": {
       "types": "./dist/tag-input.d.ts",
       "import": "./dist/tag-input.js"
+    },
+    "./verification-code-input": {
+      "types": "./dist/verification-code-input.d.ts",
+      "import": "./dist/verification-code-input.js"
     },
     "./breadcrumb": {
       "types": "./dist/breadcrumb.d.ts",
@@ -156,6 +164,10 @@
       "types": "./dist/progress.d.ts",
       "import": "./dist/progress.js"
     },
+    "./progress-steps": {
+      "types": "./dist/progress-steps.d.ts",
+      "import": "./dist/progress-steps.js"
+    },
     "./toast": {
       "types": "./dist/toast.d.ts",
       "import": "./dist/toast.js"
@@ -167,6 +179,10 @@
     "./tree": {
       "types": "./dist/tree.d.ts",
       "import": "./dist/tree.js"
+    },
+    "./kanban-board": {
+      "types": "./dist/kanban-board.d.ts",
+      "import": "./dist/kanban-board.js"
     },
     "./calendar": {
       "types": "./dist/calendar.d.ts",
@@ -191,6 +207,42 @@
     "./card": {
       "types": "./dist/card.d.ts",
       "import": "./dist/card.js"
+    },
+    "./skeleton": {
+      "types": "./dist/skeleton.d.ts",
+      "import": "./dist/skeleton.js"
+    },
+    "./scroll-area": {
+      "types": "./dist/scroll-area.d.ts",
+      "import": "./dist/scroll-area.js"
+    },
+    "./separator": {
+      "types": "./dist/separator.d.ts",
+      "import": "./dist/separator.js"
+    },
+    "./area-chart": {
+      "types": "./dist/area-chart.d.ts",
+      "import": "./dist/area-chart.js"
+    },
+    "./bar-chart": {
+      "types": "./dist/bar-chart.d.ts",
+      "import": "./dist/bar-chart.js"
+    },
+    "./line-chart": {
+      "types": "./dist/line-chart.d.ts",
+      "import": "./dist/line-chart.js"
+    },
+    "./pie-chart": {
+      "types": "./dist/pie-chart.d.ts",
+      "import": "./dist/pie-chart.js"
+    },
+    "./radar-chart": {
+      "types": "./dist/radar-chart.d.ts",
+      "import": "./dist/radar-chart.js"
+    },
+    "./radial-chart": {
+      "types": "./dist/radial-chart.d.ts",
+      "import": "./dist/radial-chart.js"
     },
     "./icons": {
       "types": "./dist/icons.d.ts",
@@ -218,6 +270,7 @@
   "scripts": {
     "build": "node scripts/clean-dist.mjs && tsup && pnpm build:css",
     "build:css": "tailwindcss -i src/styles/styles.css -o dist/styles.css --minify",
+    "build:play": "vite build --base ./ --outDir ../dist-play --emptyOutDir",
     "typecheck": "tsc --noEmit",
     "dev": "vite",
     "preview": "vite preview",
@@ -251,6 +304,8 @@
     "docs:check": "node scripts/check-docs-props.mjs --check",
     "docs:index": "node scripts/check-docs-index.mjs",
     "index:check": "node scripts/check-docs-index.mjs --check",
+    "changed:audit": "node scripts/check-changed-tags.mjs",
+    "changed:check": "node scripts/check-changed-tags.mjs --check",
     "play:audit": "node scripts/check-playground-code.mjs",
     "play:check": "node scripts/check-playground-code.mjs --check",
     "snippet:audit": "node scripts/check-playground-snippets.mjs",
@@ -263,6 +318,8 @@
     "slots:check": "node scripts/check-slots.mjs --check",
     "seamless:audit": "node scripts/check-seamless.mjs",
     "seamless:check": "node scripts/check-seamless.mjs --check",
+    "rule:audit": "node scripts/check-rules.mjs",
+    "rule:check": "node scripts/check-rules.mjs --check",
     "props:audit": "node scripts/check-prop-types.mjs",
     "props:check": "node scripts/check-prop-types.mjs --check",
     "state:audit": "node scripts/check-state-owner.mjs",
@@ -293,6 +350,7 @@
     "lucide-react": "^1.29.0",
     "react-day-picker": "^10.0.1",
     "react-hook-form": "^7.80.0",
+    "recharts": "^3.10.1",
     "tailwind-merge": "^3.0.0"
   },
   "peerDependencies": {

@@ -24,7 +24,13 @@ const GRAPH = join(ROOT, "graph.json");
 // The FOUNDATION layer: behavior/display primitives + the internal Field scaffold and
 // overlay motion helpers. Rule: a foundation module may import only OTHER foundation
 // modules (never a control). Controls may depend on anything, as long as it stays acyclic.
-const FOUNDATION = new Set(["button", "tooltip", "tag", "avatar", "badge", "indicator", "field", "overlay", "icons"]);
+// `skeleton` belongs here for the same reason `indicator` does — it is a styled <div> with no
+// behaviour, no focus and no accessible content, and it is the LEAF of this layer: it imports only
+// `lib/`, so it can never reach back up. It is in the set because five components render it
+// (avatar ×3, table, tree, sidebar-navigation) and a placeholder every loading state shares has to
+// be reachable from the foundation, or each one hand-rolls its own — which is the exact drift the
+// component was extracted to end.
+const FOUNDATION = new Set(["button", "tooltip", "tag", "avatar", "badge", "indicator", "skeleton", "field", "overlay", "icons"]);
 
 const dirs = readdirSync(COMPONENTS).filter((d) => statSync(join(COMPONENTS, d)).isDirectory());
 
@@ -51,7 +57,12 @@ function depsOf(comp) {
     for (const f of readdirSync(d)) {
       const p = join(d, f);
       if (statSync(p).isDirectory()) walk(p);
-      else if (/\.(ts|tsx)$/.test(f) && !f.endsWith(".test.tsx")) {
+      // `.test-d.tsx` is excluded alongside `.test.tsx`: both are test artefacts that never ship, and
+      // this graph is about the SHIPPED import graph. The distinction only started to matter once a
+      // family put its type probes in a shared internals folder — `chart/family.test-d.tsx` imports
+      // all six chart components, which made every one of them look like a cycle
+      // (`area-chart → chart → area-chart`) purely through a file no bundle contains.
+      else if (/\.(ts|tsx)$/.test(f) && !f.endsWith(".test.tsx") && !f.endsWith(".test-d.tsx")) {
         const src = readFileSync(p, "utf8");
         for (const spec of src.match(ANY_PARENT_IMPORT) ?? []) {
           // RESOLVE the specifier against the importing file rather than pattern-matching its `../`

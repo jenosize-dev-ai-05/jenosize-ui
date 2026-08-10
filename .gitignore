@@ -6,6 +6,9 @@ node_modules/
 dist/
 build/
 *.tsbuildinfo
+# `pnpm build:play` — the static playground bundle CI deploys to Pages. Built on the runner from
+# source every time, so a committed copy could only ever be stale (the mistake dist/ made on v0.1.0).
+dist-play/
 
 # logs / os
 *.log

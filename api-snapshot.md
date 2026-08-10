@@ -5,14 +5,18 @@
      Every line below is a public contract: a removed/renamed export or a changed
      signature is a BREAKING change for tag-pinned consumers. Review diffs carefully. -->
 
-## `jenosize-ui`  —  363 exports
+## `jenosize-ui`  —  490 exports
 
 - `interface` **ActiveFilter** — <K extends string = string> { key: K; label: string; display: string; clear: () => void; }
 - `function` **AlertDialog** — (props: AlertDialogProps): React.JSX.Element
-- `interface` **AlertDialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
+- `interface` **AlertDialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: PanelDividers; keepMounted?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `function` **ancestorIds** — <Id extends string>(nodes: readonly TreeNode<Id>[], id: Id): readonly Id[]
 - `function` **applyCardNumberEdit** — (rawValue: string, caret: number, previous: string, maxDigits?: number, inputType?: string): CardNumberEdit
 - `function` **applyTreeMove** — <Id extends string>(nodes: readonly TreeNode<Id>[], move: TreeMove<Id>): readonly TreeNode<Id>[]
+- `type` **AreaBand** — "detached" | "flush"
+- `function` **AreaChart** — <T extends object>({ fill, band, stacked, curve, ...rest }: AreaChartProps<T>): JSX.Element
+- `interface` **AreaChartProps** — <T extends object> extends CartesianChartBaseProps<T> { fill?: AreaFill; band?: AreaBand; stacked?: boolean; curve?: ChartCurve; }
+- `type` **AreaFill** — "gradient" | "solid" | "none"
 - `function` **attachChildren** — <Id extends string>(nodes: readonly TreeNode<Id>[], id: Id, children: readonly TreeNode<Id>[]): readonly TreeNode<Id>[]
 - `function` **Avatar** — (props: AvatarProps): React.JSX.Element
 - `function` **AvatarAddButton** — (props: AvatarAddButtonProps): React.JSX.Element
@@ -21,10 +25,10 @@
 - `function` **AvatarGroup** — (props: AvatarGroupProps): React.JSX.Element
 - `interface` **AvatarGroupProps** — { max?: number; total?: number; size?: AvatarSize; shape?: AvatarShape; spacing?: "normal" | "tight"; "aria-label"?: string; onReveal?: () => void; revealing?: boolean; children?: React.ReactNode; className?: string; }
 - `function` **AvatarLabelGroup** — (props: AvatarLabelGroupProps): React.JSX.Element
-- `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
+- `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; loading?: boolean; className?: string; }
 - `type` **AvatarLabelGroupSize** — "sm" | "md" | "lg"
 - `function` **AvatarProfilePhoto** — (props: AvatarProfilePhotoProps): React.JSX.Element
-- `interface` **AvatarProfilePhotoProps** — { src?: string; alt?: string; name?: string; size?: AvatarProfilePhotoSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
+- `interface` **AvatarProfilePhotoProps** — { src?: string; alt?: string; name?: string; size?: AvatarProfilePhotoSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; loading?: boolean; className?: string; }
 - `type` **AvatarProfilePhotoSize** — "sm" | "md" | "lg"
 - `interface` **AvatarProps** — { src?: string; alt?: string; name?: string; size?: AvatarSize; shape?: AvatarShape; border?: boolean; status?: AvatarStatus; verified?: boolean; count?: number; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; focusable?: boolean; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
 - `type` **AvatarShape** — "circle" | "square"
@@ -41,18 +45,24 @@
 - `type` **BadgeShape** — "badge" | "pill"
 - `type` **BadgeSize** — "sm" | "md" | "lg"
 - `type` **BadgeVariant** — "subtle" | "solid" | "outline"
+- `function` **BarChart** — <T extends object>({ stacked, layout, ...rest }: BarChartProps<T>): JSX.Element
+- `interface` **BarChartProps** — <T extends object> extends CartesianChartBaseProps<T> { stacked?: boolean; layout?: BarLayout; }
+- `type` **BarLayout** — "columns" | "bars"
 - `function` **Breadcrumb** — (props: BreadcrumbProps): React.JSX.Element | null
 - `type` **BreadcrumbDivider** — "chevron" | "slash"
 - `interface` **BreadcrumbItem** — { label?: React.ReactNode; ariaLabel?: string; leading?: React.ReactNode; trailing?: React.ReactNode; href?: string; onClick?: (event: React.MouseEvent<HTMLElement>) => void; render?: React.ReactElement; className?: string; }
 - `interface` **BreadcrumbProps** — { items: readonly BreadcrumbItem[]; variant?: BreadcrumbVariant; divider?: BreadcrumbDivider; bordered?: boolean; maxItems?: number; "aria-label"?: string; className?: string; }
 - `type` **BreadcrumbVariant** — "text" | "button"
+- `function` **bucketFiles** — (files: readonly File[], rules?: FileRules): BucketResult
+- `interface` **BucketResult** — { accepted: File[]; rejections: FileRejection[]; }
+- `function` **buildStepMap** — <V extends string>(items: readonly StepItem<V>[]): ReadonlyMap<V, StepItem<V>>
 - `function` **buildThemeScript** — (options?: ThemeScriptOptions): string
 - `interface` **BulkAction** — { label: string; icon?: React.ReactNode; tone?: SemanticColor; onClick: (ids: ReadonlySet<string>) => void; confirm?: { title: string; description?: string; confirmLabel?: string; }; }
 - `function` **Button** — (props: ButtonProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>
 - `interface` **ButtonProps** — extends useRender.ComponentProps<"button"> { variant?: ButtonVariant; color?: SemanticColor; size?: ButtonSize; leading?: React.ReactNode; trailing?: React.ReactNode; iconOnly?: boolean; loading?: boolean; showTextWhileLoading?: boolean; noTextPadding?: boolean; fullWidth?: boolean; overflow?: OverflowMode; seamless?: boolean; }
 - `type` **ButtonSize** — "xs" | "sm" | "md" | "lg" | "xl"
 - `function` **ButtonUtility** — (props: ButtonUtilityProps): React.JSX.Element
-- `interface` **ButtonUtilityProps** — extends useRender.ComponentProps<"button"> { variant?: ButtonUtilityVariant; size?: ButtonUtilitySize; icon?: React.ReactNode; tooltip?: string; tooltipSide?: TooltipSide; }
+- `interface` **ButtonUtilityProps** — extends useRender.ComponentProps<"button"> { variant?: ButtonUtilityVariant; color?: SemanticColor; size?: ButtonUtilitySize; icon?: React.ReactNode; tooltip?: string; tooltipSide?: TooltipSide; }
 - `type` **ButtonUtilitySize** — "xs" | "sm"
 - `type` **ButtonUtilityVariant** — "secondary" | "tertiary"
 - `type` **ButtonVariant** — "primary" | "secondary" | "tertiary" | "link"
@@ -74,9 +84,18 @@
 - `interface` **CardNumberEdit** — { value: string; caret: number; }
 - `type` **CardPadding** — SurfacePadding
 - `type` **CardPriority** — "primary" | "normal" | "hidden"
-- `interface` **CardProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "title"> { variant?: CardVariant; padding?: CardPadding; dividers?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: React.ReactNode; className?: string; children?: React.ReactNode; }
+- `interface` **CardProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "title"> { variant?: CardVariant; padding?: CardPadding; dividers?: PanelDividers; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: React.ReactNode; className?: string; children?: React.ReactNode; }
 - `type` **CardType** — "visa" | "mastercard" | "amex" | "unionpay" | "jcb" | "unknown"
 - `type` **CardVariant** — SurfaceVariant
+- `interface` **CartesianChartBaseProps** — <T extends object> { data: readonly T[]; x: keyof T & string; xGroup?: keyof T & string; series: readonly ChartSeries<NoInfer<T>>[]; palette?: ChartPalette; height?: number; legend?: ChartLegendPlacement; grid?: boolean; xLabel?: string; yLabel?: string; formatX?: (value: T[keyof T]) => string; formatValue?: (value: number) => string; tooltip?: boolean; tooltipTone?: TooltipTone; emptyMessage?: string; "aria-label"?: string; className?: string; }
+- `function` **cellKey** — <Col extends string, Lane extends string>(cell: KanbanCell<Col, Lane>): string
+- `type` **ChartColor** — "brand" | "blue" | "green" | "amber" | "red" | "neutral"
+- `type` **ChartCurve** — "monotone" | "linear" | "step"
+- `interface` **ChartDatum** — { label: string; value: number; color?: ChartColor; }
+- `type` **ChartLegendPlacement** — "top" | "right" | "bottom" | "left" | "none"
+- `type` **ChartPalette** — "brand" | "categorical"
+- `interface` **ChartSeries** — <T> { key: keyof T & string; label: string; color?: ChartColor; }
+- `type` **ChartSize** — "xs" | "sm" | "md" | "lg"
 - `function` **Checkbox** — (props: CheckboxProps): React.JSX.Element
 - `function` **CheckboxGroup** — <V extends string = string>(props: CheckboxGroupProps<V>): React.JSX.Element
 - `interface` **CheckboxGroupOption** — <V extends string = string> extends Option<V> { label: string; hint?: string; }
@@ -124,12 +143,12 @@
 - `function` **detectCardType** — (raw: string): CardType
 - `function` **Dialog** — (props: DialogProps): React.JSX.Element
 - `type` **DialogFooter** — React.ReactNode | ((close: () => void) => React.ReactNode)
-- `interface` **DialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; dismissible?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
+- `interface` **DialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: PanelDividers; keepMounted?: boolean; dismissible?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `type` **DialogSize** — "sm" | "md" | "lg"
 - `function` **Drawer** — (props: DrawerProps): React.JSX.Element
 - `type` **DrawerContainer** — HTMLElement | React.RefObject<HTMLElement | null> | null
 - `type` **DrawerFooter** — DialogFooter
-- `interface` **DrawerProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; side?: DrawerSide; size?: DrawerSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; dismissible?: boolean; container?: DrawerContainer; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DrawerFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
+- `interface` **DrawerProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; side?: DrawerSide; size?: DrawerSize; showClose?: boolean; dividers?: PanelDividers; keepMounted?: boolean; dismissible?: boolean; container?: DrawerContainer; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DrawerFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `type` **DrawerSide** — "left" | "right" | "top" | "bottom"
 - `type` **DrawerSize** — "sm" | "md" | "lg" | "fit"
 - `function` **DropdownMenu** — <V extends string = string>(props: DropdownMenuProps<V>): React.JSX.Element
@@ -139,30 +158,50 @@
 - `interface` **DropdownMenuGroupItem** — <V extends string = string> { id?: string; group: React.ReactNode; items: readonly DropdownMenuItem<V>[]; }
 - `type` **DropdownMenuItem** — <V extends string = string> DropdownMenuSeparatorItem | DropdownMenuGroupItem<V> | DropdownMenuCheckboxItem | DropdownMenuRadioItem<V> | DropdownMenuSubmenuItem<V> | DropdownMenuActionItem
 - `type` **DropdownMenuItemVariant** — "default" | "destructive"
-- `interface` **DropdownMenuProps** — <V extends string = string> { items: readonly DropdownMenuItem<V>[]; trigger?: React.ReactElement; size?: DropdownMenuSize; side?: DropdownMenuSide; align?: DropdownMenuAlign; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; modal?: boolean; header?: React.ReactNode; footer?: React.ReactNode; className?: string; }
+- `interface` **DropdownMenuProps** — <V extends string = string> { items: readonly DropdownMenuItem<V>[]; trigger?: React.ReactElement; size?: DropdownMenuSize; side?: DropdownMenuSide; align?: DropdownMenuAlign; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; modal?: boolean; header?: React.ReactNode; footer?: React.ReactNode; dividers?: PanelDividers; className?: string; }
 - `interface` **DropdownMenuRadioItem** — <V extends string = string> { type: "radio"; id?: string; options: ReadonlyArray<{ value: V; label: React.ReactNode; leading?: React.ReactNode; disabled?: boolean; className?: string; }>; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; label?: React.ReactNode; }
 - `type` **DropdownMenuSelectionIndicator** — "checkmark" | "checkbox"
 - `interface` **DropdownMenuSeparatorItem** — { separator: true; }
 - `type` **DropdownMenuSide** — "top" | "right" | "bottom" | "left"
 - `type` **DropdownMenuSize** — "sm" | "md" | "lg"
 - `interface` **DropdownMenuSubmenuItem** — <V extends string = string> { id?: string; label: React.ReactNode; items: readonly DropdownMenuItem<V>[]; leading?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
+- `function` **Dropzone** — (props: DropzoneProps & InternalProps): React.JSX.Element
+- `interface` **DropzoneProps** — extends Omit<useRender.ComponentProps<"button">, "children" | "onChange" | "color"> { accept?: string; multiple?: boolean; maxSize?: number; maxFiles?: number; fileCount?: number; acceptDirectory?: boolean; onFilesChange?: (files: File[]) => void; onReject?: (rejections: readonly FileRejection[]) => void; label?: React.ReactNode; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; disabled?: boolean; fullWidth?: boolean; className?: string; }
 - `type` **Era** — "ce" | "be"
 - `function` **expansionChildren** — <Row>(result: RowExpansion<Row> | null | undefined): readonly Row[] | null
 - `function` **expansionDetail** — <Row>(result: RowExpansion<Row> | null | undefined): React.ReactNode | null
 - `type` **ExpansionResolver** — <Row> (row: Row) => RowExpansion<Row> | null | undefined
+- `function` **extensionTone** — (extension: FileExtension): SemanticColor
 - `interface` **FacetFilter** — <Row> { kind: "facet"; label?: string; options?: readonly { value: string; label?: React.ReactNode }[]; getValue?: (row: Row) => string | readonly string[] | null | undefined; }
+- `const` **FILE_TONE** — { readonly pdf: "error"; readonly doc: "info"; readonly docx: "info"; readonly txt: "info"; readonly rtf: "info"; readonly md: "info"; readonly pages: "info"; readonly xls: "success"; readonly xlsx: "success"; readonly csv: "success"; readonly numbers: "success"; readonly png: "brand"; readonly jpg: "brand"; readonly jpeg: "brand"; readonly gif: "brand"; readonly svg: "brand"; readonly webp: "brand"; readonly avif: "brand"; readonly heic: "brand"; readonly zip: "warning"; readonly rar: "warning"; readonly "7z": "warning"; readonly tar: "warning"; readonly gz: "warning"; }
+- `const` **FILE_TONE_BUCKETS** — readonly { tone: SemanticColor; label: string; extensions: readonly string[]; }[]
+- `function` **fileExtension** — (nameOrType: string): string
+- `type` **FileExtension** — KnownFileExtension | (string & {})
+- `function` **fileGlyphSource** — (file: { name: string; type?: string; }): string
+- `function` **FileList** — (props: FileListProps): React.JSX.Element | null
+- `interface` **FileListProps** — extends Omit<React.ComponentPropsWithoutRef<"ul">, "children"> { files: readonly UploadFile[]; treatment?: FileListTreatment; onRemove?: (file: UploadFile) => void; onCancel?: (file: UploadFile) => void; onRetry?: (file: UploadFile) => void; fileIcon?: (file: UploadFile) => React.ReactNode; className?: string; }
+- `type` **FileListTreatment** — "bar" | "fill"
+- `interface` **FileRejection** — { file: File; reason: FileRejectReason; }
+- `type` **FileRejectReason** — "type" | "size" | "count" | "directory"
+- `interface` **FileRules** — { accept?: string; multiple?: boolean; maxSize?: number; maxFiles?: number; existingCount?: number; }
+- `function` **fileTone** — (nameOrType: string | undefined): SemanticColor
 - `function` **FileTrigger** — (props: FileTriggerProps): React.JSX.Element
 - `interface` **FileTriggerProps** — extends Omit<useRender.ComponentProps<"button">, "children"> { accept?: string; multiple?: boolean; defaultCamera?: "user" | "environment"; acceptDirectory?: boolean; onFilesChange?: (files: File[]) => void; name?: string; children?: React.ReactNode | ((state: FileTriggerState) => React.ReactNode); }
 - `interface` **FileTriggerState** — { open: () => void; }
+- `function` **FileTypeGlyph** — ({ extension, className }: FileTypeGlyphProps): JSX.Element
+- `interface` **FileTypeGlyphProps** — { extension: FileExtension; className?: string; }
 - `type` **FilterValue** — { kind: "facet"; values: readonly string[] } | { kind: "text"; value: string } | { kind: "number"; min?: number; max?: number } | { kind: "dateRange"; from?: string; to?: string }
+- `function` **firstEnabledStep** — <V extends string>(items: readonly StepItem<V>[]): V | undefined
 - `function` **flattenColumns** — <Row, K extends string>(columns: TableColumns<Row, K>): TableColumn<Row, K>[]
 - `function` **formatCardNumber** — (raw: string, maxDigits?: number): string
+- `function` **formatFileSize** — (bytes: number): string
+- `const` **GLYPH_BOX** — "relative size-10 shrink-0"
 - `function` **hasChecksumError** — (raw: string, maxDigits?: number): boolean
 - `function` **hasColumnGroups** — <Row, K extends string>(columns: TableColumns<Row, K>): boolean
 - `function` **HeaderNavigation** — (props: HeaderNavigationProps): React.JSX.Element
 - `type` **HeaderNavigationAlign** — "start" | "center"
 - `type` **HeaderNavigationMobile** — "sheet" | "none"
-- `interface` **HeaderNavigationProps** — { items: NavLink[]; activeHref?: string; onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void; logo?: React.ReactNode; logoHref?: string; actions?: React.ReactNode; secondary?: HeaderNavigationSecondary; subItems?: NavLink[]; secondaryActions?: React.ReactNode; align?: HeaderNavigationAlign; divider?: boolean; sticky?: boolean; mobile?: HeaderNavigationMobile; "aria-label"?: string; className?: string; }
+- `interface` **HeaderNavigationProps** — { items: NavLink[]; activeHref?: string; onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void; logo?: React.ReactNode; logoHref?: string; actions?: React.ReactNode; secondary?: HeaderNavigationSecondary; subItems?: NavLink[]; secondaryActions?: React.ReactNode; align?: HeaderNavigationAlign; dividers?: PanelDividers; sticky?: boolean; mobile?: HeaderNavigationMobile; "aria-label"?: string; className?: string; }
 - `type` **HeaderNavigationSecondary** — "buttons" | "tabs" | "none"
 - `type` **HourCycle** — 12 | 24
 - `function` **Illustration** — ({ type, size, className }: IllustrationProps): React.JSX.Element
@@ -181,14 +220,39 @@
 - `interface` **InputAddonProps** — { size?: InputSize; children: React.ReactNode; className?: string; }
 - `interface` **InputProps** — extends Omit<React.ComponentPropsWithoutRef<"input">, "size" | "prefix" | "value" | "defaultValue"> { size?: InputSize; fullWidth?: boolean; type?: "text" | "email" | "password"; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; scrollFade?: boolean; hideRequiredIndicator?: boolean; value?: string | number; defaultValue?: string | number; }
 - `type` **InputSize** — "sm" | "md" | "lg"
+- `function` **invalidAcceptEntries** — (accept: string): string[]
 - `function` **isBranch** — <Id extends string>(node: TreeNode<Id>): boolean
 - `function` **isColumnGroup** — <Row, K extends string>(entry: TableColumn<Row, K> | TableColumnGroup<Row, K>): entry is TableColumnGroup<Row, K>
 - `function` **isCompleteCardNumber** — (raw: string, maxDigits?: number): boolean
 - `function` **isDescendant** — <Id extends string>(nodes: readonly TreeNode<Id>[], id: Id, candidate: Id): boolean
+- `function` **isFileTypeAccepted** — (file: File, accept?: string): boolean
 - `function` **isLengthSettled** — (raw: string, maxDigits?: number): boolean
 - `function` **isOptionGroup** — <O extends Option>(entry: OptionOrGroup<O>): entry is OptionGroup<O>
 - `function` **isSemanticColor** — (x: unknown): x is SemanticColor
 - `function` **isWireDate** — (value: string): boolean
+- `function` **KanbanBoard** — <Item, Col extends string = string, Lane extends string = string>(props: KanbanBoardProps<Item, Col, Lane>): React.JSX.Element
+- `interface` **KanbanBoardProps** — <Item, Col extends string = string, Lane extends string = string> { board: UseKanbanResult<Item, Col, Lane>; size?: KanbanSize; surface?: KanbanSurface; cardSurface?: KanbanCardSurface; handle?: KanbanHandle; height?: KanbanHeight; loading?: boolean; "aria-label"?: string; "aria-labelledby"?: string; className?: string; }
+- `type` **KanbanCardSurface** — SurfaceVariant
+- `interface` **KanbanCell** — <Col extends string = string, Lane extends string = string> { column: Col; lane: Lane | null; }
+- `interface` **KanbanCellView** — <Item, Col extends string, Lane extends string> { column: Col; lane: Lane | null; items: readonly Item[]; }
+- `interface` **KanbanColumn** — <Col extends string = string> { id: Col; title: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; actions?: KanbanColumnActions<Col>; emptyMessage?: React.ReactNode; collapsible?: boolean; disabled?: boolean; className?: string; }
+- `interface` **KanbanColumnActions** — <Col extends string = string> { add?: { label: string; icon?: React.ReactNode; onClick: (columnId: Col) => void; }; menu?: readonly DropdownMenuItem[]; }
+- `interface` **KanbanColumnMove** — <Col extends string = string> { id: Col; index: number; }
+- `interface` **KanbanColumnReorder** — <Col extends string = string> { onColumnMove: (move: KanbanColumnMove<Col>) => void; canMoveColumn?: (move: KanbanColumnMove<Col>) => boolean; }
+- `interface` **KanbanDraft** — <Col extends string = string, Lane extends string = string> { id: string; label: string; from: KanbanPosition<Col, Lane>; target: KanbanCell<Col, Lane> | null; index: number | null; point: Point | null; kind: "pointer" | "keyboard"; }
+- `type` **KanbanHandle** — "card" | "grip"
+- `type` **KanbanHeight** — "auto" | "fill"
+- `interface` **KanbanLane** — <Lane extends string = string> { id: Lane; title: React.ReactNode; leading?: React.ReactNode; collapsible?: boolean; }
+- `interface` **KanbanLanesOptions** — <Item, Lane extends string = string> { lanes: readonly KanbanLane<Lane>[]; getLaneId: (item: Item) => NoInfer<Lane>; }
+- `interface` **KanbanLaneView** — <Item, Col extends string, Lane extends string> { lane: KanbanLane<Lane> | null; cells: readonly KanbanCellView<Item, Col, Lane>[]; }
+- `interface` **KanbanLoadMore** — <Col extends string = string, Lane extends string = string> { hasMore: (cell: KanbanCell<Col, Lane>) => boolean; loadMore: (cell: KanbanCell<Col, Lane>) => Promise<void>; total?: (cell: KanbanCell<Col, Lane>) => number; rootMargin?: number; }
+- `interface` **KanbanMove** — <Col extends string = string, Lane extends string = string> { id: string; from: KanbanPosition<Col, Lane>; to: KanbanPosition<Col, Lane>; }
+- `interface` **KanbanPosition** — <Col extends string = string, Lane extends string = string> extends KanbanCell<Col, Lane> { index: number; }
+- `type` **KanbanSize** — "sm" | "md"
+- `type` **KanbanSurface** — SurfaceVariant | "plain"
+- `type` **KnownFileExtension** — keyof typeof FILE_TONE
+- `function` **LineChart** — <T extends object>({ curve, dashed, dots, ...rest }: LineChartProps<T>): JSX.Element
+- `interface` **LineChartProps** — <T extends object> extends CartesianChartBaseProps<T> { curve?: ChartCurve; dashed?: boolean; dots?: boolean; }
 - `type` **LinkRel** — "noopener" | "noreferrer" | "nofollow" | "external"
 - `function` **luhnValid** — (raw: string): boolean
 - `function` **NativeSelect** — (props: NativeSelectProps): React.JSX.Element
@@ -201,8 +265,7 @@
 - `interface` **NavLink** — { label: string; href?: string; match?: NavMatch; leading?: React.ReactNode; trailing?: React.ReactNode; action?: NavRowAction; disabled?: boolean; onClick?: (event: React.MouseEvent<HTMLElement>) => void; className?: string; items?: NavLink[]; defaultOpen?: boolean; }
 - `type` **NavMatch** — "exact" | "prefix"
 - `interface` **NavRowAction** — { label: string; icon: React.ReactNode; onClick?: (event: React.MouseEvent<HTMLElement>) => void; items?: readonly DropdownMenuItem[]; reveal?: NavActionReveal; }
-- `interface` **NavSeparator** — { separator: true; variant?: NavSeparatorVariant; }
-- `type` **NavSeparatorVariant** — "line" | "dot"
+- `interface` **NavSeparator** — { separator: true; texture?: RuleTexture; }
 - `interface` **NumberFilter** — { kind: "number"; label?: string; }
 - `function` **NumberInput** — (props: NumberInputProps): React.JSX.Element
 - `type` **NumberInputOnValueChange** — NonNullable<NumberFieldRootProps["onValueChange"]>
@@ -220,33 +283,53 @@
 - `type` **PaginationColor** — "brand" | "neutral"
 - `interface` **PaginationProps** — { page: number; pageCount: number; onPageChange: (page: number) => void; pageSize?: number; pageSizeOptions?: readonly number[]; onPageSizeChange?: (size: number) => void; totalItems?: number; variant?: PaginationVariant; align?: PaginationAlign; color?: PaginationColor; goto?: boolean; siblingCount?: number; disabled?: boolean; className?: string; }
 - `type` **PaginationVariant** — "numbered" | "compact" | "minimal"
+- `type` **PanelDividers** — RuleTexture | "none"
 - `interface` **ParsedFormat** — { segs: SegSpec[]; hasDate: boolean; hasTime: boolean; hasSeconds: boolean; hourCycle: HourCycle; dateOrder: DateOrder; }
 - `function` **parseEvent** — <T extends WireDates>(raw: T): { start: Date; end: Date; }
 - `function` **PaymentInput** — <const A extends readonly CardType[] = readonly CardType[]>(props: PaymentInputProps<A>): React.JSX.Element
 - `interface` **PaymentInputChangeMeta** — { cardType: CardType; digits: string; accepted: boolean; }
 - `interface` **PaymentInputProps** — <A extends readonly CardType[] = readonly CardType[]> { size?: PaymentInputSize; value?: string; defaultValue?: string; onValueChange?: (value: string, meta: PaymentInputChangeMeta) => void; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; acceptedBrands?: A; defaultBrand?: A[number] | "unknown"; brandError?: string; luhnError?: string; maxDigits?: number; required?: boolean; hideRequiredIndicator?: boolean; disabled?: boolean; fullWidth?: boolean; scrollFade?: boolean; placeholder?: string; name?: string; id?: string; leading?: React.ReactNode; trailing?: React.ReactNode; leadingAddon?: React.ReactNode; trailingAddon?: React.ReactNode; className?: string; }
 - `type` **PaymentInputSize** — "sm" | "md" | "lg"
+- `function` **PieChart** — ({ data, donut, size, palette, legend, formatValue, tooltip, tooltipTone, emptyMessage, className, "aria-label": ariaLabel, }: PieChartProps): JSX.Element
+- `interface` **PieChartProps** — { data: readonly ChartDatum[]; donut?: PieDonut; size?: ChartSize; palette?: ChartPalette; legend?: ChartLegendPlacement; formatValue?: (value: number) => string; tooltip?: boolean; tooltipTone?: TooltipTone; emptyMessage?: string; "aria-label"?: string; className?: string; }
+- `type` **PieDonut** — false | "thin" | "regular" | "thick"
 - `function` **Popover** — (props: PopoverProps): React.JSX.Element
 - `type` **PopoverAlign** — "start" | "center" | "end"
 - `type` **PopoverFooter** — React.ReactNode | ((close: () => void) => React.ReactNode)
-- `interface` **PopoverProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; side?: PopoverSide; align?: PopoverAlign; sideOffset?: number; alignOffset?: number; size?: PopoverSize; showClose?: boolean; dividers?: boolean; modal?: boolean; keepMounted?: boolean; dismissible?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: PopoverFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
+- `interface` **PopoverProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; side?: PopoverSide; align?: PopoverAlign; sideOffset?: number; alignOffset?: number; size?: PopoverSize; showClose?: boolean; dividers?: PanelDividers; modal?: boolean; keepMounted?: boolean; dismissible?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: PopoverFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `type` **PopoverSide** — "top" | "right" | "bottom" | "left"
 - `type` **PopoverSize** — "sm" | "md" | "lg"
 - `function` **Progress** — (props: ProgressProps): React.JSX.Element
 - `interface` **ProgressProps** — { value: number; min?: number; max?: number; overage?: boolean; valuePosition?: ProgressValuePosition; formatValue?: (value: number, percent: number) => string; size?: ProgressSize; "aria-label"?: string; "aria-labelledby"?: string; className?: string; }
 - `type` **ProgressSize** — "sm" | "md"
+- `function` **ProgressSteps** — <V extends string = string>(props: ProgressStepsProps<V>): React.JSX.Element
+- `interface` **ProgressStepsProps** — <V extends string = string> { steps: UseStepsResult<V>; marker?: StepMarker; labels?: boolean; connector?: StepConnector; orientation?: StepOrientation; size?: StepSize; "aria-label"?: string; className?: string; }
 - `type` **ProgressValuePosition** — "none" | "right" | "bottom" | "top-floating" | "bottom-floating"
+- `function` **RadarChart** — <T extends object>({ data, angle, series, palette, max, gridRings, height, legend, formatValue, tooltip, tooltipTone, emptyMessage, className, "aria-label": ariaLabel, }: RadarChartProps<T>): React.JSX.Element
+- `interface` **RadarChartProps** — <T extends object> { data: readonly T[]; angle: keyof T & string; series: readonly ChartSeries<NoInfer<T>>[]; palette?: ChartPalette; max?: number | "auto"; gridRings?: number; height?: number; legend?: ChartLegendPlacement; formatValue?: (value: number) => string; tooltip?: boolean; tooltipTone?: TooltipTone; emptyMessage?: string; "aria-label"?: string; className?: string; }
+- `function` **RadialChart** — ({ data, size, palette, label, description, max, track, legend, formatValue, tooltip, tooltipTone, emptyMessage, className, "aria-label": ariaLabel, }: RadialChartProps): JSX.Element
+- `interface` **RadialChartProps** — { data: readonly ChartDatum[]; size?: ChartSize; palette?: ChartPalette; label?: string; description?: string; max?: number | "auto"; track?: boolean; legend?: ChartLegendPlacement; formatValue?: (value: number) => string; tooltip?: boolean; tooltipTone?: TooltipTone; emptyMessage?: string; "aria-label"?: string; className?: string; }
 - `const` **RadioGroup** — <V extends string = string>(props: RadioGroupProps<V>): React.JSX.Element
 - `type` **RadioGroupOrientation** — "vertical" | "horizontal"
 - `interface` **RadioGroupProps** — <V extends string = string> extends Omit< React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children" > { value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V, event: Event) => void; size?: RadioGroupSize; orientation?: RadioGroupOrientation; name?: string; disabled?: boolean; required?: boolean; label?: React.ReactNode; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; bordered?: boolean; fullWidth?: boolean; options?: OptionList<RadioOption<V>>; className?: string; }
 - `type` **RadioGroupSize** — "md" | "lg"
 - `interface` **RadioOption** — <V extends string = string> extends Option<V> { label: string; hint?: string; className?: string; }
+- `function` **reduceUpload** — (rows: readonly UploadFile[], id: string, event: UploadEvent): UploadFile[]
 - `type` **ResolvedTheme** — "light" | "dark"
 - `function` **resolvePreset** — (preset: DatePreset): DateRangeValue
+- `function` **resolveStepStatus** — <V extends string>(args: { value: V; current: V; completed: ReadonlySet<V>; errors: ReadonlyMap<V, string>; override?: StepStatusOverride; }): StepStatus
 - `type` **RowAction** — { label: string; icon?: React.ReactNode; onClick?: () => void; tone?: SemanticColor; disabled?: boolean; } & ( | { href: string; confirm?: never } | { href?: never; confirm?: { title: string; description?: string; confirmLabel?: string; }; } )
-- `type` **RowActions** — <Row> { variant?: "icons"; items: (row: Row) => readonly (RowAction & { icon: React.ReactNode })[]; max?: number; } | { variant: "links"; items: (row: Row) => readonly RowAction[]; max?: number; } | { variant: "menu"; items: (row: Row) => readonly RowMenuItem[]; }
+- `type` **RowActions** — <Row> (row: Row) => readonly RowActionSlot[]
+- `type` **RowActionSlot** — (RowAction & { display: "icon"; icon: React.ReactNode; items?: never }) | (RowAction & { display: "link"; items?: never }) | { display: "menu"; items: readonly RowMenuItem[]; label?: string; disabled?: boolean; /* A menu is not an action, and these five are `never` rather than merely absent for the same * reason `RowAction`'s `{ href, confirm }` pair is: the realistic mistake is a COPY-PASTED * icon slot with `display` swapped, and absence alone only rejects a FRESH object literal — * `never` rejects it through a variable too. What each would have meant: * `onClick` / `href` — a trigger that both opens a menu and does something else is two * controls wearing one box. * `confirm` — a JavaScript gate on opening a popup gates nothing. * `tone` — a red ⋮ mislabels a menu whose rows are mixed; a destructive ROW tints itself. * `icon` — the ⋮ is this component's OWN fixed glyph, which AGENTS §4 says is not a slot. * In a mixed row it is also the one mark that says "this slot is a menu and the others * are actions", so making it swappable would destroy the affordance. */ onClick?: never; href?: never; confirm?: never; tone?: never; icon?: never; }
 - `type` **RowExpansion** — <Row> { children: readonly Row[]; detail?: never } | { detail: React.ReactNode; children?: never }
 - `type` **RowMenuItem** — RowAction | DropdownMenuSeparatorItem | DropdownMenuCheckboxItem | DropdownMenuRadioItem | { group: React.ReactNode; items: readonly RowMenuItem[] } | { label: React.ReactNode; items: readonly RowMenuItem[]; icon?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
+- `type` **RuleAxis** — "y" | "x"
+- `type` **RuleTexture** — "line" | "dot" | "dashed"
+- `type` **RuleTone** — "default" | "strong"
+- `type` **RuleWeight** — "hairline" | "thick"
+- `function` **ScrollArea** — ({ axis, fade, composite, className, style, viewportRef, children }: ScrollAreaProps): React.JSX.Element
+- `type` **ScrollAreaAxis** — "vertical" | "horizontal" | "both"
+- `interface` **ScrollAreaProps** — { axis?: ScrollAreaAxis; fade?: boolean; composite?: boolean; className?: string; style?: React.CSSProperties; viewportRef?: React.Ref<HTMLDivElement>; children: React.ReactNode; }
 - `const` **Select** — <Value extends string = string, Multiple extends boolean | undefined = false>(props: SelectProps<Value, Multiple>): React.JSX.Element
 - `type` **SelectAction** — { label: React.ReactNode; onClick: () => void; icon?: React.ReactNode; }
 - `type` **SelectDisplay** — MultiDisplay
@@ -259,19 +342,42 @@
 - `type` **SelectSize** — "sm" | "md" | "lg"
 - `const` **SEMANTIC_COLORS** — readonly ["neutral", "brand", "success", "warning", "error", "info"]
 - `type` **SemanticColor** — "neutral" | "brand" | "success" | "warning" | "error" | "info"
+- `function` **Separator** — <O extends SeparatorOrientation = "horizontal">(props: SeparatorProps<O>): JSX.Element
+- `type` **SeparatorLength** — "sm" | "md" | "full"
+- `type` **SeparatorOrientation** — "horizontal" | "vertical"
+- `interface` **SeparatorProps** — <O extends SeparatorOrientation = "horizontal"> { orientation?: O; texture?: RuleTexture; tone?: RuleTone; weight?: RuleWeight; length?: O extends "vertical" ? SeparatorLength : never; decorative?: boolean; className?: string; render?: BaseSeparatorProps["render"]; }
 - `function` **serializeEvent** — <E extends CalendarEvent>(event: E): WireDates
 - `type` **SidebarBreakpoint** — "sm" | "md" | "lg" | "xl"
 - `interface` **SidebarContextValue** — { collapsed: boolean; setCollapsed: (collapsed: boolean) => void; toggle: () => void; }
 - `function` **SidebarNavigation** — (props: SidebarNavigationProps): React.JSX.Element
 - `type` **SidebarNavigationAccent** — "brand" | "neutral"
+- `interface` **SidebarNavigationBrand** — { logo: React.ReactNode; name?: string; href?: string; onClick?: (event: React.MouseEvent<HTMLElement>) => void; }
 - `type` **SidebarNavigationGuide** — "line" | "dot" | "none"
-- `interface` **SidebarNavigationProps** — { items: NavItem[]; activeHref?: string; onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void; accent?: SidebarNavigationAccent; guide?: SidebarNavigationGuide; header?: React.ReactNode; footerItems?: NavLink[]; footer?: React.ReactNode; collapsed?: boolean; toggle?: boolean; loading?: boolean; "aria-label"?: string; className?: string; }
+- `interface` **SidebarNavigationProps** — { items: NavItem[]; activeHref?: string; onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void; accent?: SidebarNavigationAccent; guide?: SidebarNavigationGuide; brand?: SidebarNavigationBrand; header?: SidebarNavigationSlot; footerItems?: NavLink[]; footer?: SidebarNavigationSlot; collapsed?: boolean; toggle?: boolean; loading?: boolean; "aria-label"?: string; className?: string; }
+- `type` **SidebarNavigationSlot** — React.ReactNode | ((state: { collapsed: boolean }) => React.ReactNode)
 - `function` **SidebarProvider** — (props: SidebarProviderProps): React.JSX.Element
 - `interface` **SidebarProviderProps** — { collapsed?: boolean; defaultCollapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; storageKey?: string; shortcut?: boolean; collapseBelow?: SidebarBreakpoint; children?: React.ReactNode; }
 - `function` **SidebarTrigger** — ({ className }: SidebarTriggerProps): React.JSX.Element
 - `interface` **SidebarTriggerProps** — { className?: string; }
+- `function` **Skeleton** — ({ shape, className }: SkeletonProps): React.JSX.Element
+- `interface` **SkeletonProps** — { shape?: SkeletonShape; className?: string; }
+- `type` **SkeletonShape** — "bar" | "circle"
+- `function` **SkeletonText** — ({ lines, size, className }: SkeletonTextProps): React.JSX.Element
+- `interface` **SkeletonTextProps** — { lines?: number; size?: SkeletonTextSize; className?: string; }
+- `type` **SkeletonTextSize** — "sm" | "md" | "lg"
 - `type` **SlotDuration** — 15 | 30 | 60
 - `type` **SortDirection** — "asc" | "desc"
+- `function` **splitBatchProgress** — (sizes: readonly number[], loaded: number): number[]
+- `type` **StepConnector** — RuleTexture | "none"
+- `interface` **StepItem** — <V extends string = string> { value: V; label: string; description?: string; icon?: React.ReactNode; disabled?: boolean; status?: StepStatusOverride; validate?: () => string | null | Promise<string | null>; content?: React.ReactNode | (() => React.ReactNode); className?: string; }
+- `type` **StepMarker** — "dot" | "number" | "icon" | "featured" | "bar"
+- `type` **StepMount** — "visited" | "all" | "current"
+- `type` **StepOrientation** — "horizontal" | "vertical"
+- `function` **StepPanel** — <V extends string = string>(props: StepPanelProps<V>): React.JSX.Element
+- `interface` **StepPanelProps** — <V extends string = string> { steps: UseStepsResult<V>; mount?: StepMount; className?: string; }
+- `type` **StepSize** — "sm" | "md" | "lg"
+- `type` **StepStatus** — "incomplete" | "current" | "complete" | "error" | "skipped"
+- `type` **StepStatusOverride** — Extract<StepStatus, "error" | "skipped">
 - `const` **SURFACE_PADDINGS** — readonly SurfacePadding[]
 - `const` **SURFACE_VARIANTS** — readonly SurfaceVariant[]
 - `type` **SurfacePadding** — "none" | "sm" | "md" | "lg"
@@ -287,7 +393,7 @@
 - `type` **TableFilters** — <K extends string = string> Readonly<Partial<Record<K, FilterValue>>>
 - `interface` **TablePaginateOptions** — { page?: number; defaultPage?: number; onPageChange?: (page: number) => void; pageSize?: number; defaultPageSize?: number; onPageSizeChange?: (size: number) => void; rowCount?: number; }
 - `interface` **TablePaginationOptions** — { variant?: PaginationVariant; align?: PaginationAlign; color?: PaginationColor; goto?: boolean; siblingCount?: number; }
-- `interface` **TableProps** — <Row, K extends string = string> { table: UseTableResult<Row, K>; size?: TableSize; treatment?: TableTreatment; rowHover?: TableRowHover; title?: React.ReactNode; badge?: React.ReactNode; description?: React.ReactNode; headerActions?: React.ReactNode; caption?: string; rowActions?: RowActions<Row>; rowClick?: TableRowClick<Row>; toolbar?: TableToolbar; bulkActions?: readonly BulkAction[]; pagination?: boolean | PaginationVariant | TablePaginationOptions; pageSizeOptions?: readonly number[]; loading?: boolean; loadingRows?: number; empty?: React.ReactNode; error?: React.ReactNode; onRetry?: () => void; stickyHeader?: boolean; maxHeight?: number; responsive?: TableResponsive; className?: string; }
+- `interface` **TableProps** — <Row, K extends string = string> { table: UseTableResult<Row, K>; size?: TableSize; treatment?: TableTreatment; dividers?: PanelDividers; rowHover?: TableRowHover; title?: React.ReactNode; badge?: React.ReactNode; description?: React.ReactNode; headerActions?: React.ReactNode; caption?: string; rowActions?: RowActions<Row>; rowClick?: TableRowClick<Row>; toolbar?: TableToolbar; bulkActions?: readonly BulkAction[]; pagination?: boolean | PaginationVariant | TablePaginationOptions; pageSizeOptions?: readonly number[]; loading?: boolean; loadingRows?: number; empty?: React.ReactNode; error?: React.ReactNode; onRetry?: () => void; stickyHeader?: boolean; maxHeight?: number; responsive?: TableResponsive; className?: string; }
 - `type` **TableResponsive** — "scroll" | "cards"
 - `type` **TableRowClick** — <Row> "none" | "select" | "expand" | ((row: Row) => void)
 - `type` **TableRowHover** — "highlight" | "none"
@@ -337,10 +443,12 @@
 - `interface` **ToastUpdateOptions** — extends Omit<ToastOptions, "position"> { title?: string; type?: ToastType; }
 - `const` **Tooltip** — (props: TooltipProps): React.JSX.Element
 - `type` **TooltipAlign** — "start" | "center" | "end"
-- `interface` **TooltipProps** — { content: React.ReactNode; description?: React.ReactNode; children: React.ReactElement; size?: TooltipSize; side?: TooltipSide; align?: TooltipAlign; showArrow?: boolean; collisionBoundary?: BaseTooltip.Positioner.Props["collisionBoundary"]; collisionPadding?: BaseTooltip.Positioner.Props["collisionPadding"]; delay?: number; closeDelay?: number; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean, event: Event) => void; disabled?: boolean; className?: string; }
+- `interface` **TooltipProps** — { content: React.ReactNode; description?: React.ReactNode; children: React.ReactElement; size?: TooltipSize; tone?: TooltipTone; side?: TooltipSide; align?: TooltipAlign; showArrow?: boolean; collisionBoundary?: BaseTooltip.Positioner.Props["collisionBoundary"]; collisionPadding?: BaseTooltip.Positioner.Props["collisionPadding"]; delay?: number; closeDelay?: number; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean, event: Event) => void; disabled?: boolean; className?: string; }
 - `interface` **TooltipProviderProps** — { delay?: number; closeDelay?: number; timeout?: number; children?: React.ReactNode; }
 - `type` **TooltipSide** — "top" | "right" | "bottom" | "left"
 - `type` **TooltipSize** — "md" | "lg"
+- `type` **TooltipTone** — "surface" | "inverse"
+- `function` **toUploadFile** — (file: File): UploadFile
 - `function` **Tree** — <Id extends string = string>(props: TreeProps<Id>): React.JSX.Element
 - `type` **TreeCheckedState** — "checked" | "unchecked" | "mixed"
 - `type` **TreeDragHandle** — "row" | "grip"
@@ -355,10 +463,21 @@
 - `type` **TreeSize** — "md" | "lg"
 - `type` **TreeSlot** — React.ReactNode | ((state: TreeNodeState) => React.ReactNode)
 - `interface` **TreeToggleOptions** — { range?: boolean; additive?: boolean; }
+- `interface` **UploadContext** — { signal: AbortSignal; onProgress: (percent: number, fileIndex?: number) => void; }
+- `type` **UploadEvent** — { type: "progress"; percent: number } | { type: "complete" } | { type: "failed"; error: string } | { type: "retry" }
+- `interface` **UploadFile** — { id: string; name: string; size: number; status: UploadStatus; progress?: number; type?: string; error?: string; }
+- `type` **UploadStatus** — "uploading" | "complete" | "failed"
+- `type` **UploadTransport** — <T = unknown> (files: File[], ctx: UploadContext) => Promise<readonly T[]>
 - `function` **useCalendar** — <E extends CalendarEvent>(options: UseCalendarOptions<E>): UseCalendarResult<E>
 - `interface` **UseCalendarOptions** — <E extends CalendarEvent> { events: readonly E[]; view?: CalendarView; defaultView?: CalendarView; onViewChange?: (view: CalendarView) => void; focusedDate?: Date; defaultFocusedDate?: Date; onFocusedDateChange?: (date: Date) => void; timeZone?: string; locale?: Locale; weekStartsOn?: WeekStart; era?: Era; now?: Date; hours?: [number, number]; slotDuration?: SlotDuration; onEventClick?: (event: E) => void; onSlotClick?: (range: { start: Date; end: Date; allDay: boolean }) => void; onEventChange?: (event: E, next: { start: Date; end: Date }) => void; canPlace?: (draft: { event: E | null; start: Date; end: Date; allDay: boolean }) => boolean; }
 - `interface` **UseCalendarResult** — <E extends CalendarEvent> { view: CalendarView; setView: (view: CalendarView) => void; focusedDate: Date; setFocusedDate: (date: Date) => void; prev: () => void; next: () => void; today: () => void; periodLabel: string; rangeLabel: string; monthLabel: string; weekLabel: string; todayLabel: { month: string; day: string }; visibleRange: { start: Date; end: Date }; visibleEvents: readonly E[]; config: CalendarConfig; layout: CalendarLayout<E>; draft: CalendarDraft<E> | null; setDraft: (draft: CalendarDraft<E> | null) => void; grabbed: E | null; setGrabbed: (event: E | null) => void; canPlace: (draft: { event: E | null; start: Date; end: Date; allDay: boolean }) => boolean; onEventClick: (event: E) => void; onSlotClick: (range: { start: Date; end: Date; allDay: boolean }) => void; commit: (event: E, next: { start: Date; end: Date }) => void; }
+- `function` **useKanban** — <Item, const Col extends string = string, const Lane extends string = string>(options: UseKanbanOptions<Item, Col, Lane>): UseKanbanResult<Item, Col, Lane>
+- `interface` **UseKanbanOptions** — <Item, Col extends string = string, Lane extends string = string> { items: readonly Item[]; columns: readonly KanbanColumn<Col>[]; getItemId: (item: Item) => string; getColumnId: (item: Item) => NoInfer<Col>; getItemLabel: (item: Item) => string; card: (item: Item) => React.ReactNode; onMove: (move: KanbanMove<Col, Lane>) => void; canMove?: (move: KanbanMove<Col, Lane>) => boolean; disabledItems?: (item: Item) => boolean; lanes?: KanbanLanesOptions<Item, Lane>; columnReorder?: false | KanbanColumnReorder<Col>; paging?: false | KanbanLoadMore<Col, Lane>; collapsedColumns?: ReadonlySet<NoInfer<Col>> | readonly NoInfer<Col>[]; defaultCollapsedColumns?: readonly NoInfer<Col>[]; onCollapsedColumnsChange?: (ids: ReadonlySet<Col>) => void; collapsedLanes?: ReadonlySet<NoInfer<Lane>> | readonly NoInfer<Lane>[]; defaultCollapsedLanes?: readonly NoInfer<Lane>[]; onCollapsedLanesChange?: (ids: ReadonlySet<Lane>) => void; }
+- `interface` **UseKanbanResult** — <Item, Col extends string = string, Lane extends string = string> { layout: readonly KanbanLaneView<Item, Col, Lane>[]; count: (cell: KanbanCell<Col, Lane>) => number; columnCount: (column: Col) => number; hasMore: (cell: KanbanCell<Col, Lane>) => boolean; loadMore: (cell: KanbanCell<Col, Lane>) => void; pending: ReadonlySet<string>; failed: ReadonlySet<string>; retryLoad: (cell: KanbanCell<Col, Lane>) => void; paged: boolean; pagingRootMargin: number | undefined; collapsedColumns: ReadonlySet<Col>; toggleColumn: (id: Col) => void; collapsedLanes: ReadonlySet<Lane>; toggleLane: (id: Lane) => void; canMove: (move: KanbanMove<Col, Lane>) => boolean; move: (move: KanbanMove<Col, Lane>) => void; reorderColumns: boolean; canMoveColumn: (move: KanbanColumnMove<Col>) => boolean; moveColumn: (move: KanbanColumnMove<Col>) => void; draft: KanbanDraft<Col, Lane> | null; setDraft: (draft: KanbanDraft<Col, Lane> | null) => void; grabbed: string | null; setGrabbed: (id: string | null) => void; cellKey: (cell: KanbanCell<Col, Lane>) => string; columns: readonly KanbanColumn<Col>[]; lanes: readonly KanbanLane<Lane>[] | null; card: (item: Item) => React.ReactNode; getItemId: (item: Item) => string; getItemLabel: (item: Item) => string; isDisabled: (item: Item) => boolean; isColumnDisabled: (column: Col) => boolean; hasLanes: boolean; }
 - `function` **useSidebar** — (): SidebarContextValue
+- `function` **useSteps** — <const V extends string>(options: UseStepsOptions<V>): UseStepsResult<V>
+- `interface` **UseStepsOptions** — <V extends string = string> { items: readonly StepItem<V>[]; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; defaultCompleted?: readonly NoInfer<V>[]; completed?: ReadonlySet<NoInfer<V>> | readonly NoInfer<V>[]; onCompletedChange?: (completed: ReadonlySet<V>) => void; }
+- `interface` **UseStepsResult** — <V extends string = string> { items: readonly StepItem<V>[]; id: string; current: V; currentIndex: number; currentItem: StepItem<V> | undefined; completed: ReadonlySet<V>; errors: ReadonlyMap<V, string>; isFirst: boolean; isLast: boolean; validating: boolean; visited: ReadonlySet<V>; statusOf: (value: V) => StepStatus; next: () => Promise<boolean>; back: () => void; goTo: (value: V) => Promise<boolean>; reset: () => void; }
 - `function` **useTable** — <Row, K extends string = string>(options: UseTableOptions<Row, K>): UseTableResult<Row, K>
 - `interface` **UseTableOptions** — <Row, K extends string = string> { rows: readonly Row[]; columns: TableColumns<Row, K>; getRowId: (row: Row) => string; manual?: boolean; paginate?: false | AtLeastOne<TablePaginateOptions>; sort?: NoInfer<TableSort<K>> | null; defaultSort?: NoInfer<TableSort<K>>; onSortChange?: (sort: TableSort<K> | null) => void; query?: string; defaultQuery?: string; onQueryChange?: (query: string) => void; searchDebounce?: number; filters?: NoInfer<TableFilters<K>>; defaultFilters?: NoInfer<TableFilters<K>>; onFiltersChange?: (filters: TableFilters<K>) => void; selection?: "none" | "single" | "multiple"; selectedRows?: ReadonlySet<string> | readonly string[]; defaultSelectedRows?: readonly string[]; onSelectionChange?: (ids: ReadonlySet<string>) => void; disabledRows?: (row: Row) => boolean; expansion?: ExpansionResolver<Row>; defaultExpanded?: readonly string[]; expanded?: ReadonlySet<string> | readonly string[]; onExpandedChange?: (ids: ReadonlySet<string>) => void; }
 - `interface` **UseTableResult** — <Row, K extends string = string> { rows: readonly Row[]; filteredRows: readonly Row[]; totalRows: number; query: string; setQuery: (query: string) => void; appliedQuery: string; filters: TableFilters<K>; setFilter: (key: K, value: FilterValue | null) => void; clearFilters: () => void; activeFilters: readonly ActiveFilter<K>[]; isFiltered: boolean; facetCounts: (key: K) => Map<string, number>; sort: TableSort<K> | null; setSort: (sort: TableSort<K> | null) => void; toggleSort: (key: K) => void; page: number; pageCount: number; pageSize: number; setPage: (page: number) => void; setPageSize: (size: number) => void; selectionMode: "none" | "single" | "multiple"; selection: ReadonlySet<string>; selectionState: SelectionState; selectionOnPage: number; toggleRow: (id: string) => void; selectOnly: (id: string) => void; togglePage: () => void; selectAll: () => void; clearSelection: () => void; expanded: ReadonlySet<string>; toggleExpanded: (id: string) => void; expandAll: () => void; collapseAll: () => void; columnVisibility: Readonly<Record<string, boolean>>; toggleColumn: (key: K) => void; setColumnVisible: (key: K, visible: boolean) => void; manual: boolean; columns: TableColumns<Row, K>; expansion?: ExpansionResolver<Row>; disabledRows?: (row: Row) => boolean; getRowId: (row: Row) => string; isTree: boolean; rowDepth: ReadonlyMap<string, number>; }
@@ -366,6 +485,14 @@
 - `function` **useTree** — <const Id extends string>(options: UseTreeOptions<Id>): UseTreeResult<Id>
 - `interface` **UseTreeOptions** — <Id extends string = string> { nodes: readonly TreeNode<Id>[]; expanded?: ReadonlySet<NoInfer<Id>> | readonly NoInfer<Id>[]; defaultExpanded?: readonly NoInfer<Id>[]; onExpandedChange?: (ids: ReadonlySet<Id>) => void; selection?: TreeSelectionMode; checkboxes?: boolean; selected?: ReadonlySet<NoInfer<Id>> | readonly NoInfer<Id>[]; defaultSelected?: readonly NoInfer<Id>[]; onSelectedChange?: (ids: ReadonlySet<Id>) => void; onActivate?: (node: TreeNode<Id>) => void; loadChildren?: (node: TreeNode<Id>) => Promise<readonly TreeNode<Id>[]>; onChildrenLoaded?: (id: Id, children: readonly TreeNode<Id>[]) => void; filter?: string; match?: (node: TreeNode<Id>, query: string) => boolean; filterDelay?: number; reorder?: false | TreeReorderOptions<Id>; disabledNodes?: (node: TreeNode<Id>) => boolean; }
 - `interface` **UseTreeResult** — <Id extends string = string> { nodes: readonly TreeNode<Id>[]; visible: readonly VisibleTreeNode<Id>[]; expanded: ReadonlySet<Id>; toggleExpanded: (id: Id) => void; expand: (id: Id) => void; collapse: (id: Id) => void; expandAll: () => void; collapseAll: () => void; expandSiblings: (id: Id) => void; revealNode: (id: Id) => void; selection: TreeSelectionMode; checkboxes: boolean; selected: ReadonlySet<Id>; checkedState: (id: Id) => TreeCheckedState; checkedLeaves: ReadonlySet<Id>; toggleSelected: (id: Id, opts?: TreeToggleOptions) => void; clearSelected: () => void; loading: ReadonlySet<Id>; failed: ReadonlySet<Id>; retryLoad: (id: Id) => void; isFiltering: boolean; matches: ReadonlySet<Id>; query: string; reorderEnabled: boolean; reorderHandle: TreeDragHandle; canMove: (move: TreeMove<Id>) => boolean; move: (move: TreeMove<Id>) => void; isDisabled: (id: Id) => boolean; isBranch: (id: Id) => boolean; nodeById: (id: Id) => TreeNode<Id> | undefined; parentOf: (id: Id) => Id | null; onActivate?: (node: TreeNode<Id>) => void; }
+- `function` **useUploads** — <T = unknown>({ transport, batchSize, concurrency }: UseUploadsOptions<T>): UseUploadsResult<T>
+- `interface` **UseUploadsOptions** — <T = unknown> { transport: UploadTransport<T>; batchSize?: number; concurrency?: number; }
+- `interface` **UseUploadsResult** — <T = unknown> { files: UploadFile[]; listProps: Pick<FileListProps, "files" | "onCancel" | "onRemove" | "onRetry">; add: (files: File[]) => void; clear: () => void; activeCount: number; results: ReadonlyMap<string, T>; }
+- `function` **VerificationCodeInput** — (props: VerificationCodeInputProps): React.JSX.Element
+- `interface` **VerificationCodeInputProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "onChange" | "defaultValue" | "children"> { length: number | readonly number[]; size?: VerificationCodeInputSize; value?: string; defaultValue?: string; onValueChange?: (value: string) => void; onComplete?: (value: string) => void; validationType?: VerificationCodeValidationType; mask?: false | VerificationCodeMask; autoSubmit?: boolean; readOnly?: boolean; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; disabled?: boolean; fullWidth?: boolean; className?: string; name?: string; id?: string; }
+- `type` **VerificationCodeInputSize** — ControlSize
+- `type` **VerificationCodeMask** — "star" | "dot"
+- `type` **VerificationCodeValidationType** — "numeric" | "alpha" | "alphanumeric" | "none"
 - `interface` **VisibleTreeNode** — <Id extends string = string> { node: TreeNode<Id>; depth: number; parentId: Id | null; index: number; siblingCount: number; }
 - `function` **walkTree** — <Id extends string>(nodes: readonly TreeNode<Id>[], visit: (node: TreeNode<Id>, depth: number, parentId: Id | null) => boolean | void): void
 - `type` **WeekStart** — "locale" | "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday"
@@ -411,7 +538,7 @@
 - `interface` **MessageCtx** — { name: string; label?: string; value: unknown; values: Record<string, unknown>; min?: number | string; max?: number | string; }
 - `interface` **NumberValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, number | null> { min?: Of<T, number | null | undefined>; max?: Of<T, number | null | undefined>; integer?: boolean; positive?: boolean; negative?: boolean; nonNegative?: boolean; multipleOf?: number; }
 - `type` **RuleName** — "required" | "check" // string | "minLength" | "maxLength" | "pattern" | "email" | "url" | "equals" // number | "min" | "max" | "integer" | "positive" | "negative" | "nonNegative" | "multipleOf" // date | "after" | "before" // array | "minItems" | "maxItems" | "unique" // file | "minFiles" | "maxFiles" | "maxSize" | "accept" // enum (derived from `options`) | "oneOf"
-- `interface` **ScopedFields** — <TFieldValues extends FieldValues, TScope extends FieldValues> { Input: <TName extends PathOf<TScope, string>>(props: BoundProps<InputProps, TFieldValues, TName, StringValidate<TFieldValues>>) => React.ReactElement; Textarea: <TName extends PathOf<TScope, string>>(props: BoundProps<TextareaProps, TFieldValues, TName, StringValidate<TFieldValues>>) => React.ReactElement; Select: <TName extends PathOf<TScope, string | string[] | null>>( props: Omit<BoundProps<SelectProps, TFieldValues, TName, EnumValidate<TFieldValues> & ArrayValidate<TFieldValues>>, "options"> & { options: FieldOptions<FieldPathValue<TScope, TName>, SelectOption>; } ) => React.ReactElement; Combobox: <TName extends PathOf<TScope, string | string[] | null>>( props: Omit<BoundProps<ComboboxProps, TFieldValues, TName, EnumValidate<TFieldValues> & ArrayValidate<TFieldValues>>, "options"> & { options: FieldOptions<FieldPathValue<TScope, TName>, ComboboxOption>; } ) => React.ReactElement; Checkbox: <TName extends PathOf<TScope, boolean>>(props: BoundProps<CheckboxProps, TFieldValues, TName, BooleanValidate<TFieldValues>>) => React.ReactElement; CheckboxGroup: <TName extends PathOf<TScope, string[]>>( props: Omit<BoundProps<CheckboxGroupProps, TFieldValues, TName, ArrayValidate<TFieldValues>>, "options"> & { options?: FieldFlatOptions<FieldPathValue<TScope, TName>, CheckboxGroupOption>; } ) => React.ReactElement; RadioGroup: <TName extends PathOf<TScope, string | null>>( props: Omit<BoundProps<RadioGroupProps, TFieldValues, TName, EnumValidate<TFieldValues>>, "options"> & { options?: FieldOptions<FieldPathValue<TScope, TName>, RadioOption>; } ) => React.ReactElement; Switch: <TName extends PathOf<TScope, boolean>>( props: Omit<BoundProps<SwitchProps, TFieldValues, TName, never>, "validate" | "messages"> ) => React.ReactElement; NumberInput: <TName extends PathOf<TScope, number | null>>( props: BoundProps<NumberInputProps, TFieldValues, TName, NumberValidate<TFieldValues>> ) => React.ReactElement; DateInput: <TName extends PathOf<TScope, string | null>>( props: BoundProps<DateInputProps, TFieldValues, TName, DateValidate<TFieldValues>> ) => React.ReactElement; TagInput: <TName extends PathOf<TScope, string[]>>(props: BoundProps<TagInputProps, TFieldValues, TName, ArrayValidate<TFieldValues>>) => React.ReactElement; PaymentInput: <TName extends PathOf<TScope, string>>( props: BoundProps<PaymentInputProps, TFieldValues, TName, StringValidate<TFieldValues>> ) => React.ReactElement; FileInput: <TName extends PathOf<TScope, File[]>>( props: BoundProps<FormFileInputProps, TFieldValues, TName, FileValidate<TFieldValues>> ) => React.ReactElement; Array: BoundArray<TFieldValues, TScope>; }
+- `interface` **ScopedFields** — <TFieldValues extends FieldValues, TScope extends FieldValues> { Input: <TName extends PathOf<TScope, string>>(props: BoundProps<InputProps, TFieldValues, TName, StringValidate<TFieldValues>>) => React.ReactElement; Textarea: <TName extends PathOf<TScope, string>>(props: BoundProps<TextareaProps, TFieldValues, TName, StringValidate<TFieldValues>>) => React.ReactElement; Select: <TName extends PathOf<TScope, string | string[] | null>>( props: Omit<BoundProps<SelectProps, TFieldValues, TName, EnumValidate<TFieldValues> & ArrayValidate<TFieldValues>>, "options"> & { options: FieldOptions<FieldPathValue<TScope, TName>, SelectOption>; } ) => React.ReactElement; Combobox: <TName extends PathOf<TScope, string | string[] | null>>( props: Omit<BoundProps<ComboboxProps, TFieldValues, TName, EnumValidate<TFieldValues> & ArrayValidate<TFieldValues>>, "options"> & { options: FieldOptions<FieldPathValue<TScope, TName>, ComboboxOption>; } ) => React.ReactElement; Checkbox: <TName extends PathOf<TScope, boolean>>(props: BoundProps<CheckboxProps, TFieldValues, TName, BooleanValidate<TFieldValues>>) => React.ReactElement; CheckboxGroup: <TName extends PathOf<TScope, string[]>>( props: Omit<BoundProps<CheckboxGroupProps, TFieldValues, TName, ArrayValidate<TFieldValues>>, "options"> & { options?: FieldFlatOptions<FieldPathValue<TScope, TName>, CheckboxGroupOption>; } ) => React.ReactElement; RadioGroup: <TName extends PathOf<TScope, string | null>>( props: Omit<BoundProps<RadioGroupProps, TFieldValues, TName, EnumValidate<TFieldValues>>, "options"> & { options?: FieldOptions<FieldPathValue<TScope, TName>, RadioOption>; } ) => React.ReactElement; Switch: <TName extends PathOf<TScope, boolean>>( props: Omit<BoundProps<SwitchProps, TFieldValues, TName, never>, "validate" | "messages"> ) => React.ReactElement; NumberInput: <TName extends PathOf<TScope, number | null>>( props: BoundProps<NumberInputProps, TFieldValues, TName, NumberValidate<TFieldValues>> ) => React.ReactElement; DateInput: <TName extends PathOf<TScope, string | null>>( props: BoundProps<DateInputProps, TFieldValues, TName, DateValidate<TFieldValues>> ) => React.ReactElement; TagInput: <TName extends PathOf<TScope, string[]>>(props: BoundProps<TagInputProps, TFieldValues, TName, ArrayValidate<TFieldValues>>) => React.ReactElement; PaymentInput: <TName extends PathOf<TScope, string>>( props: BoundProps<PaymentInputProps, TFieldValues, TName, StringValidate<TFieldValues>> ) => React.ReactElement; FileInput: <TName extends PathOf<TScope, File[]>>( props: BoundProps<FormFileInputProps, TFieldValues, TName, FileValidate<TFieldValues>> ) => React.ReactElement; Dropzone: <TName extends PathOf<TScope, File[]>>(props: BoundProps<FormDropzoneProps, TFieldValues, TName, FileValidate<TFieldValues>>) => React.ReactElement; Uploads: <TName extends PathOf<TScope, string[]>>( props: BoundProps<FormUploadsProps, TFieldValues, TName, ArrayValidate<TFieldValues>> ) => React.ReactElement; Array: BoundArray<TFieldValues, TScope>; }
 - `interface` **StringValidate** — <T extends FieldValues = FieldValues> extends BaseValidate<T, string> { minLength?: number; maxLength?: number; pattern?: RegExp; email?: boolean; url?: boolean; equals?: (values: T) => string | null | undefined; }
 - `type` **SubmitErrorHandler** — <TFieldValues extends FieldValues> (errors: FieldErrors<TFieldValues>, event?: React.BaseSyntheticEvent) => unknown | Promise<unknown>
 - `type` **SubmitHandler** — <T> (data: T, event?: React.BaseSyntheticEvent) => unknown | Promise<unknown>
@@ -450,7 +577,7 @@
 - `interface` **ButtonProps** — extends useRender.ComponentProps<"button"> { variant?: ButtonVariant; color?: SemanticColor; size?: ButtonSize; leading?: React.ReactNode; trailing?: React.ReactNode; iconOnly?: boolean; loading?: boolean; showTextWhileLoading?: boolean; noTextPadding?: boolean; fullWidth?: boolean; overflow?: OverflowMode; seamless?: boolean; }
 - `type` **ButtonSize** — "xs" | "sm" | "md" | "lg" | "xl"
 - `function` **ButtonUtility** — (props: ButtonUtilityProps): React.JSX.Element
-- `interface` **ButtonUtilityProps** — extends useRender.ComponentProps<"button"> { variant?: ButtonUtilityVariant; size?: ButtonUtilitySize; icon?: React.ReactNode; tooltip?: string; tooltipSide?: TooltipSide; }
+- `interface` **ButtonUtilityProps** — extends useRender.ComponentProps<"button"> { variant?: ButtonUtilityVariant; color?: SemanticColor; size?: ButtonUtilitySize; icon?: React.ReactNode; tooltip?: string; tooltipSide?: TooltipSide; }
 - `type` **ButtonUtilitySize** — "xs" | "sm"
 - `type` **ButtonUtilityVariant** — "secondary" | "tertiary"
 - `type` **ButtonVariant** — "primary" | "secondary" | "tertiary" | "link"
@@ -540,6 +667,44 @@
 - `interface` **FileTriggerProps** — extends Omit<useRender.ComponentProps<"button">, "children"> { accept?: string; multiple?: boolean; defaultCamera?: "user" | "environment"; acceptDirectory?: boolean; onFilesChange?: (files: File[]) => void; name?: string; children?: React.ReactNode | ((state: FileTriggerState) => React.ReactNode); }
 - `interface` **FileTriggerState** — { open: () => void; }
 
+## `jenosize-ui/dropzone`  —  35 exports
+
+- `function` **bucketFiles** — (files: readonly File[], rules?: FileRules): BucketResult
+- `interface` **BucketResult** — { accepted: File[]; rejections: FileRejection[]; }
+- `function` **Dropzone** — (props: DropzoneProps & InternalProps): React.JSX.Element
+- `interface` **DropzoneProps** — extends Omit<useRender.ComponentProps<"button">, "children" | "onChange" | "color"> { accept?: string; multiple?: boolean; maxSize?: number; maxFiles?: number; fileCount?: number; acceptDirectory?: boolean; onFilesChange?: (files: File[]) => void; onReject?: (rejections: readonly FileRejection[]) => void; label?: React.ReactNode; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; disabled?: boolean; fullWidth?: boolean; className?: string; }
+- `function` **extensionTone** — (extension: FileExtension): SemanticColor
+- `const` **FILE_TONE** — { readonly pdf: "error"; readonly doc: "info"; readonly docx: "info"; readonly txt: "info"; readonly rtf: "info"; readonly md: "info"; readonly pages: "info"; readonly xls: "success"; readonly xlsx: "success"; readonly csv: "success"; readonly numbers: "success"; readonly png: "brand"; readonly jpg: "brand"; readonly jpeg: "brand"; readonly gif: "brand"; readonly svg: "brand"; readonly webp: "brand"; readonly avif: "brand"; readonly heic: "brand"; readonly zip: "warning"; readonly rar: "warning"; readonly "7z": "warning"; readonly tar: "warning"; readonly gz: "warning"; }
+- `const` **FILE_TONE_BUCKETS** — readonly { tone: SemanticColor; label: string; extensions: readonly string[]; }[]
+- `function` **fileExtension** — (nameOrType: string): string
+- `type` **FileExtension** — KnownFileExtension | (string & {})
+- `function` **fileGlyphSource** — (file: { name: string; type?: string; }): string
+- `function` **FileList** — (props: FileListProps): React.JSX.Element | null
+- `interface` **FileListProps** — extends Omit<React.ComponentPropsWithoutRef<"ul">, "children"> { files: readonly UploadFile[]; treatment?: FileListTreatment; onRemove?: (file: UploadFile) => void; onCancel?: (file: UploadFile) => void; onRetry?: (file: UploadFile) => void; fileIcon?: (file: UploadFile) => React.ReactNode; className?: string; }
+- `type` **FileListTreatment** — "bar" | "fill"
+- `interface` **FileRejection** — { file: File; reason: FileRejectReason; }
+- `type` **FileRejectReason** — "type" | "size" | "count" | "directory"
+- `interface` **FileRules** — { accept?: string; multiple?: boolean; maxSize?: number; maxFiles?: number; existingCount?: number; }
+- `function` **fileTone** — (nameOrType: string | undefined): SemanticColor
+- `function` **FileTypeGlyph** — ({ extension, className }: FileTypeGlyphProps): JSX.Element
+- `interface` **FileTypeGlyphProps** — { extension: FileExtension; className?: string; }
+- `function` **formatFileSize** — (bytes: number): string
+- `const` **GLYPH_BOX** — "relative size-10 shrink-0"
+- `function` **invalidAcceptEntries** — (accept: string): string[]
+- `function` **isFileTypeAccepted** — (file: File, accept?: string): boolean
+- `type` **KnownFileExtension** — keyof typeof FILE_TONE
+- `function` **reduceUpload** — (rows: readonly UploadFile[], id: string, event: UploadEvent): UploadFile[]
+- `function` **splitBatchProgress** — (sizes: readonly number[], loaded: number): number[]
+- `function` **toUploadFile** — (file: File): UploadFile
+- `interface` **UploadContext** — { signal: AbortSignal; onProgress: (percent: number, fileIndex?: number) => void; }
+- `type` **UploadEvent** — { type: "progress"; percent: number } | { type: "complete" } | { type: "failed"; error: string } | { type: "retry" }
+- `interface` **UploadFile** — { id: string; name: string; size: number; status: UploadStatus; progress?: number; type?: string; error?: string; }
+- `type` **UploadStatus** — "uploading" | "complete" | "failed"
+- `type` **UploadTransport** — <T = unknown> (files: File[], ctx: UploadContext) => Promise<readonly T[]>
+- `function` **useUploads** — <T = unknown>({ transport, batchSize, concurrency }: UseUploadsOptions<T>): UseUploadsResult<T>
+- `interface` **UseUploadsOptions** — <T = unknown> { transport: UploadTransport<T>; batchSize?: number; concurrency?: number; }
+- `interface` **UseUploadsResult** — <T = unknown> { files: UploadFile[]; listProps: Pick<FileListProps, "files" | "onCancel" | "onRemove" | "onRetry">; add: (files: File[]) => void; clear: () => void; activeCount: number; results: ReadonlyMap<string, T>; }
+
 ## `jenosize-ui/payment-input`  —  16 exports
 
 - `function` **applyCardNumberEdit** — (rawValue: string, caret: number, previous: string, maxDigits?: number, inputType?: string): CardNumberEdit
@@ -578,6 +743,14 @@
 - `type` **TagInputSeparator** — "enter" | "comma" | "semicolon" | "space" | "tab"
 - `type` **TagInputSize** — "sm" | "md" | "lg"
 
+## `jenosize-ui/verification-code-input`  —  5 exports
+
+- `function` **VerificationCodeInput** — (props: VerificationCodeInputProps): React.JSX.Element
+- `interface` **VerificationCodeInputProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "onChange" | "defaultValue" | "children"> { length: number | readonly number[]; size?: VerificationCodeInputSize; value?: string; defaultValue?: string; onValueChange?: (value: string) => void; onComplete?: (value: string) => void; validationType?: VerificationCodeValidationType; mask?: false | VerificationCodeMask; autoSubmit?: boolean; readOnly?: boolean; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; disabled?: boolean; fullWidth?: boolean; className?: string; name?: string; id?: string; }
+- `type` **VerificationCodeInputSize** — ControlSize
+- `type` **VerificationCodeMask** — "star" | "dot"
+- `type` **VerificationCodeValidationType** — "numeric" | "alpha" | "alphanumeric" | "none"
+
 ## `jenosize-ui/breadcrumb`  —  5 exports
 
 - `function` **Breadcrumb** — (props: BreadcrumbProps): React.JSX.Element | null
@@ -589,10 +762,10 @@
 ## `jenosize-ui/dialog`  —  6 exports
 
 - `function` **AlertDialog** — (props: AlertDialogProps): React.JSX.Element
-- `interface` **AlertDialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
+- `interface` **AlertDialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: PanelDividers; keepMounted?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `function` **Dialog** — (props: DialogProps): React.JSX.Element
 - `type` **DialogFooter** — React.ReactNode | ((close: () => void) => React.ReactNode)
-- `interface` **DialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; dismissible?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
+- `interface` **DialogProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; size?: DialogSize; showClose?: boolean; dividers?: PanelDividers; keepMounted?: boolean; dismissible?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DialogFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `type` **DialogSize** — "sm" | "md" | "lg"
 
 ## `jenosize-ui/popover`  —  6 exports
@@ -600,7 +773,7 @@
 - `function` **Popover** — (props: PopoverProps): React.JSX.Element
 - `type` **PopoverAlign** — "start" | "center" | "end"
 - `type` **PopoverFooter** — React.ReactNode | ((close: () => void) => React.ReactNode)
-- `interface` **PopoverProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; side?: PopoverSide; align?: PopoverAlign; sideOffset?: number; alignOffset?: number; size?: PopoverSize; showClose?: boolean; dividers?: boolean; modal?: boolean; keepMounted?: boolean; dismissible?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: PopoverFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
+- `interface` **PopoverProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; side?: PopoverSide; align?: PopoverAlign; sideOffset?: number; alignOffset?: number; size?: PopoverSize; showClose?: boolean; dividers?: PanelDividers; modal?: boolean; keepMounted?: boolean; dismissible?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: PopoverFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `type` **PopoverSide** — "top" | "right" | "bottom" | "left"
 - `type` **PopoverSize** — "sm" | "md" | "lg"
 
@@ -609,11 +782,11 @@
 - `function` **Drawer** — (props: DrawerProps): React.JSX.Element
 - `type` **DrawerContainer** — HTMLElement | React.RefObject<HTMLElement | null> | null
 - `type` **DrawerFooter** — DialogFooter
-- `interface` **DrawerProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; side?: DrawerSide; size?: DrawerSize; showClose?: boolean; dividers?: boolean; keepMounted?: boolean; dismissible?: boolean; container?: DrawerContainer; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DrawerFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
+- `interface` **DrawerProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; side?: DrawerSide; size?: DrawerSize; showClose?: boolean; dividers?: PanelDividers; keepMounted?: boolean; dismissible?: boolean; container?: DrawerContainer; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DrawerFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `type` **DrawerSide** — "left" | "right" | "top" | "bottom"
 - `type` **DrawerSize** — "sm" | "md" | "lg" | "fit"
 
-## `jenosize-ui/sidebar-navigation`  —  19 exports
+## `jenosize-ui/sidebar-navigation`  —  20 exports
 
 - `type` **NavActionReveal** — "hover" | "always"
 - `interface` **NavGroup** — { group: React.ReactNode; items: NavLink[]; }
@@ -621,14 +794,15 @@
 - `interface` **NavLink** — { label: string; href?: string; match?: NavMatch; leading?: React.ReactNode; trailing?: React.ReactNode; action?: NavRowAction; disabled?: boolean; onClick?: (event: React.MouseEvent<HTMLElement>) => void; className?: string; items?: NavLink[]; defaultOpen?: boolean; }
 - `type` **NavMatch** — "exact" | "prefix"
 - `interface` **NavRowAction** — { label: string; icon: React.ReactNode; onClick?: (event: React.MouseEvent<HTMLElement>) => void; items?: readonly DropdownMenuItem[]; reveal?: NavActionReveal; }
-- `interface` **NavSeparator** — { separator: true; variant?: NavSeparatorVariant; }
-- `type` **NavSeparatorVariant** — "line" | "dot"
+- `interface` **NavSeparator** — { separator: true; texture?: RuleTexture; }
 - `type` **SidebarBreakpoint** — "sm" | "md" | "lg" | "xl"
 - `interface` **SidebarContextValue** — { collapsed: boolean; setCollapsed: (collapsed: boolean) => void; toggle: () => void; }
 - `function` **SidebarNavigation** — (props: SidebarNavigationProps): React.JSX.Element
 - `type` **SidebarNavigationAccent** — "brand" | "neutral"
+- `interface` **SidebarNavigationBrand** — { logo: React.ReactNode; name?: string; href?: string; onClick?: (event: React.MouseEvent<HTMLElement>) => void; }
 - `type` **SidebarNavigationGuide** — "line" | "dot" | "none"
-- `interface` **SidebarNavigationProps** — { items: NavItem[]; activeHref?: string; onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void; accent?: SidebarNavigationAccent; guide?: SidebarNavigationGuide; header?: React.ReactNode; footerItems?: NavLink[]; footer?: React.ReactNode; collapsed?: boolean; toggle?: boolean; loading?: boolean; "aria-label"?: string; className?: string; }
+- `interface` **SidebarNavigationProps** — { items: NavItem[]; activeHref?: string; onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void; accent?: SidebarNavigationAccent; guide?: SidebarNavigationGuide; brand?: SidebarNavigationBrand; header?: SidebarNavigationSlot; footerItems?: NavLink[]; footer?: SidebarNavigationSlot; collapsed?: boolean; toggle?: boolean; loading?: boolean; "aria-label"?: string; className?: string; }
+- `type` **SidebarNavigationSlot** — React.ReactNode | ((state: { collapsed: boolean }) => React.ReactNode)
 - `function` **SidebarProvider** — (props: SidebarProviderProps): React.JSX.Element
 - `interface` **SidebarProviderProps** — { collapsed?: boolean; defaultCollapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; storageKey?: string; shortcut?: boolean; collapseBelow?: SidebarBreakpoint; children?: React.ReactNode; }
 - `function` **SidebarTrigger** — ({ className }: SidebarTriggerProps): React.JSX.Element
@@ -640,7 +814,7 @@
 - `function` **HeaderNavigation** — (props: HeaderNavigationProps): React.JSX.Element
 - `type` **HeaderNavigationAlign** — "start" | "center"
 - `type` **HeaderNavigationMobile** — "sheet" | "none"
-- `interface` **HeaderNavigationProps** — { items: NavLink[]; activeHref?: string; onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void; logo?: React.ReactNode; logoHref?: string; actions?: React.ReactNode; secondary?: HeaderNavigationSecondary; subItems?: NavLink[]; secondaryActions?: React.ReactNode; align?: HeaderNavigationAlign; divider?: boolean; sticky?: boolean; mobile?: HeaderNavigationMobile; "aria-label"?: string; className?: string; }
+- `interface` **HeaderNavigationProps** — { items: NavLink[]; activeHref?: string; onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void; logo?: React.ReactNode; logoHref?: string; actions?: React.ReactNode; secondary?: HeaderNavigationSecondary; subItems?: NavLink[]; secondaryActions?: React.ReactNode; align?: HeaderNavigationAlign; dividers?: PanelDividers; sticky?: boolean; mobile?: HeaderNavigationMobile; "aria-label"?: string; className?: string; }
 - `type` **HeaderNavigationSecondary** — "buttons" | "tabs" | "none"
 
 ## `jenosize-ui/dropdown-menu`  —  14 exports
@@ -652,7 +826,7 @@
 - `interface` **DropdownMenuGroupItem** — <V extends string = string> { id?: string; group: React.ReactNode; items: readonly DropdownMenuItem<V>[]; }
 - `type` **DropdownMenuItem** — <V extends string = string> DropdownMenuSeparatorItem | DropdownMenuGroupItem<V> | DropdownMenuCheckboxItem | DropdownMenuRadioItem<V> | DropdownMenuSubmenuItem<V> | DropdownMenuActionItem
 - `type` **DropdownMenuItemVariant** — "default" | "destructive"
-- `interface` **DropdownMenuProps** — <V extends string = string> { items: readonly DropdownMenuItem<V>[]; trigger?: React.ReactElement; size?: DropdownMenuSize; side?: DropdownMenuSide; align?: DropdownMenuAlign; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; modal?: boolean; header?: React.ReactNode; footer?: React.ReactNode; className?: string; }
+- `interface` **DropdownMenuProps** — <V extends string = string> { items: readonly DropdownMenuItem<V>[]; trigger?: React.ReactElement; size?: DropdownMenuSize; side?: DropdownMenuSide; align?: DropdownMenuAlign; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; modal?: boolean; header?: React.ReactNode; footer?: React.ReactNode; dividers?: PanelDividers; className?: string; }
 - `interface` **DropdownMenuRadioItem** — <V extends string = string> { type: "radio"; id?: string; options: ReadonlyArray<{ value: V; label: React.ReactNode; leading?: React.ReactNode; disabled?: boolean; className?: string; }>; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; label?: React.ReactNode; }
 - `type` **DropdownMenuSelectionIndicator** — "checkmark" | "checkbox"
 - `interface` **DropdownMenuSeparatorItem** — { separator: true; }
@@ -660,14 +834,15 @@
 - `type` **DropdownMenuSize** — "sm" | "md" | "lg"
 - `interface` **DropdownMenuSubmenuItem** — <V extends string = string> { id?: string; label: React.ReactNode; items: readonly DropdownMenuItem<V>[]; leading?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
 
-## `jenosize-ui/tooltip`  —  6 exports
+## `jenosize-ui/tooltip`  —  7 exports
 
 - `const` **Tooltip** — (props: TooltipProps): React.JSX.Element
 - `type` **TooltipAlign** — "start" | "center" | "end"
-- `interface` **TooltipProps** — { content: React.ReactNode; description?: React.ReactNode; children: React.ReactElement; size?: TooltipSize; side?: TooltipSide; align?: TooltipAlign; showArrow?: boolean; collisionBoundary?: BaseTooltip.Positioner.Props["collisionBoundary"]; collisionPadding?: BaseTooltip.Positioner.Props["collisionPadding"]; delay?: number; closeDelay?: number; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean, event: Event) => void; disabled?: boolean; className?: string; }
+- `interface` **TooltipProps** — { content: React.ReactNode; description?: React.ReactNode; children: React.ReactElement; size?: TooltipSize; tone?: TooltipTone; side?: TooltipSide; align?: TooltipAlign; showArrow?: boolean; collisionBoundary?: BaseTooltip.Positioner.Props["collisionBoundary"]; collisionPadding?: BaseTooltip.Positioner.Props["collisionPadding"]; delay?: number; closeDelay?: number; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean, event: Event) => void; disabled?: boolean; className?: string; }
 - `interface` **TooltipProviderProps** — { delay?: number; closeDelay?: number; timeout?: number; children?: React.ReactNode; }
 - `type` **TooltipSide** — "top" | "right" | "bottom" | "left"
 - `type` **TooltipSize** — "md" | "lg"
+- `type` **TooltipTone** — "surface" | "inverse"
 
 ## `jenosize-ui/tabs`  —  6 exports
 
@@ -710,10 +885,10 @@
 - `function` **AvatarGroup** — (props: AvatarGroupProps): React.JSX.Element
 - `interface` **AvatarGroupProps** — { max?: number; total?: number; size?: AvatarSize; shape?: AvatarShape; spacing?: "normal" | "tight"; "aria-label"?: string; onReveal?: () => void; revealing?: boolean; children?: React.ReactNode; className?: string; }
 - `function` **AvatarLabelGroup** — (props: AvatarLabelGroupProps): React.JSX.Element
-- `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
+- `interface` **AvatarLabelGroupProps** — { src?: string; alt?: string; title: React.ReactNode; subtitle?: React.ReactNode; size?: AvatarLabelGroupSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; loading?: boolean; className?: string; }
 - `type` **AvatarLabelGroupSize** — "sm" | "md" | "lg"
 - `function` **AvatarProfilePhoto** — (props: AvatarProfilePhotoProps): React.JSX.Element
-- `interface` **AvatarProfilePhotoProps** — { src?: string; alt?: string; name?: string; size?: AvatarProfilePhotoSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
+- `interface` **AvatarProfilePhotoProps** — { src?: string; alt?: string; name?: string; size?: AvatarProfilePhotoSize; shape?: AvatarShape; status?: AvatarStatus; verified?: boolean; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; loading?: boolean; className?: string; }
 - `type` **AvatarProfilePhotoSize** — "sm" | "md" | "lg"
 - `interface` **AvatarProps** — { src?: string; alt?: string; name?: string; size?: AvatarSize; shape?: AvatarShape; border?: boolean; status?: AvatarStatus; verified?: boolean; count?: number; placeholderIcon?: React.ReactNode; placeholder?: React.ReactNode; badge?: React.ReactNode; focusable?: boolean; imageProps?: Omit<React.ComponentPropsWithoutRef<"img">, "src" | "alt">; className?: string; }
 - `type` **AvatarShape** — "circle" | "square"
@@ -736,6 +911,27 @@
 - `type` **ProgressSize** — "sm" | "md"
 - `type` **ProgressValuePosition** — "none" | "right" | "bottom" | "top-floating" | "bottom-floating"
 
+## `jenosize-ui/progress-steps`  —  18 exports
+
+- `function` **buildStepMap** — <V extends string>(items: readonly StepItem<V>[]): ReadonlyMap<V, StepItem<V>>
+- `function` **firstEnabledStep** — <V extends string>(items: readonly StepItem<V>[]): V | undefined
+- `function` **ProgressSteps** — <V extends string = string>(props: ProgressStepsProps<V>): React.JSX.Element
+- `interface` **ProgressStepsProps** — <V extends string = string> { steps: UseStepsResult<V>; marker?: StepMarker; labels?: boolean; connector?: StepConnector; orientation?: StepOrientation; size?: StepSize; "aria-label"?: string; className?: string; }
+- `function` **resolveStepStatus** — <V extends string>(args: { value: V; current: V; completed: ReadonlySet<V>; errors: ReadonlyMap<V, string>; override?: StepStatusOverride; }): StepStatus
+- `type` **StepConnector** — RuleTexture | "none"
+- `interface` **StepItem** — <V extends string = string> { value: V; label: string; description?: string; icon?: React.ReactNode; disabled?: boolean; status?: StepStatusOverride; validate?: () => string | null | Promise<string | null>; content?: React.ReactNode | (() => React.ReactNode); className?: string; }
+- `type` **StepMarker** — "dot" | "number" | "icon" | "featured" | "bar"
+- `type` **StepMount** — "visited" | "all" | "current"
+- `type` **StepOrientation** — "horizontal" | "vertical"
+- `function` **StepPanel** — <V extends string = string>(props: StepPanelProps<V>): React.JSX.Element
+- `interface` **StepPanelProps** — <V extends string = string> { steps: UseStepsResult<V>; mount?: StepMount; className?: string; }
+- `type` **StepSize** — "sm" | "md" | "lg"
+- `type` **StepStatus** — "incomplete" | "current" | "complete" | "error" | "skipped"
+- `type` **StepStatusOverride** — Extract<StepStatus, "error" | "skipped">
+- `function` **useSteps** — <const V extends string>(options: UseStepsOptions<V>): UseStepsResult<V>
+- `interface` **UseStepsOptions** — <V extends string = string> { items: readonly StepItem<V>[]; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; defaultCompleted?: readonly NoInfer<V>[]; completed?: ReadonlySet<NoInfer<V>> | readonly NoInfer<V>[]; onCompletedChange?: (completed: ReadonlySet<V>) => void; }
+- `interface` **UseStepsResult** — <V extends string = string> { items: readonly StepItem<V>[]; id: string; current: V; currentIndex: number; currentItem: StepItem<V> | undefined; completed: ReadonlySet<V>; errors: ReadonlyMap<V, string>; isFirst: boolean; isLast: boolean; validating: boolean; visited: ReadonlySet<V>; statusOf: (value: V) => StepStatus; next: () => Promise<boolean>; back: () => void; goTo: (value: V) => Promise<boolean>; reset: () => void; }
+
 ## `jenosize-ui/toast`  —  10 exports
 
 - `type` **LinkRel** — "noopener" | "noreferrer" | "nofollow" | "external"
@@ -749,7 +945,7 @@
 - `type` **ToastType** — "neutral" | "info" | "success" | "warning" | "error"
 - `interface` **ToastUpdateOptions** — extends Omit<ToastOptions, "position"> { title?: string; type?: ToastType; }
 
-## `jenosize-ui/table`  —  41 exports
+## `jenosize-ui/table`  —  42 exports
 
 - `interface` **ActiveFilter** — <K extends string = string> { key: K; label: string; display: string; clear: () => void; }
 - `interface` **BulkAction** — { label: string; icon?: React.ReactNode; tone?: SemanticColor; onClick: (ids: ReadonlySet<string>) => void; confirm?: { title: string; description?: string; confirmLabel?: string; }; }
@@ -768,7 +964,8 @@
 - `function` **isColumnGroup** — <Row, K extends string>(entry: TableColumn<Row, K> | TableColumnGroup<Row, K>): entry is TableColumnGroup<Row, K>
 - `interface` **NumberFilter** — { kind: "number"; label?: string; }
 - `type` **RowAction** — { label: string; icon?: React.ReactNode; onClick?: () => void; tone?: SemanticColor; disabled?: boolean; } & ( | { href: string; confirm?: never } | { href?: never; confirm?: { title: string; description?: string; confirmLabel?: string; }; } )
-- `type` **RowActions** — <Row> { variant?: "icons"; items: (row: Row) => readonly (RowAction & { icon: React.ReactNode })[]; max?: number; } | { variant: "links"; items: (row: Row) => readonly RowAction[]; max?: number; } | { variant: "menu"; items: (row: Row) => readonly RowMenuItem[]; }
+- `type` **RowActions** — <Row> (row: Row) => readonly RowActionSlot[]
+- `type` **RowActionSlot** — (RowAction & { display: "icon"; icon: React.ReactNode; items?: never }) | (RowAction & { display: "link"; items?: never }) | { display: "menu"; items: readonly RowMenuItem[]; label?: string; disabled?: boolean; /* A menu is not an action, and these five are `never` rather than merely absent for the same * reason `RowAction`'s `{ href, confirm }` pair is: the realistic mistake is a COPY-PASTED * icon slot with `display` swapped, and absence alone only rejects a FRESH object literal — * `never` rejects it through a variable too. What each would have meant: * `onClick` / `href` — a trigger that both opens a menu and does something else is two * controls wearing one box. * `confirm` — a JavaScript gate on opening a popup gates nothing. * `tone` — a red ⋮ mislabels a menu whose rows are mixed; a destructive ROW tints itself. * `icon` — the ⋮ is this component's OWN fixed glyph, which AGENTS §4 says is not a slot. * In a mixed row it is also the one mark that says "this slot is a menu and the others * are actions", so making it swappable would destroy the affordance. */ onClick?: never; href?: never; confirm?: never; tone?: never; icon?: never; }
 - `type` **RowExpansion** — <Row> { children: readonly Row[]; detail?: never } | { detail: React.ReactNode; children?: never }
 - `type` **RowMenuItem** — RowAction | DropdownMenuSeparatorItem | DropdownMenuCheckboxItem | DropdownMenuRadioItem | { group: React.ReactNode; items: readonly RowMenuItem[] } | { label: React.ReactNode; items: readonly RowMenuItem[]; icon?: React.ReactNode; active?: boolean; disabled?: boolean; className?: string; }
 - `type` **SelectionState** — "none" | "some" | "page" | "all"
@@ -780,7 +977,7 @@
 - `type` **TableFilters** — <K extends string = string> Readonly<Partial<Record<K, FilterValue>>>
 - `interface` **TablePaginateOptions** — { page?: number; defaultPage?: number; onPageChange?: (page: number) => void; pageSize?: number; defaultPageSize?: number; onPageSizeChange?: (size: number) => void; rowCount?: number; }
 - `interface` **TablePaginationOptions** — { variant?: PaginationVariant; align?: PaginationAlign; color?: PaginationColor; goto?: boolean; siblingCount?: number; }
-- `interface` **TableProps** — <Row, K extends string = string> { table: UseTableResult<Row, K>; size?: TableSize; treatment?: TableTreatment; rowHover?: TableRowHover; title?: React.ReactNode; badge?: React.ReactNode; description?: React.ReactNode; headerActions?: React.ReactNode; caption?: string; rowActions?: RowActions<Row>; rowClick?: TableRowClick<Row>; toolbar?: TableToolbar; bulkActions?: readonly BulkAction[]; pagination?: boolean | PaginationVariant | TablePaginationOptions; pageSizeOptions?: readonly number[]; loading?: boolean; loadingRows?: number; empty?: React.ReactNode; error?: React.ReactNode; onRetry?: () => void; stickyHeader?: boolean; maxHeight?: number; responsive?: TableResponsive; className?: string; }
+- `interface` **TableProps** — <Row, K extends string = string> { table: UseTableResult<Row, K>; size?: TableSize; treatment?: TableTreatment; dividers?: PanelDividers; rowHover?: TableRowHover; title?: React.ReactNode; badge?: React.ReactNode; description?: React.ReactNode; headerActions?: React.ReactNode; caption?: string; rowActions?: RowActions<Row>; rowClick?: TableRowClick<Row>; toolbar?: TableToolbar; bulkActions?: readonly BulkAction[]; pagination?: boolean | PaginationVariant | TablePaginationOptions; pageSizeOptions?: readonly number[]; loading?: boolean; loadingRows?: number; empty?: React.ReactNode; error?: React.ReactNode; onRetry?: () => void; stickyHeader?: boolean; maxHeight?: number; responsive?: TableResponsive; className?: string; }
 - `type` **TableResponsive** — "scroll" | "cards"
 - `type` **TableRowClick** — <Row> "none" | "select" | "expand" | ((row: Row) => void)
 - `type` **TableRowHover** — "highlight" | "none"
@@ -819,6 +1016,33 @@
 - `interface` **UseTreeResult** — <Id extends string = string> { nodes: readonly TreeNode<Id>[]; visible: readonly VisibleTreeNode<Id>[]; expanded: ReadonlySet<Id>; toggleExpanded: (id: Id) => void; expand: (id: Id) => void; collapse: (id: Id) => void; expandAll: () => void; collapseAll: () => void; expandSiblings: (id: Id) => void; revealNode: (id: Id) => void; selection: TreeSelectionMode; checkboxes: boolean; selected: ReadonlySet<Id>; checkedState: (id: Id) => TreeCheckedState; checkedLeaves: ReadonlySet<Id>; toggleSelected: (id: Id, opts?: TreeToggleOptions) => void; clearSelected: () => void; loading: ReadonlySet<Id>; failed: ReadonlySet<Id>; retryLoad: (id: Id) => void; isFiltering: boolean; matches: ReadonlySet<Id>; query: string; reorderEnabled: boolean; reorderHandle: TreeDragHandle; canMove: (move: TreeMove<Id>) => boolean; move: (move: TreeMove<Id>) => void; isDisabled: (id: Id) => boolean; isBranch: (id: Id) => boolean; nodeById: (id: Id) => TreeNode<Id> | undefined; parentOf: (id: Id) => Id | null; onActivate?: (node: TreeNode<Id>) => void; }
 - `interface` **VisibleTreeNode** — <Id extends string = string> { node: TreeNode<Id>; depth: number; parentId: Id | null; index: number; siblingCount: number; }
 - `function` **walkTree** — <Id extends string>(nodes: readonly TreeNode<Id>[], visit: (node: TreeNode<Id>, depth: number, parentId: Id | null) => boolean | void): void
+
+## `jenosize-ui/kanban-board`  —  24 exports
+
+- `function` **cellKey** — <Col extends string, Lane extends string>(cell: KanbanCell<Col, Lane>): string
+- `function` **KanbanBoard** — <Item, Col extends string = string, Lane extends string = string>(props: KanbanBoardProps<Item, Col, Lane>): React.JSX.Element
+- `interface` **KanbanBoardProps** — <Item, Col extends string = string, Lane extends string = string> { board: UseKanbanResult<Item, Col, Lane>; size?: KanbanSize; surface?: KanbanSurface; cardSurface?: KanbanCardSurface; handle?: KanbanHandle; height?: KanbanHeight; loading?: boolean; "aria-label"?: string; "aria-labelledby"?: string; className?: string; }
+- `type` **KanbanCardSurface** — SurfaceVariant
+- `interface` **KanbanCell** — <Col extends string = string, Lane extends string = string> { column: Col; lane: Lane | null; }
+- `interface` **KanbanCellView** — <Item, Col extends string, Lane extends string> { column: Col; lane: Lane | null; items: readonly Item[]; }
+- `interface` **KanbanColumn** — <Col extends string = string> { id: Col; title: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; actions?: KanbanColumnActions<Col>; emptyMessage?: React.ReactNode; collapsible?: boolean; disabled?: boolean; className?: string; }
+- `interface` **KanbanColumnActions** — <Col extends string = string> { add?: { label: string; icon?: React.ReactNode; onClick: (columnId: Col) => void; }; menu?: readonly DropdownMenuItem[]; }
+- `interface` **KanbanColumnMove** — <Col extends string = string> { id: Col; index: number; }
+- `interface` **KanbanColumnReorder** — <Col extends string = string> { onColumnMove: (move: KanbanColumnMove<Col>) => void; canMoveColumn?: (move: KanbanColumnMove<Col>) => boolean; }
+- `interface` **KanbanDraft** — <Col extends string = string, Lane extends string = string> { id: string; label: string; from: KanbanPosition<Col, Lane>; target: KanbanCell<Col, Lane> | null; index: number | null; point: Point | null; kind: "pointer" | "keyboard"; }
+- `type` **KanbanHandle** — "card" | "grip"
+- `type` **KanbanHeight** — "auto" | "fill"
+- `interface` **KanbanLane** — <Lane extends string = string> { id: Lane; title: React.ReactNode; leading?: React.ReactNode; collapsible?: boolean; }
+- `interface` **KanbanLanesOptions** — <Item, Lane extends string = string> { lanes: readonly KanbanLane<Lane>[]; getLaneId: (item: Item) => NoInfer<Lane>; }
+- `interface` **KanbanLaneView** — <Item, Col extends string, Lane extends string> { lane: KanbanLane<Lane> | null; cells: readonly KanbanCellView<Item, Col, Lane>[]; }
+- `interface` **KanbanLoadMore** — <Col extends string = string, Lane extends string = string> { hasMore: (cell: KanbanCell<Col, Lane>) => boolean; loadMore: (cell: KanbanCell<Col, Lane>) => Promise<void>; total?: (cell: KanbanCell<Col, Lane>) => number; rootMargin?: number; }
+- `interface` **KanbanMove** — <Col extends string = string, Lane extends string = string> { id: string; from: KanbanPosition<Col, Lane>; to: KanbanPosition<Col, Lane>; }
+- `interface` **KanbanPosition** — <Col extends string = string, Lane extends string = string> extends KanbanCell<Col, Lane> { index: number; }
+- `type` **KanbanSize** — "sm" | "md"
+- `type` **KanbanSurface** — SurfaceVariant | "plain"
+- `function` **useKanban** — <Item, const Col extends string = string, const Lane extends string = string>(options: UseKanbanOptions<Item, Col, Lane>): UseKanbanResult<Item, Col, Lane>
+- `interface` **UseKanbanOptions** — <Item, Col extends string = string, Lane extends string = string> { items: readonly Item[]; columns: readonly KanbanColumn<Col>[]; getItemId: (item: Item) => string; getColumnId: (item: Item) => NoInfer<Col>; getItemLabel: (item: Item) => string; card: (item: Item) => React.ReactNode; onMove: (move: KanbanMove<Col, Lane>) => void; canMove?: (move: KanbanMove<Col, Lane>) => boolean; disabledItems?: (item: Item) => boolean; lanes?: KanbanLanesOptions<Item, Lane>; columnReorder?: false | KanbanColumnReorder<Col>; paging?: false | KanbanLoadMore<Col, Lane>; collapsedColumns?: ReadonlySet<NoInfer<Col>> | readonly NoInfer<Col>[]; defaultCollapsedColumns?: readonly NoInfer<Col>[]; onCollapsedColumnsChange?: (ids: ReadonlySet<Col>) => void; collapsedLanes?: ReadonlySet<NoInfer<Lane>> | readonly NoInfer<Lane>[]; defaultCollapsedLanes?: readonly NoInfer<Lane>[]; onCollapsedLanesChange?: (ids: ReadonlySet<Lane>) => void; }
+- `interface` **UseKanbanResult** — <Item, Col extends string = string, Lane extends string = string> { layout: readonly KanbanLaneView<Item, Col, Lane>[]; count: (cell: KanbanCell<Col, Lane>) => number; columnCount: (column: Col) => number; hasMore: (cell: KanbanCell<Col, Lane>) => boolean; loadMore: (cell: KanbanCell<Col, Lane>) => void; pending: ReadonlySet<string>; failed: ReadonlySet<string>; retryLoad: (cell: KanbanCell<Col, Lane>) => void; paged: boolean; pagingRootMargin: number | undefined; collapsedColumns: ReadonlySet<Col>; toggleColumn: (id: Col) => void; collapsedLanes: ReadonlySet<Lane>; toggleLane: (id: Lane) => void; canMove: (move: KanbanMove<Col, Lane>) => boolean; move: (move: KanbanMove<Col, Lane>) => void; reorderColumns: boolean; canMoveColumn: (move: KanbanColumnMove<Col>) => boolean; moveColumn: (move: KanbanColumnMove<Col>) => void; draft: KanbanDraft<Col, Lane> | null; setDraft: (draft: KanbanDraft<Col, Lane> | null) => void; grabbed: string | null; setGrabbed: (id: string | null) => void; cellKey: (cell: KanbanCell<Col, Lane>) => string; columns: readonly KanbanColumn<Col>[]; lanes: readonly KanbanLane<Lane>[] | null; card: (item: Item) => React.ReactNode; getItemId: (item: Item) => string; getItemLabel: (item: Item) => string; isDisabled: (item: Item) => boolean; isColumnDisabled: (column: Col) => boolean; hasLanes: boolean; }
 
 ## `jenosize-ui/calendar`  —  18 exports
 
@@ -890,8 +1114,63 @@
 
 - `function` **Card** — ({ variant, padding, dividers, title, description, leading, trailing, footer, className, children, ...rest }: CardProps): React.JSX.Element
 - `type` **CardPadding** — SurfacePadding
-- `interface` **CardProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "title"> { variant?: CardVariant; padding?: CardPadding; dividers?: boolean; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: React.ReactNode; className?: string; children?: React.ReactNode; }
+- `interface` **CardProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "title"> { variant?: CardVariant; padding?: CardPadding; dividers?: PanelDividers; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: React.ReactNode; className?: string; children?: React.ReactNode; }
 - `type` **CardVariant** — SurfaceVariant
+
+## `jenosize-ui/skeleton`  —  6 exports
+
+- `function` **Skeleton** — ({ shape, className }: SkeletonProps): React.JSX.Element
+- `interface` **SkeletonProps** — { shape?: SkeletonShape; className?: string; }
+- `type` **SkeletonShape** — "bar" | "circle"
+- `function` **SkeletonText** — ({ lines, size, className }: SkeletonTextProps): React.JSX.Element
+- `interface` **SkeletonTextProps** — { lines?: number; size?: SkeletonTextSize; className?: string; }
+- `type` **SkeletonTextSize** — "sm" | "md" | "lg"
+
+## `jenosize-ui/scroll-area`  —  3 exports
+
+- `function` **ScrollArea** — ({ axis, fade, composite, className, style, viewportRef, children }: ScrollAreaProps): React.JSX.Element
+- `type` **ScrollAreaAxis** — "vertical" | "horizontal" | "both"
+- `interface` **ScrollAreaProps** — { axis?: ScrollAreaAxis; fade?: boolean; composite?: boolean; className?: string; style?: React.CSSProperties; viewportRef?: React.Ref<HTMLDivElement>; children: React.ReactNode; }
+
+## `jenosize-ui/separator`  —  4 exports
+
+- `function` **Separator** — <O extends SeparatorOrientation = "horizontal">(props: SeparatorProps<O>): JSX.Element
+- `type` **SeparatorLength** — "sm" | "md" | "full"
+- `type` **SeparatorOrientation** — "horizontal" | "vertical"
+- `interface` **SeparatorProps** — <O extends SeparatorOrientation = "horizontal"> { orientation?: O; texture?: RuleTexture; tone?: RuleTone; weight?: RuleWeight; length?: O extends "vertical" ? SeparatorLength : never; decorative?: boolean; className?: string; render?: BaseSeparatorProps["render"]; }
+
+## `jenosize-ui/area-chart`  —  4 exports
+
+- `type` **AreaBand** — "detached" | "flush"
+- `function` **AreaChart** — <T extends object>({ fill, band, stacked, curve, ...rest }: AreaChartProps<T>): JSX.Element
+- `interface` **AreaChartProps** — <T extends object> extends CartesianChartBaseProps<T> { fill?: AreaFill; band?: AreaBand; stacked?: boolean; curve?: ChartCurve; }
+- `type` **AreaFill** — "gradient" | "solid" | "none"
+
+## `jenosize-ui/bar-chart`  —  3 exports
+
+- `function` **BarChart** — <T extends object>({ stacked, layout, ...rest }: BarChartProps<T>): JSX.Element
+- `interface` **BarChartProps** — <T extends object> extends CartesianChartBaseProps<T> { stacked?: boolean; layout?: BarLayout; }
+- `type` **BarLayout** — "columns" | "bars"
+
+## `jenosize-ui/line-chart`  —  2 exports
+
+- `function` **LineChart** — <T extends object>({ curve, dashed, dots, ...rest }: LineChartProps<T>): JSX.Element
+- `interface` **LineChartProps** — <T extends object> extends CartesianChartBaseProps<T> { curve?: ChartCurve; dashed?: boolean; dots?: boolean; }
+
+## `jenosize-ui/pie-chart`  —  2 exports
+
+- `function` **PieChart** — ({ data, donut, size, palette, legend, formatValue, tooltip, tooltipTone, emptyMessage, className, "aria-label": ariaLabel, }: PieChartProps): JSX.Element
+- `interface` **PieChartProps** — { data: readonly ChartDatum[]; donut?: PieDonut; size?: ChartSize; palette?: ChartPalette; legend?: ChartLegendPlacement; formatValue?: (value: number) => string; tooltip?: boolean; tooltipTone?: TooltipTone; emptyMessage?: string; "aria-label"?: string; className?: string; }
+
+## `jenosize-ui/radar-chart`  —  2 exports
+
+- `function` **RadarChart** — <T extends object>({ data, angle, series, palette, max, gridRings, height, legend, formatValue, tooltip, tooltipTone, emptyMessage, className, "aria-label": ariaLabel, }: RadarChartProps<T>): React.JSX.Element
+- `interface` **RadarChartProps** — <T extends object> { data: readonly T[]; angle: keyof T & string; series: readonly ChartSeries<NoInfer<T>>[]; palette?: ChartPalette; max?: number | "auto"; gridRings?: number; height?: number; legend?: ChartLegendPlacement; formatValue?: (value: number) => string; tooltip?: boolean; tooltipTone?: TooltipTone; emptyMessage?: string; "aria-label"?: string; className?: string; }
+
+## `jenosize-ui/radial-chart`  —  2 exports
+
+- `function` **RadialChart** — ({ data, size, palette, label, description, max, track, legend, formatValue, tooltip, tooltipTone, emptyMessage, className, "aria-label": ariaLabel, }: RadialChartProps): JSX.Element
+- `interface` **RadialChartProps** — { data: readonly ChartDatum[]; size?: ChartSize; palette?: ChartPalette; label?: string; description?: string; max?: number | "auto"; track?: boolean; legend?: ChartLegendPlacement; formatValue?: (value: number) => string; tooltip?: boolean; tooltipTone?: TooltipTone; emptyMessage?: string; "aria-label"?: string; className?: string; }
 
 ## `jenosize-ui/icons`  —  2012 exports
 

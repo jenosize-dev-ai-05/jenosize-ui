@@ -37,11 +37,20 @@ export * from "./components/switch/Switch";
 
 // Phase 5 — specialized inputs
 export * from "./components/file-trigger/FileTrigger";
+// Three components, ONE slug — the Avatar precedent. `FileTypeGlyph` is NOT under
+// `jenosize-ui/icons`: it takes a data string, not `IconProps`. Named `…Glyph` because `FileIcon`
+// and `FileTypeIcon` are both taken there. See the header of `dropzone/FileTypeGlyph.tsx`.
+export * from "./components/dropzone/Dropzone";
+export * from "./components/dropzone/FileList";
+export * from "./components/dropzone/FileTypeGlyph";
+export * from "./components/dropzone/shared";
+export * from "./components/dropzone/use-uploads";
 export * from "./components/payment-input/PaymentInput";
 export * from "./components/payment-input/detect-card-type";
 export * from "./components/date-input/DateInput";
 export * from "./components/tag-input/TagInput";
 export * from "./components/tag-input/TagInputOuter";
+export * from "./components/verification-code-input/VerificationCodeInput";
 
 // Phase 3 — overlays & navigation
 export * from "./components/breadcrumb/Breadcrumb";
@@ -63,6 +72,20 @@ export * from "./components/avatar/AvatarGroup";
 export * from "./components/avatar/AvatarLabelGroup";
 export * from "./components/avatar/AvatarProfilePhoto";
 export * from "./components/progress/Progress";
+// The ordered, GATED sequence — `Progress` is a determinate bar and says so in its own spec, and a
+// `<Breadcrumb>` describes hierarchy rather than progress. Three exports because the engine is the
+// state owner and the two views are siblings: `<ProgressSteps>` is the rail, `<StepPanel>` the body,
+// and `useSteps()` owns current/completed/errors/validation for both (AGENTS §11).
+export * from "./components/progress-steps/ProgressSteps";
+export * from "./components/progress-steps/StepPanel";
+export * from "./components/progress-steps/steps";
+export * from "./components/progress-steps/use-steps";
+// The loading placeholder. Public because a PAGE-shaped skeleton (a dashboard's stat tiles, a
+// detail page's field grid) is the app's to compose — the library cannot know those shapes. Where a
+// component DOES know its own, because it derives it from data it owns (`Table`'s columns, `Tree`'s
+// depth, `SidebarNavigation`'s rows), that stays a built-in `loading` prop rendering this same
+// component, so there is one pulse timing and one corner in the whole library.
+export * from "./components/skeleton/Skeleton";
 export * from "./components/toast/Toast";
 
 // Data — the table family. `Table` is flat/data-first (`columns` + `rows`, no public parts);
@@ -79,6 +102,40 @@ export * from "./components/table/use-table";
 // `applyTreeMove` / `attachChildren` are exported because the CALLER owns their nodes, so applying a
 // move or a fetch result is theirs to do (see docs/components/tree.md § Who owns the data).
 export * from "./components/tree/Tree";
+// The board family — work in flight across named stages (task boards, pipelines, review queues), and
+// the one component whose CONTENT is not the library's: `card: (item) => ReactNode` is Table's
+// `columns` carve-out with `card` substituted for `cell`, so the library dictates the SLOT (column
+// box, header, empty state, scroller, rail) while the caller owns what a card says. Flat/data-first
+// on a fifth channel — `columns` + `items` + accessors, all reaching it through `useKanban()`, never
+// through `<KanbanBoard>` — and `getItemLabel` is the ONE string the library reads, because an
+// opaque card body leaves the move announcement and the drag ghost with nothing else to say.
+export * from "./components/kanban-board/KanbanBoard";
+export * from "./components/kanban-board/columns";
+export * from "./components/kanban-board/use-kanban";
+// The chart family — six components on ONE hidden recharts engine, contained to
+// `chart/primitives.ts` the way `useTable` contains TanStack. All Tier A flat/data-first: wide-row
+// `data` + an ordered `series[]` for the cartesian trio and the radar, `ChartDatum[]` for the polar
+// pair. `src/components/chart/` is an UNREGISTERED internals directory (the `field/` pattern) — the
+// renderer, frame, tooltip, legend, palette and band maths all six share. Zero public parts, no
+// engine vocabulary in any prop, and no `useChart()`: a chart is stateless, so there is no state for
+// an exclusive hook to own.
+export * from "./components/area-chart/AreaChart";
+export * from "./components/bar-chart/BarChart";
+export * from "./components/line-chart/LineChart";
+export * from "./components/pie-chart/PieChart";
+export * from "./components/radar-chart/RadarChart";
+export * from "./components/radial-chart/RadialChart";
+export type {
+  CartesianChartBaseProps,
+  ChartColor,
+  ChartCurve,
+  ChartDatum,
+  ChartLegendPlacement,
+  ChartPalette,
+  ChartSeries,
+  ChartSize,
+  PieDonut,
+} from "./components/chart/types";
 // The calendar family. `Calendar` is flat/data-first on a FOURTH data channel — `events` reaching
 // it through `useCalendar()`, never through `<Calendar>` — the same posture Table holds with
 // `useTable()`. `serializeEvent` is exported because choosing between the two wire forms must
@@ -105,6 +162,21 @@ export * from "./components/illustration/Illustration";
 // `footer` props + a `children` body, no public parts); it is the ONE place the
 // card recipe is spelled, so consumers never hand-roll `rounded-xl border …`.
 export * from "./components/card/Card";
+
+// Layout — the scroll region. The public face of the ONE recipe nine components
+// already scroll through (`src/lib/scroll-area.tsx`), so a consumer's own
+// container gets the same overlay bar instead of the platform's.
+export * from "./components/scroll-area/ScrollArea";
+
+// Layout — the visible rule between two peer contents. The public face of the shared paint in
+// `src/lib/rule.ts`, whose `line`/`dot`/`dashed` vocabulary a nav separator, a panel's `dividers`
+// and a step connector all spell the same way. `RuleTexture`/`RuleTone` ship with it because they
+// are that vocabulary, not this component's private enums. See `docs/rule-policy.md`.
+export * from "./components/separator/Separator";
+export type { RuleTexture, RuleTone, RuleAxis, RuleWeight } from "./lib/rule";
+// The same vocabulary plus a named off state, as worn by Card / Dialog / AlertDialog / Drawer /
+// Popover's `dividers`. Public because it IS their prop type.
+export type { PanelDividers } from "./lib/panel";
 
 // Theming — ThemeProvider / useTheme / ThemeScript / ThemeToggle (mount inside a
 // client boundary in your app; see docs/install.md).

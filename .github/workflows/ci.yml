@@ -1,0 +1,85 @@
+# jenosize-ui CI — gates on every push/PR, playground → GitHub Pages on `main`.
+#
+# Read this first, because the repo's own docs used to say the opposite: `origin` is GitLab
+# (gitlab.jenosize.io), which is why three earlier GitHub Actions workflows were deleted — they
+# could never fire. This file only runs if GitHub is reachable as a remote, either as a push
+# MIRROR of the GitLab repo (Settings → Repository → Mirroring repositories) or as a second
+# remote you push by hand. No mirror, no CI.
+#
+# What this is NOT: a replacement for the git hooks. `.githooks/pre-commit` (fast) and
+# `.githooks/pre-push` (full) remain the blocking layer, because a mirror only mirrors what is
+# already pushed — these checks run AFTER merge, not before it. The one gate CI cannot run at all
+# is `test:visual`: its 106 baselines are macOS-only (`*-darwin.png`, zero `*-linux.png`), so
+# `pnpm gates ci` is FULL minus that one, derived by subtraction in scripts/run-gates.mjs.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A second push to the same ref makes the first run's answer irrelevant — cancel it rather than
+# pay for two. `main` is excluded from cancellation because its run is what deploys Pages.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # No `version:` — pnpm/action-setup reads `packageManager` from package.json (pnpm@10.25.0),
+      # so the runner uses the exact version this repo is pinned to and there is no second place
+      # to update.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # matches `engines.node: >=22`
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # One command, because scripts/run-gates.mjs is the single source of truth for "what must
+      # pass". Do NOT expand this into a list of steps here — that hand-copied subset is exactly
+      # how 8 contract gates once ran nowhere.
+      - run: pnpm gates ci
+
+  deploy:
+    # Gates first: a broken library must not publish a demo that looks fine.
+    needs: gates
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # `--base ./` (in the build:play script) keeps every asset URL relative, so the bundle works
+      # at the `/<repo>/` subpath a Pages project site serves from without naming the repo here.
+      # The playground is a HASH router, so all routing stays on index.html — no 404.html and no
+      # SPA rewrite rule is needed.
+      - run: pnpm build:play
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-play
+      - id: deploy
+        uses: actions/deploy-pages@v4

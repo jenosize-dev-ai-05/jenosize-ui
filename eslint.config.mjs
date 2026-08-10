@@ -60,6 +60,12 @@ export default [
       "coverage/**",
       "node_modules/**",
       "**/*.min.{js,jsx,ts,tsx,mjs}",
+      // The playground's build output. `build:play` writes it to `dist-play/` at the repo root
+      // (`--outDir ../dist-play`), NOT to `playground/dist/`, and the older entry was never updated
+      // when that moved — so the moment anything produced a bundle (`pnpm test:visual` boots the
+      // playground, `pnpm gates full` runs it BEFORE lint) the next `pnpm lint` linted ~1,900
+      // generated chunks and reported 19,000 errors that belong to Vite, not to this repo.
+      "dist-play/**",
       "playground/dist/**",
       // build/dev tooling — linted loosely or not at all (uses console/fs by design)
       "scripts/**",

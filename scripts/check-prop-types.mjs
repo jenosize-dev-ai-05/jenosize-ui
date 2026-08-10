@@ -51,6 +51,9 @@ const OPEN_BY_DESIGN = {
   brandError: "free-text",
   luhnError: "free-text",
   placeholder: "free-text",
+  emptyMessage: "free-text — the sentence a chart shows in place of a plot when `data` is empty",
+  xLabel: 'free-text — the chart axis TITLE a human writes, e.g. "Month"',
+  yLabel: 'free-text — the chart axis TITLE a human writes, e.g. "Active users"',
   tooltip: "free-text",
   tooltipDescription: "free-text",
   title: "free-text",
@@ -104,11 +107,21 @@ const OPEN_BY_DESIGN = {
   // scalar — TypeScript has no positive-integer type; `src/lib/dev-warn.ts` warns instead
   rows: "scalar (warnPositiveInt)",
   maxRows: "scalar (warnPositiveInt)",
+  lines: "scalar (warnPositiveInt): how many placeholder lines <SkeletonText> draws — a count with no ceiling to enumerate",
   // NB: this allowlist is keyed by prop NAME, so one entry has to cover every interface that uses
   // it — here both `Breadcrumb.maxItems` (a collapse threshold) and `rules.ts`'s array bound.
   maxItems: "scalar (warnPositiveInt; Breadcrumb also warns below the 3-crumb minimum a collapse needs) / a validation bound",
   maxDigits: "scalar (warnPositiveInt)",
+  // Deliberately NOT the union `3 | 4 | 5` it looks like. Recharts' tickCount is a TARGET fed to a
+  // nice-number stepper, so the rendered count depends on the caller's own domain: `gridRings={5}` on
+  // `[0, 5]` returns 4 ticks, `{6}` on `[0, 7]` returns 5, and anything under 2 floors to 2. A named
+  // union must own every behaviour derived from it (AGENTS §4) and this one cannot — it would
+  // promise counts the engine declines to render. Open, with a tripwire for the values that ARE
+  // absorbed silently (non-integer, and the sub-2 floor).
+  gridRings: "scalar (devWarn: integer >= 2): RadarChart's concentric grid rings — a TARGET the engine may round down, never a closed set",
   limit: "scalar (warnPositiveInt)",
+  height:
+    "scalar (warnPositiveInt): a chart's plot height in px — a free layout dimension with no ladder to enumerate (the POLAR charts have no `height`: their box is their diameter, so `size` sets it)",
   max: "scalar: a numeric bound",
   min: "scalar: a numeric bound",
   // The range grids' night bounds. Genuinely open — any positive integer is a real booking rule and the
@@ -141,6 +154,13 @@ const OPEN_BY_DESIGN = {
   totalItems: "scalar: a display count",
   siblingCount: "scalar (warnNonNegativeInt; pages shown either side of the current one — 0 is the legitimate compact window)",
   loadingRows: "scalar (warnPositiveInt; skeleton row count)",
+  // KanbanBoard's one open scalar. Genuinely open — the whole finite pixel range is meaningful — and
+  // it owes a tripwire because it is otherwise ABSORBED: a non-finite `rootMargin` reaches the
+  // IntersectionObserver constructor as "NaNpx" and throws. (`wipLimit` was the second and is gone:
+  // the cap left with the header count chip it displayed, and a capacity rule is now the caller's,
+  // written in `canMove` against the public `board.columnCount`.)
+  rootMargin:
+    "scalar: a CSS pixel bound for the paging observer, where the whole finite range is meaningful (0 fires only when visible, negative shrinks the root and fires later) — so no union and no clamp; a non-finite value warns and falls back",
   defaultPageSize: "scalar (warnPositiveInt; uncontrolled seed for the page size)",
   defaultPage: "scalar (warnPositiveInt; uncontrolled seed for the 1-based page)",
   defaultQuery: "free-text: the uncontrolled seed for the toolbar search box",
@@ -175,6 +195,8 @@ const OPEN_BY_DESIGN = {
   // not guess at direction from a name; the reason is the honest thing to record.
   depth: "scalar: a READOUT — the row's 0-based depth, handed to a slot function. Nothing sets it, so there is no bad value to warn about",
   index: "scalar: a READOUT — a node's position among its RENDERED siblings, which is what `*` and a drop position count against",
+  currentIndex:
+    "scalar: a READOUT — the current step's position in `items` (`-1` only for an empty list). The library PRODUCES it and nothing sets it, so there is no bad value to reject and no warning to owe; the value it indexes is `current`, which IS a checked union",
   filter: "free-text: a search query is text a human typed, not a vocabulary we own. Matching is `match`'s job, and its default reads the label",
   filterDelay:
     "scalar: milliseconds (warnNonNegativeInt — `0` means apply every keystroke and is a real answer, so the positive-int guard would fire on a legitimate value; a negative or fractional delay is a caller bug and a clamp would hide it)",
@@ -191,8 +213,25 @@ const OPEN_BY_DESIGN = {
   minItems: "scalar: a validation bound",
   minFiles: "scalar: a validation bound",
   maxFiles: "scalar: a validation bound",
+  batchSize: "scalar (warnPositiveInt) — files per upload request; a count, and any positive integer is legal",
+  concurrency: "scalar (warnPositiveInt) — upload requests in flight; a count, and any positive integer is legal",
+  activeCount: "scalar — a DERIVED count returned by useUploads, not a value the caller sets",
   maxSize: "scalar: a validation bound, in bytes",
   multipleOf: "scalar: a validation divisor",
+
+  // The Dropzone family. `maxSize`/`maxFiles` reuse the validation-bound entries above (same
+  // meaning, same absence of a set to name); these five are its own.
+  //
+  // The two COUNT props owe a tripwire, because a bad value is genuinely absorbed: `maxFiles`'s
+  // room is `ceiling - existingCount`, so a NEGATIVE count silently GRANTS extra room and the
+  // bound reads as broken with nothing in the console.
+  fileCount: "scalar (warnNonNegativeInt): how many files the caller already holds, so `maxFiles` bounds the LIST — a negative silently grants extra room",
+  existingCount: "scalar (warnNonNegativeInt): `fileCount` on the pure `bucketFiles` rules bag — same absorption",
+  // `UploadFile` is a DATA row (the `TabItem` category), not a component's prop bag.
+  size: 'scalar: a byte count, read straight off `File.size` — the platform\'s own number, and `formatFileSize` is total (a degenerate input returns "0 B", never "NaN undefined")',
+  progress:
+    "scalar (warnRange 0–100): the row's percentage. The paint clamps so an out-of-range fill stays inside its track, and the warning reports the value the clamp hid — the two are not alternatives",
+  type: "platform-grammar: a MIME type (`application/pdf`) or a bare extension (`pdf`) — BOTH are accepted, it drives the glyph only, and an unknown one falls to the `neutral` tone by design",
   // `WireDates` — the calendar's wire boundary. Deliberately open, and NOT a union of the two
   // shapes: the whole job of `serializeEvent` is to pick between an instant (`toISOString()`) and a
   // date (`"YYYY-MM-DD"`), so the type a caller receives is "whatever the semantics demanded". A

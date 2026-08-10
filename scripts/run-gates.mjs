@@ -5,6 +5,7 @@
 //
 //   node scripts/run-gates.mjs fast   — deterministic + types/lint/format (git pre-commit)
 //   node scripts/run-gates.mjs full   — fast + tests + build            (git pre-push / release)
+//   node scripts/run-gates.mjs ci     — full MINUS test:visual          (.github/workflows/ci.yml)
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -25,11 +26,19 @@ export const FAST = [
   // The layer above docs:check — whether a spec is REACHABLE, not whether its prop table is right.
   "index:check",
   "play:check",
+  // Keeps the sidebar's dev-only "new"/"updated" tags DERIVED (from `git status`) rather than
+  // written down — which is what makes them impossible to commit — and keeps them out of the 80
+  // pixel baselines the sidebar sits inside.
+  "changed:check",
   "snippet:check",
   "surface:check",
   "compound:check",
   "slots:check",
   "seamless:check",
+  // One rule vocabulary (`line`/`dot`/`dashed`) drawn from one paint — plus a self-test that
+  // theme.css still declares both reader utilities, since a class naming a missing one emits
+  // NOTHING and would blank every divider in the library without failing anything else.
+  "rule:check",
   "field:check",
   "icons:check",
   // Reads package.json + LICENSE + THIRD-PARTY-NOTICES.md + src comments — source-only, so FAST.
@@ -63,6 +72,25 @@ export const FAST = [
 export const FULL = [...FAST, "test:run", "test:visual", "build", "styles:check", "boundary:check", "treeshake:check", "pack:check"];
 
 /**
+ * CI: FULL minus the one gate a Linux runner cannot honestly run.
+ *
+ * `test:visual` compares against 106 committed `*-darwin.png` baselines and there are ZERO
+ * `*-linux.png` (see playwright.config.ts — the `{platform}` suffix is why a Linux run would write
+ * its own set rather than corrupt this one, and no container exists to generate that set). On
+ * ubuntu-latest every one of the 90 tests fails as a missing baseline, so putting it here would
+ * make CI permanently red and teach everyone to ignore it.
+ *
+ * DERIVED from FULL by subtraction, never hand-listed. The comment above FULL records what
+ * happened the last time CI hand-copied a subset: 9 steps were named and 8 contract gates ran
+ * nowhere. A gate added to FAST/FULL tomorrow lands here automatically; only an explicit
+ * exclusion is spelled out, and it costs a written reason.
+ *
+ * So the pixel gate remains a LOCAL pre-push proof. CI is not a superset of the git hooks.
+ */
+const CI_EXCLUDES = new Set(["test:visual"]);
+export const CI = FULL.filter((g) => !CI_EXCLUDES.has(g));
+
+/**
  * Gate scripts that exist in package.json but are deliberately NOT in FAST, each with its reason.
  * Anything else matching `*:check` must be listed above — see the completeness test below.
  *
@@ -91,8 +119,17 @@ function assertGateListIsComplete() {
 // Run directly (not imported) → execute the requested level.
 if (import.meta.url === `file://${process.argv[1]}`) {
   assertGateListIsComplete();
-  const level = process.argv[2] === "full" ? "full" : "fast";
-  const gates = level === "full" ? FULL : FAST;
+  const LEVELS = { fast: FAST, ci: CI, full: FULL };
+  const requested = process.argv[2] ?? "fast";
+  // Reject an unknown level instead of falling back to `fast`. Three names now exist, so a typo
+  // (`ful`, `CI`) would otherwise run the SMALLEST suite and print a green tick — a pre-push that
+  // silently skipped the tests, the build and the pixel gate while reporting success.
+  if (!Object.hasOwn(LEVELS, requested)) {
+    console.error(`✖ unknown gate level "${requested}" — expected one of: ${Object.keys(LEVELS).join(", ")}`);
+    process.exit(1);
+  }
+  const level = requested;
+  const gates = LEVELS[level];
   console.log(`▶ running ${level} gates (${gates.length})`);
   for (const g of gates) {
     try {

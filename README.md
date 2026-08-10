@@ -16,13 +16,16 @@ resolves nothing.
 - **Implementation plan:** [`docs/IMPLEMENTATION-PLAN.md`](./docs/IMPLEMENTATION-PLAN.md).
 - **Install guide:** [`docs/install.md`](./docs/install.md).
 
-## Components (36)
+## Components (49)
 
-`Avatar` · `Badge` · `Breadcrumb` · `Button` · `Calendar` · `Callout` · `Card` · `Checkbox` ·
-`Combobox` · `DateInput` · `DatePicker` · `Dialog` · `Drawer` · `DropdownMenu` · `FileTrigger` ·
-`HeaderNavigation` · `Illustration` · `Indicator` · `Input` · `NumberInput` · `Pagination` ·
-`PaymentInput` · `Popover` · `Progress` · `RadioGroup` · `Select` · `SidebarNavigation` · `Switch` ·
-`Table` · `Tabs` · `Tag` · `TagInput` · `Textarea` · `Toast` · `Tooltip` · `Tree`
+`AreaChart` · `Avatar` · `Badge` · `BarChart` · `Breadcrumb` · `Button` · `Calendar` · `Callout` ·
+`Card` · `Checkbox` · `Combobox` · `DateInput` · `DatePicker` · `Dialog` · `Drawer` ·
+`DropdownMenu` · `Dropzone` · `FileList` · `FileTrigger` · `HeaderNavigation` · `Illustration` · `Indicator` · `Input` ·
+`KanbanBoard` · `LineChart` · `NumberInput` · `Pagination` · `PaymentInput` · `PieChart` ·
+`Popover` · `Progress` · `ProgressSteps` ·
+`RadarChart` · `RadialChart` · `RadioGroup` · `ScrollArea` · `Select` · `Separator` · `SidebarNavigation` · `Skeleton` ·
+`Switch` · `Table` · `Tabs` · `Tag` · `TagInput` · `Textarea` · `Toast` · `Tooltip` · `Tree` ·
+`VerificationCodeInput`
 
 Plus a **~1,900-icon catalogue** on its own subpaths (`jenosize-ui/icons` ＋ `/payment` `/app`
 `/integration` `/flag` `/file`) and a **form layer** on `jenosize-ui/form`. One spec per component in

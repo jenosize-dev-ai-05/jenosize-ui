@@ -55,10 +55,12 @@ by the MIT sources and stays; brand positioning does not. Enforced by `pnpm lice
 | `pnpm docs:check`                                                    | docs↔source prop-drift gate (bespoke props documented)                                                                                                                                                                                |
 | `pnpm play:check`                                                    | playground "always show the code" gate                                                                                                                                                                                                |
 | `pnpm snippet:check`                                                 | playground "code is self-contained" gate (no opaque refs shown)                                                                                                                                                                       |
+| `pnpm changed:check`                                                 | change-tag gate: the sidebar's dev-only `new`/`updated` chips stay DERIVED from `git status` (never written down, so never committable) and stay out of the 80 pixel baselines                                                        |
 | `pnpm surface:check`                                                 | playground "no hand-rolled card surface" gate (every in-flow panel is `<Card>`)                                                                                                                                                       |
 | `pnpm compound:check`                                                | opinionated-compound-API gate (flat default + dotted displayName)                                                                                                                                                                     |
 | `pnpm slots:check`                                                   | slot-naming gate (`leading`/`trailing`, never `*Icon`)                                                                                                                                                                                |
 | `pnpm seamless:check`                                                | seamless-affordance gate (boxless `seamless` prop; bans the hack)                                                                                                                                                                     |
+| `pnpm rule:check`                                                    | rule-vocabulary gate (one paint for every divider/separator/connector; bans `border-dotted`)                                                                                                                                          |
 | `pnpm field:check`                                                   | Field-family parity gate (every Field control ships the whole frame chrome)                                                                                                                                                           |
 | `pnpm props:check`                                                   | prop type-safety gate (no open `string`/`number` prop without a written reason)                                                                                                                                                       |
 | `pnpm state:check`                                                   | one-state-owner gate (a `Use*Result` prop is required, and excludes its options)                                                                                                                                                      |
@@ -136,6 +138,35 @@ size="sm">8</Badge>` is the tab chip, `<Badge seamless size="sm">` the tag one).
   **Badge** (color-inherit). **Both recipes live in `src/lib/seamless.tsx`** (`SEAMLESS_COLOR`/`SEAMLESS_CHIP` ·
   `SEAMLESS_CONTROL`/`SEAMLESS_BOX`/`addonSlotClasses`) — never inline a third one; the gate requires the
   import. Full doc: **`docs/seamless-policy.md`**. Enforced by `pnpm seamless:check`.
+- **Rules: ONE vocabulary — `line` · `dot` · `dashed` — and ONE paint (`src/lib/rule.ts`).** Every
+  divider, separator and connector draws from that table; nobody hand-spells `h-px bg-border-secondary`
+  again. The public face is **`<Separator>`**; the same three textures are `dividers` on
+  Card/Dialog/AlertDialog/Drawer/Popover ＋ **DropdownMenu** (its `header`/`footer` seams) ＋ **Table**
+  (its CHROME bands — `treatment` still owns the body rows) ＋ **HeaderNavigation** (its bottom and
+  tier seams), `connector` on ProgressSteps, and `texture` on a nav's `{ separator: true }` row.
+  **A band seam is `ruleEdge(texture, edge)`** from `src/lib/rule.ts` — six components share that one
+  recipe; never retype the transparent-border + `::after` string. Those props are **`RuleTexture | "none"`, never `boolean | RuleTexture`** —
+  `true` and `"line"` would be two spellings of one answer, so the off state gets a real name (the
+  `OverflowMode` precedent). **Never `border-dotted`/`border-dashed` for a rule:** at hairline weight a
+  dotted border is 1px SQUARES with 1px gaps and renders as fuzz at fractional DPR, so the paint is a
+  gradient with pinned geometry. A dashed **box** (a bounds affordance) is a different thing and keeps
+  its border. **`dot`'s box is 3px — one px MORE than its own 2px dot — and that spare px is
+  load-bearing**: it shipped as an exact 2px fit, and an exact fit has nothing to give when the browser
+  snaps the paint rect to device pixels, so an edge came off every dot at DPR 1 (a 1×2 bar, never
+  round), 1.25 (one edge solid, one faint, flipping with the element's sub-pixel `y` — the reported
+  "the bottom is cut") and 1.5, while DPR 2 stayed correct and hid it. Shrinking the DOT instead was
+  measured and does not fix it — the clipping is the BOX snapping, not the circle overflowing. A host
+  that brings its own geometry needs **≥ 3px on the thin axis to wear `dot`** (ProgressSteps'
+  `CONNECTOR_WEIGHT` is per texture for exactly this: 2px for `line`/`dashed`, 3px for `dot`). **The paint travels on three INHERITING custom properties** (`--rule-image`/`--rule-size`/
+  `--rule`) plus one reader class (`rule-y`/`rule-x`, `@utility` in `theme.css`), because the same table
+  must serve a real element, a `::after` and a positioned connector — and a variant prefix cannot be
+  interpolated. Set all three or none; they inherit, so a half-set leaks. **Tone is STRUCTURAL**
+  (`default`/`strong`); a rule carrying STATUS (a done-connector, a drop cursor) publishes `--rule` from
+  its own table. **A texture is a `background-image`, so a gradient cannot follow a radius or turn a
+  corner** — perimeters, grid tessellations, curved guides (Tree's elbow) and `box-shadow` baselines
+  (Tabs) are permanently out, and the register says so per site. To texture a rule that is currently a
+  border, keep the border box `transparent` (the layout is measured against its 1px) and paint an
+  `::after` inside it. Full doc: **`docs/rule-policy.md`**. Enforced by `pnpm rule:check`.
 - **Icons: ONE source — `lucide-react` (ISC), reached through ONE tier.** The generated public
   catalogue is the whole surface: `jenosize-ui/icons` (2,007 core) ＋ `/payment` `/app` `/integration`
   `/flag`, 2,643 exports across five families. **The library's own chrome imports from it too**
@@ -302,7 +333,12 @@ which roles are ours. The full generated table is `docs/theme.md` §2.
   `text-success-primary` / `text-warning-primary` / `text-error-primary`.
 - Non-text foreground (icons, dots, bars) `text-fg-quaternary`(`_hover`), `text-fg-disabled`,
   `text-fg-white`, `text-fg-brand-secondary`(`_hover`), `text-fg-error-secondary`, `text-fg-success-secondary`.
-- Borders `border-secondary` (the default edge) · `border-primary` (the STRONG one) · `border-tertiary` ·
+- Borders `border-secondary` (the default edge) · `border-primary` (the STRONG box edge) ·
+  `border-strong` (the EMPHATIC one — neutral-400 / dark neutral-600, a WEIGHT word because the
+  tertiary→secondary→primary rank has no name above `primary`; it is what `<Separator tone="strong">`
+  and the rule vocabulary's `--rule` draw. It exists because `strong` used to BE `border-primary`, one
+  ramp stop off the default — ΔL 5.2 in light, which at 1px the eye cannot resolve, so the tone axis
+  promised two weights and shipped one) · `border-tertiary` ·
   `border-secondary_alt` · `border-brand` · `border-error_subtle` / `-success` / `-warning`;
   focus ring `outline-focus-ring` / `ring-focus-ring-error`.
 - Washes `bg-success-primary` / `bg-warning-primary` / `bg-error-primary`, and the per-hue badge ramp
@@ -444,6 +480,20 @@ theme via the `?theme=light|dark` URL override** and full-reload — e.g.
 tab's current toggle state. The `test:visual` harness already pins theme in an isolated headless
 context, so a human toggling elsewhere can't corrupt its baselines.
 
+**Change tags — the sidebar tells you what to manual-test (dev only).** A sidebar row carries a
+**`new`** chip when its component is not in `HEAD` at all, **`updated`** when its files differ from
+`HEAD`, and every tagged row is also pinned into a **`Changed (N)`** group at the top of the nav, so
+the test list is one glance. The scope is `src/components/<slug>/**` ＋
+`playground/pages/<Slug>Page.tsx`. **Nothing is written down** — a dev-only Vite plugin
+(`playground/dev/changed-components.ts`, `apply: "serve"`) shells `git status` per request and the
+client hook (`playground/dev/useChangedComponents.ts`) polls it, so **committing is what erases a
+tag**; there is no flag in the registry to remember to delete, and adding one fails
+`pnpm changed:check`. Two consequences: the tags are **`HEAD`-relative, not branch-relative** (commit
+mid-feature and they go quiet — that is the contract, not a bug), and **any screenshot must pin
+`?changed=off`** the same way it pins `?theme=` (`playground/index.html` reads both). `test:visual`
+already sets `localStorage["jz-changed"] = "off"` before first paint, because the sidebar sits inside
+all 80 `fullPage` baselines and a dirty tree would otherwise fail every one of them.
+
 **Every ready page is pixel-gated (`pnpm test:visual`, in the FULL suite).** 40 pages × 2 themes = 80
 baselines, plus the calendar-drag spec — 90 tests in ~48s, run by `pre-push` and by `pnpm release`.
 Flipping a page to `ready` enrolls it automatically, and its first run FAILS (a missing baseline is
@@ -462,13 +512,27 @@ The "no raw ramp" and "no `as` prop" rules are enforced at three layers sharing 
   `pnpm lint` in the FAST suite.
 - **Scaffold gate** (blocking): `pnpm check:component`, also in FAST.
 
-> **The blocking layer is the GIT HOOKS, not CI — there is no CI.** `.githooks/pre-commit` runs
-> `run-gates.mjs fast`, `.githooks/pre-push` runs `full`, and `pnpm release` runs `full` again. The
-> three GitHub Actions workflows this repo used to carry were deleted: `origin` is GitLab, so they
-> could never fire, and the one proof they were holding (`test:visual`) therefore ran nowhere for
-> months while 80 committed baselines went uncompared. Two consequences to keep in mind: `--no-verify`
-> is the whole bypass surface, so use it knowing that, and **a proof that is not in
-> `scripts/run-gates.mjs` does not happen** — adding a check means adding it to that list.
+> **The blocking layer is the GIT HOOKS. CI exists, and it does not gate anything.**
+> `.githooks/pre-commit` runs `run-gates.mjs fast`, `.githooks/pre-push` runs `full`, and
+> `pnpm release` runs `full` again. Those three are what stop bad code, because they run BEFORE the
+> work leaves the machine.
+>
+> `.github/workflows/ci.yml` runs `pnpm gates ci` after the fact. `origin` is GitLab
+> (`gitlab.jenosize.io`), so it only fires at all through a GitHub push **mirror** — no mirror, no
+> CI — and a mirror mirrors what is already pushed, so by the time it runs the merge has happened.
+> Treat it as a second opinion, never as the gate. (This REPLACES the older "there is no CI" rule.
+> The three workflows deleted before it were a different thing: they hand-copied a subset of the
+> gate list, and 8 contract gates therefore ran nowhere while `test:visual` left 80 committed
+> baselines uncompared for months. `ci.yml` names no gates — it calls the one list.)
+>
+> **`pnpm gates ci` is FULL minus `test:visual`, derived by SUBTRACTION** in `scripts/run-gates.mjs`,
+> never hand-listed. The pixel gate compares against `*-darwin.png` baselines and there is no
+> `*-linux.png` set and no container to make one, so on `ubuntu-latest` every one of its tests fails
+> as a missing baseline. It stays a LOCAL pre-push proof; CI is not a superset of the hooks.
+>
+> Two consequences to keep in mind: `--no-verify` is the whole bypass surface, so use it knowing
+> that, and **a proof that is not in `scripts/run-gates.mjs` does not happen** — adding a check means
+> adding it to that list, which is now also what makes it reach CI.
 
 Escape hatch for a genuinely irreducible raw ramp: annotate the line `/* raw-ramp-ok: <reason> */`.
 Prefer adding a semantic token instead (that's what `bg-overlay` / `bg-*-solid` are).
@@ -525,7 +589,7 @@ parts-namespace, no `options`).
   `TabItem.content`'s lazy thunk already occupies — it is **not** structural freedom: the caller
   chooses what a cell _says_, never how the table is _built_ (no row, cell, header or body part is
   public, and there is no `children`). The same rule licenses the other two per-row functions,
-  `expansion: (row) => {children} | {detail} | null` and `rowActions.items: (row) => RowAction[]`;
+  `expansion: (row) => {children} | {detail} | null` and `rowActions: (row) => RowActionSlot[]`;
   every other capability is a bounded prop (`toolbar`, `bulkActions`, `pagination`, `loading`,
   `empty`, `treatment`, `selection`, `responsive`). **`Pagination` and `Callout` are flat too** —
   plain prop-driven components with no parts. Banded headers nest ONE level

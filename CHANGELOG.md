@@ -1,5 +1,94 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **`ProgressSteps` gains two reference variants.** `marker="bar"` draws no marker at all — a 4px
+  square-ended rule across the top of each cell (down its left, vertically) with the label beneath
+  it, left-aligned; being its own track it ignores `connector`, and the cells take a real gap.
+  `labels={false}` is the compact rail: markers only, hugging and centred, with the text column
+  dropped from the LAYOUT but never from the accessible name — a screen reader still hears
+  "&lt;label&gt;, step N of M", and a visible "Step 2 of 4" caption stays the caller's to write
+  (`useSteps()` already returns `currentIndex` and `items`).
+- **`Separator`** — the visible rule between two peer contents, on Base UI `Separator`.
+  `orientation` · `texture` · `tone` · `length` · `decorative`, plus `render` for the element the
+  host's markup demands (`<hr>` in a flow, `<li>` in a list, `<span>` inside a `<p>`).
+- **One rule vocabulary — `line` · `dot` · `dashed`.** The paint lives once in `src/lib/rule.ts`
+  and travels on three inheriting custom properties, so the same table serves a real element, a
+  pseudo-element and an absolutely-positioned connector. Full policy + the register of what is
+  deliberately NOT in the system: `docs/rule-policy.md`.
+- `SidebarNavigation`, `DropdownMenu`, `Pagination` and `FileList` now draw their rules from that
+  one table rather than four hand-spelled hairlines.
+- **Every band seam in the library is configurable.** `dividers` arrives on **`DropdownMenu`** (the
+  `header`/`footer` seams), **`Table`** (the CHROME bands — toolbar, header, pagination footer and
+  the card stack's own; `treatment` still owns the body rows) and **`HeaderNavigation`**. All six
+  takers share one recipe, `ruleEdge()`.
+- The playground no longer hand-rolls rules in shown source — `ButtonPage` had grown a local
+  `const Divider`, teaching readers to rebuild the component the library ships. `pnpm rule:check`
+  now scans `playground/` too, so shown code cannot drift back.
+
+### Breaking
+
+- **`ProgressSteps` no longer takes `align`** — and the `StepAlign` type is gone with it. Where the
+  label sits is DERIVED: centred under the marker when horizontal, beside it when vertical, left
+  under the rule when `marker="bar"`. The deleted `leading` member named a horizontal layout no
+  reference ships and the only one whose connector could not be absolutely positioned — with the
+  label beside the marker there is no band left at marker height, so the line ran through its own
+  label and read as a strikethrough, which is why it needed a second in-flow geometry to exist at
+  all.
+
+  ```diff
+  - <ProgressSteps steps={steps} align="center" />   + <ProgressSteps steps={steps} />
+  - <ProgressSteps steps={steps} align="leading" />  + <ProgressSteps steps={steps} orientation="vertical" />
+  ```
+
+  Measured against the reference at the same time, so a `md` rail moves by a few pixels: the status
+  glyph is 12px (was 14), the marker's number sizes against the MARKER rather than the label (12px,
+  was 14), the centred marker→label gap is 12px (was 8) and a vertical row's pitch is 64px (was 72).
+
+- **The connector runs centre to centre, with no end gap** — in BOTH orientations. It shipped with a
+  symmetric 4px gap and a second table clearing the current step's halo; the marker is opaque in
+  every status and the step body sits at `z-1` over the line's `z-0`, so both ends (and the halo,
+  which is an outer shadow painting in the body's stacking level) simply cover it. What the gap
+  bought was two ragged joints per current step.
+
+- **`marker="featured"` now wears the house secondary-control box** — the same
+  `bg-primary shadow-skeuomorphic ring-1 ring-inset` that `ButtonUtility.secondary`,
+  `Pagination`'s arrow and `Callout`'s raised surface already spell (was a flat `ring-[1.5px]` box).
+  It reads as a button, which is the reference's own treatment and the one place this component
+  argues with its read-only rule. The SURFACE is now the same in every ordinary status and the RING
+  carries the state — brand on `current`, error on `error`, neutral otherwise — because the surface
+  is the caller icon's background and a brand fill would force that glyph white.
+
+- **`dividers` is a texture union, not a boolean** — on `Card`, `Dialog`, `AlertDialog`, `Drawer`
+  and `Popover`. `boolean | RuleTexture` would have been two spellings of one answer (AGENTS §4),
+  so the "off" state gets a real name instead:
+
+  ```diff
+  - <Card dividers />                    + <Card dividers="line" />
+  - <Dialog dividers={false} />          + <Dialog dividers="none" />
+  - <Drawer dividers={cond} />           + <Drawer dividers={cond ? "line" : "none"} />
+  ```
+
+  Defaults are unchanged in behaviour: `Card`/`Popover` `"none"`, `Dialog`/`AlertDialog`/`Drawer`
+  `"line"`. `dividers="line"` is pixel-identical to the border it replaces — the border box stays
+  (transparent) so the panel rhythm keeps its 1px, and a `::after` paints inside it.
+
+- **A nav separator's `variant` is now `texture`**, widened to the shared vocabulary. The
+  `NavSeparatorVariant` type is gone; use `RuleTexture`.
+
+  ```diff
+  - { separator: true, variant: "dot" }  + { separator: true, texture: "dot" }
+  ```
+
+- **`HeaderNavigation`'s `divider?: boolean` is now `dividers?: PanelDividers`** — renamed to the
+  plural every other band seam uses, and widened for the same §4 reason as the others.
+
+  ```diff
+  - <HeaderNavigation divider={false} />  + <HeaderNavigation dividers="none" />
+  ```
+
 ## v0.1.0 — 2026-08-07
 
 ### Features

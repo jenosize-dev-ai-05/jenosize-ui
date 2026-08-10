@@ -55,8 +55,30 @@ const TIER_A = new Map([
     "Tree",
     "flat-only: a REQUIRED useTree() instance + presentational size/guide/emptyMessage — nodes, selection, filter, async and reorder all reach it through the hook (a fifth data channel, like Table's columns+rows), and there are no public parts",
   ],
+  [
+    "KanbanBoard",
+    "flat-only: a REQUIRED useKanban() instance + presentational size/height/loading — columns, items, lanes, paging and column reorder all reach it through the hook, and there are no public parts",
+  ],
+  [
+    "ProgressSteps",
+    "flat-only: a REQUIRED useSteps() instance + presentational marker/align/connector/orientation/size — items, current, completed, errors and validation all reach it through the hook, and there are no public parts (StepPanel is a SIBLING top-level export, never ProgressSteps.Panel)",
+  ],
+  [
+    "Dropzone",
+    "flat-only: accept/multiple/maxSize/maxFiles/acceptDirectory + the §6 frame contract + onFilesChange/onReject — the reference's FileUpload.{Root,List,DropZone,ListItemProgressBar,ListItemProgressFill} flattens away entirely, because Root/List are context-less `flex flex-col gap-*` wrappers and the two list items are a `treatment` enum; no public parts",
+  ],
+  [
+    "FileList",
+    "flat-only: files[] (the ONE data channel) + treatment enum + onRemove/onCancel/onRetry + the `fileIcon` data→node function — no row, glyph or meta part is public, and there is no children",
+  ],
   ["Pagination", "flat-only: page/pageCount/pageSize + variant enum — not a compound, no public parts"],
   ["Callout", "flat-only: title/description/icon/tone/actions[] — bounded action rows, no public parts"],
+  ["AreaChart", "flat-only: data rows + series[] (key/label/color) + bounded fill/stacked/curve/legend/grid — one hidden recharts engine, no public parts"],
+  ["BarChart", "flat-only: data rows + series[] + bounded stacked/layout/legend/grid — no public parts"],
+  ["LineChart", "flat-only: data rows + series[] + bounded curve/dashed/dots/legend/grid — no public parts"],
+  ["PieChart", "flat-only: ChartDatum[] + bounded donut/size/palette/legend — no public parts"],
+  ["RadarChart", "flat-only: data rows + series[] over an `angle` column + bounded max/height/legend — no public parts"],
+  ["RadialChart", "flat-only: ChartDatum[] + bounded size/max/track/label/description — no public parts"],
   ["Card", "flat-only: variant/padding/dividers + title/description/leading/trailing/footer node slots — Dialog's shape minus the portal, no public parts"],
   ["Popover", "flat-only: trigger + title/description/leading/trailing/footer node slots + side/align — Dialog's shape plus positioning, no public parts"],
   [

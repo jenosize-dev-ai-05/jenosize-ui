@@ -9,10 +9,21 @@
     "icons",
     "indicator",
     "overlay",
+    "skeleton",
     "tag",
     "tooltip"
   ],
   "components": [
+    {
+      "name": "area-chart",
+      "layer": "control",
+      "dependsOn": [
+        "chart"
+      ],
+      "transitive": [
+        "chart"
+      ]
+    },
     {
       "name": "avatar",
       "layer": "foundation",
@@ -20,12 +31,14 @@
         "icons",
         "indicator",
         "overlay",
+        "skeleton",
         "tooltip"
       ],
       "transitive": [
         "icons",
         "indicator",
         "overlay",
+        "skeleton",
         "tooltip"
       ]
     },
@@ -37,6 +50,16 @@
       ],
       "transitive": [
         "icons"
+      ]
+    },
+    {
+      "name": "bar-chart",
+      "layer": "control",
+      "dependsOn": [
+        "chart"
+      ],
+      "transitive": [
+        "chart"
       ]
     },
     {
@@ -97,6 +120,12 @@
     },
     {
       "name": "card",
+      "layer": "control",
+      "dependsOn": [],
+      "transitive": []
+    },
+    {
+      "name": "chart",
       "layer": "control",
       "dependsOn": [],
       "transitive": []
@@ -209,6 +238,28 @@
       ]
     },
     {
+      "name": "dropzone",
+      "layer": "control",
+      "dependsOn": [
+        "button",
+        "field",
+        "file-trigger",
+        "icons",
+        "progress",
+        "separator"
+      ],
+      "transitive": [
+        "button",
+        "field",
+        "file-trigger",
+        "icons",
+        "overlay",
+        "progress",
+        "separator",
+        "tooltip"
+      ]
+    },
+    {
       "name": "field",
       "layer": "foundation",
       "dependsOn": [
@@ -244,7 +295,9 @@
         "dropdown-menu",
         "icons",
         "overlay",
+        "separator",
         "sidebar-navigation",
+        "skeleton",
         "tabs",
         "tooltip"
       ]
@@ -282,6 +335,34 @@
       ]
     },
     {
+      "name": "kanban-board",
+      "layer": "control",
+      "dependsOn": [
+        "button",
+        "dropdown-menu",
+        "icons",
+        "skeleton"
+      ],
+      "transitive": [
+        "button",
+        "dropdown-menu",
+        "icons",
+        "overlay",
+        "skeleton",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "line-chart",
+      "layer": "control",
+      "dependsOn": [
+        "chart"
+      ],
+      "transitive": [
+        "chart"
+      ]
+    },
+    {
       "name": "number-input",
       "layer": "control",
       "dependsOn": [
@@ -308,6 +389,7 @@
         "icons",
         "input",
         "select",
+        "separator",
         "tooltip"
       ],
       "transitive": [
@@ -316,6 +398,7 @@
         "input",
         "overlay",
         "select",
+        "separator",
         "tag",
         "tooltip"
       ]
@@ -331,6 +414,16 @@
         "icons",
         "overlay",
         "tooltip"
+      ]
+    },
+    {
+      "name": "pie-chart",
+      "layer": "control",
+      "dependsOn": [
+        "chart"
+      ],
+      "transitive": [
+        "chart"
       ]
     },
     {
@@ -356,6 +449,36 @@
       "transitive": []
     },
     {
+      "name": "progress-steps",
+      "layer": "control",
+      "dependsOn": [
+        "icons"
+      ],
+      "transitive": [
+        "icons"
+      ]
+    },
+    {
+      "name": "radar-chart",
+      "layer": "control",
+      "dependsOn": [
+        "chart"
+      ],
+      "transitive": [
+        "chart"
+      ]
+    },
+    {
+      "name": "radial-chart",
+      "layer": "control",
+      "dependsOn": [
+        "chart"
+      ],
+      "transitive": [
+        "chart"
+      ]
+    },
+    {
       "name": "radio",
       "layer": "control",
       "dependsOn": [
@@ -367,6 +490,12 @@
         "overlay",
         "tooltip"
       ]
+    },
+    {
+      "name": "scroll-area",
+      "layer": "control",
+      "dependsOn": [],
+      "transitive": []
     },
     {
       "name": "select",
@@ -386,12 +515,20 @@
       ]
     },
     {
+      "name": "separator",
+      "layer": "control",
+      "dependsOn": [],
+      "transitive": []
+    },
+    {
       "name": "sidebar-navigation",
       "layer": "control",
       "dependsOn": [
         "button",
         "dropdown-menu",
         "icons",
+        "separator",
+        "skeleton",
         "tooltip"
       ],
       "transitive": [
@@ -399,8 +536,16 @@
         "dropdown-menu",
         "icons",
         "overlay",
+        "separator",
+        "skeleton",
         "tooltip"
       ]
+    },
+    {
+      "name": "skeleton",
+      "layer": "foundation",
+      "dependsOn": [],
+      "transitive": []
     },
     {
       "name": "switch",
@@ -429,6 +574,7 @@
         "input",
         "pagination",
         "select",
+        "skeleton",
         "tag",
         "tooltip"
       ],
@@ -446,6 +592,8 @@
         "overlay",
         "pagination",
         "select",
+        "separator",
+        "skeleton",
         "tag",
         "tooltip"
       ]
@@ -526,12 +674,28 @@
       "name": "tree",
       "layer": "control",
       "dependsOn": [
+        "icons",
+        "skeleton"
+      ],
+      "transitive": [
+        "icons",
+        "skeleton"
+      ]
+    },
+    {
+      "name": "verification-code-input",
+      "layer": "control",
+      "dependsOn": [
+        "field",
         "icons"
       ],
       "transitive": [
-        "icons"
+        "field",
+        "icons",
+        "overlay",
+        "tooltip"
       ]
     }
   ],
-  "mermaid": "graph TD\n  button[button]:::foundation\n  tooltip[tooltip]:::foundation\n  tag[tag]:::foundation\n  avatar[avatar]:::foundation\n  badge[badge]:::foundation\n  indicator[indicator]:::foundation\n  field[field]:::foundation\n  overlay[overlay]:::foundation\n  icons[icons]:::foundation\n  avatar --> icons\n  avatar --> indicator\n  avatar --> overlay\n  avatar --> tooltip\n  badge --> icons\n  breadcrumb --> icons\n  button --> icons\n  button --> tooltip\n  calendar --> card\n  calendar --> icons\n  calendar --> popover\n  callout --> button\n  callout --> illustration\n  checkbox --> field\n  checkbox --> icons\n  combobox --> field\n  combobox --> icons\n  combobox --> overlay\n  combobox --> tag\n  date-input --> field\n  date-picker --> button\n  date-picker --> date-input\n  date-picker --> field\n  date-picker --> icons\n  date-picker --> popover\n  dialog --> button\n  dialog --> overlay\n  drawer --> button\n  drawer --> dialog\n  drawer --> overlay\n  dropdown-menu --> icons\n  dropdown-menu --> overlay\n  field --> icons\n  field --> tooltip\n  header-navigation --> button\n  header-navigation --> drawer\n  header-navigation --> icons\n  header-navigation --> sidebar-navigation\n  header-navigation --> tabs\n  input --> field\n  input --> icons\n  number-input --> field\n  number-input --> icons\n  pagination --> icons\n  pagination --> input\n  pagination --> select\n  pagination --> tooltip\n  payment-input --> field\n  popover --> button\n  popover --> dialog\n  popover --> overlay\n  radio --> field\n  select --> field\n  select --> icons\n  select --> overlay\n  select --> tag\n  sidebar-navigation --> button\n  sidebar-navigation --> dropdown-menu\n  sidebar-navigation --> icons\n  sidebar-navigation --> tooltip\n  switch --> field\n  table --> badge\n  table --> button\n  table --> callout\n  table --> checkbox\n  table --> dialog\n  table --> dropdown-menu\n  table --> icons\n  table --> input\n  table --> pagination\n  table --> select\n  table --> tag\n  table --> tooltip\n  tag --> field\n  tag --> icons\n  tag-input --> field\n  tag-input --> tag\n  textarea --> field\n  toast --> button\n  toast --> icons\n  tooltip --> overlay\n  tree --> icons\n  classDef foundation fill:#f4ebff,stroke:#7f56d9;"
+  "mermaid": "graph TD\n  button[button]:::foundation\n  tooltip[tooltip]:::foundation\n  tag[tag]:::foundation\n  avatar[avatar]:::foundation\n  badge[badge]:::foundation\n  indicator[indicator]:::foundation\n  skeleton[skeleton]:::foundation\n  field[field]:::foundation\n  overlay[overlay]:::foundation\n  icons[icons]:::foundation\n  area-chart --> chart\n  avatar --> icons\n  avatar --> indicator\n  avatar --> overlay\n  avatar --> skeleton\n  avatar --> tooltip\n  badge --> icons\n  bar-chart --> chart\n  breadcrumb --> icons\n  button --> icons\n  button --> tooltip\n  calendar --> card\n  calendar --> icons\n  calendar --> popover\n  callout --> button\n  callout --> illustration\n  checkbox --> field\n  checkbox --> icons\n  combobox --> field\n  combobox --> icons\n  combobox --> overlay\n  combobox --> tag\n  date-input --> field\n  date-picker --> button\n  date-picker --> date-input\n  date-picker --> field\n  date-picker --> icons\n  date-picker --> popover\n  dialog --> button\n  dialog --> overlay\n  drawer --> button\n  drawer --> dialog\n  drawer --> overlay\n  dropdown-menu --> icons\n  dropdown-menu --> overlay\n  dropzone --> button\n  dropzone --> field\n  dropzone --> file-trigger\n  dropzone --> icons\n  dropzone --> progress\n  dropzone --> separator\n  field --> icons\n  field --> tooltip\n  header-navigation --> button\n  header-navigation --> drawer\n  header-navigation --> icons\n  header-navigation --> sidebar-navigation\n  header-navigation --> tabs\n  input --> field\n  input --> icons\n  kanban-board --> button\n  kanban-board --> dropdown-menu\n  kanban-board --> icons\n  kanban-board --> skeleton\n  line-chart --> chart\n  number-input --> field\n  number-input --> icons\n  pagination --> icons\n  pagination --> input\n  pagination --> select\n  pagination --> separator\n  pagination --> tooltip\n  payment-input --> field\n  pie-chart --> chart\n  popover --> button\n  popover --> dialog\n  popover --> overlay\n  progress-steps --> icons\n  radar-chart --> chart\n  radial-chart --> chart\n  radio --> field\n  select --> field\n  select --> icons\n  select --> overlay\n  select --> tag\n  sidebar-navigation --> button\n  sidebar-navigation --> dropdown-menu\n  sidebar-navigation --> icons\n  sidebar-navigation --> separator\n  sidebar-navigation --> skeleton\n  sidebar-navigation --> tooltip\n  switch --> field\n  table --> badge\n  table --> button\n  table --> callout\n  table --> checkbox\n  table --> dialog\n  table --> dropdown-menu\n  table --> icons\n  table --> input\n  table --> pagination\n  table --> select\n  table --> skeleton\n  table --> tag\n  table --> tooltip\n  tag --> field\n  tag --> icons\n  tag-input --> field\n  tag-input --> tag\n  textarea --> field\n  toast --> button\n  toast --> icons\n  tooltip --> overlay\n  tree --> icons\n  tree --> skeleton\n  verification-code-input --> field\n  verification-code-input --> icons\n  classDef foundation fill:#f4ebff,stroke:#7f56d9;"
 }

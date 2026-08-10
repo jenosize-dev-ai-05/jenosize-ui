@@ -17,9 +17,11 @@ const CLIENT_ENTRY = {
   radio: "src/entries/radio.ts",
   switch: "src/entries/switch.ts",
   "file-trigger": "src/entries/file-trigger.ts",
+  dropzone: "src/entries/dropzone.ts",
   "payment-input": "src/entries/payment-input.ts",
   "date-input": "src/entries/date-input.ts",
   "tag-input": "src/entries/tag-input.ts",
+  "verification-code-input": "src/entries/verification-code-input.ts",
   breadcrumb: "src/entries/breadcrumb.ts",
   dialog: "src/entries/dialog.ts",
   popover: "src/entries/popover.ts",
@@ -34,15 +36,26 @@ const CLIENT_ENTRY = {
   avatar: "src/entries/avatar.ts",
   indicator: "src/entries/indicator.ts",
   progress: "src/entries/progress.ts",
+  "progress-steps": "src/entries/progress-steps.ts",
   toast: "src/entries/toast.ts",
   table: "src/entries/table.ts",
   tree: "src/entries/tree.ts",
+  "kanban-board": "src/entries/kanban-board.ts",
   calendar: "src/entries/calendar.ts",
   "date-picker": "src/entries/date-picker.ts",
   pagination: "src/entries/pagination.ts",
   callout: "src/entries/callout.ts",
   illustration: "src/entries/illustration.ts",
   card: "src/entries/card.ts",
+  skeleton: "src/entries/skeleton.ts",
+  "scroll-area": "src/entries/scroll-area.ts",
+  separator: "src/entries/separator.ts",
+  "area-chart": "src/entries/area-chart.ts",
+  "bar-chart": "src/entries/bar-chart.ts",
+  "line-chart": "src/entries/line-chart.ts",
+  "pie-chart": "src/entries/pie-chart.ts",
+  "radar-chart": "src/entries/radar-chart.ts",
+  "radial-chart": "src/entries/radial-chart.ts",
 } as const;
 
 /* Declare the client boundary on each built entry.
@@ -135,7 +148,7 @@ const CLIENT = {
   // `Cannot find package 'date-fns'` on a clean consumer install. Declare it once, as a dep.
   // No schema library on purpose: `src/` never imports zod or a resolver package —
   // every rule is a `validate={{…}}` bag evaluated by our own resolver (src/form/rules.ts).
-  external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz"],
+  external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz", "recharts"],
   // Ship the @theme token layer next to the JS, per install.md (jenosize-ui/theme.css), and stamp the
   // client boundary onto every entry in THIS build.
   onSuccess: async () => {
@@ -160,7 +173,7 @@ const SERVER = {
   treeshake: true,
   splitting: false,
   sourcemap: true,
-  external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz"],
+  external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz", "recharts"],
 } satisfies Options;
 
 /* The icon catalogue — six subpaths, built SEPARATELY and WITHOUT the client boundary.
@@ -202,7 +215,9 @@ const ICONS = {
   // i.e. it publishes the source of everything it covers. Cost/benefit is one-sided here; the CLIENT
   // and SERVER builds are hand-written and keep their maps.
   sourcemap: false,
-  external: ["react", "react-dom", "@untitledui/icons", "@untitledui/file-icons"],
+  // `@untitledui/icons` / `@untitledui/file-icons` were listed here until the licence sweep removed
+  // both packages (48e04b4). Externalising a dependency that cannot be imported is dead config.
+  external: ["react", "react-dom"],
   // The four vendored-artwork bundles. Stamped from THIS build's onSuccess, not CLIENT's: the three
   // builds run concurrently over one outDir, so CLIENT cannot know these files exist yet.
   onSuccess: async () => {

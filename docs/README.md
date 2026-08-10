@@ -79,28 +79,41 @@ Sonner.
 
 The rest of the library, same shape — behavior from a primitive or a hidden engine, visuals ours:
 
-| Component              | Primitive / engine                            | Notes                                                                                                                   |
-| ---------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **number-input**       | Base UI `NumberField`                         | Increment/decrement, scrub, clamping + locale parsing from the primitive.                                               |
-| **date-input**         | native `<input>` + Base UI `Field`            | Segment parsing/masking is ours; `Field` wires label / hint / error.                                                    |
-| **payment-input**      | native `<input>` + Base UI `Field`            | Brand detection + Luhn are ours; `Field` wiring as input.                                                               |
-| **tag-input**          | Base UI `Field` + our `Tag` rows              | Multi-value entry; the pill row is `Tag`, not a bespoke chip.                                                           |
-| **file-trigger**       | Base UI `useRender` over a hidden `<input>`   | Render-prop (`({ open }) => …`); no visual box of its own.                                                              |
-| **tag**                | Base UI `Toggle` / `ToggleGroup`              | Selectable ≠ removable — two independent axes.                                                                          |
-| **indicator**          | **none** — pure styled `<span>`               | Dot / ring / icon marker; hides itself from a11y.                                                                       |
-| **card**               | **none** — styled `<div>` (`src/lib/surface`) | THE surface recipe: `ring-1 ring-inset`, never `border`.                                                                |
-| **callout**            | **none** — styled `<div>` + `role="status"`   | The semantic-colour edge a `Card` deliberately isn't.                                                                   |
-| **illustration**       | **none** — inline SVG                         | Empty-state art; no behavior.                                                                                           |
-| **progress**           | **none** — `role="progressbar"`               | Bar / ring, determinate + indeterminate.                                                                                |
-| **pagination**         | **none** — `<nav>` + buttons                  | Flat, prop-driven; pairs with `useTable`'s `paginate`.                                                                  |
-| **breadcrumb**         | see above                                     | —                                                                                                                       |
-| **table**              | **@tanstack/react-table**, fully hidden       | `columns` ＋ `rows` through `useTable()`; no TanStack type reaches our API.                                             |
-| **tree**               | Base UI `useRender` + `role="tree(grid)"`     | Own keyboard model + `src/lib/drag.ts`; state via `useTree()`.                                                          |
-| **date-picker**        | **react-day-picker** v10, contained           | `DatePicker` / `DateRangePicker` / `DateCalendar` / `DateRangeCalendar`; `Field` wiring.                                |
-| **drawer**             | Base UI `Drawer`                              | Edge-anchored dialog; composes with `SidebarNavigation`.                                                                |
-| **sidebar-navigation** | **none** — `<nav>` + recursive `src/lib/nav`  | Longest-prefix active matching; provider-driven.                                                                        |
-| **header-navigation**  | **none** — `<nav>`, tier derived              | Not a third Tabs variant; mobile is composed, not a mode.                                                               |
-| **icons**              | **none** — generated inline SVG               | ONE catalogue, five families, used by apps and by the library's own chrome. See [`./icon-policy.md`](./icon-policy.md). |
+| Component                   | Primitive / engine                             | Notes                                                                                                                   |
+| --------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **number-input**            | Base UI `NumberField`                          | Increment/decrement, scrub, clamping + locale parsing from the primitive.                                               |
+| **date-input**              | native `<input>` + Base UI `Field`             | Segment parsing/masking is ours; `Field` wires label / hint / error.                                                    |
+| **payment-input**           | native `<input>` + Base UI `Field`             | Brand detection + Luhn are ours; `Field` wiring as input.                                                               |
+| **tag-input**               | Base UI `Field` + our `Tag` rows               | Multi-value entry; the pill row is `Tag`, not a bespoke chip.                                                           |
+| **verification-code-input** | Base UI `OTPField` + `Field`                   | N REAL inputs per slot; roving focus, paste-fills-all and one-time-code autofill are the primitive's.                   |
+| **file-trigger**            | Base UI `useRender` over a hidden `<input>`    | Render-prop (`({ open }) => …`); no visual box of its own.                                                              |
+| **dropzone**                | Base UI `Field` + `useRender`                  | DnD is hand-rolled — nothing headless ships it. Drop surface ＋ `FileList` progress rows, one slug.                     |
+| **tag**                     | Base UI `Toggle` / `ToggleGroup`               | Selectable ≠ removable — two independent axes.                                                                          |
+| **indicator**               | **none** — pure styled `<span>`                | Dot / ring / icon marker; hides itself from a11y.                                                                       |
+| **card**                    | **none** — styled `<div>` (`src/lib/surface`)  | THE surface recipe: `ring-1 ring-inset`, never `border`.                                                                |
+| **callout**                 | **none** — styled `<div>` + `role="status"`    | The semantic-colour edge a `Card` deliberately isn't.                                                                   |
+| **illustration**            | **none** — inline SVG                          | Empty-state art; no behavior.                                                                                           |
+| **progress**                | **none** — `role="progressbar"`                | Bar / ring, determinate + indeterminate.                                                                                |
+| **progress-steps**          | **none** — hand-rolled `<ol>`                  | The ordered, GATED sequence `progress` is not; `useSteps()` owns current / completed / validation.                      |
+| **skeleton**                | **none** — pure styled `<div>`                 | The loading placeholder; library owns the rhythm, caller owns the box.                                                  |
+| **scroll-area**             | Base UI `ScrollArea`                           | The overlay scrollbar recipe 9 components already use, made public for a consumer's own container.                      |
+| **separator**               | Base UI `Separator`                            | The rule between two peer contents; public face of the `line`/`dot`/`dashed` paint in `src/lib/rule.ts`.                |
+| **pagination**              | **none** — `<nav>` + buttons                   | Flat, prop-driven; pairs with `useTable`'s `paginate`.                                                                  |
+| **breadcrumb**              | see above                                      | —                                                                                                                       |
+| **table**                   | **@tanstack/react-table**, fully hidden        | `columns` ＋ `rows` through `useTable()`; no TanStack type reaches our API.                                             |
+| **area-chart**              | **recharts**, fully hidden                     | Contained to `chart/primitives.ts`; no recharts type reaches our API. Shares one renderer with bar/line.                |
+| **bar-chart**               | **recharts**, fully hidden                     | Grouped · stacked · horizontal · banded (`xGroup`), on the shared cartesian renderer.                                   |
+| **line-chart**              | **recharts**, fully hidden                     | A real `<Line>`, so it never carries the area's clip hack.                                                              |
+| **pie-chart**               | **recharts**, fully hidden                     | Flat `ChartDatum[]`; `size` sets the height because a donut's box is its diameter.                                      |
+| **radar-chart**             | **recharts**, fully hidden                     | Wide rows over an `angle` column; the measured pill tick is guarded for jsdom.                                          |
+| **radial-chart**            | **recharts**, fully hidden                     | A progress ring or a concentric gauge; `data[0]` is the innermost ring.                                                 |
+| **tree**                    | Base UI `useRender` + `role="tree(grid)"`      | Own keyboard model + `src/lib/drag.ts`; state via `useTree()`.                                                          |
+| **kanban-board**            | **none** — house-original on `src/lib/drag.ts` | Two drag axes ＋ a grab-mode keyboard model; state via `useKanban()`. The card body is the CALLER's node.               |
+| **date-picker**             | **react-day-picker** v10, contained            | `DatePicker` / `DateRangePicker` / `DateCalendar` / `DateRangeCalendar`; `Field` wiring.                                |
+| **drawer**                  | Base UI `Drawer`                               | Edge-anchored dialog; composes with `SidebarNavigation`.                                                                |
+| **sidebar-navigation**      | **none** — `<nav>` + recursive `src/lib/nav`   | Longest-prefix active matching; provider-driven.                                                                        |
+| **header-navigation**       | **none** — `<nav>`, tier derived               | Not a third Tabs variant; mobile is composed, not a mode.                                                               |
+| **icons**                   | **none** — generated inline SVG                | ONE catalogue, five families, used by apps and by the library's own chrome. See [`./icon-policy.md`](./icon-policy.md). |
 
 ---
 
@@ -123,8 +136,10 @@ be documented-but-unreachable.
 - [textarea](./components/textarea.md)
 - [date-input](./components/date-input.md)
 - [file-trigger](./components/file-trigger.md)
+- [dropzone](./components/dropzone.md)
 - [payment-input](./components/payment-input.md)
 - [tag-input](./components/tag-input.md)
+- [verification-code-input](./components/verification-code-input.md)
 - [select](./components/select.md)
 - [combobox](./components/combobox.md)
 - [checkbox](./components/checkbox.md)
@@ -151,8 +166,16 @@ be documented-but-unreachable.
 
 - [table](./components/table.md)
 - [tree](./components/tree.md)
+- [kanban-board](./components/kanban-board.md)
 - [calendar](./components/calendar.md)
 - [date-picker](./components/date-picker.md)
+- [chart](./components/chart.md) — the chart family overview (shared concepts for the six below)
+- [area-chart](./components/area-chart.md)
+- [bar-chart](./components/bar-chart.md)
+- [line-chart](./components/line-chart.md)
+- [pie-chart](./components/pie-chart.md)
+- [radar-chart](./components/radar-chart.md)
+- [radial-chart](./components/radial-chart.md)
 - [avatar](./components/avatar.md)
 - [badge](./components/badge.md)
 - [tag](./components/tag.md)
@@ -162,8 +185,12 @@ be documented-but-unreachable.
 
 - [toast](./components/toast.md)
 - [progress](./components/progress.md)
+- [progress-steps](./components/progress-steps.md)
 - [callout](./components/callout.md)
 - [card](./components/card.md)
+- [skeleton](./components/skeleton.md)
+- [scroll-area](./components/scroll-area.md)
+- [separator](./components/separator.md)
 - [illustration](./components/illustration.md)
 
 **Families (not a single component)**
@@ -186,6 +213,10 @@ be documented-but-unreachable.
   tier classification; source of truth for AGENTS §11.
 - **[`./seamless-policy.md`](./seamless-policy.md)** — the `seamless` boolean: which controls
   can drop their box to sit flush inside an `<Input>` add-on slot, and how.
+- **[`./rule-policy.md`](./rule-policy.md)** — every divider, separator and connector: one
+  vocabulary (`line` · `dot` · `dashed`), one paint (`src/lib/rule.ts`), and the written register
+  of which rules are deliberately NOT in the system and why (a gradient cannot follow a radius or
+  turn a corner; a `box-shadow` has no image at all).
 - **[`./type-safety-policy.md`](./type-safety-policy.md)** — a prop must not be looser than the
   thing it describes: closed set → named union, defined-by-`options` → threaded generic,
   genuinely open → an allowlisted reason plus a dev-mode tripwire. Source of truth for AGENTS §4

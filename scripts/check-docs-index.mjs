@@ -32,7 +32,13 @@ const check = process.argv.includes("--check");
  * Specs that are NOT a component, so they belong in the docs index but not in the component COUNT.
  * Keep this reasoned and tiny — it is the only place the two lists are allowed to differ.
  */
-const NOT_A_COMPONENT = new Map([["icons", "a generated ~1,900-glyph catalogue on the jenosize-ui/icons* subpaths — a family, not a component"]]);
+const NOT_A_COMPONENT = new Map([
+  ["icons", "a generated ~1,900-glyph catalogue on the jenosize-ui/icons* subpaths — a family, not a component"],
+  // The chart FAMILY overview. It owns what all six chart specs share (the hidden engine, the two
+  // palettes, formatValue, the accessibility model, the token table) so those sections live in one
+  // place instead of drifting across six copies. There is no `chart` slug, export or page.
+  ["chart", "the chart family overview — shared concepts for the six *-chart specs, not a component"],
+]);
 
 /**
  * Slugs whose exported name is not the PascalCase of the slug. One entry today; a second spelling
