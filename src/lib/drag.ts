@@ -43,7 +43,7 @@
  */
 import * as React from "react";
 
-import { nearestScrollport, scrollportScrolls } from "./scrollport";
+import { nearestScrollableOn, nearestScrollport, scrollportScrolls } from "./scrollport";
 
 export interface Point {
   x: number;
@@ -344,6 +344,19 @@ export interface AutoScrollOptions {
   edge?: number;
   /** Maximum scroll per frame, in px, at full overshoot. @default 14 */
   maxPx?: number;
+  /**
+   * Which axes follow the pointer. @default "y"
+   *
+   * The default is what keeps Calendar and Tree byte-identical: both drag vertically, both resolve
+   * their port through {@link nearestScrollport} exactly as before, and neither passes this option.
+   *
+   * `"x"` / `"both"` exist for a **board**, whose defining gesture is dragging a card toward an
+   * off-screen column. That case also explains why the two axes resolve to two DIFFERENT boxes: a
+   * board's columns scroll vertically (each cell's own `<ul>`) while the strip scrolls horizontally
+   * (the board root), so one resolver walking one chain can only ever find one of them. A drag into
+   * the bottom-right corner needs both at once.
+   */
+  axis?: "y" | "x" | "both";
 }
 
 export interface AutoScrollControls {
@@ -394,11 +407,22 @@ export function useAutoScroll(ref: React.RefObject<HTMLElement | null>, opts?: A
     const s = state.current;
     if (s.frame !== null) return;
 
-    const port = nearestScrollport(ref.current);
-    // `null` means the document is the scrollport, which the browser already autoscrolls; an
-    // `overflow: hidden` ancestor clips without scrolling, so there is nothing to drive.
-    if (port === null || !scrollportScrolls(port)) return;
-    const box = port.el;
+    const axis = optsRef.current?.axis ?? "y";
+
+    /* The VERTICAL port resolves exactly as it always did — same helper, same guards — so the two
+     * existing consumers (Calendar, Tree) are unchanged by the arrival of the horizontal one.
+     * `null` means the document is the scrollport, which the browser already autoscrolls; an
+     * `overflow: hidden` ancestor clips without scrolling, so there is nothing to drive. */
+    let boxY: HTMLElement | null = null;
+    if (axis === "y" || axis === "both") {
+      const port = nearestScrollport(ref.current);
+      if (port !== null && scrollportScrolls(port)) boxY = port.el;
+    }
+    // The horizontal one is a different box entirely, so it walks its own chain — see the `axis`
+    // option's note.
+    const boxX = axis === "x" || axis === "both" ? nearestScrollableOn(ref.current, "x") : null;
+
+    if (boxY === null && boxX === null) return;
 
     const onPointer = (ev: MouseEvent | TouchEvent) => {
       const pt = pointOf(ev);
@@ -412,16 +436,25 @@ export function useAutoScroll(ref: React.RefObject<HTMLElement | null>, opts?: A
       s.frame = requestAnimationFrame(tick);
       const pt = s.pointer;
       if (!pt) return;
-      const rect = box.getBoundingClientRect();
       const edge = optsRef.current?.edge ?? 48;
       const maxPx = optsRef.current?.maxPx ?? 14;
 
-      const overTop = rect.top + edge - pt.y;
-      const overBottom = pt.y - (rect.bottom - edge);
       // Proportional to how far PAST the edge band the pointer is, clamped to [0, 1] so a pointer
       // beyond the box entirely scrolls at `maxPx` rather than accelerating without bound.
-      if (overTop > 0) box.scrollTop -= maxPx * Math.min(1, overTop / edge);
-      else if (overBottom > 0) box.scrollTop += maxPx * Math.min(1, overBottom / edge);
+      if (boxY !== null) {
+        const rect = boxY.getBoundingClientRect();
+        const overTop = rect.top + edge - pt.y;
+        const overBottom = pt.y - (rect.bottom - edge);
+        if (overTop > 0) boxY.scrollTop -= maxPx * Math.min(1, overTop / edge);
+        else if (overBottom > 0) boxY.scrollTop += maxPx * Math.min(1, overBottom / edge);
+      }
+      if (boxX !== null) {
+        const rect = boxX.getBoundingClientRect();
+        const overLeft = rect.left + edge - pt.x;
+        const overRight = pt.x - (rect.right - edge);
+        if (overLeft > 0) boxX.scrollLeft -= maxPx * Math.min(1, overLeft / edge);
+        else if (overRight > 0) boxX.scrollLeft += maxPx * Math.min(1, overRight / edge);
+      }
     };
     s.frame = requestAnimationFrame(tick);
   }, [ref]);

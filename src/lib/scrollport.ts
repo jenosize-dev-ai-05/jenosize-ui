@@ -40,3 +40,32 @@ export function nearestScrollport(el: HTMLElement | null): Scrollport | null {
 export function scrollportScrolls(port: Scrollport | null): boolean {
   return port === null || SCROLLS.has(port.overflowY);
 }
+
+/**
+ * The nearest ancestor that can actually scroll `el` along `axis` **right now**.
+ *
+ * A second resolver rather than an axis parameter on {@link nearestScrollport}, because the two
+ * answer different questions and only one of them may change. `nearestScrollport` answers *"which box
+ * captures a sticky descendant"* — the FIRST non-`visible` ancestor, `hidden` included, because a
+ * clipping box captures sticky and then refuses to scroll it. That is a fact about CSS and it is what
+ * `Tabs` and the sticky dev-warning both depend on.
+ *
+ * Autoscroll asks something narrower: *"which box will move if I ask it to"*. So a `hidden`/`clip`
+ * ancestor is **skipped** rather than being a dead end — a card inside a rounded-corner clip is still
+ * inside a scroller further up, and the pointer near that scroller's edge should still drive it — and
+ * an ancestor with nothing to scroll (content fits) is skipped too, since scrolling it is a no-op.
+ *
+ * `null` means the document, which the browser already autoscrolls.
+ */
+export function nearestScrollableOn(el: HTMLElement | null, axis: "x" | "y"): HTMLElement | null {
+  if (el == null || typeof getComputedStyle !== "function") return null;
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (!SCROLLS.has(axis === "y" ? style.overflowY : style.overflowX)) continue;
+    const overflow = axis === "y" ? node.scrollHeight - node.clientHeight : node.scrollWidth - node.clientWidth;
+    // A 1px slack: sub-pixel layout routinely leaves `scrollWidth` a fraction above `clientWidth` on
+    // a box that has nothing to scroll, and arming against it would burn a rAF loop forever.
+    if (overflow > 1) return node;
+  }
+  return null;
+}

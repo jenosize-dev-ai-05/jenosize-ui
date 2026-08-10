@@ -655,3 +655,120 @@ describe("useAutoScroll", () => {
     expect(port.scrollTop).toBeCloseTo(10, 5);
   });
 });
+
+/* -------------------------------------------------------------------------- */
+/*  useAutoScroll — the horizontal axis (added for KanbanBoard)               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A box that scrolls on BOTH axes, with the rect and the scroll extents stubbed — jsdom lays nothing
+ * out, so `getBoundingClientRect` is all zeros and `scrollWidth === clientWidth === 0` without this.
+ * The width stub matters: `nearestScrollableOn` deliberately skips a box with nothing to scroll.
+ */
+function mountBiaxial(axis: "y" | "x" | "both" | undefined) {
+  const controls: { current: { arm: () => void; disarm: () => void } | null } = { current: null };
+
+  function Harness() {
+    const ref = React.useRef<HTMLElement | null>(null);
+    controls.current = useAutoScroll(ref, { edge: 50, maxPx: 10, axis });
+    return React.createElement(
+      "div",
+      { "data-testid": "port", style: { overflowY: "auto", overflowX: "auto" } },
+      React.createElement("div", {
+        "data-testid": "handle",
+        ref: (el: HTMLElement | null) => {
+          ref.current = el;
+        },
+      })
+    );
+  }
+
+  const view = render(React.createElement(Harness));
+  const port = view.container.querySelector<HTMLElement>('[data-testid="port"]')!;
+  port.style.overflowY = "auto";
+  port.style.overflowX = "auto";
+  Object.defineProperties(port, {
+    scrollWidth: { value: 2000, configurable: true },
+    clientWidth: { value: 300, configurable: true },
+  });
+  vi.spyOn(port, "getBoundingClientRect").mockReturnValue({
+    top: 100,
+    bottom: 500,
+    left: 0,
+    right: 300,
+    width: 300,
+    height: 400,
+    x: 0,
+    y: 100,
+    toJSON: () => ({}),
+  } as DOMRect);
+  return { view, port, controls };
+}
+
+describe("useAutoScroll — axis", () => {
+  let frames: Array<FrameRequestCallback> = [];
+
+  beforeEach(() => {
+    frames = [];
+    vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const tick = () => {
+    const pending = frames;
+    frames = [];
+    act(() => {
+      for (const cb of pending) cb(0);
+    });
+  };
+
+  it("defaults to VERTICAL only — the Calendar/Tree regression", () => {
+    // The default is the whole compatibility promise: neither existing consumer passes `axis`, and
+    // neither may start scrolling sideways because a third one wanted to.
+    const { port, controls } = mountBiaxial(undefined);
+    port.scrollTop = 400;
+    port.scrollLeft = 400;
+    act(() => controls.current?.arm());
+    // Past the RIGHT edge band and inside the safe vertical middle.
+    act(() => {
+      document.dispatchEvent(mouse("mousemove", 295, 300));
+    });
+    tick();
+    expect(port.scrollLeft).toBe(400);
+    expect(port.scrollTop).toBe(400);
+  });
+
+  it('scrolls BOTH axes at once under `axis: "both"` — a drag into the corner needs them together', () => {
+    const { port, controls } = mountBiaxial("both");
+    port.scrollTop = 400;
+    port.scrollLeft = 400;
+    act(() => controls.current?.arm());
+    // Bottom-right corner: 25px into the 50px band on each axis → half rate on each.
+    act(() => {
+      document.dispatchEvent(mouse("mousemove", 275, 475));
+    });
+    tick();
+    expect(port.scrollLeft).toBeCloseTo(405, 5);
+    expect(port.scrollTop).toBeCloseTo(405, 5);
+  });
+
+  it('scrolls only horizontally under `axis: "x"`', () => {
+    const { port, controls } = mountBiaxial("x");
+    port.scrollTop = 400;
+    port.scrollLeft = 400;
+    act(() => controls.current?.arm());
+    act(() => {
+      document.dispatchEvent(mouse("mousemove", 275, 475));
+    });
+    tick();
+    expect(port.scrollLeft).toBeCloseTo(405, 5);
+    expect(port.scrollTop).toBe(400);
+  });
+});

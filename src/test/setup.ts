@@ -52,4 +52,20 @@ beforeAll(() => {
   if (!Element.prototype.scrollIntoView) {
     Element.prototype.scrollIntoView = () => {};
   }
+
+  // Web Animations (Base UI's ScrollArea viewport, via `src/lib/scroll-area.tsx`). It probes
+  // `getAnimations()` inside a timeout to tell a programmatic scroll from a user one; jsdom ships
+  // no WAAPI, so without this every scroll region throws an UNCAUGHT exception a tick after the
+  // test that rendered it has already passed — 19 of them in the sidebar suite, all reported
+  // against whichever unrelated test happened to be running when the timer fired.
+  //
+  // The flag below is NOT optional alongside it. `useAnimationsFinished` branches on
+  // `typeof el.getAnimations === "function"`, so defining the method silently moves every overlay's
+  // unmount from synchronous to a rAF + a promise — 11 tests across Toast, Tabs, Popover,
+  // DropdownMenu and Combobox began finding a closed popup still in the DOM. `BASE_UI_ANIMATIONS_DISABLED`
+  // is Base UI's own escape hatch for exactly this and restores the synchronous path.
+  if (!Element.prototype.getAnimations) {
+    Element.prototype.getAnimations = () => [];
+  }
+  (globalThis as { BASE_UI_ANIMATIONS_DISABLED?: boolean }).BASE_UI_ANIMATIONS_DISABLED = true;
 });
