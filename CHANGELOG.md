@@ -1,9 +1,85 @@
 # Changelog
 
-## Unreleased
+### Highlights
 
-### Features
-
+- **Fourteen new components** — six charts, `Dropzone`, `FileList`, `KanbanBoard`, `ProgressSteps`,
+  `Separator`, `Skeleton`, `ScrollArea` and `VerificationCodeInput`. `README.md` goes 36 → 49.
+- **Six charts over one shared core** — `AreaChart`, `BarChart`, `LineChart`, `PieChart`,
+  `RadarChart`, `RadialChart`, all on an internals-only `src/components/chart/` core that owns the
+  frame, the axes, the legend, the tooltip and the palette, so the six agree by construction rather
+  than by review. The palette has **six** steps: past six it cycles and dev-warns, because a seventh
+  series is a chart that should have been two, and silently reusing a colour is how two series come
+  to look like one. `recharts` joins `dependencies` — the charts' only new runtime dep.
+- **`Dropzone` ＋ `FileList`, and `Form.Dropzone` / `Form.Uploads`.** `<Dropzone>` is the drop
+  target, `<FileList>` the rendered queue, `useUploads()` drives the transfers. The two form fields
+  split on **when** the bytes leave: `Form.Dropzone` holds files and uploads them at submit, while
+  `Form.Uploads` uploads at pick and the form waits. That wait is why `rules.ts` gains
+  `guard?: () => string | undefined` — "an upload is still running" is true of the world, not of the
+  field's contents, so it cannot be a `check` and instead outranks `required`. Progress is
+  CLIENT-side and the component says so: `xhr.upload.onprogress` reaches 100% when the last byte
+  leaves the browser, which is not acceptance, so the row holds at "uploading" until the response
+  lands. `FileTypeGlyph` colours an extension from one table.
+- **`KanbanBoard`** — `useKanban()` holds the board state and `<KanbanBoard>` renders it: one state
+  owner, the same shape as `useTable()`. `card: (item) => ReactNode` is the DATA → NODE slot, so the
+  caller chooses what a card says and never how the board is built. `paging` is per-cell and holds
+  no fetched cards (`loadMore` resolves once the caller has appended them to `items`; a rejection
+  marks the cell failed so the loader row becomes a retry), and `total()` is what the header count
+  reads rather than the loaded length. A gesture that BEGINS on a button, link or input belongs to
+  that control — `data-kanban-nodrag` is the opt-out for anything the default selector misses.
+- **`ProgressSteps` ＋ `useSteps()` ＋ `StepPanel`** — a read-only rail of steps with four markers
+  (`dot`, `number`, `icon`, `bar`), both orientations, and its connector drawn from the rule
+  vocabulary. The rail REPORTS progress; it does not navigate — there is no clickable step, and
+  `goTo` validates forward unconditionally, because a rail that lets you skip a required step is not
+  showing you where you are.
+- **`VerificationCodeInput`** — one code, N slots, on Base UI `OTPField`. It wears the **whole**
+  Field frame (label, tooltip, hint, required, invalid, error, disabled, fullWidth), because the
+  frame chrome is one contract and a caller moving between fields must not discover that a prop
+  exists on `<Input>` but not here. Arrow keys stop at the first EMPTY slot — you cannot arrow past
+  a gap you have not filled — while Backspace always steps back, filled or not.
+  `controlBoxClasses({ size, invalid, disabled, focus })` is extracted from `field/shell.tsx`: a
+  slot is a bar control's box without a bar control inside it.
+- **`Skeleton`** — the public loading placeholder. `SkeletonBar` is deleted with it, because a
+  private bar and a public component drawing the same thing is the fork this exists to prevent.
+  Table, the card stack, Tree and the nav all move onto the component and keep sharing one width
+  set, so a loading table and a loading nav shimmer at the same rhythm. `AvatarLabelGroup` and
+  `AvatarProfilePhoto` gain a real `loading` with a per-size lockup.
+- **`ScrollArea`** — the house overlay scrollbar plus edge-fade mask around a caller's own content.
+  Internally `<ScrollView>` is now the one scrolling region: nine places each owned an
+  `overflow-y-auto` box, a local `useScrollFade` ref and a mask style spliced onto the element, and
+  now own none of the three. The panel scaffold loses `bodyRef`/`bodyMask` entirely.
+- **A `tone` axis on `Tooltip`** — `surface` sits on the page's own palette, `inverse` is the dark
+  chip over light content. Both come from `src/lib/tooltip-surface.ts`, so a chart's hover card
+  (which IS a tooltip, and had been drawing its own) cannot drift from `<Tooltip>`. The arrow is why
+  this needed a shared table rather than a variant map: it paints a second edge that must agree with
+  the surface on both the fill and the hairline.
+- **`ButtonUtility` gains `color`**, which tints the GLYPH only and leaves the box alone — a utility
+  button is a bare icon in a hover well, so a destructive one has to say so through the icon, and
+  filling its box would make it a solid button wearing the wrong size. The tints are `fg-*`, not
+  `text-*`: the two families carry the same value in LIGHT and diverge in DARK, so a glyph mis-filed
+  under `text-*` passes the light baseline and fails the dark one. `Button`'s private `GLOSS` and
+  `BOX_RING` tables move to `src/lib/color.ts` (joined by `SOLID_BOX`, `BOXED_BOX` and
+  `SKEUOMORPHIC_LAYERS`) — the 72 classNames were diffed identical, so this is an extraction, not a
+  restyle.
+- **`SidebarNavigation` gains `brand`** — a pinned identity lockup that `header` could not be, since
+  `header` is an opaque caller node and a 64px collapsed rail simply CLIPS it, slicing a wordmark
+  mid-word. It also finally draws its own `border-r`: its sibling `HeaderNavigation` always had a
+  seam, so on a white page this column and the content read as one undivided sheet.
+- **The playground's sidebar now tells you what to manual-test** — a row carries a dev-only `new`
+  chip when its component is not in `HEAD` at all and `updated` when its files differ, and every
+  tagged row is pinned into a `Changed (N)` group at the top. Nothing is written down: a dev-only
+  Vite plugin shells `git status` per request, so **committing** is what erases a tag, and adding a
+  registry flag fails the new `pnpm changed:check`. The playground sidebar is itself rebuilt on the
+  library's own `SidebarNavigation`.
+- **Four shared layers so nothing drifts** — `lib/scroll-area.tsx`, `lib/drag-ghost.ts`,
+  `lib/drop-line.ts` and `lib/tooltip-surface.ts`. `useAutoScroll` gains an `axis`
+  (`"y" | "x" | "both"`) and `scrollport` gains `nearestScrollableOn(el, axis)`, which is what lets
+  a horizontal board auto-scroll while dragging — the old helper only ever answered with the nearest
+  vertical scroller.
+- **CI exists, and it gates nothing.** `.github/workflows/ci.yml` runs `pnpm gates ci` on push and
+  PR and deploys the playground to Pages from `main`. `gates ci` is FULL minus `test:visual`,
+  derived by **subtraction** rather than hand-listed (the pixel baselines are macOS-only, so every
+  one of those tests fails on a Linux runner). The git hooks remain the blocking layer: `origin` is
+  GitLab, so CI only fires through a push mirror, and a mirror runs after the merge.
 - **`ProgressSteps` gains two reference variants.** `marker="bar"` draws no marker at all — a 4px
   square-ended rule across the top of each cell (down its left, vertically) with the label beneath
   it, left-aligned; being its own track it ignores `connector`, and the cells take a real gap.
@@ -60,6 +136,23 @@
   argues with its read-only rule. The SURFACE is now the same in every ordinary status and the RING
   carries the state — brand on `current`, error on `error`, neutral otherwise — because the surface
   is the caller icon's background and a brand fill would force that glyph white.
+
+- **`Table`'s `rowActions` is a flat slot array, not a config object.** It was
+  `{ variant, items, max }` — three knobs that could contradict each other, and no way to say "two
+  icon buttons and then a menu", which is what every real table wants. It is now
+  `(row) => RowActionSlot[]`, each slot carrying its own required `display`
+  (`"icon" | "link" | "menu"`), so the row is described rather than configured: mixed rows are
+  expressible and the overflow-collapse logic is deleted along with `max`. The per-row function is
+  the same DATA → NODE category the API policy already licenses for `cell` and `expansion` — the
+  caller chooses what an action IS, never how the table is built.
+
+  ```diff
+  - rowActions={{ variant: "icons", items: [edit, remove], max: 2 }}
+  + rowActions={(row) => [
+  +   { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(row) },
+  +   { display: "menu", label: "More", items: [...] },
+  + ]}
+  ```
 
 - **`dividers` is a texture union, not a boolean** — on `Card`, `Dialog`, `AlertDialog`, `Drawer`
   and `Popover`. `boolean | RuleTexture` would have been two spellings of one answer (AGENTS §4),
