@@ -26,7 +26,13 @@ const PLAYGROUND = join(ROOT, "playground");
 const hasHack = (line) => /\brounded-none\b/.test(line) && /\bshadow-none\b/.test(line) && (/\bring-0\b/.test(line) || /\bborder-0\b/.test(line));
 
 // Rule 2 — a non-canonical spelling of the affordance (only `seamless` is allowed).
-const FORBIDDEN_NAME = /^\s*(borderless|bare|flush|unstyled|naked)\??:/;
+//
+// Anchored to `: boolean` because the affordance IS a boolean prop. Without that anchor the pattern
+// also matched an object-literal KEY, and a style map is not a prop: `AREA_BAND` in
+// `src/components/chart/shared.ts` legitimately keys a `detached | flush` union on where an area's
+// fill sits against its own stroke, which has nothing to do with dropping a box inside a host's
+// slot. Same failure the slots gate had — the fix is the regex's precision, never an allowlist.
+const FORBIDDEN_NAME = /^\s*(borderless|bare|flush|unstyled|naked)\??:\s*boolean\b/;
 
 // Rules 3+4 — every seamless-capable component must keep declaring its `seamless` prop AND must
 // take its recipe from `src/lib/seamless.tsx` (both mechanisms live there) instead of inlining a
