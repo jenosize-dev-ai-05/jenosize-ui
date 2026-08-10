@@ -3,6 +3,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { devWarn } from "../../lib/dev-warn";
+import { TOOLTIP_TONE, type TooltipTone } from "../../lib/tooltip-surface";
 import { TOOLTIP_MOTION } from "../overlay/motion";
 
 /* -------------------------------------------------------------------------- */
@@ -98,15 +99,27 @@ const TooltipTrigger = React.forwardRef<HTMLButtonElement, TooltipTriggerProps>(
 TooltipTrigger.displayName = "Tooltip.Trigger";
 
 /* -------------------------------------------------------------------------- */
-/*  Arrow (fixed by design — single dark fill = --color-bg-primary-solid, no edge).   */
-/*  UUI geometry: a 10×10 box (`size-2.5`, viewBox 0 0 100 100) whose visible   */
-/*  shape is a ~10px-wide × ~5px-tall round-tipped triangle in the top half.    */
+/*  Arrow. Geometry is fixed; only the COLOUR is the tone's, and it comes from  */
+/*  `TOOLTIP_TONE` so the arrow can never disagree with the popup it points     */
+/*  away from. UUI geometry: a 10×10 box (`size-2.5`, viewBox 0 0 100 100)      */
+/*  whose visible shape is a ~10px-wide × ~5px-tall round-tipped triangle in    */
+/*  the top half.                                                              */
 /* -------------------------------------------------------------------------- */
 
-function ArrowSvg() {
+/** The two slanted sides + the rounded tip, WITHOUT the top edge that closes the triangle. */
+const ARROW_SIDES = "M0,0 L35.858,35.858 Q50,50 64.142,35.858 L100,0";
+
+function ArrowSvg({ tone }: { tone: TooltipTone }) {
+  const { arrowFill, arrowStroke } = TOOLTIP_TONE[tone];
   return (
     <svg viewBox="0 0 100 100" className="size-2.5" aria-hidden="true">
-      <path d="M0,0 L35.858,35.858 Q50,50 64.142,35.858 L100,0 Z" fill="var(--color-bg-primary-solid)" />
+      <path d={`${ARROW_SIDES} Z`} fill={arrowFill} />
+      {/* A tone with an edge continues it down the arrow's sides. It is a SECOND, OPEN path rather
+          than a `stroke` on the filled one: stroking a closed triangle also paints the `Z` edge —
+          a 10px hairline straight across the popup's own fill, right where the 1px overlap below
+          exists to make the two look like one shape. `strokeWidth={10}` is 1px at this scale
+          (10px box ÷ 100 viewBox units). */}
+      {arrowStroke ? <path d={ARROW_SIDES} fill="none" stroke={arrowStroke} strokeWidth={10} /> : null}
     </svg>
   );
 }
@@ -117,17 +130,24 @@ function ArrowSvg() {
 /*  Arrow chain internally; consumers never touch those parts.                 */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Re-exported from `src/lib/tooltip-surface` — that module is the ONE table both this component and
+ * the chart family's internal tooltip read, but `<Tooltip>` is the public face of the union, so this
+ * is where callers reach it. The chart family names the same type on its own `tooltipTone` props.
+ */
+export type { TooltipTone } from "../../lib/tooltip-surface";
+
 export type TooltipSide = "top" | "right" | "bottom" | "left";
 export type TooltipAlign = "start" | "center" | "end";
 /** Two steps, no `sm` — see `SIZE` below for why the ladder stops here. */
 export type TooltipSize = "md" | "lg";
 
+// Layout + motion — everything the tone does NOT own. Column layout so a title + optional
+// supporting line stack left-aligned. Padding is not here either: it is the one thing `size`
+// owns, so it comes from SIZE below. The surface itself (fill, edge, shape, elevation) comes
+// from `TOOLTIP_TONE` in `src/lib/tooltip-surface.ts`, shared with the chart family's tooltip.
 const POPUP = cn(
-  // Surface (fixed): a DARK tooltip — inverse surface, no border. Column layout so a
-  // title + optional supporting line stack left-aligned. Padding is NOT here: it is the
-  // one thing `size` owns, so it comes from SIZE below.
-  "flex max-w-xs flex-col items-start gap-1 rounded-lg bg-primary-solid shadow-lg",
-  "",
+  "flex max-w-xs flex-col items-start gap-1",
   // Enter/exit: fade + zoom-95 + ~2px slide-in from the `data-side` direction.
   TOOLTIP_MOTION
 );
@@ -179,6 +199,18 @@ interface TooltipContentProps {
   description?: React.ReactNode;
   /** Box scale — padding only (text stays `text-xs` at both). @default "md" */
   size?: TooltipSize;
+  /**
+   * How the tooltip relates to the page. **Both members are correct in both themes** — the light/dark
+   * split lives in the tokens, so this is not a theme switch.
+   *
+   * - `surface` — a raised panel, the same recipe as the library's other floating readouts
+   *   (`Progress`'s value bubble, the drag ghost, an elevated `Card`).
+   * - `inverse` — the always-dark chip. Reach for it over an image, a video frame, or a
+   *   `bg-primary-solid` stage, where a raised light panel competes with the content.
+   *
+   * @default "surface"
+   */
+  tone?: TooltipTone;
   /** Preferred placement; auto-flips on collision (handled by Base UI). @default "top" */
   side?: TooltipSide;
   /**
@@ -203,7 +235,20 @@ interface TooltipContentProps {
 }
 
 function TooltipContent(props: TooltipContentProps) {
-  const { id, children, description, size = "md", side = "top", align = "center", showArrow = false, collisionBoundary, collisionPadding, className } = props;
+  const {
+    id,
+    children,
+    description,
+    size = "md",
+    tone = "surface",
+    side = "top",
+    align = "center",
+    showArrow = false,
+    collisionBoundary,
+    collisionPadding,
+    className,
+  } = props;
+  const toneClasses = TOOLTIP_TONE[tone];
 
   return (
     <BaseTooltip.Portal>
@@ -220,14 +265,18 @@ function TooltipContent(props: TooltipContentProps) {
         className="z-50 outline-none"
       >
         {/* `role="tooltip"` + the id the trigger describes itself by. Base UI supplies neither. */}
-        <BaseTooltip.Popup id={id} role="tooltip" className={cn(POPUP, description ? SIZE[size].withDescription : SIZE[size].base, className)}>
+        <BaseTooltip.Popup
+          id={id}
+          role="tooltip"
+          className={cn(POPUP, toneClasses.surface, description ? SIZE[size].withDescription : SIZE[size].base, className)}
+        >
           {showArrow ? (
             <BaseTooltip.Arrow className={ARROW}>
-              <ArrowSvg />
+              <ArrowSvg tone={tone} />
             </BaseTooltip.Arrow>
           ) : null}
-          <span className="text-xs font-semibold text-fg-white">{children}</span>
-          {description ? <span className="text-xs font-medium text-tooltip-supporting-text">{description}</span> : null}
+          <span className={toneClasses.title}>{children}</span>
+          {description ? <span className={toneClasses.supporting}>{description}</span> : null}
         </BaseTooltip.Popup>
       </BaseTooltip.Positioner>
     </BaseTooltip.Portal>
@@ -261,6 +310,18 @@ export interface TooltipProps {
    * @default "md"
    */
   size?: TooltipSize;
+  /**
+   * How the tooltip relates to the page. **Both members are correct in both themes** — the light/dark
+   * split lives in the tokens, so this is not a theme switch.
+   *
+   * - `surface` — a raised panel, the same recipe as the library's other floating readouts
+   *   (`Progress`'s value bubble, the drag ghost, an elevated `Card`).
+   * - `inverse` — the always-dark chip. Reach for it over an image, a video frame, or a
+   *   `bg-primary-solid` stage, where a raised light panel competes with the content.
+   *
+   * @default "surface"
+   */
+  tone?: TooltipTone;
   /** Preferred placement; auto-flips on collision. @default "top" */
   side?: TooltipSide;
   /** Cross-axis alignment against the trigger (with `side` → UUI's 8 placements). @default "center" */
@@ -295,6 +356,7 @@ function Tooltip(props: TooltipProps) {
     // MUST be named here even though it is only forwarded: `...rest` below lands on the
     // TRIGGER, so an un-destructured `size` would ship as a stray DOM attribute.
     size = "md",
+    tone = "surface",
     side = "top",
     align = "center",
     showArrow = false,
@@ -329,6 +391,7 @@ function Tooltip(props: TooltipProps) {
       <TooltipContent
         id={describedById}
         size={size}
+        tone={tone}
         side={side}
         align={align}
         showArrow={showArrow}

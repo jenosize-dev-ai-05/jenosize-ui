@@ -12,6 +12,7 @@ const RAW_RAMP = /(?:^|\s)(?:bg|text|border|ring|fill|stroke)-(?:gray|brand|succ
 function renderTooltip(ui?: {
   description?: string;
   size?: "md" | "lg";
+  tone?: "surface" | "inverse";
   showArrow?: boolean;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
@@ -21,12 +22,13 @@ function renderTooltip(ui?: {
   onOpenChange?: (open: boolean, event: Event) => void;
   className?: string;
 }) {
-  const { description, size, showArrow, side, align, disabled, defaultOpen = true, open, onOpenChange, className } = ui ?? {};
+  const { description, size, tone, showArrow, side, align, disabled, defaultOpen = true, open, onOpenChange, className } = ui ?? {};
   return render(
     <Tooltip
       content="Tooltip title"
       description={description}
       size={size}
+      tone={tone}
       side={side}
       align={align}
       showArrow={showArrow}
@@ -69,14 +71,101 @@ afterEach(() => {
 });
 
 describe("Tooltip", () => {
-  it("popup carries the fixed dark-surface recipe (size-independent parts)", () => {
-    renderTooltip();
-    const popup = getPopup();
-    for (const cls of ["bg-primary-solid", "rounded-lg", "shadow-lg", "max-w-xs", "gap-1", "flex-col", "items-start"]) {
-      expect(classes(popup)).toContain(cls);
-    }
-    expect(popup.className).not.toContain("border");
-  });
+  /**
+   * The tone axis, as ONE table (§4: the union member owns every behaviour derived from it).
+   *
+   * `tone` is NOT a theme switch — every role below is theme-paired in `theme.css`, so both members
+   * render correctly in light AND dark. What it picks is the tooltip's relationship to the page:
+   * `surface` is a raised panel (the default, and the same recipe as `Progress`'s value bubble and
+   * the drag ghost), `inverse` is the always-dark chip for a dark stage or imagery.
+   *
+   * The strings come from `src/lib/tooltip-surface.ts`, which the chart family's internal tooltip
+   * reads too — that shared table is what stops the two from drifting, since a chart tooltip and a
+   * real tooltip never appear in the same screenshot for a pixel baseline to catch it.
+   */
+  const TONE_CASES = [
+    {
+      tone: undefined,
+      label: "default (surface)",
+      fill: "bg-primary_alt",
+      notFill: "bg-primary-solid",
+      ring: true,
+      title: "text-primary",
+      supporting: "text-tertiary",
+      arrowFill: "var(--color-bg-primary_alt)",
+      arrowStroke: "var(--color-border-secondary_alt)",
+    },
+    {
+      tone: "surface" as const,
+      label: "surface",
+      fill: "bg-primary_alt",
+      notFill: "bg-primary-solid",
+      ring: true,
+      title: "text-primary",
+      supporting: "text-tertiary",
+      arrowFill: "var(--color-bg-primary_alt)",
+      arrowStroke: "var(--color-border-secondary_alt)",
+    },
+    {
+      tone: "inverse" as const,
+      label: "inverse",
+      fill: "bg-primary-solid",
+      notFill: "bg-primary_alt",
+      ring: false,
+      title: "text-fg-white",
+      supporting: "text-tooltip-supporting-text",
+      arrowFill: "var(--color-bg-primary-solid)",
+      arrowStroke: null,
+    },
+  ];
+
+  for (const { tone, label, fill, notFill, ring, title, supporting, arrowFill, arrowStroke } of TONE_CASES) {
+    it(`tone ${label}: popup surface = ${fill}${ring ? " + hairline ring" : ""}`, () => {
+      renderTooltip({ tone });
+      const popup = classes(getPopup());
+      for (const cls of [fill, "rounded-lg", "shadow-lg", "max-w-xs", "gap-1", "flex-col", "items-start"]) {
+        expect(popup).toContain(cls);
+      }
+      // The tones are mutually exclusive — a leaked second fill would be a tailwind-merge accident.
+      expect(popup).not.toContain(notFill);
+      // A hairline is a `ring-1 ring-inset`, never a `border`: a border grows the box 2px (the
+      // defect that deleted Badge's `modern`), which would make one tone taller than the other.
+      expect(popup.some((c) => c === "border" || c.startsWith("border-"))).toBe(false);
+      for (const cls of ["ring-1", "ring-inset", "ring-secondary_alt"]) {
+        if (ring) expect(popup).toContain(cls);
+        else expect(popup).not.toContain(cls);
+      }
+    });
+
+    it(`tone ${label}: title = ${title}, description = ${supporting}`, () => {
+      renderTooltip({ tone, description: "Supporting line" });
+      for (const cls of ["text-xs", "font-semibold", title]) {
+        expect(classes(screen.getByText("Tooltip title"))).toContain(cls);
+      }
+      for (const cls of ["text-xs", "font-medium", supporting]) {
+        expect(classes(screen.getByText("Supporting line"))).toContain(cls);
+      }
+    });
+
+    it(`tone ${label}: arrow fill follows the surface${arrowStroke ? ", with its edge as a SECOND open path" : ", with no edge"}`, () => {
+      renderTooltip({ tone, showArrow: true });
+      const svg = document.querySelector('svg[viewBox="0 0 100 100"]') as SVGSVGElement;
+      const paths = [...svg.querySelectorAll("path")];
+      expect(paths[0]?.getAttribute("fill")).toBe(arrowFill);
+      if (arrowStroke === null) {
+        expect(paths).toHaveLength(1);
+        return;
+      }
+      // Two paths, and the stroked one MUST be open (no `Z`): stroking the closed triangle would
+      // paint its top edge straight across the popup's fill — exactly the seam the 1px overlap
+      // asserted below exists to prevent.
+      expect(paths).toHaveLength(2);
+      expect(paths[1]?.getAttribute("stroke")).toBe(arrowStroke);
+      expect(paths[1]?.getAttribute("fill")).toBe("none");
+      expect(paths[1]?.getAttribute("d")).not.toContain("Z");
+      expect(paths[0]?.getAttribute("d")).toContain("Z");
+    });
+  }
 
   /**
    * The whole size ladder, asserted as a table. `md` is the default and the ONLY thing that
@@ -116,34 +205,17 @@ describe("Tooltip", () => {
     expect(classes(getPopup())).toEqual(expect.arrayContaining(["px-3", "py-2", "rounded-lg", "max-w-xs", "gap-1"]));
   });
 
-  it("title span: text-xs font-semibold text-fg-white", () => {
-    renderTooltip();
-    const title = screen.getByText("Tooltip title");
-    for (const cls of ["text-xs", "font-semibold", "text-fg-white"]) {
-      expect(title.className).toContain(cls);
-    }
-  });
-
-  it("description renders the muted supporting line", () => {
-    renderTooltip({ description: "Supporting line" });
-    const description = screen.getByText("Supporting line");
-    for (const cls of ["text-xs", "font-medium", "text-tooltip-supporting-text"]) {
-      expect(description.className).toContain(cls);
-    }
-  });
-
   it("arrow is absent by default (UUI's canonical tooltip is arrowless)", () => {
     renderTooltip();
     expect(document.querySelector('svg[viewBox="0 0 100 100"]')).toBeNull();
   });
 
-  it("showArrow renders the 10×10 UUI arrow, aria-hidden, filled with the inverse token", () => {
+  it("showArrow renders the 10×10 UUI arrow, aria-hidden (the fill per tone is in TONE_CASES)", () => {
     renderTooltip({ showArrow: true });
     const svg = document.querySelector('svg[viewBox="0 0 100 100"]') as SVGSVGElement;
     expect(svg).not.toBeNull();
     expect(svg.getAttribute("aria-hidden")).toBe("true");
     expect(svg.getAttribute("class")).toContain("size-2.5");
-    expect(svg.querySelector("path")?.getAttribute("fill")).toBe("var(--color-bg-primary-solid)");
   });
 
   it("arrow sits 9px (not 10px) off the popup edge so its base overlaps by 1px — no hairline seam", () => {

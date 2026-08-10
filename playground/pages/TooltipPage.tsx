@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Card, cn, Button, Input, Tooltip, type TooltipAlign, type TooltipSide, type TooltipSize } from "../../src";
+import { Card, cn, Button, Input, Tooltip, type TooltipAlign, type TooltipSide, type TooltipSize, type TooltipTone } from "../../src";
 import {
   BoldIcon,
   HelpCircleIcon,
@@ -35,6 +35,7 @@ function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<type
 const SIDES = ["top", "right", "bottom", "left"] as const;
 const ALIGNS = ["start", "center", "end"] as const;
 const SIZES = ["md", "lg"] as const;
+const TONES = ["surface", "inverse"] as const;
 
 /** Open-delay presets. `"default"` emits no `delay` prop — our Trigger defaults
  *  to UUI's 300ms (Base UI's own 600ms is overridden). */
@@ -75,6 +76,7 @@ const placementLabel = (p: { side: TooltipSide; align: TooltipAlign }) => (p.ali
 
 type Cfg = {
   size: TooltipSize;
+  tone: TooltipTone;
   side: TooltipSide;
   align: TooltipAlign;
   showArrow: boolean;
@@ -98,6 +100,7 @@ function buildTooltipCode(c: Cfg): string {
   // CONTROLLED `open` prop, so the snippet has to carry it or it renders nothing.
   if (c.pin && !c.disabled) props.push("open");
   if (c.size !== "md") props.push(`size="${c.size}"`);
+  if (c.tone !== "surface") props.push(`tone="${c.tone}"`);
   if (c.side !== "top") props.push(`side="${c.side}"`);
   if (c.align !== "center") props.push(`align="${c.align}"`);
   if (c.description) props.push(jsxStringAttr("description", c.description));
@@ -113,6 +116,7 @@ function buildTooltipCode(c: Cfg): string {
 function TooltipPlayground() {
   const [cfg, setCfg] = React.useState<Cfg>({
     size: "md",
+    tone: "surface",
     side: "top",
     align: "center",
     showArrow: false,
@@ -140,9 +144,10 @@ function TooltipPlayground() {
   const openProp = cfg.disabled ? undefined : cfg.pin ? true : undefined;
   const preview = (
     <Tooltip
-      key={`${cfg.size}|${cfg.side}|${cfg.align}|${cfg.showArrow}|${cfg.disabled}|${cfg.pin}|${cfg.delay}|${cfg.closeDelay}`}
+      key={`${cfg.size}|${cfg.tone}|${cfg.side}|${cfg.align}|${cfg.showArrow}|${cfg.disabled}|${cfg.pin}|${cfg.delay}|${cfg.closeDelay}`}
       open={openProp}
       size={cfg.size}
+      tone={cfg.tone}
       disabled={cfg.disabled}
       delay={delayMs}
       closeDelay={closeDelayMs}
@@ -174,6 +179,7 @@ function TooltipPlayground() {
         <ControlPanel>
           <ControlToggle label="Always show (pin open)" checked={cfg.pin} onChange={(v) => set("pin", v)} />
           <ControlSelect label="Size" value={cfg.size} options={SIZES} onChange={(v) => set("size", v)} />
+          <ControlSelect label="Tone" value={cfg.tone} options={TONES} onChange={(v) => set("tone", v)} />
           <ControlSelect label="Side" value={cfg.side} options={SIDES} onChange={(v) => set("side", v)} />
           <ControlSelect label="Align" value={cfg.align} options={ALIGNS} onChange={(v) => set("align", v)} />
           <ControlTextInput label="Title" value={cfg.content} onChange={(v) => set("content", v)} />
@@ -372,8 +378,34 @@ export function TooltipPage() {
       {/* =============================== REFERENCE ====================================== */}
       <Category
         title="Reference"
-        description="The exhaustive matrix — every placement, the arrow, the two-line variant, and the delay knobs. Coverage lives here so the stories above stay focused. Each tooltip is pinned open."
+        description="The exhaustive matrix — both tones, every placement, the arrow, the two-line variant, and the delay knobs. Coverage lives here so the stories above stay focused. Each tooltip is pinned open."
       />
+
+      <ExampleBlock
+        title="Tone"
+        description="surface (default) is a raised panel — the same recipe as Progress's value bubble and the drag ghost, so a tooltip reads as the same kind of object. inverse is the always-dark chip: reach for it over an image, a video frame, or a bg-primary-solid stage, where a raised light panel competes with the content instead of annotating it. Neither is a theme switch — both are correct in light AND dark, so flip the page theme and check both."
+        align="center"
+        code={`<Tooltip open side="top" showArrow content="Copied to clipboard" description="Paste it anywhere">
+  <Button variant="secondary">surface (default)</Button>
+</Tooltip>
+
+<Tooltip open side="top" showArrow tone="inverse" content="Copied to clipboard" description="Paste it anywhere">
+  <Button variant="secondary">inverse</Button>
+</Tooltip>`}
+      >
+        <div className="flex w-full flex-wrap items-center justify-center gap-x-16 gap-y-12 py-16">
+          <div>
+            <Tooltip open side="top" showArrow content="Copied to clipboard" description="Paste it anywhere">
+              <Button variant="secondary">surface (default)</Button>
+            </Tooltip>
+          </div>
+          <div>
+            <Tooltip open side="top" showArrow tone="inverse" content="Copied to clipboard" description="Paste it anywhere">
+              <Button variant="secondary">inverse</Button>
+            </Tooltip>
+          </div>
+        </div>
+      </ExampleBlock>
 
       <ExampleBlock
         hero
@@ -443,7 +475,7 @@ export function TooltipPage() {
 
       <ExampleBlock
         title="Arrow"
-        description="The canonical UUI tooltip is arrowless — showArrow defaults to false. Opt in with showArrow for the small dark pointer toward the trigger."
+        description='The canonical UUI tooltip is arrowless — showArrow defaults to false. Opt in with showArrow for the small pointer toward the trigger. Its fill (and, at tone="surface", its hairline edge) comes from the tone, so the arrow can never disagree with the popup.'
         align="center"
         code={`<Tooltip open side="top" content="No arrow (default)">
   <Button variant="secondary">Default</Button>
