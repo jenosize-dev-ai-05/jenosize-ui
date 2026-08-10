@@ -1,0 +1,42 @@
+import * as react from 'react';
+
+interface IconProps {
+    /** Sizing/colour classes for the `<svg>` (e.g. `size-4 text-quaternary`). */
+    className?: string;
+    /** Stroke weight. Default 2; components that need a heavier glyph pass their own. */
+    strokeWidth?: number;
+}
+type IconComponent = react.FC<IconProps>;
+/**
+ * A glyph whose stroke weight is baked into the drawing (set on the `<path>`, or expressed as a
+ * fill) rather than being a caller-tunable axis. It takes `className` and nothing else.
+ *
+ * This is a separate type on purpose: declaring `strokeWidth` on a glyph that ignores it would be
+ * a prop that lies, which is the failure mode §4 exists to prevent.
+ */
+interface GlyphProps {
+    className?: string;
+}
+type GlyphComponent = react.FC<GlyphProps>;
+/**
+ * A brand mark — a card network, an app logo, an integration. Not a glyph and not tone-able through
+ * `currentColor`: these are multi-colour trademarks, so they carry their own literal hex (the
+ * sanctioned exception to the token rule, annotated `raw-ramp-ok` at each site).
+ *
+ * They also do NOT sit on one grid. A payment mark is 34×24, an app mark 20×20 or 24×24 — the aspect
+ * ratios genuinely differ and normalising them would distort the trademark. So size a non-square
+ * mark on ONE axis (`className="h-6"`) and let the other follow its `viewBox`.
+ */
+interface BrandIconProps {
+    /** Sizing classes for the `<svg>`. Layout only. */
+    className?: string;
+    /**
+     * `color` is the trademark as published; `mono` is the flat single-colour cut, for a dense row or a
+     * disabled state. Only the marks that upstream draws twice accept it — the rest ignore it because
+     * there is no second drawing to switch to.
+     * @default "color"
+     */
+    tone?: "color" | "mono";
+}
+
+export type { BrandIconProps as B, GlyphComponent as G, IconComponent as I, GlyphProps as a, IconProps as b };
