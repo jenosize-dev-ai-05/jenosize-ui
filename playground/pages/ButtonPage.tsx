@@ -8,6 +8,7 @@ import {
   CloseButton,
   Input,
   SEMANTIC_COLORS,
+  Separator,
   type ButtonSize,
   type ButtonUtilitySize,
   type ButtonUtilityVariant,
@@ -273,28 +274,26 @@ function ActionRowCard() {
 const TOOLBAR_CODE = `<Card variant="outlined" padding="none" role="toolbar" aria-label="Text formatting" className="flex items-center gap-1 p-1">
   <ButtonUtility variant="tertiary" icon={<Undo2Icon />} tooltip="Undo" />
   <ButtonUtility variant="tertiary" icon={<Redo2Icon />} tooltip="Redo" />
-  <span className="mx-1 h-5 w-px bg-border-secondary" />
+  <Separator orientation="vertical" className="mx-1" />
   <ButtonUtility variant="tertiary" icon={<BoldIcon />} tooltip="Bold" />
   <ButtonUtility variant="tertiary" icon={<ItalicIcon />} tooltip="Italic" />
   <ButtonUtility variant="tertiary" icon={<UnderlineIcon />} tooltip="Underline" />
-  <span className="mx-1 h-5 w-px bg-border-secondary" />
+  <Separator orientation="vertical" className="mx-1" />
   <ButtonUtility variant="tertiary" icon={<LinkIcon />} tooltip="Insert link" />
   <ButtonUtility variant="tertiary" icon={<ListIcon />} tooltip="Numbered list" />
   <ButtonUtility variant="tertiary" icon={<AlignLeftIcon />} tooltip="Align left" />
 </Card>`;
-
-const Divider = () => <span aria-hidden="true" className="mx-1 h-5 w-px bg-border-secondary" />;
 
 function EditorToolbar() {
   return (
     <Card variant="outlined" padding="none" role="toolbar" aria-label="Text formatting" className="flex items-center gap-1 p-1">
       <ButtonUtility variant="tertiary" icon={<Undo2Icon />} tooltip="Undo" />
       <ButtonUtility variant="tertiary" icon={<Redo2Icon />} tooltip="Redo" />
-      <Divider />
+      <Separator orientation="vertical" className="mx-1" />
       <ButtonUtility variant="tertiary" icon={<BoldIcon />} tooltip="Bold" />
       <ButtonUtility variant="tertiary" icon={<ItalicIcon />} tooltip="Italic" />
       <ButtonUtility variant="tertiary" icon={<UnderlineIcon />} tooltip="Underline" />
-      <Divider />
+      <Separator orientation="vertical" className="mx-1" />
       <ButtonUtility variant="tertiary" icon={<LinkIcon />} tooltip="Insert link" />
       <ButtonUtility variant="tertiary" icon={<ListIcon />} tooltip="Numbered list" />
       <ButtonUtility variant="tertiary" icon={<AlignLeftIcon />} tooltip="Align left" />
@@ -686,6 +685,7 @@ const TOOLTIP_SIDE_OPTIONS = [
 
 type UtilityCfg = {
   variant: ButtonUtilityVariant;
+  color: SemanticColor;
   size: ButtonUtilitySize;
   icon: UtilityIconKey;
   tooltip: string;
@@ -696,6 +696,7 @@ type UtilityCfg = {
 function buildUtilityCode(c: UtilityCfg): string {
   const p: string[] = [];
   if (c.variant !== "secondary") p.push(`variant="${c.variant}"`);
+  if (c.color !== "neutral") p.push(`color="${c.color}"`);
   if (c.size !== "sm") p.push(`size="${c.size}"`);
   p.push(`icon={<${UTILITY_ICON_NAME[c.icon]} />}`);
   if (c.tooltip) p.push(`tooltip="${c.tooltip}"`);
@@ -708,6 +709,7 @@ function buildUtilityCode(c: UtilityCfg): string {
 function UtilityPlayground() {
   const [cfg, setCfg] = React.useState<UtilityCfg>({
     variant: "secondary",
+    color: "neutral",
     size: "sm",
     icon: "copy",
     tooltip: "Copy",
@@ -732,6 +734,7 @@ function UtilityPlayground() {
         <Card variant="outlined" padding="none" className="flex min-h-[160px] items-center justify-center">
           <ButtonUtility
             variant={cfg.variant}
+            color={cfg.color}
             size={cfg.size}
             icon={UTILITY_ICON[cfg.icon]}
             tooltip={cfg.tooltip || undefined}
@@ -743,6 +746,7 @@ function UtilityPlayground() {
 
         <ControlPanel>
           <ControlSelect label="Variant" value={cfg.variant} options={UTILITY_VARIANT_OPTIONS} onChange={(v) => set("variant", v)} />
+          <ControlSelect label="Color (the glyph)" value={cfg.color} options={SEMANTIC_COLORS} onChange={(v) => set("color", v)} />
           <Field label="Size">
             <SegmentedControl aria-label="Size" value={cfg.size} options={UTILITY_SIZE_OPTIONS} onChange={(v) => set("size", v)} />
           </Field>
@@ -1235,6 +1239,36 @@ export function ButtonPage() {
           <ButtonUtility variant="tertiary" icon={<EditIcon />} tooltip="Edit (tertiary sm)" />
           <ButtonUtility variant="tertiary" size="xs" icon={<TrashIcon />} tooltip="Delete (tertiary xs)" />
           <ButtonUtility icon={<CopyIcon />} tooltip="Disabled" disabled />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="ButtonUtility — tones × variants"
+        description="color tints the GLYPH; variant owns the BOX. The two are orthogonal, so a destructive utility is a ghost with a red mark rather than a red button — the same six-tone axis Button and Badge use. Every tone steps on hover as well as at rest: over the ghost wash, success and warning at rest measure 2.97 and 2.95, under WCAG 1.4.11's 3:1 for an interactive glyph, so the step is part of the recipe rather than polish."
+        code={`{/* tertiary — a ghost box, tinted glyph */}
+<ButtonUtility variant="tertiary" color="neutral" icon={<CopyIcon />} tooltip="neutral" />
+<ButtonUtility variant="tertiary" color="brand" icon={<CopyIcon />} tooltip="brand" />
+<ButtonUtility variant="tertiary" color="success" icon={<CopyIcon />} tooltip="success" />
+<ButtonUtility variant="tertiary" color="warning" icon={<CopyIcon />} tooltip="warning" />
+<ButtonUtility variant="tertiary" color="error" icon={<CopyIcon />} tooltip="error" />
+<ButtonUtility variant="tertiary" color="info" icon={<CopyIcon />} tooltip="info" />
+
+{/* secondary — the same six tones inside the ringed white box */}
+<ButtonUtility color="neutral" icon={<CopyIcon />} tooltip="neutral" />
+<ButtonUtility color="brand" icon={<CopyIcon />} tooltip="brand" />
+<ButtonUtility color="success" icon={<CopyIcon />} tooltip="success" />
+<ButtonUtility color="warning" icon={<CopyIcon />} tooltip="warning" />
+<ButtonUtility color="error" icon={<CopyIcon />} tooltip="error" />
+<ButtonUtility color="info" icon={<CopyIcon />} tooltip="info" />`}
+      >
+        <div className="flex w-full flex-col gap-4">
+          {(["tertiary", "secondary"] as const).map((variant) => (
+            <div key={variant} className="flex flex-wrap items-center gap-4">
+              {SEMANTIC_COLORS.map((color) => (
+                <ButtonUtility key={color} variant={variant} color={color} icon={<CopyIcon />} tooltip={`${color} (${variant})`} />
+              ))}
+            </div>
+          ))}
         </div>
       </ExampleBlock>
 

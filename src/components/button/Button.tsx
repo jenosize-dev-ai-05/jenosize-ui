@@ -3,7 +3,7 @@ import { useRender } from "@base-ui/react/use-render";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { SOLID, SOLID_HOVER, type SemanticColor } from "../../lib/color";
+import { BOXED_BOX, BOX_RING, SOLID, SOLID_BOX, SOLID_GLOSS, SOLID_HOVER, type SemanticColor } from "../../lib/color";
 import { warnNeedsName } from "../../lib/dev-warn";
 import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SEAMLESS_CONTROL, SEAMLESS_FILL_COUPLED_FG, SEAMLESS_INHERIT_FG, useSeamlessSlot } from "../../lib/seamless";
@@ -108,9 +108,6 @@ const FOCUS_INSET = "outline-focus-ring focus-visible:outline-2 focus-visible:-o
 
 // Untitled UI's white top-gloss on SOLID fills: a 1px white inner border that fades
 // downward via a mask, inset 1px inside the 8px corner (so rounded-[7px]).
-const GLOSS =
-  "before:pointer-events-none before:absolute before:inset-px before:rounded-[7px] " +
-  "before:border before:border-white/12 before:[mask-image:linear-gradient(to_bottom,black,transparent)]";
 
 // Icon tints (UUI `*:data-icon:text-*`): icons rest one step LIGHTER than the label
 // and darken on hover. Solid fills use a constant white/60→white/70 (fg-on-brand is
@@ -127,14 +124,8 @@ const BOX_ICON: Record<SemanticColor, string> = {
 
 // The `secondary` box ring per tone. Only `error` recolors the focus outline
 // (FOCUS_TONE); every other tone inherits the brand FOCUS_OUTSET.
-const BOX_RING: Record<SemanticColor, string> = {
-  neutral: "ring-primary",
-  brand: "ring-brand",
-  success: "ring-success",
-  warning: "ring-warning",
-  error: "ring-error_subtle",
-  info: "ring-utility-blue-200",
-};
+// `BOX_RING`, `SOLID_BOX`, `BOXED_BOX` and the gloss now live in `src/lib/color.ts` — a featured
+// ProgressSteps marker wears the same control box, and a copy is how two boxes drift.
 const FOCUS_TONE: Partial<Record<SemanticColor, string>> = { error: "outline-focus-ring-error" };
 
 // Label text (rest → hover) for the `secondary` boxed tier — `neutral` is UUI's gray
@@ -189,17 +180,10 @@ const DEFAULT_COLOR: Record<ButtonVariant, SemanticColor> = {
 function variantClasses(variant: ButtonVariant, color: SemanticColor): string {
   switch (variant) {
     case "primary": {
-      return cn(SOLID[color], SOLID_HOVER[color], "shadow-skeuomorphic ring-1 ring-transparent ring-inset", FOCUS_TONE[color], ICON_SOLID, GLOSS);
+      return cn(SOLID[color], SOLID_HOVER[color], SOLID_BOX, FOCUS_TONE[color], ICON_SOLID, SOLID_GLOSS);
     }
     case "secondary": {
-      return cn(
-        "bg-primary shadow-skeuomorphic ring-1 ring-inset",
-        BOX_RING[color],
-        SECONDARY_TEXT[color],
-        SOFT_WASH[color],
-        FOCUS_TONE[color],
-        BOX_ICON[color]
-      );
+      return cn(BOXED_BOX, BOX_RING[color], SECONDARY_TEXT[color], SOFT_WASH[color], FOCUS_TONE[color], BOX_ICON[color]);
     }
     case "tertiary": {
       return cn(GHOST_TEXT[color], SOFT_WASH[color], FOCUS_TONE[color], BOX_ICON[color]);

@@ -41,12 +41,19 @@
   --color-fg-secondary: var(--color-neutral-700);
   --color-fg-quaternary: var(--color-neutral-400);
   --color-fg-disabled: var(--color-neutral-400);
+  --color-fg-success-primary: var(--color-green-600);
+  --color-fg-warning-primary: var(--color-amber-600);
+  --color-fg-error-primary: var(--color-red-600);
+  --color-fg-success-primary_hover: var(--color-green-700);
+  --color-fg-warning-primary_hover: var(--color-amber-700);
+  --color-fg-error-primary_hover: var(--color-red-700);
   --color-fg-brand-secondary: var(--color-brand-500);
   --color-fg-brand-secondary_hover: var(--color-brand-600);
   --color-fg-error-secondary: var(--color-red-500);
   --color-fg-success-secondary: var(--color-green-500);
   --color-border-secondary: var(--color-neutral-200);
   --color-border-primary: var(--color-neutral-300);
+  --color-border-strong: var(--color-neutral-400);
   --color-border-tertiary: var(--color-neutral-100);
   --color-border-secondary_alt: rgb(0 0 0 / 0.1);
   --color-border-brand: var(--color-brand-500);
@@ -145,6 +152,7 @@
   --text-color-error-primary: var(--color-text-error-primary);
   --border-color-secondary: var(--color-border-secondary);
   --border-color-primary: var(--color-border-primary);
+  --border-color-strong: var(--color-border-strong);
   --border-color-tertiary: var(--color-border-tertiary);
   --border-color-secondary_alt: var(--color-border-secondary_alt);
   --border-color-brand: var(--color-border-brand);
@@ -154,6 +162,7 @@
   --border-color-brand-solid: var(--color-bg-brand-solid);
   --ring-color-secondary: var(--color-border-secondary);
   --ring-color-primary: var(--color-border-primary);
+  --ring-color-strong: var(--color-border-strong);
   --ring-color-tertiary: var(--color-border-tertiary);
   --ring-color-secondary_alt: var(--color-border-secondary_alt);
   --ring-color-brand: var(--color-border-brand);
@@ -163,6 +172,7 @@
   --ring-color-brand-solid: var(--color-bg-brand-solid);
   --outline-color-secondary: var(--color-border-secondary);
   --outline-color-primary: var(--color-border-primary);
+  --outline-color-strong: var(--color-border-strong);
   --outline-color-tertiary: var(--color-border-tertiary);
   --outline-color-secondary_alt: var(--color-border-secondary_alt);
   --outline-color-brand: var(--color-border-brand);

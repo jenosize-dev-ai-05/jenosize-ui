@@ -320,6 +320,42 @@ export const ROLES: readonly TokenGroup[] = [
       },
       { name: "color-fg-white", role: "fg-white", light: { authored: "#ffffff", hex: "#ffffff", alpha: 1, overPage: null }, dark: null },
       {
+        name: "color-fg-success-primary",
+        role: "fg-success-primary",
+        light: { authored: "var(--color-green-600)", hex: "#00a63e", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-green-500)", hex: "#00c950", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-fg-warning-primary",
+        role: "fg-warning-primary",
+        light: { authored: "var(--color-amber-600)", hex: "#e17100", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-amber-500)", hex: "#fe9a00", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-fg-error-primary",
+        role: "fg-error-primary",
+        light: { authored: "var(--color-red-600)", hex: "#e7000b", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-red-500)", hex: "#fb2c36", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-fg-success-primary_hover",
+        role: "fg-success-primary_hover",
+        light: { authored: "var(--color-green-700)", hex: "#008236", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-green-400)", hex: "#05df72", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-fg-warning-primary_hover",
+        role: "fg-warning-primary_hover",
+        light: { authored: "var(--color-amber-700)", hex: "#bb4d00", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-amber-400)", hex: "#ffb900", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-fg-error-primary_hover",
+        role: "fg-error-primary_hover",
+        light: { authored: "var(--color-red-700)", hex: "#c10007", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-red-400)", hex: "#ff6467", alpha: 1, overPage: null },
+      },
+      {
         name: "color-fg-brand-secondary",
         role: "fg-brand-secondary",
         light: { authored: "var(--color-brand-500)", hex: "#9e77ed", alpha: 1, overPage: null },
@@ -359,6 +395,12 @@ export const ROLES: readonly TokenGroup[] = [
         role: "border-primary",
         light: { authored: "var(--color-neutral-300)", hex: "#d4d4d4", alpha: 1, overPage: null },
         dark: { authored: "var(--color-neutral-700)", hex: "#404040", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-border-strong",
+        role: "border-strong",
+        light: { authored: "var(--color-neutral-400)", hex: "#a1a1a1", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-neutral-600)", hex: "#525252", alpha: 1, overPage: null },
       },
       {
         name: "color-border-tertiary",
@@ -790,9 +832,9 @@ export const MOTION: readonly { name: string; value: string }[] = [
 /** Every number the pages print. Never type a count into JSX. */
 export const COUNTS = {
   primitives: 11,
-  roles: 109,
+  roles: 116,
   themeConstant: 15,
-  darkOverrides: 94,
+  darkOverrides: 101,
   typeSteps: 12,
-  declarations: 233,
+  declarations: 243,
 } as const;

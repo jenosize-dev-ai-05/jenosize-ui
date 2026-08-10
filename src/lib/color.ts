@@ -61,6 +61,59 @@ export const SOLID_HOVER: Record<SemanticColor, string> = {
   info: "hover:bg-utility-blue-700 data-[loading]:bg-utility-blue-700",
 };
 
+/* ── the CONTROL BOX — the fixed layers a fill wears to read as a control ────────
+ *
+ * These were inline literals in `Button.tsx`. They live here, beside the colour tables they compose
+ * with, because a SECOND consumer arrived: a `ProgressSteps` `marker="featured"` box is deliberately
+ * the same control box, mapped per status onto the Button variant it corresponds to. A copy of the
+ * string is how two boxes drift; the old featured marker copied it and then diverged on the STATE
+ * grammar, which is exactly the failure this prevents.
+ *
+ * Not to be confused with `controlBoxClasses()` in `src/components/field/shell.tsx` — that is the
+ * FIELD shell (input/select geometry, focus-within, invalid outline). This is the button-shaped box.
+ */
+
+/** The fixed box a SOLID fill wears — Button `primary`. The transparent inset ring is load-bearing:
+ *  it makes a solid box-size identically to the outlined `secondary`. */
+export const SOLID_BOX = "shadow-skeuomorphic ring-1 ring-transparent ring-inset";
+
+/** The top-lit gloss over a solid fill — an inset hairline masked to fade downward. `rounded-[7px]`
+ *  is `rounded-lg` minus the 1px inset, so it only fits a `rounded-lg` host (Button, and the featured
+ *  step marker, which is also `rounded-lg`). */
+export const SOLID_GLOSS =
+  "before:pointer-events-none before:absolute before:inset-px before:rounded-[7px] " +
+  "before:border before:border-white/12 before:[mask-image:linear-gradient(to_bottom,black,transparent)]";
+
+/** The BOXED white surface — Button `secondary`, `ButtonUtility.secondary`, `Pagination`'s arrow, and
+ *  a featured step marker ahead of the cursor. Pair with {@link BOX_RING} for the hairline tone. */
+export const BOXED_BOX = "bg-primary shadow-skeuomorphic ring-1 ring-inset";
+
+/** The hairline ring TONE for a boxed control. Distinct from {@link OUTLINE}, which is the soft
+ *  `utility-*-200` chip ring — these are the stronger control rims. */
+export const BOX_RING: Record<SemanticColor, string> = {
+  neutral: "ring-primary",
+  brand: "ring-brand",
+  success: "ring-success",
+  warning: "ring-warning",
+  error: "ring-error_subtle",
+  info: "ring-utility-blue-200",
+};
+
+/**
+ * The three layers `shadow-skeuomorphic` expands to, spelled for a site that must COMPOSE it with a
+ * second shadow in one value.
+ *
+ * Why this duplication exists at all: `--shadow-skeuomorphic` is an `@theme` shadow, and Tailwind v4
+ * inlines those into the utility rather than emitting a `:root` custom property — measured, the var
+ * resolves to nothing at runtime, so `shadow-[var(--shadow-skeuomorphic),…]` composes to `none`. And
+ * `src/lib/cn.ts` deliberately registers `skeuomorphic` in the box-shadow merge group, so two
+ * `shadow-*` classes can never both survive. A single composed value is the only way to wear the
+ * skeuomorphic box AND an outer halo.
+ *
+ * `color.test.ts` pins these layers against `theme.css`, so the copy cannot drift silently.
+ */
+export const SKEUOMORPHIC_LAYERS = "0_1px_2px_0_oklch(0_0_0/0.05),inset_0_0_0_1px_oklch(0_0_0/0.18),inset_0_-2px_0_0_oklch(0_0_0/0.05)";
+
 /* ── SUBTLE — a soft-wash chip (bg · text · hairline ring) ───────────────────────
  * Badge `subtle`; the soft hover wash for Button `secondary`/`tertiary` derives from
  * the same `utility-*-soft` layer. */
@@ -120,6 +173,41 @@ export const ACCENT: Record<SemanticColor, string> = {
   warning: "text-utility-amber-500",
   error: "text-utility-red-500",
   info: "text-utility-blue-500",
+};
+
+/* ── GLYPH — an INTERACTIVE non-text glyph on a NEUTRAL surface, rest → hover ────
+ * `ButtonUtility`'s icon, for BOTH variants: the box belongs to `variant`, the glyph to `color`.
+ * One table rather than two, because both variants already carried the identical fg pair — a colour
+ * axis restated per variant would be two tables for one fact.
+ *
+ * Sibling of DISMISS, which is the same interactive category on a TONE WASH; distinct from ACCENT,
+ * which is a decorative dot with no hover and no §1.4.11 floor to clear.
+ *
+ * BOTH halves are load-bearing. WCAG 1.4.11 wants 3:1 for an interactive non-text control, and over
+ * `bg-ghost-hover` — the wash a `tertiary` icon button takes — success and warning at REST measure
+ * 2.97 / 2.95 in light. A glyph that only washed its box would therefore drop BELOW the floor at the
+ * exact moment the pointer is on it. Stepping the glyph too is what keeps every co-occurring pair
+ * ≥3:1, the same lesson DISMISS's comment records. Measured in both themes on both hover fills
+ * (`bg-secondary` for `secondary`, `bg-ghost-hover` for `tertiary`) — see the PAIRS block in
+ * `scripts/check-contrast.mjs`.
+ *
+ * The suffixes are deliberately NOT uniform (`-secondary` for brand, `-primary` for the feedback
+ * three): each cell names the role that ALREADY exists at the right rank, and minting a parallel
+ * `fg-brand-primary` would be a second name for a value we have.
+ *
+ * `info` reaches the `blue` ramp directly, exactly as FG/SOLID/ACCENT above — it was deliberately
+ * dissolved as a token family and must not be re-created here.
+ *
+ * `neutral` is byte-for-byte what `ButtonUtility` shipped before this axis existed: an
+ * ACCEPTED_NON_TEXT pair (2.58 light / 2.53 dark) whose rescue, `fg-quaternary_hover`, the gate
+ * re-measures. */
+export const GLYPH: Record<SemanticColor, string> = {
+  neutral: "text-fg-quaternary hover:text-fg-quaternary_hover",
+  brand: "text-fg-brand-secondary hover:text-fg-brand-secondary_hover",
+  success: "text-fg-success-primary hover:text-fg-success-primary_hover",
+  warning: "text-fg-warning-primary hover:text-fg-warning-primary_hover",
+  error: "text-fg-error-primary hover:text-fg-error-primary_hover",
+  info: "text-utility-blue-600 hover:text-utility-blue-700",
 };
 
 /* ── DISMISS — a Badge/Tag dismiss-X tint (UUI addonButton) ──────────────────────

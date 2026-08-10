@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { SEMANTIC_COLORS } from "../../lib/color";
 import { SeamlessProvider } from "../../lib/seamless";
 
 import { Button } from "./Button";
@@ -256,6 +257,50 @@ describe("ButtonUtility", () => {
   it("an explicit aria-label overrides the tooltip-derived name", () => {
     render(<ButtonUtility icon={<svg />} tooltip="Copy" aria-label="Copy invite link" />);
     expect(screen.getByRole("button", { name: "Copy invite link" })).toBeInTheDocument();
+  });
+
+  /* `variant` owns the BOX and `color` the GLYPH, so a destructive utility button is a ghost with a
+   * red mark rather than a red box. Both halves of the pair are asserted: the hover step is not
+   * polish — success/warning at rest measure 2.95–2.97 over `bg-ghost-hover`, i.e. under §1.4.11's
+   * 3:1 at the exact moment the pointer is on the control. */
+  it("tints only the glyph, leaving the box to the variant", () => {
+    render(<ButtonUtility variant="tertiary" color="error" icon={<svg />} tooltip="Delete" />);
+    const classes = screen.getByRole("button", { name: "Delete" }).className.split(/\s+/);
+    expect(classes).toContain("text-fg-error-primary");
+    expect(classes).toContain("hover:text-fg-error-primary_hover");
+    // The box is untouched — still the ghost's wash, no tone fill and no tone ring.
+    expect(classes).toContain("hover:bg-ghost-hover");
+    expect(classes.some((c) => /^(bg|ring)-.*error/.test(c))).toBe(false);
+  });
+
+  it("gives every semantic tone a distinct glyph pair", () => {
+    const emitted = SEMANTIC_COLORS.map((color) => {
+      const { unmount } = render(<ButtonUtility color={color} icon={<svg />} tooltip={color} />);
+      const classes = screen.getByRole("button", { name: color }).className.split(/\s+/);
+      const rest = classes.find((c) => c.startsWith("text-"))!;
+      const hover = classes.find((c) => c.startsWith("hover:text-"))!;
+      unmount();
+      return `${rest} ${hover}`;
+    });
+    expect(emitted.every(Boolean)).toBe(true);
+    expect(new Set(emitted).size).toBe(SEMANTIC_COLORS.length);
+  });
+
+  /* The colour axis was added by SPLITTING the glyph out of `VARIANT`, so the untoned default has to
+   * emit exactly what it emitted before — that is what keeps all 34 existing call sites, and their
+   * pixel baselines, from moving. */
+  it("defaults to the resting icon gray, unchanged, on both variants", () => {
+    render(
+      <>
+        <ButtonUtility variant="secondary" icon={<svg />} tooltip="Sec" />
+        <ButtonUtility variant="tertiary" icon={<svg />} tooltip="Ter" />
+      </>
+    );
+    for (const name of ["Sec", "Ter"]) {
+      const classes = screen.getByRole("button", { name }).className.split(/\s+/);
+      expect(classes).toContain("text-fg-quaternary");
+      expect(classes).toContain("hover:text-fg-quaternary_hover");
+    }
   });
 
   it("warns in dev when neither tooltip nor aria-label is given", () => {

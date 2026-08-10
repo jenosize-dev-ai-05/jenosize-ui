@@ -212,6 +212,24 @@
   /* Absorbs the former `fg-on-brand` AND `fg-on-inverse` — both were the literal #ffffff in both
    * themes. (`text-primary_on-brand` is NOT equivalent: its dark value is neutral-50.) */
   --color-fg-white: #ffffff;
+  /* Primary feedback glyph tints — the -600 stop, one step deeper than the `-secondary` pair below.
+   * NOT interchangeable with `text-success-primary`/`text-warning-primary`/`text-error-primary`:
+   * identical here in LIGHT (both -600) and DIVERGENT in dark (fg -500 vs text -400), which is exactly
+   * the §7 trap — a glyph mis-filed under the `text-*` family passes the light baseline and fails the
+   * dark one. Used by the FileList status glyphs (`CircleCheckIcon` / `CircleXIcon`) and by
+   * `ButtonUtility`'s `color` axis (`GLYPH` in `src/lib/color.ts`). */
+  --color-fg-success-primary: var(--color-green-600);
+  --color-fg-warning-primary: var(--color-amber-600);
+  --color-fg-error-primary: var(--color-red-600);
+  /* The hover step for the three feedback glyphs. Load-bearing, not polish: over `bg-ghost-hover`
+   * — the wash a `tertiary` icon button takes — success and warning at REST measure 2.97 / 2.95,
+   * i.e. BELOW §1.4.11's 3:1 at the exact moment the pointer is on the control. Stepping the glyph,
+   * not merely washing the box, is what keeps every co-occurring pair ≥3:1; it is the same lesson
+   * `DISMISS` records in `src/lib/color.ts`. Dark steps LIGHTER (-400), mirroring
+   * `fg-brand-secondary_hover`, so the transition stays monotonic in both themes. */
+  --color-fg-success-primary_hover: var(--color-green-700);
+  --color-fg-warning-primary_hover: var(--color-amber-700);
+  --color-fg-error-primary_hover: var(--color-red-700);
   /* Leading-dot / secondary glyph tints — the saturated -500 stop. */
   --color-fg-brand-secondary: var(--color-brand-500);
   --color-fg-brand-secondary_hover: var(--color-brand-600);
@@ -723,6 +741,16 @@
   /* neutral-500 in both themes — constant, so it is declared by absence in this block. Against a
    * neutral-600 rest it still steps LIGHTER here, which is the direction a dark hover must go. */
   --color-fg-disabled: var(--color-neutral-600);
+  /* -500 here, while `text-success-primary`/`text-warning-primary`/`text-error-primary` go to -400.
+   * The two families are equal in light and split in dark — see the light block. */
+  --color-fg-success-primary: var(--color-green-500);
+  --color-fg-warning-primary: var(--color-amber-500);
+  --color-fg-error-primary: var(--color-red-500);
+  /* The hover step goes LIGHTER here (-400) where light goes darker (-700) — a dark surface needs the
+   * hovered glyph to step OUT of the page, not into it. Same direction as `fg-brand-secondary_hover`. */
+  --color-fg-success-primary_hover: var(--color-green-400);
+  --color-fg-warning-primary_hover: var(--color-amber-400);
+  --color-fg-error-primary_hover: var(--color-red-400);
   --color-fg-brand-secondary: var(--color-brand-400);
   --color-fg-brand-secondary_hover: var(--color-brand-300);
   --color-fg-error-secondary: var(--color-red-400);

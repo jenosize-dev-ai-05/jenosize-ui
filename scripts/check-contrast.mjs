@@ -244,6 +244,26 @@ const PAIRS = [
   // sends -600→-400 and -700→-300, so dark hovers lighter. (Untitled UI documents -400→-500 over a
   // -100 wash; measured, that recipe was sub-3:1 in 10 of 12 pairs.)
   ...UTIL.map((c) => [`utility-${c}-600`, `utility-${c}-50`, UI, `${c} badge dismiss glyph`]),
+  /* ButtonUtility's `color` axis (`GLYPH` in `src/lib/color.ts`) — an interactive non-text glyph.
+   * Rest sits on the page surface; the hover value is measured on BOTH hover fills, because
+   * `variant="secondary"` washes to `bg-secondary` and `tertiary` to the translucent `bg-ghost-hover`
+   * (the script composites it, so these are the real pixels). `neutral` is the resting-icon pair two
+   * blocks up, and `info` reaches the blue ramp directly — it is not a token family (see UTIL).
+   *
+   * Rest is deliberately NOT measured on the hover fills: by then the glyph has stepped. That is the
+   * whole recipe, and it exists because success/warning at rest measure 2.97/2.95 over
+   * `bg-ghost-hover` — the pointer would be ON a sub-3:1 control. */
+  ...[
+    ["fg-brand-secondary", "fg-brand-secondary_hover", "brand"],
+    ["fg-success-primary", "fg-success-primary_hover", "success"],
+    ["fg-warning-primary", "fg-warning-primary_hover", "warning"],
+    ["fg-error-primary", "fg-error-primary_hover", "error"],
+    ["utility-blue-600", "utility-blue-700", "info"],
+  ].flatMap(([rest, hover, tone]) => [
+    [rest, "bg-primary", UI, `${tone} icon-button glyph`],
+    [hover, "bg-secondary", UI, `${tone} icon-button glyph, hovered (secondary)`],
+    [hover, "bg-ghost-hover", UI, `${tone} icon-button glyph, hovered (ghost)`],
+  ]),
 
   // ── PLACEHOLDER (3.0) — one role, one pseudo ───────────────────────────────
   ["text-placeholder", "bg-primary", PLACEHOLDER, "placeholder text"],
