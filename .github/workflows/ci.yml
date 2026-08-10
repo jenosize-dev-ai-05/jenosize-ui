@@ -46,6 +46,22 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # `.refs/` is gitignored, so a runner starts without it — and `icons:check` rule 4 (generated
+      # output is fresh) shells `gen-icons.mjs --check`, which regenerates the payment/app/integration
+      # families from `.refs/untitledui-react/components/foundations/` and throws if the dir is
+      # missing. Locally that dir is just there, so the gate carried a hidden environment
+      # prerequisite that only CI could reveal.
+      #
+      # Restoring it (a shallow clone of the public MIT github.com/untitleduico/react) rather than
+      # weakening the gate: the whole point of rule 4 is that committed generated code still matches
+      # its source, and a version that skips the three families whose source is absent would pass
+      # while proving nothing about them. The other two families need no help — `core` comes from the
+      # `lucide-react` dependency and `flag` from `node_modules/flag-icons`.
+      #
+      # This is the ONE external network dependency in CI. If that repo ever moves, this step fails
+      # loudly here instead of corrupting a generated catalogue.
+      - run: pnpm ref:uui
+
       # One command, because scripts/run-gates.mjs is the single source of truth for "what must
       # pass". Do NOT expand this into a list of steps here — that hand-copied subset is exactly
       # how 8 contract gates once ran nowhere.
