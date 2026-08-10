@@ -177,86 +177,130 @@ export function RowActionProbes() {
 
   const icon = <svg />;
 
+  // `rowActions` IS the resolver — there is no wrapper object left, because there are no options.
   // A click action, optionally confirm-guarded…
-  <Table table={table} rowActions={{ items: (row) => [{ label: "Edit", icon, onClick: () => void row }] }} />;
-  <Table table={table} rowActions={{ items: () => [{ label: "Delete", icon, tone: "error", onClick: () => {}, confirm: { title: "Sure?" } }] }} />;
+  <Table table={table} rowActions={(row) => [{ display: "icon", label: "Edit", icon, onClick: () => void row }]} />;
+  <Table table={table} rowActions={() => [{ display: "icon", label: "Delete", icon, tone: "error", onClick: () => {}, confirm: { title: "Sure?" } }]} />;
 
   // …or a link, which may still carry an `onClick` for the analytics/side-effect case.
-  <Table table={table} rowActions={{ items: (row) => [{ label: "Open", icon, href: `/u/${row.id}` }] }} />;
-  <Table table={table} rowActions={{ items: (row) => [{ label: "Open", icon, href: `/u/${row.id}`, onClick: () => {} }] }} />;
+  <Table table={table} rowActions={(row) => [{ display: "icon", label: "Open", icon, href: `/u/${row.id}` }]} />;
+  <Table table={table} rowActions={(row) => [{ display: "link", label: "Open", href: `/u/${row.id}`, onClick: () => {} }]} />;
+
+  // THE point of the collapse: one row, three presentations, in the caller's order.
+  <Table
+    table={table}
+    rowActions={(row) => [
+      { display: "icon", label: "Edit", icon, onClick: () => {} },
+      { display: "icon", label: "Copy", icon, onClick: () => {} },
+      { display: "link", label: "View report", href: `/r/${row.id}` },
+      { display: "menu", items: [{ label: "Duplicate", onClick: () => {} }] },
+    ]}
+  />;
 
   // …but NEVER a confirmed link. A confirmation dialog is a JavaScript gate and the browser
   // follows a link before any gate can run, so the combination cannot work — unrepresentable
-  // rather than dev-warned, same construction as `RowExpansion` (AGENTS §4).
+  // rather than dev-warned, same construction as `RowExpansion` (AGENTS §4). Both inline
+  // presentations are held to it.
+  // @ts-expect-error — `href` and `confirm` are mutually exclusive by construction
+  <Table table={table} rowActions={() => [{ display: "icon", label: "Open", icon, href: "/u/1", confirm: { title: "Sure?" } }]} />;
+  // @ts-expect-error — …and the same on a link slot
+  <Table table={table} rowActions={() => [{ display: "link", label: "Open", href: "/u/1", confirm: { title: "Sure?" } }]} />;
+
+  // An `icon` slot renders the glyph AS the button, so an icon-less one is a blank 32px square —
+  // the defect that made the whole Table page's actions column invisible. A TYPE error, not a
+  // dev-warn.
+  // @ts-expect-error — `icon` is required on an `icon` slot
+  <Table table={table} rowActions={() => [{ display: "icon", label: "Edit", onClick: () => {} }]} />;
+
+  // `display` is REQUIRED and has no default, so a slot that omits it — or misspells it with the
+  // old plural — fails naming the discriminant rather than falling through to a default branch and
+  // then complaining about a missing `icon`, which points at the wrong prop.
+  // @ts-expect-error — every slot must say how it draws itself
+  <Table table={table} rowActions={() => [{ label: "Edit", icon, onClick: () => {} }]} />;
+  // @ts-expect-error — the old container variant was `"icons"`; the slot member is `"icon"`
+  <Table table={table} rowActions={() => [{ display: "icons", label: "Edit", icon, onClick: () => {} }]} />;
+
+  // A `link` slot carries its label, so there the icon stays optional — and when present it is
+  // RENDERED (it used to be accepted and then thrown away).
+  <Table table={table} rowActions={() => [{ display: "link", label: "Edit", onClick: () => {} }]} />;
+  <Table table={table} rowActions={() => [{ display: "link", label: "Edit", icon, onClick: () => {} }]} />;
+
+  // A `menu` slot renders through `DropdownMenu`, so it takes DropdownMenu's whole item vocabulary
+  // — at least, and not less. All six kinds, discriminated structurally.
   <Table
     table={table}
-    // @ts-expect-error — `href` and `confirm` are mutually exclusive by construction
-    rowActions={{ items: () => [{ label: "Open", icon, href: "/u/1", confirm: { title: "Sure?" } }] }}
+    rowActions={(row) => [
+      {
+        display: "menu",
+        items: [
+          { group: "Manage", items: [{ label: "Edit", icon, onClick: () => void row }] },
+          { separator: true },
+          { label: "Move to", icon, items: [{ label: "Archive", onClick: () => {} }] },
+          { type: "checkbox", label: "Pinned", defaultChecked: true },
+          { type: "radio", label: "Priority", options: [{ value: "high", label: "High" }], defaultValue: "high" },
+          { label: "Delete", icon, tone: "error", onClick: () => {}, confirm: { title: "Sure?" } },
+        ],
+      },
+    ]}
   />;
 
-  // The `icons` variant renders the glyph AS the button, so an icon-less action there is a blank
-  // 32px square — the defect that made the whole Table page's actions column invisible. It is a
-  // TYPE error, not a dev-warn, and the default variant IS `icons`, so omitting `variant` is held
-  // to the same bar.
-  // @ts-expect-error — `icon` is required on the `icons` branch
-  <Table table={table} rowActions={{ items: () => [{ label: "Edit", onClick: () => {} }] }} />;
-  // @ts-expect-error — …spelled out, same requirement
-  <Table table={table} rowActions={{ variant: "icons", items: () => [{ label: "Edit", onClick: () => {} }] }} />;
-
-  // `links` and `menu` carry the label, so there the icon stays optional.
-  <Table table={table} rowActions={{ variant: "links", items: () => [{ label: "Edit", onClick: () => {} }] }} />;
-  <Table table={table} rowActions={{ variant: "menu", items: () => [{ label: "Edit", onClick: () => {} }] }} />;
-
-  // The `menu` variant renders through `DropdownMenu`, so it takes DropdownMenu's whole item
-  // vocabulary — at least, and not less. All six kinds, discriminated structurally.
-  <Table
-    table={table}
-    rowActions={{
-      variant: "menu",
-      items: (row) => [
-        { group: "Manage", items: [{ label: "Edit", icon, onClick: () => void row }] },
-        { separator: true },
-        { label: "Move to", icon, items: [{ label: "Archive", onClick: () => {} }] },
-        { type: "checkbox", label: "Pinned", defaultChecked: true },
-        { type: "radio", label: "Priority", options: [{ value: "high", label: "High" }], defaultValue: "high" },
-        { label: "Delete", icon, tone: "error", onClick: () => {}, confirm: { title: "Sure?" } },
-      ],
-    }}
-  />;
+  // …and it may name its own trigger, or keep it in place while unavailable.
+  <Table table={table} rowActions={() => [{ display: "menu", label: "Member actions", disabled: true, items: [{ label: "Edit" }] }]} />;
 
   // A group / submenu nests `RowMenuItem`s, NOT bare menu rows — so `confirm` survives one level
   // down. That is the whole reason those two kinds are re-declared instead of reused.
   <Table
     table={table}
-    rowActions={{
-      variant: "menu",
-      items: () => [{ group: "Danger", items: [{ label: "Delete", tone: "error", onClick: () => {}, confirm: { title: "Sure?" } }] }],
-    }}
+    rowActions={() => [
+      { display: "menu", items: [{ group: "Danger", items: [{ label: "Delete", tone: "error", onClick: () => {}, confirm: { title: "Sure?" } }] }] },
+    ]}
   />;
 
   // …and the confirmed-link rule still holds at depth.
   <Table
     table={table}
-    rowActions={{
-      variant: "menu",
-      // @ts-expect-error — `href` and `confirm` are mutually exclusive, nested or not
-      items: () => [{ group: "Danger", items: [{ label: "Open", href: "/u/1", confirm: { title: "Sure?" } }] }],
-    }}
+    // @ts-expect-error — `href` and `confirm` are mutually exclusive, nested or not
+    rowActions={() => [{ display: "menu", items: [{ group: "Danger", items: [{ label: "Open", href: "/u/1", confirm: { title: "Sure?" } }] }] }]}
   />;
 
-  // The extra kinds belong to the MENU. A separator is meaningless as an icon button or a link, so
-  // the other two variants must not accept one.
-  // @ts-expect-error — `{ separator: true }` is not a `RowAction`
-  <Table table={table} rowActions={{ variant: "icons", items: () => [{ separator: true }] }} />;
-  // @ts-expect-error — …nor on `links`
-  <Table table={table} rowActions={{ variant: "links", items: () => [{ separator: true }] }} />;
+  // A menu is not an action. Each of these is `never` rather than merely absent, so a copy-pasted
+  // icon slot with `display` swapped is rejected instead of silently carrying a dead prop.
+  // @ts-expect-error — a trigger that both opens a menu and does something else is two controls
+  <Table table={table} rowActions={() => [{ display: "menu", items: [{ label: "Edit" }], onClick: () => {} }]} />;
+  // @ts-expect-error — …and it is not a link either
+  <Table table={table} rowActions={() => [{ display: "menu", items: [{ label: "Edit" }], href: "/u/1" }]} />;
+  // @ts-expect-error — a JavaScript gate on OPENING a popup gates nothing
+  <Table table={table} rowActions={() => [{ display: "menu", items: [{ label: "Edit" }], confirm: { title: "Sure?" } }]} />;
+  // @ts-expect-error — a red ⋮ mislabels a mixed menu; a destructive ROW tints itself
+  <Table table={table} rowActions={() => [{ display: "menu", items: [{ label: "Edit" }], tone: "error" }]} />;
+  // @ts-expect-error — the ⋮ is the component's OWN fixed glyph, and in a mixed row it is what says "menu"
+  <Table table={table} rowActions={() => [{ display: "menu", items: [{ label: "Edit" }], icon }]} />;
+  // @ts-expect-error — a menu with no rows is not a menu
+  <Table table={table} rowActions={() => [{ display: "menu", label: "Member actions" }]} />;
 
-  // `max` collapses an inline tail into a menu, so it means nothing to a variant that IS one menu.
-  // It used to be declared here and documented "ignored" — a dead prop in the type (AGENTS §11).
-  <Table table={table} rowActions={{ variant: "icons", items: () => [{ label: "Edit", icon }], max: 2 }} />;
-  <Table table={table} rowActions={{ variant: "links", items: () => [{ label: "Edit" }], max: 2 }} />;
-  // @ts-expect-error — `max` does not exist on the `menu` branch
-  <Table table={table} rowActions={{ variant: "menu", items: () => [{ label: "Edit" }], max: 2 }} />;
+  // The reverse copy-paste — a MENU slot left spelled `display: "link"` — is why both inline members
+  // close `items` off with a `never` instead of leaving it merely absent. An object literal loses
+  // its freshness on the way out of the resolver, so the excess-property rule never sees it; without
+  // the `never` this type-checks and renders a lone link while the whole menu silently vanishes.
+  // @ts-expect-error — `items` is the menu's channel; an inline slot has no children
+  <Table table={table} rowActions={() => [{ display: "link", label: "Edit", items: [{ label: "Archive" }] }]} />;
+
+  // The extra kinds belong INSIDE a menu. A separator is meaningless as a top-level slot.
+  // @ts-expect-error — `{ separator: true }` is not a `RowActionSlot`
+  <Table table={table} rowActions={() => [{ separator: true }]} />;
+
+  /* `max` is gone entirely — the row is the table's overflow mechanism. It defaulted to 3 and its
+   * `slice()` kept the HEAD, so the trailing destructive action is what silently vanished.
+   *
+   * There is deliberately NO probe for `rowActions={() => [{ …, max: 2 }]}`. It would not fail: a
+   * stray property on a slot is an EXCESS property, not a type conflict, and freshness is lost on
+   * the way out of the resolver (measured — the same reason `items?: never` above is real typing
+   * rather than a probe). An `@ts-expect-error` that can never fire is worse than no probe, because
+   * it reads as a guarantee. The container object below IS a conflict, so that one bites. */
+
+  // `rowActions` is the resolver itself — the old wrapper object is gone.
+  // @ts-expect-error — an object is not a `(row) => RowActionSlot[]`
+  <Table table={table} rowActions={{ variant: "icons", items: () => [{ label: "Edit", icon }] }} />;
 
   return null;
 }

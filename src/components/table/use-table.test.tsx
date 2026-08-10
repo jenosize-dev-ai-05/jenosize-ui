@@ -381,22 +381,23 @@ describe("Table — `rowClick` is ONE union, and its members drive the engine", 
   });
 
   /* Row actions and `rowClick` are the two things a row can do on a click, and they sit on top of
-   * each other: the actions cell is INSIDE the clickable row. Every variant is asserted because the
+   * each other: the actions cell is INSIDE the clickable row. Every `display` is asserted because the
    * three render different controls (icon button · link button · menu trigger), and the menu one
    * would be the worst failure — opening the record behind its own popup. */
-  it.each(["icons", "links", "menu"] as const)("an action click never reaches a `%s` rowClick function", async (variant) => {
+  it.each(["icon", "link", "menu"] as const)("an action click never reaches a `%s` rowClick function", async (display) => {
     const user = userEvent.setup();
     const rowClick = vi.fn();
     const onClick = vi.fn();
+    const glyph = <svg aria-hidden="true" />;
     render(
       <Demo
         options={{ rows: docs, columns: docCols, getRowId: (d) => d.id }}
         rowClick={rowClick}
-        rowActions={{ variant, items: () => [{ label: "Edit", icon: <svg aria-hidden="true" />, onClick }] }}
+        rowActions={() => (display === "menu" ? [{ display, items: [{ label: "Edit", onClick }] }] : [{ display, label: "Edit", icon: glyph, onClick }])}
       />
     );
 
-    if (variant === "menu") {
+    if (display === "menu") {
       await user.click(screen.getAllByRole("button", { name: /row actions/i })[0]!);
       await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
     } else {
@@ -414,7 +415,7 @@ describe("Table — `rowClick` is ONE union, and its members drive the engine", 
       <Demo
         options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, selection: "multiple", onSelectionChange }}
         rowClick="select"
-        rowActions={{ items: () => [{ label: "Edit", icon: <svg aria-hidden="true" />, onClick: () => {} }] }}
+        rowActions={() => [{ display: "icon", label: "Edit", icon: <svg aria-hidden="true" />, onClick: () => {} }]}
       />
     );
 
@@ -694,7 +695,7 @@ describe("Table — zebra parity survives an expanded detail row", () => {
       <Demo
         options={{ rows: notes, columns: noteCols, getRowId: (n) => n.id }}
         treatment={treatment}
-        rowActions={{ items: () => [{ label: "Edit", icon: <svg aria-hidden="true" />, onClick: () => {} }] }}
+        rowActions={() => [{ display: "icon", label: "Edit", icon: <svg aria-hidden="true" />, onClick: () => {} }]}
       />
     );
     const row = container.querySelector(":scope tbody tr")!;

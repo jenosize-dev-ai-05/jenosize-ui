@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Button, cn, Input, Table, useTable, type TableColumns, type TableFilters } from "../../src";
+import { Button, cn, Input, Table, useTable, type RowActions, type TableColumns, type TableFilters } from "../../src";
 import { CheckIcon, DownloadIcon, LoaderIcon, PencilIcon, PlusIcon, TrashIcon, XIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -65,9 +65,84 @@ const ROSTER_COLUMNS: TableColumns<Member, "name" | "status" | "role" | "seats" 
   { key: "lastActive", header: "Last active", sortable: true, filter: { kind: "dateRange", label: "Last active" } },
 ];
 
-const ROSTER_VARIANTS = ["icons", "links", "menu"] as const;
+/** Compositions, not variants — presentation moved to the slot, so what a row is MADE OF is the axis
+ *  worth a control. `mixed` is the one the other two cannot express. */
+const ROSTER_COMPOSITIONS = ["icons", "mixed", "menu"] as const;
 
-function buildRosterCode(state: { variant: (typeof ROSTER_VARIANTS)[number] }) {
+/** One source for the row's slots: the scene renders this and `buildRosterCode` prints it, so the
+ *  shown source cannot drift from the preview. `edit`/`remove`/`invite` are the reader's own. */
+const ROSTER_SLOTS: Record<(typeof ROSTER_COMPOSITIONS)[number], string> = {
+  icons: `    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+    { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+      confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
+                 confirmLabel: "Delete" } },`,
+  mixed: `    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+    { display: "link", label: "View profile", href: \`/members/\${r.id}\` },
+    { display: "menu", items: [
+      { label: "Resend invite", onClick: () => invite(r) },
+      { separator: true },
+      { label: "Delete", tone: "error", onClick: () => remove(r),
+        confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
+                   confirmLabel: "Delete" } },
+    ] },`,
+  menu: `    { display: "menu", items: [
+      { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+      { separator: true },
+      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+        confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
+                   confirmLabel: "Delete" } },
+    ] },`,
+};
+
+/** The live half of `ROSTER_SLOTS`, kept directly beneath it so the pair is one screenful. */
+const ROSTER_ACTIONS: Record<(typeof ROSTER_COMPOSITIONS)[number], RowActions<Member>> = {
+  icons: (r) => [
+    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+    {
+      display: "icon",
+      label: "Delete",
+      icon: <TrashIcon />,
+      tone: "error",
+      onClick: () => {},
+      confirm: { title: `Delete ${r.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
+    },
+  ],
+  mixed: (r) => [
+    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+    { display: "link", label: "View profile", href: `/members/${r.id}` },
+    {
+      display: "menu",
+      items: [
+        { label: "Resend invite", onClick: () => {} },
+        { separator: true },
+        {
+          label: "Delete",
+          tone: "error",
+          onClick: () => {},
+          confirm: { title: `Delete ${r.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
+        },
+      ],
+    },
+  ],
+  menu: (r) => [
+    {
+      display: "menu",
+      items: [
+        { label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+        { separator: true },
+        {
+          label: "Delete",
+          icon: <TrashIcon />,
+          tone: "error",
+          onClick: () => {},
+          confirm: { title: `Delete ${r.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
+        },
+      ],
+    },
+  ],
+};
+
+function buildRosterCode(state: { composition: (typeof ROSTER_COMPOSITIONS)[number] }) {
   return `const rows = [
   { id: "1", name: "Olivia Rhye", email: "olivia0@example.com", status: "active",
     role: "Admin", seats: 1, lastActive: "2026-07-31" },
@@ -122,22 +197,16 @@ const table = useTable({ rows, columns, getRowId: (r) => r.id, selection: "multi
     { label: "Delete", tone: "error", onClick: (ids) => remove([...ids]),
       confirm: { title: "Delete selected members?", confirmLabel: "Delete" } },
   ]}
-  rowActions={{
-    variant: "${state.variant}",
-    items: (r) => [
-      { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
-      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
-        confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
-                   confirmLabel: "Delete" } },
-    ],
-  }}
+  rowActions={(r) => [
+${ROSTER_SLOTS[state.composition]}
+  ]}
   pagination
   pageSizeOptions={[8, 16, 24, 48]}
 />`;
 }
 
 function TeamRosterScene() {
-  const [variant, setVariant] = React.useState<(typeof ROSTER_VARIANTS)[number]>("icons");
+  const [composition, setComposition] = React.useState<(typeof ROSTER_COMPOSITIONS)[number]>("mixed");
 
   const table = useTable({ rows: MEMBERS, columns: ROSTER_COLUMNS, getRowId: (row) => row.id, selection: "multiple", paginate: { defaultPageSize: 8 } });
 
@@ -146,11 +215,11 @@ function TeamRosterScene() {
       hero
       title="Team members — the whole thing at once"
       description="Card header with actions, search, three filter kinds with removable chips, a Columns menu, multi-selection that swaps the toolbar for a bulk bar, per-row actions with a shared confirm dialog, and a pager. Every one of those is a bounded prop — there are no compound parts to assemble."
-      code={buildRosterCode({ variant })}
+      code={buildRosterCode({ composition })}
       // ExampleBlock stacks its controls full-width; one select does not need the whole page.
       controls={
         <div className="max-w-56">
-          <ControlSelect label="Row action style" value={variant} options={ROSTER_VARIANTS} onChange={setVariant} />
+          <ControlSelect label="Row composition" value={composition} options={ROSTER_COMPOSITIONS} onChange={setComposition} />
         </div>
       }
     >
@@ -181,19 +250,7 @@ function TeamRosterScene() {
               confirm: { title: "Delete selected members?", description: "This cannot be undone.", confirmLabel: "Delete" },
             },
           ]}
-          rowActions={{
-            variant,
-            items: (row) => [
-              { label: "Edit", icon: <PencilIcon />, onClick: () => {} },
-              {
-                label: "Delete",
-                icon: <TrashIcon />,
-                tone: "error",
-                onClick: () => {},
-                confirm: { title: `Delete ${row.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
-              },
-            ],
-          }}
+          rowActions={ROSTER_ACTIONS[composition]}
           pagination
           pageSizeOptions={[8, 16, 24, 48]}
         />
@@ -214,7 +271,7 @@ function ApprovalsScene() {
   return (
     <ExampleBlock
       title="Approvals inbox — decide, and the row leaves"
-      description="A list that empties itself. Two icon actions, a confirm on the destructive one, and the empty Callout waiting underneath — clear all three to see it."
+      description="A list that empties itself. Two icon actions, a confirm on the destructive one, and the empty Callout waiting underneath — clear all three to see it. It is also the clearest case for tone on an icon slot: Approve reads green and Reject red, because tone tints the GLYPH while the ghost box stays the box. Both used to render an identical gray, since the icon presentation was the one that dropped tone on the floor."
       code={`const [rows, setRows] = useState([
   { id: "a1", who: "Olivia Rhye", kind: "Annual leave", detail: "12–16 Aug · 5 days" },
   { id: "a2", who: "Phoenix Baker", kind: "Overtime", detail: "2 Aug · 3 hours" },
@@ -237,15 +294,12 @@ const table = useTable({
   size="sm"
   title="Waiting on you"
   badge={rows.length}
-  rowActions={{
-    variant: "icons",
-    items: (r) => [
-      { label: "Approve", icon: <CheckIcon />, tone: "success", onClick: () => decide(r.id) },
-      { label: "Reject", icon: <XIcon />, tone: "error", onClick: () => decide(r.id),
-        confirm: { title: "Reject request?", description: "The requester will be notified.",
-                   confirmLabel: "Reject" } },
-    ],
-  }}
+  rowActions={(r) => [
+    { display: "icon", label: "Approve", icon: <CheckIcon />, tone: "success", onClick: () => decide(r.id) },
+    { display: "icon", label: "Reject", icon: <XIcon />, tone: "error", onClick: () => decide(r.id),
+      confirm: { title: "Reject request?", description: "The requester will be notified.",
+                 confirmLabel: "Reject" } },
+  ]}
 />`}
     >
       <div className="flex w-full flex-col gap-3">
@@ -254,19 +308,17 @@ const table = useTable({
           size="sm"
           title="Waiting on you"
           badge={rows.length}
-          rowActions={{
-            variant: "icons",
-            items: (r) => [
-              { label: "Approve", icon: <CheckIcon />, tone: "success", onClick: () => decide(r.id) },
-              {
-                label: "Reject",
-                icon: <XIcon />,
-                tone: "error",
-                onClick: () => decide(r.id),
-                confirm: { title: "Reject request?", description: "The requester will be notified.", confirmLabel: "Reject" },
-              },
-            ],
-          }}
+          rowActions={(r) => [
+            { display: "icon", label: "Approve", icon: <CheckIcon />, tone: "success", onClick: () => decide(r.id) },
+            {
+              display: "icon",
+              label: "Reject",
+              icon: <XIcon />,
+              tone: "error",
+              onClick: () => decide(r.id),
+              confirm: { title: "Reject request?", description: "The requester will be notified.", confirmLabel: "Reject" },
+            },
+          ]}
         />
         {rows.length < APPROVAL_SEED.length ? (
           <Button size="sm" variant="secondary" className="self-start" onClick={() => setRows(APPROVAL_SEED)}>

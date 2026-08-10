@@ -329,48 +329,96 @@ export type RowMenuItem =
     };
 
 /**
- * The row-action column — `icons` (default) · `links` · `menu`.
+ * ONE row action, in the ONE place its presentation is spelled.
  *
- * A UNION, not one interface with an optional `variant`, because the `icons` variant renders the
- * glyph AS the button: an action with no `icon` there is a 32px blank that nothing can click by
- * sight. That was not hypothetical — every demo on the Table page passed `{ label, onClick }` and
- * the whole actions column rendered invisible. So `icon` is REQUIRED on the `icons` branch and
- * optional on the other two (where the label carries the meaning), the same
- * unrepresentable-rather-than-dev-warned discipline `{ href, confirm }` already uses above.
+ * There is no container `variant` and no per-table presentation switch: a row is an ARRAY of slots
+ * and each slot says how it draws itself. That is what lets a single row read
+ * `icon · icon · link · menu`, which the previous three-branch union could not express at all —
+ * its `variant` was a property of the COLUMN, so every action in every row rendered the same way.
  *
- * A caller whose `variant` is a variable of the whole union still needs no narrowing dance: items
- * that carry an `icon` satisfy EVERY branch, so `{ variant, items }` checks out — and items that
- * do not are exactly the case this union exists to reject.
+ * **`display` is REQUIRED on every slot, with no default.** The old shape could afford one because
+ * `variant` sat on the container and named the whole column at a glance; here the word appears once
+ * per slot, and an omitted one makes the array read `? · ? · link · menu` — the reader has to know
+ * the default to reconstruct the row. One slot, one spelling, and the row is legible top to bottom.
+ * It also makes a mistyped member fail with the branch NAMED (`"icons"` is not `"icon"`) instead of
+ * falling through to a default branch and then erroring about a missing `icon`, which points at the
+ * wrong prop.
  *
- * `menu` now has its own branch for two reasons. Its items are {@link RowMenuItem}s (a separator or
- * a group is meaningless as an icon button, so the other two variants must not accept one), and it
- * has **no `max`**: that prop was declared here and documented "Ignored when `variant` is `menu`",
- * i.e. a dead prop shipped in the type — the exact failure the one-state-owner rule was written
- * about (AGENTS §11). Unrepresentable beats documented-as-ignored. It is also what keeps `max`'s
- * `slice()` from ever cutting a group in half. The cost, paid deliberately: a caller holding
- * `variant` as a variable of the whole union can no longer also pass `max` without narrowing.
+ * - **`icon`** — a `ButtonUtility` ghost with a tooltip. **`icon` is required here: it IS the
+ *   button.** An icon-less icon slot is a 32px blank that nothing can click by sight. That was not
+ *   hypothetical — every demo on the Table page passed `{ label, onClick }` and the whole actions
+ *   column rendered invisible. A type error, not a dev-warn, the same
+ *   unrepresentable-rather-than-warned discipline `{ href, confirm }` uses above (AGENTS §4).
+ * - **`link`** — a `Button variant="link"`. The label carries the meaning, so `icon` stays optional;
+ *   when given it renders as the button's leading slot rather than being silently dropped.
+ * - **`menu`** — a ⋮ `DropdownMenu` whose rows are {@link RowMenuItem}s: DropdownMenu's WHOLE
+ *   vocabulary (groups, separators, submenus, checkbox, radio), because it IS a DropdownMenu. It
+ *   sits in the SAME array as the other two and **position is the caller's** — a ⋮ is not
+ *   automatically last, and nothing collapses into it behind your back.
+ *
+ * **There is no `max` and no auto-overflow, anywhere.** In a table the ROW is the overflow
+ * mechanism; an actions cell has exactly as many controls as the caller wrote. The deleted prop was
+ * not merely unused, it was wrong: it defaulted to **3**, and `slice(0, max - 1)` kept the HEAD, so
+ * a 4-action row rendered its first two inline and swallowed everything from index 2 into a ⋮ nobody
+ * asked for. The action that vanished was the LAST one — which by convention is the trailing
+ * `tone: "error"` Delete. A destructive action silently relocating into a menu is the opposite of
+ * what a cap is for.
+ *
+ * The three members are spelled inline rather than as named types, for the same reason
+ * {@link RowAction}'s base is: the API snapshot then prints the whole contract instead of a name
+ * that is not exported.
  */
-export type RowActions<Row> =
+/* Both inline members close `items` off explicitly, and that is not belt-and-braces: an object
+ * literal loses its FRESHNESS on the way out of the resolver (it is inferred first and assignability
+ * -checked second), so TypeScript's excess-property rule never sees these slots. A menu slot written
+ * with `display: "link"` still by copy-paste would otherwise type-check and then render a lone link
+ * while the whole menu silently vanished. A `never` is a genuine conflict, so it bites where an
+ * excess property would not — the same reason `{ href, confirm }` is spelled this way. */
+export type RowActionSlot =
+  /** The glyph IS the button, so `icon` is required. */
+  | (RowAction & { display: "icon"; icon: React.ReactNode; items?: never })
+  /** An inline text button. `icon`, when present, renders leading. */
+  | (RowAction & { display: "link"; items?: never })
   | {
-      /** Icon buttons with tooltips — the default, and the densest. */
-      variant?: "icons";
-      /** `icon` is required here: it IS the button. */
-      items: (row: Row) => readonly (RowAction & { icon: React.ReactNode })[];
-      /** Past this many, the tail collapses into a menu. */
-      max?: number;
-    }
-  | {
-      /** `links` — inline link buttons. */
-      variant: "links";
-      items: (row: Row) => readonly RowAction[];
-      /** Past this many, the tail collapses into a menu. */
-      max?: number;
-    }
-  | {
-      /** `menu` — one ⋮ dots menu, with DropdownMenu's whole item vocabulary. */
-      variant: "menu";
-      items: (row: Row) => readonly RowMenuItem[];
+      display: "menu";
+      /** The menu's rows — DropdownMenu's whole vocabulary. An empty array renders no slot. */
+      items: readonly RowMenuItem[];
+      /**
+       * The ⋮ trigger's tooltip and accessible name. @default "Row actions"
+       *
+       * A `string`, not a `ReactNode`: it becomes an `aria-label`, which cannot take a node.
+       */
+      label?: string;
+      /** A row whose menu exists but is unavailable. The trigger stays in place (so the column's
+       *  right edge does not jitter row to row) and never opens — unlike `items: []`, which
+       *  renders no slot at all. */
+      disabled?: boolean;
+      /* A menu is not an action, and these five are `never` rather than merely absent for the same
+       * reason `RowAction`'s `{ href, confirm }` pair is: the realistic mistake is a COPY-PASTED
+       * icon slot with `display` swapped, and absence alone only rejects a FRESH object literal —
+       * `never` rejects it through a variable too. What each would have meant:
+       *   `onClick` / `href` — a trigger that both opens a menu and does something else is two
+       *     controls wearing one box.
+       *   `confirm` — a JavaScript gate on opening a popup gates nothing.
+       *   `tone` — a red ⋮ mislabels a menu whose rows are mixed; a destructive ROW tints itself.
+       *   `icon` — the ⋮ is this component's OWN fixed glyph, which AGENTS §4 says is not a slot.
+       *     In a mixed row it is also the one mark that says "this slot is a menu and the others
+       *     are actions", so making it swappable would destroy the affordance. */
+      onClick?: never;
+      href?: never;
+      confirm?: never;
+      tone?: never;
+      icon?: never;
     };
+
+/**
+ * The row-action column: a resolver, and nothing else.
+ *
+ * `rowActions` IS the function — there is no wrapper object left to hold options, because there are
+ * none. This is the same category {@link TableColumn.cell} and {@link RowExpansion} occupy (data →
+ * node, never structure), so the flat-only contract in AGENTS §11 is unchanged.
+ */
+export type RowActions<Row> = (row: Row) => readonly RowActionSlot[];
 
 /* ────────────────────────────────────────────────────────────────── bulk actions */
 

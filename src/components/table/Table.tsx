@@ -839,7 +839,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                   {rowActions ? (
                     <td className={cn("relative", geometry.actionsPx)} onClick={(event) => event.stopPropagation()}>
                       <div className="flex justify-end">
-                        <RowActionsCell row={row} config={rowActions} size={size} onConfirm={setPendingAction} />
+                        <RowActionsCell row={row} actions={rowActions} size={size} onConfirm={setPendingAction} />
                       </div>
                     </td>
                   ) : null}

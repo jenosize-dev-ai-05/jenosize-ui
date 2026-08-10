@@ -4,14 +4,16 @@ import {
   Button,
   Table,
   useTable,
+  type RowActions,
   type TableColumns,
   type TableProps,
   type TableSize,
   type TableRowHover,
+  type PanelDividers,
   type TableTreatment,
   type UseTableOptions,
 } from "../../src";
-import { DownloadIcon, PencilIcon, PlusIcon, TrashIcon } from "../../src/entries/icons";
+import { CopyIcon, DownloadIcon, PencilIcon, PlusIcon, TrashIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -112,8 +114,14 @@ export function TablePage() {
 
 const SIZES: TableSize[] = ["sm", "md"];
 const TREATMENTS: TableTreatment[] = ["divided", "striped"];
+/** The chrome seams — the library-wide rule vocabulary, plus the named off state. NOT the body
+ *  rows: those are `treatment`, because "rules vs stripes" is a different question. */
+const TABLE_DIVIDERS: PanelDividers[] = ["line", "dot", "dashed", "none"];
 const SELECTIONS = ["none", "single", "multiple"] as const;
-const ACTION_VARIANTS = ["none", "icons", "links", "menu"] as const;
+/** Row-action COMPOSITIONS, not variants — presentation is per slot now, so the interesting axis is
+ *  what a row is made OF. A select rather than a checkbox set, because the order of the slots is the
+ *  composition and a checkbox set cannot express it. */
+const ACTION_PRESETS = ["none", "icons", "mixed", "menu"] as const;
 const RESPONSIVE = ["scroll", "cards"] as const;
 const ROW_HOVERS = ["highlight", "none"] as const;
 /** The `rowClick` union. `handler` stands in for the function member — the other three ARE the
@@ -149,9 +157,10 @@ const SINK_COLUMNS_NO_FILTER: TableColumns<Member, "name" | "status" | "role" | 
 interface SinkState {
   size: TableSize;
   treatment: TableTreatment;
+  dividers: PanelDividers;
   rowHover: TableRowHover;
   selection: (typeof SELECTIONS)[number];
-  actions: (typeof ACTION_VARIANTS)[number];
+  actions: (typeof ACTION_PRESETS)[number];
   responsive: (typeof RESPONSIVE)[number];
   filters: boolean;
   toolbar: boolean;
@@ -216,6 +225,88 @@ const columns = [
 ];`;
 
 /**
+ * The three row-action compositions the control offers, each as a resolver PLUS the source that
+ * reproduces it. Preview and code-gen read the same entry, side by side, so a change to one that
+ * misses the other is visible in a single screenful rather than 500 lines apart.
+ *
+ * `mixed` is the point of the API and so the default: presentation lives on the SLOT, which is what
+ * lets one row read icon · icon · link · menu. There is no `max` and nothing collapses — the row
+ * shows exactly these four controls.
+ */
+const ROW_ACTION_PRESETS: Record<"icons" | "mixed" | "menu", { actions: RowActions<Member>; code: string }> = {
+  icons: {
+    actions: (row) => [
+      { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+      {
+        display: "icon",
+        label: "Delete",
+        icon: <TrashIcon />,
+        tone: "error",
+        onClick: () => {},
+        confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" },
+      },
+    ],
+    code: `  rowActions={(r) => [
+    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+    { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+      confirm: { title: \`Delete \${r.name}?\`, confirmLabel: "Delete" } },
+  ]}`,
+  },
+  mixed: {
+    actions: (row) => [
+      { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+      { display: "icon", label: "Duplicate", icon: <CopyIcon />, onClick: () => {} },
+      { display: "link", label: "View profile", href: `/members/${row.id}` },
+      {
+        display: "menu",
+        items: [
+          { label: "Resend invite", onClick: () => {} },
+          { separator: true },
+          { label: "Delete", tone: "error", onClick: () => {}, confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" } },
+        ],
+      },
+    ],
+    code: `  rowActions={(r) => [
+    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+    { display: "icon", label: "Duplicate", icon: <CopyIcon />, onClick: () => duplicate(r) },
+    { display: "link", label: "View profile", href: \`/members/\${r.id}\` },
+    { display: "menu", items: [
+      { label: "Resend invite", onClick: () => invite(r) },
+      { separator: true },
+      { label: "Delete", tone: "error", onClick: () => remove(r),
+        confirm: { title: \`Delete \${r.name}?\`, confirmLabel: "Delete" } },
+    ] },
+  ]}`,
+  },
+  menu: {
+    actions: (row) => [
+      {
+        display: "menu",
+        items: [
+          { label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+          { separator: true },
+          {
+            label: "Delete",
+            icon: <TrashIcon />,
+            tone: "error",
+            onClick: () => {},
+            confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" },
+          },
+        ],
+      },
+    ],
+    code: `  rowActions={(r) => [
+    { display: "menu", items: [
+      { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+      { separator: true },
+      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+        confirm: { title: \`Delete \${r.name}?\`, confirmLabel: "Delete" } },
+    ] },
+  ]}`,
+  },
+};
+
+/**
  * Serialized from the SAME state object the preview spreads, so the two cannot drift.
  *
  * The page this replaced emitted 8 props here while its preview passed 15 — `title`, `badge`,
@@ -251,6 +342,7 @@ function buildTableCode(state: SinkState) {
   const view: string[] = ["  table={table}"];
   if (state.size !== "md") view.push(`  size="${state.size}"`);
   if (state.treatment !== "divided") view.push(`  treatment="${state.treatment}"`);
+  if (state.dividers !== "line") view.push(`  dividers="${state.dividers}"`);
   if (state.rowHover !== "highlight") view.push(`  rowHover="${state.rowHover}"`);
   if (state.header) {
     view.push(
@@ -274,16 +366,7 @@ function buildTableCode(state: SinkState) {
       confirm: { title: "Delete selected members?", confirmLabel: "Delete" } },
   ]}`);
   }
-  if (state.actions !== "none") {
-    view.push(`  rowActions={{
-    variant: "${state.actions}",
-    items: (r) => [
-      { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
-      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
-        confirm: { title: \`Delete \${r.name}?\`, confirmLabel: "Delete" } },
-    ],
-  }}`);
-  }
+  if (state.actions !== "none") view.push(ROW_ACTION_PRESETS[state.actions].code);
   /* `open` is deliberately NOT defined in the snippet: a stub body would be fiction (the preview
    * does nothing), so the comment names it as the reader's instead. */
   if (state.rowClick === "handler") {
@@ -312,9 +395,10 @@ function KitchenSink() {
   const [state, setState] = React.useState<SinkState>({
     size: "md",
     treatment: "divided",
+    dividers: "line",
     rowHover: "highlight",
     selection: "multiple",
-    actions: "icons",
+    actions: "mixed",
     responsive: "scroll",
     filters: true,
     toolbar: true,
@@ -377,6 +461,7 @@ function KitchenSink() {
             table={table}
             size={state.size}
             treatment={state.treatment}
+            dividers={state.dividers}
             rowHover={state.rowHover}
             title={state.header ? "Team members" : undefined}
             badge={state.header ? (state.empty ? 0 : MEMBERS.length) : undefined}
@@ -403,23 +488,7 @@ function KitchenSink() {
                   ]
                 : undefined
             }
-            rowActions={
-              state.actions === "none"
-                ? undefined
-                : {
-                    variant: state.actions,
-                    items: (row) => [
-                      { label: "Edit", icon: <PencilIcon />, onClick: () => {} },
-                      {
-                        label: "Delete",
-                        icon: <TrashIcon />,
-                        tone: "error",
-                        onClick: () => {},
-                        confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" },
-                      },
-                    ],
-                  }
-            }
+            rowActions={state.actions === "none" ? undefined : ROW_ACTION_PRESETS[state.actions].actions}
             rowClick={state.rowClick === "handler" ? () => {} : state.rowClick}
             responsive={state.responsive}
             stickyHeader={state.sticky}
@@ -436,9 +505,10 @@ function KitchenSink() {
           <>
             <ControlSelect label="size" value={state.size} options={SIZES} onChange={(v) => set("size", v)} />
             <ControlSelect label="treatment" value={state.treatment} options={TREATMENTS} onChange={(v) => set("treatment", v)} />
+            <ControlSelect label="dividers (chrome seams)" value={state.dividers} options={TABLE_DIVIDERS} onChange={(v) => set("dividers", v)} />
             <ControlSelect label="rowHover" value={state.rowHover} options={ROW_HOVERS} onChange={(v) => set("rowHover", v)} />
             <ControlSelect label="selection" value={state.selection} options={SELECTIONS} onChange={(v) => set("selection", v)} />
-            <ControlSelect label="rowActions" value={state.actions} options={ACTION_VARIANTS} onChange={(v) => set("actions", v)} />
+            <ControlSelect label="rowActions" value={state.actions} options={ACTION_PRESETS} onChange={(v) => set("actions", v)} />
             <ControlSelect label="responsive" value={state.responsive} options={RESPONSIVE} onChange={(v) => set("responsive", v)} />
             <ControlSelect label="rowClick" value={state.rowClick} options={ROW_CLICKS} onChange={(v) => set("rowClick", v)} />
             <ControlToggle label="Column filters" checked={state.filters} onChange={(v) => set("filters", v)} />
@@ -583,7 +653,7 @@ function NoCompoundPartsBlock() {
       code={`{/* the three render functions — data in, node out */}
 { key: "status", cell: (row) => <Badge>{row.status}</Badge> }        // what a CELL says
 expansion:  (row) => ({ detail: <p>{row.summary}</p> })              // what a PANEL says
-rowActions: { items: (row) => [{ label: "Edit", onClick: () => {} }] }   // what the ACTIONS are
+rowActions:  (row) => [{ display: "icon", label: "Edit", icon: <PencilIcon /> }]  // what the ACTIONS are
 
 {/* everything structural is a bounded prop, so there is exactly one way to write it */}
 <Table
@@ -778,37 +848,81 @@ const one = useTable({ rows, columns, getRowId: (r) => r.id, selection: "single"
       </ExampleBlock>
 
       <ExampleBlock
-        title="Row action variants"
-        description="icons — bare glyph buttons, the densest · links — text buttons, when the verb matters more than the space · menu — one trigger, everything inside. Given the same flat items they render the same three actions; menu can also take groups, separators and submenus, because it IS a DropdownMenu. icons renders each action's icon, so give every action one."
-        code={`const items = () => [
-  { label: "Edit", icon: <PencilIcon />, onClick: () => {} },
-  { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => {} },
-];
+        title="Row actions — one array, one display per slot"
+        description="rowActions IS the resolver, and each slot says how it draws itself: icon — a bare glyph button, the densest · link — a text button, when the verb matters more than the space · menu — one ⋮ trigger holding DropdownMenu's whole vocabulary. Because presentation belongs to the slot and not the column, a single row can mix all three (top). An icon slot renders the glyph AS the button, so one is required there. Nothing collapses on its own — the row shows exactly what you wrote."
+        code={`{/* mixed — the point of the API: presentation is per SLOT, so one row reads icon · icon · link · menu */}
+<Table
+  table={table}
+  rowActions={(r) => [
+    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+    { display: "icon", label: "Duplicate", icon: <CopyIcon />, onClick: () => duplicate(r) },
+    { display: "link", label: "View profile", href: \`/members/\${r.id}\` },
+    { display: "menu", items: [
+      { label: "Resend invite", onClick: () => invite(r) },
+      { separator: true },
+      { label: "Delete", tone: "error", onClick: () => remove(r) },
+    ] },
+  ]}
+/>
 
-{/* icons — the default, densest. The glyph IS the button, so every action needs an icon */}
-<Table table={table} rowActions={{ variant: "icons", items }} />
+{/* all icons — the densest row. \`tone\` tints the GLYPH, so Delete reads red */}
+<Table
+  table={table}
+  rowActions={(r) => [
+    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+    { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r) },
+  ]}
+/>
 
-{/* links — text buttons */}
-<Table table={table} rowActions={{ variant: "links", items }} />
-
-{/* menu — one trigger */}
-<Table table={table} rowActions={{ variant: "menu", items }} />`}
+{/* one menu — a single ⋮, and the trigger can name itself */}
+<Table
+  table={table}
+  rowActions={(r) => [
+    { display: "menu", label: "Member actions", items: [
+      { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+      { separator: true },
+      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r) },
+    ] },
+  ]}
+/>`}
       >
         <div className="flex w-full flex-col gap-6">
-          {(["icons", "links", "menu"] as const).map((v) => (
-            <RefTable
-              key={v}
-              options={small}
-              size="sm"
-              rowActions={{
-                variant: v,
-                items: () => [
+          <RefTable
+            options={small}
+            size="sm"
+            rowActions={(row) => [
+              { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+              { display: "icon", label: "Duplicate", icon: <CopyIcon />, onClick: () => {} },
+              { display: "link", label: "View profile", href: `/members/${row.id}` },
+              {
+                display: "menu",
+                items: [{ label: "Resend invite", onClick: () => {} }, { separator: true }, { label: "Delete", tone: "error", onClick: () => {} }],
+              },
+            ]}
+          />
+          <RefTable
+            options={small}
+            size="sm"
+            rowActions={() => [
+              { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+              { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => {} },
+            ]}
+          />
+          <RefTable
+            options={small}
+            size="sm"
+            rowActions={() => [
+              {
+                display: "menu",
+                label: "Member actions",
+                items: [
                   { label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+                  { separator: true },
                   { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => {} },
                 ],
-              }}
-            />
-          ))}
+              },
+            ]}
+          />
         </div>
       </ExampleBlock>
 

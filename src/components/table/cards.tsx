@@ -248,8 +248,8 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
               {detail && isOpen ? <div className="rounded-lg bg-secondary p-3">{detail}</div> : null}
 
               {rowActions ? (
-                <div className="flex justify-end border-t border-secondary pt-3">
-                  <CardActions row={row} config={rowActions} size={size} onConfirm={onConfirm} />
+                <div className={cn("flex justify-end pt-3", ruleEdge(dividers, "top"))}>
+                  <CardActions row={row} actions={rowActions} size={size} onConfirm={onConfirm} />
                 </div>
               ) : null}
             </li>

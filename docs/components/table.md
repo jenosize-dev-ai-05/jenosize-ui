@@ -60,13 +60,10 @@ const table = useTable({
   toolbar={{ search: { placeholder: "Search members" }, columnVisibility: true }}
   bulkActions={[{ label: "Archive", onClick: (ids) => archive(ids) }]}
   pagination
-  rowActions={{
-    variant: "icons",
-    items: (r) => [
-      { label: "Edit", icon: <Pencil />, onClick: () => edit(r) },
-      { label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => remove(r), confirm: { title: `Delete ${r.name}?` } },
-    ],
-  }}
+  rowActions={(r) => [
+    { display: "icon", label: "Edit", icon: <Pencil />, onClick: () => edit(r) },
+    { display: "icon", label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => remove(r), confirm: { title: `Delete ${r.name}?` } },
+  ]}
 />;
 ```
 
@@ -79,32 +76,33 @@ Server-side is the same component with `manual` on the hook — see [Data modes]
 Every prop here describes the **view**. Data and behaviour live on the `useTable()` instance — see
 [`useTable` options](#usetable-options).
 
-| Prop              | Type                                                     | Default             | Description                                                                                                                                                                                                                                                                                    |
-| ----------------- | -------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `table`           | `UseTableResult<Row, K>`                                 | — **req.**          | The engine, from `useTable()`. There is no self-managed mode — one state owner.                                                                                                                                                                                                                |
-| `size`            | `"sm" \| "md"`                                           | `"md"`              | `sm` = 36px header / 56px rows · `md` = 44 / 72.                                                                                                                                                                                                                                               |
-| `treatment`       | `"divided" \| "striped"`                                 | `"divided"`         | Hairline dividers, or alternating fills.                                                                                                                                                                                                                                                       |
-| `rowHover`        | `"highlight" \| "none"`                                  | `"highlight"`       | Whether a row washes under the pointer. `"none"` for a pure-output table, where feedback that says "this is interactive" is a lie. Orthogonal to `treatment` (the resting fill) and to `selection` (a selected row keeps its brand wash). The card stack paints no row wash at all.            |
-| `title`           | `React.ReactNode`                                        | —                   | Card header heading.                                                                                                                                                                                                                                                                           |
-| `badge`           | `React.ReactNode`                                        | —                   | A count chip beside the title. A bare string/number is wrapped in a `<Badge>`.                                                                                                                                                                                                                 |
-| `description`     | `React.ReactNode`                                        | —                   | Card header supporting line.                                                                                                                                                                                                                                                                   |
-| `headerActions`   | `React.ReactNode`                                        | —                   | Trailing slot in the card header — Export, New…                                                                                                                                                                                                                                                |
-| `caption`         | `string`                                                 | —                   | Accessible caption, rendered visually hidden.                                                                                                                                                                                                                                                  |
-| `rowActions`      | `RowActions<Row>`                                        | —                   | `{ variant, items: (row) => RowAction[], max? }`. A union on `variant`: the default `icons` branch **requires** `icon` on every action; `menu` takes `RowMenuItem[]` (groups, separators, submenus) and no `max`. Table injects and aligns the trailing cell. See [Row actions](#row-actions). |
-| `rowClick`        | `TableRowClick<Row>`                                     | `"none"`            | What a click on the row body does — `"none"` · `"select"` · `"expand"` · `(row) => void`. See [Row click](#row-click). Controls inside cells stop propagation.                                                                                                                                 |
-| `toolbar`         | `TableToolbar`                                           | —                   | `{ search?, columnVisibility?, actions? }`. Filters come from the **columns**, not from here.                                                                                                                                                                                                  |
-| `bulkActions`     | `readonly BulkAction[]`                                  | —                   | Replaces the toolbar in place while rows are selected.                                                                                                                                                                                                                                         |
-| `pagination`      | `boolean \| PaginationVariant \| TablePaginationOptions` | `false`             | Renders a `<Pagination>` footer. A string picks the variant; an object configures its look — see [Pagination options](#pagination-options).                                                                                                                                                    |
-| `pageSizeOptions` | `readonly number[]`                                      | `[10, 25, 50, 100]` | Rows-per-page choices in that footer. Set it whenever `defaultPageSize` is not one of the defaults — otherwise the select renders no matching option and reads the wrong number.                                                                                                               |
-| `loading`         | `boolean`                                                | `false`             | Skeleton rows. The header, toolbar and footer stay mounted.                                                                                                                                                                                                                                    |
-| `loadingRows`     | `number`                                                 | `5`                 | How many skeleton rows to draw.                                                                                                                                                                                                                                                                |
-| `empty`           | `React.ReactNode`                                        | —                   | Replaces the default empty `<Callout>`.                                                                                                                                                                                                                                                        |
-| `error`           | `React.ReactNode`                                        | —                   | Replaces the body. A string becomes an error-tone `<Callout>`.                                                                                                                                                                                                                                 |
-| `onRetry`         | `() => void`                                             | —                   | Adds a "Try again" action to the error state.                                                                                                                                                                                                                                                  |
-| `stickyHeader`    | `boolean`                                                | `false`             | Freezes the header inside the scroller. Needs `maxHeight` to mean anything.                                                                                                                                                                                                                    |
-| `maxHeight`       | `number`                                                 | —                   | Scroller height in CSS pixels.                                                                                                                                                                                                                                                                 |
-| `responsive`      | `"scroll" \| "cards"`                                    | `"scroll"`          | `cards` re-renders each row as a stacked label/value card below `md`.                                                                                                                                                                                                                          |
-| `className`       | `string`                                                 | —                   | Layout/spacing only, merged via `cn()`. Never restyles internals.                                                                                                                                                                                                                              |
+| Prop              | Type                                                     | Default             | Description                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------- | -------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `table`           | `UseTableResult<Row, K>`                                 | — **req.**          | The engine, from `useTable()`. There is no self-managed mode — one state owner.                                                                                                                                                                                                                                                                                                           |
+| `size`            | `"sm" \| "md"`                                           | `"md"`              | `sm` = 36px header / 56px rows · `md` = 44 / 72.                                                                                                                                                                                                                                                                                                                                          |
+| `treatment`       | `"divided" \| "striped"`                                 | `"divided"`         | How the BODY ROWS are separated — hairline rules, or alternating fills. Distinct from `dividers`: "rules vs stripes" is a question about the data, and has an either/or answer a texture cannot express.                                                                                                                                                                                  |
+| `dividers`        | `"line" \| "dot" \| "dashed" \| "none"`                  | `"line"`            | How the CHROME band seams are drawn — under the toolbar, under the header band, above the pagination footer, and around the card stack's bands. The library-wide texture vocabulary ([rule-policy](../rule-policy.md)). NOT the body rows.                                                                                                                                                |
+| `rowHover`        | `"highlight" \| "none"`                                  | `"highlight"`       | Whether a row washes under the pointer. `"none"` for a pure-output table, where feedback that says "this is interactive" is a lie. Orthogonal to `treatment` (the resting fill) and to `selection` (a selected row keeps its brand wash). The card stack paints no row wash at all.                                                                                                       |
+| `title`           | `React.ReactNode`                                        | —                   | Card header heading.                                                                                                                                                                                                                                                                                                                                                                      |
+| `badge`           | `React.ReactNode`                                        | —                   | A count chip beside the title. A bare string/number is wrapped in a `<Badge>`.                                                                                                                                                                                                                                                                                                            |
+| `description`     | `React.ReactNode`                                        | —                   | Card header supporting line.                                                                                                                                                                                                                                                                                                                                                              |
+| `headerActions`   | `React.ReactNode`                                        | —                   | Trailing slot in the card header — Export, New…                                                                                                                                                                                                                                                                                                                                           |
+| `caption`         | `string`                                                 | —                   | Accessible caption, rendered visually hidden.                                                                                                                                                                                                                                                                                                                                             |
+| `rowActions`      | `RowActions<Row>`                                        | —                   | `(row) => readonly RowActionSlot[]` — the resolver itself, no wrapper object. Every slot carries a required `display`: `icon` (which also **requires** `icon`) · `link` · `menu` (whose `items` are `RowMenuItem`s — groups, separators, submenus). One row can mix all three; nothing collapses on its own. Table injects and aligns the trailing cell. See [Row actions](#row-actions). |
+| `rowClick`        | `TableRowClick<Row>`                                     | `"none"`            | What a click on the row body does — `"none"` · `"select"` · `"expand"` · `(row) => void`. See [Row click](#row-click). Controls inside cells stop propagation.                                                                                                                                                                                                                            |
+| `toolbar`         | `TableToolbar`                                           | —                   | `{ search?, columnVisibility?, actions? }`. Filters come from the **columns**, not from here.                                                                                                                                                                                                                                                                                             |
+| `bulkActions`     | `readonly BulkAction[]`                                  | —                   | Replaces the toolbar in place while rows are selected.                                                                                                                                                                                                                                                                                                                                    |
+| `pagination`      | `boolean \| PaginationVariant \| TablePaginationOptions` | `false`             | Renders a `<Pagination>` footer. A string picks the variant; an object configures its look — see [Pagination options](#pagination-options).                                                                                                                                                                                                                                               |
+| `pageSizeOptions` | `readonly number[]`                                      | `[10, 25, 50, 100]` | Rows-per-page choices in that footer. Set it whenever `defaultPageSize` is not one of the defaults — otherwise the select renders no matching option and reads the wrong number.                                                                                                                                                                                                          |
+| `loading`         | `boolean`                                                | `false`             | Skeleton rows. The header, toolbar and footer stay mounted.                                                                                                                                                                                                                                                                                                                               |
+| `loadingRows`     | `number`                                                 | `5`                 | How many skeleton rows to draw.                                                                                                                                                                                                                                                                                                                                                           |
+| `empty`           | `React.ReactNode`                                        | —                   | Replaces the default empty `<Callout>`.                                                                                                                                                                                                                                                                                                                                                   |
+| `error`           | `React.ReactNode`                                        | —                   | Replaces the body. A string becomes an error-tone `<Callout>`.                                                                                                                                                                                                                                                                                                                            |
+| `onRetry`         | `() => void`                                             | —                   | Adds a "Try again" action to the error state.                                                                                                                                                                                                                                                                                                                                             |
+| `stickyHeader`    | `boolean`                                                | `false`             | Freezes the header inside the scroller. Needs `maxHeight` to mean anything.                                                                                                                                                                                                                                                                                                               |
+| `maxHeight`       | `number`                                                 | —                   | Scroller height in CSS pixels.                                                                                                                                                                                                                                                                                                                                                            |
+| `responsive`      | `"scroll" \| "cards"`                                    | `"scroll"`          | `cards` re-renders each row as a stacked label/value card below `md`.                                                                                                                                                                                                                                                                                                                     |
+| `className`       | `string`                                                 | —                   | Layout/spacing only, merged via `cn()`. Never restyles internals.                                                                                                                                                                                                                                                                                                                         |
 
 ### `useTable` options
 
@@ -250,11 +248,14 @@ const counts = table.facetCounts("status");
   the translucent `bg-ghost-hover`, because a fixed stop cannot ("`bg-tertiary`" was the icon's
   wash _and_ the striped row's, so the icon painted the row's own colour and read as dead).
 - **`responsive`** — **`scroll`** · `cards`.
-- **`rowActions.variant`** — **`icons`** · `links` · `menu`. `RowActions` is a **union** on this
-  prop, not one shape with an optional variant: under `icons` the glyph IS the button, so `icon` is
-  **required** there and optional under the two label-carrying variants. `menu` has its own branch —
-  its items are `RowMenuItem`s (groups, separators and submenus, not just actions) and it has no
-  `max`. See [Row actions](#row-actions).
+- **`RowActionSlot.display`** — `icon` · `link` · `menu`, **required on every slot and with no
+  default**. Presentation belongs to the SLOT, not the column, which is what lets one row read
+  `icon · icon · link · menu`. Required rather than defaulted because the word now appears once per
+  slot: an omitted one makes the array read `? · ? · link · menu`, and a `"icons"` typo would fall
+  into the default branch and then complain about a missing `icon` — an error pointing at the wrong
+  prop. Under `icon` the glyph IS the button, so `icon` is required there and optional on `link`.
+  A `menu` slot takes `RowMenuItem`s (groups, separators and submenus, not just actions) and closes
+  off `onClick`/`href`/`confirm`/`tone`/`icon` with `never`. See [Row actions](#row-actions).
 
 ## States
 
@@ -312,50 +313,103 @@ click on the checkbox commits exactly once.
 
 ## Row actions
 
-`items` is a function of the row, so an action can name what it operates on. The table injects and
-right-aligns the trailing cell, and a click inside it never reaches `rowClick`.
+`rowActions` **is** the resolver — `(row) => readonly RowActionSlot[]`, with no wrapper object,
+because there are no options left to hold. It is a function of the row, so an action can name what it
+operates on. The table injects and right-aligns the trailing cell, and a click inside it never
+reaches `rowClick`.
 
-**Under `icons` (the default), every action needs an `icon`** — and that is a type error, not a
-dev-warn. The `icons` variant renders the glyph AS the button, so an icon-less action there is a
-blank 32px square: real defect, found with the whole Table page's actions column rendering
-invisible. `links` and `menu` show the label, so there `icon` stays optional.
+**Presentation belongs to the slot, not the column.** Every slot carries a required `display`, so a
+single row can mix all three:
 
 ```tsx
-// ✗ a type error under `icons` — nothing would be visible to click
-{ variant: "icons", items: () => [{ label: "Edit", onClick: edit }] }
-
-// ✓
-{ variant: "icons", items: () => [{ label: "Edit", icon: <Pencil />, onClick: edit }] }
+<Table
+  table={table}
+  rowActions={(r) => [
+    { display: "icon", label: "Edit", icon: <Pencil />, onClick: () => edit(r) },
+    { display: "icon", label: "Duplicate", icon: <Copy />, onClick: () => duplicate(r) },
+    { display: "link", label: "View profile", href: `/members/${r.id}` },
+    {
+      display: "menu",
+      items: [
+        { label: "Resend invite", onClick: () => invite(r) },
+        { separator: true },
+        { label: "Delete", tone: "error", onClick: () => remove(r), confirm: { title: `Delete ${r.name}?`, confirmLabel: "Delete" } },
+      ],
+    },
+  ]}
+/>
 ```
 
-An action is **a link or a click, never a confirmed link**:
+| `display` | renders                                             | notes                                                        |
+| --------- | --------------------------------------------------- | ------------------------------------------------------------ |
+| `icon`    | `<ButtonUtility variant="tertiary">` with a tooltip | `icon` is **required** — it IS the button                    |
+| `link`    | `<Button variant="link">`                           | the label carries it; `icon` is optional and renders leading |
+| `menu`    | one ⋮ `<DropdownMenu>`                              | `items` are `RowMenuItem`s; may sit anywhere in the array    |
+
+This replaces a container-level `variant` (`icons` · `links` · `menu`), which made presentation a
+property of the COLUMN — so every action in every row rendered the same way and `icon · icon · link ·
+menu` was unexpressible.
+
+### `display` is required, and has no default
+
+The old `variant` could afford one: it sat on the container and named the whole column at a glance.
+Here the word appears once per slot, and an omitted one makes the array read `? · ? · link · menu` —
+the reader has to know the default to reconstruct the row. One slot, one spelling. It also makes a
+mistyped member fail with the branch **named** (`"icons"` is not `"icon"`) rather than falling into a
+default branch and then erroring about a missing `icon`, which points at the wrong prop.
+
+**On an `icon` slot the `icon` is required** — a type error, not a dev-warn. The glyph IS the button,
+so an icon-less one is a blank 32px square: a real defect, found with the whole Table page's actions
+column rendering invisible.
+
+```tsx
+// ✗ a type error — nothing would be visible to click
+{ display: "icon", label: "Edit", onClick: edit }
+
+// ✓
+{ display: "icon", label: "Edit", icon: <Pencil />, onClick: edit }
+```
+
+### A link or a click, never a confirmed link
 
 ```tsx
 // a click — optionally routed through the table's ONE shared confirmation dialog
-{ label: "Delete", tone: "error", onClick: () => remove(row),
+{ display: "icon", label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => remove(row),
   confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" } }
 
 // a link — renders a real <a>, so ⌘-click, middle-click and "copy link address" all work.
 // `onClick` may ride along for analytics; it fires and the browser still navigates.
-{ label: "Open", href: `/members/${row.id}` }
+{ display: "link", label: "Open", href: `/members/${row.id}` }
 
 // ✗ a type error. A confirm is a JavaScript gate and the browser follows a link before any gate
 //   can run, so the combination is unrepresentable (house rule §4, same construction as
 //   `RowExpansion`). To guard a destination, navigate from inside the `onClick`.
-{ label: "Open", href: "/x", confirm: { title: "Sure?" } }
+{ display: "link", label: "Open", href: "/x", confirm: { title: "Sure?" } }
 ```
 
-`disabled` wins over `href` in all three variants: `<a>` has no disabled state, so dropping the href
-is what actually makes the action inert rather than merely grey.
+`disabled` wins over `href` in both inline presentations: `<a>` has no disabled state, so dropping the
+href is what actually makes the action inert rather than merely grey.
 
-### `variant: "menu"` takes DropdownMenu's whole vocabulary
+### `tone` tints the glyph, and now in every presentation
 
-The `menu` variant renders through the library's own `<DropdownMenu>`, so its items are
-**DropdownMenu's items** — at least, and not less. `RowMenuItem` substitutes `RowAction` for
-DropdownMenu's action row and reuses the rest:
+`tone` is the library's six-tone `SemanticColor` axis. On a `link` slot it is the Button's `color`, in
+a menu it maps to the row's `destructive` variant, and on an `icon` slot it is
+`<ButtonUtility color>` — the **glyph**, while `variant="tertiary"` keeps the box a ghost. A
+destructive row action is therefore a ghost button with a red mark, never a red button.
+
+The icon path used to drop `tone` on the floor (`ButtonUtility` had no colour axis at all), so the one
+action the three presentations disagreed about was the destructive one. Note the token families
+differ and that is correct: an icon is non-text foreground (`text-fg-error-primary`), a menu row is
+type (`text-error-primary`). They carry the same value in light and diverge in dark — house rule §7.
+
+### A `menu` slot takes DropdownMenu's whole vocabulary
+
+A `menu` slot renders through the library's own `<DropdownMenu>`, so its items are **DropdownMenu's
+items** — at least, and not less. `RowMenuItem` substitutes `RowAction` for DropdownMenu's action row
+and reuses the rest:
 
 ```tsx
-{ variant: "menu", items: (r) => [
+{ display: "menu", items: [
     { group: "Manage", items: [                      // a titled cluster
       { label: "Edit", icon: <Pencil />, onClick: () => edit(r) },
       { label: "Duplicate", icon: <Copy />, onClick: () => duplicate(r) },
@@ -377,19 +431,37 @@ DropdownMenu's action row and reuses the rest:
   `RowMenuItem` and **not** `DropdownMenuItem`: a `confirm`-guarded Delete nested one level down
   still routes through the table's one shared dialog. The submenu's icon slot is spelled `icon`, like
   `RowAction.icon`, so one array is written in one vocabulary.
-- These kinds belong to the **menu only**. A separator is meaningless as an icon button or a link, so
-  `icons` and `links` reject one at the type level.
-- `tone: "error"` maps to the menu row's `variant: "destructive"`. That map is deliberately lossy —
-  a menu row has `default | destructive`, not the library's six-tone colour axis, because five tints
-  of text in one popup is noise. (It was previously dropped entirely, so the same action rendered red
-  under `icons`/`links` and plain under `menu`.)
-- **`menu` has no `max`.** That prop collapses an inline tail into a menu, so it means nothing to the
-  variant that already IS one menu — it used to be declared here and documented "ignored", i.e. a
-  dead prop in the type, the exact failure the one-state-owner rule was written about (AGENTS §11).
-  It is also what keeps `max`'s `slice()` from cutting a group in half.
+- These kinds belong to the **menu only**. A separator is meaningless as a top-level slot, so
+  `RowActionSlot` rejects one.
+- **A menu is not an action**, so the slot closes `onClick`, `href`, `confirm`, `tone` and `icon` off
+  with `never` rather than merely omitting them. A trigger that both opens a menu and does something
+  else is two controls; a JavaScript gate on opening a popup gates nothing; a red ⋮ mislabels a menu
+  whose rows are mixed; and the ⋮ is the component's own fixed glyph (§4) — in a mixed row it is also
+  the one mark that says "this slot is a menu and the others are actions". The `never`s are load-
+  bearing because an object literal **loses its freshness** on the way out of the resolver, so
+  TypeScript's excess-property rule never sees these slots; only a genuine conflict bites. (The same
+  reason both inline members declare `items?: never`: without it, a menu slot left spelled
+  `display: "link"` would type-check and render a lone link while the whole menu vanished.)
+- The trigger is named **"Row actions"** by default; `label` overrides it. It is a bare `aria-label`
+  rather than a tooltip, because a `<Tooltip>` wrapper between `Menu.Trigger` and the button absorbs
+  the `aria-haspopup`/`aria-expanded` the trigger needs.
+- `items: []` renders **no slot at all**; `disabled` keeps the trigger in place so the column's right
+  edge does not jitter row to row.
 
 The popup is **content-width**, so a three-row menu hugs its rows instead of sitting at a fixed
 248px — see `docs/components/dropdown-menu.md`.
+
+### No `max`, and no auto-overflow
+
+There is no cap and nothing collapses on its own: in a table the **row** is the overflow mechanism,
+and the cell renders exactly the slots you wrote. To collapse actions, write the ⋮ yourself as a
+`menu` slot — that also puts you in charge of where it sits.
+
+The prop this replaces was not merely unused, it was wrong. `max` defaulted to **3** and
+`slice(0, max - 1)` kept the HEAD, so a four-action row rendered its first two inline and swallowed
+everything from index 2 into a ⋮ nobody asked for. The action that vanished was the LAST one — by
+convention the trailing `tone: "error"` Delete. A destructive action silently relocating into a menu
+is the opposite of what a cap is for.
 
 **The icon controls are `<ButtonUtility variant="tertiary">`** — ghosts, and the affordance answers
 the **glyph**: the wash appears under the pointer, on the button itself. A row-hover reveal (a
@@ -399,11 +471,13 @@ on.
 
 **A click on an action never reaches `rowClick`.** The actions cell stops propagation, so an ✎ on a
 `rowClick="select"` table edits without selecting, and on a function member it does not open the
-record behind its own menu. Asserted for all three variants.
+record behind its own menu. Asserted for every presentation.
 
-`max` collapses the tail into an overflow menu, and the menu trigger takes one of the slots — with
-`max: 3` and four actions you get **two** inline buttons plus a menu. It is ignored when `variant`
-is already `menu`.
+> **Known gap — card mode.** Under `responsive="cards"` the same cell renders inside a `<ul>/<li>`,
+> where a bare "Edit" on 25 rows announces 25 identical controls (the problem `FileList` solves with a
+> row-disambiguated `aria-label`). In table mode the `<td>`/`<tr>` already carry that context, and the
+> table has no human-readable row name to build a disambiguator from — fixing it needs a
+> `rowLabel?: (row) => string` on `TableProps`. Deliberately deferred to its own change.
 
 ## Expansion — one prop, two modes
 
@@ -617,7 +691,7 @@ Four decisions worth knowing, because each one is a bug if you build this by han
   `getRowId` could disagree with the one driving selection. See `docs/api-policy.md` § one state
   owner, enforced by `pnpm state:check`.
 - **No compound parts.** No `Table.Row` / `.Cell` / `.Header`. `cell` / `expansion` /
-  `rowActions.items` are functions of **data → node**; they decide what a cell _says_, never how the
+  `rowActions` are functions of **data → node**; they decide what a cell _says_, never how the
   table is _built_. See `docs/api-policy.md` § the `columns` carve-out.
 - **No `renderRow` / `renderHeader` / `children` append slot**, and no per-internal `className`.
 - **No multi-column sort** — it needs a sort-priority UI nothing here has earned.

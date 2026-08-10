@@ -46,6 +46,39 @@ function Demo<Row, K extends string>({ options, ...view }: { options: UseTableOp
   return <Table table={table} {...view} />;
 }
 
+/** The toolbar band, found by the geometry it keeps after the seam moved out of its const. */
+const toolbarBand = (c: HTMLElement) => c.querySelector<HTMLElement>("[class*='after:rule-y'], [class*='after:rule-x']");
+
+describe("Table — chrome seams", () => {
+  it.each([
+    ["line", "[--rule-image:initial]"],
+    ["dot", "radial-gradient"],
+    ["dashed", "repeating-linear-gradient"],
+  ] as const)("draws the chrome band seams at dividers=%s", (dividers, ink) => {
+    const { container } = render(<Demo options={base} toolbar={{ search: true }} dividers={dividers} />);
+    const band = toolbarBand(container);
+    expect(band).not.toBeNull();
+    // The border box survives (transparent) so the band's gutter arithmetic is unchanged; only the
+    // paint moved to a `::after`, which is the one place a texture can live.
+    expect(band!.className).toContain("border-transparent");
+    expect(band!.className).toContain(ink);
+  });
+
+  it("drops every chrome seam at dividers='none'", () => {
+    const { container } = render(<Demo options={base} toolbar={{ search: true }} dividers="none" />);
+    expect(toolbarBand(container)).toBeNull();
+  });
+
+  /* `dividers` is the CHROME; `treatment` is the BODY. The two must not reach into each other —
+   * a dotted toolbar seam is a quiet-chrome choice, 200 dotted row rules are noise. */
+  it("leaves the body rows to `treatment`, whatever the chrome seam is", () => {
+    const { container } = render(<Demo options={base} toolbar={{ search: true }} dividers="dot" treatment="divided" />);
+    const bodyRow = container.querySelector(":scope tbody tr")!;
+    expect(bodyRow.className).toContain("after:h-px");
+    expect(bodyRow.className).not.toContain("radial-gradient");
+  });
+});
+
 describe("Table — rendering", () => {
   it("renders a header cell per column and a row per record", () => {
     render(<Demo options={base} caption="Members" />);
@@ -60,7 +93,10 @@ describe("Table — rendering", () => {
     const { container } = render(<Demo options={base} />);
     const html = container.innerHTML;
     expect(html).not.toMatch(/(?<!utility)-(gray|brand|success|warning|error)-\d{2,3}\b/);
-    expect(container.querySelector("table")?.closest("div")?.parentElement?.className).toMatch(/bg-primary/);
+    // `closest`, not a fixed walk up: the shell is the nearest ancestor carrying the surface fill,
+    // and the number of boxes between it and the <table> is an implementation detail (the scroll
+    // region is a ScrollView, which is two).
+    expect(container.querySelector("table")?.closest(".bg-primary")).not.toBeNull();
   });
 
   it("applies tabular-nums to an end-aligned column, because it holds quantities", () => {
@@ -220,35 +256,141 @@ describe("Table — states", () => {
   });
 });
 
-/* The `icons` variant renders the glyph AS the button, so the type requires one on every action —
- * an icon-less action there is a blank square. Any stand-in node satisfies it. */
+/* An `icon` slot renders the glyph AS the button, so the type requires one on every such slot —
+ * an icon-less one there is a blank square. Any stand-in node satisfies it. */
 const GLYPH = <svg aria-hidden="true" />;
 
-const linkAction = (row: Member) => [{ label: "Open", icon: GLYPH, href: `/members/${row.id}` }];
+const linkAction = (display: "icon" | "link") => (row: Member) => [{ display, label: "Open", icon: GLYPH, href: `/members/${row.id}` }] as const;
 
 describe("Table — row actions", () => {
   it("renders one labelled control per action", () => {
     render(
       <Demo
         options={base}
-        rowActions={{
-          variant: "icons",
-          items: () => [
-            { label: "Edit", icon: GLYPH, onClick: () => {} },
-            { label: "Delete", icon: GLYPH, tone: "error", onClick: () => {} },
-          ],
-        }}
+        rowActions={() => [
+          { display: "icon", label: "Edit", icon: GLYPH, onClick: () => {} },
+          { display: "icon", label: "Delete", icon: GLYPH, tone: "error", onClick: () => {} },
+        ]}
       />
     );
     expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(3);
     expect(screen.getAllByRole("button", { name: "Delete" })).toHaveLength(3);
   });
 
+  /* THE headline: presentation moved from the column to the slot, so one row can mix all three.
+   * The old `variant` was a property of the COLUMN, which made this unexpressible. */
+  it("mixes icon, link and menu presentations in a single row", async () => {
+    const user = userEvent.setup();
+    render(
+      <Demo
+        options={base}
+        rowActions={(row) => [
+          { display: "icon", label: "Edit", icon: GLYPH, onClick: () => {} },
+          { display: "icon", label: "Copy", icon: GLYPH, onClick: () => {} },
+          { display: "link", label: "View report", href: `/reports/${row.id}` },
+          { display: "menu", items: [{ label: "Duplicate", onClick: () => {} }] },
+        ]}
+      />
+    );
+
+    // Four controls per row, in the order the caller wrote them — the array IS the composition.
+    const firstRow = screen.getAllByRole("row")[1]!;
+    const actionsCell = [...firstRow.querySelectorAll("td")].at(-1)!;
+    const controls = [...actionsCell.querySelectorAll("button, a")];
+    expect(controls.map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim())).toEqual(["Edit", "Copy", "View report", "Row actions"]);
+
+    // …and each keeps its own presentation: the link is a real `<a>`, the menu really opens.
+    expect(controls[2]!.tagName).toBe("A");
+    expect(controls[2]).toHaveAttribute("href", "/reports/1");
+    await user.click(controls[3]!);
+    expect(await screen.findByRole("menuitem", { name: "Duplicate" })).toBeInTheDocument();
+  });
+
+  /* The deleted `max` defaulted to 3 and `slice(0, max - 1)` kept the HEAD, so this row used to
+   * render two buttons and swallow the other four — including the trailing destructive one — into a
+   * ⋮ nobody asked for. The row is the table's overflow mechanism; the cell renders what it was given. */
+  it("renders every slot, with no auto-overflow menu", () => {
+    render(
+      <Demo
+        options={base}
+        rowActions={() => [1, 2, 3, 4, 5, 6].map((n) => ({ display: "icon" as const, label: `Action ${n}`, icon: GLYPH, onClick: () => {} }))}
+      />
+    );
+    const firstRow = screen.getAllByRole("row")[1]!;
+    expect(within(firstRow).getAllByRole("button")).toHaveLength(6);
+    expect(within(firstRow).queryByRole("button", { name: /more actions/i })).not.toBeInTheDocument();
+    expect(within(firstRow).queryByRole("button", { name: /row actions/i })).not.toBeInTheDocument();
+  });
+
+  /* `tone` reached `links` (Button has `color`) and `menu` (a destructive row), but was SILENTLY
+   * dropped on the icon path — `ButtonUtility` had no colour axis at all, so the one action the
+   * three presentations disagreed about was the destructive one. Note the token family: an icon is
+   * NON-TEXT foreground (`fg-*`), a menu row is TYPE (`text-*`). The two carry the same value in
+   * light and diverge in dark (AGENTS §7), so this asymmetry is correct, not drift. */
+  it("tints an icon action with its tone", () => {
+    render(
+      <Demo
+        options={base}
+        rowActions={() => [
+          { display: "icon", label: "Delete", icon: GLYPH, tone: "error", onClick: () => {} },
+          { display: "icon", label: "Edit", icon: GLYPH, onClick: () => {} },
+        ]}
+      />
+    );
+    const destructive = screen.getAllByRole("button", { name: "Delete" })[0]!.className.split(/\s+/);
+    expect(destructive).toContain("text-fg-error-primary");
+    expect(destructive).toContain("hover:text-fg-error-primary_hover");
+
+    const plain = screen.getAllByRole("button", { name: "Edit" })[0]!.className.split(/\s+/);
+    expect(plain).toContain("text-fg-quaternary");
+    expect(plain).not.toContain("text-fg-error-primary");
+  });
+
+  /* `icon` on a link slot used to be accepted by the type and then thrown away by the renderer —
+   * the same silent-drop class as `href` and `tone` before them. */
+  it("renders a link action's icon as a leading glyph", () => {
+    render(<Demo options={base} rowActions={() => [{ display: "link", label: "Open", icon: GLYPH, onClick: () => {} }]} />);
+    expect(screen.getAllByRole("button", { name: "Open" })[0]!.querySelector("svg")).not.toBeNull();
+  });
+
+  /* Two different "no menu here" states, and they are not the same: an empty `items` removes the
+   * control, while `disabled` keeps it so the column's right edge does not jitter row to row. */
+  it("renders no slot for an empty menu, leaving its siblings alone", () => {
+    render(
+      <Demo
+        options={base}
+        rowActions={() => [
+          { display: "icon", label: "Edit", icon: GLYPH, onClick: () => {} },
+          { display: "menu", items: [] },
+        ]}
+      />
+    );
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: /row actions/i })).not.toBeInTheDocument();
+  });
+
+  it("keeps a disabled menu's trigger in place but never opens it", async () => {
+    const user = userEvent.setup();
+    render(<Demo options={base} rowActions={() => [{ display: "menu", disabled: true, items: [{ label: "Duplicate" }] }]} />);
+    const trigger = screen.getAllByRole("button", { name: /row actions/i })[0]!;
+    expect(trigger).toBeDisabled();
+    await user.click(trigger);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  /* The trigger's name was the hard-coded literal "Row actions", so a domain that says something
+   * else — or a row carrying two menus — had no spelling for it. */
+  it("lets a menu slot name its own trigger", () => {
+    render(<Demo options={base} rowActions={() => [{ display: "menu", label: "Member actions", items: [{ label: "Duplicate" }] }]} />);
+    expect(screen.getAllByRole("button", { name: "Member actions" })).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: /^row actions$/i })).not.toBeInTheDocument();
+  });
+
   /* A ghost, and the affordance answers the GLYPH: the wash is on the button's own `hover:`, never
    * on the row's. A `group-hover/row` box was built and rejected — every row the pointer crosses
    * lighting up its controls is louder than the data, and says nothing about which one you are on. */
   it("renders its icons as ghosts that respond to their OWN hover, not the row's", () => {
-    render(<Demo options={base} rowActions={{ items: () => [{ label: "Edit", icon: GLYPH, onClick: () => {} }] }} />);
+    render(<Demo options={base} rowActions={() => [{ display: "icon", label: "Edit", icon: GLYPH, onClick: () => {} }]} />);
 
     const button = screen.getAllByRole("button", { name: "Edit" })[0]!;
     // A TRANSLUCENT wash, so it steps relative to whatever row fill is under it. Every fixed ramp
@@ -269,10 +411,9 @@ describe("Table — row actions", () => {
     render(
       <Demo
         options={base}
-        rowActions={{
-          variant: "icons",
-          items: () => [{ label: "Delete", icon: GLYPH, tone: "error", onClick, confirm: { title: "Delete member?", confirmLabel: "Delete" } }],
-        }}
+        rowActions={() => [
+          { display: "icon", label: "Delete", icon: GLYPH, tone: "error", onClick, confirm: { title: "Delete member?", confirmLabel: "Delete" } },
+        ]}
       />
     );
     await user.click(screen.getAllByRole("button", { name: "Delete" })[0]!);
@@ -282,23 +423,18 @@ describe("Table — row actions", () => {
 
   /* `href` was declared, documented and published in the API snapshot while NOTHING read it — the
    * inline paths rendered a `<Button>`/`<ButtonUtility>`, neither of which takes one, so a link
-   * action silently did nothing. All three variants are asserted, because that is exactly the kind
-   * of gap a single-variant test leaves open. */
-  it.each([
-    ["icons", "Open"],
-    ["links", "Open"],
-  ] as const)("renders an %s action with an href as a real link", (variant, name) => {
-    // A variant held in a variable still picks a branch of the `RowActions` union without a
-    // narrowing dance, because these items carry an `icon` and so satisfy BOTH branches.
-    render(<Demo options={base} rowActions={{ variant, items: linkAction }} />);
-    const links = screen.getAllByRole("link", { name });
+   * action silently did nothing. Both inline presentations are asserted, because that is exactly the
+   * kind of gap a single-presentation test leaves open. */
+  it.each(["icon", "link"] as const)("renders a %s action with an href as a real link", (display) => {
+    render(<Demo options={base} rowActions={linkAction(display)} />);
+    const links = screen.getAllByRole("link", { name: "Open" });
     expect(links).toHaveLength(3);
     expect(links[0]).toHaveAttribute("href", "/members/1");
   });
 
   it("renders an href action inside the menu as a real link", async () => {
     const user = userEvent.setup();
-    render(<Demo options={base} rowActions={{ variant: "menu", items: (row) => [{ label: "Open", href: `/members/${row.id}` }] }} />);
+    render(<Demo options={base} rowActions={(row) => [{ display: "menu", items: [{ label: "Open", href: `/members/${row.id}` }] }]} />);
     await user.click(screen.getAllByRole("button", { name: /row actions/i })[0]!);
     expect(await screen.findByRole("menuitem", { name: "Open" })).toHaveAttribute("href", "/members/1");
   });
@@ -306,7 +442,7 @@ describe("Table — row actions", () => {
   it("still fires onClick alongside the navigation", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
-    render(<Demo options={base} rowActions={{ variant: "links", items: () => [{ label: "Open", href: "/members/1", onClick }] }} />);
+    render(<Demo options={base} rowActions={() => [{ display: "link", label: "Open", href: "/members/1", onClick }]} />);
     await user.click(screen.getAllByRole("link", { name: "Open" })[0]!);
     expect(onClick).toHaveBeenCalledOnce();
   });
@@ -314,12 +450,12 @@ describe("Table — row actions", () => {
   /* `<a>` has no disabled state, so dropping the href is what actually makes it inert — otherwise a
    * "disabled" action stays navigable by click, middle-click and Enter. */
   it("renders a disabled href action as an inert button, not a link", () => {
-    render(<Demo options={base} rowActions={{ variant: "links", items: () => [{ label: "Open", href: "/members/1", disabled: true }] }} />);
+    render(<Demo options={base} rowActions={() => [{ display: "link", label: "Open", href: "/members/1", disabled: true }]} />);
     expect(screen.queryByRole("link", { name: "Open" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Open" })[0]).toBeDisabled();
   });
 
-  /* The `menu` variant IS a `<DropdownMenu>`, so it has to be able to say what a DropdownMenu says.
+  /* A `menu` slot IS a `<DropdownMenu>`, so it has to be able to say what a DropdownMenu says.
    * Every item kind used to flatten to a plain action row, which meant a ⋮ menu could not group its
    * rows or rule a line above the destructive one. */
   it("renders the whole DropdownMenu item vocabulary in a row menu", async () => {
@@ -327,15 +463,17 @@ describe("Table — row actions", () => {
     render(
       <Demo
         options={base}
-        rowActions={{
-          variant: "menu",
-          items: () => [
-            { group: "Manage", items: [{ label: "Edit", icon: GLYPH, onClick: () => {} }] },
-            { separator: true },
-            { label: "Move to", items: [{ label: "Archive", onClick: () => {} }] },
-            { type: "checkbox", label: "Pinned", defaultChecked: true },
-          ],
-        }}
+        rowActions={() => [
+          {
+            display: "menu",
+            items: [
+              { group: "Manage", items: [{ label: "Edit", icon: GLYPH, onClick: () => {} }] },
+              { separator: true },
+              { label: "Move to", items: [{ label: "Archive", onClick: () => {} }] },
+              { type: "checkbox", label: "Pinned", defaultChecked: true },
+            ],
+          },
+        ]}
       />
     );
     await user.click(screen.getAllByRole("button", { name: /row actions/i })[0]!);
@@ -356,10 +494,9 @@ describe("Table — row actions", () => {
     render(
       <Demo
         options={base}
-        rowActions={{
-          variant: "menu",
-          items: () => [{ group: "Danger", items: [{ label: "Delete", tone: "error", onClick, confirm: { title: "Delete member?" } }] }],
-        }}
+        rowActions={() => [
+          { display: "menu", items: [{ group: "Danger", items: [{ label: "Delete", tone: "error", onClick, confirm: { title: "Delete member?" } }] }] },
+        ]}
       />
     );
     await user.click(screen.getAllByRole("button", { name: /row actions/i })[0]!);
@@ -370,20 +507,23 @@ describe("Table — row actions", () => {
   });
 
   /* `tone` was dropped on the way into the menu, so the SAME `tone: "error"` action rendered red
-   * under `icons`/`links` and plain under `menu` — the destructive action was the one thing the
-   * three variants disagreed about. */
+   * inline and plain in a menu — the destructive action was the one thing the presentations
+   * disagreed about. A menu row is TYPE, so it takes `text-error-primary`; the icon slot above takes
+   * the NON-TEXT `text-fg-error-primary`. Same tone, two token families (AGENTS §7). */
   it("carries tone=error into the menu as a destructive row", async () => {
     const user = userEvent.setup();
     render(
       <Demo
         options={base}
-        rowActions={{
-          variant: "menu",
-          items: () => [
-            { label: "Edit", onClick: () => {} },
-            { label: "Delete", tone: "error", onClick: () => {} },
-          ],
-        }}
+        rowActions={() => [
+          {
+            display: "menu",
+            items: [
+              { label: "Edit", onClick: () => {} },
+              { label: "Delete", tone: "error", onClick: () => {} },
+            ],
+          },
+        ]}
       />
     );
     await user.click(screen.getAllByRole("button", { name: /row actions/i })[0]!);
@@ -475,7 +615,7 @@ describe("Table — a11y", () => {
         options={multi}
         caption="Members"
         toolbar={{ search: true, columnVisibility: true }}
-        rowActions={{ variant: "icons", items: () => [{ label: "Edit", icon: GLYPH, onClick: () => {} }] }}
+        rowActions={() => [{ display: "icon", label: "Edit", icon: GLYPH, onClick: () => {} }]}
         pagination
       />
     );

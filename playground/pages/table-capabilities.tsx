@@ -11,6 +11,7 @@ import {
   type CalloutVisual,
   type FilterValue,
   type IllustrationType,
+  type RowActionSlot,
   type RowMenuItem,
   type TableColumns,
 } from "../../src";
@@ -1534,70 +1535,132 @@ function BulkActionsBlock() {
 
 /* ── C4 · rowActions ─────────────────────────────────────────────────────── */
 
-const ROW_ACTION_VARIANTS = ["icons", "links", "menu"] as const;
-const MAX_OPTIONS = [
-  { value: "none", label: "no max" },
-  { value: "2", label: "max: 2" },
-  { value: "3", label: "max: 3" },
+/** Compositions, not variants: `display` lives on the SLOT, so what varies is what a row is made of
+ *  — and a select rather than a checkbox set, because the ORDER of the slots is the composition. */
+const ROW_COMPOSITIONS = [
+  { value: "mixed", label: "icon · icon · link · menu" },
+  { value: "icons", label: "icon × 4" },
+  { value: "links", label: "link × 2" },
+  { value: "menu", label: "one ⋮ menu" },
 ] as const;
 
+type RowComposition = (typeof ROW_COMPOSITIONS)[number]["value"];
+
+/** ONE value per composition, rendered by the preview and printed by the snippet — so the shown
+ *  source cannot drift from the row above it. */
+function compositionSlots(row: Member, composition: RowComposition): readonly RowActionSlot[] {
+  // A real anchor, not an onClick that calls the router — so ⌘-click and "copy link address" work.
+  // It points at this page, so the demo does not navigate away.
+  const href = `#/components/table?member=${row.id}`;
+  const del = {
+    label: "Delete",
+    tone: "error" as const,
+    onClick: () => {},
+    confirm: { title: `Delete ${row.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
+  };
+
+  switch (composition) {
+    case "mixed": {
+      return [
+        { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+        { display: "icon", label: "Move", icon: <FolderDownIcon />, onClick: () => {} },
+        { display: "link", label: "Open", icon: <ExternalLinkIcon />, href },
+        { display: "menu", items: [{ label: "Duplicate", icon: <CopyIcon />, onClick: () => {} }, { separator: true }, { ...del, icon: <TrashIcon /> }] },
+      ];
+    }
+    case "icons": {
+      return [
+        { display: "icon", label: "Open", icon: <ExternalLinkIcon />, href },
+        { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+        { display: "icon", label: "Move", icon: <FolderDownIcon />, onClick: () => {} },
+        { display: "icon", ...del, icon: <TrashIcon /> },
+      ];
+    }
+    case "links": {
+      return [
+        { display: "link", label: "Open", href },
+        { display: "link", ...del },
+      ];
+    }
+    case "menu": {
+      return [
+        {
+          display: "menu",
+          items: [
+            { label: "Open", icon: <ExternalLinkIcon />, href },
+            { label: "Edit", icon: <PencilIcon />, onClick: () => {} },
+            { separator: true },
+            { ...del, icon: <TrashIcon /> },
+          ],
+        },
+      ];
+    }
+  }
+}
+
+const COMPOSITION_CODE: Record<RowComposition, string> = {
+  mixed: `    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+    { display: "icon", label: "Move", icon: <FolderDownIcon />, onClick: () => move(r) },
+
+    {/* a real <a> — ⌘-click, middle-click and "copy link address" all work */}
+    { display: "link", label: "Open", icon: <ExternalLinkIcon />, href: \`/members/\${r.id}\` },
+
+    {/* a menu slot sits in the SAME array; where it goes is yours */}
+    { display: "menu", items: [
+      { label: "Duplicate", icon: <CopyIcon />, onClick: () => duplicate(r) },
+      { separator: true },
+      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+        confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
+                   confirmLabel: "Delete" } },
+    ] },`,
+  icons: `    { display: "icon", label: "Open", icon: <ExternalLinkIcon />, href: \`/members/\${r.id}\` },
+    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+    { display: "icon", label: "Move", icon: <FolderDownIcon />, onClick: () => move(r) },
+
+    {/* \`tone\` tints the GLYPH — the ghost box stays a ghost box */}
+    { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+      confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
+                 confirmLabel: "Delete" } },`,
+  links: `    { display: "link", label: "Open", href: \`/members/\${r.id}\` },
+    { display: "link", label: "Delete", tone: "error", onClick: () => remove(r),
+      confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
+                 confirmLabel: "Delete" } },`,
+  menu: `    { display: "menu", items: [
+      { label: "Open", icon: <ExternalLinkIcon />, href: \`/members/\${r.id}\` },
+      { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+      { separator: true },
+      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+        confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
+                   confirmLabel: "Delete" } },
+    ] },`,
+};
+
 function RowActionsBlock() {
-  const [variant, setVariant] = React.useState<(typeof ROW_ACTION_VARIANTS)[number]>("icons");
-  const [max, setMax] = React.useState<(typeof MAX_OPTIONS)[number]["value"]>("none");
+  const [composition, setComposition] = React.useState<RowComposition>("mixed");
 
   const table = useTable({ rows: MEMBERS_5, columns: MEMBER_COLUMNS, getRowId: (row) => row.id });
-  const maxValue = max === "none" ? undefined : Number(max);
 
   return (
     <TableStory
-      title="rowActions — icons, links, or a menu"
+      title="rowActions — one flat array, one display per slot"
       description={
         <>
-          <C>items</C> is a function of the row, so an action can name what it operates on. The table injects and right-aligns the trailing cell itself, and a
-          click inside it never reaches <C>rowClick</C>. A <C>confirm</C> routes through ONE shared dialog for the whole table, not one per row — and an{" "}
-          <C>href</C> renders a real <C>{"<a>"}</C> in all three variants.
+          <C>rowActions</C> IS the resolver — a function of the row, so an action can name what it operates on — and each slot carries its own <C>display</C>:{" "}
+          <C>icon</C>, <C>link</C> or <C>menu</C>. Presentation therefore belongs to the slot rather than the column, which is what lets one row read icon ·
+          icon · link · menu. The table injects and right-aligns the trailing cell itself, and a click inside it never reaches <C>rowClick</C>. A <C>confirm</C>{" "}
+          routes through ONE shared dialog for the whole table, not one per row — and an <C>href</C> renders a real <C>{"<a>"}</C> whichever slot holds it.
         </>
       }
-      preview={
-        <Table
-          table={table}
-          size="sm"
-          rowActions={{
-            variant,
-            max: maxValue,
-            items: (row) => [
-              // A real anchor, not an onClick that calls the router — so ⌘-click and "copy link
-              // address" work. It points at this page, so the demo does not navigate away.
-              { label: "Open", icon: <ExternalLinkIcon />, href: `#/components/table?member=${row.id}` },
-              { label: "Edit", icon: <PencilIcon />, onClick: () => {} },
-              { label: "Move", icon: <FolderDownIcon />, onClick: () => {} },
-              {
-                label: "Delete",
-                icon: <TrashIcon />,
-                tone: "error",
-                onClick: () => {},
-                confirm: { title: `Delete ${row.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
-              },
-            ],
-          }}
-        />
-      }
+      preview={<Table table={table} size="sm" rowActions={(row) => compositionSlots(row, composition)} />}
       controls={
         <>
-          <ControlSelect label="variant" value={variant} options={ROW_ACTION_VARIANTS} onChange={setVariant} />
-          <ControlSelect label="max" value={max} options={MAX_OPTIONS} onChange={setMax} />
+          <ControlSelect label="row composition" value={composition} options={ROW_COMPOSITIONS} onChange={setComposition} />
           <Note className="col-span-full sm:col-span-2">
-            {maxValue === undefined ? (
-              <>All four actions render inline. With four of them that is already a lot of row furniture — this is what {"`max`"} is for.</>
-            ) : (
-              <>
-                <C>{`max: ${maxValue}`}</C> renders <strong>{maxValue - 1}</strong> inline and moves the rest into an overflow menu — the last slot is spent on
-                the menu trigger itself.
-              </>
-            )}{" "}
-            <strong>Open</strong> is an <C>href</C> action: ⌘-click it, or right-click → copy link address. A <C>confirm</C> on a link is a{" "}
-            <strong>type error</strong> — the browser follows the link before any JavaScript gate can run, so the pair is unrepresentable rather than
-            dev-warned.
+            Every slot you write renders. There is <strong>no {"`max`"} and no auto-overflow</strong> — the row is the table&rsquo;s overflow mechanism, and the
+            prop that used to cap this defaulted to <strong>3</strong> while its <C>slice()</C> kept the head, so the fourth action — by convention the
+            destructive one — silently moved into a ⋮ nobody asked for. To collapse actions, write the ⋮ yourself as a <C>menu</C> slot. <strong>Open</strong>{" "}
+            is an <C>href</C> action: ⌘-click it, or right-click → copy link address. A <C>confirm</C> on a link is a <strong>type error</strong> — the browser
+            follows the link before any JavaScript gate can run, so the pair is unrepresentable rather than dev-warned.
           </Note>
         </>
       }
@@ -1606,24 +1669,12 @@ function RowActionsBlock() {
           code={`<Table
   table={table}
   size="sm"
-  rowActions={{
-    variant: "${variant}",${maxValue === undefined ? "" : `\n    max: ${maxValue},   {/* ${maxValue - 1} inline + an overflow menu */}`}
-    items: (r) => [
-      {/* a real <a> — ⌘-click, middle-click and "copy link address" all work */}
-      { label: "Open", icon: <ExternalLinkIcon />, href: \`/members/\${r.id}\` },
+  rowActions={(r) => [
+${COMPOSITION_CODE[composition]}
 
-      { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
-      { label: "Move", icon: <FolderDownIcon />, onClick: () => move(r) },
-
-      {/* a confirm routes through the table's ONE shared dialog */}
-      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
-        confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
-                   confirmLabel: "Delete" } },
-
-      {/* ✗ type error — a confirm cannot guard a link: the browser navigates first */}
-      // { label: "Open", href: "/x", confirm: { title: "Sure?" } },
-    ],
-  }}
+    {/* ✗ type error — a confirm cannot guard a link: the browser navigates first */}
+    // { display: "link", label: "Open", href: "/x", confirm: { title: "Sure?" } },
+  ]}
 />`}
         />
       }
@@ -1669,9 +1720,8 @@ function menuItems(row: Member, structured: boolean): readonly RowMenuItem[] {
 const FLAT_MENU_CODE = `<Table
   table={table}
   size="sm"
-  rowActions={{
-    variant: "menu",
-    items: (r) => [
+  rowActions={(r) => [
+    { display: "menu", items: [
       { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
       { label: "Duplicate", icon: <CopyIcon />, onClick: () => duplicate(r) },
 
@@ -1679,16 +1729,15 @@ const FLAT_MENU_CODE = `<Table
       { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
-    ],
-  }}
+    ] },
+  ]}
 />`;
 
 const STRUCTURED_MENU_CODE = `<Table
   table={table}
   size="sm"
-  rowActions={{
-    variant: "menu",
-    items: (r) => [
+  rowActions={(r) => [
+    { display: "menu", items: [
       {/* a titled cluster — the rows that change the record */}
       { group: "Manage", items: [
         { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
@@ -1714,8 +1763,8 @@ const STRUCTURED_MENU_CODE = `<Table
       { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
-    ],
-  }}
+    ] },
+  ]}
 />`;
 
 function RowMenuVocabularyBlock() {
@@ -1724,25 +1773,25 @@ function RowMenuVocabularyBlock() {
 
   return (
     <TableStory
-      title="rowActions: menu — the whole DropdownMenu vocabulary"
+      title="A menu slot — the whole DropdownMenu vocabulary"
       description={
         <>
-          The <C>menu</C> variant renders through the library's own <C>{"<DropdownMenu>"}</C>, so its items ARE DropdownMenu's items — a{" "}
+          A <C>{'display: "menu"'}</C> slot renders through the library's own <C>{"<DropdownMenu>"}</C>, so its items ARE DropdownMenu's items — a{" "}
           <C>{"{ group, items }"}</C> cluster, a <C>{"{ separator: true }"}</C> rule, a <C>{"{ label, items }"}</C> submenu, a <C>checkbox</C> or a <C>radio</C>{" "}
           row — not just a flat list of buttons. An action row keeps everything a row action means at any depth: <C>tone</C> tints it, <C>confirm</C> gates it,{" "}
           <C>href</C> makes it a real link.
         </>
       }
-      preview={<Table table={table} size="sm" rowActions={{ variant: "menu", items: (row) => menuItems(row, structured) }} />}
+      preview={<Table table={table} size="sm" rowActions={(row) => [{ display: "menu", items: menuItems(row, structured) }]} />}
       controls={
         <>
           <ControlToggle label="Structured (group · separator · submenu)" checked={structured} onChange={setStructured} />
           <Note className="col-span-full sm:col-span-2">
             Open a ⋮ and compare. <strong>Off</strong> is the flat list — three rows, all equally weighted, Delete one slip below Duplicate. <strong>On</strong>{" "}
-            is the same three actions plus the structure that separates them. Both popups sit at <strong>192px</strong> — the floor. These rows only want 120px
-            and 145px, and a menu that narrow reads as a tooltip, so the floor is where a row menu normally lands; what changed is that it is no longer a fixed{" "}
-            <em>248px</em>. Above the floor the rows do drive it: a menu carrying shortcuts or a long label grows to them instead of ellipsizing inside room it
-            already had.
+            is the same three actions plus the structure that separates them. The popup is content-width (<C>w-fit</C>) over a <strong>144px</strong> floor:
+            these rows want 123px and 156px, so the flat one sits on the floor and the structured one drives its own width. The floor used to be 192px, which
+            padded a row menu by ~70px — it was set for the account menu, which turns out not to use it. Above the floor the rows always drive it: a menu
+            carrying shortcuts or a long label grows to them instead of ellipsizing inside room it already had.
           </Note>
         </>
       }
@@ -1822,12 +1871,10 @@ function RowClickBlock() {
           table={table}
           size="sm"
           rowClick={mode === "handler" ? (row) => setOpened(row.name) : mode}
-          rowActions={{
-            items: (row) => [
-              { label: "Edit", icon: <PencilIcon />, onClick: () => setActioned(`Edit ${row.name}`) },
-              { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => setActioned(`Delete ${row.name}`) },
-            ],
-          }}
+          rowActions={(row) => [
+            { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => setActioned(`Edit ${row.name}`) },
+            { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => setActioned(`Delete ${row.name}`) },
+          ]}
         />
       }
       controls={
@@ -1859,12 +1906,10 @@ function RowClickBlock() {
 ${mode === "handler" ? "  // `open` is your own — a router push, a drawer, a details panel\n  rowClick={(r) => open(r.id)}" : `  rowClick="${mode}"`}
 
   // the actions cell swallows its own clicks — an ✎ never fires the rowClick behind it
-  rowActions={{
-    items: (r) => [
-      { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
-      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r) },
-    ],
-  }}
+  rowActions={(r) => [
+    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
+    { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r) },
+  ]}
 />
 
 // a control inside a cell just works — no stopPropagation of your own
@@ -2159,7 +2204,7 @@ function CardsBlock() {
           <C>{'responsive="cards"'}</C> mounts a second render path that emits a real <C>{"<ul>/<li>"}</C>. Only one path is live at a time.
         </>
       }
-      preview={<Table table={table} size="sm" responsive={cards ? "cards" : "scroll"} rowActions={{ variant: "menu", items: () => [{ label: "Edit" }] }} />}
+      preview={<Table table={table} size="sm" responsive={cards ? "cards" : "scroll"} rowActions={() => [{ display: "menu", items: [{ label: "Edit" }] }]} />}
       controls={
         <>
           <ControlToggle label="Card stack" checked={cards} onChange={setCards} />

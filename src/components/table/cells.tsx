@@ -1,6 +1,5 @@
 import * as React from "react";
 
-import { cn } from "../../lib/cn";
 import { Button } from "../button/Button";
 import { ButtonUtility } from "../button/ButtonUtility";
 import { Callout } from "../callout/Callout";
@@ -106,15 +105,20 @@ function linkRender(action: RowAction): React.ReactElement | undefined {
   return action.href && !action.disabled ? <a href={action.href} /> : undefined;
 }
 
+/** Table sizes map 1:1 onto Button's for now. A `Record` rather than `size={size}` so adding a
+ *  `TableSize` member is a compile error here, not a silent `md`. */
+const LINK_SIZE: Record<TableSize, "sm" | "md"> = { sm: "sm", md: "md" };
+
 export interface RowActionsCellProps<Row> {
   row: Row;
-  config: RowActions<Row>;
+  /** The resolver itself — there is no config object left, because there are no options. */
+  actions: RowActions<Row>;
   size: TableSize;
   /** Hands a confirm-guarded action up to the table's single shared dialog. */
   onConfirm: (action: PendingConfirm) => void;
 }
 
-export function RowActionsCell<Row>({ row, config, size, onConfirm }: RowActionsCellProps<Row>) {
+export function RowActionsCell<Row>({ row, actions, size, onConfirm }: RowActionsCellProps<Row>) {
   const run = (action: RowAction) => {
     if (action.disabled) return;
     const fire = () => action.onClick?.();
@@ -122,70 +126,88 @@ export function RowActionsCell<Row>({ row, config, size, onConfirm }: RowActions
     else fire();
   };
 
+  const slots = actions(row);
+  if (slots.length === 0) return null;
+
   // Every icon control here is `variant="tertiary"` — a ghost. The affordance answers the GLYPH,
   // not the row: the wash appears when the pointer is on the button itself. A row-hover reveal was
   // tried and rejected — 10 rows of boxes lighting up as the pointer crosses the table is louder
   // than the data, and it tells you a control is there without telling you which one you are on.
   //
-  // Narrowed on `config.variant`, NOT on a destructured copy: only the `menu` branch's `items`
-  // returns `RowMenuItem[]`, and destructuring first would collapse the union back to `RowAction[]`.
-  if (config.variant === "menu") {
-    const items = config.items(row);
-    if (items.length === 0) return null;
-    return (
-      <DropdownMenu
-        trigger={<ButtonUtility size="sm" variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label="Row actions" />}
-        items={toMenuItems(items, run)}
-        align="end"
-      />
-    );
-  }
-
-  const { variant = "icons", max = 3 } = config;
-  const actions = config.items(row);
-  if (actions.length === 0) return null;
-
-  // Past `max` the tail collapses into a menu instead of widening the column — a row that grows
-  // one more button per feature is how an actions column ends up wider than the data it serves.
-  const inline = actions.length > max ? actions.slice(0, max - 1) : actions;
-  const overflow = actions.length > max ? actions.slice(max - 1) : [];
-
+  // ONE gap for a mixed row, and it is a derivation rather than a taste call. The two controls carry
+  // different amounts of built-in padding: a `ButtonUtility` is `p-1.5` around a `size-5` glyph, so
+  // `gap-0.5` yields 6+2+6 = 14px glyph-to-glyph, while `Button variant="link"` has NO horizontal
+  // padding of its own (see `LINK_BASE`), which is why it used to need `gap-3` to reach 12px. A
+  // single declared gap cannot serve both, so the link gets the internal padding it was missing
+  // (`px-1.5` below) and every adjacent pair lands on the same 14px — and every slot's outer edge
+  // sits the same 6px inside the flex end, which is what stops the column's right edge jittering
+  // between a row that ends in an icon and one that ends in a link.
   return (
-    <div className={cn("flex items-center", variant === "links" ? "gap-3" : "gap-0.5")}>
-      {inline.map((action) =>
-        variant === "links" ? (
-          <Button
-            key={action.label}
-            render={linkRender(action)}
-            variant="link"
-            color={action.tone ?? "neutral"}
-            size={size === "sm" ? "sm" : "md"}
-            disabled={action.disabled}
-            onClick={() => run(action)}
-          >
-            {action.label}
-          </Button>
-        ) : (
+    <div className="flex items-center gap-0.5">
+      {slots.map((slot, index) => {
+        // The index IS the identity: this array is the row's composition, written by the caller and
+        // never sorted, filtered or reordered. It also replaces `key={action.label}`, which collided
+        // whenever two slots shared a label.
+        if (slot.display === "menu") {
+          // An empty menu renders no slot at all — its siblings are untouched. (`disabled` is the
+          // other spelling, and it keeps the trigger in place.)
+          if (slot.items.length === 0) return null;
+          const name = slot.label ?? "Row actions";
+          return (
+            <DropdownMenu
+              key={index}
+              trigger={
+                // A bare `aria-label`, NOT `tooltip` — `ButtonUtility` wraps a tooltipped button in
+                // `<Tooltip>`, and a wrapper between `Menu.Trigger` and the button ABSORBS the
+                // `aria-haspopup`/`aria-expanded` the trigger needs to announce itself as a menu.
+                // (SidebarNavigation hit the same edge and splits its trigger the same way.)
+                <ButtonUtility size="sm" variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label={name} disabled={slot.disabled} />
+              }
+              items={toMenuItems(slot.items, run)}
+              align="end"
+            />
+          );
+        }
+
+        if (slot.display === "link") {
+          return (
+            <Button
+              key={index}
+              render={linkRender(slot)}
+              variant="link"
+              // The `?? "neutral"` is load-bearing: Button's own default `color` is VARIANT-AWARE
+              // and sends `link` to `brand`, so omitting it would tint every untoned row action.
+              color={slot.tone ?? "neutral"}
+              size={LINK_SIZE[size]}
+              leading={slot.icon}
+              disabled={slot.disabled}
+              className="px-1.5"
+              onClick={() => run(slot)}
+            >
+              {slot.label}
+            </Button>
+          );
+        }
+
+        return (
           <ButtonUtility
-            key={action.label}
-            render={linkRender(action)}
+            key={index}
+            render={linkRender(slot)}
             size="sm"
             variant="tertiary"
-            icon={action.icon}
-            aria-label={action.label}
-            tooltip={action.label}
-            disabled={action.disabled}
-            onClick={() => run(action)}
+            icon={slot.icon}
+            // `variant` owns the box, `color` the glyph — so a destructive action is a GHOST button
+            // with a red mark, never a red button. Before this axis existed the tone was silently
+            // dropped here while `link` and `menu` both honoured it: one action, three presentations,
+            // and the destructive one was the thing they disagreed about.
+            color={slot.tone}
+            // No `aria-label` — `ButtonUtility` already derives one from `tooltip`.
+            tooltip={slot.label}
+            disabled={slot.disabled}
+            onClick={() => run(slot)}
           />
-        )
-      )}
-      {overflow.length > 0 ? (
-        <DropdownMenu
-          trigger={<ButtonUtility size="sm" variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label="More actions" />}
-          items={toMenuItems(overflow, run)}
-          align="end"
-        />
-      ) : null}
+        );
+      })}
     </div>
   );
 }
