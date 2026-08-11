@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.2.1 — 2026-08-11
+
+### Features
+
+- app-level provider for links, copy and locale; split a Card's fill from its lift
+
+### CI
+
+- measure tree-shaking through esbuild's JS API, not a .bin path
+
 ### Highlights
 
 - **The library stops owning three things it was never in a position to decide: the router, the
