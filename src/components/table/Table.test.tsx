@@ -99,6 +99,16 @@ describe("Table — rendering", () => {
     expect(container.querySelector("table")?.closest(".bg-primary")).not.toBeNull();
   });
 
+  it("scrolls its rows through the shared `ScrollView`, not a hand-rolled overflow box", () => {
+    // The half of the wheel-chaining contract jsdom CAN hold. `tests/visual/scroll-overscroll.spec.ts`
+    // proves the recipe contains only the axis a viewport can actually scroll — a browser is the only
+    // place that can, since jsdom has no layout and nothing ever overflows there. This asserts the
+    // other link: that a table's rows really do sit in that recipe, so the fix reaches them. A table
+    // that grew its own `overflow-x-auto` div would pass every visual test and re-freeze the page.
+    const { container } = render(<Demo options={base} />);
+    expect(container.querySelector("table")?.closest("[data-scroll-viewport]")).not.toBeNull();
+  });
+
   it("applies tabular-nums to an end-aligned column, because it holds quantities", () => {
     render(<Demo options={base} />);
     const cell = screen.getByText("4").closest("td");

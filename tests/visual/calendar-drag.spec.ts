@@ -282,9 +282,11 @@ test("autoscroll engages when a drag reaches the scrollport edge", async ({ page
   await chip.scrollIntoViewIfNeeded();
 
   // The scroller is a CHILD of the host card, never the card itself. Matched on
-  // `overscroll-contain` — the marker every `ScrollView` viewport carries — because the overflow
-  // itself is now set inline by Base UI and there is no `overflow-y-auto` class to find.
-  const scroller = stage.locator(".overscroll-contain").first();
+  // `data-scroll-viewport` — the marker every `ScrollView` viewport carries — because the overflow
+  // itself is set inline by Base UI and there is no `overflow-y-auto` class to find. (It matched
+  // `.overscroll-contain` until containment became per-axis and variant-gated; a class that only
+  // exists in one styling arrangement is not a locator.)
+  const scroller = stage.locator("[data-scroll-viewport]").first();
   const before = await scroller.evaluate((el) => el.scrollTop);
   const box = await scroller.boundingBox();
   const from = await grabPoint(chip);

@@ -179,4 +179,7 @@ aria-label>` or a heading inside it. The wrapper is intentionally nameless and r
 - ❌ Don't reach for `overflow-y-auto` on a plain `<div>` in app code; that is the platform bar this replaces.
 - ❌ Don't use it on a 36–44px control strip. A bar there eats the control's own content — Tabs,
   HeaderNavigation and DateInput deliberately hide theirs and use the fade alone.
-- ❌ Don't nest one inside another; the inner viewport swallows the wheel (`overscroll-contain`).
+- ❌ Don't nest one inside another; the inner viewport keeps the wheel for any axis it can scroll.
+  Containment is per axis and applies only **while that axis actually overflows** (`overscroll-x/y-contain`,
+  gated on the viewport's own overflow flags) — so a horizontal-only scroller hands the vertical wheel to
+  the page rather than freezing it, but a nested vertical list still eats the wheel of the one outside it.

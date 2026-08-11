@@ -163,7 +163,12 @@ export function useTagRow(opts: TagRowOptions): TagRow {
     // `overflow-x-auto`. The two scrollbar utilities are mutually exclusive here (tailwind-merge
     // can't know they conflict — they are ours).
     "overflow-x-auto overscroll-x-contain",
-    capped ? cn(scrollbar === "thin" ? "scrollbar-thin" : "scrollbar-none", "overflow-y-auto overscroll-contain") : "scrollbar-none",
+    // `overscroll-y-contain` only while the cap is ACTUALLY overflowing. `contain` on an axis with
+    // nothing to scroll swallows the wheel rather than chaining it, so a capped row that happens to
+    // fit froze the page under the pointer — the same fault `src/lib/scroll-area.tsx` documents. The
+    // X axis above stays ungated: sideways overflow is possible in every mode here, and a 40px
+    // control strip has no vertical page scroll to hand back.
+    capped ? cn(scrollbar === "thin" ? "scrollbar-thin" : "scrollbar-none", "overflow-y-auto", scrollable && "overscroll-y-contain") : "scrollbar-none",
     // Once the cap engages, pack the rows to the top instead of centring the clipped block.
     capped && scrollable && "items-start"
   );

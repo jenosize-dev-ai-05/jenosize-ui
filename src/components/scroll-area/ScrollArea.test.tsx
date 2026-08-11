@@ -8,11 +8,13 @@ import { maskAxis } from "./shared";
 
 afterEach(cleanup);
 
-/** The viewport is the box that scrolls, so it is the one carrying the recipe's viewport classes.
- *  Identify it by that rather than by DOM position — `src/lib/scroll-area.tsx` has already changed
- *  its box count once, and three tests elsewhere broke because they walked a fixed depth. */
+/** The viewport is the box that scrolls, so it is the one carrying `data-scroll-viewport`. Identify
+ *  it by that rather than by DOM position — `src/lib/scroll-area.tsx` has already changed its box
+ *  count once, and three tests elsewhere broke because they walked a fixed depth. It was a class
+ *  match (`overscroll-contain`) until containment became variant-gated per axis; a marker cannot
+ *  evaporate under a styling change the way a utility token can. */
 function viewportOf(container: HTMLElement): HTMLElement {
-  const el = container.querySelector<HTMLElement>('[class*="overscroll-contain"]');
+  const el = container.querySelector<HTMLElement>("[data-scroll-viewport]");
   if (el == null) throw new Error("no viewport");
   return el;
 }

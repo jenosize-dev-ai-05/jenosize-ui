@@ -77,9 +77,25 @@ export interface ScrollViewProps {
 // `maxHeight` on the viewport): the Root has no height of its own, so it wraps the capped viewport.
 const ROOT = "flex flex-col";
 
-// `overscroll-contain` on every scroll region, matching the popup/panel convention already in the
-// library: a list that reaches its end must not hand the wheel to the page behind it.
-const VIEWPORT = "min-h-0 flex-1 overscroll-contain outline-none";
+// `overscroll-contain` keeps a list that reaches its end from handing the wheel to the page behind
+// it — the popup/panel convention already in the library. But it is **per axis, and only on an axis
+// this viewport can actually scroll**, because `contain` on a non-scrollable axis does not chain the
+// wheel onwards: it SWALLOWS it. A `Table` (`axis="horizontal"`) has `scrollHeight === clientHeight`,
+// so a wheel over the rows scrolled nothing and was not passed to the page either — the page froze
+// while the pointer sat over a table, and on a list screen the table IS most of the page. Measured in
+// a consuming app at 1440×820: `main.scrollTop` 0 → 0 with 559px of headroom, and 0 → 500 with
+// `overscroll-behavior-y: auto` forced onto this node.
+//
+// The gate is Base UI's own, not a measurement of ours: it publishes `data-has-overflow-x` /
+// `data-has-overflow-y` on THIS element while `scrollWidth > clientWidth` / `scrollHeight >
+// clientHeight`, kept live by the ResizeObserver it already runs for thumb sizing.
+//
+// **Keying on real overflow rather than on the `axis` prop is the point.** `axis` says which BARS to
+// render, which is a different question: `Table` passes `axis="both"` whenever `stickyHeader` is set,
+// so a short sticky table would have kept the identical frozen wheel. It also covers the mirror case
+// — an `axis="vertical"` popup whose content is genuinely wider than its viewport still contains X,
+// which is what stops a sideways flick from becoming a browser back-navigation.
+const VIEWPORT = "min-h-0 flex-1 outline-none data-[has-overflow-x]:overscroll-x-contain data-[has-overflow-y]:overscroll-y-contain";
 
 // The track. Base UI supplies `position:absolute` + the edge insets inline, so this is purely
 // thickness, hit area, and when the bar is visible.
@@ -146,6 +162,12 @@ export function ScrollView(props: ScrollViewProps) {
     <ScrollArea.Root role={undefined} className={cn(ROOT, className)} style={style}>
       <ScrollArea.Viewport
         role={undefined}
+        // The stable name of the box that SCROLLS. Tests (and an app that must reach past this
+        // recipe) used to find it by `[class*="overscroll-contain"]`, which was never a name and is
+        // gone now that containment is variant-gated. Base UI's own `data-has-overflow-y` cannot
+        // stand in: the Root publishes it too, and the Root does not scroll — a `.first()` match
+        // there reads a `scrollTop` that can never move.
+        data-scroll-viewport=""
         // Spread, not `tabIndex={composite ? undefined : …}`: the point is to OMIT the prop when it
         // is not composite, so Base UI's own value survives. Passing `undefined` explicitly clears
         // it, which is exactly what the composite case wants and what every other case does not.

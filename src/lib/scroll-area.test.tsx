@@ -7,9 +7,11 @@ import { ScrollView } from "./scroll-area";
 afterEach(cleanup);
 
 /** Base UI marks its two boxes with `role="presentation"`; the viewport is the one that scrolls, so
- *  it is the one carrying our viewport classes. Identify it by that, not by DOM position. */
+ *  it is the one carrying `data-scroll-viewport`. Identify it by that, not by DOM position — and not
+ *  by a class, which is what this used to do (`overscroll-contain`) until containment became
+ *  variant-gated and the token stopped existing. */
 function viewportOf(container: HTMLElement): HTMLElement {
-  const el = container.querySelector<HTMLElement>('[class*="overscroll-contain"]');
+  const el = container.querySelector<HTMLElement>("[data-scroll-viewport]");
   if (el == null) throw new Error("no viewport");
   return el;
 }
