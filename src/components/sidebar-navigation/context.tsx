@@ -93,9 +93,17 @@ export interface SidebarProviderProps {
   storageKey?: string;
   /** Bind ⌘B (⌃B off macOS) to the toggle. @default true */
   shortcut?: boolean;
-  /** Collapse automatically below this viewport width. Omit to never auto-collapse. Client-only
-   *  for the same reason as `storageKey` — the server cannot measure a viewport — and applied the
-   *  same way, before paint. It wins over the stored choice. */
+  /**
+   * Collapse automatically below this viewport width. Omit to never auto-collapse. Client-only for
+   * the same reason as `storageKey` — the server cannot measure a viewport — and applied the same
+   * way, before paint.
+   *
+   * **Composes with `storageKey`.** While the viewport is narrower than the breakpoint this wins:
+   * there is no room for a full rail, whatever was chosen on a desktop. Above it the rule has no
+   * opinion at all, so the stored choice stands — and crossing back UP hands back exactly what the
+   * narrow viewport took (the rail it collapsed), never more: a rail the user chose themself is left
+   * collapsed, because that is their preference rather than a leftover.
+   */
   collapseBelow?: SidebarBreakpoint;
   children?: React.ReactNode;
 }
@@ -144,10 +152,17 @@ export function SidebarProvider(props: SidebarProviderProps) {
   const onChangeRef = React.useRef(onCollapsedChange);
   onChangeRef.current = onCollapsedChange;
 
+  /** True only while the VIEWPORT is the reason this rail is collapsed — see the `collapseBelow`
+   *  effect below, which may hand back what it took and nothing more. */
+  const imposedRef = React.useRef(false);
+
   /** `remember` is false for changes the USER did not make. A viewport that is
    *  narrow today must not persist "collapsed" onto tomorrow's desktop session. */
   const commit = React.useCallback(
     (next: boolean, remember: boolean) => {
+      // A choice the user made takes ownership back from the responsive rule, so widening the window
+      // after a manual expand does not re-fire it.
+      if (remember) imposedRef.current = false;
       if (controlled === undefined) setUncontrolled(next);
       if (remember && storageKey) {
         try {
@@ -175,6 +190,12 @@ export function SidebarProvider(props: SidebarProviderProps) {
     if (controlled !== undefined || !storageKey) return;
     const stored = readStored(storageKey, defaultCollapsed);
     setUncontrolled((current) => (current === stored ? current : stored));
+    // Move the latest-value ref NOW, not at the re-render this schedules. Effects run in declaration
+    // order within ONE commit, so the `collapseBelow` effect below runs before React has re-rendered
+    // — and it asks `collapsedRef` whether the rail is already collapsed before it claims to have
+    // collapsed it. Reading a stale `false` there is how the responsive rule "took" a rail the stored
+    // value had already taken, and then handed back an expanded one on the way up.
+    collapsedRef.current = stored;
     // `defaultCollapsed` is deliberately not a dependency: it is the fallback for the FIRST read,
     // and re-running this on a changed default would clobber a choice the user has since made.
   }, [controlled, storageKey]);
@@ -192,17 +213,50 @@ export function SidebarProvider(props: SidebarProviderProps) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [shortcut, commit]);
 
+  /* The responsive rule, and it may hand back exactly what it took — never more.
+   *
+   * This used to `commit(query.matches, false)` unconditionally on mount, which meant that ABOVE the
+   * breakpoint it committed `false` over whatever the restore effect above had just read out of
+   * `storageKey`. The stored value was still WRITTEN on every toggle and simply never honoured, so
+   * the two props were mutually exclusive in practice and nothing said so — a consuming app dropped
+   * `storageKey` rather than leave a preference in `localStorage` that looks like a setting and
+   * behaves like nothing.
+   *
+   * A media query has something to say when it MATCHES: this viewport is too narrow for a full rail.
+   * When it does not match it has no opinion, and committing `false` there is the component inventing
+   * one. So `imposedRef` records whether the viewport is the reason the rail is collapsed, and only
+   * that is given back on the way up. A stored `true` is never CLAIMED (the rail was already
+   * collapsed, so there was nothing to impose), which is why widening leaves it collapsed — that is
+   * the user's preference, not a leftover. It also means a controlled parent hears
+   * `onCollapsedChange` only for transitions the viewport actually caused.
+   *
+   * Still a LAYOUT effect: a phone must not paint the full-width column and animate it away, and a
+   * plain `useEffect` runs after the paint it is meant to fix. */
+  const applyViewport = React.useCallback(
+    (matches: boolean) => {
+      if (matches) {
+        if (collapsedRef.current) return; // already collapsed — nothing imposed, so nothing to give back
+        imposedRef.current = true;
+        commit(true, false);
+      } else if (imposedRef.current) {
+        imposedRef.current = false;
+        commit(false, false);
+      }
+    },
+    [commit]
+  );
+
   useIsomorphicLayoutEffect(() => {
     if (!collapseBelow || typeof window === "undefined" || !globalThis.matchMedia) return;
     const query = globalThis.matchMedia(BREAKPOINT_QUERY[collapseBelow]);
-    // Apply on mount too: the first paint must already match the viewport, or a
-    // phone loads the full-width column and animates it away. A LAYOUT effect is what
-    // makes that true — a plain `useEffect` runs after the paint it is meant to fix.
-    const apply = () => commit(query.matches, false);
-    apply();
-    query.addEventListener("change", apply);
-    return () => query.removeEventListener("change", apply);
-  }, [collapseBelow, commit]);
+    // Mount is the same call as a later crossing, and it is `applyViewport` — not this line — that
+    // knows a non-matching query has nothing to say. A separate `if (query.matches)` guard here would
+    // be provably dead code that reads as the load-bearing one.
+    applyViewport(query.matches);
+    const onChange = (event: MediaQueryListEvent) => applyViewport(event.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, [collapseBelow, applyViewport]);
 
   const value = React.useMemo<SidebarContextValue>(() => ({ collapsed, setCollapsed, toggle }), [collapsed, setCollapsed, toggle]);
 

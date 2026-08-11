@@ -197,6 +197,8 @@ import { SidebarNavigation, SidebarProvider, SidebarTrigger, useSidebar } from "
 
 Three independent affordances drive one state: the built-in edge handle (`toggle`), the external `<SidebarTrigger />`, and ⌘B. `useSidebar()` exposes `{ collapsed, setCollapsed, toggle }` for anything else — a command palette, a router effect.
 
+**`storageKey` and `collapseBelow` compose, as above.** Below the breakpoint the viewport wins — there is no room for a full rail, whatever was chosen on a desktop, and that collapse is never written to the key. Above it the responsive rule has no opinion at all, so the stored choice stands; crossing back up hands back exactly what the narrow viewport took, which means a rail the user chose themself stays a rail. (Until 0.2.2 the rule committed "expanded" on every mount above the breakpoint, so the stored value was written on every toggle and honoured on none — the two props could not be used together.)
+
 `<SidebarNavigation>` works with **no provider at all**, falling back to its own `collapsed` prop. The provider is opt-in capability, not a requirement. This is a provider in the shape of `ThemeProvider` / `useTheme` / `ThemeToggle` — **not** a compound part namespace, so `SidebarNavigation` stays flat and callable and the `TIER_B` allowlist stays empty (AGENTS §11).
 
 ### Mobile
@@ -233,15 +235,15 @@ Mobile is **not** SidebarNavigation's job — wrap it in a `Drawer`. Owning a br
 
 ### `SidebarProvider`
 
-| Prop                | Type                           | Default | Description                                                                    |
-| ------------------- | ------------------------------ | ------- | ------------------------------------------------------------------------------ |
-| `collapsed`         | `boolean`                      | —       | Controlled state. Omit to let the provider own it.                             |
-| `defaultCollapsed`  | `boolean`                      | `false` | Uncontrolled initial state, used when nothing is stored.                       |
-| `onCollapsedChange` | `(collapsed: boolean) => void` | —       | Fires on every change, including the responsive and keyboard ones.             |
-| `storageKey`        | `string`                       | —       | `localStorage` key to remember the user's choice. Omit for no persistence.     |
-| `shortcut`          | `boolean`                      | `true`  | Bind ⌘B (⌃B off macOS) to the toggle.                                          |
-| `collapseBelow`     | `"sm" \| "md" \| "lg" \| "xl"` | —       | Collapse automatically below this viewport width. Omit to never auto-collapse. |
-| `children`          | `ReactNode`                    | —       | The subtree that can read and drive collapse state.                            |
+| Prop                | Type                           | Default | Description                                                                                                            |
+| ------------------- | ------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `collapsed`         | `boolean`                      | —       | Controlled state. Omit to let the provider own it.                                                                     |
+| `defaultCollapsed`  | `boolean`                      | `false` | Uncontrolled initial state, used when nothing is stored.                                                               |
+| `onCollapsedChange` | `(collapsed: boolean) => void` | —       | Fires on every change, including the responsive and keyboard ones.                                                     |
+| `storageKey`        | `string`                       | —       | `localStorage` key to remember the user's choice. Omit for no persistence.                                             |
+| `shortcut`          | `boolean`                      | `true`  | Bind ⌘B (⌃B off macOS) to the toggle.                                                                                  |
+| `collapseBelow`     | `"sm" \| "md" \| "lg" \| "xl"` | —       | Collapse automatically below this viewport width. Omit to never auto-collapse. Composes with `storageKey` — see below. |
+| `children`          | `ReactNode`                    | —       | The subtree that can read and drive collapse state.                                                                    |
 
 `SidebarTrigger` takes only `className`.
 

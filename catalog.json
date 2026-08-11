@@ -5110,7 +5110,7 @@
                 "prop": "collapseBelow",
                 "type": "\"sm\" | \"md\" | \"lg\" | \"xl\"",
                 "default": "—",
-                "description": "Collapse automatically below this viewport width. Omit to never auto-collapse."
+                "description": "Collapse automatically below this viewport width. Omit to never auto-collapse. Composes with storageKey — see below."
               },
               {
                 "prop": "children",

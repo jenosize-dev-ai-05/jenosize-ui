@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import * as React from "react";
 import { renderToString } from "react-dom/server";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { axe } from "vitest-axe";
 
 import { Badge } from "../badge/Badge";
@@ -851,6 +852,126 @@ describe("SidebarProvider", () => {
 
     await userEvent.keyboard("{Meta>}b{/Meta}");
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeInTheDocument();
+  });
+});
+
+/** A `matchMedia` that can MOVE. `src/test/setup.ts` installs a fixed `matches: false` stub and jsdom
+ *  evaluates no media feature at all, so a viewport crossing a breakpoint has to be staged. `matches`
+ *  is a getter, not a captured value: the provider builds its `MediaQueryList` once on mount and must
+ *  still see the new width. */
+function stubViewport(initial: boolean) {
+  let matches = initial;
+  const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  const listen = (_type: string, listener: (event: MediaQueryListEvent) => void) => listeners.add(listener);
+  const unlisten = (_type: string, listener: (event: MediaQueryListEvent) => void) => listeners.delete(listener);
+
+  vi.stubGlobal(
+    "matchMedia",
+    (media: string) =>
+      ({
+        get matches() {
+          return matches;
+        },
+        media,
+        onchange: null,
+        addEventListener: listen,
+        removeEventListener: unlisten,
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }) as unknown as MediaQueryList
+  );
+
+  return {
+    /** Cross the breakpoint. `true` = the viewport is now NARROWER than it. */
+    resize(next: boolean) {
+      matches = next;
+      act(() => {
+        for (const listener of listeners) listener({ matches: next } as MediaQueryListEvent);
+      });
+    },
+  };
+}
+
+/** The trigger names the ACTION, so "Expand sidebar" is how the collapsed state reads. */
+const isCollapsed = () => screen.queryByRole("button", { name: "Expand sidebar" }) != null;
+
+/** A provider with a trigger to read its state off, plus the rail itself. */
+const mountProvider = (props: Partial<React.ComponentProps<typeof SidebarProvider>>) =>
+  render(
+    <SidebarProvider {...props}>
+      <SidebarTrigger />
+      <SidebarNavigation items={BASIC} />
+    </SidebarProvider>
+  );
+
+describe("SidebarProvider — `collapseBelow` composes with the stored choice", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("honours a STORED collapse above the breakpoint", () => {
+    // The defect: `apply()` fired unconditionally on mount, so above the breakpoint the rule
+    // committed `false` straight over the value the restore effect had just read out of storage. The
+    // key was still written on every toggle and simply never honoured, which made the two props
+    // mutually exclusive with nothing saying so.
+    localStorage.setItem("jz-test-below", "true");
+    stubViewport(false);
+    mountProvider({ storageKey: "jz-test-below", collapseBelow: "xl" });
+    expect(isCollapsed()).toBe(true);
+  });
+
+  it("honours `defaultCollapsed` above the breakpoint, with nothing stored", () => {
+    // Same fault without `localStorage` in the picture at all — the mount commit beat the initial
+    // state too, so `defaultCollapsed` was unreachable whenever `collapseBelow` was set.
+    stubViewport(false);
+    mountProvider({ defaultCollapsed: true, collapseBelow: "xl" });
+    expect(isCollapsed()).toBe(true);
+  });
+
+  it("collapses below the breakpoint and hands the rail back on the way up", () => {
+    const viewport = stubViewport(true);
+    mountProvider({ collapseBelow: "xl" });
+    expect(isCollapsed()).toBe(true);
+    viewport.resize(false);
+    expect(isCollapsed()).toBe(false);
+  });
+
+  it("gives back only what it TOOK — a rail the user chose survives the way up", () => {
+    localStorage.setItem("jz-test-below", "true");
+    const viewport = stubViewport(true);
+    mountProvider({ storageKey: "jz-test-below", collapseBelow: "xl" });
+    expect(isCollapsed()).toBe(true); // the stored choice, which the narrow viewport never claimed
+    viewport.resize(false);
+    expect(isCollapsed()).toBe(true);
+  });
+
+  it("never persists the collapse it imposes", () => {
+    stubViewport(true);
+    mountProvider({ storageKey: "jz-test-below", collapseBelow: "xl" });
+    expect(isCollapsed()).toBe(true);
+    expect(localStorage.getItem("jz-test-below")).toBeNull();
+  });
+
+  it("reports only the changes the viewport actually caused", async () => {
+    const onCollapsedChange = vi.fn();
+    const viewport = stubViewport(false);
+    mountProvider({ collapseBelow: "xl", onCollapsedChange });
+
+    // Mounting ABOVE the breakpoint is not a change: the rule has no opinion at that width.
+    expect(onCollapsedChange).not.toHaveBeenCalled();
+
+    viewport.resize(true);
+    expect(onCollapsedChange).toHaveBeenCalledTimes(1);
+    expect(onCollapsedChange).toHaveBeenLastCalledWith(true);
+
+    // The user overrides it while still narrow, which takes ownership back…
+    await userEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    expect(onCollapsedChange).toHaveBeenCalledTimes(2);
+
+    // …so widening has nothing of its own to give back and stays quiet.
+    viewport.resize(false);
+    expect(onCollapsedChange).toHaveBeenCalledTimes(2);
+    expect(isCollapsed()).toBe(false);
   });
 });
 
