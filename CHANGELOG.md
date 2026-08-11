@@ -1,6 +1,50 @@
 # Changelog
 
-## Unreleased
+### Highlights
+
+- **The library stops owning three things it was never in a position to decide: the router, the
+  words, and the calendar's locale.** All three now reach the caller through the **same two layers
+  that compose** — an app-wide **`<JenosizeUIProvider>`** (new, on the `jenosize-ui/provider`
+  subpath) and a **per-instance prop**, which wins because it is the more specific statement. With
+  neither configured, every site renders exactly what it rendered before; that byte-identical-default
+  discipline is why a change touching twenty-two components moved no pixel baseline that a real
+  visual change did not move.
+- **Copy: `labels`.** Twenty-two components authored ~110 strings the caller could never pass in —
+  `aria-label="Select row"`, a `sr-only` "Actions", a live region's
+  `"Move cancelled. Card returned to Backlog."` All of it is now reachable, through
+  **`src/lib/labels.ts`** (`useLabels`, plus `usePublishedLabels` where the parts sit below a
+  portal) and a `labels.ts` per component — 25 scopes. A key is a plain **string**, or a
+  **`Label<Ctx>` function** when the sentence has a hole in it; never a `{token}` grammar, because
+  that cannot express a plural and `Intl.PluralRules` belongs to the app. **A ctx carries
+  already-FORMATTED display strings**, never a `Date`, a node or a domain object: formatting is the
+  component's decision (it owns locale, zone and era) and the label only reorders words.
+  Per-instance CONTENT is not a label and still wins — `placeholder`, `emptyMessage`, `label`,
+  `aria-label` stay props, which is what makes the pass non-breaking. Defaults are passed **into**
+  `useLabels`, never held in a central registry: one importing all 22 components would drag Table
+  and Calendar into a `Badge`-only bundle. This generalises the cascade `src/form/messages.tsx` has
+  shipped from the start, from 24 rule names to the whole library. New gate `pnpm i18n:check`, which
+  found two announcements a manual sweep of the same files had missed. Full doc:
+  **`docs/i18n-policy.md`**.
+- **Links: `link`.** Twelve sites across seven components — SidebarNavigation (row · rail row ·
+  brand), HeaderNavigation (row · brand lockup), DropdownMenu, Toast, Callout, Table's row actions,
+  Breadcrumb — go through **`src/lib/link.tsx`**. This is not a preference: in a client-routed app a
+  bare anchor is a FULL DOCUMENT navigation, so a nav row resets the whole shell, and a page cannot
+  fix it from outside because the library builds the `<a>`. The provider takes a **component** (the
+  library renders it with `createElement`, because `next/link` and React Router's `Link` are
+  `forwardRef` objects and a direct call throws). Three invariants survive the swap: `aria-current`
+  (colour says "you are here" to nobody), `target`/`rel` (a new tab without `rel` leaks the
+  referrer), and **no destination ⇒ no link** — a row with only `onClick`, or a disabled one, stays
+  a `<button>`. A destination the router does not own stays a plain `<a>` even when a `link` is
+  configured: `target="_blank"`, and anything carrying a scheme or a bare fragment — Next's `<Link>`
+  degrades for those but React Router's `<Link to>` resolves them as a PATH, so `mailto:a@b.com`
+  would navigate to `/mailto:a@b.com`, silently and only in production. Full doc:
+  **`docs/link-policy.md`**.
+- **Locale.** `locale` / `timeZone` / `era` / `weekStartsOn` ride the same provider through
+  **`src/lib/locale.ts`**, resolved `prop ?? provider ?? default` — never a default PARAMETER, which
+  fires on `undefined` and would shadow the provider. `weekStartsOn` still defaults to Monday in
+  every locale.
+- **Two new reference pages** (`provider`, `helper`) and a `labels` block on every scope's page, so
+  the keys a component owns are documented where the component is.
 
 ### Fixes
 
