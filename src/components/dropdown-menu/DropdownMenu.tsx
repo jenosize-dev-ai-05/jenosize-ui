@@ -2,6 +2,7 @@ import { Menu } from "@base-ui/react/menu";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useLinkElement } from "../../lib/link";
 import { type PanelDividers } from "../../lib/panel";
 import { RULE_WEIGHT, rulePaint, ruleEdge } from "../../lib/rule";
 import { Slot } from "../../lib/slot";
@@ -202,6 +203,18 @@ export interface DropdownMenuActionItem {
   onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   /** Render the row as a link to this href. */
   href?: string;
+  /**
+   * Render the row as your own element — the router escape hatch, same shape and same name as
+   * `NavLink.render`, `BreadcrumbItem.render` and `TabItem.render`. **Wins over {@link href}**, and
+   * over the app-wide `link` on `<JenosizeUIProvider>`, because it is the more specific statement.
+   *
+   * It exists because the menu is not always the caller's own: a collapsed `<SidebarNavigation>`
+   * branch flies out as one of these, and `toMenuItems` had nothing to forward a row's `render` INTO
+   * — so a nav row carrying a hand-picked `<Link>` silently degraded to the provider's link (or a
+   * bare anchor) the moment the rail collapsed. The two-layer promise ("per item wins") was true of
+   * every site except the one where the row was built by us.
+   */
+  render?: React.ReactElement;
   /** Keep the menu open after a click. @default false (closes) */
   closeOnClick?: boolean;
   /** Layout/spacing only, merged via `cn()`. */
@@ -356,8 +369,18 @@ function CheckboxBoxIndicator({ trailing = false }: { trailing?: boolean }) {
 /* -------------------------------------------------------------------------- */
 
 function ActionRow({ item, size }: { item: DropdownMenuActionItem; size: DropdownMenuSize }) {
-  const { label, leading, trailing, shortcut, variant = "default", active, disabled, onClick, href, closeOnClick, className } = item;
+  const { label, leading, trailing, shortcut, variant = "default", active, disabled, onClick, href, render, closeOnClick, className } = item;
   const tone: IconTone = variant === "destructive" ? "destructive" : active ? "active" : "default";
+  /* No destination for a DISABLED row — an `<a>` has no disabled state at all, so dropping the
+   * `href` is the only thing that makes it inert. Base UI's `useButton` preventDefaults the click,
+   * which hid this: primary activation was blocked while the `href` stayed in the DOM, so right-click
+   * → "Open link in new tab" / "Copy link address" still worked on an action the app had forbidden.
+   * `<Table>` used to work around it per-caller by nulling the href before handing rows over; a nav
+   * flyout did not, so one disabled row was inert in a table and live in a sidebar. */
+  const link = useLinkElement(disabled ? undefined : href);
+  /* Per item wins over the provider — and a DISABLED row takes neither, for the same reason it takes
+   * no `href`: there is no element form of "a link you must not follow". */
+  const element = disabled ? undefined : (render ?? link);
   return (
     <Menu.Item
       className={cn(ITEM_BASE, ITEM_VARIANT[variant], active && ITEM_ACTIVE, ITEM_SIZE[size], className)}
@@ -367,7 +390,7 @@ function ActionRow({ item, size }: { item: DropdownMenuActionItem; size: Dropdow
       disabled={disabled}
       closeOnClick={closeOnClick}
       onClick={onClick}
-      render={href ? <a href={href} /> : undefined}
+      render={element}
     >
       {leading ? (
         <LeadingIcon size={size} tone={tone}>

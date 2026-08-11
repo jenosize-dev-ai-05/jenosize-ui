@@ -39,6 +39,11 @@ export const FAST = [
   // theme.css still declares both reader utilities, since a class naming a missing one emits
   // NOTHING and would blank every divider in the library without failing anything else.
   "rule:check",
+  // No hard-coded user-facing copy: every string a person reads or HEARS comes from a component's
+  // `labels.ts` through `useLabels`, so an app can translate the library. `sr-only` text and live
+  // regions are invisible to `test:visual` and to every screenshot, so this gate is their only
+  // proof — it found two announcements a manual sweep of the same files had missed.
+  "i18n:check",
   "field:check",
   "icons:check",
   // Reads package.json + LICENSE + THIRD-PARTY-NOTICES.md + src comments — source-only, so FAST.
@@ -54,7 +59,7 @@ export const FAST = [
   "typography:check",
 ];
 // Full: the fast set plus the heavier proofs.
-// `test:visual` boots Vite and screenshots every ready page in both themes — 90 tests, ~48s. It sits
+// `test:visual` boots Vite and screenshots every ready page in both themes — 130 tests. It sits
 // here rather than in FAST because of that cost, and it sits here AT ALL because there is no CI: the
 // three GitHub Actions workflows were deleted (they could never fire on a GitLab remote), and this
 // suite was the one they were carrying. For months it therefore ran NOWHERE and 80 committed
@@ -74,10 +79,10 @@ export const FULL = [...FAST, "test:run", "test:visual", "build", "styles:check"
 /**
  * CI: FULL minus the one gate a Linux runner cannot honestly run.
  *
- * `test:visual` compares against 106 committed `*-darwin.png` baselines and there are ZERO
+ * `test:visual` compares against 110 committed `*-darwin.png` baselines and there are ZERO
  * `*-linux.png` (see playwright.config.ts — the `{platform}` suffix is why a Linux run would write
  * its own set rather than corrupt this one, and no container exists to generate that set). On
- * ubuntu-latest every one of the 90 tests fails as a missing baseline, so putting it here would
+ * ubuntu-latest every one of the 110 page tests fails as a missing baseline, so putting it here would
  * make CI permanently red and teach everyone to ignore it.
  *
  * DERIVED from FULL by subtraction, never hand-listed. The comment above FULL records what

@@ -27,6 +27,7 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { SectionNav } from "../ui/SectionNav";
 import { StoryPlayground } from "../ui/StoryPlayground";
@@ -795,6 +796,34 @@ function SizeRow() {
 /*  PAGE                                                                        */
 /* ============================================================================ */
 
+const DATE_PICKER_LABELS_NOTE =
+  "The trigger that opens the calendar, the two range-end labels, the footer's Cancel/Apply pair, and the popover grid's own accessible name — ten strings across four components that share this one scope.";
+
+const DATE_PICKER_LABELS_CODE = `import { DatePicker, DateRangePicker, JenosizeUIProvider } from "jenosize-ui";
+
+{/* One scope for all four: DatePicker, DateRangePicker and the two standalone calendars. */}
+<JenosizeUIProvider
+  labels={{
+    datePicker: {
+      openCalendar: "เปิดปฏิทิน",
+      startDate: "วันเริ่มต้น",
+      endDate: "วันสิ้นสุด",
+      cancel: "ยกเลิก",
+      apply: "ตกลง",
+      calendarName: "ปฏิทิน",
+    },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+{/* Set the DATE defaults on the same provider — an app that is Thai is Thai in all four,
+    and \`era\` forgotten on the seventh call site prints a Gregorian year to a Thai user. */}
+<JenosizeUIProvider locale={th} era="be">
+  <DatePicker label="วันเกิด" />
+  <DateRangePicker label="ช่วงวันที่" />
+</JenosizeUIProvider>`;
+
 export function DatePickerPage() {
   return (
     <div className="flex flex-col gap-10">
@@ -908,7 +937,7 @@ export function DatePickerPage() {
         <Category title="Why it works like this" description="The three decisions a reader will question." />
 
         <Callout
-          tone="warning"
+          color="warning"
           title="Never toISOString() on one of these values"
           description="A calendar date is local midnight, so the UTC form is the previous day in every zone east of UTC. It is the single most likely bug in anything built on this family — and the mirror rule holds for a calendar EVENT, whose start/end are instants and REQUIRE toISOString()."
         />
@@ -1012,6 +1041,7 @@ export function DatePickerPage() {
           </div>
         </ExampleBlock>
       </section>
+      <LabelsBlock note={DATE_PICKER_LABELS_NOTE} code={DATE_PICKER_LABELS_CODE} />
     </div>
   );
 }

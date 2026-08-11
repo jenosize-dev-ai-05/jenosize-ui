@@ -159,6 +159,10 @@ const CONSTANT_IN_DARK = new Set([
   "fg-white",
   // A scrim must stay dark in both themes. (The token is constant; the COMPOSITED result is not.)
   "bg-overlay",
+  // Its 20% sibling, worn by `<Dialog backdrop="blur">` — same argument, and in DARK it composites to
+  // nothing either way: neutral-950 at any alpha over a neutral-950 page is neutral-950, which is why
+  // the dialog's boundary there is its hairline and never a tonal step. See overlay/backdrop.ts.
+  "bg-overlay-soft",
   // The `::placeholder` tone, held constant on purpose — see the PLACEHOLDER threshold above.
   "text-placeholder",
   // Untitled UI holds the quaternary HOVER at neutral-500 in both themes. Against a neutral-600 rest

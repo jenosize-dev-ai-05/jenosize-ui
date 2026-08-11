@@ -21,7 +21,7 @@ import { POPUP_MOTION } from "../overlay/motion";
 /*    the dialog edge      →  the house FLOATING-surface edge, verbatim from   */
 /*                            `Combobox.tsx`'s POPUP: `rounded-lg bg-primary        */
 /*                            shadow-lg ring-1 ring-secondary_alt ring-inset`.    */
-/*                            NOT `SURFACE_VARIANT` — that is the in-flow card */
+/*                            NOT `surfaceBox()` — that is the in-flow card */
 /*                            recipe (`src/lib/surface.ts`), and a floating    */
 /*                            surface is deliberately a different one.         */
 /* -------------------------------------------------------------------------- */

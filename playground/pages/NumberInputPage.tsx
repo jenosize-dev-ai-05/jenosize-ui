@@ -12,6 +12,7 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { SLOT_OPTIONS, slotCode, slotProps, type SlotChoice } from "../ui/controls/slotControls";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground } from "../ui/StoryPlayground";
 
@@ -1016,6 +1017,22 @@ const REF_SCROLL_FADE_CODE = `{/* default — the overflowing value clips hard a
 {/* scrollFade — the clipped edge softens into a gradient scroll hint */}
 <NumberInput aria-label="With scroll fade" scrollFade defaultValue={123456789012345} />`;
 
+const NUMBER_INPUT_LABELS_NOTE =
+  "Both stepper buttons are icon-only, so their accessible names — “Decrease” and “Increase” — are the only thing a screen-reader user hears. Neither is a prop you pass.";
+
+const NUMBER_INPUT_LABELS_CODE = `import { JenosizeUIProvider, NumberInput } from "jenosize-ui";
+
+{/* App-wide — where an i18n runtime plugs in. Both keys are optional. */}
+<JenosizeUIProvider labels={{ numberInput: { decrease: "ลด", increase: "เพิ่ม" } }}>
+  {children}
+</JenosizeUIProvider>
+
+{/* One instance, which outranks the provider because it is the more specific statement. */}
+<NumberInput label="จำนวน" labels={{ decrease: "ลด", increase: "เพิ่ม" }} />
+
+{/* \`label\`, \`hint\`, \`error\` and \`aria-label\` are CONTENT, not labels: they stay props and
+    win over both tiers. The table only supplies what the component says on its own. */}`;
+
 const REF_EDGE_CODE = `{/* fullWidth={false} — the opt-out, visible only where a parent lets the column shrink */}
 <div className="flex items-end gap-3">
   <NumberInput label="Hugs" defaultValue={2} fullWidth={false} />
@@ -1299,6 +1316,7 @@ export function NumberInputPage() {
         </div>
       </ExampleBlock>
       <NumberInputSlotsStory />
+      <LabelsBlock note={NUMBER_INPUT_LABELS_NOTE} code={NUMBER_INPUT_LABELS_CODE} />
     </div>
   );
 }

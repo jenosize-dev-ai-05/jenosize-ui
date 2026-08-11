@@ -28,8 +28,9 @@
  *
  * We cannot use our matching FIXED roles (`bg-secondary` / `bg-tertiary`), even though they resolve
  * to those exact stops: **in dark `bg-secondary` IS `bg-primary_alt`** (both gray-900), so the band and
- * the pill would disappear on every `<Card variant="elevated">` — the surface the in-flow calendars
- * are placed on. UUI never hits this because its calendar only ever floats on `bg-primary`.
+ * the pill would disappear on every lifted `<Card>` (`<Card shadow="sm">` and up, whose fill steps to
+ * `bg-primary_alt`) — the surface the in-flow calendars are placed on. UUI never hits this because its
+ * calendar only ever floats on `bg-primary`.
  *
  * So the two values are the two TRANSLUCENT neutral roles, which composite against an unknown host
  * instead of replacing it (the argument `--color-bg-ghost-hover` was minted for):

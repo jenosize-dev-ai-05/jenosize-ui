@@ -266,11 +266,31 @@ export type RowAction = {
   icon?: React.ReactNode;
   /** Fires on activation — and still fires on an `href` action, for the analytics/side-effect case. */
   onClick?: () => void;
-  /** Tints the control — `error` for a destructive action. */
-  tone?: SemanticColor;
+  /** Tints the control — `error` for a destructive action. The library's ONE colour axis, so it is
+   *  spelled `color` here exactly as on `Button`/`Badge`/`Callout` (it was `tone` before this pass). */
+  color?: SemanticColor;
   /** A disabled action is never a link: navigation is the browser's and an `<a>` cannot be
    *  disabled, so dropping the `href` is what actually makes it inert. */
   disabled?: boolean;
+  /**
+   * WHY this action is disabled — a short sentence, shown only while `disabled` is true.
+   *
+   * It exists because a page CANNOT add it from outside. A disabled control emits no pointer
+   * events, so an explanation has to hang off a focusable wrapper — and `Table` builds the trigger
+   * itself, so the caller never holds an element to wrap. That asymmetry (a page can explain a
+   * disabled Button, but not a disabled row action) is the whole argument for putting it here.
+   *
+   * How it renders is per presentation, because a tooltip is not available in both:
+   *   · `icon` / `link` — a `<Tooltip>` on a focusable wrapper the cell owns. The wrapper is what
+   *     keeps the explanation reachable at all: a disabled control drops out of the tab order and
+   *     takes its reason with it.
+   *   · `menu` — supporting text UNDER the row's label. A floating popover anchored inside an open
+   *     popover is its own problem, and a menu row has somewhere to put a second line.
+   * Either way it joins the control's accessible NAME, so it is announced without a hover.
+   *
+   * Ignored unless `disabled`. Free text a human wrote, so `string` (see `docs/type-safety-policy.md`).
+   */
+  disabledReason?: string;
 } & (
   | { href: string; confirm?: never }
   | {
@@ -280,6 +300,15 @@ export type RowAction = {
         title: string;
         description?: string;
         confirmLabel?: string;
+        /**
+         * The dismiss button's label. Defaults to the `table.cancel` label, so an app that has
+         * declared its copy once does not repeat it per action.
+         *
+         * It exists beside `confirmLabel` because the pair reads as deliberate otherwise: three
+         * translatable strings and then a fourth, hard-coded, on the button that means STOP — in a
+         * modal asking permission to do something irreversible.
+         */
+        cancelLabel?: string;
       };
     }
 );
@@ -297,7 +326,7 @@ export type RowAction = {
  * So the union substitutes {@link RowAction} for DropdownMenu's action row and reuses the rest:
  *
  * - **action row** — a `RowAction`, keeping the row-action extras a bare menu row has no idea about
- *   (`tone`, `confirm`, and the disabled-drops-`href` rule).
+ *   (`color`, `confirm`, and the disabled-drops-`href` rule).
  * - **`{ separator: true }`** · **checkbox** · **radio** — no row-action semantics to add, so these
  *   are DropdownMenu's own types, passed through untouched.
  * - **group** and **submenu** — spelled here rather than reused, because their `items` must recurse
@@ -361,7 +390,7 @@ export type RowMenuItem =
  * not merely unused, it was wrong: it defaulted to **3**, and `slice(0, max - 1)` kept the HEAD, so
  * a 4-action row rendered its first two inline and swallowed everything from index 2 into a ⋮ nobody
  * asked for. The action that vanished was the LAST one — which by convention is the trailing
- * `tone: "error"` Delete. A destructive action silently relocating into a menu is the opposite of
+ * `color: "error"` Delete. A destructive action silently relocating into a menu is the opposite of
  * what a cap is for.
  *
  * The three members are spelled inline rather than as named types, for the same reason
@@ -393,6 +422,10 @@ export type RowActionSlot =
        *  right edge does not jitter row to row) and never opens — unlike `items: []`, which
        *  renders no slot at all. */
       disabled?: boolean;
+      /** WHY the ⋮ is unavailable — a tooltip on a focusable wrapper the cell owns, same as an
+       *  `icon` slot's. Ignored unless `disabled`; a disabled trigger opens nothing, so the reason
+       *  is the only thing it CAN say. (An individual disabled ROW states its own separately.) */
+      disabledReason?: string;
       /* A menu is not an action, and these five are `never` rather than merely absent for the same
        * reason `RowAction`'s `{ href, confirm }` pair is: the realistic mistake is a COPY-PASTED
        * icon slot with `display` swapped, and absence alone only rejects a FRESH object literal —
@@ -400,14 +433,14 @@ export type RowActionSlot =
        *   `onClick` / `href` — a trigger that both opens a menu and does something else is two
        *     controls wearing one box.
        *   `confirm` — a JavaScript gate on opening a popup gates nothing.
-       *   `tone` — a red ⋮ mislabels a menu whose rows are mixed; a destructive ROW tints itself.
+       *   `color` — a red ⋮ mislabels a menu whose rows are mixed; a destructive ROW tints itself.
        *   `icon` — the ⋮ is this component's OWN fixed glyph, which AGENTS §4 says is not a slot.
        *     In a mixed row it is also the one mark that says "this slot is a menu and the others
        *     are actions", so making it swappable would destroy the affordance. */
       onClick?: never;
       href?: never;
       confirm?: never;
-      tone?: never;
+      color?: never;
       icon?: never;
     };
 
@@ -425,13 +458,16 @@ export type RowActions<Row> = (row: Row) => readonly RowActionSlot[];
 export interface BulkAction {
   label: string;
   icon?: React.ReactNode;
-  tone?: SemanticColor;
+  color?: SemanticColor;
   onClick: (ids: ReadonlySet<string>) => void;
   /** Routes the action through the same confirmation dialog a `RowAction` uses. */
   confirm?: {
     title: string;
     description?: string;
     confirmLabel?: string;
+    /** The dismiss button's label. Defaults to the `table.cancel` label, so an app that has
+     *  declared its copy once does not repeat it per action. */
+    cancelLabel?: string;
   };
 }
 

@@ -500,7 +500,7 @@ export function SeparatorPage() {
 
       <ExampleBlock
         title="texture"
-        description="All three draw the SAME token — the texture changes the ink, never the colour. Never a CSS border-dotted/border-dashed: at hairline weight that is 1px squares with 1px gaps and renders as fuzz at fractional DPR, so the paint is a gradient with pinned geometry. `dot` is 2px on its thin axis; the other two are 1px."
+        description="All three draw the SAME token — the texture changes the ink, never the colour. Never a CSS border-dotted/border-dashed: at hairline weight that is 1px squares with 1px gaps and renders as fuzz at fractional DPR, so the paint is a gradient with pinned geometry. `dot` is 3px on its thin axis (one px more than its own 2px dot — an exact fit loses an edge when the paint rect snaps to device pixels); the other two are 1px."
         code={TEXTURE_CODE}
       >
         <div className="flex w-full max-w-sm flex-col gap-6">

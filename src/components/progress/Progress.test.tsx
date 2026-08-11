@@ -43,6 +43,28 @@ describe("Progress", () => {
     expect(tokens(fill())).toContain("transition-transform");
   });
 
+  it("paints the fill from the SHARED fill table, defaulting to brand", () => {
+    const { unmount } = render(<Progress value={40} aria-label="Progress" />);
+    expect(tokens(fill())).toContain("bg-brand-solid");
+    unmount();
+    render(<Progress value={40} color="warning" aria-label="Quota" />);
+    expect(tokens(fill())).toContain("bg-warning-solid");
+  });
+
+  /* `info` is the -500 SEAL blue, not `SOLID`'s label-safe -600, because nothing is printed on a bar.
+   * That is `FILL`'s definition and the reason a bar shares a table with Toast's countdown rather
+   * than with a Button; asserting the exact stop is what would catch a "tidy-up" onto `SOLID`. */
+  it("takes the seal blue for info — a bar carries no label to be legible under", () => {
+    render(<Progress value={40} color="info" aria-label="Sync" />);
+    expect(tokens(fill())).toContain("bg-utility-blue-500");
+  });
+
+  it("keeps ONE fill colour across the overage notch — position is the signal, not hue", () => {
+    render(<Progress value={120} max={100} overage color="error" aria-label="Quota" />);
+    expect(tokens(fill())).toContain("bg-error-solid");
+    expect(tokens(fill()).filter((c) => c.startsWith("bg-"))).toHaveLength(1);
+  });
+
   it("clamps the PAINT but still reports an out-of-range value", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(<Progress value={150} aria-label="Progress" />);

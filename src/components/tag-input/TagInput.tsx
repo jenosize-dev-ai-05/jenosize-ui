@@ -2,11 +2,13 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useLabels } from "../../lib/labels";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FieldShell } from "../field/shell";
 import { useTagRow } from "../field/tag-row";
 import { Tag } from "../tag/Tag";
 
+import { TAG_INPUT_LABELS } from "./labels";
 import { TAG_PILL_FOCUS_RING, TAG_SHELL_PL_WITH_TAGS, type TagInputBaseProps, type TagInputSize, useTagInput } from "./tag-input-shared";
 
 export type { TagInputSeparator, TagInputSize } from "./tag-input-shared";
@@ -20,9 +22,11 @@ const PILL_SIZE: Record<TagInputSize, "sm" | "md"> = { sm: "sm", md: "md", lg: "
  *  last pill (UUI roving model) — Delete/Backspace then removes it, ArrowRight
  *  returns to the input. */
 export function TagInput(props: TagInputProps) {
+  const t = useLabels("tagInput", TAG_INPUT_LABELS, props.labels);
   const {
     size = "md",
-    placeholder = "Add tag…",
+    placeholder = t.placeholder,
+    labels: _labels,
     label,
     tooltip,
     tooltipDescription,

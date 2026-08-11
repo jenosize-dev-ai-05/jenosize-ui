@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Card, cn, NumberInput, RadarChart } from "../../src";
+import { Card, NumberInput, RadarChart, cn, token } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -9,14 +9,59 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { SectionNav, type SectionNavItem } from "../ui/SectionNav";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
 import { CHECKS, clampCount, seriesList, seriesRows, STATUS_SERIES, STATUS_SERIES_COLORED, STATUS_SPOKES } from "./chart-series";
 
-import type { ChartPalette } from "../../src";
+import type { ChartPalette, ColorToken } from "../../src";
 
+/* ── The palettes this control offers ────────────────────────────────────────────────────────────
+ *
+ * `palette` is an ordered list of CSS colours now, not a named ramp — so the demo has to SHOW a
+ * list. `default` is `[]`, the house brand ramp looping. `custom` is nine colours and is MOSTLY
+ * house hues spelled with {@link token}, plus three hexes: `theme.css` declares six `utility-*`
+ * hues, so a nine-colour list HAS to reach past them — which is exactly the capability the old
+ * closed union did not have. They interleave so a two-series chart already shows one of each.
+ *
+ * ONE source table drives both the rendered chart and the shown snippet, because the two spell a
+ * colour differently: `token("utility-blue-600")` is what a reader copies, `var(--color-…)` is
+ * what it resolves to, and printing the resolved value would teach the wrong thing.
+ *
+ * Transcribed into all six chart pages rather than shared, for the same reason `cell` is:
+ * `snippet:check` resolves a shown snippet against its OWN file, so an imported const reads as
+ * empty and fails the gate. */
+const CUSTOM_SPEC: readonly (ColorToken | `#${string}`)[] = [
+  "utility-brand-600",
+  "#e11d48",
+  "utility-blue-600",
+  "utility-green-600",
+  "#8b5cf6",
+  "utility-amber-600",
+  "utility-red-600",
+  "#14b8a6",
+  "utility-neutral-600",
+];
+
+const isHex = (c: ColorToken | `#${string}`): c is `#${string}` => c.startsWith("#");
+
+const CUSTOM: ChartPalette = CUSTOM_SPEC.map((c) => (isHex(c) ? c : token(c)));
+
+type PaletteChoice = "default" | "custom";
+
+const PALETTES: Record<PaletteChoice, ChartPalette> = { default: [], custom: CUSTOM };
+
+const PALETTE_OPTIONS = [
+  { value: "default", label: "default" },
+  { value: "custom", label: "custom" },
+] as const;
+
+/** The `const PALETTE = …` preamble a shown snippet needs so it stands on its own — in SOURCE
+ *  spelling, so what a reader copies is the `token()` call and not its resolved `var(--color-…)`. */
+const paletteConst = (choice: PaletteChoice): string =>
+  choice === "default" ? "" : `const PALETTE = [\n${CUSTOM_SPEC.map((c) => (isHex(c) ? `  "${c}",` : `  token("${c}"),`)).join("\n")}\n];\n\n`;
 /** This page's stage geometry, bound once so every story below stays consistent. */
 function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
   return <StoryPlaygroundBase stageClassName={cn("min-h-[340px] items-stretch p-4", stageClassName)} {...props} />;
@@ -63,7 +108,7 @@ const TOOLTIP_TONES = ["surface", "inverse"] as const;
 /* ------------------------------------------------------------- 1 · playground */
 
 type SinkConfig = {
-  palette: ChartPalette;
+  palette: PaletteChoice;
   legend: "top" | "right" | "bottom" | "left" | "none";
   tooltip: boolean;
   tooltipTone: "surface" | "inverse";
@@ -73,7 +118,7 @@ type SinkConfig = {
 };
 
 const SINK_DEFAULTS: SinkConfig = {
-  palette: "categorical",
+  palette: "custom",
   legend: "bottom",
   tooltip: true,
   tooltipTone: "surface",
@@ -88,14 +133,14 @@ const GRID_RING_COUNTS = ["3", "4", "5", "6"] as const;
 /** Serialised from the SAME config object the preview renders from, so the two cannot drift. */
 function buildSinkCode(cfg: SinkConfig): string {
   const props = [`  data={SKILLS}`, `  angle="area"`, cfg.twoSeries ? `  series={SERIES}` : `  series={[{ key: "thisYear", label: "This year" }]}`];
-  if (cfg.palette !== "brand") props.push(`  palette="${cfg.palette}"`);
+  if (cfg.palette !== "default") props.push(`  palette={PALETTE}`);
   if (cfg.fixedMax) props.push(`  max={100}`);
   if (cfg.gridRings !== 4) props.push(`  gridRings={${cfg.gridRings}}`);
   if (cfg.legend !== "bottom") props.push(`  legend="${cfg.legend}"`);
   if (!cfg.tooltip) props.push(`  tooltip={false}`);
   if (cfg.tooltipTone !== "surface") props.push(`  tooltipTone="${cfg.tooltipTone}"`);
   props.push(`  aria-label="Capability comparison"`);
-  return `${DATA_LITERAL}\n\n<RadarChart\n${props.join("\n")}\n/>`;
+  return `${DATA_LITERAL}\n\n${paletteConst(cfg.palette)}<RadarChart\n${props.join("\n")}\n/>`;
 }
 
 function KitchenSink() {
@@ -118,7 +163,7 @@ function KitchenSink() {
             data={SKILLS}
             angle="area"
             series={cfg.twoSeries ? SKILL_SERIES : [{ key: "thisYear", label: "This year" }]}
-            palette={cfg.palette}
+            palette={PALETTES[cfg.palette]}
             max={cfg.fixedMax ? 100 : "auto"}
             gridRings={cfg.gridRings}
             legend={cfg.legend}
@@ -130,14 +175,7 @@ function KitchenSink() {
         controls={
           <ControlPanel>
             <Field label="palette">
-              <SegmentedControl
-                value={cfg.palette}
-                options={[
-                  { value: "brand", label: "brand" },
-                  { value: "categorical", label: "categorical" },
-                ]}
-                onChange={(v) => set("palette", v)}
-              />
+              <SegmentedControl value={cfg.palette} options={PALETTE_OPTIONS} onChange={(v) => set("palette", v)} />
             </Field>
             <Field label="legend">
               <SegmentedControl
@@ -191,27 +229,36 @@ const SERIES = [
     one hue stop being separable the moment they cross — which is what a radar is for. */}
 <RadarChart data={ROWS} angle="category" series={SERIES} max={100} legend="bottom" aria-label="Checks by state" />
 
-{/* categorical — six distinct hues, and usually the right answer here for that reason. */}
-<RadarChart data={ROWS} angle="category" series={SERIES} palette="categorical" max={100} legend="bottom" aria-label="Checks by state" />
+{/* distinct hues, and usually the right answer here for that reason. token() spells a house
+    colour as a VALUE; the list is as long as the series list needs. */}
+<RadarChart
+  data={ROWS}
+  angle="category"
+  series={SERIES}
+  palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600")]}
+  max={100}
+  legend="bottom"
+  aria-label="Checks by state"
+/>
 
-{/* an explicit per-series color, which wins over either palette. Six names only —
-    brand, blue, green, amber, red, neutral — never a hex, never a class string. */}
+{/* an explicit per-series color, which wins over the palette. Any CSS colour — a hex, an
+    oklch(), or token("…") for one of ours. */}
 <RadarChart
   data={ROWS}
   angle="category"
   series={[
-    { key: "healthy", label: "Healthy", color: "green" },
-    { key: "degraded", label: "Degraded", color: "amber" },
-    { key: "down", label: "Down", color: "red" },
+    { key: "healthy", label: "Healthy", color: token("utility-green-600") },
+    { key: "degraded", label: "Degraded", color: token("utility-amber-600") },
+    { key: "down", label: "Down", color: token("utility-red-600") },
   ]}
   max={100}
   legend="bottom"
   aria-label="Checks by state"
 />`;
 
-type SeriesCfg = { count: number; palette: ChartPalette };
+type SeriesCfg = { count: number; palette: PaletteChoice };
 
-const SERIES_DEFAULTS: SeriesCfg = { count: 7, palette: "categorical" };
+const SERIES_DEFAULTS: SeriesCfg = { count: 7, palette: "default" };
 
 /** Typed loosely so `value={String(cfg.count)}` off a preset simply highlights nothing. */
 const COUNT_PRESETS: readonly string[] = ["1", "6", "7", "20"];
@@ -220,11 +267,11 @@ const COUNT_PRESETS: readonly string[] = ["1", "6", "7", "20"];
  *  shown snippet may only reference library exports or things it defines itself. */
 function buildSeriesCode(cfg: SeriesCfg): string {
   const props = [`  data={DATA}`, `  angle="category"`, `  series={SERIES}`];
-  if (cfg.palette !== "brand") props.push(`  palette="${cfg.palette}"`);
+  if (cfg.palette !== "default") props.push(`  palette={PALETTE}`);
   props.push(`  max={100}`, `  legend="bottom"`, `  height={320}`, `  aria-label="${cfg.count} series"`);
 
-  return `// The series are generated, so the count is one number. Past six the ramp cycles —
-// series 7 wears series 1's colour — and <RadarChart> logs one dev warning per mount saying so.
+  return `// The series are generated, so the count is one number. Past the palette's own length
+// the colours cycle, and <RadarChart> logs one dev warning per mount naming the count.
 const CATEGORIES = ["Latency", "Errors", "Saturation", "Traffic", "Cost"];
 
 const DATA = CATEGORIES.map((category, r) => {
@@ -235,7 +282,7 @@ const DATA = CATEGORIES.map((category, r) => {
 
 const SERIES = Array.from({ length: ${cfg.count} }, (_, i) => ({ key: \`s\${i + 1}\`, label: \`Series \${i + 1}\` }));
 
-<RadarChart\n${props.join("\n")}\n/>`;
+${paletteConst(cfg.palette)}<RadarChart\n${props.join("\n")}\n/>`;
 }
 
 function SeriesCountStory() {
@@ -249,13 +296,13 @@ function SeriesCountStory() {
   return (
     <StoryPlayground
       title="How many series — and what happens past six"
-      description="Both ramps have six steps. The seventh series repeats the first — the ramp cycles rather than clamping or inventing a hue, because an undeclared token emits no class at all and would paint nothing. The component logs one dev warning per mount naming the count (not one per series); open the console. This is the shape that degrades fastest: radar polygons overlap by design, so two are a comparison and twenty are a smear — the categorical ramp only delays that to seven."
+      description="The DEFAULT palette (`[]`) has six steps, so the seventh series repeats the first — the list cycles rather than clamping. That is no longer a ceiling: switch the palette to `custom` and nine distinct colours plot without repeating. The component logs one dev warning per mount naming the count (not one per series); open the console. This is the shape that degrades fastest: radar polygons overlap by design, so two are a comparison and twenty are a smear — a longer palette only delays that."
       preview={
         <RadarChart
           data={data}
           angle="category"
           series={series}
-          palette={cfg.palette}
+          palette={PALETTES[cfg.palette]}
           max={100}
           legend="bottom"
           height={320}
@@ -271,7 +318,7 @@ function SeriesCountStory() {
             min={1}
             max={20}
             step={1}
-            hint="1–20. Both ramps have six steps."
+            hint="1–20. The default palette has six steps; `custom` has nine."
           />
           <Field label="jump to">
             <SegmentedControl
@@ -281,14 +328,7 @@ function SeriesCountStory() {
             />
           </Field>
           <Field label="palette">
-            <SegmentedControl
-              value={cfg.palette}
-              options={[
-                { value: "brand", label: "brand" },
-                { value: "categorical", label: "categorical" },
-              ]}
-              onChange={(v) => set("palette", v)}
-            />
+            <SegmentedControl value={cfg.palette} options={PALETTE_OPTIONS} onChange={(v) => set("palette", v)} />
           </Field>
         </ControlPanel>
       }
@@ -415,23 +455,23 @@ function Capabilities() {
 
       <ExampleBlock
         title="palette — and an explicit per-series colour"
-        description="`brand` is a monochrome ramp for series that are steps of one thing; `categorical` is six distinct hues for series that genuinely are separate categories — and on a radar that is usually the right answer, because the polygons overlap at 20% fill and two shades of one hue stop being separable the moment they cross. A per-series `color` beats both, and it is a closed union of six names — never a hex, never a class string."
+        description="`palette` is an ordered list of CSS colours. Leave it off — or pass `[]` — and you get the house brand ramp, a monochrome ladder. On a radar that is usually the WRONG answer: the polygons overlap at 20% fill, so two shades of one hue stop being separable the moment they cross. Pass distinct hues; `token('utility-blue-600')` is how a house colour is spelled as a value, and a hex is just as valid. A per-series `color` beats the palette, and the list is as long as you make it."
         code={PALETTE_CODE}
       >
         <div className="grid w-full gap-4 lg:grid-cols-3">
-          <RefCell label='palette="brand"'>
+          <RefCell label="palette={[]} — the brand ramp">
             <RadarChart data={STATUS_SPOKES} angle="category" series={STATUS_SERIES} max={100} legend="bottom" height={260} aria-label="brand" />
           </RefCell>
-          <RefCell label='palette="categorical"'>
+          <RefCell label="palette={[token(…)]} — distinct house hues">
             <RadarChart
               data={STATUS_SPOKES}
               angle="category"
               series={STATUS_SERIES}
-              palette="categorical"
+              palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600")]}
               max={100}
               legend="bottom"
               height={260}
-              aria-label="categorical"
+              aria-label="distinct hues"
             />
           </RefCell>
           <RefCell label="explicit color per series">
@@ -479,7 +519,14 @@ function WhyBuiltThisWay() {
         code={ANGLE_CODE}
       >
         <Card className="w-full max-w-lg">
-          <RadarChart data={SKILLS} angle="area" series={SKILL_SERIES} palette="categorical" max={100} aria-label="Capabilities" />
+          <RadarChart
+            data={SKILLS}
+            angle="area"
+            series={SKILL_SERIES}
+            palette={[token("utility-brand-600"), token("utility-blue-600")]}
+            max={100}
+            aria-label="Capabilities"
+          />
         </Card>
       </ExampleBlock>
 
@@ -517,7 +564,7 @@ const COMPARE_CODE = `${DATA_LITERAL}
 
 <Card>
   <p className="text-sm font-medium text-secondary">Capability review</p>
-  <RadarChart data={SKILLS} angle="area" series={SERIES} palette="categorical" max={100} formatValue={(v) => \`\${v}/100\`} aria-label="Capability review" />
+  <RadarChart data={SKILLS} angle="area" series={SERIES} palette={[token("utility-brand-600"), token("utility-blue-600")]} max={100} formatValue={(v) => \`\${v}/100\`} aria-label="Capability review" />
 </Card>`;
 
 function RealScreens() {
@@ -527,7 +574,7 @@ function RealScreens() {
 
       <ExampleBlock
         title="A year-over-year capability review"
-        description="Two series on a fixed domain, categorical so the overlap stays readable, with the score formatted out of its maximum."
+        description="Two series on a fixed domain, in distinct hues so the overlap stays readable, with the score formatted out of its maximum."
         code={COMPARE_CODE}
       >
         <Card className="w-full max-w-2xl">
@@ -536,7 +583,7 @@ function RealScreens() {
             data={SKILLS}
             angle="area"
             series={SKILL_SERIES}
-            palette="categorical"
+            palette={[token("utility-brand-600"), token("utility-blue-600")]}
             max={100}
             formatValue={(v) => `${v}/100`}
             aria-label="Capability review"
@@ -566,7 +613,7 @@ const REF_CODE = `${DATA_LITERAL}
 <RadarChart data={SKILLS} angle="area" series={SERIES} max="auto" aria-label="auto domain" />
 
 {/* the monochrome ramp */}
-<RadarChart data={SKILLS} angle="area" series={SERIES} palette="brand" max={100} aria-label="brand" />`;
+<RadarChart data={SKILLS} angle="area" series={SERIES} palette={[]} max={100} aria-label="brand" />`;
 
 /** One labelled cell of the reference matrix. */
 function RefCell({ label, children }: { label: string; children: React.ReactNode }) {
@@ -618,8 +665,8 @@ function Reference() {
           <RefCell label='max="auto"'>
             <RadarChart data={SKILLS} angle="area" series={SKILL_SERIES} legend="none" height={230} aria-label="auto domain" />
           </RefCell>
-          <RefCell label='palette="brand"'>
-            <RadarChart data={SKILLS} angle="area" series={SKILL_SERIES} palette="brand" legend="none" max={100} height={230} aria-label="brand" />
+          <RefCell label="palette={[]} — the brand ramp">
+            <RadarChart data={SKILLS} angle="area" series={SKILL_SERIES} palette={[]} legend="none" max={100} height={230} aria-label="brand" />
           </RefCell>
         </div>
       </ExampleBlock>
@@ -628,6 +675,18 @@ function Reference() {
 }
 
 /* ------------------------------------------------------------------- page */
+
+const CHART_LABELS_NOTE =
+  "One key, and one scope for all six charts — they share ChartFrame, so they share the sentence it renders in place of a plot. The per-instance `emptyMessage` prop still wins over it.";
+
+const CHART_LABELS_CODE = `import { RadarChart, JenosizeUIProvider } from "jenosize-ui";
+
+{/* ONE scope for all six charts — they share ChartFrame, so they share this sentence. */}
+<JenosizeUIProvider labels={{ chart: { empty: "ไม่มีข้อมูล" } }}>{children}</JenosizeUIProvider>
+
+{/* \`emptyMessage\` is per-instance CONTENT and outranks the table, which only supplies the
+    default it falls back to. */}
+<RadarChart data={[]} series={series} emptyMessage="ไม่มีข้อมูลในช่วงนี้" />`;
 
 export function RadarChartPage() {
   return (
@@ -645,6 +704,7 @@ export function RadarChartPage() {
       <WhyBuiltThisWay />
       <RealScreens />
       <Reference />
+      <LabelsBlock note={CHART_LABELS_NOTE} code={CHART_LABELS_CODE} />
     </div>
   );
 }

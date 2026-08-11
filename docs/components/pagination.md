@@ -51,22 +51,23 @@ hand for a table. Use it directly for a card grid or a list.
 
 ### `Pagination`
 
-| Prop               | Type                                        | Default             | Description                                                                         |
-| ------------------ | ------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
-| `page`             | `number`                                    | —                   | The current page, **1-based**.                                                      |
-| `pageCount`        | `number`                                    | —                   | Total number of pages. Floored at 1.                                                |
-| `onPageChange`     | `(page: number) => void`                    | —                   | Fires with the clamped target page.                                                 |
-| `pageSize`         | `number`                                    | —                   | Rows per page. Renders the select when paired with `onPageSizeChange`.              |
-| `pageSizeOptions`  | `readonly number[]`                         | `[10, 25, 50, 100]` | The steps offered in the rows-per-page select.                                      |
-| `onPageSizeChange` | `(size: number) => void`                    | —                   | Fires with the chosen page size.                                                    |
-| `totalItems`       | `number`                                    | —                   | Renders the "240 results" readout.                                                  |
-| `variant`          | `"numbered" \| "compact" \| "minimal"`      | `"numbered"`        | Full strip · arrows plus "Page X of Y" · arrows only.                               |
-| `align`            | `"start" \| "center" \| "end" \| "between"` | `"between"`         | Horizontal distribution.                                                            |
-| `color`            | `"brand" \| "neutral"`                      | `"brand"`           | Tints the whole strip — current-page fill plus every hover, arrows included.        |
-| `goto`             | `boolean`                                   | `false`             | Turns the page readout into an editable jump field. Independent of `variant`.       |
-| `siblingCount`     | `number`                                    | `1`                 | Pages shown either side of the current one. Window width is `siblingCount * 2 + 5`. |
-| `disabled`         | `boolean`                                   | `false`             | Disables every control (used while a table is loading).                             |
-| `className`        | `string`                                    | —                   | Layout/spacing only, merged via `cn()`.                                             |
+| Prop               | Type                                        | Default             | Description                                                                                                                                         |
+| ------------------ | ------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`             | `number`                                    | —                   | The current page, **1-based**.                                                                                                                      |
+| `pageCount`        | `number`                                    | —                   | Total number of pages. Floored at 1.                                                                                                                |
+| `onPageChange`     | `(page: number) => void`                    | —                   | Fires with the clamped target page.                                                                                                                 |
+| `pageSize`         | `number`                                    | —                   | Rows per page. Renders the select when paired with `onPageSizeChange`.                                                                              |
+| `pageSizeOptions`  | `readonly number[]`                         | `[10, 25, 50, 100]` | The steps offered in the rows-per-page select.                                                                                                      |
+| `onPageSizeChange` | `(size: number) => void`                    | —                   | Fires with the chosen page size.                                                                                                                    |
+| `totalItems`       | `number`                                    | —                   | Renders the "240 results" readout.                                                                                                                  |
+| `variant`          | `"numbered" \| "compact" \| "minimal"`      | `"numbered"`        | Full strip · arrows plus "Page X of Y" · arrows only.                                                                                               |
+| `align`            | `"start" \| "center" \| "end" \| "between"` | `"between"`         | Horizontal distribution.                                                                                                                            |
+| `color`            | `"brand" \| "neutral"`                      | `"brand"`           | Tints the whole strip — current-page fill plus every hover, arrows included.                                                                        |
+| `goto`             | `boolean`                                   | `false`             | Turns the page readout into an editable jump field. Independent of `variant`.                                                                       |
+| `siblingCount`     | `number`                                    | `1`                 | Pages shown either side of the current one. Window width is `siblingCount * 2 + 5`.                                                                 |
+| `disabled`         | `boolean`                                   | `false`             | Disables every control (used while a table is loading).                                                                                             |
+| `labels`           | `PaginationLabels`                          | —                   | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`. |
+| `className`        | `string`                                    | —                   | Layout/spacing only, merged via `cn()`.                                                                                                             |
 
 ## Variants
 

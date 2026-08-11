@@ -28,12 +28,14 @@ import { startOfDay } from "date-fns";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useLabels } from "../../lib/labels";
 import { Button } from "../button/Button";
 import { DateInput } from "../date-input/DateInput";
 import { type ControlSize, CONTROL_ICON } from "../field/control-size";
 import { CalendarIcon } from "../icons/core";
 
 import { formatDateValue, toDateInputBound, toDateInputValue, fromDateInputValue } from "./adapter";
+import { DATE_PICKER_LABELS } from "./labels";
 import { resolvePreset, type DatePreset } from "./presets";
 
 import type { DateCalendarSize, DateRangeValue, Era } from "./types";
@@ -312,13 +314,14 @@ export function usePickerDraft<T>(committed: T, commit: "instant" | "confirm", s
 /** The Cancel/Apply row, rendered through `<Popover footer>` — so `Popover` never learns what a date
  *  is; it renders the row and hands back `close()`. */
 export function ApplyRow({ onCancel, onApply, disabled }: { onCancel: () => void; onApply: () => void; disabled?: boolean }) {
+  const t = useLabels("datePicker", DATE_PICKER_LABELS, undefined);
   return (
     <>
       <Button type="button" variant="secondary" color="neutral" size="sm" onClick={onCancel}>
-        Cancel
+        {t.cancel}
       </Button>
       <Button type="button" variant="primary" size="sm" onClick={onApply} disabled={disabled}>
-        Apply
+        {t.apply}
       </Button>
     </>
   );

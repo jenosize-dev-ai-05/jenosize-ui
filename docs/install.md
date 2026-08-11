@@ -385,6 +385,41 @@ import { ThemeProvider, ThemeToggle, useTheme } from "jenosize-ui/theme";
 
 That's it: install by tag, import `theme.css`, add `@source`, render a `<Button/>`.
 
+### Routing — one line, or every nav click is a full page load
+
+If your app is client-routed (Next App Router, React Router), tell the library what a link is.
+Without this every `href` the library renders is a plain `<a>`, which is a **full document
+navigation**: the bundle re-downloads, React re-mounts, and the shell's state — including the
+sidebar's own scroll position — resets on every click.
+
+```tsx
+// a client boundary, at the app root — beside <ThemeProvider>
+import { JenosizeUIProvider } from "jenosize-ui/provider";
+import Link from "next/link";
+
+<JenosizeUIProvider link={Link}>{children}</JenosizeUIProvider>;
+```
+
+One declaration covers every component that renders an `href` — `SidebarNavigation`,
+`HeaderNavigation`, `Breadcrumb`, `DropdownMenu`, `Toast`, `Callout` and `Table`'s row actions.
+`link` takes the **component itself** — `next/link` and React Router's `Link` are both `forwardRef`
+components, and the library renders yours with `createElement`. The library merges `className`,
+`aria-current`, children and handlers onto it, and `Link` forwards them to the anchor it draws.
+React Router names the destination `to`, so that one needs a small wrapper — which must forward its
+rest props, or the merged props are dropped:
+`link={({ href, ...rest }) => <Link to={href} {...rest} />}`.
+
+For one row rather than the whole app, the per-item escape hatch still wins:
+`items={[{ label: "Members", href: "/members", render: <Link href="/members" /> }]}`.
+
+**It is optional.** Mount nothing and every site renders the plain `<a href>` it always did. Full
+doc: [`./link-policy.md`](./link-policy.md).
+
+> **SSR note for `SidebarProvider`.** `storageKey` is client-only — the server cannot read
+> `localStorage`, so the server always renders `defaultCollapsed` and the stored value is applied
+> before first paint, after hydration. For a correct first byte, persist the choice in a cookie and
+> pass `collapsed` instead.
+
 ---
 
 ## g) Forms (optional subpath) and the template bridge

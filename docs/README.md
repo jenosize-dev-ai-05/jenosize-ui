@@ -196,6 +196,8 @@ be documented-but-unreachable.
 **Families (not a single component)**
 
 - [icons](./components/icons.md) — the Tier-2 catalogue on `jenosize-ui/icons*`
+- [helper](./components/helper.md) — the non-component utilities on `jenosize-ui/helper` (today `token()`)
+- [provider](./components/provider.md) — `JenosizeUIProvider` on `jenosize-ui/provider`: app-level `link` / `labels` / date defaults, three contexts and no DOM
 
 ---
 
@@ -217,6 +219,16 @@ be documented-but-unreachable.
   vocabulary (`line` · `dot` · `dashed`), one paint (`src/lib/rule.ts`), and the written register
   of which rules are deliberately NOT in the system and why (a gradient cannot follow a radius or
   turn a corner; a `box-shadow` has no image at all).
+- **[`./link-policy.md`](./link-policy.md)** — the library never owns your router: the app-wide
+  `<JenosizeUIProvider link>` and the per-item `render` escape hatch, the nine sites that render an
+  `href`, and the invariants a swap must keep (`aria-current`, `target`/`rel`, both of Toast's
+  link shapes).
+- **[`./i18n-policy.md`](./i18n-policy.md)** — the library never owns the copy: the ~110 strings
+  twenty-two components author themselves, reachable through `labels` in the same two layers that
+  compose as `link` (app-wide `<JenosizeUIProvider labels>` ＋ a per-instance prop), why a key is a
+  `Label<Ctx>` function rather than a `{token}` grammar, and what is NOT a label (`placeholder`,
+  `emptyMessage`, `aria-label` stay per-instance content and still win). Carries the locale block
+  (`locale` / `timeZone` / `era` / `weekStartsOn`) for the same reason.
 - **[`./type-safety-policy.md`](./type-safety-policy.md)** — a prop must not be looser than the
   thing it describes: closed set → named union, defined-by-`options` → threaded generic,
   genuinely open → an allowlisted reason plus a dev-mode tripwire. Source of truth for AGENTS §4

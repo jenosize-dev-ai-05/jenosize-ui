@@ -510,16 +510,6 @@ export const SEG_PLACEHOLDER: Record<SegName, string> = {
 };
 
 /** Accessible label per segment. */
-export const SEG_LABEL: Record<SegName, string> = {
-  month: "Month",
-  day: "Day",
-  year: "Year",
-  hour: "Hour",
-  minute: "Minute",
-  second: "Second",
-  dayPeriod: "AM/PM",
-};
-
 /** The rendered text of a segment given the current parts + config. */
 export function displaySeg(seg: SegName, p: DateParts, cfg: DateConfig): string {
   if (seg === "dayPeriod") {

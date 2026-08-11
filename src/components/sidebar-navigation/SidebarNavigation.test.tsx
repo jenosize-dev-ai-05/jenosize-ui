@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { axe } from "vitest-axe";
 
@@ -647,6 +648,21 @@ describe("SidebarNavigation", () => {
     expect(within(nav).getByRole("link", { name: "Employee" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("collapsed: the rail width survives a caller's `className` width", () => {
+    // A caller sets a width to fit THEIR labels — the documented, layout-only use of `className`.
+    // Emitted before it, the rail's own `w-16` lost the tailwind-merge `w` group and the collapsed
+    // column rendered at the EXPANDED width with its icons stranded in the middle of it.
+    const { rerender } = render(<SidebarNavigation items={BASIC} className="w-60" />);
+
+    // Expanded: the caller still wins. That half is the contract, not a bug.
+    expect(classes(screen.getByRole("navigation"))).toContain("w-60");
+    expect(classes(screen.getByRole("navigation"))).not.toContain("w-70");
+
+    rerender(<SidebarNavigation items={BASIC} collapsed className="w-60" />);
+    expect(classes(screen.getByRole("navigation"))).toContain("w-16");
+    expect(classes(screen.getByRole("navigation"))).not.toContain("w-60");
+  });
+
   it("collapsed: a row with children becomes a menu trigger, not a link", async () => {
     render(<SidebarNavigation items={NESTED} collapsed />);
     const trigger = screen.getByRole("button", { name: "Employee" });
@@ -778,9 +794,26 @@ describe("SidebarProvider", () => {
         <SidebarNavigation items={BASIC} />
       </SidebarProvider>
     );
-    // Seeded in the FIRST commit — a persisted rail must never render wide for a
-    // frame and then snap, which would animate the width on every page load.
+    // Applied in a LAYOUT effect, which React flushes before the browser paints — so a persisted
+    // rail still never renders wide for a frame and then snaps, and the first render stays
+    // server-deterministic. See the SSR test below for the other half of that contract.
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+  });
+
+  it("renders the SAME rail on the server as on the client's first pass", () => {
+    // The hydration contract, and the whole reason the stored value is not a `useState` seed:
+    // `renderToString` runs no effects and cannot see `localStorage`, so a stored `true` must not
+    // change its output. It used to, and every load for anyone who had ever collapsed the rail
+    // hydrated mismatched — React discarded the subtree and re-rendered the entire shell.
+    localStorage.setItem("jz-test-ssr-sidebar", "true");
+    const html = renderToString(
+      <SidebarProvider storageKey="jz-test-ssr-sidebar">
+        <SidebarTrigger />
+        <SidebarNavigation items={BASIC} />
+      </SidebarProvider>
+    );
+    expect(html).toContain("Collapse sidebar");
+    expect(html).not.toContain("Expand sidebar");
   });
 
   it("reports every change, including ones the user did not make", async () => {

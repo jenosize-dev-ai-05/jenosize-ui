@@ -20,7 +20,7 @@
  * which is exactly the rule whose absence let `leading`/`trailing` land on one of the three.
  *
  * **What this does NOT own: the box.** The root element is the caller's, supplied via `render` —
- * `Card` passes a `<div>` carrying `SURFACE_VARIANT`, the overlays pass their primitive's `Popup`
+ * `Card` passes a `<div>` carrying `surfaceBox(variant, shadow)`, the overlays pass their primitive's `Popup`
  * (which owns motion, `max-h`, `pointer-events` and the `data-[closed]` state). That split is what
  * makes the sharing possible at all: a `Card` rendered INSIDE a `Popup` would be a second box, and a
  * `Card` rendered AS one would have to suppress its own surface for a single consumer.

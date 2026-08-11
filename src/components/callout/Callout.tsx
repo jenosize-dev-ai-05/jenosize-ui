@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { FG, type SemanticColor } from "../../lib/color";
+import { useLinkResolver } from "../../lib/link";
 import { Button } from "../button/Button";
 import { Illustration, type IllustrationType } from "../illustration/Illustration";
 
@@ -10,7 +11,7 @@ import { Illustration, type IllustrationType } from "../illustration/Illustratio
  *
  * It covers four situations that look identical and read differently — nothing matched a search,
  * there is no data yet, a request failed, you are offline — so the component is one shape with a
- * `tone` and a caller-supplied `icon`/copy rather than four components.
+ * `color` and a caller-supplied `icon`/copy rather than four components.
  *
  * **Naming.** `Callout` here is the FULL-PANEL block. An inline banner/alert (a form-level notice,
  * a docs admonition) is a different component and must take a different name — `Banner` or
@@ -62,28 +63,34 @@ interface CalloutBaseProps {
  * (any glyph), the other a member of a CLOSED set we author. A `ReactNode | IllustrationType` union
  * would swallow the union whole — a string is a valid ReactNode — and take the autocomplete with it.
  *
- * **`tone` rides in this union too, and only on the icon side.** It has exactly one job: tinting the
- * glyph. An illustration has no tone axis at all (see `Illustration` — a drawing is not a status
+ * **`color` rides in this union too, and only on the icon side.** It has exactly one job: tinting the
+ * glyph. An illustration has no colour axis at all (see `Illustration` — a drawing is not a status
  * signal; the tone belongs to the copy beside it), so under `illustration` there is nothing for
- * `tone` to colour. The same rule that forbids the icon/illustration contradiction forbids a prop
- * that would sit there doing nothing. */
+ * `color` to paint. The same rule that forbids the icon/illustration contradiction forbids a prop
+ * that would sit there doing nothing.
+ *
+ * It was called `tone` until this pass. `SemanticColor` is the library's ONE colour axis and every
+ * other component that takes it calls it `color` (`Button`, `Badge`, `BadgeGroup`, `ButtonUtility`,
+ * `Indicator`, `Progress`), so a second name for the same six values was a coin-flip at every call
+ * site. `tone` survives elsewhere only where it names a DIFFERENT union — `Separator`'s `RuleTone`,
+ * `Tooltip`'s `TooltipTone` — and there it is the honest word. */
 export type CalloutVisual =
   | {
       /** A glyph, shown in a raised rounded-square container. Sized and tinted by the component. */
       icon?: React.ReactNode;
-      /** Tints the icon container's GLYPH. The container itself is one treatment for every tone.
+      /** Tints the icon container's GLYPH. The container itself is one treatment for every colour.
        *  @default "neutral" */
-      tone?: SemanticColor;
+      color?: SemanticColor;
       illustration?: never;
     }
   | {
       /**
        * A full line-art drawing instead of a glyph — the page-scale visual. Sized from the
-       * Callout's own `size`, and always the reference gray, so there is no `tone` on this branch.
+       * Callout's own `size`, and always the reference gray, so there is no `color` on this branch.
        */
       illustration: IllustrationType;
       icon?: never;
-      tone?: never;
+      color?: never;
     };
 
 export type CalloutProps = CalloutBaseProps & CalloutVisual;
@@ -100,11 +107,11 @@ const ICON_BOX: Record<CalloutSize, string> = {
   lg: "size-14 [&>svg]:size-7",
 };
 
-/* The icon container — ONE treatment for every tone: Untitled UI's `FeaturedIcon` **`modern`**
- * theme, a raised rounded square where the only thing `tone` changes is the GLYPH's colour.
+/* The icon container — ONE treatment for every colour: Untitled UI's `FeaturedIcon` **`modern`**
+ * theme, a raised rounded square where the only thing `color` changes is the GLYPH's own.
  *
- * The shape is not a function of `tone`. It was, once — `neutral` took this raised box and the five
- * colours took a soft tinted CIRCLE — and two silhouettes in one six-cell tone grid read as two
+ * The shape is not a function of `color`. It was, once — `neutral` took this raised box and the five
+ * colours took a soft tinted CIRCLE — and two silhouettes in one six-cell colour grid read as two
  * different kinds of object. UUI ships no soft-wash-on-square theme (`light` is the circle, `modern`
  * is the square), so unifying on the square means unifying on `modern`: colour lands on the glyph.
  *
@@ -129,7 +136,7 @@ const RADIUS: Record<CalloutSize, string> = {
   lg: "rounded-xl",
 };
 
-/** The glyph tint — the ONE thing `tone` still drives. `neutral` is `text-secondary`
+/** The glyph tint — the ONE thing `color` still drives. `neutral` is `text-secondary`
  *  (gray-700/300), which IS UUI `modern`'s gray; the five colours reuse the shared `FG` axis. */
 const GLYPH: Record<SemanticColor, string> = { ...FG, neutral: "text-secondary" };
 
@@ -149,19 +156,22 @@ const DESC_SIZE: Record<CalloutSize, string> = {
   lg: "text-md",
 };
 
-export function Callout({ title, description, icon, illustration, tone = "neutral", size = "md", actions, className }: CalloutProps) {
+export function Callout({ title, description, icon, illustration, color = "neutral", size = "md", actions, className }: CalloutProps) {
+  // ONE hook call for the whole action row — the links are built inside a `.map()`.
+  const resolveLink = useLinkResolver();
+
   return (
     <div className={cn("mx-auto flex w-full max-w-md flex-col items-center justify-center text-center", ROOT_SIZE[size], className)}>
       {/* An illustration is the same slot as the icon, at page scale. The size ladder maps straight
           across (`sm`→`sm`, …), as Untitled UI's own empty state does — the drawing grows with the
           block rather than needing a size of its own. Nothing else crosses over: the drawing has no
-          tone axis, which is why `tone` is `never` on this branch of the props union. */}
+          colour axis, which is why `color` is `never` on this branch of the props union. */}
       {illustration ? <Illustration type={illustration} size={size} /> : null}
 
       {icon ? (
         // The glyph is the component's own chrome, not a caller slot, so it is aria-hidden and
         // does NOT go through <Slot>: the title already carries the accessible message.
-        <span aria-hidden="true" className={cn("flex shrink-0 items-center justify-center", ICON_BOX[size], RAISED_BOX, RADIUS[size], GLYPH[tone])}>
+        <span aria-hidden="true" className={cn("flex shrink-0 items-center justify-center", ICON_BOX[size], RAISED_BOX, RADIUS[size], GLYPH[color])}>
           {icon}
         </span>
       ) : null}
@@ -182,7 +192,7 @@ export function Callout({ title, description, icon, illustration, tone = "neutra
               variant={action.variant === "primary" ? "primary" : "secondary"}
               leading={action.leading}
               onClick={action.onClick}
-              {...(action.href ? { render: <a href={action.href} /> } : null)}
+              {...(action.href ? { render: resolveLink(action.href) } : null)}
             >
               {action.label}
             </Button>

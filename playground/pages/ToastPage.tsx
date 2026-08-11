@@ -25,6 +25,7 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
@@ -1370,7 +1371,7 @@ const showError = () => toast.error("Upload failed", { description: "The file ex
 const TYPES_CODE = `// neutral — no verdict: a release note, a mention, an FYI
 toast.neutral("Release notes are up", { description: "Version 1.4.1 shipped this morning." });
 
-// info — the default (a bare toast() is the same intent), brand-tinted
+// info — the default (a bare toast() is the same intent), blue-tinted
 toast.info("Heads up", { description: "An informational message." });
 
 // success
@@ -1673,6 +1674,23 @@ const PROVIDER_CODE = `// app root — mount exactly once
 
 /* ---------------------------------------------------------------- page */
 
+const TOAST_LABELS_NOTE =
+  "The dismiss ✕ and the viewport's own landmark name. The region name is what a screen reader announces when a toast arrives, so an untranslated one is the first thing a user hears in the wrong language.";
+
+const TOAST_LABELS_CODE = `import { JenosizeUIProvider, ToastProvider, toast } from "jenosize-ui";
+
+{/* A toast card lives inside a PORTAL, so this scope is republished through it rather than
+    threaded — the override reaches the card, its actions and the countdown alike. */}
+<JenosizeUIProvider labels={{ toast: { dismiss: "ปิด", region: "การแจ้งเตือน" } }}>
+  {children}
+  <ToastProvider />
+</JenosizeUIProvider>
+
+{/* The toast's own words are CONTENT you already pass in, so they need no seam. */}
+<button onClick={() => toast.success("บันทึกแล้ว", { description: "การเปลี่ยนแปลงถูกบันทึก" })}>
+  บันทึก
+</button>`;
+
 export function ToastPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -1891,6 +1909,7 @@ export function ToastPage() {
       >
         <CodeBlock code={PROVIDER_CODE} />
       </ExampleBlock>
+      <LabelsBlock note={TOAST_LABELS_NOTE} code={TOAST_LABELS_CODE} />
     </div>
   );
 }

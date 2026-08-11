@@ -1,5 +1,87 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **`HeaderNavigation`'s `secondary="tabs"` tier is a real link again.** It navigated with
+  `globalThis.location.assign()`, the one navigation in the library that rendered no anchor: no
+  ⌘-click, no middle-click, no "open in new tab", no status-bar URL, no `aria-current`, and nothing
+  the app's router or a per-item `render` could reach. Because the tab list sets `activateOnFocus`,
+  **arrow-keying the strip fired a full document navigation on the first keypress**, so the tier could
+  not be traversed by keyboard at all — and `onNavigate` was handed `{} as React.MouseEvent`, so the
+  documented interception pattern threw `TypeError: event.preventDefault is not a function`.
+
+  **New: `TabItem.render`** — the router escape hatch, same shape and name as `NavLink.render` and
+  `BreadcrumbItem.render`. The tier now resolves each row through the shared link layer, and
+  `onNavigate` receives the real event from the element the user pressed.
+
+- **`JenosizeUIProvider` no longer erases an outer `link` when nested.** `labels` and `locale` both
+  merged with the outer context; `link` replaced it. So nesting a provider to translate one table —
+  the documented, tested pattern — reverted every nav row, crumb, toast action, menu row and table row
+  action in that subtree to a plain `<a href>`, i.e. a full document navigation. Production-only, and
+  invisible to every pixel baseline.
+
+- **A disabled row is inert at every width.** A **collapsed** `SidebarNavigation` rail row with
+  `disabled: true` rendered a focusable, clickable, Enter-activatable link, while the same row
+  expanded was correctly inert — one nav, two answers, decided by whether the column was collapsed.
+  A disabled **`DropdownMenu`** row likewise kept its `href` in the DOM: Base UI blocks the click, so
+  right-click → "Open link in new tab" still worked on a forbidden action.
+
+- **New: `DropdownMenuActionItem.render`**, and a collapsed `SidebarNavigation` branch now forwards
+  each row's own `render` into its flyout. A row carrying a hand-picked `<Link>` used to fall back to
+  the provider's link the moment the rail collapsed, breaking the "per item wins" promise at the one
+  site where the row is built by us.
+
+- **The link layer answers "is there a destination?" once.** An empty-string `href` was a `<button>`
+  in a Callout, an inert lockup in a header and an `<a href="">` (a link that reloads the page) in a
+  sidebar brand and every nav row; it is now uniformly no destination. Two browser-external forms that
+  were classified as routes are fixed too — `\\evil.com` (browsers normalise the backslashes to `//`)
+  and a leading space — either of which React Router would have resolved as a path.
+
+- **Kanban:** a dragging bordered column painted its 1px inset ring under its own 2px dashed
+  placeholder rim — 3px of doubled edge where the placeholder means one.
+
+### BREAKING
+
+- **A `<Card>`'s fill and its lift are two axes, not one `variant`.** `surfaceBox()` in
+  `src/lib/surface.ts` is now the one entry point, and the fused vocabulary is gone: `CardVariant` is
+  `"outlined" | "subtle"` (the `"elevated"` member is **removed**), the shadow moves to its own
+  `shadow?: "none" | "xs" … "2xl"` prop, and the exported `SurfaceVariant` / `SURFACE_VARIANTS` are
+  replaced by `CardSurfaceVariant` / `CARD_SURFACE_VARIANTS` / `SurfaceShadow` / `SURFACE_SHADOWS`.
+
+  **The default changed, so this one is not only a compile error.** `variant` now defaults to
+  `"outlined"` where it was `"elevated"`, which means **every un-annotated `<Card>` loses
+  `bg-primary_alt` + `shadow-sm`** — and in the dark theme that fill was the only thing rendering the
+  lift at all, because a black shadow is invisible against a near-black page. Migration:
+  `<Card>` → `<Card variant="outlined" shadow="sm">` to keep exactly what you had; `variant="elevated"`
+  → `variant="outlined" shadow="sm"`; `SurfaceVariant` → `CardSurfaceVariant`.
+
+- **`<KanbanBoard>`'s two surface props collapse into one boolean.** `surface` and `cardSurface` are
+  **removed** in favour of `bordered`, and the public types `KanbanSurface` / `KanbanCardSurface` (both
+  reachable through the root barrel's `export *`) are gone with them. The board's own surfaces are now
+  FIXED rather than caller-chosen — a column well and a card are structural, not themeable, and two
+  props that could disagree with each other was the API inventing a state. Migration:
+  `surface="outlined" cardSurface="outlined"` → `bordered`; any other combination → `bordered` or drop
+  it, then style the column/card content yourself.
+
+- **A chart `palette` is an ordered list of CSS colours, not a named ramp.** `ChartColor` is now any
+  CSS colour string and `ChartPalette` a `readonly ChartColor[]`; the named ramps `"brand"` and
+  `"categorical"` are removed, and `palette="categorical"` is a compile error. **`[]` is the default**
+  and means the house brand ramp — `utility-brand-700 → -200`, six steps, cycling past six with one
+  dev warning per mount. Migration: `palette="brand"` → drop the prop; `palette="categorical"` →
+  `palette={[token("utility-brand-600"), token("utility-blue-600"), …]}`, as long a list as the
+  series list needs. A `color` on a series or datum takes the same values.
+
+  The ceiling was mechanical, never aesthetic: the colour used to travel as a Tailwind **class**
+  (`text-utility-blue-600`) resolved by `fill="currentColor"`, and Tailwind's scanner cannot see a
+  computed class — so six hues was the largest set that could be written as literals. It now travels
+  as `style={{ color }}`, which a scanner never has to see. What replaced the type guarantee: **`token()`**
+  (a generated closed union over every `--color-*` role, so a typo is a compile error) and a dev-mode
+  tripwire that warns on a non-colour value **and by name on the six old hues** — `"green"`, `"red"`
+  and `"blue"` are valid CSS colours, so they would otherwise silently paint the CSS colour instead
+  of the house token.
+
 ## v0.2.0 — 2026-08-10
 
 ### Features

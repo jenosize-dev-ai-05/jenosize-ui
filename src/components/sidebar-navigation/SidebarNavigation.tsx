@@ -2,6 +2,8 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { devWarn } from "../../lib/dev-warn";
+import { useLabels } from "../../lib/labels";
+import { LinkOrButton, useLinkElement } from "../../lib/link";
 import { isNavGroup, isNavSeparator, resolveActive, type NavActionReveal, type NavGroup, type NavItem, type NavLink, type NavRowAction } from "../../lib/nav";
 import { ScrollView } from "../../lib/scroll-area";
 import { SKELETON_WIDTHS } from "../../lib/skeleton";
@@ -13,6 +15,7 @@ import { Skeleton } from "../skeleton/Skeleton";
 import { Tooltip } from "../tooltip/Tooltip";
 
 import { useSidebarContext } from "./context";
+import { SIDEBAR_NAVIGATION_LABELS, type SidebarNavigationLabels } from "./labels";
 
 /* The nav model + the active-row solver live in `src/lib/nav.ts` — `HeaderNavigation` describes the
  * same tree and needs the same longest-prefix matcher, and two copies would be two spellings of one
@@ -307,6 +310,9 @@ export interface SidebarNavigationProps {
   loading?: boolean;
   /** Accessible name for the `<nav>` landmark. @default "Main" */
   "aria-label"?: string;
+  /** Override the component's own copy — the collapse handle's two names. Merges under
+   *  `<JenosizeUIProvider labels={{ sidebarNavigation }}>`; see `docs/i18n-policy.md`. */
+  labels?: SidebarNavigationLabels;
   /** Layout/spacing overrides for the `<nav>` only (merged via `cn()`). Cannot restyle rows. */
   className?: string;
 }
@@ -383,6 +389,7 @@ function RowAction({ action, icon }: { action: NavRowAction; icon: string }) {
 /** A terminal row — `<a>` with an href, `<button>` with only an onClick, inert `<span>` when disabled. */
 function NavRow({ link, ctx, reserve, dot }: { link: NavLink; ctx: RowContext; reserve: boolean; dot: boolean }) {
   const isCurrent = link === ctx.current;
+  const navLink = useLinkElement(link.href);
   const className = cn(
     ROW_BASE,
     dot && GUIDE_DOT_ROW,
@@ -400,26 +407,19 @@ function NavRow({ link, ctx, reserve, dot }: { link: NavLink; ctx: RowContext; r
     link.onClick?.(event);
   };
 
-  let row: React.ReactNode;
-  if (link.disabled) {
-    row = (
-      <span aria-disabled="true" className={className}>
-        {content}
-      </span>
-    );
-  } else if (link.href) {
-    row = (
-      <a href={link.href} aria-current={isCurrent ? "page" : undefined} onClick={handleClick} className={className}>
-        {content}
-      </a>
-    );
-  } else {
-    row = (
-      <button type="button" aria-current={isCurrent ? "page" : undefined} onClick={handleClick} className={className}>
-        {content}
-      </button>
-    );
-  }
+  // A disabled row is an inert `<span>`; everything else goes through the ONE shared control, which
+  // renders the app's router link, a plain `<a>`, or a `<button>` when there is no destination —
+  // all three carrying the same `aria-current`, handler and className. `link.render` wins over the
+  // provider's app-wide `link`.
+  const row: React.ReactNode = link.disabled ? (
+    <span aria-disabled="true" className={className}>
+      {content}
+    </span>
+  ) : (
+    <LinkOrButton render={link.render ?? navLink} className={className} ariaCurrent={isCurrent} onClick={handleClick}>
+      {content}
+    </LinkOrButton>
+  );
 
   return (
     <div className={ROW_WRAP}>
@@ -577,6 +577,7 @@ function railTrigger(link: NavLink, current: boolean, accent: SidebarNavigationA
  *  accessible name — a rail must never ship a nameless control. */
 function RailRow({ link, ctx }: { link: NavLink; ctx: RowContext }) {
   const current = link === ctx.current;
+  const railLink = useLinkElement(link.href);
   const className = railClass(link, current, ctx.accent);
   const icon = <RailIcon link={link} current={current} accent={ctx.accent} />;
 
@@ -585,14 +586,27 @@ function RailRow({ link, ctx }: { link: NavLink; ctx: RowContext }) {
     link.onClick?.(event);
   };
 
-  const element = link.href ? (
-    <a href={link.href} aria-label={link.label} aria-current={current ? "page" : undefined} onClick={handleClick} className={className}>
+  /* A disabled row is an inert `<span>` — the SAME answer `NavRow` gives when expanded. It did not
+   * used to be: `railClass` appends `ROW_DISABLED` (`cursor-not-allowed opacity-50`) and nothing
+   * else, so a `{ label, href, disabled: true }` row rendered a focusable, clickable,
+   * Enter-activatable `<a href>` (or the app's router `<Link>`) announced as an ordinary link. One
+   * nav gave two answers to "is this row usable", and which one you got depended on whether the
+   * column happened to be collapsed. An `<a>` has no disabled state at all, which is why the fix is
+   * to render a different element rather than to add an attribute. */
+  const element = link.disabled ? (
+    /* Shaped to match `NavRow`'s expanded branch exactly — same element, same one attribute — because
+     * these two ARE one row at two widths and the defect was them disagreeing. The label rides an
+     * `sr-only` span rather than `aria-label`: this row is icon-only, and a name set on a span with
+     * no role is dropped by every screen reader, so the rail would go from wrongly-usable to
+     * correctly-inert but nameless. (`link.label` is caller data, not authored copy.) */
+    <span aria-disabled="true" className={className}>
       {icon}
-    </a>
+      <span className="sr-only">{link.label}</span>
+    </span>
   ) : (
-    <button type="button" aria-label={link.label} aria-current={current ? "page" : undefined} onClick={handleClick} className={className}>
+    <LinkOrButton render={link.render ?? railLink} className={className} ariaCurrent={current} ariaLabel={link.label} onClick={handleClick}>
       {icon}
-    </button>
+    </LinkOrButton>
   );
 
   return (
@@ -625,6 +639,10 @@ function toMenuItems(links: NavLink[], ctx: RowContext): DropdownMenuItem[] {
     return {
       label: child.label,
       href: child.href,
+      // The per-item element, forwarded — this row is the SAME `NavLink` the expanded column renders
+      // through `link.render ?? navLink`, so collapsing the rail must not downgrade it to the
+      // provider's link. `DropdownMenuActionItem.render` exists for exactly this hand-off.
+      render: child.render,
       leading: child.leading,
       trailing: child.trailing,
       active: child === ctx.current,
@@ -684,6 +702,7 @@ const BRAND_ROW = "flex items-center gap-2 rounded-lg outline-focus-ring focus-v
 function Brand({ brand, collapsed }: { brand: SidebarNavigationBrand; collapsed: boolean }) {
   const { logo, name, href, onClick } = brand;
   const interactive = href != null || onClick != null;
+  const brandLink = useLinkElement(href);
 
   const content = (
     <>
@@ -713,14 +732,10 @@ function Brand({ brand, collapsed }: { brand: SidebarNavigationBrand; collapsed:
   // An `<a>` with no `href` is NOT a link: it has no role, takes no focus, and answers no Enter key
   // — so a caller who passes only `onClick` (a router that intercepts navigation itself) gets the
   // element that is actually correct for a click target with no destination.
-  return href != null ? (
-    <a href={href} {...shared}>
+  return (
+    <LinkOrButton render={brandLink} className={shared.className} ariaLabel={shared["aria-label"]} onClick={onClick}>
       {content}
-    </a>
-  ) : (
-    <button type="button" {...shared}>
-      {content}
-    </button>
+    </LinkOrButton>
   );
 }
 
@@ -744,9 +759,11 @@ export function SidebarNavigation(props: SidebarNavigationProps) {
     footer,
     toggle = false,
     loading = false,
+    labels,
     className,
   } = props;
   const ariaLabel = props["aria-label"] ?? "Main";
+  const t = useLabels("sidebarNavigation", SIDEBAR_NAVIGATION_LABELS, labels);
 
   const sidebar = useSidebarContext();
   // An explicit prop always wins; otherwise inherit the provider; otherwise open.
@@ -820,8 +837,19 @@ export function SidebarNavigation(props: SidebarNavigationProps) {
         // call). To drop it — a nav nested in a `<Drawer>`, which draws its own — pass
         // `className="border-r-0"`: tailwind-merge resolves both in the `border-w-r` group.
         "border-r border-secondary",
-        collapsed ? "w-16 items-center" : "w-70",
-        className
+        // The EXPANDED width is the caller's to set — it is a function of THEIR labels, and
+        // `className="w-60"` is the documented way to say so (layout only, merged via `cn()`).
+        !collapsed && "w-70",
+        className,
+        // The COLLAPSED width is NOT, and that is why it is emitted AFTER `className` — the one
+        // deliberate ordering asymmetry in this component. A rail is 36px of row plus the column's
+        // own `px-3`; it is derived geometry, not a design number, and no reading of "make my
+        // sidebar 240px wide" means "make the icon rail 240px wide". Emitted BEFORE `className` it
+        // was silently clobbered: tailwind-merge resolves `w-16` and a caller's `w-60` in one group,
+        // so an app that only ever talked about the EXPANDED column got a 240px rail with its icons
+        // stranded in the middle of it — and `items-center` (still ours, still applied) is what made
+        // that read as a layout bug rather than as the caller's own width coming back.
+        collapsed && "w-16 items-center"
       )}
     >
       {brand != null ? (
@@ -892,7 +920,7 @@ export function SidebarNavigation(props: SidebarNavigationProps) {
       {toggle && sidebar ? (
         <button
           type="button"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? t.expand : t.collapse}
           aria-expanded={!collapsed}
           onClick={sidebar.toggle}
           className="group/handle absolute inset-y-0 right-0 z-20 flex w-3 cursor-pointer items-center justify-center outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2"

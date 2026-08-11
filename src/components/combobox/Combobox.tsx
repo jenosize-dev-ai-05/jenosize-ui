@@ -3,6 +3,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnNonNegativeInt } from "../../lib/dev-warn";
+import { LabelsContext, useLabels, usePublishedLabels } from "../../lib/labels";
 import { ScrollView } from "../../lib/scroll-area";
 import { Slot as NodeSlot } from "../../lib/slot";
 import { useDebouncedCallback } from "../../lib/use-debounced";
@@ -17,6 +18,8 @@ import { useControlScrollFade } from "../field/use-control-scroll-fade";
 import { CheckIcon, ChevronDownIcon, LoaderCircleIcon, PlusIcon, XIcon } from "../icons/core";
 import { POPUP_MOTION } from "../overlay/motion";
 import { tagCloseClass, tagContentClass, tagRootClass, tagSlotClass } from "../tag/shared";
+
+import { COMBOBOX_LABELS, type ComboboxLabels } from "./labels";
 
 import type { ComboboxRootProps as BaseComboboxRootProps } from "@base-ui/react/combobox";
 
@@ -341,7 +344,7 @@ function ghostRemainder(optionMap: Map<string, ComboboxOption>, query: string): 
 }
 
 function ComboboxInput({
-  placeholder = "Search…",
+  placeholder,
   leading,
   trailing,
   leadingAddon,
@@ -356,6 +359,7 @@ function ComboboxInput({
   className,
 }: ComboboxInputProps) {
   const { size, multiple, labelId, optionMap, query, anchorRef } = useComboboxContext();
+  const t = useLabels("combobox", COMBOBOX_LABELS, undefined);
   const chips = multiple && display === "tags";
   // The single-select input (plain OR ghost — both keep an opaque, natively-scrolling
   // input) can fade its overflow; border is on the shell → safe to mask the input.
@@ -374,7 +378,7 @@ function ComboboxInput({
   // Count display: the summary replaces the chips, and it also replaces the placeholder — the field
   // is still typeable, but "3 selected" next to a live "Search…" reads as two competing states.
   const showCount = multiple && !chips && selectedCount > 0;
-  const inputPlaceholder = showCount ? undefined : placeholder;
+  const inputPlaceholder = showCount ? undefined : (placeholder ?? t.placeholder);
 
   return (
     <FieldShell
@@ -457,7 +461,7 @@ function ComboboxInput({
                         borrows `Tag`'s close recipe + glyph instead of rendering a whole `<Tag>`
                         (which would have to host this button). One source for the look either way. */}
                     <BaseCombobox.ChipRemove
-                      aria-label={`Remove ${typeof chip.label === "string" ? chip.label : String(value)}`}
+                      aria-label={t.removeValue({ label: typeof chip.label === "string" ? chip.label : String(value) })}
                       className={tagCloseClass(CHIP_SIZE[size])}
                     >
                       <XIcon />
@@ -467,7 +471,7 @@ function ComboboxInput({
               });
             }}
           </BaseCombobox.Value>
-          <BaseCombobox.Input aria-labelledby={labelId} placeholder={placeholder} className={cn(INNER_INPUT, "min-w-[4rem]")} />
+          <BaseCombobox.Input aria-labelledby={labelId} placeholder={placeholder ?? t.placeholder} className={cn(INNER_INPUT, "min-w-[4rem]")} />
         </BaseCombobox.Chips>
       ) : (
         // ONE structure for the ghost-text and plain inputs — the input's position and element type
@@ -530,11 +534,12 @@ interface ComboboxTriggerProps {
 }
 
 function ComboboxTrigger({ className }: ComboboxTriggerProps) {
+  const t = useLabels("combobox", COMBOBOX_LABELS, undefined);
   const { size } = useComboboxContext();
   // The icon size lives HERE, not on the shell: `CONTROL_ICON` is a descendant rule, so on the
   // outer InputGroup it would also resize the chips' own glyphs (see SHELL_SIZE's note).
   return (
-    <BaseCombobox.Trigger aria-label="Show options" className={cn(TRAILING_BTN, CONTROL_ICON[size], className)}>
+    <BaseCombobox.Trigger aria-label={t.showOptions} className={cn(TRAILING_BTN, CONTROL_ICON[size], className)}>
       <BaseCombobox.Icon className="inline-flex transition-transform duration-200 group-data-[popup-open]:rotate-180">
         <ChevronDownIcon />
       </BaseCombobox.Icon>
@@ -552,13 +557,14 @@ interface ComboboxClearProps {
 }
 
 function ComboboxClear({ className }: ComboboxClearProps) {
+  const t = useLabels("combobox", COMBOBOX_LABELS, undefined);
   const { clearable, size } = useComboboxContext();
   if (!clearable) {
     return null;
   }
   // Icon size on the button that owns the icon — not on the shell (see SHELL_SIZE's note).
   return (
-    <BaseCombobox.Clear aria-label="Clear" className={cn(TRAILING_BTN, CONTROL_ICON[size], className)}>
+    <BaseCombobox.Clear aria-label={t.clear} className={cn(TRAILING_BTN, CONTROL_ICON[size], className)}>
       <XIcon />
     </BaseCombobox.Clear>
   );
@@ -799,11 +805,12 @@ interface ComboboxLoadingProps {
   className?: string;
 }
 
-function ComboboxLoading({ children = "Loading…", className }: ComboboxLoadingProps) {
+function ComboboxLoading({ children, className }: ComboboxLoadingProps) {
+  const t = useLabels("combobox", COMBOBOX_LABELS, undefined);
   return (
     <BaseCombobox.Status className={cn("flex items-center justify-center gap-2 px-3 py-6 text-sm text-tertiary [&_svg]:size-4", className)}>
       <LoaderCircleIcon className="animate-spin" />
-      <span>{children}</span>
+      <span>{children ?? t.loading}</span>
     </BaseCombobox.Status>
   );
 }
@@ -829,11 +836,6 @@ function asString(v: unknown): string | null {
 function asStringList(v: unknown): string[] {
   if (Array.isArray(v)) return v.filter((entry): entry is string => typeof entry === "string");
   return typeof v === "string" ? [v] : [];
-}
-
-/** Default `creatable` row copy — the typed query in curly quotes, like UUI's inline actions. */
-function defaultCreateLabel(query: string): React.ReactNode {
-  return `Create “${query}”`;
 }
 
 /** Default row filter: case-insensitive substring match on the label. */
@@ -968,6 +970,10 @@ export interface ComboboxProps<
    *  `Enter` cannot coin it either) — e.g. `(q) => /^\S+@\S+\.\S+$/.test(q)` for a
    *  recipient field. @default always creatable */
   validateCreate?: (query: string) => boolean;
+  /** Override the component's own copy — the trigger, the clear button, a chip's remove name, the
+   *  `creatable` row, and what `placeholder` / `emptyMessage` / the loading line default to. Merges
+   *  under `<JenosizeUIProvider labels={{ combobox }}>`; see `docs/i18n-policy.md`. */
+  labels?: ComboboxLabels;
 }
 
 function ComboboxFlat<Value extends string = string, Multiple extends boolean | undefined = false, Creatable extends boolean | undefined = undefined>(
@@ -978,7 +984,7 @@ function ComboboxFlat<Value extends string = string, Multiple extends boolean | 
     filter,
     loading = false,
     loadingMessage,
-    emptyMessage = "No results found.",
+    emptyMessage,
     placeholder,
     leading,
     trailing,
@@ -993,16 +999,21 @@ function ComboboxFlat<Value extends string = string, Multiple extends boolean | 
     meta,
     creatable = false,
     onCreate,
-    createLabel = defaultCreateLabel,
+    createLabel,
     validateCreate,
     multiple,
     autoHighlight,
     onInputChange,
     searchDebounce = 0,
     onValueChange,
+    labels,
     ...rootProps
   } = props;
 
+  const t = useLabels("combobox", COMBOBOX_LABELS, labels);
+  // The trigger, clear, loading and create rows are separate internal components inside a popup
+  // PORTAL, so this instance's `labels` reaches them through the table, not a prop.
+  const publishedLabels = usePublishedLabels("combobox", labels);
   const size = props.size ?? "md";
   const [query, setQuery] = React.useState("");
 
@@ -1077,68 +1088,70 @@ function ComboboxFlat<Value extends string = string, Multiple extends boolean | 
   const isEmpty = !loading && !showCreate && flattenOptions(rows).length === 0;
 
   return (
-    <ComboboxRoot<Value, Multiple>
-      options={options}
-      multiple={multiple}
-      filter={null}
-      // Highlight the first match while typing so `Enter` picks it — and so `Enter` on a
-      // query that matches nothing lands on the (then only) create row and coins it.
-      autoHighlight={autoHighlight ?? (creatable ? true : undefined)}
-      onValueChange={handleValueChange}
-      onInputChange={handleInputChange}
-      // `rootProps` still carries the caller's `value`/`defaultValue`, typed here as
-      // `CoinedValue<Value, Creatable>` — i.e. plain `string` in the `creatable` case, which the
-      // root's `NoInfer<Value>` cannot express. The widening is real and intended (a coined value is
-      // outside the options union by definition), so it is asserted ONCE, here at the internal
-      // boundary, rather than leaking `string` back into the public prop.
-      {...(rootProps as ComboboxRootProps<Value, Multiple>)}
-    >
-      <ComboboxInput
-        placeholder={placeholder}
-        leading={leading}
-        trailing={trailing}
-        leadingAddon={leadingAddon}
-        trailingAddon={trailingAddon}
-        scrollFade={scrollFade}
-        renderChip={renderChip}
-        display={display}
-        supportingText={supportingText}
-        maxRows={maxRows}
-        // The chip COUNT is only visible inside `Combobox.Value`'s render prop, but the row cap and
-        // the count summary both need it out here — reuse the mirror `creatable` already keeps.
-        selectedCount={selectedValues.length}
+    <LabelsContext.Provider value={publishedLabels}>
+      <ComboboxRoot<Value, Multiple>
+        options={options}
+        multiple={multiple}
+        filter={null}
+        // Highlight the first match while typing so `Enter` picks it — and so `Enter` on a
+        // query that matches nothing lands on the (then only) create row and coins it.
+        autoHighlight={autoHighlight ?? (creatable ? true : undefined)}
+        onValueChange={handleValueChange}
+        onInputChange={handleInputChange}
+        // `rootProps` still carries the caller's `value`/`defaultValue`, typed here as
+        // `CoinedValue<Value, Creatable>` — i.e. plain `string` in the `creatable` case, which the
+        // root's `NoInfer<Value>` cannot express. The widening is real and intended (a coined value is
+        // outside the options union by definition), so it is asserted ONCE, here at the internal
+        // boundary, rather than leaking `string` back into the public prop.
+        {...(rootProps as ComboboxRootProps<Value, Multiple>)}
       >
-        <ComboboxClear />
-        <ComboboxTrigger />
-      </ComboboxInput>
-      <ComboboxContent footer={<ListboxFooter meta={meta} actions={actions} size={size} />}>
-        {loading ? <ComboboxLoading>{loadingMessage}</ComboboxLoading> : null}
-        {isEmpty ? <ComboboxEmpty>{emptyMessage}</ComboboxEmpty> : null}
-        {loading
-          ? null
-          : mapOptions(rows, {
-              item: (opt) => (
-                <ComboboxItem key={opt.value} value={opt.value} disabled={opt.disabled}>
-                  {opt.label ?? opt.value}
-                </ComboboxItem>
-              ),
-              group: (label, groupChildren) => (
-                <ComboboxGroup key={label}>
-                  <ComboboxGroupLabel>{label}</ComboboxGroupLabel>
-                  {groupChildren}
-                </ComboboxGroup>
-              ),
-            })}
-        {/* Last row, after the matches: picking an existing option must always win over
-            coining a new one. Its `value` is the raw query, so Base UI selects exactly
-            what the user typed. */}
-        {showCreate ? (
-          <ComboboxItem value={createQuery} leading={<PlusIcon />} hideIndicator>
-            {createLabel(createQuery)}
-          </ComboboxItem>
-        ) : null}
-      </ComboboxContent>
-    </ComboboxRoot>
+        <ComboboxInput
+          placeholder={placeholder}
+          leading={leading}
+          trailing={trailing}
+          leadingAddon={leadingAddon}
+          trailingAddon={trailingAddon}
+          scrollFade={scrollFade}
+          renderChip={renderChip}
+          display={display}
+          supportingText={supportingText}
+          maxRows={maxRows}
+          // The chip COUNT is only visible inside `Combobox.Value`'s render prop, but the row cap and
+          // the count summary both need it out here — reuse the mirror `creatable` already keeps.
+          selectedCount={selectedValues.length}
+        >
+          <ComboboxClear />
+          <ComboboxTrigger />
+        </ComboboxInput>
+        <ComboboxContent footer={<ListboxFooter meta={meta} actions={actions} size={size} />}>
+          {loading ? <ComboboxLoading>{loadingMessage}</ComboboxLoading> : null}
+          {isEmpty ? <ComboboxEmpty>{emptyMessage ?? t.emptyMessage}</ComboboxEmpty> : null}
+          {loading
+            ? null
+            : mapOptions(rows, {
+                item: (opt) => (
+                  <ComboboxItem key={opt.value} value={opt.value} disabled={opt.disabled}>
+                    {opt.label ?? opt.value}
+                  </ComboboxItem>
+                ),
+                group: (label, groupChildren) => (
+                  <ComboboxGroup key={label}>
+                    <ComboboxGroupLabel>{label}</ComboboxGroupLabel>
+                    {groupChildren}
+                  </ComboboxGroup>
+                ),
+              })}
+          {/* Last row, after the matches: picking an existing option must always win over
+              coining a new one. Its `value` is the raw query, so Base UI selects exactly
+              what the user typed. */}
+          {showCreate ? (
+            <ComboboxItem value={createQuery} leading={<PlusIcon />} hideIndicator>
+              {createLabel ? createLabel(createQuery) : t.create({ query: createQuery })}
+            </ComboboxItem>
+          ) : null}
+        </ComboboxContent>
+      </ComboboxRoot>
+    </LabelsContext.Provider>
   );
 }
 

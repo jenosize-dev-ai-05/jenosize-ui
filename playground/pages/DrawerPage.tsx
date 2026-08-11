@@ -1,6 +1,19 @@
 import * as React from "react";
 
-import { Badge, Button, ButtonUtility, Checkbox, Drawer, Input, Switch, type DrawerSide, type DrawerSize, type PanelDividers } from "../../src";
+import {
+  Badge,
+  Button,
+  ButtonUtility,
+  Checkbox,
+  Drawer,
+  Input,
+  OVERLAY_BACKDROPS,
+  Switch,
+  type DrawerSide,
+  type DrawerSize,
+  type OverlayBackdrop,
+  type PanelDividers,
+} from "../../src";
 import { FunnelIcon, MenuIcon, ShoppingCartIcon, SlidersIcon, TrashIcon } from "../../src/entries/icons";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlSelect } from "../ui/controls/ControlSelect";
@@ -38,6 +51,7 @@ const DIVIDERS: ReadonlyArray<{ value: PanelDividers; label: string }> = [
 type SinkState = {
   side: DrawerSide;
   size: DrawerSize;
+  backdrop: OverlayBackdrop;
   showClose: boolean;
   dividers: PanelDividers;
   dismissible: boolean;
@@ -50,6 +64,7 @@ function buildSinkCode(s: SinkState): string {
     `  trigger={<Button variant="secondary">Open drawer</Button>}`,
     s.side === "right" ? null : `  side="${s.side}"`,
     s.size === "md" ? null : `  size="${s.size}"`,
+    s.backdrop === "scrim" ? null : `  backdrop="${s.backdrop}"`,
     s.showClose ? null : `  showClose={false}`,
     s.dividers === "line" ? null : `  dividers="${s.dividers}"`,
     s.dismissible ? null : `  dismissible={false}`,
@@ -78,6 +93,7 @@ function KitchenSink() {
   const [s, setS] = React.useState<SinkState>({
     side: "right",
     size: "md",
+    backdrop: "scrim",
     showClose: true,
     dividers: "line",
     dismissible: true,
@@ -95,6 +111,7 @@ function KitchenSink() {
           trigger={<Button variant="secondary">Open drawer</Button>}
           side={s.side}
           size={s.size}
+          backdrop={s.backdrop}
           showClose={s.showClose}
           dividers={s.dividers}
           dismissible={s.dismissible}
@@ -124,6 +141,13 @@ function KitchenSink() {
           <Field label="size">
             <SegmentedControl value={s.size} onChange={(v) => set("size", v)} options={SIZES} />
           </Field>
+          <ControlSelect
+            label="backdrop"
+            value={s.backdrop}
+            options={OVERLAY_BACKDROPS}
+            onChange={(v) => set("backdrop", v)}
+            hint="`blur` trades the 50% curtain for a 20% wash ＋ a 6px frost — open the drawer to compare."
+          />
           <ControlToggle label="showClose" checked={s.showClose} onChange={(v) => set("showClose", v)} />
           <ControlSelect label="dividers" value={s.dividers} options={DIVIDERS} onChange={(v) => set("dividers", v)} />
           <ControlToggle label="dismissible" checked={s.dismissible} onChange={(v) => set("dismissible", v)} />

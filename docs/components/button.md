@@ -118,12 +118,13 @@ export function Example() {
 
 `CloseButton` — square dismiss button with a built-in X glyph. Also accepts native `<button>` attributes via `useRender`.
 
-| Prop                                | Type                           | Default   | Description                                                                                                  |
-| ----------------------------------- | ------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------ |
-| `size`                              | `"xs" \| "sm" \| "md" \| "lg"` | `"sm"`    | Square well: 28 / 36 / 40 / 44px (icon 16 / 20 / 20 / 24px).                                                 |
-| `theme`                             | `"light" \| "dark"`            | `"light"` | `light` = gray icon ladder on normal surfaces; `dark` = constant white/70 + white/20 wash for dark surfaces. |
-| `label`                             | `string`                       | `"Close"` | Accessible name (`aria-label`).                                                                              |
-| `render` / `className` / `disabled` | —                              | —         | Same contracts as `Button`.                                                                                  |
+| Prop                                | Type                           | Default   | Description                                                                                                                                         |
+| ----------------------------------- | ------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`                              | `"xs" \| "sm" \| "md" \| "lg"` | `"sm"`    | Square well: 28 / 36 / 40 / 44px (icon 16 / 20 / 20 / 24px).                                                                                        |
+| `theme`                             | `"light" \| "dark"`            | `"light"` | `light` = gray icon ladder on normal surfaces; `dark` = constant white/70 + white/20 wash for dark surfaces.                                        |
+| `label`                             | `string`                       | `"Close"` | Accessible name (`aria-label`).                                                                                                                     |
+| `labels`                            | `CloseButtonLabels`            | —         | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`. |
+| `render` / `className` / `disabled` | —                              | —         | Same contracts as `Button`.                                                                                                                         |
 
 ## Variants
 

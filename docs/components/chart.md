@@ -1,6 +1,6 @@
 # Chart family — shared concepts
 
-> **This is not a component spec.** It is the overview the six chart specs share: the hidden engine, the two palettes, formatting, the accessibility model, and the tokens. Each component's own props live in its own spec — [area-chart](./area-chart.md) · [bar-chart](./bar-chart.md) · [line-chart](./line-chart.md) · [pie-chart](./pie-chart.md) · [radar-chart](./radar-chart.md) · [radial-chart](./radial-chart.md).
+> **This is not a component spec.** It is the overview the six chart specs share: the hidden engine, the palette, formatting, the accessibility model, and the tokens. Each component's own props live in its own spec — [area-chart](./area-chart.md) · [bar-chart](./bar-chart.md) · [line-chart](./line-chart.md) · [pie-chart](./pie-chart.md) · [radar-chart](./radar-chart.md) · [radial-chart](./radial-chart.md).
 
 Six components, one engine:
 
@@ -63,11 +63,11 @@ The polar pair takes a flat `ChartDatum[]` instead (`{ label, value, color? }`),
 ring has no category axis to key against.
 
 ```ts
-type ChartColor = "brand" | "blue" | "green" | "amber" | "red" | "neutral";
-type ChartPalette = "brand" | "categorical";
+type ChartColor = string; // any CSS colour value
+type ChartPalette = readonly ChartColor[]; // `[]` — the default — is the house brand ramp
 type ChartCurve = "monotone" | "linear" | "step";
 type ChartSize = "xs" | "sm" | "md" | "lg";
-type ChartLegendPlacement = "top" | "bottom" | "none";
+type ChartLegendPlacement = "top" | "right" | "bottom" | "left" | "none";
 
 interface ChartSeries<T> {
   key: keyof T & string;
@@ -81,23 +81,55 @@ interface ChartDatum {
 }
 ```
 
-## The two palettes
+## The palette
 
-**`brand` (default)** — the monochrome ramp `utility-brand-700 → -200`. Correct for **ordinal**
-series (this year / last year / forecast), where a hue would imply a category that isn't there. A
-three-series revenue trend rendered green/amber/red reads as _semantic state_ when it isn't.
+`palette` is an **ordered list of CSS colours**. Series with no explicit `color` take them in order,
+and past the list's length it cycles.
 
-**`categorical`** — six distinct hues in order: brand · blue · green · amber · red · neutral, all at
-stop 600. For series that genuinely are separate categories. Usually the right choice on a pie (whose
-slices are categories) and on a multi-series radar (whose polygons overlap).
+```tsx
+import { token } from "jenosize-ui";
 
-Both ramps hold **six** steps. A seventh series cycles the ramp and emits **one** dev warning per
-mount — a silent wrap would hide the caller's mistake, and seven copies of the same warning is noise
-nobody reads. Give the extra series an explicit `color`, or plot fewer.
+<BarChart data={rows} series={series} palette={[token("utility-blue-600"), token("utility-green-600"), "#e11d48"]} />;
+```
 
-`ChartColor` is a **closed union over the six hues `theme.css` actually declares.** That is not
-fussiness: an undeclared utility token emits no class at all — no warning, no error, no gate — so
-`color="pink"` would silently paint nothing and read as a rendering bug.
+**`[]` is the default, and it means the house brand ramp** — `utility-brand-700 → -200`, six steps.
+That is correct for **ordinal** series (this year / last year / forecast), where a hue would imply a
+category that isn't there: a three-series revenue trend rendered green/amber/red reads as _semantic
+state_ when it isn't. For series that genuinely are separate categories — a pie's slices, a radar's
+overlapping polygons — pass distinct hues.
+
+A palette shorter than the series list cycles and emits **one** dev warning per mount, naming the
+count. A silent wrap would hide the caller's mistake, and seven copies of the same warning is noise
+nobody reads. The warning counts **this** palette's steps, so a five-colour list warns at six series.
+
+### Any CSS colour — and why it wasn't always
+
+`ChartColor` is `string`: `"#e11d48"`, `"oklch(62% .21 25)"`, `"var(--color-utility-blue-600)"`, or
+`token("utility-blue-600")`. It used to be a closed union over the six hues `theme.css` declares, and
+the reason was mechanical rather than aesthetic — **the colour travelled as a Tailwind class**
+(`text-utility-blue-600`) resolved by `fill="currentColor"`. Tailwind scans source text, so an
+undeclared or computed class emits nothing at all: no warning, no error, no gate, just an unpainted
+mark. Six hues was not a design ceiling, it was the largest set that could be written as literals.
+
+The colour now travels as `style={{ color }}` (`src/components/chart/palette.ts`), which a scanner
+never has to see, so the ceiling is gone — nine series get nine distinct colours.
+
+**What replaced the type guarantee.** Two things, because a `string` prop cannot carry one:
+
+- **`token()`** (`jenosize-ui` / `jenosize-ui/helper`) takes a **generated closed union** of every
+  `--color-*` role `theme.css` declares and returns `var(--color-…)`. A typo is a compile error.
+  Reach for it for any house colour; hand-writing `var(--color-…)` works but nothing checks it.
+- **A dev-mode tripwire** warns when a value is not a CSS colour at all (a stray class string), and
+  warns by NAME on the six old hues — `"green"`, `"red"` and `"blue"` are valid CSS colours, so they
+  would otherwise silently paint the CSS colour instead of the house token.
+
+Neither catches a misspelled `var(--nope)`: that is valid CSS, invalid at computed-value time, and
+falls back to the inherited colour in silence. `token()` exists precisely so you never write one.
+
+> **`@theme static` in `theme.css` is load-bearing for this.** Tailwind tree-shakes `@theme` vars
+> nothing references out of `:root`; measured, that pruned 9 of 127 — harmless for a token read
+> through a class, silent light-mode-only breakage for one read as a value. `pnpm styles:check`
+> asserts every declared colour token reaches the shipped `:root`.
 
 ## Formatting
 
@@ -138,7 +170,7 @@ All six components carry a gated `toHaveNoViolations` assertion in their own fol
 | Token                                                            | Where                                                                    |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `utility-brand-200…700`                                          | the `brand` series ramp, and the gradient stops under a filled area      |
-| `utility-{brand,blue,green,amber,red,neutral}-600`               | the `categorical` ramp, and every explicit `color`                       |
+| `utility-{brand,blue,green,amber,red,neutral}-600`               | what `token("utility-<hue>-600")` reaches to spell a house palette value |
 | `utility-neutral-100`                                            | grid rules, the polar grid, the radial track ring                        |
 | `utility-neutral-200`                                            | the rule between two bands of a banded axis                              |
 | `utility-neutral-200/20`                                         | the bar chart's hover cursor wash                                        |
@@ -179,8 +211,9 @@ Each spec repeats only what is specific to it; these hold for all six.
   transition", so every chart passes `NO_ANIMATION` to `<Tooltip>` and `usePointerFollow`
   (`ChartTooltip.tsx`) applies `TOOLTIP_FOLLOW` — recharts' own 400ms ease, so the glide is unchanged —
   two animation frames after the tooltip appears. It yields to `prefers-reduced-motion`.
-- **No arbitrary colours.** `color` is a closed union over the six declared hues — never a hex, a
-  class string or a raw ramp stop.
+- **No colour surface beyond `palette` and `color`.** There is no `className` on a mark, no
+  `fill`/`stroke` passthrough and no theme override. The VALUES inside those two props are open —
+  any CSS colour, `token()` for a house one — but where a colour may be applied is not.
 - **No compound parts.** Tier A, flat-only: no `Chart.Tooltip`, no `Chart.Legend`, not even
   internally exported. A compound here unlocks nothing a prop cannot say.
 - **No `<Legend>` in any chart's tree — the legend is laid out in normal flow, on all four sides.**

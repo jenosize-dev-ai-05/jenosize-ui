@@ -3,6 +3,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { INTRINSIC_CELL, INTRINSIC_STACK, IntrinsicWidth } from "../../lib/intrinsic-width";
+import { useLabels } from "../../lib/labels";
 import { SEAMLESS_CONTROL, useSeamlessSlot, warnSeamlessFieldChrome } from "../../lib/seamless";
 import { Slot as NodeSlot } from "../../lib/slot";
 import { BAR_SIZE, CONTROL_ICON, LISTBOX_PX_SM, SHELL_SIZE, SLOT_ICON } from "../field/control-size";
@@ -17,6 +18,8 @@ import { NO_RETURN_FOCUS } from "../overlay/close-reasons";
 import { POPUP_MOTION } from "../overlay/motion";
 import { PopupScrollViewport } from "../overlay/PopupScrollViewport";
 import { Tag, type TagSize } from "../tag/Tag";
+
+import { SELECT_LABELS, type SelectLabels } from "./labels";
 
 export type SelectSize = "sm" | "md" | "lg";
 
@@ -404,6 +407,8 @@ function renderTriggerValue(v: unknown, c: RenderValueCtx): React.ReactNode {
 /* -------------------------------------------------------------------------- */
 
 interface SelectTriggerProps extends Omit<BaseSelect.Trigger.Props, "render" | "className" | "children"> {
+  /** @see SelectProps.labels */
+  labels?: SelectLabels;
   /** Text shown (in `--color-text-quaternary`) when no value is selected. @default "Select…" */
   placeholder?: string;
   /** Multi-select trigger layout: one pill per value, or a compact `"N selected"` count.
@@ -425,7 +430,23 @@ interface SelectTriggerProps extends Omit<BaseSelect.Trigger.Props, "render" | "
 }
 
 function SelectTrigger(props: SelectTriggerProps) {
-  const { placeholder = "Select…", display = "tags", supportingText, maxRows, leading, trailing, leadingAddon, trailingAddon, ...rest } = props;
+  const t = useLabels("select", SELECT_LABELS, props.labels);
+  /* A default PARAMETER is safe here, unlike the `weekStartsOn` defect, because what it defaults TO is
+   * the already-resolved cascade rather than a hard-coded literal: `t.placeholder` is
+   * instance-labels ?? provider ?? shipped. A default param fires on `undefined` — which is precisely
+   * an unset prop — so it lands on the provider's answer instead of shadowing it. */
+  const {
+    placeholder = t.placeholder,
+    labels: _labels,
+    display = "tags",
+    supportingText,
+    maxRows,
+    leading,
+    trailing,
+    leadingAddon,
+    trailingAddon,
+    ...rest
+  } = props;
   const { size, invalid, labelId, multiple, optionMap, seamless, fullWidth, anchorRef } = useSelectContext();
   const slot = useSeamlessSlot();
 
@@ -750,6 +771,9 @@ export interface SelectProps<Value extends string = string, Multiple extends boo
   options: OptionList<SelectOption<Value>>;
   /** Text shown (in `--color-text-quaternary`) when nothing is selected. @default "Select…" */
   placeholder?: string;
+  /** Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`;
+   *  a per-instance key wins. See `docs/i18n-policy.md`. */
+  labels?: SelectLabels;
   /** Multi-select trigger layout — the same contract as `Combobox`: `"tags"` renders one
    *  (view-only) pill per selected value, `"count"` a compact `"N selected"` summary.
    *  @default "tags" */
@@ -788,6 +812,7 @@ function SelectFlat<Value extends string = string, Multiple extends boolean | un
   const {
     options,
     placeholder,
+    labels,
     display,
     supportingText,
     maxRows,
@@ -813,6 +838,7 @@ function SelectFlat<Value extends string = string, Multiple extends boolean | un
     <SelectRoot<Value, Multiple> options={options} fullWidth={fullWidth} {...rootProps}>
       <SelectTrigger
         placeholder={placeholder}
+        labels={labels}
         display={display}
         supportingText={supportingText}
         maxRows={maxRows}

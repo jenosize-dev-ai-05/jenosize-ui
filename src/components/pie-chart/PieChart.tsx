@@ -5,10 +5,12 @@ import { ChartFrame } from "../chart/ChartFrame";
 import { ChartLegendContent } from "../chart/ChartLegend";
 import { ChartTooltipContent } from "../chart/ChartTooltip";
 import { ChartDataTable } from "../chart/DataTable";
+import { DEFAULT_PALETTE } from "../chart/palette";
 import { usePolarData } from "../chart/polar";
 import { Pie, PieChart as RechartsPieChart, Tooltip } from "../chart/primitives";
 import { MARGIN, NO_ANIMATION, PIE_DONUT, PIE_SIZE, POLAR_HOVER, POLAR_ROOT, formatNumber } from "../chart/shared";
 
+import type { ChartLabels } from "../chart/labels";
 import type { ChartDatum, ChartLegendPlacement, ChartPalette, ChartSize, PieDonut, TooltipTone } from "../chart/types";
 
 export interface PieChartProps {
@@ -52,6 +54,9 @@ export interface PieChartProps {
   tooltipTone?: TooltipTone;
   /** @default "No data to display" */
   emptyMessage?: string;
+  /** Override the chart family's own copy — what `emptyMessage` defaults to. One scope for all six
+   *  charts. Merges under `<JenosizeUIProvider labels={{ chart }}>`; see `docs/i18n-policy.md`. */
+  labels?: ChartLabels;
   /** Names the figure and captions the screen-reader data table. */
   "aria-label"?: string;
   /** **Layout/spacing only**, merged via `cn()`. Never restyles a slice or the legend. */
@@ -69,12 +74,13 @@ export function PieChart({
   data,
   donut = "regular",
   size = "md",
-  palette = "brand",
+  palette = DEFAULT_PALETTE,
   legend = "bottom",
   formatValue = formatNumber,
   tooltip = true,
   tooltipTone = "surface",
-  emptyMessage = "No data to display",
+  emptyMessage,
+  labels,
   className,
   "aria-label": ariaLabel,
 }: PieChartProps) {
@@ -93,6 +99,7 @@ export function PieChart({
       height={geometry.height}
       isEmpty={data.length === 0}
       emptyMessage={emptyMessage}
+      labels={labels}
       className={className}
       table={table}
       /* The legend is laid out in NORMAL FLOW by the frame, on whichever side `legend` names — there
@@ -114,8 +121,8 @@ export function PieChart({
            * what every reader expects. Do not "simplify" it to `90 / -270` without re-checking the
            * sweep direction in a browser.
            *
-           * Per-slice colour rides on the datum's own `className` — recharts applies it to the
-           * sector — so there are no `<Cell>` children and the tree stays flat.
+           * Per-slice colour rides on the datum's own `style` — recharts spreads the whole entry into
+           * its sector props — so there are no `<Cell>` children and the tree stays flat.
            */}
           <Pie
             {...NO_ANIMATION}

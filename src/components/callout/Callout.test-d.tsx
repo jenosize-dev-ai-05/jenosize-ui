@@ -18,7 +18,7 @@ export function Valid() {
       {/* Icon only. */}
       <Callout title="No approvals waiting" icon={<Glyph />} />
       {/* Icon + tone: the one branch where a tone has something to colour. */}
-      <Callout title="Something went wrong" icon={<Glyph />} tone="error" />
+      <Callout title="Something went wrong" icon={<Glyph />} color="error" />
       {/* Illustration only — its type is the closed set, and `size` still crosses over. */}
       <Callout title="No files yet" illustration="cloud" size="lg" />
     </>

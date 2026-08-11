@@ -301,6 +301,14 @@ function inlineDefinedNames(text) {
       if (name) names.add(name);
     }
   }
+  // A DEFAULT or NAMESPACE import declared in the snippet binds a name just as a braced one does,
+  // and is just as reproducible by a reader: `import Link from "next/link"` is the router escape
+  // hatch's own example, and the module it names is deliberately NOT a `READER_MODULE` (the
+  // library must not bless one router). Reading only the braced form made the snippet that TEACHES
+  // routing the one snippet the gate rejected.
+  for (const m of text.matchAll(/\bimport\s+(?:type\s+)?(?:\*\s+as\s+)?([A-Za-z_$][\w$]*)\s*(?:,\s*[{*][^;\n]*)?\s+from\b/g)) {
+    names.add(m[1]);
+  }
   return names;
 }
 

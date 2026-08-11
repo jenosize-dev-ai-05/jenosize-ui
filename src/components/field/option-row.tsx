@@ -19,10 +19,11 @@
  * step: our `md` = UUI `sm` = 16px (default), our `lg` = UUI `md` = 20px. No
  * pixel values were invented; `sm` stays unclaimed for a future denser step. */
 
+import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { SURFACE_BASE, SURFACE_PADDING, SURFACE_VARIANT } from "../../lib/surface";
+import { SURFACE_BASE, SURFACE_PADDING, surfaceBox } from "../../lib/surface";
 
 /** The option-scale controls offer `md | lg` only — `md` is the default 16px
  *  step (UUI `sm`) and `lg` the roomy 20px one (UUI `md`). There is no `sm`. */
@@ -78,7 +79,7 @@ export function optionHintClass(size: OptionSize): string {
 export function optionCardClasses(size: OptionSize, opts: { disabled?: boolean } = {}): string {
   return cn(
     SURFACE_BASE,
-    SURFACE_VARIANT.outlined,
+    surfaceBox("outlined", "none"),
     "w-full transition-colors duration-100 ease-linear",
     size === "md" ? SURFACE_PADDING.sm : SURFACE_PADDING.md,
     "has-[[data-checked]]:ring-2 has-[[data-checked]]:ring-brand",
@@ -165,6 +166,13 @@ export interface OptionRowProps extends Omit<React.ComponentPropsWithoutRef<"lab
   bordered?: boolean;
   /** Not-allowed cursor + card cursor; the caller fades the control itself (UUI fades only the control). @default false */
   disabled?: boolean;
+  /**
+   * Give this row its OWN labelable scope, because it is one of N controls inside a single
+   * `Field.Root` (a RadioGroup / CheckboxGroup item). Required there and illegal elsewhere — see
+   * the note on {@link OptionRow}.
+   * @default false
+   */
+  scoped?: boolean;
 }
 
 /**
@@ -173,23 +181,55 @@ export interface OptionRowProps extends Omit<React.ComponentPropsWithoutRef<"lab
  * {@link ControlText} column, with the optional `bordered` card. One
  * implementation so all three share identical whole-row / whole-card click
  * behaviour and card styling.
+ *
+ * **`scoped` makes the row a `Field.Item`, and that is what keeps the ids unique.** Base UI
+ * resolves a control's id as `controlId ?? defaultId`, where `controlId` comes from the nearest
+ * labelable scope — and `Field.Root` IS one, published for a SINGLE control. A group puts N
+ * controls in it, so every option's hidden `<input>` read back the group's one id: measured 6
+ * radios → 2 ids, one per group. Ids must be unique (`label[for]`, `aria-labelledby` and
+ * `aria-describedby` all resolve by id, to whichever element the browser met first), so each
+ * option needs a scope of its own. `Field.Item` is Base UI's own answer — "groups individual
+ * items in a checkbox group or radio group".
+ *
+ * It is **opt-in, not always-on**: `Field.Item` calls `useFieldRootContext` and THROWS without a
+ * `Field.Root` above it, and a lone `<Switch>` / `<Checkbox>` renders this row with no frame at
+ * all. So `scoped` is exactly "I am one of N controls in one Field" — a RadioGroup item always,
+ * a Checkbox only `inGroup`, a Switch never.
+ *
+ * `render` keeps the emitted element the same `<label>` it always was, so no layout, no
+ * `has-[[data-checked]]` selector and no pixel baseline moves.
  */
 export function OptionRow(props: OptionRowProps) {
-  const { size, control, label, hint, labelId, hintId, bordered = false, disabled = false, className, ...labelProps } = props;
+  const { size, control, label, hint, labelId, hintId, bordered = false, disabled = false, scoped = false, className, ...labelProps } = props;
 
-  return (
-    <label
-      className={cn(
-        "inline-flex items-start select-none",
-        OPTION_ROW_GAP[size],
-        disabled ? "cursor-not-allowed" : "cursor-pointer",
-        bordered && optionCardClasses(size, { disabled }),
-        className
-      )}
-      {...labelProps}
-    >
+  const rowClassName = cn(
+    "inline-flex items-start select-none",
+    OPTION_ROW_GAP[size],
+    disabled ? "cursor-not-allowed" : "cursor-pointer",
+    bordered && optionCardClasses(size, { disabled }),
+    className
+  );
+  const children = (
+    <>
       {control}
       <ControlText size={size} label={label} hint={hint} labelId={labelId} hintId={hintId} />
+    </>
+  );
+
+  if (scoped) {
+    /* The caller's `<label>` props ride on the RENDER element, not on `Field.Item` — the part is
+     * typed as a `<div>`, so a `<label>`'s own event types (`currentTarget: HTMLLabelElement`)
+     * do not assign to it. Base UI merges the two prop sets either way. */
+    return (
+      <Field.Item render={<label {...labelProps} />} className={rowClassName}>
+        {children}
+      </Field.Item>
+    );
+  }
+
+  return (
+    <label className={rowClassName} {...labelProps}>
+      {children}
     </label>
   );
 }

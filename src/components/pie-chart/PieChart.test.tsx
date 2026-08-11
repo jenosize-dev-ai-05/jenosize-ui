@@ -8,6 +8,7 @@ import { render } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 
+import { token } from "../../lib/token";
 import { stubChartSize } from "../../test/chart-size";
 
 import { PieChart } from "./PieChart";
@@ -42,12 +43,12 @@ describe("PieChart", () => {
 
   it("colours each slice from the datum itself, so legend and sector cannot disagree", () => {
     const { container } = render(<PieChart data={SLICES} aria-label="Sources" />);
-    const sectors = [...container.querySelectorAll("path.recharts-sector")].map((el) => [...el.classList].find((c) => c.startsWith("text-utility-")));
-    expect(sectors).toEqual(["text-utility-brand-700", "text-utility-brand-600", "text-utility-brand-500"]);
+    const sectors = [...container.querySelectorAll("path.recharts-sector")].map((el) => (el as SVGElement).style.color);
+    expect(sectors).toEqual([token("utility-brand-700"), token("utility-brand-600"), token("utility-brand-500")]);
 
     /* Queried as the figure's own list rather than by a recharts-internal class: a `bottom` legend
        is laid out BELOW the plot box and never reaches the engine at all. */
-    const legend = [...container.querySelectorAll(":scope figure ul li")].map((li) => [...li.classList].find((c) => c.startsWith("text-utility-")));
+    const legend = [...container.querySelectorAll(":scope figure ul li")].map((li) => (li as HTMLElement).style.color);
     expect(legend).toEqual(sectors);
   });
 

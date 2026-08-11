@@ -41,9 +41,12 @@ import {
   type WeekStart,
 } from "../../lib/date";
 import { devWarn } from "../../lib/dev-warn";
+import { useLabels, type LabelReader } from "../../lib/labels";
+import { useLocaleConfig } from "../../lib/locale";
 import { useControllable } from "../../lib/use-controllable";
 
 import { monthGrid, step, viewDays, visibleRange, weekDays, dayColumns } from "./geometry";
+import { CALENDAR_LABELS } from "./labels";
 import { groupByDay, laneMultiDay, packOverlaps } from "./layout";
 
 import type { CalendarConfig, CalendarDay, CalendarDraft, CalendarEvent, CalendarView, DayGroup, LaneResult, PositionedEvent, SlotDuration } from "./types";
@@ -190,9 +193,9 @@ export function useCalendar<E extends CalendarEvent>(options: UseCalendarOptions
     defaultFocusedDate,
     onFocusedDateChange,
     timeZone: timeZoneProp,
-    locale = enUS,
-    weekStartsOn = DEFAULT_WEEK_START,
-    era = "ce",
+    locale: localeProp,
+    weekStartsOn: weekStartsOnProp,
+    era: eraProp,
     now: nowProp,
     hours = [0, 24],
     slotDuration = 30,
@@ -222,7 +225,17 @@ export function useCalendar<E extends CalendarEvent>(options: UseCalendarOptions
   }, [pinned]);
   const now = nowProp ?? autoNow;
 
-  const timeZone = resolveTimeZone(timeZoneProp);
+  /* `prop ?? provider ?? the shipped default`. Deliberately NOT a default parameter: `locale = enUS`
+   * fires on `undefined`, which is exactly what an unset prop is, so it would shadow the provider
+   * entirely and the app-wide setting would silently do nothing. */
+  // The hook itself prints `weekLabel`, so it resolves the table too — from the APP scope only,
+  // since `useCalendar` is a hook and carries no per-instance `labels` prop of its own.
+  const labels = useLabels("calendar", CALENDAR_LABELS, undefined);
+  const app = useLocaleConfig();
+  const locale = localeProp ?? app.locale ?? enUS;
+  const weekStartsOn = weekStartsOnProp ?? app.weekStartsOn ?? DEFAULT_WEEK_START;
+  const era = eraProp ?? app.era ?? "ce";
+  const timeZone = resolveTimeZone(timeZoneProp ?? app.timeZone);
 
   /* Both pairs devWarn ONCE when the caller supplies controlled AND default. Controlled wins —
    * whoever passed the controlled prop is driving, so honouring the seed instead would look like the
@@ -332,7 +345,7 @@ export function useCalendar<E extends CalendarEvent>(options: UseCalendarOptions
   const periodLabel = React.useMemo(() => buildPeriodLabel(view, focusedDate, config), [view, focusedKey, config]); // eslint-disable-line react-hooks/exhaustive-deps
   const rangeLabel = React.useMemo(() => buildRangeLabel(view, focusedDate, config), [view, focusedKey, config]); // eslint-disable-line react-hooks/exhaustive-deps
   const monthLabel = React.useMemo(() => buildMonthLabel(focusedDate, config), [focusedKey, config]); // eslint-disable-line react-hooks/exhaustive-deps
-  const weekLabel = React.useMemo(() => buildWeekLabel(focusedDate, config), [focusedKey, config]); // eslint-disable-line react-hooks/exhaustive-deps
+  const weekLabel = React.useMemo(() => buildWeekLabel(focusedDate, config, labels), [focusedKey, config, labels]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keyed on `now`, not on the focused date — the chip is a fixed marker, not a reflection of where
   // you have navigated to.
   const todayLabel = React.useMemo(() => buildTodayLabel(config), [config]);
@@ -458,9 +471,9 @@ function buildMonthLabel(focused: Date, cfg: CalendarConfig): string {
  * Computed through `differenceInDaysIn` in the configured zone rather than by parsing a formatted
  * day number: `formatIn(…, "d")` returns LOCALE digits, and `parseInt("๖")` is `NaN`.
  */
-function buildWeekLabel(focused: Date, cfg: CalendarConfig): string {
+function buildWeekLabel(focused: Date, cfg: CalendarConfig, t: LabelReader<typeof CALENDAR_LABELS>): string {
   const offset = differenceInDaysIn(focused, startOfMonthIn(focused, cfg.timeZone), cfg.timeZone);
-  return `Week ${Math.floor(offset / 7) + 1}`;
+  return t.weekNumber({ week: Math.floor(offset / 7) + 1 });
 }
 
 /**

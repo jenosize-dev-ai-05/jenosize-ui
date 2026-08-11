@@ -27,6 +27,7 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { DragFileTray, mockEntryReader, type MockBundle, type MockDrop, type MockFile, type MockFolder } from "../ui/DragFileTray";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground } from "../ui/StoryPlayground";
 
@@ -1233,6 +1234,36 @@ const ZONE_STATES_CODE = `{/* idle — the resting surface */}
 {/* no label at all — the surface still names itself from its own text */}
 <Dropzone />`;
 
+const DROPZONE_LABELS_NOTE =
+  "Two scopes meet on this page. `dropzone` owns the drop prompt and every upload status; `fileList` owns each row's cancel, remove and retry controls — icon-only buttons whose names are the only thing announced, plus the sentence read out when an upload fails.";
+
+const DROPZONE_LABELS_CODE = `import { Dropzone, FileList, JenosizeUIProvider } from "jenosize-ui";
+
+{/* TWO scopes, because they are two components — the drop target and the list beneath it. */}
+<JenosizeUIProvider
+  labels={{
+    dropzone: {
+      clickToUpload: "คลิกเพื่ออัปโหลด",
+      dragAndDrop: "หรือลากไฟล์มาวาง",
+      statusUploading: "กำลังอัปโหลด",
+      statusComplete: "เสร็จสิ้น",
+      statusFailed: "ล้มเหลว",
+    },
+    fileList: {
+      cancel: "ยกเลิก",
+      remove: "ลบ",
+      retry: "ลองใหม่",
+      // The name says WHICH file, so the button is not one of six identical "Remove"s.
+      actionForFile: (c) => \`\${c.action} \${c.name}\`,
+    },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+<Dropzone onFilesAccepted={() => {}} labels={{ clickToUpload: "เลือกไฟล์" }} />
+<FileList files={files} labels={{ retry: "ลองใหม่" }} />`;
+
 export function DropzonePage() {
   return (
     <div className="flex flex-col gap-16">
@@ -1393,6 +1424,7 @@ formatFileSize(-1);            // "0 B"    — the reference says "NaN undefined
           </table>
         </Card>
       </ExampleBlock>
+      <LabelsBlock note={DROPZONE_LABELS_NOTE} code={DROPZONE_LABELS_CODE} />
     </div>
   );
 }

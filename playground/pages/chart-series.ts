@@ -11,6 +11,8 @@
  * `new Date()`.
  */
 
+import { token } from "../../src";
+
 import type { ChartDatum, ChartSeries } from "../../src";
 
 /**
@@ -24,7 +26,14 @@ export interface SeriesRow {
   [column: `s${number}`]: number;
 }
 
-/** The ceiling these stories explore. Both ramps have SIX steps — see `src/components/chart/palette.ts`. */
+/**
+ * The ceiling these stories explore.
+ *
+ * There is no longer a ceiling in the API — `palette` is a list as long as the caller makes it. What
+ * still cycles is a palette SHORTER than the series list, and the DEFAULT palette (`[]`, the brand
+ * ramp) has six steps, so six is still the number these stories are about. See
+ * `src/components/chart/palette.ts`.
+ */
 export const MAX_SERIES = 20;
 
 /** The cartesian category axis (Bar / Area / Line). */
@@ -100,11 +109,12 @@ export const STATUS_SERIES: readonly ChartSeries<StatusRow>[] = [
   { key: "down", label: "Down" },
 ];
 
-/** An explicit `color` per series, which wins over either palette. */
+/** An explicit `color` per series, which wins over the palette. `token()` is how a house colour is
+ *  spelled as a VALUE — `color: "green"` would now be the CSS colour of that name, and warns. */
 export const STATUS_SERIES_COLORED: readonly ChartSeries<StatusRow>[] = [
-  { key: "healthy", label: "Healthy", color: "green" },
-  { key: "degraded", label: "Degraded", color: "amber" },
-  { key: "down", label: "Down", color: "red" },
+  { key: "healthy", label: "Healthy", color: token("utility-green-600") },
+  { key: "degraded", label: "Degraded", color: token("utility-amber-600") },
+  { key: "down", label: "Down", color: token("utility-red-600") },
 ];
 
 /** Polar: the same three states as a flat datum list. */
@@ -116,7 +126,7 @@ export const STATUS_DATUMS: readonly ChartDatum[] = [
 
 /** …and with the colour their names already imply. */
 export const STATUS_DATUMS_COLORED: readonly ChartDatum[] = [
-  { label: "Healthy", value: 340, color: "green" },
-  { label: "Degraded", value: 43, color: "amber" },
-  { label: "Down", value: 12, color: "red" },
+  { label: "Healthy", value: 340, color: token("utility-green-600") },
+  { label: "Degraded", value: 43, color: token("utility-amber-600") },
+  { label: "Down", value: 12, color: token("utility-red-600") },
 ];

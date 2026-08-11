@@ -21,6 +21,8 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { DEFAULT_WEEK_START } from "../../lib/date";
+import { useLabels, LabelsContext, usePublishedLabels } from "../../lib/labels";
+import { useLocaleConfig } from "../../lib/locale";
 import { useControllable } from "../../lib/use-controllable";
 import { DEFAULT_FORMAT } from "../date-input/date-utils";
 import { FieldFrame, useFieldValidity } from "../field/field";
@@ -29,6 +31,7 @@ import { Popover } from "../popover/Popover";
 
 import { defaultDisplayFormat, hasTimeSegments, toFormValue, warnFormatMismatch } from "./adapter";
 import { DayGrid } from "./day-picker";
+import { DATE_PICKER_LABELS } from "./labels";
 import {
   ApplyRow,
   BODY,
@@ -85,7 +88,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
     format: formatProp,
     dateInputFormat = DEFAULT_FORMAT,
     commit = "instant",
-    placeholder = "Select dates",
+    placeholder: placeholderProp,
     side = "bottom",
     align = "start",
     label,
@@ -107,13 +110,24 @@ export function DateRangePicker(props: DateRangePickerProps) {
     min,
     max,
     disabledDates,
-    locale = enUS,
-    weekStartsOn = DEFAULT_WEEK_START,
-    era = "ce",
+    locale: localeProp,
+    weekStartsOn: weekStartsOnProp,
+    era: eraProp,
+    labels,
     size = "md",
     defaultMonth,
     className,
   } = props;
+
+  /* `prop ?? provider ?? the shipped default`. NOT a default parameter: `= enUS` fires on
+   * `undefined`, which is what an unset prop is, so it would shadow the app-wide setting. */
+  const t = useLabels("datePicker", DATE_PICKER_LABELS, labels);
+  const publishedLabels = usePublishedLabels("datePicker", labels);
+  const placeholder = placeholderProp ?? t.rangePlaceholder;
+  const app = useLocaleConfig();
+  const locale = localeProp ?? app.locale ?? enUS;
+  const era = eraProp ?? app.era ?? "ce";
+  const weekStartsOn = weekStartsOnProp ?? app.weekStartsOn ?? DEFAULT_WEEK_START;
 
   const hasTime = hasTimeSegments(dateInputFormat);
   const displayFormat = formatProp ?? defaultDisplayFormat(dateInputFormat);
@@ -199,7 +213,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
           carries the real `required` for form validity. */}
       {required && !hideRequiredIndicator ? (
         <span id={requiredId} className="sr-only">
-          required
+          {t.required}
         </span>
       ) : null}
       <TriggerGlyph size={size} />
@@ -207,118 +221,120 @@ export function DateRangePicker(props: DateRangePickerProps) {
   );
 
   return (
-    <FieldFrame
-      label={label}
-      labelId={labelId}
-      messageId={{ hint: hintId, error: errorId }}
-      tooltip={tooltip}
-      tooltipDescription={tooltipDescription}
-      hint={hint}
-      error={error}
-      isInvalid={isInvalid}
-      showError={showError}
-      required={required}
-      hideRequiredIndicator={hideRequiredIndicator}
-      size={size}
-      disabled={disabled}
-      fullWidth={fullWidth}
-      className={className}
-    >
-      <FieldShell
+    <LabelsContext.Provider value={publishedLabels}>
+      <FieldFrame
+        label={label}
+        labelId={labelId}
+        messageId={{ hint: hintId, error: errorId }}
+        tooltip={tooltip}
+        tooltipDescription={tooltipDescription}
+        hint={hint}
+        error={error}
+        isInvalid={isInvalid}
+        showError={showError}
+        required={required}
+        hideRequiredIndicator={hideRequiredIndicator}
         size={size}
-        invalid={isInvalid}
         disabled={disabled}
-        leading={leading}
-        trailing={trailing}
-        leadingAddon={leadingAddon}
-        trailingAddon={trailingAddon}
-        className={cn(
-          "has-[[data-popup-open]]:outline-2 has-[[data-popup-open]]:-outline-offset-2",
-          isInvalid ? "has-[[data-popup-open]]:outline-focus-ring-error" : "has-[[data-popup-open]]:outline-focus-ring"
-        )}
-        onMouseDown={(event) => {
-          if (event.target !== event.currentTarget) return;
-          event.preventDefault();
-          event.currentTarget.querySelector<HTMLElement>("button")?.click();
-        }}
+        fullWidth={fullWidth}
+        className={className}
       >
-        <Popover
-          open={picker.open}
-          onOpenChange={picker.onOpenChange}
-          trigger={trigger}
-          side={side}
-          align={align}
-          size="lg"
-          // Two months plus a rail is well past both of Popover's own caps — see `DatePicker` for why
-          // each is lifted. The popup is `w-max`, so it still hugs exactly what it holds.
-          className="max-h-[var(--available-height)] max-w-none"
-          dividers={commit === "confirm" ? "line" : "none"}
-          aria-label={label ?? "Choose a date range"}
-          footer={commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} /> : undefined}
+        <FieldShell
+          size={size}
+          invalid={isInvalid}
+          disabled={disabled}
+          leading={leading}
+          trailing={trailing}
+          leadingAddon={leadingAddon}
+          trailingAddon={trailingAddon}
+          className={cn(
+            "has-[[data-popup-open]]:outline-2 has-[[data-popup-open]]:-outline-offset-2",
+            isInvalid ? "has-[[data-popup-open]]:outline-focus-ring-error" : "has-[[data-popup-open]]:outline-focus-ring"
+          )}
+          onMouseDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            event.preventDefault();
+            event.currentTarget.querySelector<HTMLElement>("button")?.click();
+          }}
         >
-          <div className={BODY}>
-            {/* Two rows, named — two identical segment triples ("Month, Day, Year" twice) are
-                indistinguishable to a screen reader without saying which END each belongs to. */}
-            <div className="flex items-center gap-2">
-              <TypedRow
-                label="Start date"
-                value={picker.draft.start}
-                onValueChange={(next) => onTypedChange("start", next)}
-                format={dateInputFormat}
-                hasTime={hasTime}
-                era={era}
-                size={size}
-                min={min}
-                max={max}
-              />
-              <span aria-hidden="true" className="shrink-0 text-fg-quaternary">
-                –
-              </span>
-              <TypedRow
-                label="End date"
-                value={picker.draft.end}
-                onValueChange={(next) => onTypedChange("end", next)}
-                format={dateInputFormat}
-                hasTime={hasTime}
-                era={era}
-                size={size}
-                min={min}
-                max={max}
-              />
-            </div>
+          <Popover
+            open={picker.open}
+            onOpenChange={picker.onOpenChange}
+            trigger={trigger}
+            side={side}
+            align={align}
+            size="lg"
+            // Two months plus a rail is well past both of Popover's own caps — see `DatePicker` for why
+            // each is lifted. The popup is `w-max`, so it still hugs exactly what it holds.
+            className="max-h-[var(--available-height)] max-w-none"
+            dividers={commit === "confirm" ? "line" : "none"}
+            aria-label={label ?? t.openRange}
+            footer={commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} /> : undefined}
+          >
+            <div className={BODY}>
+              {/* Two rows, named — two identical segment triples ("Month, Day, Year" twice) are
+                  indistinguishable to a screen reader without saying which END each belongs to. */}
+              <div className="flex items-center gap-2">
+                <TypedRow
+                  label={t.startDate}
+                  value={picker.draft.start}
+                  onValueChange={(next) => onTypedChange("start", next)}
+                  format={dateInputFormat}
+                  hasTime={hasTime}
+                  era={era}
+                  size={size}
+                  min={min}
+                  max={max}
+                />
+                <span aria-hidden="true" className="shrink-0 text-fg-quaternary">
+                  –
+                </span>
+                <TypedRow
+                  label={t.endDate}
+                  value={picker.draft.end}
+                  onValueChange={(next) => onTypedChange("end", next)}
+                  format={dateInputFormat}
+                  hasTime={hasTime}
+                  era={era}
+                  size={size}
+                  min={min}
+                  max={max}
+                />
+              </div>
 
-            <div className={BODY_ROW}>
-              {presets != null && presets.length > 0 ? <PresetRail presets={presets} value={picker.draft} onPick={onPresetPick} /> : null}
-              <DayGrid
-                mode="range"
-                selected={picker.draft}
-                onSelect={(next) => onGridSelect(next as DateRangeValue)}
-                months={months}
-                minNights={minNights}
-                maxNights={maxNights}
-                month={month}
-                onMonthChange={setMonth}
-                min={min}
-                max={max}
-                disabledDates={disabledDates}
-                locale={locale}
-                weekStartsOn={weekStartsOn}
-                era={era}
-                size={size}
-                defaultMonth={defaultMonth}
-              />
+              <div className={BODY_ROW}>
+                {presets != null && presets.length > 0 ? <PresetRail presets={presets} value={picker.draft} onPick={onPresetPick} /> : null}
+                <DayGrid
+                  mode="range"
+                  selected={picker.draft}
+                  onSelect={(next) => onGridSelect(next as DateRangeValue)}
+                  months={months}
+                  minNights={minNights}
+                  maxNights={maxNights}
+                  month={month}
+                  onMonthChange={setMonth}
+                  min={min}
+                  max={max}
+                  disabledDates={disabledDates}
+                  locale={locale}
+                  weekStartsOn={weekStartsOn}
+                  era={era}
+                  size={size}
+                  defaultMonth={defaultMonth}
+                />
+              </div>
             </div>
-          </div>
-        </Popover>
+          </Popover>
 
-        {/* Two hidden inputs, so an uncontrolled form posts both ends. LOCAL midnight, never
-            `toISOString()`. Only the START carries `required`: a `Field` registers one control for
-            validity, and a range with a start and no end is the half-open state the grid is mid-way
-            through — not a second empty field to complain about. */}
-        <Field.Control type="hidden" name={name} required={required} value={toFormValue(committed.start, hasTime)} readOnly />
-        {name == null ? null : <input type="hidden" name={`${name}End`} value={toFormValue(committed.end, hasTime)} readOnly />}
-      </FieldShell>
-    </FieldFrame>
+          {/* Two hidden inputs, so an uncontrolled form posts both ends. LOCAL midnight, never
+              `toISOString()`. Only the START carries `required`: a `Field` registers one control for
+              validity, and a range with a start and no end is the half-open state the grid is mid-way
+              through — not a second empty field to complain about. */}
+          <Field.Control type="hidden" name={name} required={required} value={toFormValue(committed.start, hasTime)} readOnly />
+          {name == null ? null : <input type="hidden" name={`${name}End`} value={toFormValue(committed.end, hasTime)} readOnly />}
+        </FieldShell>
+      </FieldFrame>
+    </LabelsContext.Provider>
   );
 }
 

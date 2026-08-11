@@ -4,12 +4,12 @@ import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 
-import { SURFACE_VARIANT, SURFACE_VARIANTS } from "../../lib/surface";
+import { surfaceBox } from "../../lib/surface";
 
 import { columnInsertionIndex, insertionIndex, structurallyAllowed, toColumnMove, toMove } from "./dnd";
 import { KanbanBoard } from "./KanbanBoard";
 import { keyIntent } from "./keyboard";
-import { CARD_SURFACE, COLUMN_SURFACE } from "./shared";
+import { CARD_WELL, COLUMN_WELL } from "./shared";
 import { cellKey, useKanban } from "./use-kanban";
 
 import type { KanbanColumn, KanbanMove } from "./columns";
@@ -1519,8 +1519,8 @@ describe("KanbanBoard — handle", () => {
   });
 });
 
-describe("KanbanBoard — surface", () => {
-  it("draws the `outlined` well on every column by default", () => {
+describe("KanbanBoard — bordered", () => {
+  it("draws the well on every column by default", () => {
     render(<Harness />);
     for (const section of columnSections()) {
       expect(hasClass(section, "bg-primary")).toBe(true);
@@ -1529,8 +1529,10 @@ describe("KanbanBoard — surface", () => {
     }
   });
 
-  it('drops the fill and the edge under surface="plain"', () => {
-    render(<Harness surface="plain" />);
+  it("drops the fill AND the edge at bordered={false}", () => {
+    // Both, not just the edge: the prop replaced a `surface="plain"` member that dropped the pair,
+    // and in LIGHT a fill-only column is invisible anyway (#FFF on #FFF).
+    render(<Harness bordered={false} />);
     for (const section of columnSections()) {
       expect(hasClass(section, "bg-primary")).toBe(false);
       expect(hasClass(section, "ring-1")).toBe(false);
@@ -1538,60 +1540,39 @@ describe("KanbanBoard — surface", () => {
     }
   });
 
-  it("offers exactly `<Card>`'s variants plus `plain` — the union is DERIVED, not re-listed", () => {
-    // A fourth Card variant must reach the board without a second edit, so the map is a spread of
-    // `SURFACE_VARIANT`. If these ever disagree, one of the two lists was hand-maintained.
-    // Order too, not just membership: the map is a SPREAD, so `plain` is last by construction.
-    expect(Object.keys(COLUMN_SURFACE)).toEqual([...SURFACE_VARIANTS, "plain"]);
-    for (const variant of SURFACE_VARIANTS) expect(COLUMN_SURFACE[variant]).toBe(SURFACE_VARIANT[variant]);
-    expect(COLUMN_SURFACE.plain).toBe("");
-  });
-
-  it('draws the raised panel under surface="elevated" — the member Card defaults to', () => {
-    render(<Harness surface="elevated" />);
-    for (const section of columnSections()) {
-      expect(hasClass(section, "bg-primary_alt")).toBe(true);
-      expect(hasClass(section, "shadow-sm")).toBe(true);
-    }
-  });
-
-  it('draws the sunken well under surface="subtle" — `<Card variant="subtle">`, same recipe', () => {
-    render(<Harness surface="subtle" />);
-    for (const section of columnSections()) {
-      expect(hasClass(section, "bg-sunken")).toBe(true);
-      expect(hasClass(section, "ring-1")).toBe(true);
-      // …and NOT the outlined fill, or the two members would render the same box.
-      expect(hasClass(section, "bg-primary")).toBe(false);
-    }
+  it("is the library's ONE flat in-flow box, not a fourth spelling of it", () => {
+    // `COLUMN_WELL` is `surfaceBox("outlined", "none")` — the same call `<Table>`'s shell and the
+    // `bordered` option row make. If this fails, someone respelled the box locally.
+    expect(COLUMN_WELL).toBe(surfaceBox("outlined", "none"));
   });
 
   it("changes NOTHING but the surface — same corner, same width, same card", () => {
-    // The prop NAMES the surface it sets, so it may not also move the geometry (AGENTS §4): toggling
-    // it must not reflow a board. The card is `elevated` under both members, which is what separates
-    // it from the page once the column's own box is gone.
+    // The prop NAMES the box it draws, so it may not also move the geometry (AGENTS §4): toggling it
+    // must not reflow a board. The card lifts under both values, which is what separates it from the
+    // page once the column's own box is gone.
     const { unmount } = render(<Harness />);
     const walled = columnFor("todo");
     const walledCard = document.querySelector<HTMLElement>('[data-kanban-card="t2"]')!.className;
     const geometry = ["rounded-xl", "w-72", "overflow-hidden"].filter((t) => hasClass(walled, t));
     unmount();
 
-    render(<Harness surface="plain" />);
+    render(<Harness bordered={false} />);
     const plain = columnFor("todo");
     expect(geometry.every((t) => hasClass(plain, t))).toBe(true);
     expect(document.querySelector<HTMLElement>('[data-kanban-card="t2"]')!.className).toBe(walledCard);
   });
 
   it("keeps the well on a COLLAPSED column, because the rail's box is the whole affordance", () => {
-    render(<Harness options={{ columns: COLLAPSIBLE_COLUMNS as Options["columns"], defaultCollapsedColumns: ["todo"] }} surface="plain" />);
+    render(<Harness options={{ columns: COLLAPSIBLE_COLUMNS as Options["columns"], defaultCollapsedColumns: ["todo"] }} bordered={false} />);
     const rail = columnFor("todo");
     expect(hasClass(rail, "bg-primary")).toBe(true);
     expect(hasClass(rail, "ring-1")).toBe(true);
-    // …and its expanded neighbour is still plain, so the exception is the rail's alone.
+    // …and its expanded neighbour is still unbordered, so the exception is the rail's alone.
     expect(hasClass(columnFor("doing"), "ring-1")).toBe(false);
   });
 
   it("applies to the lane cells of a laned board too, and to the header strip", () => {
-    render(<Harness options={{ lanes: { lanes: LANES, getLaneId: (t: Ticket) => t.squad } }} surface="plain" />);
+    render(<Harness options={{ lanes: { lanes: LANES, getLaneId: (t: Ticket) => t.squad } }} bordered={false} />);
     // The header strip's boxes carry `data-kanban-column`; the cells below carry `data-kanban-cell`.
     for (const header of document.querySelectorAll<HTMLElement>("[data-kanban-column]")) {
       expect(hasClass(header, "ring-1")).toBe(false);
@@ -1601,86 +1582,43 @@ describe("KanbanBoard — surface", () => {
     }
   });
 
-  it('has no axe violations under surface="plain"', async () => {
-    const { container } = render(<Harness surface="plain" />);
+  it("has no axe violations at bordered={false}", async () => {
+    const { container } = render(<Harness bordered={false} />);
     expect(await axe(container)).toHaveNoViolations();
   });
 });
 
-describe("KanbanBoard — cardSurface", () => {
-  it("draws the FLAT card by default — `outlined`, the column's own member", () => {
-    // The default deliberately matches `surface`'s: an untouched board is flat throughout, and the
-    // card's 1px edge is the whole separation. If this flips, every baseline shifts.
+describe("KanbanBoard — the card's box", () => {
+  it("LIFTS off its column, with no prop behind it", () => {
+    // The card is the drag object, so it reads as an object above the well: `shadow-sm` in light,
+    // `bg-primary_alt` (one stop up) in dark, where a black shadow composites to a 1/255 step.
     render(<Harness />);
-    const card = cardFor("t2");
-    expect(hasClass(card, "bg-primary")).toBe(true);
-    expect(hasClass(card, "shadow-sm")).toBe(false);
-    // The edge survives, and it is doing all the work — a card with no box is the state the type refuses.
-    expect(hasClass(card, "ring-1")).toBe(true);
-    expect(hasClass(card, "ring-secondary")).toBe(true);
-  });
-
-  it("defaults to the SAME member as the column, so the shipped board carries no shadow at all", () => {
-    render(<Harness />);
-    expect(hasClass(columnFor("todo"), "bg-primary")).toBe(true);
-    expect(hasClass(columnFor("todo"), "shadow-sm")).toBe(false);
-    expect(hasClass(cardFor("t2"), "shadow-sm")).toBe(false);
-  });
-
-  it("is Card's union with NOTHING added — the table IS `SURFACE_VARIANT`, not a copy of it", () => {
-    // A copy would be a second list to keep in step; `COLUMN_SURFACE` spreads only because it adds
-    // a `plain` member of its own. If this fails, someone hand-maintained a duplicate.
-    expect(CARD_SURFACE).toBe(SURFACE_VARIANT);
-    expect(Object.keys(CARD_SURFACE)).toEqual([...SURFACE_VARIANTS]);
-  });
-
-  it('lifts the card under cardSurface="elevated" — the step up to an object above its column', () => {
-    render(<Harness cardSurface="elevated" />);
     const card = cardFor("t2");
     expect(hasClass(card, "bg-primary_alt")).toBe(true);
     expect(hasClass(card, "shadow-sm")).toBe(true);
-    // …and the column stayed flat, which is what the shadow now has something to cast against.
+    expect(hasClass(card, "ring-secondary")).toBe(true);
+    // …and its column stayed flat, which is what the shadow has something to cast against.
     expect(hasClass(columnFor("todo"), "shadow-sm")).toBe(false);
+    expect(hasClass(columnFor("todo"), "bg-primary")).toBe(true);
   });
 
-  it('sinks the card under cardSurface="subtle" — the pairing for an elevated column', () => {
-    render(<Harness cardSurface="subtle" surface="elevated" />);
+  it('is `surfaceBox("outlined", "sm")` — the same box `<Card shadow="sm">` draws', () => {
+    // Imported, never respelled: a copy would be a second string to keep in step with `lib/surface.ts`.
+    expect(CARD_WELL).toBe(surfaceBox("outlined", "sm"));
+  });
+
+  it("ALWAYS draws a box — `bordered={false}` strips the column, never the card", () => {
+    // A card with no box would be a `cursor-grab` on a shape nothing paints. That exclusion used to
+    // live in a type (`KanbanCardSurface` omitted `plain`); now there is no prop that could express it.
+    render(<Harness bordered={false} />);
     const card = cardFor("t2");
-    expect(hasClass(card, "bg-sunken")).toBe(true);
-    // …and its host went the other way, which is the whole point of setting both.
-    expect(hasClass(columnFor("todo"), "bg-primary_alt")).toBe(true);
+    expect(hasClass(card, "bg-primary_alt")).toBe(true);
+    expect(hasClass(card, "shadow-sm")).toBe(true);
+    expect(hasClass(card, "ring-1")).toBe(true);
   });
 
-  it("is INDEPENDENT of the column's surface — neither prop reaches the other's box", () => {
-    const first = render(<Harness />);
-    const walledColumn = columnFor("todo").className;
-    first.unmount();
-
-    // Each render gets its OWN unmount — reusing the first one leaves the second tree mounted, and
-    // `cardFor` then answers with whichever board is earliest in the document.
-    const second = render(<Harness cardSurface="elevated" />);
-    // The column is untouched by the card's member…
-    expect(columnFor("todo").className).toBe(walledColumn);
-    second.unmount();
-
-    render(<Harness surface="subtle" />);
-    // …and the card is untouched by the column's: still the flat default, not the well's fill.
-    expect(hasClass(cardFor("t2"), "bg-primary")).toBe(true);
-    expect(hasClass(cardFor("t2"), "bg-sunken")).toBe(false);
-  });
-
-  it("changes NOTHING but the fill — same corner, same padding, same cursor", () => {
-    // The prop NAMES the surface it sets, so it may not also move the geometry (AGENTS §4).
-    const { unmount } = render(<Harness />);
-    const fixed = ["rounded-lg", "cursor-grab", "p-3", "relative"].filter((t) => hasClass(cardFor("t2"), t));
-    unmount();
-
-    render(<Harness cardSurface="subtle" />);
-    expect(fixed.every((t) => hasClass(cardFor("t2"), t))).toBe(true);
-  });
-
-  it("gives the loading SKELETONS the same surface, so a board does not change shape as it fills", () => {
-    render(<Harness cardSurface="elevated" loading />);
+  it("gives the loading SKELETONS the same box, so a board does not change shape as it fills", () => {
+    render(<Harness loading />);
     const skeletons = document.querySelectorAll<HTMLElement>('[data-kanban-cell] > li[aria-hidden="true"]');
     expect(skeletons.length).toBeGreaterThan(0);
     for (const skeleton of skeletons) {
@@ -1689,15 +1627,13 @@ describe("KanbanBoard — cardSurface", () => {
     }
   });
 
-  it('has no axe violations under cardSurface="subtle"', async () => {
-    const { container } = render(<Harness cardSurface="subtle" />);
-    expect(await axe(container)).toHaveNoViolations();
+  it("keeps its structure independent of the box — same corner, cursor and padding", () => {
+    render(<Harness bordered={false} />);
+    for (const token of ["rounded-lg", "cursor-grab", "p-3", "relative"]) {
+      expect(hasClass(cardFor("t2"), token), token).toBe(true);
+    }
   });
 });
-
-/* ────────────────────────────────────────────────────────────────────────────
- * Column reorder — a second drag axis on the same surface.
- * ──────────────────────────────────────────────────────────────────────────── */
 
 describe("columnInsertionIndex / toColumnMove", () => {
   const COLS = [

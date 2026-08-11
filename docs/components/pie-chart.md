@@ -7,7 +7,7 @@
 - **Import:** `import { PieChart } from "jenosize-ui"`
 - **Peer deps:** none. `recharts` is a plain dependency, never a peer.
 
-Part of the [chart family](./chart.md), which owns the shared concepts: the palettes, formatting, the
+Part of the [chart family](./chart.md), which owns the shared concepts: the palette, formatting, the
 accessibility model and the token table.
 
 ## Anatomy
@@ -26,7 +26,7 @@ reorders.
 ## Usage
 
 ```tsx
-import { Card, PieChart } from "jenosize-ui";
+import { Card, PieChart, token } from "jenosize-ui";
 
 <Card>
   <p className="text-sm font-medium text-secondary">Traffic sources</p>
@@ -36,7 +36,7 @@ import { Card, PieChart } from "jenosize-ui";
       { label: "Organic search", value: 350 },
       { label: "Referral", value: 100 },
     ]}
-    palette="categorical"
+    palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600")]}
     formatValue={(v) => `${v} sessions`}
     aria-label="Traffic sources"
   />
@@ -50,13 +50,14 @@ import { Card, PieChart } from "jenosize-ui";
 | `data`         | `readonly ChartDatum[]`                            | —                           | `{ label, value, color? }` per slice. Slice order is data order, sweeping **clockwise from 12 o'clock**.                                                                                                                                                                                            |
 | `donut`        | `false \| "thin" \| "regular" \| "thick"`          | **`"regular"`**             | How fat the ring is, or `false` for a solid disc. The band is a fraction of the radius (65% / 50% / 35% inner), so it stays proportional across `size`.                                                                                                                                             |
 | `size`         | `"xs" \| "sm" \| "md" \| "lg"`                     | **`"md"`**                  | The radius ladder. **Also sets the height** — a donut's box is its diameter, so this is the one chart with no `height` prop.                                                                                                                                                                        |
-| `palette`      | `"brand" \| "categorical"`                         | **`"brand"`**               | Colours the slices with no explicit `color`.                                                                                                                                                                                                                                                        |
+| `palette`      | `readonly string[]`                                | **`[]`**                    | Colours the slices with no explicit `color`. An ordered list of CSS colours; `[]` is the house brand ramp. `token("utility-blue-600")` spells a house colour as a value. See [the family overview](./chart.md#the-palette).                                                                         |
 | `legend`       | `"top" \| "right" \| "bottom" \| "left" \| "none"` | **`"bottom"`**              | Placement, in normal flow beside the plot. ONE union, never a `showLegend`+`legendPosition` pair — and every member names the side it actually uses.                                                                                                                                                |
 | `formatValue`  | `(value: number) => string`                        | `(v) => v.toLocaleString()` | Formats the tooltip and the data table.                                                                                                                                                                                                                                                             |
 | `tooltip`      | `boolean`                                          | `true`                      | Show the hover tooltip. A one-slice tooltip inverts: the value is the title, the label the caption.                                                                                                                                                                                                 |
 | `tooltipTone`  | `"surface" \| "inverse"`                           | `"surface"`                 | The hover tooltip's surface — the SAME union `<Tooltip>` takes. Both members are correct in **both themes** (the light/dark split lives in the tokens); this picks the tooltip's relationship to the page. `surface` is a raised panel, `inverse` the always-dark chip for a dark stage or imagery. |
 | `emptyMessage` | `string`                                           | `"No data to display"`      | Shown when `data` is empty; the engine is not mounted.                                                                                                                                                                                                                                              |
 | `aria-label`   | `string`                                           | `undefined`                 | Names the `<figure>` and captions the data table.                                                                                                                                                                                                                                                   |
+| `labels`       | `ChartLabels`                                      | —                           | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`.                                                                                                                                                 |
 | `className`    | `string`                                           | `undefined`                 | **Layout/spacing only**, merged via `cn()`.                                                                                                                                                                                                                                                         |
 
 ## Variants
@@ -87,7 +88,7 @@ no pixels.
 
 **`size`** — `xs` · `sm` · `md` · `lg`, setting radius and height together.
 
-**`palette`** — a pie's slices genuinely are separate categories, so `categorical` is usually right here, unlike on a trend where hue would imply a category that isn't there. A per-datum `color` wins over both.
+**`palette`** — a pie's slices genuinely are separate categories, so distinct hues are usually right here, unlike on a trend where hue would imply a category that isn't there. `[]` (the default) is the monochrome brand ramp. A per-datum `color` wins over the palette.
 
 ## States
 
@@ -95,7 +96,7 @@ no pixels.
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **hover**               | The tooltip follows the cursor, and the mark shows an active dot **in the series' own colour** (the reference hardcodes brand on every series — a bug at more than one). |
 | **empty** (`data` `[]`) | `emptyMessage`, centred in the plot box. **The engine is never mounted** — a chart over `[]` renders axes with no domain and looks broken rather than empty.             |
-| **too many series**     | The palette cycles past six and a dev warning names the count, once per mount.                                                                                           |
+| **too many series**     | A series list longer than the palette cycles, and a dev warning names the count, once per mount.                                                                         |
 | **narrow container**    | The container re-measures and the axis thins its ticks (`preserveStartEnd` keeps the first and last).                                                                    |
 | **mount**               | No animation, deliberately.                                                                                                                                              |
 
@@ -123,7 +124,7 @@ no `useChart()` hook, no aggregation. Specific to this component:
 
 ## Do / Don't
 
-**Do** prefer `palette="categorical"` — a pie's slices are categories, not steps of one thing.
+**Do** pass distinct hues — a pie's slices are categories, not steps of one thing, so the default brand ramp is the wrong tool here.
 
 **Do** keep the slice count low; a pie with ten slices is a table.
 

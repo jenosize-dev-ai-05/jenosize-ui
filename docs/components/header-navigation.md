@@ -118,9 +118,10 @@ export function AppHeader({ route }: { route: string }) {
 | `sticky`           | `boolean`                               | `false`     | Pin the bar at `top-0 z-20`; a tabs tier docks under it. See [Sticky](#sticky).                                                                                                                                                       |
 | `mobile`           | `"sheet" \| "none"`                     | `"sheet"`   | Below `lg`: the built-in `<Drawer>` sheet of the same items, or nothing (your app owns it).                                                                                                                                           |
 | `aria-label`       | `string`                                | `"Main"`    | Accessible name for the primary `<nav>` landmark.                                                                                                                                                                                     |
+| `labels`           | `HeaderNavigationLabels`                | —           | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`.                                                                                   |
 | `className`        | `string`                                | —           | Layout/spacing overrides for the `<header>` (merged via `cn()`) — the ONE class hook. Cannot restyle rows.                                                                                                                            |
 
-The item type is `NavLink`, documented in full on [SidebarNavigation](./sidebar-navigation.md): `label` · `href` · `match` · `leading` · `trailing` · `disabled` · `onClick` · `className` · `items`. Two of its fields are column-only and ignored here: `action` (a hover-revealed row control needs a row to hover) and `defaultOpen` (there is nothing to expand in a bar).
+The item type is `NavLink`, documented in full on [SidebarNavigation](./sidebar-navigation.md): `label` · `href` · `match` · `leading` · `trailing` · `disabled` · `onClick` · `render` · `className` · `items`. Two of its fields are column-only and ignored here: `action` (a hover-revealed row control needs a row to hover) and `defaultOpen` (there is nothing to expand in a bar).
 
 ## Route matching
 
@@ -168,7 +169,7 @@ Like all sticky positioning it resolves against the nearest **scrollable ancesto
 
 - The bar is a `<header>` (`role="banner"`), and each tier is its own `<nav>` landmark. **Tier 2 takes its name from the data** — the parent it belongs to — so a page announces "Main" and "Settings" rather than two identical "Main"s. With `subItems` (no parent to name it after) the tier is labelled "Secondary".
 - Exactly one row carries `aria-current="page"`, and the current state is conveyed by fill **and** weight **and** that attribute — never colour alone.
-- A row with an `href` is an `<a>`; a row without one, or a disabled row, is a `<button>`. A `<button>` is never nested inside an `<a>`.
+- A row with an `href` is an `<a>` — or the app's router link, if one is configured via `<JenosizeUIProvider link>` or the row's own `render` (see [`../link-policy.md`](../link-policy.md)). A row without a destination, or a disabled row, is a `<button>`. A `<button>` is never nested inside an `<a>`.
 - `leading`/`trailing` nodes are **not** `aria-hidden`-ed (`docs/slot-policy.md`): a count `<Badge>` is real information and joins the row's accessible name, while an `<Indicator>` hides itself and a bare `<svg>` has no name to announce.
 - The hamburger is named through `ButtonUtility`'s `tooltip`; the sheet is a modal `<Drawer>` carrying the nav's own accessible name, so focus is trapped and ESC closes it — all from Base UI's `Dialog`.
 - `secondary="tabs"` puts route links inside a `role="tablist"`, which claims to control panel visibility that the router actually owns. It exists because the reference ships it; **prefer `buttons`**.

@@ -16,10 +16,8 @@
  * | tick text inherits `text-tertiary` | `text-quaternary` | the ~30-site named axis-label role; the reference just leans on inheritance |
  * | tooltip title `text-white` | `text-fg-white` | `fg-*` is the non-text foreground family; `text-white` is not a role here |
  * | legend swatch `ring-black/10` | `ring-secondary_alt` | `black/10` is a raw colour; `secondary_alt` is the library's alpha hairline for "over an unknown backdrop" |
- * | activeDot `stroke-utility-brand-600` on EVERY series | `stroke="currentColor"` under the series' colour class | the reference hardcodes brand on all three series — a bug at >1 series (see `DOT`/`ACTIVE_DOT` below for why the stroke must be an explicit prop) |
+ * | activeDot `stroke-utility-brand-600` on EVERY series | `stroke="currentColor"` under the series' own colour | the reference hardcodes brand on all three series — a bug at >1 series (see `DOT`/`ACTIVE_DOT` below for why the stroke must be an explicit prop) |
  */
-
-import { cn } from "../../lib/cn";
 
 import type { ChartSize, PieDonut } from "./types";
 
@@ -139,8 +137,8 @@ export const LINE_DASH = { strokeDasharray: "6 4", strokeLinecap: "butt" } as co
  * `stroke: "currentColor"` is load-bearing and is the whole reason this is a function rather than an
  * inline object at each call site: recharts hard-codes `stroke: '#fff'` on the active dot
  * (`component/ActivePoints.js`, the SAME module Line, Area and Radar all render through) and an SVG
- * presentation attribute is only overridden by a real CSS *declaration*. The `text-utility-*` class
- * sets `color`, not `stroke`, so without this the ring stays white — a white disc with a white ring,
+ * presentation attribute is only overridden by a real CSS *declaration*. The series colour sets
+ * `color`, not `stroke`, so without this the ring stays white — a white disc with a white ring,
  * which reads as a HOLE punched in the plot, not a dot. (The `fill` needs no such escape:
  * `fill-bg-primary` IS a declaration, so it beats recharts' `fill` attribute on its own.)
  *
@@ -159,7 +157,8 @@ export const LINE_DASH = { strokeDasharray: "6 4", strokeLinecap: "butt" } as co
 export const DOT_SIZE = { r: 3, activeR: 4, strokeWidth: 2 } as const;
 
 const dot = (color: string | undefined, r: number) => ({
-  className: cn("fill-bg-primary", color),
+  className: "fill-bg-primary",
+  style: { color },
   stroke: "currentColor",
   strokeDasharray: "none",
   strokeWidth: DOT_SIZE.strokeWidth,

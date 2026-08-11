@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
+import { useLabels } from "../../lib/labels";
 import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { type PanelDividers } from "../../lib/panel";
 import { ruleEdge } from "../../lib/rule";
@@ -28,6 +29,8 @@ import {
   type TableRowClick,
   type TableToolbar,
 } from "./columns";
+import { TABLE_LABELS, type TableLabels } from "./labels";
+import { useRowKeyboard } from "./row-keyboard";
 import {
   ALIGN,
   ALIGN_FLEX,
@@ -189,6 +192,12 @@ export interface TableProps<Row, K extends string = string> {
   /** @default "scroll" */
   responsive?: TableResponsive;
 
+  /** Override the table family's own copy — the selection and expansion controls, the empty and
+   *  error states, the toolbar's search + filter names, its selection live region, and card mode's
+   *  sort row. ONE scope for `Table` + its toolbar, cells and cards. Merges under
+   *  `<JenosizeUIProvider labels={{ table }}>`; see `docs/i18n-policy.md`. */
+  labels?: TableLabels;
+
   /** Layout/spacing only. Never restyles internals. */
   className?: string;
 }
@@ -290,8 +299,13 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
     stickyHeader = false,
     maxHeight,
     responsive = "scroll",
+    labels,
     className,
   } = props;
+
+  // Resolved ONCE here and threaded into `cells` / `toolbar` / `cards` as a prop, the same way the
+  // columns travel — this family has no context of its own to hang it on.
+  const t = useLabels("table", TABLE_LABELS, labels);
 
   /* Everything about the DATA comes off the instance, never off a second channel — so the view can
    * never render a different column set, or a different row identity, from the one the engine
@@ -375,6 +389,25 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
 
   const [pendingAction, setPendingAction] = React.useState<PendingConfirm | null>(null);
   const showEmpty = !loading && !error && table.rows.length === 0;
+
+  /* Row-level keyboard navigation — arrows, Space, Shift+arrow, Home/End. Wired whenever a row is
+   * SELECTABLE or carries a click action, because those are the two cases where a row is a control
+   * and not just a line of text. `rowIds` is the render order, so it follows the sort and the page. */
+  const rowIds = React.useMemo(() => table.rows.map(getRowId), [table.rows, getRowId]);
+  const rowNav = useRowKeyboard({
+    rowIds,
+    isDisabled: React.useCallback(
+      (id: string) => {
+        if (!disabledRows) return false;
+        const row = table.rows.find((r) => getRowId(r) === id);
+        return row ? disabledRows(row) : false;
+      },
+      [disabledRows, table.rows, getRowId]
+    ),
+    onToggle: hasSelection ? (selection === "single" ? table.selectOnly : table.toggleRow) : undefined,
+    onExtend: selection === "multiple" ? table.selectRange : undefined,
+    enabled: hasSelection || onRowClick !== null,
+  });
 
   /**
    * Never hide rows without a control to reach them.
@@ -495,7 +528,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
             <Tooltip content={column.tooltip}>
               <button
                 type="button"
-                aria-label={`About ${typeof column.header === "string" ? column.header : column.key}`}
+                aria-label={t.columnInfo({ header: typeof column.header === "string" ? column.header : column.key })}
                 className="cursor-pointer text-fg-quaternary hover:text-tertiary"
               >
                 <CircleAlertIcon className="size-4" />
@@ -522,7 +555,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
           style={pinGutter ? { left: 0 } : undefined}
           className={cn("relative w-10 bg-secondary", geometry.gutterPx, rowSpan ? HEAD_DIVIDER_CELL : null, pinGutter && PIN_BASE)}
         >
-          <span className="sr-only">Expand</span>
+          <span className="sr-only">{t.expandColumn}</span>
         </th>
       ) : null}
       {hasSelection ? (
@@ -534,7 +567,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
         >
           {selection === "multiple" ? (
             <Checkbox
-              aria-label="Select all rows on this page"
+              aria-label={t.selectAll}
               checked={table.selectionState === "page" || table.selectionState === "all"}
               // THIS page, which is what the label promises and what the click does. Read off the
               // global `"some"` instead, the box sat indeterminate on a page with nothing ticked —
@@ -547,7 +580,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
             // `single` has nothing to select-all. UUI renders a checkbox here anyway (its row cell
             // never checks selectionMode) — that is a bug; the honest header for a radio column is
             // an empty one.
-            <span className="sr-only">Select</span>
+            <span className="sr-only">{t.selectColumn}</span>
           )}
         </th>
       ) : null}
@@ -613,7 +646,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
             : visibleColumns.map((column) => renderHeadCell(column))}
           {banded || !rowActions ? null : (
             <th scope="col" className={cn("relative bg-secondary", geometry.actionsPx)}>
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t.actionsColumn}</span>
             </th>
           )}
         </tr>
@@ -655,12 +688,14 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
         ) : error ? (
           <tr>
             <td colSpan={columnSpan}>
-              <TableErrorState error={error} onRetry={onRetry} />
+              <TableErrorState error={error} onRetry={onRetry} t={t} />
             </td>
           </tr>
         ) : showEmpty ? (
           <tr>
-            <td colSpan={columnSpan}>{empty ?? <TableEmptyState isFiltered={table.isFiltered} query={table.query} onClearFilters={table.clearFilters} />}</td>
+            <td colSpan={columnSpan}>
+              {empty ?? <TableEmptyState isFiltered={table.isFiltered} query={table.query} onClearFilters={table.clearFilters} t={t} />}
+            </td>
           </tr>
         ) : (
           table.rows.map((row, rowIndex) => {
@@ -697,7 +732,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
             const twisty = rowExpandable ? (
               <button
                 type="button"
-                aria-label={isOpen ? "Collapse row" : "Expand row"}
+                aria-label={isOpen ? t.collapseRow : t.expandRow}
                 onClick={(event) => {
                   event.stopPropagation();
                   table.toggleExpanded(id);
@@ -715,7 +750,14 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                   aria-selected={hasSelection ? selected : undefined}
                   aria-expanded={rowExpandable ? isOpen : undefined}
                   aria-level={hasRenderedChildRow ? depth + 1 : undefined}
-                  onClick={rowClickable ? activateRow : undefined}
+                  data-row-id={id}
+                  onFocus={() => rowNav.onRowFocus(id)}
+                  onClick={(event) => {
+                    // Shift+click extends the selection instead of running the row's own action —
+                    // doing both would sweep a range AND open a record in one press.
+                    if (rowNav.onRowPointerDown(id, event.shiftKey)) return;
+                    if (rowClickable) activateRow();
+                  }}
                   // WCAG 2.1.1: `onClick` on a `<tr>` with no `tabIndex` and no key handler is
                   // MOUSE-ONLY, and `cursor-pointer` advertised it to mouse users alone. There was no
                   // other way to trigger the action — a row-click table is usually "open this
@@ -725,23 +767,27 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                   // the checkbox and the chevron are already reachable, already announce their state,
                   // and already answer Space/Enter — so focusing the row too would add a second tab
                   // stop per row that does the same thing, on a 50-row page.
-                  tabIndex={rowClickable && onRowClick ? 0 : undefined}
-                  onKeyDown={
-                    rowClickable && onRowClick
-                      ? (event) => {
-                          // Only when the ROW itself has focus. Cells hold checkboxes, the expand
-                          // twisty and the row-action menu; without this guard, Space on a checkbox
-                          // would toggle it AND open the record, and Enter on the menu trigger would
-                          // do both. `event.target` is the deepest element, so comparing it to
-                          // `currentTarget` is what "the row, not something in it" means here.
-                          if (event.target !== event.currentTarget) return;
-                          if (event.key !== "Enter" && event.key !== " ") return;
-                          // Space scrolls the page otherwise, and Enter inside a form would submit.
-                          event.preventDefault();
-                          activateRow();
-                        }
-                      : undefined
-                  }
+                  /* ONE roving tab stop for the whole body — `0` on the active row, `-1` on the
+                   * rest — so a 50-row page still costs one Tab, which is what the "select/expand add
+                   * NO second tab stop" rule was always protecting. A row-click table keeps its own
+                   * stop for the same reason it always had one (WCAG 2.1.1: an `onClick` with no key
+                   * handler is mouse-only). */
+                  tabIndex={rowNav.tabIndexFor(id) ?? (rowClickable && onRowClick ? 0 : undefined)}
+                  onKeyDown={(event) => {
+                    // Arrows / Space / Home / End — row navigation and selection.
+                    rowNav.handlerFor(id)?.(event);
+                    if (event.defaultPrevented) return;
+                    // Enter still ACTIVATES a row-click table. Guarded to the row itself: cells hold
+                    // checkboxes, the twisty and the action menu, and Enter on a menu trigger must not
+                    // also open the record.
+                    if (!(rowClickable && onRowClick)) return;
+                    if (event.target !== event.currentTarget) return;
+                    // Space reaches here only when the row has nothing to SELECT — `useRowKeyboard`
+                    // claims it otherwise. Where both apply, Space picks the row and Enter opens it.
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    activateRow();
+                  }}
                   className={cn(
                     ROW_BASE,
                     geometry.row,
@@ -771,12 +817,12 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                     >
                       <span className="flex items-center" onClick={(event) => event.stopPropagation()}>
                         {selection === "multiple" ? (
-                          <Checkbox aria-label="Select row" checked={selected} disabled={disabled} onCheckedChange={() => table.toggleRow(id)} />
+                          <Checkbox aria-label={t.selectRow} checked={selected} disabled={disabled} onCheckedChange={() => table.toggleRow(id)} />
                         ) : (
                           <input
                             type="radio"
                             name={selectionName}
-                            aria-label="Select row"
+                            aria-label={t.selectRow}
                             checked={selected}
                             disabled={disabled}
                             onChange={() => table.selectOnly(id)}
@@ -839,7 +885,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
                   {rowActions ? (
                     <td className={cn("relative", geometry.actionsPx)} onClick={(event) => event.stopPropagation()}>
                       <div className="flex justify-end">
-                        <RowActionsCell row={row} actions={rowActions} size={size} onConfirm={setPendingAction} />
+                        <RowActionsCell row={row} actions={rowActions} size={size} onConfirm={setPendingAction} t={t} />
                       </div>
                     </td>
                   ) : null}
@@ -894,6 +940,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
       {toolbar || (bulkActions && bulkActions.length > 0) ? (
         <TableToolbarBar
           dividers={dividers}
+          t={t}
           table={table}
           columns={leafColumns}
           toolbar={toolbar}
@@ -923,6 +970,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
           <div className="md:hidden">
             <TableCardStack
               table={table}
+              t={t}
               dividers={dividers}
               columns={visibleColumns}
               getRowId={getRowId}
@@ -972,7 +1020,7 @@ export function Table<Row, K extends string = string>(props: TableProps<Row, K>)
         </div>
       ) : null}
 
-      {pendingAction ? <ConfirmAction action={pendingAction} onClose={() => setPendingAction(null)} /> : null}
+      {pendingAction ? <ConfirmAction action={pendingAction} onClose={() => setPendingAction(null)} t={t} /> : null}
     </div>
   );
 }

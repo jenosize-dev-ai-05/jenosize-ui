@@ -7,7 +7,7 @@ import { ChartFrame } from "../chart/ChartFrame";
 import { ChartLegendContent } from "../chart/ChartLegend";
 import { ChartTooltipContent } from "../chart/ChartTooltip";
 import { ChartDataTable } from "../chart/DataTable";
-import { useCartesianColors } from "../chart/palette";
+import { DEFAULT_PALETTE, useCartesianColors } from "../chart/palette";
 import { resolveMax } from "../chart/polar";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart as RechartsRadarChart, Text, Tooltip } from "../chart/primitives";
 import {
@@ -27,6 +27,7 @@ import {
   formatNumber,
 } from "../chart/shared";
 
+import type { ChartLabels } from "../chart/labels";
 import type { ChartLegendPlacement, ChartPalette, ChartSeries, TooltipTone } from "../chart/types";
 
 export interface RadarChartProps<T extends object> {
@@ -81,6 +82,9 @@ export interface RadarChartProps<T extends object> {
   tooltipTone?: TooltipTone;
   /** @default "No data to display" */
   emptyMessage?: string;
+  /** Override the chart family's own copy — what `emptyMessage` defaults to. One scope for all six
+   *  charts. Merges under `<JenosizeUIProvider labels={{ chart }}>`; see `docs/i18n-policy.md`. */
+  labels?: ChartLabels;
   /** Names the figure and captions the screen-reader data table. */
   "aria-label"?: string;
   /** **Layout/spacing only**, merged via `cn()`. Never restyles a spoke or the grid. */
@@ -199,7 +203,7 @@ export function RadarChart<T extends object>({
   data,
   angle,
   series,
-  palette = "brand",
+  palette = DEFAULT_PALETTE,
   max = "auto",
   gridRings = POLAR_RADIUS_RINGS_DEFAULT,
   height = 320,
@@ -207,7 +211,8 @@ export function RadarChart<T extends object>({
   formatValue = formatNumber,
   tooltip = true,
   tooltipTone = "surface",
-  emptyMessage = "No data to display",
+  emptyMessage,
+  labels,
   className,
   "aria-label": ariaLabel,
 }: RadarChartProps<T>) {
@@ -229,7 +234,7 @@ export function RadarChart<T extends object>({
     return { colorMap, labelMap };
   }, [series, colors]);
 
-  const legendItems = React.useMemo(() => series.map((s, i) => ({ label: s.label, colorClass: colors[i] ?? "" })), [series, colors]);
+  const legendItems = React.useMemo(() => series.map((s, i) => ({ label: s.label, color: colors[i] ?? "" })), [series, colors]);
 
   const domainMax = React.useMemo(() => {
     const values: number[] = [];
@@ -267,6 +272,7 @@ export function RadarChart<T extends object>({
       height={height}
       isEmpty={data.length === 0}
       emptyMessage={emptyMessage}
+      labels={labels}
       className={className}
       table={table}
       /* The legend is laid out in NORMAL FLOW by the frame, on whichever side `legend` names — there
@@ -319,7 +325,7 @@ export function RadarChart<T extends object>({
               <Radar
                 key={s.key}
                 {...NO_ANIMATION}
-                className={color}
+                style={{ color }}
                 dataKey={key}
                 name={s.label}
                 stroke="currentColor"

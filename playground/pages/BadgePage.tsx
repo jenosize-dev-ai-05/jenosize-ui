@@ -25,6 +25,7 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
@@ -765,6 +766,17 @@ const SEAMLESS_CODE = `{/* underline tabs — the active tab is brand, so its ch
 {/* without \`seamless\` a badge keeps its OWN color anywhere — nothing is overridden for you */}
 <Tag trailing={<Badge color="success">Live</Badge>}>Not seamless</Tag>`;
 
+const BADGE_LABELS_NOTE = "A dismissible Badge's ✕ is icon-only, so “Dismiss” is its entire accessible name — the one string this component authors.";
+
+const BADGE_LABELS_CODE = `import { Badge, JenosizeUIProvider } from "jenosize-ui";
+
+{/* App-wide. One key, because a Badge says exactly one thing on its own. */}
+<JenosizeUIProvider labels={{ badge: { dismiss: "ปิด" } }}>{children}</JenosizeUIProvider>
+
+{/* \`dismissLabel\` is per-instance CONTENT and outranks both tiers — it names THIS chip
+    ("Remove the Design tag") rather than translating the library's word for the action. */}
+<Badge onDismiss={() => {}} dismissLabel="ลบแท็ก Design">Design</Badge>`;
+
 export function BadgePage() {
   return (
     <div className="flex flex-col gap-12">
@@ -1318,6 +1330,7 @@ export function BadgePage() {
           </div>
         </div>
       </ExampleBlock>
+      <LabelsBlock note={BADGE_LABELS_NOTE} code={BADGE_LABELS_CODE} />
     </div>
   );
 }

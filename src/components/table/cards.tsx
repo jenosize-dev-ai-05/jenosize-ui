@@ -14,6 +14,7 @@ import { RowActionsCell as CardActions, TableEmptyState, TableErrorState, cellCo
 import { expansionChildren, expansionDetail } from "./columns";
 
 import type { ExpansionResolver, RowActions, TableColumn, TableRowClick } from "./columns";
+import type { TableLabelReader } from "./labels";
 import type { TableSize } from "./shared";
 import type { UseTableResult } from "./use-table";
 
@@ -33,6 +34,8 @@ import type { UseTableResult } from "./use-table";
  */
 export interface TableCardStackProps<Row, K extends string> {
   table: UseTableResult<Row, K>;
+  /** The resolved label reader, threaded from `<Table>` — see `./labels`. */
+  t: TableLabelReader;
   columns: readonly TableColumn<Row, K>[];
   getRowId: (row: Row) => string;
   size: TableSize;
@@ -79,6 +82,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
     onRetry,
     empty,
     onConfirm,
+    t,
   } = props;
 
   // `cardPriority: "primary"` promotes a column into the card's title row (the name/avatar cell);
@@ -95,12 +99,14 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
   if (!loading && error != null) {
     return (
       <div className={pad}>
-        <TableErrorState error={error} onRetry={onRetry} />
+        <TableErrorState error={error} onRetry={onRetry} t={t} />
       </div>
     );
   }
   if (!loading && table.rows.length === 0) {
-    return <div className={pad}>{empty ?? <TableEmptyState isFiltered={table.isFiltered} query={table.query} onClearFilters={table.clearFilters} />}</div>;
+    return (
+      <div className={pad}>{empty ?? <TableEmptyState isFiltered={table.isFiltered} query={table.query} onClearFilters={table.clearFilters} t={t} />}</div>
+    );
   }
 
   if (loading) {
@@ -128,13 +134,13 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
       {sortable.length > 0 ? (
         <div className={cn("flex items-center gap-2 px-4 py-3", ruleEdge(dividers, "bottom"))}>
           <label className="flex items-center gap-2 text-sm text-tertiary">
-            <span className="whitespace-nowrap">Sort by</span>
+            <span className="whitespace-nowrap">{t.sortBy}</span>
             <select
               value={table.sort?.key ?? ""}
               onChange={(event) => table.setSort(event.target.value ? { key: event.target.value as K, dir: table.sort?.dir ?? "asc" } : null)}
               className="h-9 rounded-lg bg-primary px-3 text-sm text-primary ring-1 ring-secondary outline-focus-ring ring-inset focus-visible:outline-2"
             >
-              <option value="">None</option>
+              <option value="">{t.sortNone}</option>
               {sortable.map((column) => (
                 <option key={column.key} value={column.key}>
                   {typeof column.header === "string" ? column.header : column.key}
@@ -186,11 +192,11 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
               <div className="flex items-start gap-3">
                 {selection !== "none" ? (
                   selection === "multiple" ? (
-                    <Checkbox aria-label="Select row" checked={selected} disabled={disabled} onCheckedChange={() => table.toggleRow(id)} />
+                    <Checkbox aria-label={t.selectRow} checked={selected} disabled={disabled} onCheckedChange={() => table.toggleRow(id)} />
                   ) : (
                     <input
                       type="radio"
-                      aria-label="Select row"
+                      aria-label={t.selectRow}
                       checked={selected}
                       disabled={disabled}
                       onChange={() => table.selectOnly(id)}
@@ -226,7 +232,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
                 {rowExpandable ? (
                   <button
                     type="button"
-                    aria-label={isOpen ? "Collapse row" : "Expand row"}
+                    aria-label={isOpen ? t.collapseRow : t.expandRow}
                     aria-expanded={isOpen}
                     onClick={() => table.toggleExpanded(id)}
                     className="flex size-6 shrink-0 items-center justify-center rounded-sm text-fg-quaternary outline-focus-ring hover:text-primary focus-visible:outline-2"
@@ -249,7 +255,7 @@ export function TableCardStack<Row, K extends string>(props: TableCardStackProps
 
               {rowActions ? (
                 <div className={cn("flex justify-end pt-3", ruleEdge(dividers, "top"))}>
-                  <CardActions row={row} actions={rowActions} size={size} onConfirm={onConfirm} />
+                  <CardActions row={row} actions={rowActions} size={size} onConfirm={onConfirm} t={t} />
                 </div>
               ) : null}
             </li>

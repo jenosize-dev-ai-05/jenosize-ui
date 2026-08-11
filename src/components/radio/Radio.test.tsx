@@ -228,4 +228,27 @@ describe("RadioGroup", () => {
     screen.getByText("Go").click();
     expect(submitted).toBe("pro");
   });
+
+  /* Every `id` in a document must be unique — `label[for]`, `aria-labelledby` and
+   * `aria-describedby` all resolve by id, and a browser resolves a duplicate to whichever
+   * element it met first. One `Field.Root` per group publishes ONE control id, so without an
+   * explicit per-option id every option in a group shares it. */
+  it("gives every option its own DOM id, across groups", () => {
+    const { container } = render(
+      <>
+        <Plans aria-label="Plan A" />
+        <Plans aria-label="Plan B" />
+      </>
+    );
+
+    const inputs = [...container.querySelectorAll('input[type="radio"]')];
+    expect(inputs).toHaveLength(6);
+    const ids = inputs.map((el) => el.id);
+    expect(new Set(ids).size).toBe(inputs.length);
+
+    const controls = screen.getAllByRole("radio");
+    expect(controls).toHaveLength(6);
+    const controlIds = controls.map((el) => el.id);
+    expect(new Set(controlIds).size).toBe(controls.length);
+  });
 });

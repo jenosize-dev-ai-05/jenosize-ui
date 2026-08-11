@@ -40,14 +40,6 @@ export const BORDER_PAD: Record<AvatarSize, string> = {
   "2xl": "p-0.5",
 };
 
-export const STATUS: Record<AvatarStatus, { dot: string; label: string }> = {
-  // Untitled UI online dot = success-500 (the dedicated --color-fg-success-secondary role,
-  // one step brighter than the success-600 solid fill).
-  online: { dot: "bg-fg-success-secondary", label: "Online" },
-  // Light neutral dot (≈ gray-300) — a touch lighter than `fg-subtle`/gray-500.
-  offline: { dot: "bg-border-primary", label: "Offline" },
-};
-
 /** Diameter of the bottom-right badge slot (verified check / custom badge), per
  *  size. Kept compact so the indicator sits on the edge without overwhelming the
  *  avatar (the presence dot uses the smaller `AVATAR_SIZE.dot` instead). */

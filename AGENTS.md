@@ -48,19 +48,20 @@ by the MIT sources and stays; brand positioning does not. Enforced by `pnpm lice
 | `pnpm build`                                                         | `tsup` + `build:css` → `dist/`                                                                                                                                                                                                        |
 | `pnpm lint` / `pnpm format:check`                                    | eslint / prettier gates                                                                                                                                                                                                               |
 | `pnpm test:run`                                                      | Vitest (unit + a11y — an axe assertion per component is gated, see §10)                                                                                                                                                               |
-| `pnpm test:visual`                                                   | Playwright pixel gate: 40 ready pages × 2 themes (FULL-only — boots Vite, ~48s)                                                                                                                                                       |
+| `pnpm test:visual`                                                   | Playwright pixel gate: 55 ready pages × 2 themes (FULL-only — boots Vite, ~53s)                                                                                                                                                       |
 | `pnpm coverage`                                                      | coverage report, deliberately NOT gated (no threshold — see §10)                                                                                                                                                                      |
 | `pnpm gen:component <name> --primitive <x>`                          | scaffold a component (see the `new-component` skill)                                                                                                                                                                                  |
 | `pnpm check:component <name>`                                        | the deterministic component gate                                                                                                                                                                                                      |
 | `pnpm docs:check`                                                    | docs↔source prop-drift gate (bespoke props documented)                                                                                                                                                                                |
 | `pnpm play:check`                                                    | playground "always show the code" gate                                                                                                                                                                                                |
 | `pnpm snippet:check`                                                 | playground "code is self-contained" gate (no opaque refs shown)                                                                                                                                                                       |
-| `pnpm changed:check`                                                 | change-tag gate: the sidebar's dev-only `new`/`updated` chips stay DERIVED from `git status` (never written down, so never committable) and stay out of the 80 pixel baselines                                                        |
+| `pnpm changed:check`                                                 | change-tag gate: the sidebar's dev-only `new`/`updated` chips stay DERIVED from `git status` (never written down, so never committable) and stay out of the 110 pixel baselines                                                       |
 | `pnpm surface:check`                                                 | playground "no hand-rolled card surface" gate (every in-flow panel is `<Card>`)                                                                                                                                                       |
 | `pnpm compound:check`                                                | opinionated-compound-API gate (flat default + dotted displayName)                                                                                                                                                                     |
 | `pnpm slots:check`                                                   | slot-naming gate (`leading`/`trailing`, never `*Icon`)                                                                                                                                                                                |
 | `pnpm seamless:check`                                                | seamless-affordance gate (boxless `seamless` prop; bans the hack)                                                                                                                                                                     |
 | `pnpm rule:check`                                                    | rule-vocabulary gate (one paint for every divider/separator/connector; bans `border-dotted`)                                                                                                                                          |
+| `pnpm i18n:check`                                                    | copy gate (no hard-coded user-facing string in a component — it comes from a `labels.ts`)                                                                                                                                             |
 | `pnpm field:check`                                                   | Field-family parity gate (every Field control ships the whole frame chrome)                                                                                                                                                           |
 | `pnpm props:check`                                                   | prop type-safety gate (no open `string`/`number` prop without a written reason)                                                                                                                                                       |
 | `pnpm state:check`                                                   | one-state-owner gate (a `Use*Result` prop is required, and excludes its options)                                                                                                                                                      |
@@ -83,6 +84,60 @@ Every component follows these — do not deviate:
 - **`className`:** layout/spacing only, merged via `cn()`; **never restyles internals.**
 - **Validity:** `invalid?: boolean` (+ `error?: string`) wired through Base UI `Field`.
 - **Polymorphism:** Base UI `render` prop via `useRender` — **no `as` string prop.**
+- **Links: the library never owns the router.** A component that renders an `href` must let the
+  caller choose the element, in **two layers that compose**: an app-wide
+  **`<JenosizeUIProvider link={Link}>`** (a COMPONENT — the library renders it with
+  `createElement`, because `next/link` and React Router's `Link` are `forwardRef` OBJECTS and a
+  direct call throws) and a **per-item `render`**
+  (`NavLink.render`, `BreadcrumbItem.render`), which wins because it is the more specific
+  statement. With neither, every site renders the plain `<a href>` it always did — the provider is
+  **optional and changes nothing by default**. This is not a preference: in a client-routed app a
+  bare anchor is a FULL DOCUMENT navigation, so a nav row resets the whole shell (measured: a
+  34-row rail's scroll position snaps to 0 on every click), and a page cannot fix it from outside
+  because the library builds the `<a>`. **Twelve sites, seven components** — SidebarNavigation (row ·
+  rail row · brand), HeaderNavigation (row · **brand lockup**, the site the first rollout missed —
+  it stayed a hand-written `<a href>`, so a header's wordmark, the most-clicked control on the page,
+  was a full document load in every client-routed app), DropdownMenu, Toast (**both** its `primary`
+  Button and its `secondary` text link), Callout, Table's row actions, Breadcrumb — all through
+  **`src/lib/link.tsx`** (`useLinkElement` for one link, `useLinkResolver` for links built in a
+  `.map()`, `LinkOrButton` for a nav row). Never hand-write `<a href={x}>` in a component again.
+  Three invariants a change must keep: **`aria-current` survives the swap** (colour says "you are
+  here" to nobody), **`target`/`rel` survive it** (a new tab without `rel` leaks the referrer), and
+  **no destination ⇒ no link** — a row with only `onClick`, or a disabled one, stays a `<button>`,
+  because an `<a>` has no role without `href` and no disabled state at all. The modifier-key guard
+  (`metaKey || ctrlKey || shiftKey || button !== 0`) belongs to the CALLER's element, not to us —
+  `next/link` already implements it. And a destination the router **does not own** stays a plain
+  `<a>` even when a `link` is configured: `target="_blank"` (a new tab is a fresh document, so
+  there is no client transition to make), and anything carrying a scheme or a bare fragment
+  (`https://`, `//cdn`, `mailto:`, `tel:`, `#top`) — Next's `<Link>` degrades to an anchor for
+  those but **React Router's `<Link to>` resolves them as a PATH**, so `mailto:a@b.com` would
+  navigate to `/mailto:a@b.com`, silently and only in production. Full doc:
+  **`docs/link-policy.md`**.
+- **Copy: the library never owns the words.** Twenty-two components author ~110 strings the caller
+  never passes in — `aria-label="Select row"`, a `sr-only` "Actions", the live region's
+  `"Move cancelled. Card returned to Backlog."` Every one of them is reachable, in the **same two layers that
+  compose** as `link`: an app-wide **`<JenosizeUIProvider labels={{ table: {…} }}>`** and a
+  **per-instance `labels` prop**, which wins because it is the more specific statement. With
+  neither, every site renders the exact English it always did — **every default is byte-identical to
+  the literal it replaced**, which is what left all 110 pixel baselines untouched by a 22-component
+  change, and it is why _a diff that changes an English string is a bug in this pass_. This is not a
+  new mechanism: **`src/form/messages.tsx` already shipped it** for validation copy ("app-level IS
+  i18n, field-level IS the one-off"); this generalises that cascade from 24 rule names to the whole
+  library, through **`src/lib/labels.ts`** (`useLabels` for a component, `usePublishedLabels` where
+  the parts sit below a portal). A key is a plain **string**, or a **`Label<Ctx>` function** when the
+  sentence has a hole in it — never a `{token}` grammar, because that cannot express a plural and
+  `Intl.PluralRules` belongs to the app. **A ctx carries already-FORMATTED display strings**, never a
+  `Date`, a node or a domain object: formatting is the component's decision (it owns locale, zone and
+  era) and the label only reorders words. **Per-instance CONTENT is not a label and still wins** —
+  `placeholder`, `emptyMessage`, `label`, `aria-label`, `removeLabel`, `dismissLabel` stay props and
+  the table only supplies what they default to, which is what makes the pass non-breaking.
+  **Defaults are passed INTO `useLabels`, never held in a central registry** — one importing all 22
+  components would drag Table and Calendar into a `Badge`-only bundle. `dev-warn` copy is out of
+  scope: it addresses whoever is writing the code. **`locale`/`timeZone`/`era`/`weekStartsOn` ride
+  the same provider** (`src/lib/locale.ts`, `prop ?? provider ?? default` — never a default
+  PARAMETER, which fires on `undefined` and would shadow the provider); `weekStartsOn` still defaults
+  to Monday in every locale. Full doc: **`docs/i18n-policy.md`**. Enforced by `pnpm i18n:check`,
+  which found two announcements a manual sweep of the same files had missed.
 - **Sizing:** bar controls (Input/Select/Button/…) are `sm` (h-9) · **`md` (h-10, default)** · `lg` (h-11).
   The **toggle family** (Checkbox, RadioGroup, Switch) has its own two-step ladder — **`md`** (16px
   box / 20×36 track, **default**) · **`lg`** (20px box / 24×44 track) — and **no `sm`**. Both values
@@ -447,7 +502,7 @@ elided surrounding layout) are fine — they don't misrepresent the component's 
 **Never hand-roll the card surface (enforced).** Every in-flow bordered/rounded panel a demo page
 draws — a story's stage, a well behind a control, a repeated list row, a code/output dump, a link tile
 — is a **`<Card>`**, never a hand-spelled `rounded-lg border border-secondary bg-primary p-4`. The recipe lives
-in **`src/lib/surface.ts`** and `<Card variant="elevated|outlined|subtle" padding="none|sm|md|lg">` is
+in **`src/lib/surface.ts`** and `<Card variant="outlined|subtle" shadow="none|xs…2xl" padding="none|sm|md|lg">` is
 its public face; a hand-rolled box teaches the wrong thing twice, because it renders an edge the
 library doesn't use (`border` grows the box 2px where `ring-1 ring-inset` doesn't — the defect that
 deleted Badge's `modern`) and a corner it doesn't use (`rounded-lg` vs `rounded-xl`), **and** it ships
@@ -492,14 +547,15 @@ tag**; there is no flag in the registry to remember to delete, and adding one fa
 mid-feature and they go quiet — that is the contract, not a bug), and **any screenshot must pin
 `?changed=off`** the same way it pins `?theme=` (`playground/index.html` reads both). `test:visual`
 already sets `localStorage["jz-changed"] = "off"` before first paint, because the sidebar sits inside
-all 80 `fullPage` baselines and a dirty tree would otherwise fail every one of them.
+all 110 `fullPage` baselines and a dirty tree would otherwise fail every one of them.
 
-**Every ready page is pixel-gated (`pnpm test:visual`, in the FULL suite).** 40 pages × 2 themes = 80
-baselines, plus the calendar-drag spec — 90 tests in ~48s, run by `pre-push` and by `pnpm release`.
+**Every ready page is pixel-gated (`pnpm test:visual`, in the FULL suite).** 55 pages × 2 themes = 110
+baselines, plus the calendar-drag and dropzone-drop specs (10 tests each) — 130 tests, run by
+`pre-push` and by `pnpm release`.
 Flipping a page to `ready` enrolls it automatically, and its first run FAILS (a missing baseline is
 never quietly created): generate that one page's pair with
 `pnpm exec playwright test -g "<slug>" --update-snapshots`. **Never** bare `test:visual:update` —
-it rewrites all 80. Only the macOS `*-darwin.png` set exists; there is no Linux set and no container
+it rewrites all 110. Only the macOS `*-darwin.png` set exists; there is no Linux set and no container
 to make one.
 
 ## 10. Guardrails
@@ -549,8 +605,8 @@ annotated decision rather than a silent one:
 
 **a11y is a gate, not a habit.** `pnpm check:component` requires every component to CALL
 `toHaveNoViolations` in some `*.test.tsx` in its folder (both the `vitest-axe` import and the call —
-matched by regex, because `includes()` accepts `toHaveNoViolationsXX`). 36 of 36 pass; `icons` is
-waived with the rest of its entry. Adding the component and its axe test is one step, not two.
+matched by regex, because `includes()` accepts `toHaveNoViolationsXX`). 55 of 55 registry entries
+pass; `icons` is waived with the rest of its entry. Adding the component and its axe test is one step, not two.
 
 **Coverage is measured and deliberately NOT gated.** `pnpm coverage` prints the map (currently ~91%
 statements / ~94% lines); `vitest.config.ts` sets **no `thresholds`** and coverage is in no suite. A
@@ -665,6 +721,10 @@ src/components/icons/shared.ts     the narrow prop contract (IconProps / GlyphPr
 src/components/icons/{core,payment,app,integration,flag}/        the catalogue — GENERATED, do not hand-edit
 src/styles/theme.css               @theme tokens — source of truth for color/radius/shadow/type
 src/lib/cn.ts                      cn() = clsx + tailwind-merge
+src/lib/link.tsx                   the ONE link layer — useLinkElement / useLinkResolver / LinkOrButton
+src/lib/labels.ts                  the ONE copy layer — useLabels / usePublishedLabels (+ a labels.ts per component)
+src/lib/locale.ts                  app-wide locale / timeZone / era / weekStartsOn defaults
+src/provider/                      JenosizeUIProvider — app-level config (subpath: jenosize-ui/provider)
 src/theme/                         ThemeProvider / useTheme (shipped theming)
 src/form/                          form layer (subpath: jenosize-ui/form) — `const [form, Form] = useForm<Values>()`; see docs/form-api-v2.md
 playground/                        Vite dev app (registry-driven)

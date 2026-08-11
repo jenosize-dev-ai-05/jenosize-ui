@@ -3,11 +3,13 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { ACCENT, DISMISS, OUTLINE, SOLID, SUBTLE, type SemanticColor } from "../../lib/color";
 import { devWarn } from "../../lib/dev-warn";
+import { useLabels } from "../../lib/labels";
 import { overflowBounded, overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SEAMLESS_CHIP, SEAMLESS_CHIP_NUM, SEAMLESS_CHIP_PX, SEAMLESS_COLOR } from "../../lib/seamless";
 import { Slot } from "../../lib/slot";
 import { XIcon } from "../icons/core";
 
+import { BADGE_LABELS, type BadgeLabels } from "./labels";
 import { ELEVATION } from "./shared";
 
 /** The library's six semantic tones — available in EVERY variant (subtle · solid · outline). */
@@ -76,6 +78,9 @@ export interface BadgeProps extends Omit<React.ComponentPropsWithoutRef<"span">,
   onDismiss?: () => void;
   /** Accessible label for the dismiss button. Only used when `onDismiss` is set. @default "Dismiss" */
   dismissLabel?: string;
+  /** Override the component's own copy — the dismiss button's default name. Merges under
+   *  `<JenosizeUIProvider labels={{ badge }}>`; see `docs/i18n-policy.md`. */
+  labels?: BadgeLabels;
   /** The label. Keep it short (1–3 words). Omit it with `leading` for an icon-only badge. */
   children?: React.ReactNode;
   /** **Layout/spacing only** (margin, alignment, order), merged via `cn()`. Never restyles internals. */
@@ -252,11 +257,14 @@ export function Badge(props: BadgeProps) {
     overflow = "visible",
     seamless = false,
     onDismiss,
-    dismissLabel = "Dismiss",
+    dismissLabel,
+    labels,
     className,
     children,
     ...rest
   } = props;
+
+  const t = useLabels("badge", BADGE_LABELS, labels);
 
   // Same shape as `warnSeamlessFieldChrome`: a dev-only note for the props `seamless` silently
   // drops, so a caller never wonders why `color="success"` did nothing inside a tab.
@@ -320,7 +328,7 @@ export function Badge(props: BadgeProps) {
       {onDismiss ? (
         <button
           type="button"
-          aria-label={dismissLabel}
+          aria-label={dismissLabel ?? t.dismiss}
           onClick={onDismiss}
           className={cn(
             "inline-flex shrink-0 cursor-pointer items-center justify-center p-0.5",

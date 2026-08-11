@@ -45,6 +45,7 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
@@ -837,6 +838,19 @@ function ClosePlayground() {
 
 /* ---------------------------------------------------------------- page */
 
+const CLOSE_BUTTON_LABELS_NOTE =
+  "Every ✕ in the library routes through CloseButton — a Dialog's, a Drawer's, a Toast's, a Popover's — so its accessible name is one key reaching all of them. Its scope is `closeButton`, not `button`: a Button's text is content the caller already passes in.";
+
+const CLOSE_BUTTON_LABELS_CODE = `import { CloseButton, JenosizeUIProvider } from "jenosize-ui";
+
+{/* One key, every ✕ in the library — Dialog, Drawer, Toast, Popover. */}
+<JenosizeUIProvider labels={{ closeButton: { close: "ปิด" } }}>{children}</JenosizeUIProvider>
+
+{/* Per instance, where one ✕ needs to say what it closes. */}
+<CloseButton labels={{ close: "ปิดหน้าต่างการตั้งค่า" }} />
+
+{/* Button itself has NO labels scope: its label is \`children\`, which you already supply. */}`;
+
 export function ButtonPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -1304,6 +1318,7 @@ export function ButtonPage() {
           ))}
         </div>
       </ExampleBlock>
+      <LabelsBlock note={CLOSE_BUTTON_LABELS_NOTE} code={CLOSE_BUTTON_LABELS_CODE} />
     </div>
   );
 }

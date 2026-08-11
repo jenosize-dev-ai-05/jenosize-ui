@@ -8,6 +8,7 @@ import { render } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { token } from "../../lib/token";
 import { stubChartSize } from "../../test/chart-size";
 
 import { RadarChart } from "./RadarChart";
@@ -93,10 +94,13 @@ describe("RadarChart", () => {
     }).not.toThrow();
   });
 
-  it("uses the categorical ramp when asked — overlapping monochrome polygons are hard to separate", () => {
-    const { container } = render(<RadarChart data={SPOKES} angle="skill" series={TWO} palette="categorical" aria-label="s" />);
-    const marks = [...container.querySelectorAll("g.recharts-radar")].map((el) => [...el.classList].find((c) => c.startsWith("text-utility-")));
-    expect(marks).toEqual(["text-utility-brand-600", "text-utility-blue-600"]);
+  it("paints distinct hues when asked — overlapping monochrome polygons are hard to separate", () => {
+    /* The colour is an inline `style`, not a class: recharts puts `className` on the root `<g>` but
+       spreads the filtered SVG props — `style` among them — onto the polygon `<path>` itself. */
+    const chosen = [token("utility-brand-600"), token("utility-blue-600")];
+    const { container } = render(<RadarChart data={SPOKES} angle="skill" series={TWO} palette={chosen} aria-label="s" />);
+    const marks = [...container.querySelectorAll("path.recharts-polygon")].map((el) => (el as SVGElement).style.color);
+    expect(marks).toEqual(chosen);
   });
 
   it("makes `max` change the geometry — two radars are only comparable on a fixed domain", () => {
@@ -126,7 +130,9 @@ describe("RadarChart", () => {
   });
 
   it("has no axe violations", async () => {
-    const { container } = render(<RadarChart data={SPOKES} angle="skill" series={TWO} palette="categorical" aria-label="Skills" />);
+    const { container } = render(
+      <RadarChart data={SPOKES} angle="skill" series={TWO} palette={[token("utility-brand-600"), token("utility-blue-600")]} aria-label="Skills" />
+    );
     expect(await axe(container)).toHaveNoViolations();
   });
 });

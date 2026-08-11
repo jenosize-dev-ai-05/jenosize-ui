@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Card, cn, NumberInput, RadialChart } from "../../src";
+import { Card, NumberInput, RadialChart, cn, token } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -9,14 +9,59 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { SectionNav, type SectionNavItem } from "../ui/SectionNav";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
 import { clampCount, ringData, STATUS_DATUMS, STATUS_DATUMS_COLORED } from "./chart-series";
 
-import type { ChartPalette, ChartSize } from "../../src";
+import type { ChartPalette, ChartSize, ColorToken } from "../../src";
 
+/* ── The palettes this control offers ────────────────────────────────────────────────────────────
+ *
+ * `palette` is an ordered list of CSS colours now, not a named ramp — so the demo has to SHOW a
+ * list. `default` is `[]`, the house brand ramp looping. `custom` is nine colours and is MOSTLY
+ * house hues spelled with {@link token}, plus three hexes: `theme.css` declares six `utility-*`
+ * hues, so a nine-colour list HAS to reach past them — which is exactly the capability the old
+ * closed union did not have. They interleave so a two-series chart already shows one of each.
+ *
+ * ONE source table drives both the rendered chart and the shown snippet, because the two spell a
+ * colour differently: `token("utility-blue-600")` is what a reader copies, `var(--color-…)` is
+ * what it resolves to, and printing the resolved value would teach the wrong thing.
+ *
+ * Transcribed into all six chart pages rather than shared, for the same reason `cell` is:
+ * `snippet:check` resolves a shown snippet against its OWN file, so an imported const reads as
+ * empty and fails the gate. */
+const CUSTOM_SPEC: readonly (ColorToken | `#${string}`)[] = [
+  "utility-brand-600",
+  "#e11d48",
+  "utility-blue-600",
+  "utility-green-600",
+  "#8b5cf6",
+  "utility-amber-600",
+  "utility-red-600",
+  "#14b8a6",
+  "utility-neutral-600",
+];
+
+const isHex = (c: ColorToken | `#${string}`): c is `#${string}` => c.startsWith("#");
+
+const CUSTOM: ChartPalette = CUSTOM_SPEC.map((c) => (isHex(c) ? c : token(c)));
+
+type PaletteChoice = "default" | "custom";
+
+const PALETTES: Record<PaletteChoice, ChartPalette> = { default: [], custom: CUSTOM };
+
+const PALETTE_OPTIONS = [
+  { value: "default", label: "default" },
+  { value: "custom", label: "custom" },
+] as const;
+
+/** The `const PALETTE = …` preamble a shown snippet needs so it stands on its own — in SOURCE
+ *  spelling, so what a reader copies is the `token()` call and not its resolved `var(--color-…)`. */
+const paletteConst = (choice: PaletteChoice): string =>
+  choice === "default" ? "" : `const PALETTE = [\n${CUSTOM_SPEC.map((c) => (isHex(c) ? `  "${c}",` : `  token("${c}"),`)).join("\n")}\n];\n\n`;
 /** This page's stage geometry, bound once so every story below stays consistent. */
 function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
   return <StoryPlaygroundBase stageClassName={cn("min-h-[340px] items-stretch p-4", stageClassName)} {...props} />;
@@ -53,7 +98,7 @@ const TOOLTIP_TONES = ["surface", "inverse"] as const;
 type SinkConfig = {
   size: ChartSize;
   tooltipTone: "surface" | "inverse";
-  palette: ChartPalette;
+  palette: PaletteChoice;
   legend: "top" | "right" | "bottom" | "left" | "none";
   track: boolean;
   fixedMax: boolean;
@@ -65,7 +110,7 @@ type SinkConfig = {
 const SINK_DEFAULTS: SinkConfig = {
   size: "md",
   tooltipTone: "surface",
-  palette: "brand",
+  palette: "default",
   legend: "bottom",
   track: true,
   fixedMax: true,
@@ -79,7 +124,7 @@ function buildSinkCode(cfg: SinkConfig): string {
   const data = cfg.single ? `  data={[{ label: "Active users", value: 40 }]}` : `  data={RINGS}`;
   const props = [data];
   if (cfg.size !== "md") props.push(`  size="${cfg.size}"`);
-  if (cfg.palette !== "brand") props.push(`  palette="${cfg.palette}"`);
+  if (cfg.palette !== "default") props.push(`  palette={PALETTE}`);
   if (cfg.fixedMax) props.push(`  max={${cfg.single ? 100 : 1000}}`);
   if (!cfg.track) props.push(`  track={false}`);
   if (cfg.tooltipTone !== "surface") props.push(`  tooltipTone="${cfg.tooltipTone}"`);
@@ -87,7 +132,7 @@ function buildSinkCode(cfg: SinkConfig): string {
   if (cfg.description) props.push(`  description="${cfg.description}"`);
   if (cfg.legend !== "bottom") props.push(`  legend="${cfg.legend}"`);
   props.push(`  aria-label="Sessions by device"`);
-  return `${cfg.single ? "" : `${RINGS_LITERAL}\n\n`}<RadialChart\n${props.join("\n")}\n/>`;
+  return `${cfg.single ? "" : `${RINGS_LITERAL}\n\n`}${paletteConst(cfg.palette)}<RadialChart\n${props.join("\n")}\n/>`;
 }
 
 function KitchenSink() {
@@ -109,7 +154,7 @@ function KitchenSink() {
           <RadialChart
             data={cfg.single ? [{ label: "Active users", value: 40 }] : RINGS}
             size={cfg.size}
-            palette={cfg.palette}
+            palette={PALETTES[cfg.palette]}
             tooltipTone={cfg.tooltipTone}
             max={cfg.fixedMax ? (cfg.single ? 100 : 1000) : "auto"}
             track={cfg.track}
@@ -125,14 +170,7 @@ function KitchenSink() {
               <SegmentedControl value={cfg.size} options={SIZES.map((s) => ({ value: s, label: s }))} onChange={(v) => set("size", v)} />
             </Field>
             <Field label="palette">
-              <SegmentedControl
-                value={cfg.palette}
-                options={[
-                  { value: "brand", label: "brand" },
-                  { value: "categorical", label: "categorical" },
-                ]}
-                onChange={(v) => set("palette", v)}
-              />
+              <SegmentedControl value={cfg.palette} options={PALETTE_OPTIONS} onChange={(v) => set("palette", v)} />
             </Field>
             <Field label="legend">
               <SegmentedControl
@@ -212,25 +250,32 @@ const PALETTE_CODE = `const RINGS_BY_STATE = [
 {/* brand — a monochrome ramp. Correct when the rings are steps of one thing. */}
 <RadialChart data={RINGS_BY_STATE} max={400} legend="bottom" aria-label="Instances by state" />
 
-{/* categorical — six distinct hues, for rings that genuinely are separate categories. */}
-<RadialChart data={RINGS_BY_STATE} max={400} palette="categorical" legend="bottom" aria-label="Instances by state" />
+{/* distinct hues, for rings that genuinely are separate categories. token() spells a house
+    colour as a VALUE; the list is as long as the ring list needs. */}
+<RadialChart
+  data={RINGS_BY_STATE}
+  max={400}
+  palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600")]}
+  legend="bottom"
+  aria-label="Instances by state"
+/>
 
-{/* an explicit per-datum color, which wins over either palette. Six names only —
-    brand, blue, green, amber, red, neutral — never a hex, never a class string. */}
+{/* an explicit per-datum color, which wins over the palette. Any CSS colour — a hex, an
+    oklch(), or token("…") for one of ours. */}
 <RadialChart
   data={[
-    { label: "Healthy", value: 340, color: "green" },
-    { label: "Degraded", value: 43, color: "amber" },
-    { label: "Down", value: 12, color: "red" },
+    { label: "Healthy", value: 340, color: token("utility-green-600") },
+    { label: "Degraded", value: 43, color: token("utility-amber-600") },
+    { label: "Down", value: 12, color: token("utility-red-600") },
   ]}
   max={400}
   legend="bottom"
   aria-label="Instances by state"
 />`;
 
-type SeriesCfg = { count: number; palette: ChartPalette };
+type SeriesCfg = { count: number; palette: PaletteChoice };
 
-const SERIES_DEFAULTS: SeriesCfg = { count: 7, palette: "categorical" };
+const SERIES_DEFAULTS: SeriesCfg = { count: 7, palette: "default" };
 
 /** Typed loosely so `value={String(cfg.count)}` off a preset simply highlights nothing. */
 const COUNT_PRESETS: readonly string[] = ["1", "6", "7", "20"];
@@ -239,17 +284,17 @@ const COUNT_PRESETS: readonly string[] = ["1", "6", "7", "20"];
  *  shown snippet may only reference library exports or things it defines itself. */
 function buildSeriesCode(cfg: SeriesCfg): string {
   const props = [`  data={DATA}`];
-  if (cfg.palette !== "brand") props.push(`  palette="${cfg.palette}"`);
+  if (cfg.palette !== "default") props.push(`  palette={PALETTE}`);
   props.push(`  max={100}`, `  size="md"`, `  legend="bottom"`, `  aria-label="${cfg.count} rings"`);
 
-  return `// The rings are generated, so the count is one number. Past six the ramp cycles —
-// ring 7 wears ring 1's colour — and <RadialChart> logs one dev warning per mount saying so.
+  return `// The rings are generated, so the count is one number. Past the palette's own length
+// the colours cycle, and <RadialChart> logs one dev warning per mount naming the count.
 const DATA = Array.from({ length: ${cfg.count} }, (_, i) => ({
   label: \`Ring \${i + 1}\`,
   value: 10 + ((i * 29) % 85),
 }));
 
-<RadialChart\n${props.join("\n")}\n/>`;
+${paletteConst(cfg.palette)}<RadialChart\n${props.join("\n")}\n/>`;
 }
 
 function SeriesCountStory() {
@@ -262,8 +307,8 @@ function SeriesCountStory() {
   return (
     <StoryPlayground
       title="How many rings — and what happens past six"
-      description="Both ramps have six steps. The seventh ring repeats the first — the ramp cycles rather than clamping or inventing a hue, because an undeclared token emits no class at all and would paint nothing. The component logs one dev warning per mount naming the count (not one per ring); open the console. A gauge also divides ONE radial band between its rings, so the geometry gives out before the colour does: past about six the band per ring falls under the corner radius and the rings stop reading as measurements."
-      preview={<RadialChart data={data} palette={cfg.palette} max={100} size="md" legend="bottom" aria-label={`${cfg.count} rings`} />}
+      description="The DEFAULT palette (`[]`) has six steps, so the seventh ring repeats the first — the list cycles rather than clamping. That is no longer a ceiling: switch the palette to `custom` and nine distinct colours plot without repeating. The component logs one dev warning per mount naming the count (not one per ring); open the console. A gauge also divides ONE radial band between its rings, so the geometry gives out before the colour does: past about six the band per ring falls under the corner radius and the rings stop reading as measurements."
+      preview={<RadialChart data={data} palette={PALETTES[cfg.palette]} max={100} size="md" legend="bottom" aria-label={`${cfg.count} rings`} />}
       controls={
         <ControlPanel>
           <NumberInput
@@ -273,7 +318,7 @@ function SeriesCountStory() {
             min={1}
             max={20}
             step={1}
-            hint="1–20. Both ramps have six steps."
+            hint="1–20. The default palette has six steps; `custom` has nine."
           />
           <Field label="jump to">
             <SegmentedControl
@@ -283,14 +328,7 @@ function SeriesCountStory() {
             />
           </Field>
           <Field label="palette">
-            <SegmentedControl
-              value={cfg.palette}
-              options={[
-                { value: "brand", label: "brand" },
-                { value: "categorical", label: "categorical" },
-              ]}
-              onChange={(v) => set("palette", v)}
-            />
+            <SegmentedControl value={cfg.palette} options={PALETTE_OPTIONS} onChange={(v) => set("palette", v)} />
           </Field>
         </ControlPanel>
       }
@@ -376,15 +414,22 @@ function Capabilities() {
 
       <ExampleBlock
         title="palette — and an explicit per-ring colour"
-        description="`brand` is a monochrome ramp for rings that are steps of one thing; `categorical` is six distinct hues for rings that genuinely are separate categories. A per-datum `color` beats both, and it is a closed union of six names — never a hex, never a class string — so a chart can never leave the token layer."
+        description="`palette` is an ordered list of CSS colours. Leave it off — or pass `[]` — and you get the house brand ramp, a monochrome ladder that is right when the rings are steps of one thing. Pass distinct hues when they genuinely are separate categories; `token('utility-blue-600')` is how a house colour is spelled as a value, and a hex is just as valid. A per-datum `color` beats the palette, and the list is as long as you make it — the six-hue ceiling is gone."
         code={PALETTE_CODE}
       >
         <div className="grid w-full gap-4 lg:grid-cols-3">
-          <RefCell label='palette="brand"'>
+          <RefCell label="palette={[]} — the brand ramp">
             <RadialChart data={STATUS_DATUMS} max={400} size="xs" legend="bottom" aria-label="brand" />
           </RefCell>
-          <RefCell label='palette="categorical"'>
-            <RadialChart data={STATUS_DATUMS} max={400} palette="categorical" size="xs" legend="bottom" aria-label="categorical" />
+          <RefCell label="palette={[token(…)]} — distinct house hues">
+            <RadialChart
+              data={STATUS_DATUMS}
+              max={400}
+              palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600")]}
+              size="xs"
+              legend="bottom"
+              aria-label="distinct hues"
+            />
           </RefCell>
           <RefCell label="explicit color per ring">
             <RadialChart data={STATUS_DATUMS_COLORED} max={400} size="xs" legend="bottom" aria-label="explicit colors" />
@@ -518,8 +563,8 @@ const REF_CODE = `${RINGS_LITERAL}
 {/* no track */}
 <RadialChart data={RINGS} max={1000} track={false} aria-label="no track" />
 
-{/* the categorical ramp */}
-<RadialChart data={RINGS} max={1000} palette="categorical" aria-label="categorical" />`;
+{/* distinct hues, for rings that are separate categories rather than steps */}
+<RadialChart data={RINGS} max={1000} palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600")]} aria-label="distinct hues" />`;
 
 /** One labelled cell of the reference matrix. */
 function RefCell({ label, children }: { label: string; children: React.ReactNode }) {
@@ -563,8 +608,15 @@ function Reference() {
           <RefCell label="track={false}">
             <RadialChart data={RINGS} legend="none" max={1000} track={false} size="xs" aria-label="no track" />
           </RefCell>
-          <RefCell label='palette="categorical"'>
-            <RadialChart data={RINGS} legend="none" max={1000} palette="categorical" size="xs" aria-label="categorical" />
+          <RefCell label="palette={[token(…)]} — distinct house hues">
+            <RadialChart
+              data={RINGS}
+              legend="none"
+              max={1000}
+              palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600")]}
+              size="xs"
+              aria-label="distinct hues"
+            />
           </RefCell>
         </div>
       </ExampleBlock>
@@ -573,6 +625,18 @@ function Reference() {
 }
 
 /* ------------------------------------------------------------------- page */
+
+const CHART_LABELS_NOTE =
+  "One key, and one scope for all six charts — they share ChartFrame, so they share the sentence it renders in place of a plot. The per-instance `emptyMessage` prop still wins over it.";
+
+const CHART_LABELS_CODE = `import { RadialChart, JenosizeUIProvider } from "jenosize-ui";
+
+{/* ONE scope for all six charts — they share ChartFrame, so they share this sentence. */}
+<JenosizeUIProvider labels={{ chart: { empty: "ไม่มีข้อมูล" } }}>{children}</JenosizeUIProvider>
+
+{/* \`emptyMessage\` is per-instance CONTENT and outranks the table, which only supplies the
+    default it falls back to. */}
+<RadialChart data={[]} series={series} emptyMessage="ไม่มีข้อมูลในช่วงนี้" />`;
 
 export function RadialChartPage() {
   return (
@@ -590,6 +654,7 @@ export function RadialChartPage() {
       <WhyBuiltThisWay />
       <RealScreens />
       <Reference />
+      <LabelsBlock note={CHART_LABELS_NOTE} code={CHART_LABELS_CODE} />
     </div>
   );
 }

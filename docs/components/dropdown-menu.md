@@ -134,19 +134,20 @@ Each entry is one of six kinds. All `leading` / `trailing` nodes auto-size to th
 
 `Action` — the default kind (no discriminant):
 
-| Field          | Type                         | Description                                                   |
-| -------------- | ---------------------------- | ------------------------------------------------------------- |
-| `id`           | `string`                     | Stable identity → React key. See **Identity** below.          |
-| `label`        | `ReactNode`                  | Row label.                                                    |
-| `leading`      | `ReactNode`                  | Leading icon (fg-quaternary).                                 |
-| `trailing`     | `ReactNode`                  | Trailing node (icon/badge/kbd), after `shortcut`.             |
-| `shortcut`     | `string`                     | Trailing keyboard-shortcut hint (muted).                      |
-| `variant`      | `"default" \| "destructive"` | Tone; `destructive` = error fg + error-soft highlight.        |
-| `active`       | `boolean`                    | The current destination — brand mark + `aria-current="page"`. |
-| `disabled`     | `boolean`                    | Fades to opacity-50; reachable by keyboard, not activatable.  |
-| `onClick`      | `(event) => void`            | Click handler (menu closes unless `closeOnClick: false`).     |
-| `href`         | `string`                     | Render the row as a link.                                     |
-| `closeOnClick` | `boolean`                    | Keep the menu open after a click (default: closes).           |
+| Field          | Type                         | Description                                                                                                                                                                                                                                      |
+| -------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`           | `string`                     | Stable identity → React key. See **Identity** below.                                                                                                                                                                                             |
+| `label`        | `ReactNode`                  | Row label.                                                                                                                                                                                                                                       |
+| `leading`      | `ReactNode`                  | Leading icon (fg-quaternary).                                                                                                                                                                                                                    |
+| `trailing`     | `ReactNode`                  | Trailing node (icon/badge/kbd), after `shortcut`.                                                                                                                                                                                                |
+| `shortcut`     | `string`                     | Trailing keyboard-shortcut hint (muted).                                                                                                                                                                                                         |
+| `variant`      | `"default" \| "destructive"` | Tone; `destructive` = error fg + error-soft highlight.                                                                                                                                                                                           |
+| `active`       | `boolean`                    | The current destination — brand mark + `aria-current="page"`.                                                                                                                                                                                    |
+| `disabled`     | `boolean`                    | Fades to opacity-50; reachable by keyboard, not activatable.                                                                                                                                                                                     |
+| `render`       | `React.ReactElement`         | Render the row as your own element — the router escape hatch. **Wins over `href`** and over the provider's app-wide `link`. A collapsed `<SidebarNavigation>` branch flies out as one of these, and forwards each row's own `render` through it. |
+| `onClick`      | `(event) => void`            | Click handler (menu closes unless `closeOnClick: false`).                                                                                                                                                                                        |
+| `href`         | `string`                     | Render the row as a link.                                                                                                                                                                                                                        |
+| `closeOnClick` | `boolean`                    | Keep the menu open after a click (default: closes).                                                                                                                                                                                              |
 
 `Separator` — `{ separator: true }`.
 

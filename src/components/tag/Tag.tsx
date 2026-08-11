@@ -4,10 +4,12 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnNeedsName } from "../../lib/dev-warn";
+import { useLabels } from "../../lib/labels";
 import { overflowBounded, type OverflowMode } from "../../lib/overflow";
 import { Slot } from "../../lib/slot";
 import { XIcon } from "../icons/core";
 
+import { TAG_LABELS, type TagLabels } from "./labels";
 import { TagCheckbox } from "./pieces";
 import { TAG_SELECTED, type TagSize, tagCloseClass, tagContentClass, tagLabelClass, tagRootClass, tagSlotClass } from "./shared";
 
@@ -36,6 +38,9 @@ export interface TagProps extends Omit<React.ComponentPropsWithoutRef<"span">, "
   onRemove?: () => void;
   /** Accessible label for the close button. @default `Remove ${children}` (string label) or "Remove tag". */
   removeLabel?: string;
+  /** Override the component's own copy — what the remove button is named when `removeLabel` is
+   *  absent. Merges under `<JenosizeUIProvider labels={{ tag }}>`; see `docs/i18n-policy.md`. */
+  labels?: TagLabels;
   /** Take the close button out of the tab order (removal is driven elsewhere, e.g. `TagInput`'s Backspace). @default false */
   removeExcludeFromTabOrder?: boolean;
   /** `cursor-not-allowed` + disables the close button (the pill keeps full color, per UUI). @default false */
@@ -59,6 +64,7 @@ export function Tag(props: TagProps) {
     trailing,
     onRemove,
     removeLabel,
+    labels,
     removeExcludeFromTabOrder = false,
     disabled = false,
     overflow = "visible",
@@ -66,7 +72,8 @@ export function Tag(props: TagProps) {
     ...rest
   } = props;
 
-  const label = removeLabel ?? (typeof children === "string" ? `Remove ${children}` : "Remove tag");
+  const t = useLabels("tag", TAG_LABELS, labels);
+  const label = removeLabel ?? (typeof children === "string" ? t.remove({ label: children }) : t.removeGeneric);
   const bounded = overflowBounded(overflow);
 
   return (

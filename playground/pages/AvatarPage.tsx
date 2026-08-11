@@ -10,6 +10,7 @@ import { ControlTextInput } from "../ui/controls/ControlTextInput";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
@@ -976,6 +977,32 @@ function FallbackPlayground() {
 
 /* ---------------------------------------------------------------- page */
 
+const AVATAR_LABELS_NOTE =
+  "The verified tick, the “+3” overflow chip's spoken name, the online/offline status dot, and the fallback for an avatar with no name at all — none of the four is a prop you pass.";
+
+const AVATAR_LABELS_CODE = `import { Avatar, AvatarGroup, JenosizeUIProvider } from "jenosize-ui";
+
+{/* App-wide — where an i18n runtime plugs in. Every key is optional. */}
+<JenosizeUIProvider
+  labels={{
+    avatar: {
+      verified: "ยืนยันแล้ว",
+      online: "ออนไลน์",
+      offline: "ออฟไลน์",
+      unknownName: "ไม่ทราบชื่อ",
+      // A key with a hole in it is a function, so a language can order the words itself.
+      overflowCount: (c) => \`อีก \${c.count} คน\`,
+    },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+{/* One instance, which outranks the provider because it is the more specific statement. */}
+<AvatarGroup max={3} labels={{ overflowCount: (c) => \`+\${c.count}\` }}>
+  <Avatar name="Ada Lovelace" verified />
+</AvatarGroup>`;
+
 export function AvatarPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -1356,6 +1383,7 @@ export function AvatarPage() {
           </div>
         </div>
       </ExampleBlock>
+      <LabelsBlock note={AVATAR_LABELS_NOTE} code={AVATAR_LABELS_CODE} />
     </div>
   );
 }

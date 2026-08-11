@@ -5,6 +5,7 @@ import { cn } from "../../lib/cn";
 import { PanelChrome, type PanelDividers } from "../../lib/panel";
 import { CloseButton } from "../button/CloseButton";
 import { useControllableOpen, type DialogFooter } from "../dialog/shared";
+import { BACKDROP_TREATMENT, type OverlayBackdrop } from "../overlay/backdrop";
 import { EXPLICIT_CLOSE } from "../overlay/close-reasons";
 import { DRAWER_BACKDROP_MOTION, DRAWER_POPUP_MOTION, DRAWER_SLIDE } from "../overlay/motion";
 
@@ -108,6 +109,16 @@ export interface DrawerProps {
    *  `fit` needs a child that HAS an intrinsic size — text-only content collapses to its
    *  longest line. @default "md" */
   size?: DrawerSize;
+  /**
+   * The scrim behind the drawer. `scrim` (default) is the flat `bg-overlay` wash (gray-950 @ 50%) —
+   * the page is dimmed and plainly out of play. `blur` is the ALTERNATIVE, not an addition: a LIGHTER
+   * 20% wash ＋ a 6px backdrop blur, so the page is frosted rather than curtained — layout still
+   * legible, content not. The 20% is not decoration: with no wash the panel's own fill stops
+   * contrasting with its surroundings (light, measured: 3.74:1 → 1.00:1). Both numbers, and the seven
+   * combinations they were chosen from, are in `src/components/overlay/backdrop.ts`.
+   * @default "scrim"
+   */
+  backdrop?: OverlayBackdrop;
   /** Render the top-right close icon button. @default true */
   showClose?: boolean;
   /**
@@ -163,6 +174,7 @@ export function Drawer(props: DrawerProps) {
     onOpenChange,
     side = "right",
     size = "md",
+    backdrop = "scrim",
     showClose = true,
     dividers = "line",
     keepMounted = false,
@@ -222,7 +234,7 @@ export function Drawer(props: DrawerProps) {
             frame, so `display: none` cancelled the fade and the scrim blinked off while the panel
             was still sliding. The resting state is now spelled as opacity + pointer-events inside
             `BACKDROP_MOTION`, which the drawer's clock/curve override extends. */}
-        <BaseDrawer.Backdrop className={cn(anchor, "inset-0 z-50 bg-overlay", DRAWER_BACKDROP_MOTION)} />
+        <BaseDrawer.Backdrop className={cn(anchor, "inset-0 z-50", BACKDROP_TREATMENT[backdrop], DRAWER_BACKDROP_MOTION)} />
 
         {/* Viewport is the positioning layer AND where Base UI hangs swipe handling +
             touch scroll locking — omitting it dev-warns and silently disables both.

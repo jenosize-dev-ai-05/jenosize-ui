@@ -326,7 +326,7 @@ export type KnownFileExtension = keyof typeof FILE_TONE;
  * assert it; `Dropzone.test-d.tsx` says so where a reader would otherwise assume the opposite. The
  * enforceable half is {@link KnownFileExtension}, which a caller opts into on a literal.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- `string & {}` is the half-open idiom: it
+
 // keeps the literal members in autocomplete where a bare `string` would absorb them.
 export type FileExtension = KnownFileExtension | (string & {});
 

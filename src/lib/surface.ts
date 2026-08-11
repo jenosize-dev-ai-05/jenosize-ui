@@ -5,8 +5,12 @@
  * Before this table there were three, and they disagreed on the edge technique alone:
  * `table/shared.ts` used `ring-1 ring-secondary` + `shadow-xs`, `field/option-row.tsx` used
  * `border border-secondary` + no shadow, and the playground had ~88 distinct strings approximating
- * both. Each `SURFACE_VARIANT` member below reproduces one of those, so the axis is derived from
- * what already shipped rather than invented.
+ * both. The axis below is derived from what already shipped rather than invented.
+ *
+ * **One entry point: `surfaceBox(variant, shadow)`.** Card, `<Table>`'s shell, the `bordered` option
+ * row and KanbanBoard's column/card all call it, so the box is composed in ONE place and a caller
+ * cannot pick a fill without its matching edge. The tables it reads (`SURFACE_FILL`, `SURFACE_EDGE`,
+ * `SURFACE_SHADOW`) stay exported for the few sites that need one layer alone.
  *
  * **Ring, never border.** `lib/color.ts`'s `OUTLINE` table already commits to `ring-1 ring-inset`
  * for exactly this reason: a `border` adds to the box, so a bordered card renders 2px larger than a
@@ -25,49 +29,114 @@
  * `components/card/` module at all. Same reason `cn`, `slot` and `seamless` live here.
  */
 
-/** Which edge + fill the surface wears. */
-export type SurfaceVariant = "elevated" | "outlined" | "subtle";
-
 /** The inner gutter. `none` means the caller owns all spacing (full-bleed content, e.g. a table). */
 export type SurfacePadding = "none" | "sm" | "md" | "lg";
 
-export const SURFACE_VARIANTS: readonly SurfaceVariant[] = ["elevated", "outlined", "subtle"];
 export const SURFACE_PADDINGS: readonly SurfacePadding[] = ["none", "sm", "md", "lg"];
 
 /** Corner. `xl` (12px) is what all three prior recipes already used — do not vary it by size. */
 export const SURFACE_BASE = "rounded-xl";
 
 /**
- * - `elevated` — the default page card. Lifts off its host.
- * - `outlined` — flat, same fill as the page; for a card inside an already-elevated surface, or a
- *   dense repeated row where a shadow per item would be noise. Was `option-row.tsx`'s `bordered` card.
- * - `subtle` — recedes instead of lifting; for a well/inset region (a control panel, a nested
- *   detail block) where the card is a background, not an object.
- *
- * **Each member must differ from its neighbours by FILL, not only by shadow.** `elevated` used to be
- * `outlined` plus `shadow-xs`, and that is not a variant — it is one box drawn twice. Measured:
- * `shadow-xs` is `0 1px 2px 0 oklch(0 0 0 / 0.05)`, so against white the darkest pixel it can paint
- * is `#F2F2F2` — *lighter than the card's own `#EAECF0` hairline*, 1px below it under a 2px blur, so
- * the ring out-contrasts the shadow it sits on. Against dark it is worse: 5% black over gray-950
- * `rgb(12,17,29)` composites to `rgb(11,16,28)`, a 1/255 step, on a host of the identical color. The
- * unit test passed the whole time because it asserted `/shadow-xs/` was *in the class string*.
- *
- * So the axis is spelled in fills, and each theme gets the direction it can actually render:
- *
- * | | light | dark |
- * | --- | --- | --- |
- * | `elevated` | `#FFF` + `shadow-sm` (shadow carries it against white) | neutral-900 — one stop UP (a black shadow cannot render on dark) |
- * | `outlined` | `#FFF`, flat | gray-950, flush with the page |
- * | `subtle` | neutral-50 | pure black — one stop DOWN (neutral-950 IS the page, so the well has nowhere else to go) |
- *
- * `shadow-sm` rather than `xs`: 2× the opacity, 1.5× the blur, and its second layer sits at a
- * negative spread so it is not swallowed by the hairline the way `xs` was.
+ * The one card edge, in one place — declared here rather than retyped into every recipe below, so a
+ * change to the technique (ring, never border — see the module doc) cannot land in three of four
+ * tables. Every in-flow surface wears exactly this.
  */
-export const SURFACE_VARIANT: Record<SurfaceVariant, string> = {
-  elevated: "bg-primary_alt shadow-sm ring-1 ring-secondary ring-inset",
-  outlined: "bg-primary ring-1 ring-secondary ring-inset",
-  subtle: "bg-sunken ring-1 ring-secondary ring-inset",
+export const SURFACE_EDGE = "ring-1 ring-secondary ring-inset";
+
+/**
+ * Which edge + fill a surface wears — **fill only; the lift is a separate axis** (`SurfaceShadow`).
+ *
+ * - `outlined` — flat, same fill as the page. The default, and the base a `shadow` lifts.
+ *   Was `option-row.tsx`'s `bordered` card, and it is what `<Table>`'s shell wears.
+ * - `subtle` — recedes instead of lifting; for a well/inset region (a control panel, a nested
+ *   detail block) where the surface is a background, not an object.
+ *
+ * _There used to be a third, fused member — `elevated` (`bg-primary_alt shadow-sm`) — and a
+ * `SURFACE_VARIANT` map keyed by all three. It is deleted, in two steps. First Card split it, because
+ * a fused axis can only ever offer ONE step of a seven-step shadow scale and it made that step the
+ * default. Then KanbanBoard, its last consumer, gave up its `surface`/`cardSurface` props for a fixed
+ * recipe ＋ `bordered`, which left `elevated` with no caller at all. The measurement that shaped it
+ * survives in `SURFACE_FILL` below — it is the reason a lifted card steps its fill._
+ */
+export type CardSurfaceVariant = "outlined" | "subtle";
+
+export const CARD_SURFACE_VARIANTS: readonly CardSurfaceVariant[] = ["outlined", "subtle"];
+
+/**
+ * How far the surface lifts. The values are `theme.css`'s `--shadow-*`, which ARE the design
+ * system's published scale 1:1 — `xs`(`0 1px 2px 0 /.05`) · `sm` · `md` · `lg` · `xl` ·
+ * `2xl`(`0 24px 48px -12px /.18`) — so this table imports no new value, it only opens the scale to a
+ * caller. `none` is a real member, not an unspellable default: it names the flat state, which is
+ * what a card nested in an already-lifted surface or repeated down a dense list wants.
+ *
+ * (The published scale has a seventh step, `3xl`. `--shadow-3xl` is deliberately not declared here —
+ * it had zero call sites and was deleted; a `2xl` at 48px of blur is already the heaviest thing the
+ * library draws in flow.)
+ */
+export type SurfaceShadow = "none" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
+
+export const SURFACE_SHADOWS: readonly SurfaceShadow[] = ["none", "xs", "sm", "md", "lg", "xl", "2xl"];
+
+export const SURFACE_SHADOW: Record<SurfaceShadow, string> = {
+  none: "",
+  xs: "shadow-xs",
+  sm: "shadow-sm",
+  md: "shadow-md",
+  lg: "shadow-lg",
+  xl: "shadow-xl",
+  "2xl": "shadow-2xl",
 };
+
+/**
+ * Card's fill — **the variant × whether it is lifted**, in ONE table, because the two cannot be
+ * decided separately.
+ *
+ * A `box-shadow` is black at 3–18% opacity, so on dark it composites to a step of 1–2/255 against a
+ * host of the same colour: **every member of `SURFACE_SHADOW` is invisible in dark theme.** Measured:
+ * `shadow-xs`, the faintest step, is `0 1px 2px 0 oklch(0 0 0 / 0.05)`, so against white the darkest
+ * pixel it can paint is `#F2F2F2` — *lighter than the surface's own `#EAECF0` hairline*, 1px below it
+ * under a 2px blur; and against dark it composites gray-950 `rgb(12,17,29)` to `rgb(11,16,28)`, a
+ * 1/255 step, on a host of the identical colour. So a lifted card must ALSO step its
+ * fill, and each theme gets the direction it can render: in light the fill is `#FFF` either way and
+ * the shadow does the work; in dark the shadow does nothing and `bg-primary_alt`'s neutral-900 — one
+ * stop up from the page — does it instead.
+ *
+ * **`subtle` has no lifted fill, on purpose.** It is a well ("reads as background, not as an
+ * object"); giving it `bg-primary_alt` would render it as a lifted `outlined`, which is exactly the
+ * one-box-drawn-twice defect above. It still takes the `box-shadow` (visible in light), but its fill
+ * never moves — so no two (variant, lifted) pairs can ever paint the same box.
+ *
+ * The fill is PICKED from this table rather than layered by `cn()`: `bg-primary` and `bg-primary_alt`
+ * would be two background classes racing in one tailwind-merge group, and exactly one must be emitted.
+ */
+export const SURFACE_FILL: Record<CardSurfaceVariant, { readonly flat: string; readonly lifted: string }> = {
+  outlined: { flat: "bg-primary", lifted: "bg-primary_alt" },
+  subtle: { flat: "bg-sunken", lifted: "bg-sunken" },
+};
+
+/**
+ * **The in-flow surface box: fill ＋ edge ＋ lift, composed in one place.**
+ *
+ * Every consumer goes through this — `<Card>` (from its `variant`/`shadow` props), `<Table>`'s shell,
+ * the `bordered` option row, and KanbanBoard's column and card (at fixed arguments). It replaces the
+ * old `SURFACE_VARIANT` map, whose keys fused fill and lift into three presets; a function takes the
+ * two axes separately without minting a member per combination.
+ *
+ * Both arguments are REQUIRED. A default here would let a call site inherit a look it never states,
+ * and the four callers disagree on both axes — Kanban's card is `("outlined", "sm")` where its column
+ * is `("outlined", "none")`.
+ *
+ * It does NOT add the corner (`SURFACE_BASE`) or the gutter (`SURFACE_PADDING`): a `<Table>` shell and
+ * a Kanban column own their own geometry, and only Card wears the full set.
+ */
+export function surfaceBox(variant: CardSurfaceVariant, shadow: SurfaceShadow): string {
+  const fill = SURFACE_FILL[variant][shadow === "none" ? "flat" : "lifted"];
+  // Plain concatenation, not `cn()`: these three layers are disjoint by construction (one background,
+  // one ring, one shadow), so there is nothing for tailwind-merge to resolve — and `lib/surface.ts`
+  // stays dependency-free, which is what lets `field/` (FOUNDATION) import it. See the module doc.
+  return shadow === "none" ? `${fill} ${SURFACE_EDGE}` : `${fill} ${SURFACE_EDGE} ${SURFACE_SHADOW[shadow]}`;
+}
 
 /**
  * The same 1px edge, redrawn **above** the content.
@@ -82,7 +151,7 @@ export const SURFACE_VARIANT: Record<SurfaceVariant, string> = {
  *
  * Overlay this on a full-bleed surface: it takes no space, no pointer events, inherits the radius,
  * and sits above the sticky header's `z-3`. Composes with the variant — the underlying ring stays
- * (harmless, identical) so the edge is still declared in ONE place, `SURFACE_VARIANT`.
+ * (harmless, identical) so the edge is still declared in ONE place, `SURFACE_EDGE`.
  *
  * `isolate` keeps that `z-4` INSIDE the card. Without it the pseudo-element competes in whatever
  * stacking context the page happens to provide, so a card could paint its own hairline over an

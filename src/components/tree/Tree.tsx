@@ -7,6 +7,7 @@ import { warnNeedsName } from "../../lib/dev-warn";
 import { useAutoScroll, useDrag, type DragHandlers, type Point } from "../../lib/drag";
 import { DRAG_GHOST, dragGhostProps, ghostPosition } from "../../lib/drag-ghost";
 import { DROP_LINE, DROP_LINE_Y } from "../../lib/drop-line";
+import { useLabels } from "../../lib/labels";
 import { Slot } from "../../lib/slot";
 import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
 import { CheckIcon, ChevronRightIcon, CircleAlertIcon, GripVerticalIcon, LoaderCircleIcon, MinusIcon } from "../icons/core";
@@ -14,6 +15,7 @@ import { Skeleton } from "../skeleton/Skeleton";
 
 import { outdentSteps, rowHitbox, toMove } from "./dnd";
 import { treeKeydown } from "./keyboard";
+import { TREE_LABELS, type TreeLabelReader, type TreeLabels } from "./labels";
 import { ancestorIds, isBranch as nodeIsBranch, type TreeMove, type TreeMovePosition, type TreeNode, type TreeNodeState, type TreeSlot } from "./nodes";
 import { type TreeCheckedState, type UseTreeResult } from "./use-tree";
 
@@ -480,6 +482,10 @@ export interface TreeProps<Id extends string = string> extends Omit<React.Compon
   guide?: TreeGuide;
   /** Shown when the tree has no visible nodes, and inside an expanded empty branch. */
   emptyMessage?: React.ReactNode;
+  /** Override the component's own copy — what `emptyMessage` defaults to, the no-matches sentence,
+   *  a failed branch's error + retry, and what the reorder live region announces. Merges under
+   *  `<JenosizeUIProvider labels={{ tree }}>`; see `docs/i18n-policy.md`. */
+  labels?: TreeLabels;
   render?: useRender.RenderProp<React.ComponentProps<"ul">>;
   /** Layout/spacing for the `<ul>` only, merged via `cn()`. Cannot restyle rows. */
   className?: string;
@@ -492,6 +498,8 @@ interface RowContext<Id extends string> {
   size: TreeSize;
   guide: TreeGuide;
   emptyMessage: React.ReactNode;
+  /** The resolved label table, carried with everything else a row needs. */
+  t: TreeLabelReader;
   /** Which node holds the single tab stop. VIEW state — see the note in {@link Tree}. */
   focusedId: Id | null;
   /** Pointer focus reporting back, so clicking then arrowing continues from where the pointer was. */
@@ -772,7 +780,7 @@ function TreeItem<Id extends string>({
   /** Length `depth + 1`; the last entry is THIS node's own "am I last". See {@link GuideRules}. */
   lastChain: readonly boolean[];
 }) {
-  const { tree, size, guide, emptyMessage } = ctx;
+  const { tree, size, guide, emptyMessage, t } = ctx;
   const rowId = React.useId();
   const branch = nodeIsBranch(node);
   const children = node.children;
@@ -877,9 +885,9 @@ function TreeItem<Id extends string>({
                  interactive content in a tree, and it is NOT in `tree.visible`, so ↑↓ skip it. */
               <li role="none" className={cn("flex items-center gap-2", EMPTY_ROW[size])} style={groupRowStyle}>
                 {groupRules}
-                <span className="text-error-primary">Couldn&rsquo;t load</span>
+                <span className="text-error-primary">{t.loadError}</span>
                 <button type="button" onClick={() => tree.retryLoad(node.id)} className={RETRY_BUTTON}>
-                  Retry
+                  {t.retry}
                 </button>
               </li>
             )}
@@ -957,7 +965,11 @@ function TreeRows<Id extends string>({
  * away).
  */
 export function Tree<Id extends string = string>(props: TreeProps<Id>) {
-  const { tree, size = "md", guide = "line", emptyMessage = "Nothing here", render, className, ...rest } = props;
+  const { tree, size = "md", guide = "line", emptyMessage, labels, render, className, ...rest } = props;
+  const t = useLabels("tree", TREE_LABELS, labels);
+  // Resolved ONCE: the same sentence is rendered by the root AND by every expanded empty branch,
+  // and a row reads it off the context rather than re-deciding the fallback.
+  const resolvedEmptyMessage = emptyMessage ?? t.emptyMessage;
 
   // No `label` prop: `aria-label` / `aria-labelledby` arrive through rest props, and a `label` prop
   // would be a second spelling of an attribute the DOM already has.
@@ -1073,13 +1085,15 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
       const moved = tree.nodeById(committed.id);
       const target = tree.nodeById(committed.target);
       // Only STRING labels can be announced — a ReactNode has no text, the same rule typeahead follows.
-      const name = typeof moved?.label === "string" ? moved.label : "Item";
+      const name = typeof moved?.label === "string" ? moved.label : t.itemFallback;
       const into = typeof target?.label === "string" ? target.label : "";
-      const verb = committed.position === "child" ? "into" : committed.position;
       clearTimeout(announceTimer.current ?? undefined);
-      announceTimer.current = setTimeout(() => setAnnouncement(into ? `${name} moved ${verb} ${into}` : `${name} moved`), ANNOUNCE_DEBOUNCE_MS);
+      // The label gets the raw `position`, never an English preposition — mapping it to a word is
+      // the default's job, so a translation is not asked to parse `"child"`.
+      const sentence = into ? t.moved({ name, position: committed.position, target: into }) : t.movedRoot({ name });
+      announceTimer.current = setTimeout(() => setAnnouncement(sentence), ANNOUNCE_DEBOUNCE_MS);
     },
-    [tree]
+    [tree, t]
   );
 
   /* ── the pointer model ────────────────────────────────────────────────────
@@ -1330,8 +1344,22 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
   );
 
   const ctx = React.useMemo<RowContext<Id>>(
-    () => ({ tree, size, guide, emptyMessage, focusedId: resolvedFocus, onRowFocus, showMarkers, keptIds, onRowClick, onRowDoubleClick, drag, dragHandlers }),
-    [tree, size, guide, emptyMessage, resolvedFocus, onRowFocus, showMarkers, keptIds, onRowClick, onRowDoubleClick, drag, dragHandlers]
+    () => ({
+      tree,
+      size,
+      guide,
+      emptyMessage: resolvedEmptyMessage,
+      t,
+      focusedId: resolvedFocus,
+      onRowFocus,
+      showMarkers,
+      keptIds,
+      onRowClick,
+      onRowDoubleClick,
+      drag,
+      dragHandlers,
+    }),
+    [tree, size, guide, resolvedEmptyMessage, t, resolvedFocus, onRowFocus, showMarkers, keptIds, onRowClick, onRowDoubleClick, drag, dragHandlers]
   );
 
   // The FIRST of three empty states (`.claude/plans/tree/02-render.md`): nothing to show at all.
@@ -1357,7 +1385,7 @@ export function Tree<Id extends string = string>(props: TreeProps<Id>) {
           <li role="none" className={EMPTY_ROW[size]}>
             {/* The SECOND empty state. "Nothing matched" and "there is nothing here" are different
                 sentences, and only one of them should quote a query back at the reader. */}
-            {tree.isFiltering ? `No matches for “${tree.query}”` : emptyMessage}
+            {tree.isFiltering ? t.noMatches({ query: tree.query }) : resolvedEmptyMessage}
           </li>
         ) : (
           <TreeRows nodes={tree.nodes} depth={0} ctx={ctx} parentChain={[]} />

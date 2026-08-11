@@ -8,6 +8,7 @@
  * There are no runtime assertions here; the file is never executed.
  */
 
+import { token } from "../../lib/token";
 import { AreaChart } from "../area-chart/AreaChart";
 import { BarChart } from "../bar-chart/BarChart";
 import { LineChart } from "../line-chart/LineChart";
@@ -71,20 +72,48 @@ export const widenedStillChecked = (
 );
 
 /* -------------------------------------------------------------------------- */
-/*  `color` is a closed union, never an open string                           */
+/*  `color` and `palette` are OPEN — the guarantee moved to `token()`          */
 /* -------------------------------------------------------------------------- */
 
-export const validColor = <AreaChart data={rows} x="month" series={[{ key: "desktop", label: "Desktop", color: "green" }]} />;
+/* This used to be the opposite assertion: `color` was a closed union over six hues, because the
+ * colour travelled as a Tailwind class and a computed class emits nothing. It travels as a
+ * `style={{ color }}` VALUE now, so any CSS colour paints and the union would only be a ceiling.
+ * What a type can still prove lives one level down, in `token()`. */
 
-export const hexColor = (
-  // @ts-expect-error — `color` is a closed union over the six declared hues, not a hex
-  <AreaChart data={rows} x="month" series={[{ key: "desktop", label: "Desktop", color: "#f00" }]} />
+export const colorTakesAnyCssColour = (
+  <>
+    <AreaChart data={rows} x="month" series={[{ key: "desktop", label: "Desktop", color: "#f00" }]} />
+    <AreaChart data={rows} x="month" series={[{ key: "desktop", label: "Desktop", color: "oklch(62% 0.21 25)" }]} />
+    <AreaChart data={rows} x="month" series={[{ key: "desktop", label: "Desktop", color: token("utility-green-600") }]} />
+  </>
 );
 
-export const undeclaredHue = (
-  // @ts-expect-error — `pink` is a hue `theme.css` does not declare, so it would paint nothing
-  <AreaChart data={rows} x="month" series={[{ key: "desktop", label: "Desktop", color: "pink" }]} />
+export const paletteTakesAnyLength = (
+  <>
+    {/* `[]` is the default — the brand ramp — not a type error and not an empty palette. */}
+    <AreaChart data={rows} x="month" series={[{ key: "desktop", label: "Desktop" }]} palette={[]} />
+    {/* Nine colours. The old six-hue union could not express this at all. */}
+    <PieChart data={slices} palette={["#e11d48", "#0ea5e9", "#16a34a", "#f59e0b", "#8b5cf6", "#14b8a6", "#ec4899", "#64748b", "#a16207"]} />
+  </>
 );
+
+export const paletteIsNotAName = (
+  // @ts-expect-error — `palette` is a LIST of colours; the named ramps are gone, `[]` is the default
+  <PieChart data={slices} palette="categorical" />
+);
+
+/* `token()`'s union is where the closed vocabulary went. It is GENERATED from theme.css, so it
+ * cannot drift from what the stylesheet declares — which is the whole reason a typo here has to be
+ * a compile error: `var(--color-nope)` is valid CSS and fails silently at paint time. */
+export const tokenTakesADeclaredRole = token("utility-blue-600");
+
+export const tokenRejectsAnUndeclaredRole =
+  // @ts-expect-error — `pink` is a hue theme.css does not declare, so the var would resolve to nothing
+  token("utility-pink-600");
+
+export const tokenRejectsTheStockPalette =
+  // @ts-expect-error — Tailwind's own ramp is not in `@theme`, so it is only EMITTED when a class pulls it in
+  token("neutral-950");
 
 /* -------------------------------------------------------------------------- */
 /*  Six components, and NO prop is ever dead — the decision made provable      */

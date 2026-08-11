@@ -9,6 +9,7 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 
 import type { BreadcrumbDivider, BreadcrumbItem, BreadcrumbVariant } from "../../src";
@@ -376,6 +377,19 @@ function LinkForms() {
 
 /* ---------------------------------------------------------------- page */
 
+const BREADCRUMB_LABELS_NOTE =
+  "The collapsed “…” trigger announces how many crumbs it hides. That is a sentence with a count in it, so the key is a function rather than a string — and English owns its own plural branch inside the default.";
+
+const BREADCRUMB_LABELS_CODE = `import { Breadcrumb, JenosizeUIProvider } from "jenosize-ui";
+
+{/* A ctx key is a function. Thai has no plural form, so one branch replaces English's two. */}
+<JenosizeUIProvider labels={{ breadcrumb: { showHidden: (c) => \`แสดงอีก \${c.count} รายการ\` } }}>
+  {children}
+</JenosizeUIProvider>
+
+{/* A ctx key also accepts a plain string, for a language that does not need the hole. */}
+<Breadcrumb maxItems={3} labels={{ showHidden: "ดูเส้นทางทั้งหมด" }} items={items} />`;
+
 export function BreadcrumbPage() {
   return (
     <div className="flex flex-col gap-10">
@@ -396,6 +410,7 @@ export function BreadcrumbPage() {
       <Category title="Reference" description="The exhaustive matrix — every variant, divider, border and link form, in light and dark." />
       <Matrix />
       <LinkForms />
+      <LabelsBlock note={BREADCRUMB_LABELS_NOTE} code={BREADCRUMB_LABELS_CODE} />
     </div>
   );
 }

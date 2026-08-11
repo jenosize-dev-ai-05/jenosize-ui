@@ -27,8 +27,8 @@ resolves nothing.
 `Switch` · `Table` · `Tabs` · `Tag` · `TagInput` · `Textarea` · `Toast` · `Tooltip` · `Tree` ·
 `VerificationCodeInput`
 
-Plus a **~1,900-icon catalogue** on its own subpaths (`jenosize-ui/icons` ＋ `/payment` `/app`
-`/integration` `/flag` `/file`) and a **form layer** on `jenosize-ui/form`. One spec per component in
+Plus a **~2,600-icon catalogue** on its own subpaths (`jenosize-ui/icons` ＋ `/payment` `/app`
+`/integration` `/flag`) and a **form layer** on `jenosize-ui/form`. One spec per component in
 [`docs/components/`](./docs/components/); `pnpm index:check` keeps this list honest.
 
 ## Quick start

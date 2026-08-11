@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { FILL, type SemanticColor } from "../../lib/color";
 import { devWarn, warnNeedsName, warnRange } from "../../lib/dev-warn";
 
 /* -------------------------------------------------------------------------- */
@@ -54,11 +55,15 @@ export interface ProgressProps {
    * On, and only once `value` exceeds `max`, the track's scale stretches so its right edge is the
    * value: the fill therefore paints full width and a hairline **notch** marks where `max` fell
    * (`max` at 100 with `value` at 120 puts it 83% along). The fill stays brand on both sides of the
-   * notch — its position is the signal, so there is still no colour axis here.
+   * notch — its position is the signal, and `color` is the caller's separate say.
    *
    * It also moves what the readout MEANS: `formatValue` (and the default `${percent}%`) receive
    * percent-of-`max`, which may now exceed 100, because "120%" is the whole point of the call. The
    * floating bubble keeps tracking the fill's edge, not that number.
+   *
+   * The fill does NOT change colour past the notch — its position is the signal. `color` is a
+   * separate, caller-declared axis (an over-quota bar may well be `error`, but that is the caller
+   * saying so, not the overage deriving it).
    *
    * A boolean rather than a union: it is an independent switch (setting it alongside any other prop
    * is meaningful) and it carries no settings of its own — the extended scale is derived from
@@ -92,6 +97,21 @@ export interface ProgressProps {
   /** @default "md" */
   size?: ProgressSize;
   /**
+   * The fill's tone, on the library's shared 6-tone axis — the same `color` prop `Button`, `Badge`
+   * and `Indicator` take, so a bar reads the way everything else with a colour does.
+   *
+   * It is the CALLER's statement, never derived. A bar cannot know whether 90% is nearly done or
+   * nearly out: 90% of a file uploaded is `brand`, 90% of a storage quota is `warning`, and only the
+   * caller knows which one this is. `overage` does not change it either (see that prop).
+   *
+   * The value is drawn from `lib/color.ts`'s `FILL`, the table for a solid fill with nothing printed
+   * on it — so a bar and a Toast countdown of the same tone are the same colour, and neither owes a
+   * text-contrast pair.
+   *
+   * @default "brand"
+   */
+  color?: SemanticColor;
+  /**
    * The bar's accessible name. A `role="progressbar"` with no name announces as a bare number, so
    * one of this or `aria-labelledby` is required (dev-warned, per `warnNeedsName`).
    */
@@ -116,7 +136,12 @@ const TRACK_SIZE: Record<ProgressSize, string> = { sm: "h-1.5", md: "h-2" };
 // `transition-transform` rather than a blanket `transition` on purpose — a transition on
 // `background-color` makes `getComputedStyle` hand back the PREVIOUS fill mid-flight, which is a
 // trap the contrast tooling in this repo has already been bitten by.
-const FILL = "size-full rounded-full bg-brand-solid transition-transform duration-75 ease-linear";
+//
+// The COLOUR comes from `lib/color.ts`'s `FILL` — the shared table for a solid status fill with
+// nothing printed on it, which is exactly what a bar is. Same table Toast's countdown bar reads, and
+// the reason `info` is the -500 seal blue here rather than `SOLID`'s label-safe -600: no text sits on
+// top, so there is no contrast pair to satisfy.
+const FILL_BASE = "size-full rounded-full transition-transform duration-75 ease-linear";
 
 // The `overage` mark: a 4px cut through the fill at `max` — a gap punched down to the page level, not
 // a third colour. `w-1` and not the `w-0.5` hairline it started as, which read as a rendering artefact
@@ -166,6 +191,7 @@ export function Progress(props: ProgressProps) {
     valuePosition = "none",
     formatValue,
     size = "md",
+    color = "brand",
     "aria-label": ariaLabel,
     "aria-labelledby": ariaLabelledBy,
     className,
@@ -217,7 +243,7 @@ export function Progress(props: ProgressProps) {
       aria-labelledby={ariaLabelledBy}
       className={cn(TRACK, TRACK_SIZE[size], valuePosition === "none" && className)}
     >
-      <div className={FILL} style={{ transform: `translateX(-${100 - paintPercent}%)` }} />
+      <div className={cn(FILL_BASE, FILL[color])} style={{ transform: `translateX(-${100 - paintPercent}%)` }} />
       {notchPercent !== null && <div aria-hidden className={NOTCH} style={{ left: `${notchPercent}%` }} />}
     </div>
   );

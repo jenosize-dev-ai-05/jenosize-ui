@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Card, cn, NumberInput, PieChart } from "../../src";
+import { Card, NumberInput, PieChart, cn, token } from "../../src";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
@@ -9,14 +9,59 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { SectionNav, type SectionNavItem } from "../ui/SectionNav";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
 import { clampCount, sliceData, STATUS_DATUMS, STATUS_DATUMS_COLORED } from "./chart-series";
 
-import type { ChartPalette, ChartSize, PieDonut } from "../../src";
+import type { ChartPalette, ChartSize, ColorToken, PieDonut } from "../../src";
 
+/* ── The palettes this control offers ────────────────────────────────────────────────────────────
+ *
+ * `palette` is an ordered list of CSS colours now, not a named ramp — so the demo has to SHOW a
+ * list. `default` is `[]`, the house brand ramp looping. `custom` is nine colours and is MOSTLY
+ * house hues spelled with {@link token}, plus three hexes: `theme.css` declares six `utility-*`
+ * hues, so a nine-colour list HAS to reach past them — which is exactly the capability the old
+ * closed union did not have. They interleave so a two-series chart already shows one of each.
+ *
+ * ONE source table drives both the rendered chart and the shown snippet, because the two spell a
+ * colour differently: `token("utility-blue-600")` is what a reader copies, `var(--color-…)` is
+ * what it resolves to, and printing the resolved value would teach the wrong thing.
+ *
+ * Transcribed into all six chart pages rather than shared, for the same reason `cell` is:
+ * `snippet:check` resolves a shown snippet against its OWN file, so an imported const reads as
+ * empty and fails the gate. */
+const CUSTOM_SPEC: readonly (ColorToken | `#${string}`)[] = [
+  "utility-brand-600",
+  "#e11d48",
+  "utility-blue-600",
+  "utility-green-600",
+  "#8b5cf6",
+  "utility-amber-600",
+  "utility-red-600",
+  "#14b8a6",
+  "utility-neutral-600",
+];
+
+const isHex = (c: ColorToken | `#${string}`): c is `#${string}` => c.startsWith("#");
+
+const CUSTOM: ChartPalette = CUSTOM_SPEC.map((c) => (isHex(c) ? c : token(c)));
+
+type PaletteChoice = "default" | "custom";
+
+const PALETTES: Record<PaletteChoice, ChartPalette> = { default: [], custom: CUSTOM };
+
+const PALETTE_OPTIONS = [
+  { value: "default", label: "default" },
+  { value: "custom", label: "custom" },
+] as const;
+
+/** The `const PALETTE = …` preamble a shown snippet needs so it stands on its own — in SOURCE
+ *  spelling, so what a reader copies is the `token()` call and not its resolved `var(--color-…)`. */
+const paletteConst = (choice: PaletteChoice): string =>
+  choice === "default" ? "" : `const PALETTE = [\n${CUSTOM_SPEC.map((c) => (isHex(c) ? `  "${c}",` : `  token("${c}"),`)).join("\n")}\n];\n\n`;
 /** This page's stage geometry, bound once so every story below stays consistent. */
 function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
   return <StoryPlaygroundBase stageClassName={cn("min-h-[300px] items-stretch p-4", stageClassName)} {...props} />;
@@ -63,13 +108,13 @@ const TOOLTIP_TONES = ["surface", "inverse"] as const;
 type SinkConfig = {
   donut: PieDonut;
   size: ChartSize;
-  palette: ChartPalette;
+  palette: PaletteChoice;
   legend: "top" | "right" | "bottom" | "left" | "none";
   tooltip: boolean;
   tooltipTone: "surface" | "inverse";
 };
 
-const SINK_DEFAULTS: SinkConfig = { donut: "regular", size: "md", palette: "brand", legend: "bottom", tooltip: true, tooltipTone: "surface" };
+const SINK_DEFAULTS: SinkConfig = { donut: "regular", size: "md", palette: "default", legend: "bottom", tooltip: true, tooltipTone: "surface" };
 
 /**
  * The `donut` union as a segmented row. `false` rides in the SAME control as the three widths —
@@ -89,12 +134,12 @@ function buildSinkCode(cfg: SinkConfig): string {
   if (cfg.donut === false) props.push(`  donut={false}`);
   else if (cfg.donut !== "regular") props.push(`  donut="${cfg.donut}"`);
   if (cfg.size !== "md") props.push(`  size="${cfg.size}"`);
-  if (cfg.palette !== "brand") props.push(`  palette="${cfg.palette}"`);
+  if (cfg.palette !== "default") props.push(`  palette={PALETTE}`);
   if (cfg.legend !== "bottom") props.push(`  legend="${cfg.legend}"`);
   if (!cfg.tooltip) props.push(`  tooltip={false}`);
   if (cfg.tooltipTone !== "surface") props.push(`  tooltipTone="${cfg.tooltipTone}"`);
   props.push(`  aria-label="Traffic sources"`);
-  return `${DATA_LITERAL}\n\n<PieChart\n${props.join("\n")}\n/>`;
+  return `${DATA_LITERAL}\n\n${paletteConst(cfg.palette)}<PieChart\n${props.join("\n")}\n/>`;
 }
 
 function KitchenSink() {
@@ -117,7 +162,7 @@ function KitchenSink() {
             data={SOURCES}
             donut={cfg.donut}
             size={cfg.size}
-            palette={cfg.palette}
+            palette={PALETTES[cfg.palette]}
             legend={cfg.legend}
             tooltip={cfg.tooltip}
             tooltipTone={cfg.tooltipTone}
@@ -130,14 +175,7 @@ function KitchenSink() {
               <SegmentedControl value={cfg.size} options={SIZES.map((s) => ({ value: s, label: s }))} onChange={(v) => set("size", v)} />
             </Field>
             <Field label="palette">
-              <SegmentedControl
-                value={cfg.palette}
-                options={[
-                  { value: "brand", label: "brand" },
-                  { value: "categorical", label: "categorical" },
-                ]}
-                onChange={(v) => set("palette", v)}
-              />
+              <SegmentedControl value={cfg.palette} options={PALETTE_OPTIONS} onChange={(v) => set("palette", v)} />
             </Field>
             <Field label="legend">
               <SegmentedControl
@@ -205,25 +243,26 @@ const PALETTE_CODE = `const SLICES = [
 {/* brand — a monochrome ramp. Correct when the slices are steps of one thing. */}
 <PieChart data={SLICES} legend="bottom" aria-label="Instances by state" />
 
-{/* categorical — six distinct hues. Usually right for a pie, whose slices genuinely are
-    separate categories rather than an ordered series. */}
-<PieChart data={SLICES} palette="categorical" legend="bottom" aria-label="Instances by state" />
+{/* distinct hues. Usually right for a pie, whose slices genuinely are
+    separate categories rather than an ordered series. token() spells a house colour as a
+    VALUE; the list is as long as the slice list needs. */}
+<PieChart data={SLICES} palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600")]} legend="bottom" aria-label="Instances by state" />
 
-{/* an explicit per-datum color, which wins over either palette. Six names only —
-    brand, blue, green, amber, red, neutral — never a hex, never a class string. */}
+{/* an explicit per-datum color, which wins over the palette. Any CSS colour — a hex, an
+    oklch(), or token("…") for one of ours. */}
 <PieChart
   data={[
-    { label: "Healthy", value: 340, color: "green" },
-    { label: "Degraded", value: 43, color: "amber" },
-    { label: "Down", value: 12, color: "red" },
+    { label: "Healthy", value: 340, color: token("utility-green-600") },
+    { label: "Degraded", value: 43, color: token("utility-amber-600") },
+    { label: "Down", value: 12, color: token("utility-red-600") },
   ]}
   legend="bottom"
   aria-label="Instances by state"
 />`;
 
-type SeriesCfg = { count: number; palette: ChartPalette };
+type SeriesCfg = { count: number; palette: PaletteChoice };
 
-const SERIES_DEFAULTS: SeriesCfg = { count: 7, palette: "categorical" };
+const SERIES_DEFAULTS: SeriesCfg = { count: 7, palette: "default" };
 
 /** Typed loosely so `value={String(cfg.count)}` off a preset simply highlights nothing. */
 const COUNT_PRESETS: readonly string[] = ["1", "6", "7", "20"];
@@ -232,17 +271,17 @@ const COUNT_PRESETS: readonly string[] = ["1", "6", "7", "20"];
  *  shown snippet may only reference library exports or things it defines itself. */
 function buildSeriesCode(cfg: SeriesCfg): string {
   const props = [`  data={DATA}`];
-  if (cfg.palette !== "brand") props.push(`  palette="${cfg.palette}"`);
+  if (cfg.palette !== "default") props.push(`  palette={PALETTE}`);
   props.push(`  size="md"`, `  legend="bottom"`, `  aria-label="${cfg.count} slices"`);
 
-  return `// The slices are generated, so the count is one number. Past six the ramp cycles —
-// slice 7 wears slice 1's colour — and <PieChart> logs one dev warning per mount saying so.
+  return `// The slices are generated, so the count is one number. Past the palette's own length
+// the colours cycle, and <PieChart> logs one dev warning per mount naming the count.
 const DATA = Array.from({ length: ${cfg.count} }, (_, i) => ({
   label: \`Slice \${i + 1}\`,
   value: 30 + ((i * 29) % 55),
 }));
 
-<PieChart\n${props.join("\n")}\n/>`;
+${paletteConst(cfg.palette)}<PieChart\n${props.join("\n")}\n/>`;
 }
 
 function SeriesCountStory() {
@@ -255,8 +294,8 @@ function SeriesCountStory() {
   return (
     <StoryPlayground
       title="How many slices — and what happens past six"
-      description="Both ramps have six steps. The seventh slice repeats the first — the ramp cycles rather than clamping or inventing a hue, because an undeclared token emits no class at all and would paint nothing. The component logs one dev warning per mount naming the count (not one per slice); open the console. A pie has no axis, so a repeated hue in two non-adjacent slices is unrecoverable: the legend is the only thing left telling them apart."
-      preview={<PieChart data={data} palette={cfg.palette} size="md" legend="bottom" aria-label={`${cfg.count} slices`} />}
+      description="The DEFAULT palette (`[]`) has six steps, so the seventh slice repeats the first — the list cycles rather than clamping. That is no longer a ceiling: switch the palette to `custom` and nine distinct colours plot without repeating. The component logs one dev warning per mount naming the count (not one per slice); open the console. A pie has no axis, so a repeated hue in two non-adjacent slices is unrecoverable: the legend is the only thing left telling them apart."
+      preview={<PieChart data={data} palette={PALETTES[cfg.palette]} size="md" legend="bottom" aria-label={`${cfg.count} slices`} />}
       controls={
         <ControlPanel>
           <NumberInput
@@ -266,7 +305,7 @@ function SeriesCountStory() {
             min={1}
             max={20}
             step={1}
-            hint="1–20. Both ramps have six steps."
+            hint="1–20. The default palette has six steps; `custom` has nine."
           />
           <Field label="jump to">
             <SegmentedControl
@@ -276,14 +315,7 @@ function SeriesCountStory() {
             />
           </Field>
           <Field label="palette">
-            <SegmentedControl
-              value={cfg.palette}
-              options={[
-                { value: "brand", label: "brand" },
-                { value: "categorical", label: "categorical" },
-              ]}
-              onChange={(v) => set("palette", v)}
-            />
+            <SegmentedControl value={cfg.palette} options={PALETTE_OPTIONS} onChange={(v) => set("palette", v)} />
           </Field>
         </ControlPanel>
       }
@@ -330,15 +362,21 @@ function Capabilities() {
 
       <ExampleBlock
         title="palette — and an explicit per-slice colour"
-        description="`brand` is a monochrome ramp for slices that are steps of one thing; `categorical` is six distinct hues — usually the right default for a pie, whose slices genuinely are separate categories rather than an ordered series. A per-datum `color` beats both, and it is a closed union of six names — never a hex, never a class string — so a chart can never leave the token layer."
+        description="`palette` is an ordered list of CSS colours. Leave it off — or pass `[]` — and you get the house brand ramp, a monochrome ladder that is right when the slices are steps of one thing. Pass distinct hues when they genuinely are separate categories; `token('utility-blue-600')` is how a house colour is spelled as a value, and a hex is just as valid. A per-datum `color` beats the palette, and the list is as long as you make it — the six-hue ceiling is gone."
         code={PALETTE_CODE}
       >
         <div className="grid w-full gap-4 lg:grid-cols-3">
-          <RefCell label='palette="brand"'>
+          <RefCell label="palette={[]} — the brand ramp">
             <PieChart data={STATUS_DATUMS} size="xs" legend="bottom" aria-label="brand" />
           </RefCell>
-          <RefCell label='palette="categorical"'>
-            <PieChart data={STATUS_DATUMS} palette="categorical" size="xs" legend="bottom" aria-label="categorical" />
+          <RefCell label="palette={[token(…)]} — distinct house hues">
+            <PieChart
+              data={STATUS_DATUMS}
+              palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600")]}
+              size="xs"
+              legend="bottom"
+              aria-label="distinct hues"
+            />
           </RefCell>
           <RefCell label="explicit color per slice">
             <PieChart data={STATUS_DATUMS_COLORED} size="xs" legend="bottom" aria-label="explicit colors" />
@@ -365,7 +403,7 @@ const COLOUR_CODE = `${DATA_LITERAL}
 // Each slice carries its own resolved colour class, and the legend reads from the SAME
 // resolution. There is no colour context and no threading — which is why a swatch and its
 // sector cannot drift apart, even as slices reorder.
-<PieChart data={SOURCES} palette="categorical" aria-label="Traffic sources" />`;
+<PieChart data={SOURCES} palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600"), token("utility-amber-600")]} aria-label="Traffic sources" />`;
 
 const EMPTY_CODE = `// data={[]} renders the message and mounts NO engine. A pie over an empty array otherwise
 // draws a ring of nothing, which reads as a loading state that never resolves.
@@ -392,7 +430,12 @@ function WhyBuiltThisWay() {
         code={COLOUR_CODE}
       >
         <Card className="w-full max-w-md">
-          <PieChart data={SOURCES} palette="categorical" size="sm" aria-label="matched legend" />
+          <PieChart
+            data={SOURCES}
+            palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600"), token("utility-amber-600")]}
+            size="sm"
+            aria-label="matched legend"
+          />
         </Card>
       </ExampleBlock>
 
@@ -411,7 +454,7 @@ const BREAKDOWN_CODE = `${DATA_LITERAL}
 
 <Card>
   <p className="text-sm font-medium text-secondary">Traffic sources</p>
-  <PieChart data={SOURCES} palette="categorical" formatValue={(v) => \`\${v} sessions\`} aria-label="Traffic sources" />
+  <PieChart data={SOURCES} palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600"), token("utility-amber-600")]} formatValue={(v) => \`\${v} sessions\`} aria-label="Traffic sources" />
 </Card>`;
 
 const TILE_CODE = `<Card>
@@ -424,7 +467,7 @@ const TILE_CODE = `<Card>
       { label: "Backups", value: 142 },
     ]}
     size="xs"
-    palette="categorical"
+    palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600")]}
     formatValue={(v) => \`\${v} GB\`}
     aria-label="Storage by type"
   />
@@ -444,7 +487,12 @@ function RealScreens() {
       <ExampleBlock title="A breakdown card" description="The header is yours; the chart draws the plot and its legend." code={BREAKDOWN_CODE}>
         <Card className="w-full max-w-lg">
           <p className="text-sm font-medium text-secondary">Traffic sources</p>
-          <PieChart data={SOURCES} palette="categorical" formatValue={(v) => `${v} sessions`} aria-label="Traffic sources" />
+          <PieChart
+            data={SOURCES}
+            palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600"), token("utility-amber-600")]}
+            formatValue={(v) => `${v} sessions`}
+            aria-label="Traffic sources"
+          />
         </Card>
       </ExampleBlock>
 
@@ -452,7 +500,13 @@ function RealScreens() {
         <Card className="w-full max-w-sm">
           <p className="text-sm font-medium text-secondary">Storage used</p>
           <p className="text-display-xs font-semibold text-primary">742 GB</p>
-          <PieChart data={STORAGE} size="xs" palette="categorical" formatValue={(v) => `${v} GB`} aria-label="Storage by type" />
+          <PieChart
+            data={STORAGE}
+            size="xs"
+            palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600")]}
+            formatValue={(v) => `${v} GB`}
+            aria-label="Storage by type"
+          />
         </Card>
       </ExampleBlock>
     </section>
@@ -524,8 +578,14 @@ function Reference() {
           <RefCell label="donut={false}">
             <PieChart data={SOURCES} donut={false} legend="none" size="xs" aria-label="disc" />
           </RefCell>
-          <RefCell label='palette="categorical"'>
-            <PieChart data={SOURCES} palette="categorical" legend="none" size="xs" aria-label="categorical" />
+          <RefCell label="palette={[token(…)]} — distinct house hues">
+            <PieChart
+              data={SOURCES}
+              palette={[token("utility-brand-600"), token("utility-blue-600"), token("utility-green-600"), token("utility-amber-600")]}
+              legend="none"
+              size="xs"
+              aria-label="distinct hues"
+            />
           </RefCell>
           <RefCell label="one slice">
             <PieChart data={[{ label: "All traffic", value: 770 }]} legend="none" size="xs" aria-label="one slice" />
@@ -537,6 +597,18 @@ function Reference() {
 }
 
 /* ------------------------------------------------------------------- page */
+
+const CHART_LABELS_NOTE =
+  "One key, and one scope for all six charts — they share ChartFrame, so they share the sentence it renders in place of a plot. The per-instance `emptyMessage` prop still wins over it.";
+
+const CHART_LABELS_CODE = `import { PieChart, JenosizeUIProvider } from "jenosize-ui";
+
+{/* ONE scope for all six charts — they share ChartFrame, so they share this sentence. */}
+<JenosizeUIProvider labels={{ chart: { empty: "ไม่มีข้อมูล" } }}>{children}</JenosizeUIProvider>
+
+{/* \`emptyMessage\` is per-instance CONTENT and outranks the table, which only supplies the
+    default it falls back to. */}
+<PieChart data={[]} series={series} emptyMessage="ไม่มีข้อมูลในช่วงนี้" />`;
 
 export function PieChartPage() {
   return (
@@ -554,6 +626,7 @@ export function PieChartPage() {
       <WhyBuiltThisWay />
       <RealScreens />
       <Reference />
+      <LabelsBlock note={CHART_LABELS_NOTE} code={CHART_LABELS_CODE} />
     </div>
   );
 }

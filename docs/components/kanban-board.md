@@ -221,99 +221,87 @@ than on a tally of the page it happens to hold.
 
 ## The surfaces — the column's and the card's
 
-`surface` **is `<Card>`'s variant union, derived from it** — `type KanbanSurface = SurfaceVariant |
-"plain"`, and `COLUMN_SURFACE` spreads the same `SURFACE_VARIANT` map Card renders from. A fourth Card
-variant becomes a column surface with no edit here, and there is one vocabulary for both.
+**Both boxes are FIXED. One boolean decides whether the column draws its.**
 
-| Member     | The column                                       | Reach for it when                                                       |
-| ---------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
-| `elevated` | a raised panel — `bg-primary_alt` ＋ `shadow-sm` | the board sits on a sunken or tinted page and should lift off it        |
-| `outlined` | flush with the page, hairline edge _(default)_   | the board owns the page                                                 |
-| `subtle`   | a sunken well — gray in light, black in dark     | you want the columns to recede and the cards to read as objects in them |
-| `plain`    | no fill, no edge                                 | the board sits in a panel that already draws an edge                    |
+| Layer      | Box                                     | Prop                                        |
+| ---------- | --------------------------------------- | ------------------------------------------- |
+| board      | none — it is a scroller, not a surface  | —                                           |
+| **column** | `surfaceBox("outlined", "none")` — flat | `bordered` (default `true`); `false` = none |
+| **card**   | `surfaceBox("outlined", "sm")` — lifted | none. A card always draws its box.          |
+
+Both come from `src/lib/surface.ts` rather than being respelled here, so a column is pixel-identical
+to `<Card variant="outlined">` and to `<Table>`'s shell, and a card is what `<Card shadow="sm">` draws.
+There is no fourth spelling of the same box.
 
 ```tsx
-<Card padding="md" variant="outlined">
-  <KanbanBoard aria-label="Pipeline" board={board} surface="plain" />
+// a board inside a panel that already has an edge
+<Card padding="md">
+  <KanbanBoard aria-label="Pipeline" board={board} bordered={false} />
 </Card>
 ```
 
-**`outlined` is the default rather than Card's own `elevated`** because a column is a named region
-holding objects, not a panel that lifts off the page. Note what `elevated` does to the cards, which
-default to the same flat member and would then share its fill exactly: a board that lifts its columns
-should sink its cards (`cardSurface="subtle"`) in the same breath.
+### Why the boxes are not configurable
 
-**A `<Card>` element cannot _be_ the column**, which is why this is a prop and not composition: the
-column is a `<section aria-labelledby>` carrying a ref, drag handlers, `data-kanban-*` and a
+_This replaces a `surface` prop over `elevated | outlined | subtle | plain` and a `cardSurface` over
+the first three._ Three of those four column members were an **elevation control on a whole strip of
+columns**, which is a decision about the PAGE the board sits on rather than about the board — so a
+board that should read as raised lifts what owns the page instead:
+
+```tsx
+<Card shadow="sm">
+  <KanbanBoard aria-label="Pipeline" board={board} bordered={false} />
+</Card>
+```
+
+`plain` was the only member answering a **structural** question — "does this column draw a box at
+all?" — and `bordered` is that question. A boolean rather than a union because it is an independent
+switch, not a choice between answers (AGENTS §4): there is no second way to not-draw a box.
+
+The card's box lost its prop for a different reason. Its old default matched the column's, which made
+the shipped board flat throughout — two identical hairlines doing the whole separation — and every
+other member existed to undo that. Fixing the card at `("outlined", "sm")` makes the intended reading
+the only one: the column is the well, the cards are objects lifted out of it, separated by a fill step
+**and** a shadow.
+
+**A `<Card>` element cannot _be_ the column**, which is why these are constants and not composition:
+the column is a `<section aria-labelledby>` carrying a ref, drag handlers, `data-kanban-*` and a
 `flex-col` header/scroller split, while `<Card>` is a `<div>` with no polymorphism and a padding model
-of its own. The column takes Card's recipe — the same constant, not a copy — exactly as `<Table>`'s
-shell does.
+of its own. The column takes the recipe — the same constant, not a copy — exactly as `<Table>`'s shell
+does.
 
-Two things the prop deliberately does **not** change:
+### What `bordered` does NOT reach
 
-- **The geometry and the cards.** Same widths, same padding, same corner, same cards. The prop names
-  the surface it sets, so it may not also move the layout (AGENTS §4) — a board keeps its grid when
-  you toggle it, and the cards answer to `cardSurface` alone.
-- **A collapsed column.** The rail keeps the `outlined` well under every member. `plain` removes a
-  _container_, and a rail is not one — it holds no cards, so with no box the only thing saying a
-  column is folded there would be a rotated string floating in the strip.
-
-### The card's own surface
-
-`cardSurface` is the **same union minus `plain`** — `type KanbanCardSurface = SurfaceVariant`, and
-`CARD_SURFACE` **is** `SURFACE_VARIANT` rather than a spread of it, because a card adds no member of
-its own.
-
-| Member     | The card                                 | Reach for it when                                            |
-| ---------- | ---------------------------------------- | ------------------------------------------------------------ |
-| `outlined` | flat, hairline edge _(default)_          | the shipped board — flat throughout, no shadow anywhere      |
-| `elevated` | raised — `bg-primary_alt` ＋ `shadow-sm` | a card should read as an object sitting above its column     |
-| `subtle`   | recedes — gray in light, black in dark   | the column is `elevated`, so the cards must go the other way |
-
-**There is no `plain`, and that is a type-level refusal, not an omission.** A column may recede to
-nothing because it is a REGION whose header still names it; a card may not, because the card IS the
-drag object, the drop target and the tab stop — a plain one would be a `cursor-grab` on a shape
-nothing paints. `<KanbanBoard cardSurface="plain">` does not compile.
-
-**The default MATCHES `surface`'s**, and that is deliberate: an untouched board is flat throughout —
-two hairlines, no shadow anywhere, the card's 1px edge doing the whole separation (in light both boxes
-are `#FFF`; in dark both are gray-950). It is a departure from the surface table's own advice, which
-pairs an `elevated` object with an `outlined` host. To bring the object reading back, move **one** of
-the two:
-
-| `surface`  | `cardSurface` | Reads as                                                              |
-| ---------- | ------------- | --------------------------------------------------------------------- |
-| `outlined` | `outlined`    | **the default** — flat throughout, separated by hairlines             |
-| `outlined` | `elevated`    | cards lift off a flush column — the surface table's canonical pairing |
-| `subtle`   | `outlined`    | flat cards dropped into a well; still no shadow                       |
-| `subtle`   | `elevated`    | the most separated: a raised card in a sunken column                  |
-| `elevated` | `subtle`      | the inverse — a lifted board whose cards are inset into it            |
-
-Two things `cardSurface` does not reach, both deliberate:
-
-- **The drag ghost.** `DRAG_GHOST` is the shared lifted paint and stays opaque ＋ raised whatever the
-  resting card looks like — it floats over the strip, so a `subtle` clone would let a neighbouring
-  column read through the thing the reader is carrying. A held object is elevated by definition.
+- **The cards.** `bordered={false}` strips the column, never the card. A card with no box would be a
+  `cursor-grab` on a shape nothing paints. That used to be a type-level refusal (`cardSurface` omitted
+  `plain`); now it is unspellable because there is no prop.
+- **The geometry.** Same widths, same padding, same corner. The prop names the box it draws, so it may
+  not also move the layout (AGENTS §4) — a board keeps its grid when you toggle it.
+- **A collapsed column.** The rail keeps its well at `false` too. `bordered={false}` removes a
+  _container_, and a rail is not one — it holds no cards, so with no box the only thing saying a column
+  is folded there would be a rotated string floating in the strip.
+- **The drag ghost.** `DRAG_GHOST` is the shared lifted paint and stays opaque ＋ raised regardless —
+  it floats over the strip, so a see-through clone would let a neighbouring column read through the
+  thing the reader is carrying. A held object is elevated by definition.
 - **The dashed placeholder** the carried card leaves behind. It has no fill to vary.
 
-The loading skeletons DO follow it, so a board does not change shape as it fills.
+The loading skeletons take the card's box unchanged, so a board does not change shape as it fills.
 
 ## Props
 
 ### `<KanbanBoard>`
 
-| Prop              | Type                               | Default      | Description                                                                              |
-| ----------------- | ---------------------------------- | ------------ | ---------------------------------------------------------------------------------------- |
-| `board`           | `UseKanbanResult<Item, Col, Lane>` | —            | **Required.** The engine, and the board's only data channel.                             |
-| `size`            | `"sm" \| "md"`                     | `"md"`       | Density — and the column width with it (256 / 288px).                                    |
-| `handle`          | `"card" \| "grip"`                 | `"card"`     | Where a **pointer** drag starts, on BOTH axes. The keyboard path is the same under both. |
-| `surface`         | `SurfaceVariant \| "plain"`        | `"outlined"` | The column's surface — `<Card>`'s variant union, derived, plus `plain`.                  |
-| `cardSurface`     | `SurfaceVariant`                   | `"outlined"` | The card's surface — the same union **minus `plain`**; a card always draws a box.        |
-| `height`          | `"auto" \| "fill"`                 | `"auto"`     | Where the board's height comes from: its tallest column, or its parent.                  |
-| `loading`         | `boolean`                          | `false`      | Board-level initial state: skeleton cards in every column.                               |
-| `aria-label`      | `string`                           | —            | The board region's accessible name.                                                      |
-| `aria-labelledby` | `string`                           | —            | The same, by reference.                                                                  |
-| `className`       | `string`                           | —            | Layout/spacing only, merged via `cn()`.                                                  |
+| Prop              | Type                               | Default  | Description                                                                                                                                         |
+| ----------------- | ---------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `board`           | `UseKanbanResult<Item, Col, Lane>` | —        | **Required.** The engine, and the board's only data channel.                                                                                        |
+| `size`            | `"sm" \| "md"`                     | `"md"`   | Density — and the column width with it (256 / 288px).                                                                                               |
+| `handle`          | `"card" \| "grip"`                 | `"card"` | Where a **pointer** drag starts, on BOTH axes. The keyboard path is the same under both.                                                            |
+| `bordered`        | `boolean`                          | `true`   | Whether a column draws its box. `false` drops the edge AND the fill. Columns only — a card always draws its own.                                    |
+| `height`          | `"auto" \| "fill"`                 | `"auto"` | Where the board's height comes from: its tallest column, or its parent.                                                                             |
+| `loading`         | `boolean`                          | `false`  | Board-level initial state: skeleton cards in every column.                                                                                          |
+| `aria-label`      | `string`                           | —        | The board region's accessible name.                                                                                                                 |
+| `aria-labelledby` | `string`                           | —        | The same, by reference.                                                                                                                             |
+| `labels`          | `KanbanBoardLabels`                | —        | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`. |
+| `className`       | `string`                           | —        | Layout/spacing only, merged via `cn()`.                                                                                                             |
 
 ### `useKanban(options)`
 
@@ -376,17 +364,18 @@ The loading skeletons DO follow it, so a board does not change shape as it fills
 
 ## Tokens used
 
-- Surfaces: the two come straight from `src/lib/surface.ts` rather than being respelled here —
-  `SURFACE_VARIANT.outlined` (`bg-primary`) for the column, `SURFACE_VARIANT.elevated`
-  (`bg-primary_alt` ＋ `shadow-sm`) for the card, which is the same `<Card>` pairing `<Table>`'s
-  shell and the `bordered` option row use. Plus `bg-ghost-hover` (lane header ＋ icon-button hovers,
-  never the card), `bg-primary` (the sticky lane gutter), `bg-brand-solid` (both drop indicators).
+- Surfaces: both come straight from `src/lib/surface.ts` rather than being respelled here —
+  `surfaceBox("outlined", "none")` (`bg-primary`) for the column, `surfaceBox("outlined", "sm")`
+  (`bg-primary_alt` ＋ `shadow-sm`) for the card — the same call `<Table>`'s shell and the `bordered`
+  option row make, and the same box `<Card shadow="sm">` draws. Plus `bg-ghost-hover` (lane header ＋
+  icon-button hovers, never the card), `bg-primary` (the sticky lane gutter), `bg-brand-solid` (both
+  drop indicators).
 - Type: `text-primary`, `text-tertiary`, `text-brand-secondary`, `text-warning-primary`,
   `text-error-primary`.
 - Non-text foreground: `text-fg-quaternary`, `text-fg-quaternary_hover`.
 - Edges: `ring-secondary` (`ring-1 ring-inset`, never a `border`), `border-secondary` (the drag
   placeholder's dash and the lane gutter's guide), `outline-focus-ring`, `outline-brand`.
-- Elevation: `shadow-sm` (card, from `SURFACE_VARIANT.elevated` — `shadow-xs` cannot paint darker
+- Elevation: `shadow-sm` (card, the `"sm"` step of `surfaceBox` — `shadow-xs` cannot paint darker
   than the card's own hairline, so it could not separate a white card from a white column),
   `shadow-lg` (ghost).
 

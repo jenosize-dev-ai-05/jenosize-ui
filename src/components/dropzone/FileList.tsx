@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnRange } from "../../lib/dev-warn";
+import { useLabels, type LabelReader } from "../../lib/labels";
 import { Button } from "../button/Button";
 import { ButtonUtility } from "../button/ButtonUtility";
 import { CircleCheckIcon, CircleXIcon, Trash2Icon, UploadCloudIcon, XIcon } from "../icons/core";
@@ -9,6 +10,7 @@ import { Progress } from "../progress/Progress";
 import { Separator } from "../separator/Separator";
 
 import { FileTypeGlyph } from "./FileTypeGlyph";
+import { FILE_LIST_LABELS, type FileListLabels } from "./labels";
 import { fileExtension, fileGlyphSource, formatFileSize, type UploadFile, type UploadStatus } from "./shared";
 
 /* -------------------------------------------------------------------------- */
@@ -55,6 +57,10 @@ export interface FileListProps extends Omit<React.ComponentPropsWithoutRef<"ul">
   fileIcon?: (file: UploadFile) => React.ReactNode;
   /** Layout/spacing only, merged via `cn()` onto the `<ul>`. Never reaches a row. */
   className?: string;
+  /** Override the component's own copy — the three status words, the row affordance verbs, the
+   *  retry link and the fallback failure line. Merges under
+   *  `<JenosizeUIProvider labels={{ fileList }}>`; see `docs/i18n-policy.md`. */
+  labels?: FileListLabels;
 }
 
 /* ── Styling ─────────────────────────────────────────────────────────────── */
@@ -109,7 +115,9 @@ const ERROR_TEXT = `${META_TEXT} break-words`;
 const STATUS: Record<
   UploadStatus,
   {
-    word: string;
+    /** Which key in the label table holds this status's WORD — the word itself is translatable, so
+     *  the static table names it rather than spelling it. */
+    key: "statusUploading" | "statusComplete" | "statusFailed";
     glyph: typeof UploadCloudIcon;
     /** The glyph's tint — `fg-*`, because an icon is NON-TEXT foreground. */
     glyphClass: string;
@@ -119,15 +127,15 @@ const STATUS: Record<
     action: "cancel" | "remove";
   }
 > = {
-  uploading: { word: "Uploading…", glyph: UploadCloudIcon, glyphClass: "text-fg-quaternary", wordClass: "text-quaternary", action: "cancel" },
-  complete: { word: "Complete", glyph: CircleCheckIcon, glyphClass: "text-fg-success-primary", wordClass: "text-success-primary", action: "remove" },
-  failed: { word: "Failed", glyph: CircleXIcon, glyphClass: "text-fg-error-primary", wordClass: "text-error-primary", action: "remove" },
+  uploading: { key: "statusUploading", glyph: UploadCloudIcon, glyphClass: "text-fg-quaternary", wordClass: "text-quaternary", action: "cancel" },
+  complete: { key: "statusComplete", glyph: CircleCheckIcon, glyphClass: "text-fg-success-primary", wordClass: "text-success-primary", action: "remove" },
+  failed: { key: "statusFailed", glyph: CircleXIcon, glyphClass: "text-fg-error-primary", wordClass: "text-error-primary", action: "remove" },
 };
 
-/** The affordance's glyph + verb, keyed off the same table's `action`. */
-const ACTION: Record<"cancel" | "remove", { verb: string; glyph: typeof XIcon }> = {
-  cancel: { verb: "Cancel", glyph: XIcon },
-  remove: { verb: "Remove", glyph: Trash2Icon },
+/** The affordance's glyph + verb key, keyed off the same table's `action`. */
+const ACTION: Record<"cancel" | "remove", { key: "cancel" | "remove"; glyph: typeof XIcon }> = {
+  cancel: { key: "cancel", glyph: XIcon },
+  remove: { key: "remove", glyph: Trash2Icon },
 };
 
 /* ── Row ─────────────────────────────────────────────────────────────────── */
@@ -139,11 +147,14 @@ interface RowProps {
   onCancel?: (file: UploadFile) => void;
   onRetry?: (file: UploadFile) => void;
   fileIcon?: (file: UploadFile) => React.ReactNode;
+  t: LabelReader<typeof FILE_LIST_LABELS>;
 }
 
-function Row({ file, treatment, onRemove, onCancel, onRetry, fileIcon }: RowProps) {
+function Row({ file, treatment, onRemove, onCancel, onRetry, fileIcon, t }: RowProps) {
   const status = STATUS[file.status];
   const action = ACTION[status.action];
+  const statusWord = t[status.key];
+  const actionVerb = t[action.key];
   const StatusGlyph = status.glyph;
   const ActionGlyph = action.glyph;
   const handler = status.action === "cancel" ? onCancel : onRemove;
@@ -167,8 +178,8 @@ function Row({ file, treatment, onRemove, onCancel, onRetry, fileIcon }: RowProp
       variant="tertiary"
       size="xs"
       icon={<ActionGlyph />}
-      tooltip={action.verb}
-      aria-label={`${action.verb} ${file.name}`}
+      tooltip={actionVerb}
+      aria-label={t.actionForFile({ verb: actionVerb, name: file.name })}
       className="-mt-2 -mr-2 self-start"
       onClick={() => handler(file)}
     />
@@ -177,7 +188,7 @@ function Row({ file, treatment, onRemove, onCancel, onRetry, fileIcon }: RowProp
   const retry =
     failed && onRetry ? (
       <Button variant="link" color="error" size="sm" className="mt-1.5" onClick={() => onRetry(file)}>
-        Try again
+        {t.retry}
       </Button>
     ) : null;
 
@@ -192,7 +203,7 @@ function Row({ file, treatment, onRemove, onCancel, onRetry, fileIcon }: RowProp
     <div className={META_ROW}>
       {/* A failure message WRAPS where a size never would: "Upload failed — the connecti…" is not a
           sentence anyone can act on, and the row growing a line is the cheaper cost. */}
-      <p className={failed ? ERROR_TEXT : SIZE_TEXT}>{failed ? (file.error ?? "Upload failed") : formatFileSize(file.size)}</p>
+      <p className={failed ? ERROR_TEXT : SIZE_TEXT}>{failed ? (file.error ?? t.uploadFailed) : formatFileSize(file.size)}</p>
 
       {/* `fill` drops the divider and the status cluster on failure — the message IS the status. */}
       {fill && failed ? null : (
@@ -202,9 +213,9 @@ function Row({ file, treatment, onRemove, onCancel, onRetry, fileIcon }: RowProp
             <StatusGlyph aria-hidden="true" className={cn("size-4", status.glyphClass)} />
             {fill ? (
               // No `<Progress>` in this treatment, so the readout is the wash's only number.
-              <p className={cn("text-sm tabular-nums", failed ? status.wordClass : "text-tertiary")}>{failed ? status.word : `${progress}%`}</p>
+              <p className={cn("text-sm tabular-nums", failed ? status.wordClass : "text-tertiary")}>{failed ? statusWord : `${progress}%`}</p>
             ) : (
-              <p className={cn("text-sm font-medium", status.wordClass)}>{status.word}</p>
+              <p className={cn("text-sm font-medium", status.wordClass)}>{statusWord}</p>
             )}
           </div>
         </>
@@ -226,7 +237,7 @@ function Row({ file, treatment, onRemove, onCancel, onRetry, fileIcon }: RowProp
         <div className="mt-1 w-full">
           {/* `<Progress>` dev-warns without a name, and a bare "75%" in a five-row list says nothing
               about WHICH file it belongs to. */}
-          <Progress value={progress} valuePosition="right" aria-label={`Uploading ${file.name}`} />
+          <Progress value={progress} valuePosition="right" aria-label={t.uploading({ name: file.name })} />
         </div>
       ) : null}
 
@@ -251,7 +262,7 @@ function Row({ file, treatment, onRemove, onCancel, onRetry, fileIcon }: RowProp
         aria-valuenow={progress}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`Uploading ${file.name}`}
+        aria-label={t.uploading({ name: file.name })}
         style={{ transform: `translateX(-${100 - progress}%)` }}
         className={cn(FILL_WASH, file.status === "complete" && "opacity-0")}
       />
@@ -272,7 +283,8 @@ function Row({ file, treatment, onRemove, onCancel, onRetry, fileIcon }: RowProp
  * is no `empty` / `emptyMessage` prop to pass.
  */
 export function FileList(props: FileListProps) {
-  const { files, treatment = "bar", onRemove, onCancel, onRetry, fileIcon, className, ...rest } = props;
+  const { files, treatment = "bar", onRemove, onCancel, onRetry, fileIcon, labels, className, ...rest } = props;
+  const t = useLabels("fileList", FILE_LIST_LABELS, labels);
 
   if (files.length === 0) return null;
 
@@ -280,7 +292,7 @@ export function FileList(props: FileListProps) {
     <ul {...rest} className={cn(LIST, className)}>
       {files.map((file) => (
         // Keyed on `id`, never the index — reordering must move a row, not remount it.
-        <Row key={file.id} file={file} treatment={treatment} onRemove={onRemove} onCancel={onCancel} onRetry={onRetry} fileIcon={fileIcon} />
+        <Row key={file.id} file={file} treatment={treatment} onRemove={onRemove} onCancel={onCancel} onRetry={onRetry} fileIcon={fileIcon} t={t} />
       ))}
     </ul>
   );

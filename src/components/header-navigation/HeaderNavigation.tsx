@@ -1,6 +1,8 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useLabels } from "../../lib/labels";
+import { LinkOrButton, useLinkElement, useLinkResolver } from "../../lib/link";
 import { linkMatches, resolveActive, type NavLink } from "../../lib/nav";
 import { type PanelDividers } from "../../lib/panel";
 import { ruleEdge } from "../../lib/rule";
@@ -10,6 +12,8 @@ import { Drawer } from "../drawer/Drawer";
 import { MenuIcon } from "../icons/core";
 import { SidebarNavigation } from "../sidebar-navigation/SidebarNavigation";
 import { Tabs, type TabItem } from "../tabs/Tabs";
+
+import { HEADER_NAVIGATION_LABELS, type HeaderNavigationLabels } from "./labels";
 
 /* -------------------------------------------------------------------------- */
 /*  HeaderNavigation — the app's primary navigation BAR.                       */
@@ -104,6 +108,9 @@ export interface HeaderNavigationProps {
   mobile?: HeaderNavigationMobile;
   /** Accessible name for the primary `<nav>` landmark. @default "Main" */
   "aria-label"?: string;
+  /** Override the component's own copy — the mobile trigger and the brand lockup's name. Merges
+   *  under `<JenosizeUIProvider labels={{ headerNavigation }}>`; see `docs/i18n-policy.md`. */
+  labels?: HeaderNavigationLabels;
   /** Layout/spacing overrides for the `<header>` only (merged via `cn()`) — the ONE class hook.
    *  Never restyles rows. */
   className?: string;
@@ -156,6 +163,7 @@ function NavRow({
   onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void;
 }) {
   const className = cn(ROW_BASE, current ? ROW_CURRENT : ROW_IDLE, link.disabled && ROW_DISABLED, link.className);
+  const navLink = useLinkElement(link.href);
 
   const onClick = (event: React.MouseEvent<HTMLElement>) => {
     if (link.disabled) {
@@ -176,18 +184,21 @@ function NavRow({
 
   // `aria-current="page"` is the semantic mark, not the fill — and it can appear at most once
   // per page because the solver returns exactly one `current` row.
-  if (link.href && !link.disabled) {
+  //
+  // A DISABLED row stays a real `<button disabled>` and never takes the link form: an `<a>` has no
+  // disabled state, so a router link would still be clickable and would still navigate.
+  if (link.disabled) {
     return (
-      <a href={link.href} aria-current={current ? "page" : undefined} onClick={onClick} className={className}>
+      <button type="button" disabled aria-current={current ? "page" : undefined} onClick={onClick} className={className}>
         {content}
-      </a>
+      </button>
     );
   }
 
   return (
-    <button type="button" disabled={link.disabled} aria-current={current ? "page" : undefined} onClick={onClick} className={className}>
+    <LinkOrButton render={link.render ?? navLink} className={className} ariaCurrent={current} onClick={onClick}>
       {content}
-    </button>
+    </LinkOrButton>
   );
 }
 
@@ -246,9 +257,13 @@ export function HeaderNavigation(props: HeaderNavigationProps) {
     dividers = "line",
     sticky = false,
     mobile = "sheet",
+    labels,
     className,
   } = props;
   const ariaLabel = props["aria-label"] ?? "Main";
+  const t = useLabels("headerNavigation", HEADER_NAVIGATION_LABELS, labels);
+  // The brand lockup is the ninth `href` site AGENTS §4 names, and it was still a bare anchor.
+  const brandLink = useLinkElement(logoHref);
 
   const { current, trail } = resolveActive(items, activeHref);
 
@@ -265,13 +280,47 @@ export function HeaderNavigation(props: HeaderNavigationProps) {
 
   const currentHref = current?.href ?? null;
 
-  const tabItems: TabItem[] = tier2.map((link) => ({
-    value: link.href ?? link.label,
-    label: link.label,
-    leading: link.leading,
-    trailing: link.trailing,
-    disabled: link.disabled,
-  }));
+  /* Tier 2 as tabs is still NAVIGATION, so every row goes through the one link layer exactly as the
+   * `buttons` tier does — `link.render` first (the more specific statement), then the app-wide
+   * provider `link`, then a plain `<a href>`. A row with no destination stays a `<button>`.
+   *
+   * This tier used to have no element channel at all: `TabItem` carried neither `href` nor `render`,
+   * so it navigated with `globalThis.location.assign(link.href)` from `onValueChange`. That was a
+   * full document load the provider could not reach, with no ⌘-click, no middle-click and no
+   * `aria-current` — and because the list sets `activateOnFocus`, arrow-keying the strip fired the
+   * navigation on the FIRST KEYPRESS, so the tier could not be traversed by keyboard. */
+  const resolveTabLink = useLinkResolver();
+  const tabItems: TabItem[] = tier2.map((link) => {
+    /* A DISABLED row keeps Base UI's own `<button disabled>`: an `<a>` has no disabled state at all,
+     * and the ARIA tabs pattern wants it focusable-but-inert, which a native disabled button is not
+     * — Base UI handles that distinction, so the one thing we must not do is hand it an anchor. */
+    const element = link.disabled ? undefined : (link.render ?? resolveTabLink(link.href) ?? <button type="button" />);
+    return {
+      value: link.href ?? link.label,
+      label: link.label,
+      leading: link.leading,
+      trailing: link.trailing,
+      disabled: link.disabled,
+      render:
+        element == null
+          ? undefined
+          : React.cloneElement(element as React.ReactElement<Record<string, unknown>>, {
+              /* `aria-selected` says which tab is SHOWING; only `aria-current` says "this is the page
+               * you are on". A route-backed strip owes both, and colour alone says neither. */
+              "aria-current": link.href != null && link.href === currentHref ? "page" : undefined,
+              /* The REAL event, from the element the user actually pressed. `onValueChange` hands
+               * back a native `Event`, which is why the old call site faked a
+               * `{} as React.MouseEvent` — so a caller following the documented interception
+               * pattern got `TypeError: event.preventDefault is not a function`. And nothing here
+               * needs to re-check `defaultPrevented`: the navigation IS the anchor's default action,
+               * so `preventDefault()` stops it by definition. */
+              onClick: (event: React.MouseEvent<HTMLElement>) => {
+                onNavigate?.(link, event);
+                link.onClick?.(event);
+              },
+            }),
+    };
+  });
   const activeTabValue = tabItems.find((tab) => tab.value === currentHref)?.value;
 
   return (
@@ -297,7 +346,7 @@ export function HeaderNavigation(props: HeaderNavigationProps) {
               size="sm"
               aria-label={ariaLabel}
               // `tooltip` doubles as the trigger's `aria-label`, which an icon-only control must have.
-              trigger={<ButtonUtility variant="tertiary" size="sm" icon={<MenuIcon />} tooltip="Open navigation" tooltipSide="bottom" />}
+              trigger={<ButtonUtility variant="tertiary" size="sm" icon={<MenuIcon />} tooltip={t.openNavigation} tooltipSide="bottom" />}
             >
               <SidebarNavigation items={items} activeHref={activeHref} onNavigate={onNavigate} aria-label={ariaLabel} />
             </Drawer>
@@ -306,14 +355,20 @@ export function HeaderNavigation(props: HeaderNavigationProps) {
 
         {logo != null ? (
           <div className={cn("flex shrink-0 items-center", align === "center" && "flex-1")}>
+            {/* Through the ONE link layer, like SidebarNavigation's `Brand` — never a hand-written
+                `<a href>`. This is a NAVIGATION site, so in a client-routed app a bare anchor is a
+                full document load: clicking the wordmark would re-download the bundle and reset the
+                shell, which is exactly what the provider exists to prevent. `LinkOrButton` also
+                keeps the "no destination ⇒ no link" invariant, so a header with `logo` but no
+                `logoHref` still renders no interactive element at all. */}
             {logoHref ? (
-              <a
-                href={logoHref}
-                aria-label="Go to homepage"
+              <LinkOrButton
+                render={brandLink}
+                ariaLabel={t.homepage}
                 className="flex items-center rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 {logo}
-              </a>
+              </LinkOrButton>
             ) : (
               logo
             )}
@@ -343,20 +398,12 @@ export function HeaderNavigation(props: HeaderNavigationProps) {
           <div className={TIER_2_TABS}>
             {/* Strip-only mode (no `content`): the "panels" are ROUTES, so the strip is a
                 controlled view of `activeHref` and the navigation stays the caller's. */}
-            <Tabs
-              aria-label={tier2Label}
-              size="sm"
-              sticky={sticky}
-              items={tabItems}
-              value={activeTabValue}
-              onValueChange={(value) => {
-                const link = tier2.find((item) => (item.href ?? item.label) === value);
-                if (!link || link.disabled) return;
-                onNavigate?.(link, {} as React.MouseEvent<HTMLElement>);
-                if (link.href) globalThis.location.assign(link.href);
-              }}
-              className="w-full"
-            />
+            {/* No `onValueChange`: each tab is its own link now, so activation is the element's
+                default action and the strip's `value` is a pure function of the route. That is also
+                what fixes the keyboard — with a controlled `value`, arrow-key focus moves WITHOUT
+                moving the selection, which is correct for navigation: "you are here" must not change
+                until you have actually arrived. */}
+            <Tabs aria-label={tier2Label} size="sm" sticky={sticky} items={tabItems} value={activeTabValue} className="w-full" />
           </div>
         ) : (
           <div className={cn(TIER_2, ruleEdge(dividers, "top"))}>

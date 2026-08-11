@@ -1503,7 +1503,7 @@ function BulkActionsBlock() {
   bulkActions={[
     { label: "Export", onClick: (ids) => exportRows([...ids]) },
     { label: "Archive", onClick: (ids) => archive([...ids]) },
-    { label: "Delete", tone: "error", onClick: (ids) => remove([...ids]),
+    { label: "Delete", color: "error", onClick: (ids) => remove([...ids]),
       confirm: { title: "Delete selected members?", description: "This cannot be undone.",
                  confirmLabel: "Delete" } },
   ]}
@@ -1519,7 +1519,7 @@ function BulkActionsBlock() {
             { label: "Archive", onClick: (ids) => setLast(`Archive ${ids.size} row(s)`) },
             {
               label: "Delete",
-              tone: "error",
+              color: "error",
               onClick: (ids) => setLast(`Delete ${ids.size} row(s)`),
               confirm: { title: "Delete selected members?", description: "This cannot be undone.", confirmLabel: "Delete" },
             },
@@ -1554,7 +1554,7 @@ function compositionSlots(row: Member, composition: RowComposition): readonly Ro
   const href = `#/components/table?member=${row.id}`;
   const del = {
     label: "Delete",
-    tone: "error" as const,
+    color: "error" as const,
     onClick: () => {},
     confirm: { title: `Delete ${row.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
   };
@@ -1609,7 +1609,7 @@ const COMPOSITION_CODE: Record<RowComposition, string> = {
     { display: "menu", items: [
       { label: "Duplicate", icon: <CopyIcon />, onClick: () => duplicate(r) },
       { separator: true },
-      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+      { label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
     ] },`,
@@ -1618,18 +1618,18 @@ const COMPOSITION_CODE: Record<RowComposition, string> = {
     { display: "icon", label: "Move", icon: <FolderDownIcon />, onClick: () => move(r) },
 
     {/* \`tone\` tints the GLYPH — the ghost box stays a ghost box */}
-    { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+    { display: "icon", label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r),
       confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                  confirmLabel: "Delete" } },`,
   links: `    { display: "link", label: "Open", href: \`/members/\${r.id}\` },
-    { display: "link", label: "Delete", tone: "error", onClick: () => remove(r),
+    { display: "link", label: "Delete", color: "error", onClick: () => remove(r),
       confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                  confirmLabel: "Delete" } },`,
   menu: `    { display: "menu", items: [
       { label: "Open", icon: <ExternalLinkIcon />, href: \`/members/\${r.id}\` },
       { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
       { separator: true },
-      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+      { label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
     ] },`,
@@ -1690,7 +1690,7 @@ function menuItems(row: Member, structured: boolean): readonly RowMenuItem[] {
   const del = {
     label: "Delete",
     icon: <TrashIcon />,
-    tone: "error" as const,
+    color: "error" as const,
     onClick: () => {},
     confirm: { title: `Delete ${row.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
   };
@@ -1726,7 +1726,7 @@ const FLAT_MENU_CODE = `<Table
       { label: "Duplicate", icon: <CopyIcon />, onClick: () => duplicate(r) },
 
       {/* tone tints the row; confirm gates it through the table's ONE shared dialog */}
-      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+      { label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
     ] },
@@ -1760,7 +1760,7 @@ const STRUCTURED_MENU_CODE = `<Table
       { separator: true },
 
       {/* still a row ACTION at any depth: tone tints it, confirm gates it */}
-      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+      { label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
     ] },
@@ -1873,7 +1873,7 @@ function RowClickBlock() {
           rowClick={mode === "handler" ? (row) => setOpened(row.name) : mode}
           rowActions={(row) => [
             { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => setActioned(`Edit ${row.name}`) },
-            { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => setActioned(`Delete ${row.name}`) },
+            { display: "icon", label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => setActioned(`Delete ${row.name}`) },
           ]}
         />
       }
@@ -1908,7 +1908,7 @@ ${mode === "handler" ? "  // `open` is your own — a router push, a drawer, a d
   // the actions cell swallows its own clicks — an ✎ never fires the rowClick behind it
   rowActions={(r) => [
     { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
-    { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r) },
+    { display: "icon", label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r) },
   ]}
 />
 
@@ -2389,8 +2389,8 @@ const PHASE_NOTE: Record<Phase, React.ReactNode> = {
   customerror: (
     <>
       A <strong>node</strong> error replaces the body as-is — so it is yours entirely, and <C>onRetry</C> is not read: the retry has to be an action you put in
-      it. Worth it when one sentence is not enough (a status-page link, a support id) or when one action is not enough. Note it keeps the GLYPH: `tone="error"`
-      is what makes a failure read as one, and a drawing has no tone axis to carry it.
+      it. Worth it when one sentence is not enough (a status-page link, a support id) or when one action is not enough. Note it keeps the GLYPH: `color="error"`
+      is what makes a failure read as one, and a drawing has no colour axis to carry it.
     </>
   ),
 };
@@ -2448,7 +2448,7 @@ function StatesBlock() {
             ) : phase === "customerror" ? (
               // A NODE error owns the whole body — `onRetry` is not read, so the retry lives here.
               <Callout
-                tone="error"
+                color="error"
                 size="sm"
                 icon={<AlertCircleIcon />}
                 title="Couldn't reach the members service"
@@ -2555,7 +2555,7 @@ const table = useTable({ rows: data ?? [], columns, getRowId: (r) => r.id });
       an action you put in the node. */}
   error={
     <Callout
-      tone="error"
+      color="error"
       size="sm"
       icon={<AlertCircleIcon />}
       title="Couldn't reach the members service"

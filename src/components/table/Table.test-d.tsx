@@ -180,7 +180,7 @@ export function RowActionProbes() {
   // `rowActions` IS the resolver — there is no wrapper object left, because there are no options.
   // A click action, optionally confirm-guarded…
   <Table table={table} rowActions={(row) => [{ display: "icon", label: "Edit", icon, onClick: () => void row }]} />;
-  <Table table={table} rowActions={() => [{ display: "icon", label: "Delete", icon, tone: "error", onClick: () => {}, confirm: { title: "Sure?" } }]} />;
+  <Table table={table} rowActions={() => [{ display: "icon", label: "Delete", icon, color: "error", onClick: () => {}, confirm: { title: "Sure?" } }]} />;
 
   // …or a link, which may still carry an `onClick` for the analytics/side-effect case.
   <Table table={table} rowActions={(row) => [{ display: "icon", label: "Open", icon, href: `/u/${row.id}` }]} />;
@@ -238,7 +238,7 @@ export function RowActionProbes() {
           { label: "Move to", icon, items: [{ label: "Archive", onClick: () => {} }] },
           { type: "checkbox", label: "Pinned", defaultChecked: true },
           { type: "radio", label: "Priority", options: [{ value: "high", label: "High" }], defaultValue: "high" },
-          { label: "Delete", icon, tone: "error", onClick: () => {}, confirm: { title: "Sure?" } },
+          { label: "Delete", icon, color: "error", onClick: () => {}, confirm: { title: "Sure?" } },
         ],
       },
     ]}
@@ -252,7 +252,7 @@ export function RowActionProbes() {
   <Table
     table={table}
     rowActions={() => [
-      { display: "menu", items: [{ group: "Danger", items: [{ label: "Delete", tone: "error", onClick: () => {}, confirm: { title: "Sure?" } }] }] },
+      { display: "menu", items: [{ group: "Danger", items: [{ label: "Delete", color: "error", onClick: () => {}, confirm: { title: "Sure?" } }] }] },
     ]}
   />;
 
@@ -272,7 +272,7 @@ export function RowActionProbes() {
   // @ts-expect-error — a JavaScript gate on OPENING a popup gates nothing
   <Table table={table} rowActions={() => [{ display: "menu", items: [{ label: "Edit" }], confirm: { title: "Sure?" } }]} />;
   // @ts-expect-error — a red ⋮ mislabels a mixed menu; a destructive ROW tints itself
-  <Table table={table} rowActions={() => [{ display: "menu", items: [{ label: "Edit" }], tone: "error" }]} />;
+  <Table table={table} rowActions={() => [{ display: "menu", items: [{ label: "Edit" }], color: "error" }]} />;
   // @ts-expect-error — the ⋮ is the component's OWN fixed glyph, and in a mixed row it is what says "menu"
   <Table table={table} rowActions={() => [{ display: "menu", items: [{ label: "Edit" }], icon }]} />;
   // @ts-expect-error — a menu with no rows is not a menu

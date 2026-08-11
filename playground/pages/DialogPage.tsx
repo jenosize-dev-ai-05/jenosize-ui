@@ -8,10 +8,12 @@ import {
   Checkbox,
   Dialog,
   Input,
+  OVERLAY_BACKDROPS,
   Select,
   Textarea,
   type DialogFooter,
   type DialogSize,
+  type OverlayBackdrop,
   type PanelDividers,
   type SelectOption,
 } from "../../src";
@@ -143,6 +145,7 @@ function DemoDialog({ trigger, size, showClose, dividers, dismissible, className
 
 type Cfg = {
   size: DialogSize;
+  backdrop: OverlayBackdrop;
   footer: boolean;
   showClose: boolean;
   dividers: PanelDividers;
@@ -155,6 +158,7 @@ function buildDialogCode(c: Cfg): string {
   const attrs = [
     "  trigger={<Button>Open dialog</Button>}",
     ...(c.size !== "md" ? [`  size="${c.size}"`] : []),
+    ...(c.backdrop === "scrim" ? [] : [`  backdrop="${c.backdrop}"`]),
     ...(c.showClose ? [] : ["  showClose={false}"]),
     ...(c.dividers === "line" ? [] : [`  dividers="${c.dividers}"`]),
     ...(c.keepMounted ? ["  keepMounted"] : []),
@@ -190,6 +194,7 @@ function buildDialogCode(c: Cfg): string {
 function DialogPlayground() {
   const [cfg, setCfg] = React.useState<Cfg>({
     size: "md",
+    backdrop: "scrim",
     footer: true,
     showClose: true,
     dividers: "line",
@@ -217,6 +222,7 @@ function DialogPlayground() {
           <Dialog
             trigger={<Button>Open dialog</Button>}
             size={cfg.size}
+            backdrop={cfg.backdrop}
             showClose={cfg.showClose}
             dividers={cfg.dividers}
             keepMounted={cfg.keepMounted}
@@ -246,6 +252,13 @@ function DialogPlayground() {
           <Field label="Size">
             <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
           </Field>
+          <ControlSelect
+            label="Backdrop"
+            value={cfg.backdrop}
+            options={OVERLAY_BACKDROPS}
+            onChange={(v) => set("backdrop", v)}
+            hint="`blur` trades the 50% curtain for a 20% wash ＋ a 6px frost — open the dialog: layout still reads, content does not."
+          />
           <ControlToggle label="Footer actions" checked={cfg.footer} onChange={(v) => set("footer", v)} />
           <ControlToggle label="Show close icon" checked={cfg.showClose} onChange={(v) => set("showClose", v)} />
           <ControlSelect label="Dividers (header / footer lines)" value={cfg.dividers} options={DIVIDERS} onChange={(v) => set("dividers", v)} />

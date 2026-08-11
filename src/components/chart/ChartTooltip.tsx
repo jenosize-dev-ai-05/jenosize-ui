@@ -180,10 +180,10 @@ export function ChartTooltipContent({ colors, labels, formatValue, formatLabel, 
       {payload.map((entry, index) => {
         const key = keyOf(entry, labels);
         return (
-          /* `colors[key]` comes LAST so tailwind-merge lets the series colour beat the tone's text
-             role: on this row the `text-*` is not type, it is what the `bg-current` swatch reads. The
-             tone's own colour is re-applied to the inner span, which IS type. */
-          <p key={`${key}-${index}`} className={cn(TOOLTIP.row, t.supporting, colors[key])}>
+          /* The series colour rides as an inline `style` — on this row it is not type, it is what the
+             `bg-current` swatch reads, and a style always beats the tone's `text-*` class. The tone's
+             own colour is re-applied to the inner span, which IS type. */
+          <p key={`${key}-${index}`} className={cn(TOOLTIP.row, t.supporting)} style={{ color: colors[key] }}>
             <span className={TOOLTIP_SWATCH} />
             <span className={t.supporting}>
               {labels[key] ?? key}: {format(entry.value)}

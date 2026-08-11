@@ -44,7 +44,29 @@
  * consumer who already copied that script, which is the exact failure the script exists to prevent. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
+/*
+ * `static`, not a bare `@theme`, and it is load-bearing.
+ *
+ * By default Tailwind tree-shakes every `@theme` custom property no source utility references out
+ * of `:root`. That is invisible while a token is only ever read THROUGH a class — the class and its
+ * var are emitted or pruned together, so they cannot disagree. It stops being invisible the moment
+ * a token is read as a VALUE: `token()` (`src/lib/token.ts`) and the chart palette
+ * (`src/components/chart/palette.ts`) both hand `var(--color-…)` to an inline `style`, and a pruned
+ * var there is invalid at computed-value time — `color` is inherited, so the mark silently paints
+ * whatever its ancestor painted. No warning, no error, no gate.
+ *
+ * MEASURED, not assumed: with a bare `@theme`, 9 of the 127 declared `--color-*` properties were
+ * absent from `:root` — `utility-neutral-400` and the `-300`/`-400` rungs of red/amber/green/blue,
+ * i.e. exactly the "spare rungs" the DECLARE-ALL-EIGHT note below says cost nothing at runtime.
+ * They cost nothing as classes and everything as values. `.dark` is a literal rule and always
+ * emitted all 48, so the hole was LIGHT-ONLY — the shape that survives a dark screenshot.
+ *
+ * Price: 1,691 bytes on `dist/styles.css` (139,270 → 140,961, +1.2%).
+ *
+ * `scripts/theme-lib.mjs`'s `block()` must keep matching an at-rule with options — a parser that
+ * only accepts a bare `@theme {` reads an EMPTY theme here and takes every token gate quiet with it.
+ */
+@theme static {
   /* ═══════════════════ Primitive: brand — the ONLY ramp we declare ═══════════════════
    *
    * It is the REBRANDING SEAM. Untitled UI's own brand-swap workflow is "replace these 11 hexes
@@ -79,7 +101,7 @@
   /* Reads as sitting ABOVE its host when the host is `bg-primary` too. Plain white in light —
    * there a raised box is carried by its drop shadow — but one stop UP in dark, because a black
    * shadow is invisible on a dark surface and an equal fill leaves the box merely outlined.
-   * Used by: the Callout's raised neutral icon container, and `SURFACE_VARIANT.elevated`. */
+   * Used by: the Callout's raised neutral icon container, and `SURFACE_FILL.outlined.lifted`. */
   --color-bg-primary_alt: #ffffff;
   /* The mirror of `bg-primary_alt`: a surface that reads as sitting BELOW its host — a well, an
    * inset region. HOUSE EXTENSION: nothing in Untitled UI recedes (its `bg-primary_hover` goes
@@ -161,6 +183,11 @@
    * though the COMPOSITED result is not: #868686 over white vs #0a0a0a over the dark page, so a
    * scrim always reads against content, never against bare page. */
   --color-bg-overlay: color-mix(in oklab, var(--color-neutral-950) 50%, transparent);
+  /* The `blur` backdrop's wash — 20%, a fifth of the scrim's, because it sits UNDER a blur: at 50%
+     the blurred page reads as mush, at 0% the dialog loses its tonal boundary entirely (light
+     dialog-vs-backdrop measured 1.00:1). Its own role rather than `bg-overlay/20` at the call site,
+     so the pairing lives in the token layer next to the radius it is tuned against. */
+  --color-bg-overlay-soft: color-mix(in oklab, var(--color-neutral-950) 20%, transparent);
 
   /* Type. `text-*` is TYPE; `fg-*` below is NON-TEXT foreground (icons, dots, bars). The property
    * prefix does not tell you which — `text-fg-quaternary` is an ICON coloured with the `text`
@@ -273,7 +300,28 @@
    * `border-error` (-500/-400) has no call site here and is not declared — an unused token is what
    * `--shadow-3xl` was. */
   --color-border-error_subtle: var(--color-red-300);
-  --color-border-success: var(--color-green-300);
+  /* `success` is the ONE edge that leaves the shared recipe, and the only ramp value in this file
+   * besides `brand` spelled as a literal.
+   *
+   * Tailwind v4's stock `green` is a NEON ramp — far more chromatic than the classic Untitled UI
+   * success it replaced — and a rim is where that shows worst, because a hairline has no area to
+   * soften it: `green-300` read as a highlighter drawn round the button rather than as an edge.
+   * Stepping down the same ramp does not fix it and makes it worse; that ramp's chroma PEAKS at
+   * -400/-500 (0.209 / 0.219 against -300's 0.150), so a darker rim is a more saturated one.
+   *
+   * This is UUI's own `success-400`, and it is both darker and calmer than either:
+   *   tw green-300  L 87.1  C 0.150      tw green-400  L 79.2  C 0.209
+   *   #47cd89       L 75.8  C 0.153   ← darker than -400, at -300's chroma
+   * Dark takes UUI's `success-500` (#17b26a, L 67.3 C 0.160), keeping the same one-step-down
+   * relationship the mirrored `-300 → -500` rule gives the other two edges.
+   *
+   * SCOPED ON PURPOSE: this role has exactly one consumer, `BOX_RING.success` in `src/lib/color.ts`
+   * (the boxed-control rim — Button `secondary`, ButtonUtility, Pagination's arrows). Every other
+   * green in the library still reads `utility-green-*`, so a Badge chip, a success Callout and the
+   * online dot are all untouched. If the neon ramp turns out to be wrong everywhere and not just on
+   * an edge, the fix is `green`→`emerald` (or a declared ramp) at the layer above, and this literal
+   * should then go away rather than being joined by five more. */
+  --color-border-success: #47cd89;
   --color-border-warning: var(--color-amber-300);
 
   /* Component tokens. No mirror: the focus ring is spelled `outline-focus-ring` / `ring-focus-ring`
@@ -293,8 +341,9 @@
    *
    * DECLARE ALL EIGHT even though components consume six. A hole in a ramp fails SILENTLY: Tailwind
    * emits NO class for an undeclared token — no warning, no error, no gate — so `bg-utility-red-300`
-   * in six months would simply paint nothing. The spare rungs cost nothing at runtime; Tailwind
-   * tree-shakes unreferenced `@theme` colour vars out of the build.
+   * in six months would simply paint nothing. The spare rungs used to be free because Tailwind
+   * tree-shook them out of `:root`; that pruning is now OFF (`@theme static`, see the header),
+   * because a rung read as a VALUE rather than through a class needs to actually be declared.
    *
    * The tone→hue map is NOT identity: `neutral`→neutral, `info`→blue, and success/warning/error→
    * green/amber/red. `src/lib/color.ts` is tone-indexed and must never derive a token name from its
@@ -439,6 +488,7 @@
   --background-color-warning-solid: var(--color-bg-warning-solid);
   --background-color-warning-solid_hover: var(--color-bg-warning-solid_hover);
   --background-color-overlay: var(--color-bg-overlay);
+  --background-color-overlay-soft: var(--color-bg-overlay-soft);
 
   /* ── text-color ── */
   --text-color-primary: var(--color-text-primary);
@@ -514,6 +564,16 @@
    *   · `--radius-full: 9999px` used to OVERRIDE Tailwind's static `calc(infinity * 1px)`, because a
    *     theme key beats a static value. Deleting it restores the static form; identical below
    *     ~19998px of box height. */
+
+  /* ─────────────────────────── Blur ────────────────────────────────────────────── */
+  /* The modal scrim's optional backdrop blur (`<Dialog backdrop="blur">`).
+     6px, a DELIBERATE departure from the design system's 16px — reasoned in
+     src/components/overlay/backdrop.ts. It must be a token either way: Tailwind's steps are 4px
+     (`xs`) and 8px (`sm`), so there is no stock utility for 6px at all, and its `backdrop-blur-md`
+     is 12px while the DS token of that same NAME is 16px — the one name that could be mistaken for
+     a match is the one that isn't. Tailwind v4 reads `--blur-*` for both `blur-*` and
+     `backdrop-blur-*`, so this single declaration yields `backdrop-blur-overlay`. */
+  --blur-overlay: 6px;
 
   /* ─────────────────────────── Shadows (Untitled UI — pure black, low opacity) ──── */
   --shadow-xs: 0 1px 2px 0 oklch(0 0 0 / 0.05);
@@ -768,7 +828,9 @@
   --color-border-secondary_alt: var(--color-neutral-800);
   --color-border-brand: var(--color-brand-400);
   --color-border-error_subtle: var(--color-red-500);
-  --color-border-success: var(--color-green-500);
+  /* UUI `success-500` — the dark half of the literal explained beside the light value. It keeps the
+   * mirrored `-300 → -500` step its two siblings take, on the calmer ramp. */
+  --color-border-success: #17b26a;
   --color-border-warning: var(--color-amber-500);
 
   /* Utility — the stop MIRROR. 50↔950 · 100↔900 · 200↔800 · 300↔700 · 400↔600 · 500↔500 (the fixed
@@ -871,6 +933,7 @@
   --background-color-warning-solid: var(--color-bg-warning-solid);
   --background-color-warning-solid_hover: var(--color-bg-warning-solid_hover);
   --background-color-overlay: var(--color-bg-overlay);
+  --background-color-overlay-soft: var(--color-bg-overlay-soft);
 
   /* ── text-color ── */
   --text-color-primary: var(--color-text-primary);

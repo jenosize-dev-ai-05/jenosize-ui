@@ -51,15 +51,15 @@ describe("Callout", () => {
   });
 
   it("tints only the icon container — the copy stays neutral so the message carries the meaning", () => {
-    const { container } = render(<Callout tone="error" title="Something went wrong" icon={<Glyph />} />);
+    const { container } = render(<Callout color="error" title="Something went wrong" icon={<Glyph />} />);
     const wrapper = container.querySelector("[aria-hidden='true']");
     expect(wrapper?.className).toMatch(/error/);
     expect(screen.getByText("Something went wrong").className).toMatch(/text-primary\b/);
   });
 
-  it("gives every tone the SAME raised box — one silhouette, never a circle for some tones", () => {
-    for (const tone of ["neutral", "brand", "success", "warning", "error", "info"] as const) {
-      const className = iconBox({ tone, title: "Nothing here yet", icon: <Glyph /> });
+  it("gives every colour the SAME raised box — one silhouette, never a circle for some of them", () => {
+    for (const color of ["neutral", "brand", "success", "warning", "error", "info"] as const) {
+      const className = iconBox({ color, title: "Nothing here yet", icon: <Glyph /> });
       expect(className).toMatch(/\bbg-primary_alt\b/);
       expect(className).toMatch(/\bshadow-skeuomorphic\b/);
       // The box is a rounded SQUARE and takes none of the soft wash — that split is gone.
@@ -68,9 +68,9 @@ describe("Callout", () => {
     }
   });
 
-  it("puts the tone in the GLYPH only — the container is one treatment", () => {
+  it("puts the COLOUR in the GLYPH only — the container is one treatment", () => {
     expect(iconBox({ title: "Nothing here yet", icon: <Glyph /> })).toMatch(/\btext-secondary\b/);
-    expect(iconBox({ tone: "success", title: "All caught up", icon: <Glyph /> })).toMatch(/\btext-success-primary\b/);
+    expect(iconBox({ color: "success", title: "All caught up", icon: <Glyph /> })).toMatch(/\btext-success-primary\b/);
   });
 
   it("steps the radius with the box size — 8 / 10 / 12px at 40 / 48 / 56px", () => {
@@ -95,7 +95,7 @@ describe("Callout", () => {
   });
 
   it("uses semantic tokens only", () => {
-    const { container } = render(<Callout tone="success" title="Done" icon={<Glyph />} />);
+    const { container } = render(<Callout color="success" title="Done" icon={<Glyph />} />);
     expect(container.innerHTML).not.toMatch(/(?<!utility)-(gray|brand|success|warning|error)-\d{2,3}\b/);
   });
 
@@ -133,7 +133,7 @@ describe("Callout", () => {
   it("has no axe violations", async () => {
     const { container } = render(
       <Callout
-        tone="error"
+        color="error"
         icon={<Glyph />}
         title="Something went wrong"
         description="We couldn't load this."

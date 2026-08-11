@@ -2,11 +2,14 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnNonNegativeInt, warnPositiveInt } from "../../lib/dev-warn";
+import { useLabels } from "../../lib/labels";
 import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "../icons/core";
 import { Input } from "../input/Input";
 import { NativeSelect } from "../select/NativeSelect";
 import { Separator } from "../separator/Separator";
 import { Tooltip } from "../tooltip/Tooltip";
+
+import { PAGINATION_LABELS, type PaginationLabels } from "./labels";
 
 /**
  * Page navigation for a table, a card grid, or any paged list.
@@ -68,6 +71,11 @@ export interface PaginationProps {
   /** Pages shown either side of the current one. @default 1 */
   siblingCount?: number;
   disabled?: boolean;
+  /** Override the component's own copy — the landmark, both readout words, the jump field and the
+   *  five navigation buttons. This control has NO other overridable strings, so it is fully
+   *  translatable only through here. Merges under `<JenosizeUIProvider labels={{ pagination }}>`;
+   *  see `docs/i18n-policy.md`. */
+  labels?: PaginationLabels;
   /** Layout/spacing only. */
   className?: string;
 }
@@ -252,8 +260,10 @@ export function Pagination({
   goto = false,
   siblingCount = 1,
   disabled,
+  labels,
   className,
 }: PaginationProps) {
+  const t = useLabels("pagination", PAGINATION_LABELS, labels);
   const total = Math.max(1, pageCount);
   const current = Math.min(Math.max(1, page), total);
 
@@ -297,7 +307,7 @@ export function Pagination({
     <Input
       size="sm"
       inputMode="numeric"
-      aria-label="Go to page"
+      aria-label={t.goToPage}
       value={draft ?? String(current)}
       disabled={disabled}
       onChange={(event) => setDraft(event.target.value)}
@@ -338,9 +348,9 @@ export function Pagination({
    * while the visible words say what it shows. */
   const readoutBody = (
     <>
-      {showReadoutWords ? <span>Page</span> : null}
+      {showReadoutWords ? <span>{t.page}</span> : null}
       {goto ? pageField : <span className="font-medium text-primary">{current}</span>}
-      {showReadoutWords ? <span>of {total}</span> : null}
+      {showReadoutWords ? <span>{t.ofTotal({ total })}</span> : null}
     </>
   );
 
@@ -374,10 +384,10 @@ export function Pagination({
       tier: 30,
       node: (tierClass) => (
         <div className={cn("items-center gap-2 text-sm text-tertiary", tierClass)}>
-          <span className="whitespace-nowrap">Rows per page</span>
+          <span className="whitespace-nowrap">{t.rowsPerPage}</span>
           <NativeSelect
             size="sm"
-            aria-label="Rows per page"
+            aria-label={t.rowsPerPage}
             value={String(pageSize)}
             disabled={disabled}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
@@ -394,7 +404,7 @@ export function Pagination({
       tier: 42,
       node: (tierClass) => (
         <span className={cn("text-sm whitespace-nowrap text-tertiary", tierClass)}>
-          {totalItems.toLocaleString()} {totalItems === 1 ? "result" : "results"}
+          {t.results({ count: totalItems, formatted: totalItems.toLocaleString() })}
         </span>
       ),
     });
@@ -409,7 +419,7 @@ export function Pagination({
    * CONTAINER, or the tiers would answer for a width the control no longer has. */
   return (
     <div className={cn("@container w-full", className)}>
-      <nav aria-label="Pagination" className={cn("flex w-full flex-wrap items-center gap-2 @[46rem]:gap-3", ALIGN[align])}>
+      <nav aria-label={t.nav} className={cn("flex w-full flex-wrap items-center gap-2 @[46rem]:gap-3", ALIGN[align])}>
         {/* Left — the page field, rows per page, the total readout, hairline-separated. Every member
             is optional and each drops out at its own width on a narrow card. */}
         <div className="flex items-center gap-3">
@@ -449,7 +459,7 @@ export function Pagination({
           <div className="flex items-center gap-1">
             {variant === "numbered" ? (
               <Arrow
-                label="First page"
+                label={t.first}
                 icon={<ChevronsLeftIcon />}
                 color={color}
                 disabled={Boolean(disabled) || current <= 1}
@@ -458,13 +468,7 @@ export function Pagination({
               />
             ) : null}
 
-            <Arrow
-              label="Previous page"
-              icon={<ChevronLeftIcon />}
-              color={color}
-              disabled={Boolean(disabled) || current <= 1}
-              onClick={() => go(current - 1)}
-            />
+            <Arrow label={t.previous} icon={<ChevronLeftIcon />} color={color} disabled={Boolean(disabled) || current <= 1} onClick={() => go(current - 1)} />
           </div>
 
           {/* The number strip — widest tier only. Below it, the "Page X of Y" readout stands in.
@@ -482,7 +486,7 @@ export function Pagination({
                     type="button"
                     disabled={disabled}
                     aria-current={entry === current ? "page" : undefined}
-                    aria-label={`Page ${entry}`}
+                    aria-label={t.pageNumber({ page: entry })}
                     onClick={() => go(entry)}
                     className={cn(PAGE_BUTTON, entry === current ? PAGE_BUTTON_ACTIVE[color] : PAGE_BUTTON_IDLE[color])}
                   >
@@ -510,17 +514,11 @@ export function Pagination({
 
           {/* The trailing pair — the mirror of the leading one, same 4px. */}
           <div className="flex items-center gap-1">
-            <Arrow
-              label="Next page"
-              icon={<ChevronRightIcon />}
-              color={color}
-              disabled={Boolean(disabled) || current >= total}
-              onClick={() => go(current + 1)}
-            />
+            <Arrow label={t.next} icon={<ChevronRightIcon />} color={color} disabled={Boolean(disabled) || current >= total} onClick={() => go(current + 1)} />
 
             {variant === "numbered" ? (
               <Arrow
-                label="Last page"
+                label={t.last}
                 icon={<ChevronsRightIcon />}
                 color={color}
                 disabled={Boolean(disabled) || current >= total}

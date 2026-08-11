@@ -58,7 +58,7 @@
   --color-border-secondary_alt: rgb(0 0 0 / 0.1);
   --color-border-brand: var(--color-brand-500);
   --color-border-error_subtle: var(--color-red-300);
-  --color-border-success: var(--color-green-300);
+  --color-border-success: #47cd89;
   --color-border-warning: var(--color-amber-300);
   --color-utility-neutral-50: var(--color-neutral-50);
   --color-utility-neutral-100: var(--color-neutral-100);
@@ -138,6 +138,7 @@
   --background-color-warning-solid: var(--color-bg-warning-solid);
   --background-color-warning-solid_hover: var(--color-bg-warning-solid_hover);
   --background-color-overlay: var(--color-bg-overlay);
+  --background-color-overlay-soft: var(--color-bg-overlay-soft);
   --text-color-primary: var(--color-text-primary);
   --text-color-secondary: var(--color-text-secondary);
   --text-color-secondary_hover: var(--color-text-secondary_hover);

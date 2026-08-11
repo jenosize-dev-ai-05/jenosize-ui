@@ -32,7 +32,9 @@ const FileTriggerPage = page(() => import("./pages/FileTriggerPage"), "FileTrigg
 const DropzonePage = page(() => import("./pages/DropzonePage"), "DropzonePage");
 const FormPage = page(() => import("./pages/FormPage"), "FormPage");
 const IconsPage = page(() => import("./pages/IconsPage"), "IconsPage");
+const HelperPage = page(() => import("./pages/HelperPage"), "HelperPage");
 const IllustrationPage = page(() => import("./pages/IllustrationPage"), "IllustrationPage");
+const ProviderPage = page(() => import("./pages/ProviderPage"), "ProviderPage");
 const IndicatorPage = page(() => import("./pages/IndicatorPage"), "IndicatorPage");
 const InputPage = page(() => import("./pages/InputPage"), "InputPage");
 const NumberInputPage = page(() => import("./pages/NumberInputPage"), "NumberInputPage");
@@ -169,7 +171,13 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "colors", title: "Colors", page: ColorsPage, status: "ready", wide: true },
       { slug: "typography", title: "Typography", page: TypographyPage, status: "ready" },
       { slug: "icons", title: "Icons", page: IconsPage, status: "ready", wide: true },
+      { slug: "helper", title: "Helpers", page: HelperPage, status: "ready" },
       { slug: "illustration", title: "Illustration", page: IllustrationPage, status: "ready" },
+      // App-level configuration, so it is raw material the same way a token or an icon is —
+      // `JenosizeUIProvider` is not a control a user operates. There is no `src/components/provider/`
+      // (it ships from `src/provider/` on the `jenosize-ui/provider` subpath), which is why the slug
+      // is waived in `scripts/check-component.mjs`, exactly as `helper` is.
+      { slug: "provider", title: "Provider", page: ProviderPage, status: "ready" },
     ],
   },
   {

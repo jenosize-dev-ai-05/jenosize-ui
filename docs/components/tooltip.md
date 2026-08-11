@@ -113,7 +113,7 @@ page_:
 | **`inverse`**           | `bg-primary-solid` | none                                   | `text-fg-white` | `text-tooltip-supporting-text` |
 
 - **`surface`** is a **raised panel** — the same recipe as every other floating readout in the
-  library (`Progress`'s value bubble, the drag ghost, an elevated `Card`), so a tooltip and a drag
+  library (`Progress`'s value bubble, the drag ghost, a lifted `Card`), so a tooltip and a drag
   ghost over the same page read as the same object. It uses `bg-primary_alt` rather than
   `bg-primary` for the documented reason: in dark, `bg-primary` **is** the page (neutral-950) and a
   black `shadow-lg` is invisible against it, so the fill has to do the elevating.

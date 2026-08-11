@@ -1,6 +1,12 @@
 // Foundation
 export { cn } from "./lib/cn";
 
+// A house colour as a CSS VALUE, for the few places that take a colour rather
+// than a class — a chart `palette`, a caller's own `style`. The argument is a
+// GENERATED closed union, because `var(--color-nope)` fails silently.
+// See src/lib/token.ts. Also its own subpath: `jenosize-ui/helper`.
+export { token, type ColorToken } from "./lib/token";
+
 // Shared option vocabulary for the data-first list controls (Select / Combobox /
 // RadioGroup / TagGroup). See docs/api-policy.md + AGENTS §11.
 export type { Option, OptionGroup, OptionOrGroup } from "./components/field/options";
@@ -19,8 +25,11 @@ export type { OverflowMode } from "./lib/overflow";
 // The library's in-flow SURFACE axis — one card recipe shared by `Card`, Table's
 // shell and the `bordered` option row, so the three cannot drift apart again.
 // See src/lib/surface.ts. (The floating/overlay surface is a separate recipe.)
-export type { SurfacePadding, SurfaceVariant } from "./lib/surface";
-export { SURFACE_PADDINGS, SURFACE_VARIANTS } from "./lib/surface";
+// Two axes, never fused: `CardSurfaceVariant` is edge + fill, `SurfaceShadow` is
+// the lift. (A fused `SurfaceVariant` with an `elevated` member is deleted — it
+// could only offer one step of a seven-step scale, and it made that step the default.)
+export type { CardSurfaceVariant, SurfacePadding, SurfaceShadow } from "./lib/surface";
+export { CARD_SURFACE_VARIANTS, SURFACE_PADDINGS, SURFACE_SHADOWS } from "./lib/surface";
 
 // Phase 1 — pilots
 export * from "./components/button/Button";
@@ -54,6 +63,12 @@ export * from "./components/verification-code-input/VerificationCodeInput";
 
 // Phase 3 — overlays & navigation
 export * from "./components/breadcrumb/Breadcrumb";
+// The modal scrim's treatment — ONE union shared by Dialog, AlertDialog and
+// Drawer, so the prop means the same thing on all three. See
+// src/components/overlay/backdrop.ts.
+export type { OverlayBackdrop } from "./components/overlay/backdrop";
+export { OVERLAY_BACKDROPS } from "./components/overlay/backdrop";
+
 export * from "./components/dialog/Dialog";
 export * from "./components/popover/Popover";
 export * from "./components/drawer/Drawer";
@@ -177,6 +192,37 @@ export type { RuleTexture, RuleTone, RuleAxis, RuleWeight } from "./lib/rule";
 // The same vocabulary plus a named off state, as worn by Card / Dialog / AlertDialog / Drawer /
 // Popover's `dividers`. Public because it IS their prop type.
 export type { PanelDividers } from "./lib/panel";
+
+// App-level configuration — mount once at the app root. Optional: every setting defaults to what
+// the library rendered before the provider existed, so mounting nothing changes nothing.
+export { JenosizeUIProvider, type JenosizeUIProviderProps } from "./provider/Provider";
+export type { LinkComponent, LinkProps } from "./lib/link";
+
+// The i18n seam. `LibraryLabels` is the provider's whole key space; the per-component types are
+// what each component's own `labels` prop takes. Full doc: docs/i18n-policy.md.
+export type { Label, LabelOverrides, LibraryLabels } from "./lib/labels";
+export type { AvatarLabels } from "./components/avatar/labels";
+export type { BadgeLabels } from "./components/badge/labels";
+export type { BreadcrumbLabels } from "./components/breadcrumb/labels";
+export type { CloseButtonLabels } from "./components/button/labels";
+export type { CalendarLabels } from "./components/calendar/labels";
+export type { ChartLabels } from "./components/chart/labels";
+export type { ComboboxLabels } from "./components/combobox/labels";
+export type { DateInputLabels } from "./components/date-input/labels";
+export type { DatePickerLabels } from "./components/date-picker/labels";
+export type { DropzoneLabels, FileListLabels } from "./components/dropzone/labels";
+export type { FieldLabels } from "./components/field/labels";
+export type { HeaderNavigationLabels } from "./components/header-navigation/labels";
+export type { InputLabels } from "./components/input/labels";
+export type { KanbanBoardLabels } from "./components/kanban-board/labels";
+export type { NumberInputLabels } from "./components/number-input/labels";
+export type { PaginationLabels } from "./components/pagination/labels";
+export type { PaymentInputLabels } from "./components/payment-input/labels";
+export type { SidebarNavigationLabels } from "./components/sidebar-navigation/labels";
+export type { TableLabels } from "./components/table/labels";
+export type { TagLabels } from "./components/tag/labels";
+export type { ToastLabels } from "./components/toast/labels";
+export type { TreeLabels } from "./components/tree/labels";
 
 // Theming — ThemeProvider / useTheme / ThemeScript / ThemeToggle (mount inside a
 // client boundary in your app; see docs/install.md).

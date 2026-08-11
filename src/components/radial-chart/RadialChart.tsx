@@ -5,10 +5,12 @@ import { ChartFrame } from "../chart/ChartFrame";
 import { ChartLegendContent } from "../chart/ChartLegend";
 import { ChartTooltipContent } from "../chart/ChartTooltip";
 import { ChartDataTable } from "../chart/DataTable";
+import { DEFAULT_PALETTE } from "../chart/palette";
 import { resolveMax, usePolarData } from "../chart/polar";
 import { PolarAngleAxis, RadialBar, RadialBarChart, Tooltip } from "../chart/primitives";
 import { MARGIN, NO_ANIMATION, POLAR_ROOT, POLAR_HOVER, RADIAL_SIZE, RADIAL_TRACK, formatNumber } from "../chart/shared";
 
+import type { ChartLabels } from "../chart/labels";
 import type { ChartDatum, ChartLegendPlacement, ChartPalette, ChartSize, TooltipTone } from "../chart/types";
 
 export interface RadialChartProps {
@@ -62,6 +64,9 @@ export interface RadialChartProps {
   tooltipTone?: TooltipTone;
   /** @default "No data to display" */
   emptyMessage?: string;
+  /** Override the chart family's own copy — what `emptyMessage` defaults to. One scope for all six
+   *  charts. Merges under `<JenosizeUIProvider labels={{ chart }}>`; see `docs/i18n-policy.md`. */
+  labels?: ChartLabels;
   /** Names the figure and captions the screen-reader data table. */
   "aria-label"?: string;
   /** **Layout/spacing only**, merged via `cn()`. Never restyles a ring or the centre readout. */
@@ -77,7 +82,7 @@ export interface RadialChartProps {
 export function RadialChart({
   data,
   size = "md",
-  palette = "brand",
+  palette = DEFAULT_PALETTE,
   label,
   description,
   max = "auto",
@@ -86,7 +91,8 @@ export function RadialChart({
   formatValue = formatNumber,
   tooltip = true,
   tooltipTone = "surface",
-  emptyMessage = "No data to display",
+  emptyMessage,
+  labels,
   className,
   "aria-label": ariaLabel,
 }: RadialChartProps) {
@@ -106,6 +112,7 @@ export function RadialChart({
       height={geometry.height}
       isEmpty={data.length === 0}
       emptyMessage={emptyMessage}
+      labels={labels}
       className={className}
       table={table}
       /* The legend is laid out in NORMAL FLOW by the frame, on whichever side `legend` names — there

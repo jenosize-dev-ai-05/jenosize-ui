@@ -108,14 +108,15 @@ Everything else — `nodes`, `selection`, `checkboxes`, `expanded`, `filter`, `r
 that are silently dead and duplicates that can disagree (`docs/api-policy.md` § one state owner,
 enforced by `pnpm state:check`). `aria-label` / `aria-labelledby` arrive through rest props.
 
-| Prop           | Type                                         | Default          | Description                                                                                   |
-| -------------- | -------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
-| `tree`         | `UseTreeResult<Id>`                          | —                | **Required.** The `useTree()` instance. The only data channel; there is no self-managed mode. |
-| `size`         | `"md" \| "lg"`                               | `"md"`           | Row ladder — 32px / 36px. `sm` is unminted; don't add one without a reason.                   |
-| `guide`        | `"line" \| "dot" \| "none"`                  | `"line"`         | How a nested level is marked beside it. Purely the mark — switching moves nothing.            |
-| `emptyMessage` | `React.ReactNode`                            | `"Nothing here"` | Shown when the tree has no visible nodes, **and** inside an expanded empty branch.            |
-| `render`       | `useRender.RenderProp<ComponentProps<"ul">>` | —                | Base UI polymorphism. There is no `as` prop.                                                  |
-| `className`    | `string`                                     | —                | Layout/spacing for the `<ul>` only, merged via `cn()`. Never restyles rows.                   |
+| Prop           | Type                                         | Default          | Description                                                                                                                                         |
+| -------------- | -------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tree`         | `UseTreeResult<Id>`                          | —                | **Required.** The `useTree()` instance. The only data channel; there is no self-managed mode.                                                       |
+| `size`         | `"md" \| "lg"`                               | `"md"`           | Row ladder — 32px / 36px. `sm` is unminted; don't add one without a reason.                                                                         |
+| `guide`        | `"line" \| "dot" \| "none"`                  | `"line"`         | How a nested level is marked beside it. Purely the mark — switching moves nothing.                                                                  |
+| `emptyMessage` | `React.ReactNode`                            | `"Nothing here"` | Shown when the tree has no visible nodes, **and** inside an expanded empty branch.                                                                  |
+| `render`       | `useRender.RenderProp<ComponentProps<"ul">>` | —                | Base UI polymorphism. There is no `as` prop.                                                                                                        |
+| `labels`       | `TreeLabels`                                 | —                | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`. |
+| `className`    | `string`                                     | —                | Layout/spacing for the `<ul>` only, merged via `cn()`. Never restyles rows.                                                                         |
 
 ### `useTree(options)`
 

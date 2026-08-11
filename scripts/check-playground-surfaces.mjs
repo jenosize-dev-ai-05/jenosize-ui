@@ -322,7 +322,7 @@ for (const [file, items] of byFile) {
   for (const o of items) console.error(`    ✗ L${o.line}  <${o.tag}>  "${o.cls}"`);
 }
 console.error(`\n  ${offenders.length} surface(s). The recipe lives in src/lib/surface.ts and ships as <Card>:`);
-console.error(`    <Card variant="elevated|outlined|subtle" padding="none|sm|md|lg">`);
+console.error(`    <Card variant="outlined|subtle" shadow="none|xs|sm|md|lg|xl|2xl" padding="none|sm|md|lg">`);
 console.error(`  For a non-<div> element (<pre>, <dl>, <li>, a router <Link>), wrap it: the Card owns the`);
 console.error(`  edge + fill, the child keeps its semantics and its own gutter under padding="none".`);
 console.error(`  Genuinely irreducible? Annotate it /* surface-ok: <reason> */.\n`);

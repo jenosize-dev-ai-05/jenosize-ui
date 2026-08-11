@@ -73,7 +73,7 @@ const ROSTER_COMPOSITIONS = ["icons", "mixed", "menu"] as const;
  *  shown source cannot drift from the preview. `edit`/`remove`/`invite` are the reader's own. */
 const ROSTER_SLOTS: Record<(typeof ROSTER_COMPOSITIONS)[number], string> = {
   icons: `    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
-    { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+    { display: "icon", label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r),
       confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                  confirmLabel: "Delete" } },`,
   mixed: `    { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
@@ -81,14 +81,14 @@ const ROSTER_SLOTS: Record<(typeof ROSTER_COMPOSITIONS)[number], string> = {
     { display: "menu", items: [
       { label: "Resend invite", onClick: () => invite(r) },
       { separator: true },
-      { label: "Delete", tone: "error", onClick: () => remove(r),
+      { label: "Delete", color: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
     ] },`,
   menu: `    { display: "menu", items: [
       { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
       { separator: true },
-      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+      { label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, description: "This cannot be undone.",
                    confirmLabel: "Delete" } },
     ] },`,
@@ -102,7 +102,7 @@ const ROSTER_ACTIONS: Record<(typeof ROSTER_COMPOSITIONS)[number], RowActions<Me
       display: "icon",
       label: "Delete",
       icon: <TrashIcon />,
-      tone: "error",
+      color: "error",
       onClick: () => {},
       confirm: { title: `Delete ${r.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
     },
@@ -117,7 +117,7 @@ const ROSTER_ACTIONS: Record<(typeof ROSTER_COMPOSITIONS)[number], RowActions<Me
         { separator: true },
         {
           label: "Delete",
-          tone: "error",
+          color: "error",
           onClick: () => {},
           confirm: { title: `Delete ${r.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
         },
@@ -133,7 +133,7 @@ const ROSTER_ACTIONS: Record<(typeof ROSTER_COMPOSITIONS)[number], RowActions<Me
         {
           label: "Delete",
           icon: <TrashIcon />,
-          tone: "error",
+          color: "error",
           onClick: () => {},
           confirm: { title: `Delete ${r.name}?`, description: "This cannot be undone.", confirmLabel: "Delete" },
         },
@@ -194,7 +194,7 @@ const table = useTable({ rows, columns, getRowId: (r) => r.id, selection: "multi
   toolbar={{ search: { placeholder: "Search members" }, columnVisibility: true }}
   bulkActions={[
     { label: "Archive", onClick: (ids) => archive([...ids]) },
-    { label: "Delete", tone: "error", onClick: (ids) => remove([...ids]),
+    { label: "Delete", color: "error", onClick: (ids) => remove([...ids]),
       confirm: { title: "Delete selected members?", confirmLabel: "Delete" } },
   ]}
   rowActions={(r) => [
@@ -245,7 +245,7 @@ function TeamRosterScene() {
             { label: "Archive", onClick: () => {} },
             {
               label: "Delete",
-              tone: "error",
+              color: "error",
               onClick: () => {},
               confirm: { title: "Delete selected members?", description: "This cannot be undone.", confirmLabel: "Delete" },
             },
@@ -295,8 +295,8 @@ const table = useTable({
   title="Waiting on you"
   badge={rows.length}
   rowActions={(r) => [
-    { display: "icon", label: "Approve", icon: <CheckIcon />, tone: "success", onClick: () => decide(r.id) },
-    { display: "icon", label: "Reject", icon: <XIcon />, tone: "error", onClick: () => decide(r.id),
+    { display: "icon", label: "Approve", icon: <CheckIcon />, color: "success", onClick: () => decide(r.id) },
+    { display: "icon", label: "Reject", icon: <XIcon />, color: "error", onClick: () => decide(r.id),
       confirm: { title: "Reject request?", description: "The requester will be notified.",
                  confirmLabel: "Reject" } },
   ]}
@@ -309,12 +309,12 @@ const table = useTable({
           title="Waiting on you"
           badge={rows.length}
           rowActions={(r) => [
-            { display: "icon", label: "Approve", icon: <CheckIcon />, tone: "success", onClick: () => decide(r.id) },
+            { display: "icon", label: "Approve", icon: <CheckIcon />, color: "success", onClick: () => decide(r.id) },
             {
               display: "icon",
               label: "Reject",
               icon: <XIcon />,
-              tone: "error",
+              color: "error",
               onClick: () => decide(r.id),
               confirm: { title: "Reject request?", description: "The requester will be notified.", confirmLabel: "Reject" },
             },

@@ -48,6 +48,16 @@ const WAIVED = new Map([
   // deliberate, and the two must not disagree.
   ["colors", "foundations page — documents the theme.css token layer; there is no src/components/colors"],
   ["typography", "foundations page — documents the type scale; there is no src/components/typography"],
+  ["helper", "not a component — `token()` is a function in src/lib, shipped at `jenosize-ui/helper`; there is no src/components/helper"],
+  // App-level CONFIGURATION, not a control: `JenosizeUIProvider` renders three nested contexts and
+  // no DOM of its own. It ships from src/provider/ on the `jenosize-ui/provider` subpath (and the
+  // main barrel), so the four conventional paths this gate derives — src/components/provider/
+  // Provider.tsx, its test, and a `./components/provider/Provider` barrel line — are all wrong for
+  // it. Note this waiver is NARROWER than the others above: `docs/components/provider.md` DOES
+  // exist, so `catalog:check` needs no waiver and the MCP server serves its real prop table. Also
+  // covered by src/provider/Provider.test.tsx (`link` at every site) plus
+  // src/lib/{labels,locale}.integration.test.tsx for the other two concerns.
+  ["provider", "app-level provider at src/provider/, shipped at `jenosize-ui/provider`; there is no src/components/provider (the spec DOES exist)"],
   [
     "icons",
     // A FAMILY, not a component: ~1,900 generated exports across six subpaths, with no `<Icons>` to

@@ -37,3 +37,23 @@ describe("CheckboxGroup — `required` is announced, not just painted", () => {
     expect(screen.getByRole("group")).toHaveAccessibleName("Perks");
   });
 });
+
+/* The sibling of `RadioGroup`'s id test. CheckboxGroup does NOT share RadioGroup's defect —
+ * every `<Checkbox>` renders its own `Field.Root`, so each option already gets its own labelable
+ * scope, and Base UI suffixes the hidden input by value on top of that. Pinned rather than
+ * assumed: this is the assertion that would have caught the RadioGroup bug, and the two controls
+ * must not drift apart. */
+describe("CheckboxGroup — DOM ids", () => {
+  it("gives every option its own DOM id, across groups", () => {
+    const { container } = render(
+      <>
+        <CheckboxGroup aria-label="Perks A" options={OPTIONS} />
+        <CheckboxGroup aria-label="Perks B" options={OPTIONS} />
+      </>
+    );
+
+    const inputs = [...container.querySelectorAll('input[type="checkbox"]')];
+    expect(inputs.length).toBe(OPTIONS.length * 2);
+    expect(new Set(inputs.map((el) => el.id)).size).toBe(inputs.length);
+  });
+});

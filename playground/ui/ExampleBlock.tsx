@@ -128,9 +128,9 @@ export function ExampleBlock({ title, description, code, align = "start", classN
       {controls ? <div className="flex flex-col gap-2">{controls}</div> : null}
 
       {view === "preview" ? (
-        // `outlined`, not `elevated`: the stage is the page's own surface, so a lift would make the
-        // demo read as a floating object rather than as the backdrop the component sits on. Same
-        // call StoryPlayground makes for its stage.
+        // Flat, never lifted: the stage is the page's own surface, so a `shadow` would make the demo
+        // read as a floating object rather than as the backdrop the component sits on. Same call
+        // StoryPlayground makes for its stage.
         <Card
           variant="outlined"
           padding="lg"

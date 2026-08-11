@@ -110,20 +110,22 @@ export function HookProbes() {
   return null;
 }
 
-/* ── the VIEW's surface props ────────────────────────────────────────────────
+/* ── the VIEW's surface prop ─────────────────────────────────────────────────
  *
- * Two unions, deliberately different: a column may recede to nothing (`plain`) because it is a
- * REGION whose header still names it, while a card may not, because a card IS the drag object — a
- * `plain` one would be a `cursor-grab` on a shape nothing paints. The exclusion lives in the type
- * rather than in a dev-warn, so the state is not spellable at all (AGENTS §4). */
+ * ONE boolean, where there used to be two unions (`surface` over
+ * `elevated | outlined | subtle | plain`, and `cardSurface` over the first three). The column's box
+ * is now fixed and `bordered` only says whether it is drawn; the CARD's box has no prop at all,
+ * because a card IS the drag object and one with no box would be a `cursor-grab` on a shape nothing
+ * paints. That exclusion needed a type when it was a member; now it is unspellable by construction. */
 export function ViewProbes(board: UseKanbanResult<Ticket, "todo" | "doing" | "done", "auth" | "billing">) {
-  <KanbanBoard aria-label="Board" board={board} cardSurface="elevated" surface="plain" />;
-  <KanbanBoard aria-label="Board" board={board} cardSurface="outlined" surface="subtle" />;
-  <KanbanBoard aria-label="Board" board={board} cardSurface="subtle" surface="elevated" />;
-  // @ts-expect-error — `plain` is the COLUMN's member alone; a card always draws a box
-  <KanbanBoard aria-label="Board" board={board} cardSurface="plain" />;
-  // @ts-expect-error — not a surface member at all
-  <KanbanBoard aria-label="Board" board={board} cardSurface="flat" />;
+  <KanbanBoard aria-label="Board" board={board} bordered />;
+  <KanbanBoard aria-label="Board" board={board} bordered={false} />;
+  // @ts-expect-error — the column's box is fixed; `bordered` is a switch, not a variant
+  <KanbanBoard aria-label="Board" board={board} bordered="plain" />;
+  // @ts-expect-error — the fused surface prop is gone; lift the <Card> around the board instead
+  <KanbanBoard aria-label="Board" board={board} surface="elevated" />;
+  // @ts-expect-error — the card's box is not configurable
+  <KanbanBoard aria-label="Board" board={board} cardSurface="elevated" />;
 
   return null;
 }

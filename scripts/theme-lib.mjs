@@ -40,14 +40,30 @@ const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");
  * of the file.
  */
 function block(css, selector) {
-  const re = new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*\\{");
-  const m = re.exec(css);
+  /*
+   * Two things this has to get right, both learned the hard way.
+   *
+   * `[a-z\s]*` absorbs an at-rule's OPTIONS — `@theme static { … }`. The keyword is load-bearing
+   * (see the header of `theme.css`), and a parser that only accepted a bare `@theme {` read an
+   * EMPTY theme and took every token gate quiet with it — no error, just zero roles.
+   *
+   * And the search runs over a COMMENT-STRIPPED copy. `theme.css` is a heavily annotated file whose
+   * comments discuss the very syntax being matched, so a prose mention of `@theme {` sat earlier in
+   * the file than the real block and won. Positions are preserved (each comment is replaced by
+   * spaces of the same length), so every index still points into the original text — which is what
+   * the returned slice is taken from, comments and all. The BRACE WALK reads the stripped copy for
+   * the same reason the search does: a `{` inside prose would throw the depth off and end the block
+   * in the wrong place.
+   */
+  const scan = css.replace(/\/\*[\s\S]*?\*\//g, (c) => " ".repeat(c.length));
+  const re = new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[a-z\\s]*\\{");
+  const m = re.exec(scan);
   if (!m) return "";
   const open = m.index + m[0].length - 1;
   let depth = 0;
-  for (let i = open; i < css.length; i++) {
-    if (css[i] === "{") depth++;
-    else if (css[i] === "}") {
+  for (let i = open; i < scan.length; i++) {
+    if (scan[i] === "{") depth++;
+    else if (scan[i] === "}") {
       depth--;
       if (depth === 0) return css.slice(open + 1, i);
     }

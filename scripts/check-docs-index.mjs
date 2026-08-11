@@ -11,7 +11,7 @@
 // nobody can find from the front page is undocumented in the only sense that matters, and this is
 // exactly the kind of drift a human never notices: the list still looks like a list.
 //
-// THREE assertions, all keyed on the SLUG rather than a display name — spec H1s are deliberately
+// FOUR assertions, all keyed on the SLUG rather than a display name — spec H1s are deliberately
 // inconsistent ("Date input" vs "DatePicker · DateRangePicker · …"), so a name-derived check would
 // be a gate about prose:
 //
@@ -20,6 +20,16 @@
 //      appears in the list under it;
 //   3. every name that list advertises is really exported from `src/index.ts` — the reverse
 //      direction, so the front page can't promise an export that does not exist.
+//   4. the icon-catalogue sentence beside that list is true: its SUBPATH set matches package.json
+//      `exports`, and its rounded glyph count is within 5% of what the generated families export.
+//
+// Assertion 4 exists because the count is excluded from assertion 2 (`icons` is NOT_A_COMPONENT — a
+// family, not a component) and nothing replaced that coverage. The README therefore advertised a
+// `/icons/file` subpath for however long since `@untitledui/file-icons` was deleted — a front-page
+// import instruction that resolves to nothing — beside a "~1,900" count that had been true at 1,900
+// and was 2,643 by the time anyone read it. Both halves are DERIVED here, so neither can rot again:
+// a family added or dropped moves the subpath set, and a `pnpm gen:icons` that changes the total by
+// more than 5% forces the sentence to be rewritten.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
@@ -33,11 +43,21 @@ const check = process.argv.includes("--check");
  * Keep this reasoned and tiny — it is the only place the two lists are allowed to differ.
  */
 const NOT_A_COMPONENT = new Map([
-  ["icons", "a generated ~1,900-glyph catalogue on the jenosize-ui/icons* subpaths — a family, not a component"],
+  // Its count + subpath list are not unchecked, though — assertion 4 below derives both.
+  ["icons", "a generated multi-thousand-glyph catalogue on the jenosize-ui/icons* subpaths — a family, not a component"],
   // The chart FAMILY overview. It owns what all six chart specs share (the hidden engine, the two
   // palettes, formatValue, the accessibility model, the token table) so those sections live in one
   // place instead of drifting across six copies. There is no `chart` slug, export or page.
   ["chart", "the chart family overview — shared concepts for the six *-chart specs, not a component"],
+  // The non-component utilities the library exports — today `token()`, a function in `src/lib`
+  // shipped at `jenosize-ui/helper`. There is no `Helper` export and no `src/components/helper/`.
+  ["helper", "the helpers spec — `token()` and friends live in src/lib, not in src/components"],
+  // App-level configuration: `JenosizeUIProvider` renders three nested contexts and no DOM, so it is
+  // not a control the component COUNT is about. It is also the one slug whose exported name is not
+  // the PascalCase of itself — the export is `JenosizeUIProvider`, and there is no `Provider` — so
+  // assertion 3 would demand a name that must never exist. It ships from src/provider/ on the
+  // `jenosize-ui/provider` subpath; its spec is reachable from docs/README.md's policy list.
+  ["provider", "app-level configuration on the jenosize-ui/provider subpath — three contexts, no DOM; the export is `JenosizeUIProvider`"],
 ]);
 
 /**
@@ -114,9 +134,72 @@ for (const slug of components) {
   }
 }
 
+// ─── 4) the icon-catalogue sentence is true ──────────────────────────────────
+/* The families, derived from what a consumer can actually import. `./icons` is the core one; the rest
+ * are `./icons/<family>` and appear in the README as the bare `/<family>` suffix. */
+const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+const iconSubpaths = Object.keys(pkg.exports ?? {}).filter((k) => k === "./icons" || k.startsWith("./icons/"));
+const families = iconSubpaths.map((k) => k.replace(/^\.\/icons\/?/, "")).filter(Boolean);
+
+/* The total the sentence rounds. Counted from the GENERATED barrels rather than the source files,
+ * because that is the surface: `flag` ships two exports per flag (rect + square), so a file count
+ * would understate it by 271. `type` re-exports are not glyphs and do not count. */
+let iconExports = 0;
+for (const k of iconSubpaths) {
+  const family = k.replace(/^\.\/icons\/?/, "") || "core";
+  const barrel = join(ROOT, `src/components/icons/${family}/index.ts`);
+  if (!existsSync(barrel)) {
+    fail(`package.json exports "${k}" but src/components/icons/${family}/index.ts does not exist — the subpath resolves to nothing.`);
+    continue;
+  }
+  for (const line of readFileSync(barrel, "utf8").split("\n")) {
+    if (!line.startsWith("export")) continue;
+    const braced = /export\s*\{([^}]*)\}/.exec(line);
+    if (braced) iconExports += braced[1].split(",").filter((n) => n.trim() && !n.includes("type ")).length;
+    else if (/^export (const|function|class)\s+\w/.test(line)) iconExports++;
+  }
+}
+
+/* The sentence itself: a bolded `~N,NNN-icon catalogue` followed by the parenthesised subpath list.
+ * Matched as one unit so a README that dropped the sentence fails rather than silently passing. */
+const iconSentence = /\*\*~?([\d,]+)-icon catalogue\*\*[^(]*\(([^)]*)\)/.exec(readme);
+if (!iconSentence) {
+  fail("README.md has no `**~N,NNN-icon catalogue** (…subpaths…)` sentence — the gate reads the count and the subpath list from it.");
+} else {
+  const claimed = Number(iconSentence[1].replaceAll(",", ""));
+  /* 5%, because the count is DELIBERATELY rounded — a README that tracked the exact total would
+   * churn on every upstream Lucide bump. A stale-by-a-whole-family claim clears that band easily:
+   * the "~1,900" this assertion was written for was 28% low. */
+  const drift = Math.abs(claimed - iconExports) / iconExports;
+  if (drift > 0.05) {
+    fail(
+      `README.md advertises a "~${iconSentence[1]}-icon catalogue" but the generated families export ${iconExports} ` +
+        `(${(drift * 100).toFixed(0)}% off, tolerance 5%). Round the real total and update the sentence.`
+    );
+  }
+
+  /* Every family the sentence lists must be a real subpath, and every real subpath must be listed —
+   * both directions, because the failure that motivated this was the FORMER: `/file` outlived the
+   * `@untitledui/file-icons` deletion and stayed a front-page import instruction for nothing. */
+  const listed = [...iconSentence[2].matchAll(/`\/([a-z-]+)`/g)].map((m) => m[1]);
+  const phantomFamilies = listed.filter((f) => !families.includes(f));
+  const unlistedFamilies = families.filter((f) => !listed.includes(f));
+  if (phantomFamilies.length > 0) {
+    fail(
+      `README.md advertises icon subpath(s) package.json does not export: ${phantomFamilies.map((f) => `/${f}`).join(", ")} — delete them from the sentence.`
+    );
+  }
+  if (unlistedFamilies.length > 0) {
+    fail(`README.md's icon sentence omits shipped subpath(s): ${unlistedFamilies.map((f) => `/${f}`).join(", ")} — add them.`);
+  }
+}
+
 // ─── report ──────────────────────────────────────────────────────────────────
 if (findings.length === 0) {
-  console.log(`✓ docs index OK — ${slugs.length} specs all linked; README lists ${components.length} components, every name exported`);
+  console.log(
+    `✓ docs index OK — ${slugs.length} specs all linked; README lists ${components.length} components, every name exported; ` +
+      `icon sentence matches ${iconExports} export(s) across ${iconSubpaths.length} subpath(s)`
+  );
   process.exit(0);
 }
 console.error(`✖ docs index: ${findings.length} finding(s)\n`);

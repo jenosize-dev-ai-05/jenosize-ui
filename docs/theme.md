@@ -44,7 +44,7 @@ mode works by re-pointing ROLES at different stops.
 
 ## 2. Semantic roles
 
-116 roles. The **light** / **dark** columns give what the role POINTS AT; the two
+117 roles. The **light** / **dark** columns give what the role POINTS AT; the two
 `resolves to` columns give the composited sRGB value, so a translucent role shows the pixel a
 reader would sample rather than its recipe. A dark cell reading _constant_ means the role has no
 `.dark` override **on purpose** — that is declared by absence plus an allowlist entry in
@@ -53,7 +53,7 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 > **Rule for component specs:** consume semantic roles only. If no role fits, ADD one to
 > `theme.css` (with its `.dark` pairing) — never reach past the token layer to a ramp stop.
 
-### Surfaces (25)
+### Surfaces (26)
 
 | role                               | light              | dark                | light resolves to | dark resolves to |
 | ---------------------------------- | ------------------ | ------------------- | ----------------- | ---------------- |
@@ -82,6 +82,7 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 | `--color-bg-warning-solid`         | `amber-600`        | _constant_          | `#e17100`         | `#e17100`        |
 | `--color-bg-warning-solid_hover`   | `amber-700`        | _constant_          | `#bb4d00`         | `#bb4d00`        |
 | `--color-bg-overlay`               | `neutral-950` @50% | _constant_          | `#0a0a0a80`       | `#0a0a0a80`      |
+| `--color-bg-overlay-soft`          | `neutral-950` @20% | _constant_          | `#0a0a0a33`       | `#0a0a0a33`      |
 
 ### Text (type) (12)
 
@@ -131,7 +132,7 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 | `--color-border-secondary_alt` | `rgb(0 0 0 / 0.1)` | `neutral-800` | `#0000001a`       | `#262626`        |
 | `--color-border-brand`         | `brand-500`        | `brand-400`   | `#9e77ed`         | `#b692f6`        |
 | `--color-border-error_subtle`  | `red-300`          | `red-500`     | `#ffa2a2`         | `#fb2c36`        |
-| `--color-border-success`       | `green-300`        | `green-500`   | `#7bf1a8`         | `#00c950`        |
+| `--color-border-success`       | `#47cd89`          | `#17b26a`     | `#47cd89`         | `#17b26a`        |
 | `--color-border-warning`       | `amber-300`        | `amber-500`   | `#ffd230`         | `#fe9a00`        |
 
 ### Focus ring (2)

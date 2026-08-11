@@ -4,6 +4,7 @@ import * as React from "react";
 import { DialogSurface, useControllableOpen, type DialogFooter, type DialogSize } from "./shared";
 
 import type { PanelDividers } from "../../lib/panel";
+import type { OverlayBackdrop } from "../overlay/backdrop";
 
 /* -------------------------------------------------------------------------- */
 /*  AlertDialog — a flat blocking confirmation on Base UI's AlertDialog.      */
@@ -28,6 +29,16 @@ export interface AlertDialogProps {
   onOpenChange?: (open: boolean) => void;
   /** Max width of the popup surface. @default "md" */
   size?: DialogSize;
+  /**
+   * The scrim behind the dialog. `scrim` (default) is the flat `bg-overlay` wash (gray-950 @ 50%) —
+   * the page is dimmed and plainly out of play. `blur` is the ALTERNATIVE, not an addition: a LIGHTER
+   * 20% wash ＋ a 6px backdrop blur, so the page is frosted rather than curtained — layout still
+   * legible, content not. The 20% is not decoration: with no wash the panel's own fill stops
+   * contrasting with its surroundings (light, measured: 3.74:1 → 1.00:1). Both numbers, and the seven
+   * combinations they were chosen from, are in `src/components/overlay/backdrop.ts`.
+   * @default "scrim"
+   */
+  backdrop?: OverlayBackdrop;
   /** Render the top-right close icon button. @default false */
   showClose?: boolean;
   /**
@@ -64,6 +75,7 @@ export function AlertDialog(props: AlertDialogProps) {
     defaultOpen = false,
     onOpenChange,
     size = "md",
+    backdrop = "scrim",
     showClose = false,
     dividers = "line",
     keepMounted = false,
@@ -87,6 +99,7 @@ export function AlertDialog(props: AlertDialogProps) {
       {trigger ? <BaseAlertDialog.Trigger render={trigger} /> : null}
       <DialogSurface
         size={size}
+        backdrop={backdrop}
         showClose={showClose}
         dividers={dividers}
         keepMounted={keepMounted}

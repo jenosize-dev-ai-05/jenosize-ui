@@ -167,6 +167,9 @@ function RadioGroupItem(props: RadioGroupItemProps) {
   // their resting colors — label `text-secondary`, hint `text-tertiary`.
   return (
     <OptionRow
+      // A radio item is ALWAYS one of N controls inside the group's one `Field.Root`, so it
+      // always needs its own labelable scope or the options share a DOM id.
+      scoped
       size={ctx.size}
       bordered={ctx.bordered}
       disabled={isDisabled}

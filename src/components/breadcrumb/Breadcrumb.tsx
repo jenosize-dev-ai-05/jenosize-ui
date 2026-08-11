@@ -3,8 +3,12 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
+import { useLabels } from "../../lib/labels";
+import { useLinkElement } from "../../lib/link";
 import { Slot } from "../../lib/slot";
 import { ChevronRightIcon, SlashIcon } from "../icons/core";
+
+import { BREADCRUMB_LABELS, type BreadcrumbLabels } from "./labels";
 
 /** Emphasis: `text` is the bare trail (current crumb in brand); `button` gives every
  *  crumb a hover chip and paints the current one as a filled chip. */
@@ -65,6 +69,9 @@ export interface BreadcrumbProps {
   maxItems?: number;
   /** Accessible name for the `<nav>` landmark. @default "Breadcrumb" */
   "aria-label"?: string;
+  /** Override the component's own copy — the "…" trigger's name. Merges under
+   *  `<JenosizeUIProvider labels={{ breadcrumb }}>`; see `docs/i18n-policy.md`. */
+  labels?: BreadcrumbLabels;
   /** Layout/spacing overrides for the root `<nav>` (margin, width), merged via `cn()` — the ONE
    *  class hook, like every other flat control. Per-crumb layout is the item's own `className`. */
   className?: string;
@@ -178,10 +185,13 @@ function CrumbContent({ item, truncate }: { item: BreadcrumbItem; truncate?: boo
  *  `.map()` — `href` becomes a `render` element internally, exactly as `DropdownMenu` does. */
 function Crumb({ item, variant }: { item: BreadcrumbItem; variant: BreadcrumbVariant }) {
   const { href, render, onClick, ariaLabel, className } = item;
+  const link = useLinkElement(href);
 
   return useRender({
     defaultTagName: "button",
-    render: render ?? (href != null ? <a href={href} /> : undefined),
+    // The item's own `render` still wins — it is the more specific statement than the provider's
+    // app-wide `link`, which is what `useLinkElement` reads.
+    render: render ?? link,
     // A crumb takes no `...rest` (its whole API is the item fields), so there is nothing to
     // merge — unlike Button, which merges its computed props over the caller's spread.
     props: {
@@ -219,7 +229,8 @@ function collapse(items: readonly BreadcrumbItem[], maxItems: number | undefined
 }
 
 export function Breadcrumb(props: BreadcrumbProps) {
-  const { items, variant = "text", divider = "chevron", bordered = false, maxItems, className } = props;
+  const { items, variant = "text", divider = "chevron", bordered = false, maxItems, labels, className } = props;
+  const t = useLabels("breadcrumb", BREADCRUMB_LABELS, labels);
   const ariaLabel = props["aria-label"] ?? "Breadcrumb";
 
   // Clicking the "…" reveals the hidden crumbs IN PLACE (Untitled UI's behaviour) — the trail
@@ -242,7 +253,7 @@ export function Breadcrumb(props: BreadcrumbProps) {
     devWarn("<Breadcrumb> the last item is the current page and never renders as a link — its `href`/`render` are ignored.");
   }
 
-  const overflowLabel = `Show ${hidden.length} hidden breadcrumb${hidden.length === 1 ? "" : "s"}`;
+  const overflowLabel = t.showHidden({ count: hidden.length });
 
   return (
     <nav aria-label={ariaLabel} className={cn(NAV, className)}>

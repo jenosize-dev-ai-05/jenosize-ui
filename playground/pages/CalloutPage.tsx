@@ -6,6 +6,7 @@ import {
   Callout,
   Card,
   ILLUSTRATION_TYPES,
+  SEMANTIC_COLORS,
   Table,
   Tabs,
   useTable,
@@ -39,7 +40,6 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-const TONES: SemanticColor[] = ["neutral", "brand", "success", "warning", "error", "info"];
 const SIZES: CalloutSize[] = ["sm", "md", "lg"];
 
 /* ─────────────────────────────────────────────────────────────────────── page */
@@ -104,13 +104,13 @@ const VISUALS = ["none", ...Object.keys(ICONS).map((k) => `icon: ${k}`), ...ILLU
 
 type VisualKey = (typeof VISUALS)[number];
 
-/** The visual AND its tone, because `tone` lives inside the same exclusive union: it tints the icon
- *  glyph, and a drawing has no tone axis for it to point at. Returning `CalloutVisual` is what makes
+/** The visual AND its colour, because `color` lives inside the same exclusive union: it tints the
+ *  icon glyph, and a drawing has no colour axis for it to point at. Returning `CalloutVisual` is what makes
  *  that hold here — the select cannot spread a combination the component refuses to compile. */
-function visualProps(visual: VisualKey, tone: SemanticColor): CalloutVisual {
-  if (visual === "none") return { tone };
+function visualProps(visual: VisualKey, color: SemanticColor): CalloutVisual {
+  if (visual === "none") return { color };
   const [kind, name] = visual.split(": ") as [string, string];
-  return kind === "illustration" ? { illustration: name as IllustrationType } : { icon: ICONS[name as keyof typeof ICONS], tone };
+  return kind === "illustration" ? { illustration: name as IllustrationType } : { icon: ICONS[name as keyof typeof ICONS], color };
 }
 
 const ACTION_SHAPES = {
@@ -139,14 +139,14 @@ const ACTION_SOURCE: Record<ActionKey, string | undefined> = {
 
 const WIDTHS = ["full", "520", "320"] as const;
 
-function buildCalloutCode(state: { tone: SemanticColor; size: CalloutSize; title: string; description: string; visual: VisualKey; actions: ActionKey }) {
+function buildCalloutCode(state: { color: SemanticColor; size: CalloutSize; title: string; description: string; visual: VisualKey; actions: ActionKey }) {
   const lines = ["<Callout"];
   const [kind, name] = state.visual === "none" ? [] : state.visual.split(": ");
   if (state.size !== "md") lines.push(`  size="${state.size}"`);
   if (kind === "illustration") lines.push(`  illustration="${name}"`);
   else if (kind === "icon") lines.push(`  icon={<${name} />}`);
-  // `tone` is excluded from the illustration branch of the type, so it must not be printed there.
-  if (state.tone !== "neutral" && kind !== "illustration") lines.push(`  tone="${state.tone}"`);
+  // `color` is excluded from the illustration branch of the type, so it must not be printed there.
+  if (state.color !== "neutral" && kind !== "illustration") lines.push(`  color="${state.color}"`);
   lines.push(`  title="${state.title}"`);
   if (state.description) lines.push(`  description="${state.description}"`);
   const actions = ACTION_SOURCE[state.actions];
@@ -156,7 +156,7 @@ function buildCalloutCode(state: { tone: SemanticColor; size: CalloutSize; title
 }
 
 function KitchenSink() {
-  const [tone, setTone] = React.useState<SemanticColor>("neutral");
+  const [color, setColor] = React.useState<SemanticColor>("neutral");
   const [size, setSize] = React.useState<CalloutSize>("md");
   const [title, setTitle] = React.useState("No approvals waiting");
   const [description, setDescription] = React.useState("New requests will show up here.");
@@ -169,7 +169,7 @@ function KitchenSink() {
       <Category divider="bottom" title="Playground" description="Every prop, live. Narrow the host to see the block stay centred and the copy re-wrap." />
       <Card variant="outlined" padding="lg" className="flex flex-col gap-6">
         <ControlPanel className="grid grid-cols-2 items-end gap-4 sm:grid-cols-4">
-          <ControlSelect label="Tone" value={tone} options={TONES} onChange={setTone} />
+          <ControlSelect label="Color" value={color} options={SEMANTIC_COLORS} onChange={setColor} />
           <ControlSelect label="Size" value={size} options={SIZES} onChange={setSize} />
           <ControlSelect label="Visual" value={visual} options={[...VISUALS]} onChange={setVisual} />
           <ControlSelect label="Actions" value={actions} options={Object.keys(ACTION_SHAPES) as ActionKey[]} onChange={setActions} />
@@ -185,11 +185,11 @@ function KitchenSink() {
             className="flex min-h-[300px] w-full items-center justify-center"
             style={widthKey === "full" ? undefined : { maxWidth: `${widthKey}px` }}
           >
-            <Callout size={size} {...visualProps(visual, tone)} title={title} description={description || undefined} actions={ACTION_SHAPES[actions]} />
+            <Callout size={size} {...visualProps(visual, color)} title={title} description={description || undefined} actions={ACTION_SHAPES[actions]} />
           </Card>
         </div>
       </Card>
-      <CodeBlock code={buildCalloutCode({ tone, size, title, description, visual, actions })} />
+      <CodeBlock code={buildCalloutCode({ color, size, title, description, visual, actions })} />
     </section>
   );
 }
@@ -312,7 +312,7 @@ function TableEmptyStory() {
 const ONBOARDING_CODE = `{/* first run: the tone is brand because this is an invitation, not a problem —
     and the primary action is the ONE thing you want pressed */}
 <Callout
-  tone="brand"
+  color="brand"
   icon={<PlusIcon />}
   title="Create your first project"
   description="Projects hold your boards, files and the people you share them with."
@@ -592,7 +592,7 @@ function OnboardingStory() {
           </div>
         ) : (
           <Callout
-            tone="brand"
+            color="brand"
             icon={<PlusIcon />}
             title="Create your first project"
             description="Projects hold your boards, files and the people you share them with."
@@ -611,7 +611,7 @@ const FAILURE_CODE = `const [state, setState] = useState("failed");
 
 {state === "failed" ? (
   <Callout
-    tone="error"
+    color="error"
     icon={<AlertCircleIcon />}
     title="Couldn't load your activity"
     description="The request timed out. This is usually temporary."
@@ -619,7 +619,7 @@ const FAILURE_CODE = `const [state, setState] = useState("failed");
   />
 ) : state === "offline" ? (
   <Callout
-    tone="warning"
+    color="warning"
     icon={<WifiOffIcon />}
     title="You're offline"
     description="We'll retry automatically once the connection is back."
@@ -678,7 +678,7 @@ function FailureStory() {
         <div className="w-full">
           {state === "failed" ? (
             <Callout
-              tone="error"
+              color="error"
               icon={<AlertCircleIcon />}
               title="Couldn't load your activity"
               description={retrying ? "Retrying…" : "The request timed out. This is usually temporary."}
@@ -686,7 +686,7 @@ function FailureStory() {
             />
           ) : state === "offline" ? (
             <Callout
-              tone="warning"
+              color="warning"
               icon={<WifiOffIcon />}
               title="You're offline"
               description={retrying ? "Retrying…" : "We'll retry automatically once the connection is back."}
@@ -790,12 +790,12 @@ function TonesReference() {
     <ExampleBlock
       title="Tones"
       description="The tone reaches the visual only — the copy stays neutral, so the message carries the meaning and not the colour. On an icon it reaches only the GLYPH: the box is ONE treatment for every tone (Untitled UI's featured-icon `modern` — a raised rounded square on bg-raised, so the elevation survives dark). The shape is not a function of the tone; it was once, and a circle for five tones beside a square for neutral read as two different kinds of object. On an illustration the same prop swaps every fill in the drawing — see the Illustrations block below."
-      code={TONES.map((t) => `<Callout tone="${t}" icon={<AlertCircleIcon />} title="${t}" />`).join("\n\n")}
+      code={SEMANTIC_COLORS.map((c) => `<Callout color="${c}" icon={<AlertCircleIcon />} title="${c}" />`).join("\n\n")}
     >
       <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {TONES.map((t) => (
-          <Row key={t} label={`tone="${t}"`}>
-            <Callout size="sm" tone={t} icon={<AlertCircleIcon />} title={t} />
+        {SEMANTIC_COLORS.map((c) => (
+          <Row key={c} label={`color="${c}"`}>
+            <Callout size="sm" color={c} icon={<AlertCircleIcon />} title={c} />
           </Row>
         ))}
       </div>

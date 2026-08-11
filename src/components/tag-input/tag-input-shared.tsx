@@ -3,6 +3,8 @@ import * as React from "react";
 import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
 import { CONTROL_RADIUS, CONTROL_TEXT } from "../field/control-size";
 
+import type { TagInputLabels } from "./labels";
+
 export type TagInputSize = "sm" | "md" | "lg";
 
 /** Which keystroke commits the draft into a tag. A NAMED set, not raw `string[]`: the old shape
@@ -29,6 +31,9 @@ const DEFAULT_SEPARATORS: TagInputSeparator[] = ["enter", "comma"];
 export interface TagInputBaseProps {
   /** Control height/padding/text size. @default "md" */
   size?: TagInputSize;
+  /** Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`;
+   *  a per-instance key wins. See `docs/i18n-policy.md`. */
+  labels?: TagInputLabels;
   /** Controlled tags. */
   value?: string[];
   /** Uncontrolled initial tags. */

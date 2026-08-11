@@ -13,12 +13,14 @@ import { Switch } from "../../src/components/switch/Switch";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlSelect } from "../ui/controls/ControlSelect";
+import { ControlToggle } from "../ui/controls/ControlToggle";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground } from "../ui/StoryPlayground";
 
 import type { KanbanColumn, KanbanMove } from "../../src/components/kanban-board/columns";
-import type { KanbanCardSurface, KanbanSize, KanbanSurface } from "../../src/components/kanban-board/shared";
+import type { KanbanSize } from "../../src/components/kanban-board/shared";
 import type { SemanticColor } from "../../src/lib/color";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -50,10 +52,8 @@ const COLUMNS = [
 
 /** The enum controls' option lists — the unions spelled once, for `<ControlSelect>`. */
 const KANBAN_SIZES = ["sm", "md"] as const satisfies readonly KanbanSize[];
-const KANBAN_SURFACES = ["elevated", "outlined", "subtle", "plain"] as const satisfies readonly KanbanSurface[];
 /** The card's union is the same one MINUS `plain` — a card is the drag object, so it always draws a box.
  * It defaults to `outlined`, the COLUMN's member: the shipped board is flat throughout. */
-const KANBAN_CARD_SURFACES = ["elevated", "outlined", "subtle"] as const satisfies readonly KanbanCardSurface[];
 
 /** The one cap the capacity story enforces — the caller's constant, not a column field. */
 const CAPACITY: Record<string, number | undefined> = { doing: 2 };
@@ -432,7 +432,6 @@ const board = useKanban({
  * it serialises is the same state the preview renders from, so the two cannot drift.
  */
 function buildBoardCode({
-  cardSurface,
   collapsible,
   glyph,
   grip,
@@ -440,9 +439,8 @@ function buildBoardCode({
   loading,
   reorder,
   size,
-  surface,
+  bordered,
 }: {
-  cardSurface: KanbanCardSurface;
   collapsible: boolean;
   glyph: boolean;
   grip: boolean;
@@ -450,7 +448,7 @@ function buildBoardCode({
   loading: boolean;
   reorder: boolean;
   size: KanbanSize;
-  surface: KanbanSurface;
+  bordered: boolean;
 }) {
   const options = [
     `const [tickets, setTickets] = React.useState(myTickets);`,
@@ -513,8 +511,7 @@ function buildBoardCode({
   const props = [`aria-label="Sprint board"`, `board={board}`];
   if (size !== "md") props.push(`size="${size}"`);
   if (grip) props.push(`handle="grip"`);
-  if (surface !== "outlined") props.push(`surface="${surface}"`);
-  if (cardSurface !== "outlined") props.push(`cardSurface="${cardSurface}"`);
+  if (!bordered) props.push("bordered={false}");
   if (loading) props.push(`loading`);
 
   return `${options.join("\n")}\n\n<KanbanBoard ${props.join(" ")} />`;
@@ -525,7 +522,7 @@ function buildBoardCode({
  * serialises the stage table the preview maps over — so the labels, the tones and the chip in the
  * snippet are the ones on screen.
  */
-function buildPlainCode(surface: KanbanSurface) {
+function buildPlainCode(bordered: boolean) {
   return `const STAGES = [
   { id: "backlog", label: "New", color: "neutral" },
   { id: "todo", label: "Qualified", color: "info" },
@@ -573,7 +570,7 @@ const board = useKanban({
 
 {/* The panel already draws the edge, so the columns draw none — one box, not two. */}
 <Card padding="md" variant="outlined">
-  <KanbanBoard aria-label="Pipeline" board={board} surface="${surface}" />
+  <KanbanBoard aria-label="Pipeline" board={board}${bordered ? "" : " bordered={false}"} />
 </Card>`;
 }
 
@@ -667,6 +664,31 @@ function mixedCard(w: Work) {
   );
 }
 
+const KANBAN_BOARD_LABELS_NOTE =
+  "Thirteen strings, and six of them are live-region announcements — “grabbed”, the position readout, dropped, cancelled, column moved. A keyboard user reordering a card hears nothing else, and none of it appears in a screenshot.";
+
+const KANBAN_BOARD_LABELS_CODE = `import { JenosizeUIProvider, KanbanBoard } from "jenosize-ui";
+
+<JenosizeUIProvider
+  labels={{
+    kanbanBoard: {
+      emptyColumn: "ยังไม่มีการ์ด",
+      loadMore: "โหลดเพิ่ม",
+      columnActions: "การจัดการคอลัมน์",
+      // The drag announcements. \`position\` arrives already built, so the sentence only
+      // has to be reordered — never recomputed.
+      grabbed: (c) => \`จับ \${c.label} แล้ว\`,
+      dropped: (c) => \`วาง \${c.label} ที่ \${c.position}\`,
+      cancelled: (c) => \`ยกเลิก \${c.label} กลับไปที่ \${c.column}\`,
+    },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+{/* Republished through the board's five components, so one override reaches all four levels. */}
+<KanbanBoard columns={columns} labels={{ emptyColumn: "ว่าง" }} />`;
+
 export function KanbanBoardPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -680,7 +702,7 @@ export function KanbanBoardPage() {
 
       <Category description="What the board is FOR, and how it behaves under real conditions." title="Stories" />
       <HeroStory />
-      <PlainSurfaceStory />
+      <UnborderedStory />
       <TwoCardDesigns />
       <MixedCardsStory />
       <NoDragStory />
@@ -690,6 +712,7 @@ export function KanbanBoardPage() {
 
       <Category description="Every size, state and declared prop — the exhaustive matrix." title="Reference" />
       <ReferenceMatrix />
+      <LabelsBlock note={KANBAN_BOARD_LABELS_NOTE} code={KANBAN_BOARD_LABELS_CODE} />
     </div>
   );
 }
@@ -705,8 +728,7 @@ function KitchenSink() {
   const [grip, setGrip] = React.useState(false);
   const [collapsible, setCollapsible] = React.useState(false);
   const [glyph, setGlyph] = React.useState(false);
-  const [surface, setSurface] = React.useState<KanbanSurface>("outlined");
-  const [cardSurface, setCardSurface] = React.useState<KanbanCardSurface>("outlined");
+  const [bordered, setBordered] = React.useState(true);
 
   const [columns, setColumns] = React.useState<readonly KanbanColumn<(typeof COLUMNS)[number]["id"]>[]>(COLUMNS);
   const onMove = React.useCallback((move: KanbanMove<(typeof COLUMNS)[number]["id"]>) => setItems((rows) => applyMove(rows, move)), []);
@@ -760,8 +782,12 @@ function KitchenSink() {
       controls={
         <div className="flex flex-col gap-4">
           <ControlSelect label="size" onChange={setSize} options={KANBAN_SIZES} value={size} />
-          <ControlSelect label="surface" onChange={setSurface} options={KANBAN_SURFACES} value={surface} />
-          <ControlSelect label="cardSurface" onChange={setCardSurface} options={KANBAN_CARD_SURFACES} value={cardSurface} />
+          <ControlToggle
+            checked={bordered}
+            hint="Off drops each column's edge AND fill — for a board already inside a framed region. The cards always keep their box."
+            label="bordered"
+            onChange={setBordered}
+          />
           <Switch checked={loading} label="loading" onCheckedChange={setLoading} />
           <Switch checked={glyph} label="column leading glyph" onCheckedChange={setGlyph} />
           <Switch checked={collapsible} label="collapsible columns" onCheckedChange={setCollapsible} />
@@ -771,19 +797,9 @@ function KitchenSink() {
         </div>
       }
       description="Every axis at once. Drag a card, walk it with the keyboard, opt a column into collapsing, turn on lanes. Collapse one under `plain` to see the rail keep its well."
-      footer={<CodeBlock code={buildBoardCode({ cardSurface, collapsible, glyph, grip, lanes, loading, reorder, size, surface })} />}
+      footer={<CodeBlock code={buildBoardCode({ bordered, collapsible, glyph, grip, lanes, loading, reorder, size })} />}
       layout="stack"
-      preview={
-        <KanbanBoard
-          aria-label="Sprint board"
-          board={board}
-          cardSurface={cardSurface}
-          handle={grip ? "grip" : "card"}
-          loading={loading}
-          size={size}
-          surface={surface}
-        />
-      }
+      preview={<KanbanBoard aria-label="Sprint board" board={board} handle={grip ? "grip" : "card"} loading={loading} size={size} bordered={bordered} />}
       title="Playground"
     />
   );
@@ -816,9 +832,9 @@ function HeroStory() {
   );
 }
 
-function PlainSurfaceStory() {
+function UnborderedStory() {
   const [items, setItems] = React.useState(SEED);
-  const [surface, setSurface] = React.useState<KanbanSurface>("plain");
+  const [bordered, setBordered] = React.useState(false);
   const onMove = React.useCallback((move: KanbanMove<(typeof COLUMNS)[number]["id"]>) => setItems((rows) => applyMove(rows, move)), []);
 
   /* The count is the CALLER's, tallied off the caller's own rows — `columns` is an input to
@@ -854,13 +870,13 @@ function PlainSurfaceStory() {
 
   return (
     <StoryPlayground
-      controls={<ControlSelect label="surface" onChange={setSurface} options={KANBAN_SURFACES} value={surface} />}
-      description="A pipeline inside a panel that already has an edge. Flip to `outlined` and every column draws a second box inside the first — that is what `plain` is for. Nothing else moves: same widths, same padding, same flat cards. The stage name is a `<Badge>` in `title`, the count a `seamless` one in `trailing`; both are caller nodes, so the header says what this board needs it to say."
-      footer={<CodeBlock code={buildPlainCode(surface)} />}
+      controls={<ControlToggle checked={bordered} hint="On, every column draws a second box inside the panel's own." label="bordered" onChange={setBordered} />}
+      description="A pipeline inside a panel that already has an edge. Turn `bordered` on and every column draws a second box inside the first — that is what `bordered={false}` is for. Nothing else moves: same widths, same padding, and the cards keep their own box either way. The stage name is a `<Badge>` in `title`, the count a `seamless` one in `trailing`; both are caller nodes, so the header says what this board needs it to say."
+      footer={<CodeBlock code={buildPlainCode(bordered)} />}
       layout="stack"
       preview={
         <Card className="w-full" padding="md" variant="outlined">
-          <KanbanBoard aria-label="Pipeline" board={board} className="w-full" surface={surface} />
+          <KanbanBoard aria-label="Pipeline" board={board} bordered={bordered} className="w-full" />
         </Card>
       }
       title="A board inside a frame"
@@ -1134,21 +1150,18 @@ const board = useKanban({
 {/* board-level loading — skeleton cards in every column */}
 <KanbanBoard aria-label="Loading" board={board} loading />
 
-{/* surface — <Card>'s variant union, derived from it, plus "plain". Same widths, same padding
-    and the same cards under every member; only a COLLAPSED column differs, because a rail
-    holds no cards and its box is the only thing saying a column is folded there. Note what
-    "elevated" costs: the CARDS take that member, so on an elevated column a card's fill
-    equals its host's and it reads by its hairline alone. */}
-<KanbanBoard aria-label="Elevated" board={board} surface="elevated" />
-<KanbanBoard aria-label="Subtle" board={board} surface="subtle" />
-<KanbanBoard aria-label="Plain" board={board} surface="plain" />
+{/* bordered={false} — a column draws NO edge and no fill, for a board already inside a framed
+    region. Everything else holds: same widths, same padding, and the cards keep their own box,
+    which is what separates them from the page once the column's is gone. A COLLAPSED column is
+    the one exception — a rail holds no cards, so its box is the only thing saying a column is
+    folded there. */}
+<KanbanBoard aria-label="Unbordered" board={board} bordered={false} />
 
-{/* cardSurface — the SAME union minus "plain": a card is the drag object, the drop target and
-    the tab stop, so it always draws a box. It DEFAULTS to the column's member, so the shipped
-    board is flat throughout and a card is separated by its 1px edge alone. Move ONE of the two
-    to bring the object reading back. */}
-<KanbanBoard aria-label="Raised cards" board={board} cardSurface="elevated" />
-<KanbanBoard aria-label="Inset cards" board={board} cardSurface="subtle" surface="elevated" />`;
+{/* The column's box and the card's are both FIXED — there is no surface prop. A board that should
+    read as lifted lifts what owns the page, not each of its columns: */}
+<Card shadow="sm">
+  <KanbanBoard aria-label="On a lifted card" board={board} bordered={false} />
+</Card>`;
 
 function ReferenceMatrix() {
   const base = {
@@ -1171,8 +1184,6 @@ function ReferenceMatrix() {
   const elevated = useKanban({ ...base, columns: COLUMNS.slice(0, 3) });
   const subtle = useKanban({ ...base, columns: COLUMNS.slice(0, 3) });
   const plain = useKanban({ ...base, columns: COLUMNS.slice(0, 3) });
-  const cardRaised = useKanban({ ...base, columns: COLUMNS.slice(0, 3) });
-  const cardSubtle = useKanban({ ...base, columns: COLUMNS.slice(0, 3) });
   const plainCollapsed = useKanban({
     ...base,
     columns: COLUMNS.slice(0, 3).map((c) => ({ ...c, collapsible: true })),
@@ -1201,7 +1212,7 @@ function ReferenceMatrix() {
   return (
     <ExampleBlock
       code={REFERENCE_CODE}
-      description="Every size, every column-level declaration, both board-level states, and both surface axes — the column’s and the card’s."
+      description="Every size, every column-level declaration, both board-level states, and both values of `bordered`."
       title="Every size, state and declared prop"
     >
       <div className="flex w-full flex-col gap-8">
@@ -1226,34 +1237,24 @@ function ReferenceMatrix() {
           <KanbanBoard aria-label="Header chrome board" board={chrome} />
         </div>
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-secondary">
-            surface=&quot;elevated&quot; — Card&apos;s own default. The cards take this member too, so here they read by their hairline alone
-          </p>
-          <KanbanBoard aria-label="Elevated board" board={elevated} surface="elevated" />
+          <p className="text-sm font-medium text-secondary">bordered (default) — each column draws the well; the cards lift off it</p>
+          <KanbanBoard aria-label="Bordered board" board={elevated} />
         </div>
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-secondary">surface=&quot;subtle&quot; — a sunken well, the cards read as objects in it</p>
-          <KanbanBoard aria-label="Subtle board" board={subtle} surface="subtle" />
+          <p className="text-sm font-medium text-secondary">bordered={"{false}"} — no well, same geometry, and the cards keep their box</p>
+          <KanbanBoard aria-label="Unbordered board" board={plain} bordered={false} />
         </div>
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-secondary">surface=&quot;plain&quot; — no well, same geometry, same flat cards</p>
-          <KanbanBoard aria-label="Plain board" board={plain} surface="plain" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-secondary">surface=&quot;plain&quot; + a collapsed column — the rail keeps its well</p>
-          <KanbanBoard aria-label="Plain board with a collapsed column" board={plainCollapsed} surface="plain" />
+          <p className="text-sm font-medium text-secondary">bordered={"{false}"} + a collapsed column — the rail keeps its well</p>
+          <KanbanBoard aria-label="Unbordered board with a collapsed column" board={plainCollapsed} bordered={false} />
         </div>
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium text-secondary">
-            cardSurface=&quot;elevated&quot; — the step up: cards lift off a flat column, the pairing the surface table is built around
+            an unbordered board on a lifted <code>&lt;Card shadow=&quot;sm&quot;&gt;</code> — how a board reads as raised now that no prop lifts a column
           </p>
-          <KanbanBoard aria-label="Elevated-card board" board={cardRaised} cardSurface="elevated" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-secondary">
-            cardSurface=&quot;subtle&quot; on surface=&quot;elevated&quot; — the inverse pairing: the cards sink into a lifted board
-          </p>
-          <KanbanBoard aria-label="Subtle-card board" board={cardSubtle} cardSurface="subtle" surface="elevated" />
+          <Card padding="md" shadow="sm">
+            <KanbanBoard aria-label="Board on a lifted card" board={subtle} bordered={false} />
+          </Card>
         </div>
         <Card padding="md" variant="subtle">
           <p className="text-sm text-tertiary">

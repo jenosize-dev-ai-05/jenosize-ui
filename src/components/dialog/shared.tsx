@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { PanelChrome, type PanelDividers } from "../../lib/panel";
 import { CloseButton } from "../button/CloseButton";
+import { BACKDROP_TREATMENT, type OverlayBackdrop } from "../overlay/backdrop";
 import { BACKDROP_MOTION, DIALOG_POPUP_MOTION } from "../overlay/motion";
 
 /* -------------------------------------------------------------------------- */
@@ -45,6 +46,16 @@ export interface DialogSurfaceProps {
   onOpenChange?: (open: boolean) => void;
   /** Max width of the popup surface. @default "md" */
   size?: DialogSize;
+  /**
+   * The scrim behind the dialog. `scrim` (default) is the flat `bg-overlay` wash (gray-950 @ 50%) —
+   * the page is dimmed and plainly out of play. `blur` is the ALTERNATIVE, not an addition: a LIGHTER
+   * 20% wash ＋ a 6px backdrop blur, so the page is frosted rather than curtained — layout still
+   * legible, content not. The 20% is not decoration: with no wash the panel's own fill stops
+   * contrasting with its surroundings (light, measured: 3.74:1 → 1.00:1). Both numbers, and the seven
+   * combinations they were chosen from, are in `src/components/overlay/backdrop.ts`.
+   * @default "scrim"
+   */
+  backdrop?: OverlayBackdrop;
   /** Render the top-right close icon button. */
   showClose?: boolean;
   /**
@@ -102,14 +113,40 @@ export function useControllableOpen(open: boolean | undefined, defaultOpen: bool
 
 type SurfaceRenderProps = Pick<
   DialogSurfaceProps,
-  "size" | "showClose" | "dividers" | "keepMounted" | "title" | "description" | "leading" | "trailing" | "footer" | "className" | "children" | "aria-label"
+  | "size"
+  | "backdrop"
+  | "showClose"
+  | "dividers"
+  | "keepMounted"
+  | "title"
+  | "description"
+  | "leading"
+  | "trailing"
+  | "footer"
+  | "className"
+  | "children"
+  | "aria-label"
 > & {
   /** Dismisses the dialog (drives the shared controllable state). */
   close: () => void;
 };
 
 export function DialogSurface(props: SurfaceRenderProps) {
-  const { size = "md", showClose, dividers, keepMounted, title, description, leading, trailing, footer, className, children, close } = props;
+  const {
+    size = "md",
+    backdrop = "scrim",
+    showClose,
+    dividers,
+    keepMounted,
+    title,
+    description,
+    leading,
+    trailing,
+    footer,
+    className,
+    children,
+    close,
+  } = props;
   const ariaLabel = props["aria-label"];
 
   return (
@@ -124,7 +161,7 @@ export function DialogSurface(props: SurfaceRenderProps) {
           does not: `data-closed` and `data-ending-style` arrive on the same frame, so the scrim
           was `display: none` from frame 1 and the fade never played at all. The resting state is
           now opacity + pointer-events, inside `BACKDROP_MOTION`. */}
-      <BaseDialog.Backdrop className={cn("fixed inset-0 z-50 bg-overlay", BACKDROP_MOTION)} />
+      <BaseDialog.Backdrop className={cn("fixed inset-0 z-50", BACKDROP_TREATMENT[backdrop], BACKDROP_MOTION)} />
 
       {/* Centering layer — flex centers the popup and gives side gutters so it
           never goes edge-to-edge on small viewports. `pointer-events-none` so this

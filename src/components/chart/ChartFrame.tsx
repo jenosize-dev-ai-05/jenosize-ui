@@ -25,7 +25,9 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnPositiveInt } from "../../lib/dev-warn";
+import { useLabels } from "../../lib/labels";
 
+import { CHART_LABELS, type ChartLabels } from "./labels";
 import { ResponsiveContainer } from "./primitives";
 import { EMPTY, LEGEND_GAP } from "./shared";
 
@@ -38,7 +40,10 @@ export interface ChartFrameProps {
   height: number;
   /** True when there is nothing to plot — recharts is then never mounted. */
   isEmpty: boolean;
-  emptyMessage: string;
+  /** The caller's per-instance sentence. Absent falls back to the `chart` label table. */
+  emptyMessage: string | undefined;
+  /** The chart's own `labels` prop, threaded so an instance override beats the app table. */
+  labels?: ChartLabels;
   /** For the `height` dev-warning, so it names the component the caller actually wrote. */
   component: string;
   /** Layout/spacing only, merged via `cn()`. */
@@ -99,6 +104,7 @@ export function ChartFrame({
   height,
   isEmpty,
   emptyMessage,
+  labels,
   component,
   className,
   table,
@@ -108,6 +114,10 @@ export function ChartFrame({
   children,
 }: ChartFrameProps) {
   warnPositiveInt(component, "height", height);
+
+  // ONE scope for all six charts — they share this frame, so they share the sentence it renders in
+  // place of a plot. The per-instance `emptyMessage` prop still wins.
+  const t = useLabels("chart", CHART_LABELS, labels);
 
   // Stripped to alphanumerics: React's own id contains `:` and `«»`, which are not valid in a
   // `url(#…)` reference.
@@ -120,7 +130,7 @@ export function ChartFrame({
 
   const plot = isEmpty ? (
     <div className={EMPTY} style={{ height }}>
-      {emptyMessage}
+      {emptyMessage ?? t.empty}
     </div>
   ) : (
     /*

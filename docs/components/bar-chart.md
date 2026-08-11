@@ -7,7 +7,7 @@
 - **Import:** `import { BarChart } from "jenosize-ui"`
 - **Peer deps:** none. `recharts` is a plain dependency, never a peer.
 
-Part of the [chart family](./chart.md), which owns the shared concepts: the palettes, formatting, the
+Part of the [chart family](./chart.md), which owns the shared concepts: the palette, formatting, the
 accessibility model and the token table.
 
 ## Anatomy
@@ -59,7 +59,7 @@ import { BarChart, Card } from "jenosize-ui";
 | `series`       | `readonly ChartSeries<NoInfer<T>>[]`               | —                           | `{ key, label, color? }` per plotted column. **Order drives colour order.**                                                                                                                                                                                                                         |
 | `stacked`      | `boolean`                                          | `false`                     | Stack instead of grouping side by side. The rounded cap then goes on the **topmost member only**.                                                                                                                                                                                                   |
 | `layout`       | `"columns" \| "bars"`                              | **`"columns"`**             | `columns` = upright, `bars` = horizontal. Ours, not the engine's, which spells upright bars "vertical". Switching it also swaps the axis roles.                                                                                                                                                     |
-| `palette`      | `"brand" \| "categorical"`                         | **`"brand"`**               | Colours the series with no explicit `color`. See [the family overview](./chart.md#the-two-palettes).                                                                                                                                                                                                |
+| `palette`      | `readonly string[]`                                | **`[]`**                    | Colours the series with no explicit `color`. An ordered list of CSS colours; `[]` is the house brand ramp. `token("utility-blue-600")` spells a house colour as a value. See [the family overview](./chart.md#the-palette).                                                                         |
 | `height`       | `number`                                           | `240`                       | Plot height in px. The one genuinely open scalar here; a non-positive value dev-warns.                                                                                                                                                                                                              |
 | `legend`       | `"top" \| "right" \| "bottom" \| "left" \| "none"` | **`"right"`**               | Placement, in normal flow beside the plot. ONE union, never a `showLegend`+`legendPosition` pair — and every member names the side it actually uses.                                                                                                                                                |
 | `grid`         | `boolean`                                          | `true`                      | Rules across the value axis.                                                                                                                                                                                                                                                                        |
@@ -89,7 +89,7 @@ import { BarChart, Card } from "jenosize-ui";
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **hover**               | The tooltip follows the cursor, and the mark shows an active dot **in the series' own colour** (the reference hardcodes brand on every series — a bug at more than one). |
 | **empty** (`data` `[]`) | `emptyMessage`, centred in the plot box. **The engine is never mounted** — a chart over `[]` renders axes with no domain and looks broken rather than empty.             |
-| **too many series**     | The palette cycles past six and a dev warning names the count, once per mount.                                                                                           |
+| **too many series**     | A series list longer than the palette cycles, and a dev warning names the count, once per mount.                                                                         |
 | **narrow container**    | The container re-measures and the axis thins its ticks (`preserveStartEnd` keeps the first and last).                                                                    |
 | **mount**               | No animation, deliberately.                                                                                                                                              |
 

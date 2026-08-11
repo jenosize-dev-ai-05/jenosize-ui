@@ -10,28 +10,57 @@
  * from `src/lib`). It is deliberately absent from `src/index.ts`'s explicit chart-type list: callers
  * reach the union through `components/tooltip/Tooltip`, the public face of it, and a second export of
  * the same name would make the root barrel ambiguous. */
+import type { ChartLabels } from "./labels";
 import type { TooltipTone } from "../../lib/tooltip-surface";
 
 export type { TooltipTone } from "../../lib/tooltip-surface";
 
 /**
- * A series' colour — a closed set over the six hues `theme.css` actually declares
- * (neutral · brand · red · amber · green · blue). Never a hex, never a class string, never a ramp
- * stop: an UNDECLARED token emits no class at all — no warning, no error, no gate — so an open
- * string here would paint nothing and look like a rendering bug.
+ * A mark's colour — **any CSS colour value**.
+ *
+ * ```tsx
+ * "#e11d48" · "oklch(62% .21 25)" · "var(--color-utility-blue-600)" · token("utility-blue-600")
+ * ```
+ *
+ * This used to be a closed union over the six hues `theme.css` declares, and the reason was
+ * mechanical rather than aesthetic: the colour travelled as a Tailwind CLASS
+ * (`text-utility-blue-600`) resolved by `fill="currentColor"`, Tailwind scans source text, and an
+ * undeclared or computed class emits nothing at all — no warning, no error, no gate, just an
+ * unpainted mark. So the vocabulary had to be closed, and `data` being an arbitrary-length array
+ * while `palette` held exactly six hues was the direct consequence.
+ *
+ * The colour now travels as a `style={{ color }}` VALUE instead (`src/components/chart/palette.ts`),
+ * so nothing has to be legible to a static scanner and the ceiling is gone. What is lost with the
+ * union is the compile-time guarantee, and it is bought back in two places rather than one:
+ * **`token()`** (`src/lib/token.ts`) is a closed generated union for every house colour, and a
+ * dev-mode tripwire warns on a value that is not a CSS colour at all. Neither can catch a
+ * misspelled `var(--nope)` — that is always valid CSS — which is exactly why `token()` exists.
+ *
+ * One migration hazard worth knowing: the old hue NAMES are gone, and three of them (`"green"`,
+ * `"red"`, `"blue"`) are valid CSS colours, so they would now paint the CSS colour rather than the
+ * house token. The dev warning names each of the six explicitly.
  */
-export type ChartColor = "brand" | "blue" | "green" | "amber" | "red" | "neutral";
+export type ChartColor = string;
 
 /**
- * How series with no explicit `color` are coloured.
+ * The colours that series with no explicit `color` cycle through, **in order**.
  *
- * - `brand` — the monochrome brand ramp. Correct for ORDINAL series (this year / last year /
- *   forecast), where a hue would imply a category that isn't there.
- * - `categorical` — six distinct hues, for series that genuinely are separate categories.
+ * ```tsx
+ * palette={[token("utility-blue-600"), token("utility-green-600"), "#e11d48"]}
+ * ```
  *
- * @default "brand"
+ * As long as you like. Past the list's length it cycles, and `useSeriesColors` emits one dev
+ * warning per mount naming the count — the same rule as before, now keyed on YOUR length rather
+ * than on a constant six.
+ *
+ * `[]` — the default — is the house **brand ramp**: six steps of one hue, looping. That is right
+ * for ORDINAL series (this year / last year / forecast), where a hue would imply a category that
+ * isn't there; a three-series revenue trend rendered green/amber/red reads as *semantic state* when
+ * it isn't. For series that genuinely are separate categories, pass distinct hues.
+ *
+ * @default []
  */
-export type ChartPalette = "brand" | "categorical";
+export type ChartPalette = readonly ChartColor[];
 
 /**
  * One plotted series.
@@ -124,7 +153,7 @@ export interface CartesianChartBaseProps<T extends object> {
   xGroup?: keyof T & string;
   /** ORDER drives colour order — deterministic, unlike a keyed record. */
   series: readonly ChartSeries<NoInfer<T>>[];
-  /** @default "brand" */
+  /** @default [] — the house brand ramp, looping. */
   palette?: ChartPalette;
   /** Plot height in px. @default 240 — the reference's `h-60`. */
   height?: number;
@@ -164,6 +193,9 @@ export interface CartesianChartBaseProps<T extends object> {
   tooltipTone?: TooltipTone;
   /** Shown instead of the plot when `data` is empty. @default "No data to display" */
   emptyMessage?: string;
+  /** Override the chart family's own copy — what `emptyMessage` defaults to. One scope for all six
+   *  charts. Merges under `<JenosizeUIProvider labels={{ chart }}>`; see `docs/i18n-policy.md`. */
+  labels?: ChartLabels;
   /** Names the figure and captions the screen-reader data table. */
   "aria-label"?: string;
   /** **Layout/spacing only**, merged via `cn()`. Never restyles an axis, a mark or the tooltip. */

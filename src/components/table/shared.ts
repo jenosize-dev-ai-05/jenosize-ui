@@ -10,7 +10,7 @@
  *     invisible the moment the pointer is over the row. Ours uses the brand wash. */
 
 import { cn } from "../../lib/cn";
-import { SURFACE_BASE, SURFACE_EDGE_OVERLAY, SURFACE_VARIANT } from "../../lib/surface";
+import { SURFACE_BASE, SURFACE_EDGE_OVERLAY, surfaceBox } from "../../lib/surface";
 
 export type TableSize = "sm" | "md";
 
@@ -89,12 +89,14 @@ export const SIZE: Record<TableSize, TableGeometry> = {
  *  the row-hover fill both reach the border box and would otherwise paint over the surface's inset
  *  ring. See `SURFACE_EDGE_OVERLAY`.
  *
- *  **`outlined`, not `elevated` — the shell's fill has to stay at the page level.** A table draws
- *  its own structure ON that fill: `<thead>`, striped rows and row-hover are all `bg-secondary`,
- *  which in dark is gray-900 — exactly what `elevated` now fills WITH. An elevated shell would
- *  erase the header band and the hover feedback in dark in one move. (This is not a visual change:
- *  `elevated` and `outlined` were the same pixels until the fills above were split apart.) */
-export const SHELL = cn(SURFACE_BASE, SURFACE_VARIANT.outlined, SURFACE_EDGE_OVERLAY, "overflow-hidden");
+ *  **Flat, not lifted — the shell's fill has to stay at the page level.** A table draws its own
+ *  structure ON that fill: `<thead>`, striped rows and row-hover are all `bg-secondary`, which in
+ *  dark is gray-900 — exactly what a LIFTED surface fills with (`bg-primary_alt`, the fill step that
+ *  carries elevation where a black shadow cannot). A lifted shell would erase the header band and
+ *  the hover feedback in dark in one move. That is why this reads `surfaceBox("outlined", "none")` and
+ *  never grew a `shadow` of its own. (Not a visual change: the two were the same pixels until the
+ *  fills were split apart.) */
+export const SHELL = cn(SURFACE_BASE, surfaceBox("outlined", "none"), SURFACE_EDGE_OVERLAY, "overflow-hidden");
 
 /** Header cell label. Small, heavy, low-contrast — it must read as chrome, not as data. */
 export const HEAD_LABEL = "text-xs font-semibold whitespace-nowrap text-fg-quaternary";

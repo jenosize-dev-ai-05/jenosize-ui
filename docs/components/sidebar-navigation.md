@@ -113,19 +113,20 @@ Items are discriminated **structurally**, in the same order `DropdownMenu`'s `It
 
 A separator's `texture` picks its **ink, not its color** — all three draw the same `--color-border-secondary`, so a nav can mark a major seam with `line` and a minor one with `dot` or `dashed` without introducing a second color. It is the **library-wide texture vocabulary**, the same one `<Separator>` and a panel's `dividers` take, drawn from the shared paint in `src/lib/rule.ts`; the full policy is [rule-policy.md](../rule-policy.md). Never `border-dotted` / `border-dashed`: at hairline weight a dotted border is 1px _squares_ with 1px gaps, which renders as a fuzzy dash at fractional device pixels and never as dots. The gradient pins the geometry — 2px round dots on a 5px pitch, or 3px on / 3px off.
 
-| `NavLink` field | Type                  | Notes                                                                               |
-| --------------- | --------------------- | ----------------------------------------------------------------------------------- |
-| `label`         | `string`              | Row text, the accessible name, and the tooltip label when `collapsed`.              |
-| `href`          | `string`              | Renders the row as an `<a>`. Omit for a pure `onClick` row (renders a `<button>`).  |
-| `match`         | `"exact" \| "prefix"` | How `href` is compared to `activeHref`. Default `"prefix"`.                         |
-| `leading`       | `ReactNode`           | Icon / `<Indicator>` / `<Avatar size="xxs">`. Caller owns its size and a11y.        |
-| `trailing`      | `ReactNode`           | Display-only. A count is `<Badge seamless>N</Badge>` — it inherits the row's color. |
-| `action`        | `NavRowAction`        | Interactive; hover-revealed by default. See below.                                  |
-| `items`         | `NavLink[]`           | Nested rows. Turns the row into a disclosure (or a rail flyout).                    |
-| `defaultOpen`   | `boolean`             | Start the section expanded even with no current row inside it.                      |
-| `disabled`      | `boolean`             | Renders inert: not a link, not focusable, faded.                                    |
-| `onClick`       | `(event) => void`     | Fires after `SidebarNavigation.onNavigate`.                                         |
-| `className`     | `string`              | Layout/spacing for this row only.                                                   |
+| `NavLink` field | Type                  | Notes                                                                                                                                                                                                            |
+| --------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`         | `string`              | Row text, the accessible name, and the tooltip label when `collapsed`.                                                                                                                                           |
+| `href`          | `string`              | Renders the row as an `<a>`. Omit for a pure `onClick` row (renders a `<button>`).                                                                                                                               |
+| `match`         | `"exact" \| "prefix"` | How `href` is compared to `activeHref`. Default `"prefix"`.                                                                                                                                                      |
+| `leading`       | `ReactNode`           | Icon / `<Indicator>` / `<Avatar size="xxs">`. Caller owns its size and a11y.                                                                                                                                     |
+| `trailing`      | `ReactNode`           | Display-only. A count is `<Badge seamless>N</Badge>` — it inherits the row's color.                                                                                                                              |
+| `action`        | `NavRowAction`        | Interactive; hover-revealed by default. See below.                                                                                                                                                               |
+| `items`         | `NavLink[]`           | Nested rows. Turns the row into a disclosure (or a rail flyout).                                                                                                                                                 |
+| `defaultOpen`   | `boolean`             | Start the section expanded even with no current row inside it.                                                                                                                                                   |
+| `disabled`      | `boolean`             | Renders inert: not a link, not focusable, faded.                                                                                                                                                                 |
+| `onClick`       | `(event) => void`     | Fires after `SidebarNavigation.onNavigate`.                                                                                                                                                                      |
+| `render`        | `React.ReactElement`  | Render the row as THIS element — the router escape hatch (`render={<Link href="/x" />}`). Wins over `href` and over the app-wide `link` on `<JenosizeUIProvider>`. See [`../link-policy.md`](../link-policy.md). |
+| `className`     | `string`              | Layout/spacing for this row only.                                                                                                                                                                                |
 
 ### `NavRowAction` — the row's own control
 
@@ -212,22 +213,23 @@ Mobile is **not** SidebarNavigation's job — wrap it in a `Drawer`. Owning a br
 
 ## Props
 
-| Prop          | Type                             | Default   | Description                                                                                                                              |
-| ------------- | -------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `items`       | `NavItem[]`                      | —         | The navigation tree: rows, separators, and titled groups. Rows nest recursively.                                                         |
-| `activeHref`  | `string`                         | —         | The current route. Matched against each row's `href` by longest prefix — see [States](#states). Not constrained to the hrefs in `items`. |
-| `onNavigate`  | `(item: NavLink, event) => void` | —         | Fires when any row is activated, before that row's own `onClick`.                                                                        |
-| `accent`      | `"brand" \| "neutral"`           | `"brand"` | How the current row is coloured. See [Variants](#variants).                                                                              |
-| `guide`       | `"line" \| "dot" \| "none"`      | `"line"`  | How a nested level is marked in the gutter. See [Variants](#variants).                                                                   |
-| `brand`       | `SidebarNavigationBrand`         | —         | Logo + product name, pinned above everything. Collapsed, only the mark survives — see [Anatomy](#anatomy).                               |
-| `header`      | `SidebarNavigationSlot`          | —         | Pinned under `brand` — a search `Input`. A function `({ collapsed }) => node` swaps it for a rail-sized node.                            |
-| `footerItems` | `NavLink[]`                      | —         | Rows pinned at the bottom, above `footer` — Support, Settings. Same recipe, and they compete for `activeHref`.                           |
-| `footer`      | `SidebarNavigationSlot`          | —         | Pinned below everything — an `AvatarLabelGroup` account card, a plan chip. Same function form as `header`.                               |
-| `collapsed`   | `boolean`                        | `false`   | Collapse to a 64px icon rail. Omit to inherit from a `SidebarProvider`; passing it explicitly always wins.                               |
-| `toggle`      | `boolean`                        | `false`   | Render the built-in collapse handle on the trailing edge. Requires a `SidebarProvider`.                                                  |
-| `loading`     | `boolean`                        | `false`   | Replace the rows with placeholder bars while the menu is being fetched.                                                                  |
-| `aria-label`  | `string`                         | `"Main"`  | Accessible name for the `<nav>` landmark. Give each nav on a page a distinct one.                                                        |
-| `className`   | `string`                         | —         | Layout/spacing overrides for the `<nav>` only (merged via `cn()`). Cannot restyle rows. `border-r-0` drops the right edge.               |
+| Prop          | Type                             | Default   | Description                                                                                                                                         |
+| ------------- | -------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`       | `NavItem[]`                      | —         | The navigation tree: rows, separators, and titled groups. Rows nest recursively.                                                                    |
+| `activeHref`  | `string`                         | —         | The current route. Matched against each row's `href` by longest prefix — see [States](#states). Not constrained to the hrefs in `items`.            |
+| `onNavigate`  | `(item: NavLink, event) => void` | —         | Fires when any row is activated, before that row's own `onClick`.                                                                                   |
+| `accent`      | `"brand" \| "neutral"`           | `"brand"` | How the current row is coloured. See [Variants](#variants).                                                                                         |
+| `guide`       | `"line" \| "dot" \| "none"`      | `"line"`  | How a nested level is marked in the gutter. See [Variants](#variants).                                                                              |
+| `brand`       | `SidebarNavigationBrand`         | —         | Logo + product name, pinned above everything. Collapsed, only the mark survives — see [Anatomy](#anatomy).                                          |
+| `header`      | `SidebarNavigationSlot`          | —         | Pinned under `brand` — a search `Input`. A function `({ collapsed }) => node` swaps it for a rail-sized node.                                       |
+| `footerItems` | `NavLink[]`                      | —         | Rows pinned at the bottom, above `footer` — Support, Settings. Same recipe, and they compete for `activeHref`.                                      |
+| `footer`      | `SidebarNavigationSlot`          | —         | Pinned below everything — an `AvatarLabelGroup` account card, a plan chip. Same function form as `header`.                                          |
+| `collapsed`   | `boolean`                        | `false`   | Collapse to a 64px icon rail. Omit to inherit from a `SidebarProvider`; passing it explicitly always wins.                                          |
+| `toggle`      | `boolean`                        | `false`   | Render the built-in collapse handle on the trailing edge. Requires a `SidebarProvider`.                                                             |
+| `loading`     | `boolean`                        | `false`   | Replace the rows with placeholder bars while the menu is being fetched.                                                                             |
+| `aria-label`  | `string`                         | `"Main"`  | Accessible name for the `<nav>` landmark. Give each nav on a page a distinct one.                                                                   |
+| `labels`      | `SidebarNavigationLabels`        | —         | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`. |
+| `className`   | `string`                         | —         | Layout/spacing overrides for the `<nav>` only (merged via `cn()`). Cannot restyle rows. `border-r-0` drops the right edge.                          |
 
 ### `SidebarProvider`
 

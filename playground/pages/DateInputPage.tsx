@@ -11,6 +11,7 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground } from "../ui/StoryPlayground";
 
@@ -1279,6 +1280,23 @@ function DateInputSlotsStory() {
     </ExampleBlock>
   );
 }
+const DATE_INPUT_LABELS_NOTE =
+  "Each segment announces its own name — “month”, “day”, “year”, and four more once a time format is typed. Arrowing through a date field is spoken entirely in strings the caller never passed in.";
+
+const DATE_INPUT_LABELS_CODE = `import { DateInput, JenosizeUIProvider } from "jenosize-ui";
+
+{/* Seven keys, one per segment. A segment's name is all a screen-reader user has to tell
+    which of three numbers they are editing. */}
+<JenosizeUIProvider
+  labels={{
+    dateInput: { month: "เดือน", day: "วัน", year: "ปี", hour: "ชั่วโมง", minute: "นาที", second: "วินาที", dayPeriod: "ช่วงเวลา" },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+<DateInput label="วันเกิด" labels={{ month: "เดือน", day: "วัน", year: "ปี" }} />`;
+
 export function DateInputPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -1488,6 +1506,7 @@ export function DateInputPage() {
         </div>
       </ExampleBlock>
       <DateInputSlotsStory />
+      <LabelsBlock note={DATE_INPUT_LABELS_NOTE} code={DATE_INPUT_LABELS_CODE} />
     </div>
   );
 }

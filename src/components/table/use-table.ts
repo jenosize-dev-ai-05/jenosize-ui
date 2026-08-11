@@ -246,6 +246,14 @@ export interface UseTableResult<Row, K extends string = string> {
   selectionOnPage: number;
   /** Toggle one row. Under `single` this REPLACES the selection; under `none` it does nothing. */
   toggleRow: (id: string) => void;
+  /**
+   * Adds every selectable row between two ids, inclusive — what Shift+click and Shift+arrow commit.
+   *
+   * Additive (Shift means EXTEND), ordered by what is on screen rather than by the source array, and
+   * inert outside `selection: "multiple"`. Without it the view had no engine call to make, which is
+   * why range selection did not exist at all.
+   */
+  selectRange: (fromId: string, toId: string) => void;
   /** Replace the whole selection with one row — what `single` commits. */
   selectOnly: (id: string) => void;
   /** Select-all for the visible page. Only `multiple` has a page to select. */
@@ -905,6 +913,34 @@ export function useTable<Row, K extends string = string>(options: UseTableOption
   }, [allIds, commitSelection, selectionMode]);
   const clearSelection = React.useCallback(() => commitSelection(EMPTY_SET), [commitSelection]);
 
+  /**
+   * Every selectable row from `fromId` to `toId` inclusive, ADDED to the selection.
+   *
+   * The range is taken over `pageIds` — the rows currently on screen, in the order they are rendered
+   * — so it follows the sort and the filters rather than the caller's original array. A range a user
+   * drew down a sorted column has to mean the rows they saw.
+   *
+   * ADDITIVE, never a replace: Shift is "extend", and a user who has already ticked three scattered
+   * rows and then shift-clicks a block expects four groups, not one. Unselectable ids are skipped
+   * silently — a disabled row inside a swept range is not a reason to refuse the sweep.
+   *
+   * `multiple` only. There is no range in `single` (a range of one is `selectOnly`) and none in
+   * `none`, and the mode lives here so it cannot be contradicted from the view.
+   */
+  const selectRange = React.useCallback(
+    (fromId: string, toId: string) => {
+      if (selectionMode !== "multiple") return;
+      const from = pageIds.indexOf(fromId);
+      const to = pageIds.indexOf(toId);
+      // An id that is not on this page anchors nothing — a stale anchor from before a filter, say.
+      if (from === -1 || to === -1) return;
+      const next = new Set(selection);
+      for (let i = Math.min(from, to); i <= Math.max(from, to); i += 1) next.add(pageIds[i]!);
+      commitSelection(next);
+    },
+    [commitSelection, pageIds, selection, selectionMode]
+  );
+
   /* ── expansion ────────────────────────────────────────────────────────────── */
 
   const commitExpanded = React.useCallback(
@@ -1018,6 +1054,7 @@ export function useTable<Row, K extends string = string>(options: UseTableOption
     selectionState: selState,
     selectionOnPage,
     toggleRow,
+    selectRange,
     selectOnly,
     togglePage,
     selectAll,

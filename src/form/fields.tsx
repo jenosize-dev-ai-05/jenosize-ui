@@ -18,9 +18,11 @@ import { Select, type SelectOption, type SelectProps } from "../components/selec
 import { Switch, type SwitchProps } from "../components/switch/Switch";
 import { TagInput, type TagInputProps } from "../components/tag-input/TagInput";
 import { Textarea, type TextareaProps } from "../components/textarea/Textarea";
+import { useLabels } from "../lib/labels";
 
 import { optionValuesOf, useFieldName, useRegisterField } from "./context";
 import { FormField } from "./FormField";
+import { FORM_LABELS } from "./labels";
 
 import type { BoundArray } from "./FormArray";
 import type { FormMessagesValue } from "./messages";
@@ -564,10 +566,11 @@ export function FormFileInput<TFieldValues extends FieldValues = FieldValues>({
   messages,
   accept,
   multiple = false,
-  buttonLabel = "Upload",
-  placeholder = "Choose a file",
+  buttonLabel,
+  placeholder,
   ...rest
 }: BoundProps<FormFileInputProps, TFieldValues, FieldPathByValue<TFieldValues, File[]>, FileValidate<TFieldValues>>) {
+  const t = useLabels("form", FORM_LABELS, undefined);
   const { path, required } = useBound<TFieldValues>({ name, kind: "file", validate, label: rest.label, messages, disabled: rest.disabled, control });
   return (
     <FormField<TFieldValues>
@@ -585,13 +588,13 @@ export function FormFileInput<TFieldValues extends FieldValues = FieldValues>({
               // Bound to the FORM value, so `reset()` clears the display too — which the
               // old write-only FileInput could not do.
               value={fileDisplayValue(field.value)}
-              placeholder={placeholder}
+              placeholder={placeholder ?? t.filePlaceholder}
               onClick={rest.disabled ? undefined : open}
               invalid={invalid}
               error={error}
               trailingAddon={
                 <Button variant="secondary" seamless disabled={rest.disabled} onClick={open}>
-                  {buttonLabel}
+                  {buttonLabel ?? t.uploadButton}
                 </Button>
               }
             />

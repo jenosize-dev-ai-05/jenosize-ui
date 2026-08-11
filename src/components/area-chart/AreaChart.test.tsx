@@ -11,6 +11,7 @@ import { render } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 
+import { token } from "../../lib/token";
 import { stubChartSize } from "../../test/chart-size";
 
 import { AreaChart } from "./AreaChart";
@@ -42,8 +43,10 @@ const areaCurve = (el: Element) => el.querySelector(":scope path.recharts-area-c
 
 const marks = (container: Element) => [...container.querySelectorAll("g.recharts-area")];
 
-const markClasses = (container: Element) =>
-  [...container.querySelectorAll("g.recharts-area")].map((el) => [...el.classList].find((c) => c.startsWith("text-utility-")));
+/* The series colour is an inline `style`, and it lands on the PAINTED path rather than on the root
+   `<g>`: recharts names `className` explicitly when it builds the Layer, but spreads the filtered
+   SVG props — `style` among them — onto `.recharts-area-area` / `.recharts-area-curve`. */
+const markColors = (container: Element) => [...container.querySelectorAll("path.recharts-area-curve")].map((el) => (el as SVGElement).style.color);
 
 let restore: () => void;
 beforeAll(() => {
@@ -70,7 +73,7 @@ describe("AreaChart", () => {
 
   it("walks the brand ramp in series order, and lets an explicit colour win", () => {
     const { container: ramp } = render(<AreaChart data={THREE_ROWS} x="month" series={THREE} aria-label="v" />);
-    expect(markClasses(ramp)).toEqual(["text-utility-brand-700", "text-utility-brand-600", "text-utility-brand-500"]);
+    expect(markColors(ramp)).toEqual([token("utility-brand-700"), token("utility-brand-600"), token("utility-brand-500")]);
 
     const { container: mixed } = render(
       <AreaChart
@@ -78,20 +81,24 @@ describe("AreaChart", () => {
         x="month"
         series={[
           { key: "a", label: "A" },
-          { key: "b", label: "B", color: "red" },
+          { key: "b", label: "B", color: token("utility-red-600") },
           { key: "c", label: "C" },
         ]}
         aria-label="v"
       />
     );
-    expect(markClasses(mixed)).toEqual(["text-utility-brand-700", "text-utility-red-600", "text-utility-brand-500"]);
+    expect(markColors(mixed)).toEqual([token("utility-brand-700"), token("utility-red-600"), token("utility-brand-500")]);
   });
 
   it("gives every filled series its OWN gradient — the reference reuses one for all of them", () => {
     const { container } = render(<AreaChart data={THREE_ROWS} x="month" series={THREE} aria-label="v" />);
     const gradients = [...container.querySelectorAll("linearGradient")];
     expect(gradients).toHaveLength(3);
-    expect(gradients.map((g) => g.getAttribute("class"))).toEqual(["text-utility-brand-700", "text-utility-brand-600", "text-utility-brand-500"]);
+    expect(gradients.map((g) => (g as unknown as SVGElement).style.color)).toEqual([
+      token("utility-brand-700"),
+      token("utility-brand-600"),
+      token("utility-brand-500"),
+    ]);
   });
 
   it("emits no gradient at all for the non-gradient fills", () => {

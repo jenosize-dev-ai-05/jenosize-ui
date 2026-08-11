@@ -13,7 +13,7 @@
  * `tone` picks is which *relationship to the page* the tooltip has:
  *
  * - **`surface`** (default) — a raised panel: it reads as sitting ABOVE its host. Same recipe as the
- *   library's other floating readouts (`Progress`'s value bubble, `DRAG_GHOST`, `Card` elevated), so
+ *   library's other floating readouts (`Progress`'s value bubble, `DRAG_GHOST`, a lifted `Card`), so
  *   a tooltip and a drag ghost over the same page are the same object. `bg-primary_alt` rather than
  *   `bg-primary` for the documented reason: in dark, `bg-primary` IS the page (neutral-950) and a
  *   black `shadow-lg` is invisible against it, so the fill has to do the elevating — `_alt` steps one

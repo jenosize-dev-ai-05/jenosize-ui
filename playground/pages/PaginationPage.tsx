@@ -8,6 +8,7 @@ import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
@@ -80,6 +81,32 @@ function PersonRow({ person }: { person: Person }) {
 
 /* ─────────────────────────────────────────────────────────────────────── page */
 
+const PAGINATION_LABELS_NOTE =
+  "The readout is a sentence the library owns in two halves — `page` before the number, `ofTotal` after it — because under `goto` the middle of that sentence is an input, and a label returns a string, so it cannot wrap a node. `results` carries its own plural branch.";
+
+const PAGINATION_LABELS_CODE = `import { JenosizeUIProvider, Pagination } from "jenosize-ui";
+
+<JenosizeUIProvider
+  labels={{
+    pagination: {
+      nav: "การแบ่งหน้า",
+      // Two keys bracketing the number: \`หน้า\` [3] \`จาก 12\`.
+      page: "หน้า",
+      ofTotal: (c) => \`จาก \${c.total}\`,
+      rowsPerPage: "แถวต่อหน้า",
+      previous: "ก่อนหน้า",
+      next: "ถัดไป",
+      // \`formatted\` is already locale-grouped ("1,204"); \`count\` is there for a plural
+      // rule the app owns. Thai has one form where English needs two.
+      results: (c) => \`\${c.formatted} รายการ\`,
+    },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+<Pagination page={2} pageCount={9} onPageChange={setPage} labels={{ page: "หน้า" }} />`;
+
 export function PaginationPage() {
   return (
     <div className="flex flex-col gap-16">
@@ -118,6 +145,7 @@ export function PaginationPage() {
         <MetadataReference />
         <StatesReference />
       </section>
+      <LabelsBlock note={PAGINATION_LABELS_NOTE} code={PAGINATION_LABELS_CODE} />
     </div>
   );
 }

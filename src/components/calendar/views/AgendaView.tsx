@@ -1,7 +1,9 @@
 import { cn } from "../../../lib/cn";
 import { formatIn } from "../../../lib/date";
+import { useLabels } from "../../../lib/labels";
 import { Card } from "../../card/Card";
 import { EventChip } from "../EventChip";
+import { CALENDAR_LABELS } from "../labels";
 import { DAY_NUMBER_TODAY, GRID_LINE, WEEKDAY_HEADER } from "../shared";
 
 import type { CalendarEvent } from "../types";
@@ -21,6 +23,9 @@ import type { ViewProps } from "./shared";
 export function AgendaView<E extends CalendarEvent>({ instance, size, focusRef }: ViewProps<E>) {
   const { config, layout, onEventClick } = instance;
   const { groups } = layout;
+  // Views are rendered from inside `<Calendar>`, which republishes its own `labels` — so they read
+  // the table rather than taking a prop each.
+  const t = useLabels("calendar", CALENDAR_LABELS, undefined);
 
   const total = groups.reduce((sum, g) => sum + g.events.length, 0);
 
@@ -28,7 +33,7 @@ export function AgendaView<E extends CalendarEvent>({ instance, size, focusRef }
     return (
       <div ref={focusRef} className="min-w-0">
         <Card variant="subtle" padding="lg" className="text-center">
-          <p className="text-sm text-tertiary">Nothing scheduled this week.</p>
+          <p className="text-sm text-tertiary">{t.agendaEmpty}</p>
         </Card>
       </div>
     );

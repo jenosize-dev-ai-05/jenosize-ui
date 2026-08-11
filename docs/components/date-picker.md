@@ -283,8 +283,8 @@ Every state above exists in light **and** `.dark`, and `pnpm contrast` gates eac
 The grid's three neutral fills — a day's hover, today's pill, a range band — are the TRANSLUCENT
 neutral pair (`bg-ghost-hover` 6% → `bg-selected` 10%), never the fixed `bg-secondary` /
 `bg-tertiary` that resolve to the same ramp stops: **in dark `bg-secondary` IS `bg-primary_alt`**, so a
-fixed band would vanish on every `<Card variant="elevated">` — the surface the in-flow calendars are
-placed on.
+fixed band would vanish on every lifted `<Card>` (`shadow="sm"` and up, whose fill steps to
+`bg-primary_alt`) — the surface the in-flow calendars are placed on.
 
 - Edges: `border-secondary`, `outline-primary`, `outline-error_subtle`, `outline-focus-ring`,
   `outline-focus-ring-error`

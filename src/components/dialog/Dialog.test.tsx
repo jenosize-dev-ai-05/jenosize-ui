@@ -104,6 +104,40 @@ describe("Dialog", () => {
     expect((backdrop as HTMLElement).className).toContain("inset-0");
   });
 
+  it("`scrim` and `blur` are alternatives — different wash, and only one of them blurs", () => {
+    // Each member's row is its COMPLETE paint (see overlay/backdrop.ts): they use DIFFERENT washes
+    // (50% vs 20%), so neither may leak into the other. Matched on token boundaries, never with
+    // `toContain`, because "bg-overlay" is a substring of "bg-overlay-soft" — a `toContain` here
+    // would pass for the wrong wash and prove nothing (the trap this repo has hit before).
+    const tokens = (el: HTMLElement) => el.className.split(/\s+/);
+
+    const flat = render(
+      <Dialog defaultOpen title="T">
+        body
+      </Dialog>
+    );
+    const scrim = document.querySelector(".bg-overlay") as HTMLElement;
+    expect(tokens(scrim)).toContain("bg-overlay");
+    expect(tokens(scrim)).not.toContain("bg-overlay-soft");
+    expect(scrim.className).not.toMatch(/backdrop-blur/);
+    flat.unmount();
+
+    render(
+      <Dialog defaultOpen backdrop="blur" title="T">
+        body
+      </Dialog>
+    );
+    const blurred = document.querySelector(".backdrop-blur-overlay") as HTMLElement;
+    expect(blurred).not.toBeNull();
+    // The lighter wash, and NOT the scrim's — 20% is what buys the panel a boundary without the
+    // curtain; the 50% one under a blur is the "mush" the member exists to avoid.
+    expect(tokens(blurred)).toContain("bg-overlay-soft");
+    expect(tokens(blurred)).not.toContain("bg-overlay");
+    // The radius travels on the token, never a stock Tailwind step (6px sits between `xs` 4px and
+    // `sm` 8px, so no built-in utility can express it).
+    expect(tokens(blurred)).toContain("backdrop-blur-overlay");
+  });
+
   it("close icon: renders the real <CloseButton> (36px hit, quaternary rest+hover, outset outline focus, no active restyle)", () => {
     renderDialog();
     const close = screen.getByRole("button", { name: "Close" });

@@ -3,6 +3,7 @@ import * as React from "react";
 import { cn } from "../../../lib/cn";
 import { formatIn } from "../../../lib/date";
 import { warnStickyNoScrollport } from "../../../lib/dev-warn";
+import { useLabels } from "../../../lib/labels";
 import { ScrollView } from "../../../lib/scroll-area";
 import { useIsomorphicLayoutEffect } from "../../../lib/use-isomorphic-layout-effect";
 import { DAY_ATTR, useCalendarDrag } from "../drag";
@@ -10,6 +11,7 @@ import { LaneGhost, TimeGhost } from "../DragGhost";
 import { EventChip } from "../EventChip";
 import { initialScrollTop, nowOffset, slotCount, windowMinutesToInstant } from "../geometry";
 import { useGrabMode } from "../grab";
+import { CALENDAR_LABELS } from "../labels";
 import {
   ALL_DAY_ROW,
   BAR_GAP_PX,
@@ -71,6 +73,7 @@ import type { ViewProps } from "./shared";
  *    ever saw it. The arithmetic lives in `initialScrollTop`, pure, in `geometry.ts`.
  */
 export function TimeGridView<E extends CalendarEvent>({ instance, size, showNowLine, focusRef }: ViewProps<E>) {
+  const t = useLabels("calendar", CALENDAR_LABELS, undefined);
   const { config, layout, onEventClick, onSlotClick, canPlace } = instance;
   const { days, timed, lanes } = layout;
 
@@ -190,7 +193,7 @@ export function TimeGridView<E extends CalendarEvent>({ instance, size, showNowL
           className={cn("grid", ALL_DAY_ROW, "grid-cols-[var(--cal-gutter)_1fr]")}
           style={{ "--cal-gutter": gutterWidth(size) } as React.CSSProperties}
         >
-          <div className={cn(GUTTER_W[size], "border-r py-1 pr-2 text-right", GRID_LINE, HOUR_GUTTER, "static")}>all-day</div>
+          <div className={cn(GUTTER_W[size], "border-r py-1 pr-2 text-right", GRID_LINE, HOUR_GUTTER, "static")}>{t.allDay}</div>
           <div className={cn("relative grid px-1 py-1", columnsClass)} style={{ minHeight: laneRows * (barHeight + BAR_GAP_PX) }}>
             {lanes.segments.map((segment) => (
               <div
@@ -258,7 +261,7 @@ export function TimeGridView<E extends CalendarEvent>({ instance, size, showNowL
                         // A press-and-sweep from the same button becomes a create DRAG; a press that
                         // never crosses the 4px threshold stays the click above.
                         {...(placeable ? drag.createHandlers(day, i * config.slotDuration) : {})}
-                        aria-label={`${formatIn(start, config.timeZone, "EEEE d MMMM, HH:mm", config.locale)}${placeable ? "" : " (unavailable)"}`}
+                        aria-label={t.slot({ when: formatIn(start, config.timeZone, "EEEE d MMMM, HH:mm", config.locale), placeable })}
                         className={cn(
                           "absolute inset-x-0 border-b",
                           // TWO weights, not one. The hour keeps the full rule; the half hour gets a

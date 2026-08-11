@@ -2,12 +2,16 @@ import { Toast as BaseToast } from "@base-ui/react/toast";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { FILL, WASH, type SemanticColor } from "../../lib/color";
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
+import { LabelsContext, useLabels, usePublishedLabels } from "../../lib/labels";
+import { LinkOrButton, useLinkResolver } from "../../lib/link";
 import { Slot } from "../../lib/slot";
 import { Button } from "../button/Button";
 import { BellIcon, CircleCheckIcon, CircleXIcon, InfoIcon, TriangleAlertIcon, XIcon } from "../icons/core";
 
-import type { SemanticColor } from "../../lib/color";
+import { TOAST_LABELS, type ToastLabels } from "./labels";
+
 import type { IconComponent } from "../icons/shared";
 
 /* -------------------------------------------------------------------------- */
@@ -18,8 +22,8 @@ import type { IconComponent } from "../icons/shared";
  * The five intents. Drives the leading glyph + icon-circle tint, and the live-region priority.
  *
  * `neutral` is the one with no valence — a release note, a mention, an FYI. It exists because the
- * alternative was spelling those as `info`, which is brand-tinted and therefore reads as "we want
- * you to look at this". Not a `loading` type: a pending operation is `duration: Infinity` plus an
+ * alternative was spelling those as `info`, which carries a hue and therefore reads as "we want you
+ * to look at this". Not a `loading` type: a pending operation is `duration: Infinity` plus an
  * `addOn` bar, resolved in place by `toast.update`.
  */
 export type ToastType = "neutral" | "info" | "success" | "warning" | "error";
@@ -510,51 +514,41 @@ export const toast: ToastFacade = Object.assign((title: string, options?: ToastO
 /* -------------------------------------------------------------------------- */
 
 /**
- * Which hue each type wears — the ONE place that decision lives.
+ * Which hue each type wears — the ONE place that decision lives, and it is now the IDENTITY.
  *
- * Both tables below index off it, so a card can never disagree with itself. The mapping is not the
- * identity: Toast's `info` is deliberately **brand**-tinted rather than `info`-tinted (that is what
- * makes "an informational toast" read as house-coloured rather than as a second status colour), and
- * before this map that quirk was hardcoded inline where nothing named it.
+ * Both tables below index off it, so a card can never disagree with itself.
+ *
+ * `info` used to map to **brand**, on the argument that it made "an informational toast" read as
+ * house-coloured rather than as a second status colour. That argument has a hidden premise — that
+ * the house colour is not itself a status colour — and it fails the moment a product's brand sits
+ * near red. Measured on a consumer whose brand is `#db3833`: the icon circle was `brand-50` against
+ * `error`'s `red-50` (ΔE 1.0) and the countdown bar `brand-600` against `red-600`, so an info toast
+ * and an error toast differed only by the glyph inside the circle — which is the one thing a hurried
+ * reader skips. Colour is also the only signal the countdown bar has at all.
+ *
+ * This was the ONLY place in the library that substituted one `SemanticColor` member for another.
+ * `Button`'s `DEFAULT_COLOR` looks similar and is not: it picks a default when the caller named
+ * none, where this overrode a tone the caller DID name.
  */
 const TYPE_COLOR: Record<ToastType, SemanticColor> = {
   neutral: "neutral",
-  info: "brand",
+  info: "info",
   success: "success",
   warning: "warning",
   error: "error",
 };
 
-/* Why `ICON_TINT` below stays keyed by TYPE while `COUNTDOWN_TINT` is keyed by HUE: re-keying the
- * tint table would oblige it to carry an `info` row, and Toast maps no type to `info` — the library
- * has no `--color-bg-info-soft` to pair with the other four rows, so that row would be an invented
- * value nothing renders and no reference can check. `TYPE_COLOR` is still the single place the
- * type→hue decision is NAMED; the tint table just spells its four soft washes directly. */
-
-const ICON_TINT: Record<ToastType, string> = {
-  // `neutral` has no hue to carry, so it takes the quiet wash + the muted glyph `lib/color.ts`'s
-  // `FG.neutral` already resolves to — the one tone shared with the library-wide colour axis agrees
-  // with it. The circle stays a circle: the other four are round, and a square in that row would
-  // read as a different kind of thing.
-  //
-  // It is also the ONLY row with a ring, and that is the point rather than an inconsistency: the
-  // other four delineate themselves by HUE, which this one does not have. Measured on the real card
-  // (canvas-normalised, both themes): `bg-secondary` against `bg-primary` is 1.05:1 in light and 1.06:1 in
-  // dark — no visible container at all, so the glyph floated where its four siblings sit in a circle.
-  // The ring lands at 1.18:1 / 1.28:1, which is not a new value to justify — it is `--color-border-secondary`,
-  // the same hairline every outlined `Card` in the library draws — and `color.ts`'s `SUBTLE.neutral`
-  // likewise ships one. The glyph itself reads at 7.36:1 / 6.89:1 against the wash, well past the
-  // 3:1 that WCAG 1.4.11 asks of non-text.
-  //
-  // (This used to cite `Callout` as agreeing. It no longer does, and the disagreement is the point:
-  // Callout unified all six tones on ONE raised square, so its row has no round siblings to match.
-  // Here four of five are circles, so the fifth must be too.)
-  neutral: "bg-secondary text-tertiary ring-1 ring-secondary ring-inset",
-  info: "bg-brand-primary text-brand-secondary",
-  success: "bg-success-primary text-success-primary",
-  warning: "bg-warning-primary text-warning-primary",
-  error: "bg-error-primary text-utility-red-700",
-};
+/* The icon circle's fill + glyph is `lib/color.ts`'s `WASH`, read through `TYPE_COLOR` — the same
+ * indirection the countdown bar already used. There is no per-type tint table here any more: this
+ * component used to carry one keyed by TOAST TYPE, and a table keyed by type is what allowed `info`
+ * to have no row of its own. `neutral`'s hairline (the one row with a ring) and the reasoning behind
+ * every glyph step live with the values, in `WASH`.
+ *
+ * (The old note here claimed an `info` row would be "an invented value nothing renders" because the
+ * library has no `--color-bg-info-soft`. It was circular — `info` rendered nothing only because
+ * `TYPE_COLOR` had already sent it to brand — and stale either way: `SUBTLE.info` has spelled
+ * `bg-utility-blue-50` since the colour axis landed. Callout is the same story from the other side:
+ * it unified all six tones onto ONE raised square, so it never grew a table to drift.) */
 
 /* The glyph per type. A `neutral` toast gets a BELL — the mark for "a notification", carrying no
  * verdict about it — where the other four carry their tone's own sign. This is a lookup, not a
@@ -845,22 +839,19 @@ const COUNTDOWN_FILL = cn(
   "group-data-[expanded]/toast:[animation-play-state:paused]"
 );
 /**
- * The bar's fill, per hue — solid roles, because a status hue carrying no text has no contrast pair
- * to satisfy. Exactly the argument `Indicator`'s `DOT_FILL` makes for a presence dot: nothing is
- * printed on top, so the value is chosen to be RECOGNISED rather than to be legible under a label.
+ * The bar's fill, per hue — the shared {@link FILL}, unchanged. A status hue carrying no text has no
+ * contrast pair to satisfy, so the value is chosen to be RECOGNISED rather than to be legible under
+ * a label; that is the whole of `FILL`'s definition and the bar needs no cell of its own.
+ *
+ * This note used to make that argument by CITING `Indicator`'s `DOT_FILL` — while holding two
+ * different values from it (`neutral`, `success`). Both tables now derive from one, and Indicator
+ * spreads it and names the two cells a presence dot genuinely needs to change.
  *
  * Type-coloured rather than always-brand because the incoherent case is the common one, not a corner:
  * the reference block fires `toast.error(…)` and `toast.warning(…)` with the default 5000ms, so a red
  * card was draining a purple bar.
  */
-const COUNTDOWN_TINT: Record<SemanticColor, string> = {
-  neutral: "bg-secondary-solid",
-  brand: "bg-brand-solid",
-  success: "bg-success-solid",
-  warning: "bg-warning-solid",
-  error: "bg-error-solid",
-  info: "bg-utility-blue-500",
-};
+const COUNTDOWN_TINT = FILL;
 
 /* -------------------------------------------------------------------------- */
 /*  Internal: maps the live `toasts` array into styled cards                  */
@@ -884,6 +875,9 @@ function relFor(action: ToastActionConfig): string | undefined {
  * owns focus), so these behave identically and every member still self-dismisses.
  */
 function ToastActionRow({ actions, id }: { actions: readonly ToastActionConfig[]; id: string }) {
+  // ONE hook call for the whole row — the links are built inside a `.map()`.
+  const resolveLink = useLinkResolver();
+
   return (
     <div className={ACTION_ROW}>
       {actions.map((action) => {
@@ -893,7 +887,22 @@ function ToastActionRow({ actions, id }: { actions: readonly ToastActionConfig[]
           action.onClick?.();
           closeToast(id);
         };
-        const anchor = action.href ? { render: <a href={action.href} target={action.target} rel={relFor(action)} /> } : null;
+        /* `target` / `rel` are CLONED onto whatever the app's `link` returned, rather than being
+           baked into an `<a>` we construct. A new tab without `rel` leaks the referrer whichever
+           element opens it, and a router link forwards both to the anchor it renders. */
+        // The resolved element is opaque on purpose — a router's link component
+        // has its own props — so the anchor attributes are asserted at this ONE boundary, which is
+        // also the only place in the library that needs them.
+        const linkElement = resolveLink(action.href, { target: action.target }) as
+          React.ReactElement<React.AnchorHTMLAttributes<HTMLAnchorElement>> | undefined;
+        /* Only the keys the ACTION actually declares. `cloneElement` writes an explicit `undefined`
+           straight over the element's own prop (a function component has no `defaultProps` to fall
+           back to in React 19), so spreading `{ target: undefined }` would STRIP a `target` the
+           app's own `link` renderer had set — measured: a nav row kept `_blank`, a toast action
+           silently lost it. */
+        const rel = relFor(action);
+        const overrides = { ...(action.target != null && { target: action.target }), ...(rel != null && { rel }) };
+        const anchor = linkElement ? { render: Object.keys(overrides).length > 0 ? React.cloneElement(linkElement, overrides) : linkElement } : null;
 
         if (action.variant === "primary") {
           return (
@@ -909,14 +918,12 @@ function ToastActionRow({ actions, id }: { actions: readonly ToastActionConfig[]
             {action.label}
           </>
         );
-        return action.href ? (
-          <a key={action.label} className={ACTION} href={action.href} target={action.target} rel={relFor(action)} onClick={onClick}>
+        // The SAME resolved element as the primary branch above — a link action must not follow the
+        // app's router in one variant and bypass it in the other.
+        return (
+          <LinkOrButton key={action.label} render={anchor?.render} className={ACTION} onClick={onClick}>
             {label}
-          </a>
-        ) : (
-          <button key={action.label} type="button" className={ACTION} onClick={onClick}>
-            {label}
-          </button>
+          </LinkOrButton>
         );
       })}
     </div>
@@ -925,6 +932,10 @@ function ToastActionRow({ actions, id }: { actions: readonly ToastActionConfig[]
 
 function ToastList({ position, stacked, countdown }: { position: ToastPosition; stacked: boolean; countdown: boolean }) {
   const { toasts } = BaseToast.useToastManager();
+  // A toast is rendered three levels below the provider AND inside a portal, so its copy arrives
+  // through context rather than a prop thread — `ToastProvider` republishes its own `labels` into
+  // the shared table for exactly this reason (see its `LabelsContext` wrapper).
+  const t = useLabels("toast", TOAST_LABELS, undefined);
   const rootClassName = rootClasses(position, stacked);
   const swipeDirection = SWIPE[AXIS[position]];
 
@@ -950,7 +961,7 @@ function ToastList({ position, stacked, countdown }: { position: ToastPosition; 
           <BaseToast.Root key={item.id} toast={item} swipeDirection={swipeDirection} data-slot="toast" className={cn("group/toast", rootClassName)}>
             <BaseToast.Content className={cn(CONTENT, compact ? CONTENT_ALIGN.compact : CONTENT_ALIGN.tall, stacked && CONTENT_STACKED)}>
               {leading === undefined ? (
-                <span className={cn(ICON_CIRCLE, ICON_TINT[type])} aria-hidden="true">
+                <span className={cn(ICON_CIRCLE, WASH[TYPE_COLOR[type]])} aria-hidden="true">
                   <TypeIcon type={type} />
                 </span>
               ) : (
@@ -970,7 +981,7 @@ function ToastList({ position, stacked, countdown }: { position: ToastPosition; 
                 {addOn === undefined ? null : <div className={ADDON}>{addOn}</div>}
                 {actions?.length ? <ToastActionRow actions={actions} id={item.id} /> : null}
               </div>
-              <BaseToast.Close className={cn(CLOSE, !compact && CLOSE_TALL)} aria-label="Dismiss">
+              <BaseToast.Close className={cn(CLOSE, !compact && CLOSE_TALL)} aria-label={t.dismiss}>
                 <XIcon className="size-4" />
               </BaseToast.Close>
             </BaseToast.Content>
@@ -1027,6 +1038,14 @@ export interface ToastProviderProps {
    */
   stacked?: boolean;
   /**
+   * Override the toast family's own copy — the dismiss button and the viewport landmark.
+   *
+   * Republished into the shared label table for the whole subtree, because a card renders three
+   * levels down AND inside a portal, so a prop thread would not reach it. Merges under
+   * `<JenosizeUIProvider labels={{ toast }}>`; see `docs/i18n-policy.md`.
+   */
+  labels?: ToastLabels;
+  /**
    * Draw the auto-dismiss countdown — a thin bar on each card's bottom edge that drains over the
    * toast's own `duration`, so a reader can see how long is left rather than being surprised.
    *
@@ -1063,6 +1082,7 @@ function ToastRegion(props: {
   children?: React.ReactNode;
 }) {
   const { position, stacked, countdown, duration, limit, primary, className, children } = props;
+  const t = useLabels("toast", TOAST_LABELS, undefined);
 
   // `limit` is a visible-toast COUNT: `0` renders a provider that can never show anything, which is
   // indistinguishable from "toasts are broken" at the call site.
@@ -1092,7 +1112,7 @@ function ToastRegion(props: {
           // Each region is its own landmark + live region, so the names must be
           // distinguishable (axe: landmark-unique). The provider's own region keeps
           // the plain name; a per-toast override says where it is.
-          aria-label={primary ? "Notifications" : `Notifications (${position.replace("-", " ")})`}
+          aria-label={t.region({ position, primary })}
           className={cn(VIEWPORT, VIEWPORT_POSITION[position], !stacked && VIEWPORT_LIST[EDGE[position]], className)}
         >
           <ToastList position={position} stacked={stacked} countdown={countdown} />
@@ -1117,7 +1137,11 @@ const regionsSnapshot = () => regionsVersion;
  * stays one provider, one viewport, one live region.
  */
 export function ToastProvider(props: ToastProviderProps) {
-  const { duration = 5000, limit = 3, position = "top-right", stacked = true, countdown = true, className, children } = props;
+  const { duration = 5000, limit = 3, position = "top-right", stacked = true, countdown = true, className, labels, children } = props;
+
+  // Republish this provider's labels into the shared table so every card below — including the
+  // ones rendered through a portal — resolves the same copy without a prop thread.
+  const mergedLabels = usePublishedLabels("toast", labels);
 
   // Keep the facade's defaults in sync with this provider, so `toast(...)` calls
   // (which run outside React) land in the right place at the right pace.
@@ -1155,7 +1179,7 @@ export function ToastProvider(props: ToastProviderProps) {
   }, [position, version]);
 
   return (
-    <>
+    <LabelsContext.Provider value={mergedLabels}>
       {positions.map((p) => (
         <ToastRegion
           key={p}
@@ -1170,6 +1194,6 @@ export function ToastProvider(props: ToastProviderProps) {
           children={p === position ? children : undefined}
         />
       ))}
-    </>
+    </LabelsContext.Provider>
   );
 }

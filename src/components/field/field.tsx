@@ -16,10 +16,12 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useLabels } from "../../lib/labels";
 import { CircleHelpIcon } from "../icons/core";
 import { Tooltip } from "../tooltip/Tooltip";
 
 import { HINT_TEXT, type ControlSize } from "./control-size";
+import { FIELD_LABELS } from "./labels";
 
 export interface FieldValidity {
   /** Drives the control's error styling + `aria-invalid`. */
@@ -301,6 +303,11 @@ export function FieldGroupFrame(props: FieldGroupFrameProps) {
     children,
   } = props;
 
+  // The frame's own copy, for all 14 Field controls at once. Deliberately NOT a per-control
+  // `labels` prop: the frame-parity contract (AGENTS §6) is about shared frame PROPS, and this
+  // string belongs to the frame, so a fan-out would be 14 identical props for one word.
+  const t = useLabels("field", FIELD_LABELS, undefined);
+
   return (
     <Field.Root name={name} disabled={disabled} invalid={isInvalid} className={cn("flex flex-col gap-1.5", fullWidth ? "w-full" : "w-auto", className)}>
       {label ? (
@@ -321,7 +328,7 @@ export function FieldGroupFrame(props: FieldGroupFrameProps) {
               because RadioGroup gets a real `aria-required` from its role and would double-announce.
               Note it deliberately ignores `hideRequiredIndicator`: that prop hides the VISUAL `*`
               "while keeping required semantics", so suppressing this too would defeat its purpose. */}
-          {required && announceRequired ? <span className="sr-only">, required</span> : null}
+          {required && announceRequired ? <span className="sr-only">{t.required}</span> : null}
         </span>
       ) : null}
 

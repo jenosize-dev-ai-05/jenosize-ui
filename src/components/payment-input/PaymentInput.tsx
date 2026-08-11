@@ -3,6 +3,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnPositiveInt } from "../../lib/dev-warn";
+import { useLabels } from "../../lib/labels";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
@@ -18,17 +19,12 @@ import {
   isLengthSettled,
   onlyDigits,
 } from "./detect-card-type";
+import { PAYMENT_INPUT_LABELS, type PaymentInputLabels } from "./labels";
 
 // Public: the brand marks are useful for "detected brand" readouts next to the field.
 export { CARD_ICON } from "./card-icons";
 
 export type PaymentInputSize = "sm" | "md" | "lg";
-
-/** Fallback message when the typed brand is not in `acceptedBrands`. */
-const DEFAULT_BRAND_ERROR = "This card type isn't accepted.";
-
-/** Fallback message when a COMPLETE number fails its Luhn checksum — i.e. a mistyped digit. */
-const DEFAULT_LUHN_ERROR = "Check the card number — a digit looks wrong.";
 
 export interface PaymentInputChangeMeta {
   cardType: CardType;
@@ -77,6 +73,9 @@ export interface PaymentInputProps<A extends readonly CardType[] = readonly Card
    *  Luhn). A parent `error` and an `acceptedBrands` rejection both take precedence.
    *  @default "Check the card number — a digit looks wrong." */
   luhnError?: string;
+  /** Override the component's own copy — what `brandError` / `luhnError` default to. Merges under
+   *  `<JenosizeUIProvider labels={{ paymentInput }}>`; see `docs/i18n-policy.md`. */
+  labels?: PaymentInputLabels;
   /** Maximum number of digits accepted/formatted. @default 19 — UUI's overridable
    *  `maxLength` parity; the default covers 17–19-digit UnionPay PANs. */
   maxDigits?: number;
@@ -140,6 +139,7 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
     acceptedBrands,
     brandError,
     luhnError,
+    labels,
     maxDigits = DEFAULT_MAX_DIGITS,
     required = false,
     hideRequiredIndicator = false,
@@ -160,6 +160,8 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
   const isControlled = value !== undefined;
   // `formatCardNumber` clamps with `Math.max(0, maxDigits)`, which used to swallow a bad value
   // whole — a `maxDigits={0}` field simply accepted nothing, with no complaint anywhere.
+  const t = useLabels("paymentInput", PAYMENT_INPUT_LABELS, labels);
+
   warnPositiveInt("PaymentInput", "maxDigits", maxDigits);
 
   const [internal, setInternal] = React.useState(() => formatCardNumber(defaultValue ?? "", maxDigits));
@@ -188,13 +190,7 @@ export function PaymentInput<const A extends readonly CardType[] = readonly Card
   // and every brand reports on blur. So this defers a verdict, it never drops one.
   const checksumFailed = hasChecksumError(current, maxDigits) && (!focused || isLengthSettled(current, maxDigits));
   const parentHasError = error != null && error !== "";
-  const effectiveError = parentHasError
-    ? error
-    : brandRejected
-      ? (brandError ?? DEFAULT_BRAND_ERROR)
-      : checksumFailed
-        ? (luhnError ?? DEFAULT_LUHN_ERROR)
-        : undefined;
+  const effectiveError = parentHasError ? error : brandRejected ? (brandError ?? t.brandError) : checksumFailed ? (luhnError ?? t.luhnError) : undefined;
   const { isInvalid, showError } = useFieldValidity(invalid, effectiveError);
 
   // Where the caret must land after the value is re-masked. Set on every edit, consumed by the

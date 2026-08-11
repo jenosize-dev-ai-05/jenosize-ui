@@ -88,8 +88,23 @@ export const SOLID_GLOSS =
  *  a featured step marker ahead of the cursor. Pair with {@link BOX_RING} for the hairline tone. */
 export const BOXED_BOX = "bg-primary shadow-skeuomorphic ring-1 ring-inset";
 
-/** The hairline ring TONE for a boxed control. Distinct from {@link OUTLINE}, which is the soft
- *  `utility-*-200` chip ring — these are the stronger control rims. */
+/**
+ * The hairline ring TONE for a boxed control. Distinct from {@link OUTLINE}, which is the soft
+ * `utility-*-200` chip ring — these are the stronger control rims.
+ *
+ * The rows are not one ramp step, and each departure is a decision:
+ *   · `neutral`/`warning`/`error` take their `border-*` ROLE, which resolves to the -300 stop.
+ *   · `brand` is `border-brand` = brand-500, two steps darker, because a brand secondary is the
+ *     near-CTA and its rim is meant to be seen.
+ *   · `success` takes its role like the other three, but that ROLE is the one edge in `theme.css`
+ *     carrying a literal instead of a ramp stop, because Tailwind v4's stock `green` is a neon ramp
+ *     and a hairline has no area to soften it. Stepping down that ramp makes it worse, not better —
+ *     its chroma peaks at -400/-500 — so the value is UUI's own classic success. The measurement and
+ *     the scope live with the token; do not re-spell it here.
+ *   · `info` is a ramp stop because it has no `border-*` role at all — but it currently sits at -200,
+ *     which is the CHIP step from `OUTLINE`, not a control rim. That is a genuine mistake rather than
+ *     a decision; it is left alone here only because fixing it is a visible change of its own.
+ */
 export const BOX_RING: Record<SemanticColor, string> = {
   neutral: "ring-primary",
   brand: "ring-brand",
@@ -124,6 +139,68 @@ export const SUBTLE: Record<SemanticColor, string> = {
   warning: "bg-utility-amber-50 text-utility-amber-700 ring-1 ring-inset ring-utility-amber-200",
   error: "bg-utility-red-50 text-utility-red-700 ring-1 ring-inset ring-utility-red-200",
   info: "bg-utility-blue-50 text-utility-blue-700 ring-1 ring-inset ring-utility-blue-200",
+};
+
+/* ── FILL — a solid status fill with NOTHING printed on it ──────────────────────
+ *
+ * {@link SOLID} minus the label. Toast's countdown bar; the base every bare status shape starts
+ * from. Because no text sits on top there is no contrast pair to satisfy, which is why `info` is the
+ * -500 SEAL blue here and the -600 label-safe blue in `SOLID` — see that table's preamble, which
+ * exists to stop exactly this substitution going the other way.
+ *
+ * Two tables, not one with `text-fg-white` stripped at the call site: a component cannot subtract a
+ * class from a string, and `cn()` would need the label colour to lose a merge it never entered.
+ *
+ * A consumer that diverges should SPREAD this and name the cells it replaces — `Indicator`'s
+ * `DOT_FILL` is the worked example. It differs in exactly two, and before this table existed those
+ * two were invisible: both files claimed to be "a status hue carrying no text" (Toast's comment even
+ * cites Indicator's) while disagreeing about `neutral` and `success`, and nothing could see it. */
+export const FILL: Record<SemanticColor, string> = {
+  neutral: "bg-secondary-solid",
+  brand: "bg-brand-solid",
+  success: "bg-success-solid",
+  warning: "bg-warning-solid",
+  error: "bg-error-solid",
+  info: "bg-utility-blue-500",
+};
+
+/* ── WASH — a soft status FILL carrying a non-interactive glyph, no ring ─────────
+ *
+ * Toast's icon circle. The sibling of SUBTLE (a ringed chip at the `-700` label step) and of ACCENT
+ * (a bare `-500` dot with no surface): this is the pair a tinted CONTAINER needs when the thing
+ * inside it is a glyph rather than a label, and when the container's own shape — a circle, a
+ * rounded square — already delineates it, so a hairline would be a second edge.
+ *
+ * It exists because Toast used to spell it as a seventh per-component `Record<ToastType, string>`,
+ * keyed by TYPE rather than by tone, and that is precisely what let `info` drift: the table had no
+ * `info` row at all, because the type→hue map upstream sent `info` to `brand`. A tone table keyed by
+ * TONE cannot express that mistake — every member must be answered.
+ *
+ * `neutral` is the ONLY row with a ring, and that is the point rather than an inconsistency: the
+ * other five delineate themselves by HUE, which this one does not have. Measured on Toast's real
+ * card (canvas-normalised, both themes), `bg-secondary` against `bg-primary` is 1.05:1 light /
+ * 1.06:1 dark — no visible container at all, so the glyph floated where its siblings sit in a
+ * circle. The ring lands at 1.18:1 / 1.28:1 and is not a new value to justify: it is
+ * `--color-border-secondary`, the same hairline every outlined `Card` draws, and `SUBTLE.neutral`
+ * ships one for the same reason.
+ *
+ * The glyph steps are deliberately NOT uniform. `error` takes `utility-red-700`, not
+ * `text-error-primary`, because the -600 step does not clear AA on the soft error wash; the other
+ * feedback rows do at `-primary`. `info` reaches the blue ramp directly — it has no roles of its own
+ * and must not be given any (see the SOLID preamble).
+ *
+ * `brand` has no consumer here yet, but it is not an invented value: `bg-brand-primary
+ * text-brand-secondary` is already spelled by hand in `DropdownMenu`'s `ITEM_ACTIVE`,
+ * `HeaderNavigation`'s `ROW_CURRENT` and `Pagination`'s brand cell. Those carry a "you are here"
+ * meaning rather than a status one, so they are NOT folded in here — but the row is the value they
+ * would take, and a future consumer should reach for this rather than retype it. */
+export const WASH: Record<SemanticColor, string> = {
+  neutral: "bg-secondary text-tertiary ring-1 ring-secondary ring-inset",
+  brand: "bg-brand-primary text-brand-secondary",
+  success: "bg-success-primary text-success-primary",
+  warning: "bg-warning-primary text-warning-primary",
+  error: "bg-error-primary text-utility-red-700",
+  info: "bg-utility-blue-50 text-utility-blue-600",
 };
 
 /* ── OUTLINE — a card chip: `bg` surface + a 1px INSET RING + tone text, no fill ─
@@ -162,6 +239,51 @@ export const FG: Record<SemanticColor, string> = {
   warning: "text-warning-primary",
   error: "text-error-primary",
   info: "text-utility-blue-600",
+};
+
+/* ── FG_HOVER — the same colored text, plus its hover step ──────────────────────
+ *
+ * `FG` states where a tone's text RESTS; this states where it goes under the pointer. Split rather
+ * than folded in because most consumers of `FG` are not interactive (Callout's glyph, a hint, a
+ * status label) and would be shipping a `hover:` variant nothing can trigger.
+ *
+ * Only `brand` and `neutral` have dedicated `_hover` ROLES. The feedback three darken to the on-tint
+ * `utility-*-700` instead, which is the same step a hover wash sits under — so a label and its
+ * surface move together — and `info` reaches the blue ramp directly, as everywhere else.
+ *
+ * `neutral` is the GHOST reading (muted → secondary), because that is the majority: a `tertiary`
+ * Button and an inline `link` both take it. A BOXED control's neutral label rests one step stronger
+ * (`text-secondary`), so it overrides this one cell — `{ ...FG_HOVER, neutral: … }`, the spread that
+ * makes a one-cell difference visible as a one-cell difference. */
+export const FG_HOVER: Record<SemanticColor, string> = {
+  neutral: "text-tertiary hover:text-secondary",
+  brand: "text-brand-secondary hover:text-brand-secondary_hover",
+  success: "text-success-primary hover:text-utility-green-700",
+  warning: "text-warning-primary hover:text-utility-amber-700",
+  error: "text-error-primary hover:text-utility-red-700",
+  info: "text-utility-blue-600 hover:text-utility-blue-700",
+};
+
+/* ── WASH_HOVER — WASH's fill, as a hover / loading state ────────────────────────
+ *
+ * The soft wash a quiet control takes under the pointer: Button `secondary` and `tertiary`, whose
+ * rest state is a box or nothing at all.
+ *
+ * A SEPARATE table rather than a variant of {@link WASH}, and that is a CSS limit rather than a
+ * preference: a Tailwind variant prefix cannot be interpolated onto a shared string, so `hover:` has
+ * to be written into the value. (The rule vocabulary hit the same wall and answered it the same way.)
+ * The fills are nonetheless the same values — keep them in step.
+ *
+ * `neutral` differs from `WASH.neutral` on purpose: this is a hover wash on the page surface
+ * (`bg-secondary`), where WASH's neutral is a resting container that also needs a hairline to be
+ * visible at all. `data-[loading]:` rides along because a loading control holds its hover surface. */
+export const WASH_HOVER: Record<SemanticColor, string> = {
+  neutral: "hover:bg-secondary data-[loading]:bg-secondary",
+  brand: "hover:bg-brand-primary data-[loading]:bg-brand-primary",
+  success: "hover:bg-success-primary data-[loading]:bg-success-primary",
+  warning: "hover:bg-warning-primary data-[loading]:bg-warning-primary",
+  error: "hover:bg-error-primary data-[loading]:bg-error-primary",
+  info: "hover:bg-utility-blue-50 data-[loading]:bg-utility-blue-50",
 };
 
 /* ── ACCENT — the saturated -500 dot / leading-icon tint (soft surfaces) ─────────

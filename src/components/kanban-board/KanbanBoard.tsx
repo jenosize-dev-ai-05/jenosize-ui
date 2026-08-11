@@ -4,6 +4,7 @@ import { cn } from "../../lib/cn";
 import { devWarn, warnNeedsName } from "../../lib/dev-warn";
 import { useAutoScroll, useDrag } from "../../lib/drag";
 import { dragGhostProps, ghostPosition } from "../../lib/drag-ghost";
+import { LabelsContext, useLabels, usePublishedLabels } from "../../lib/labels";
 import { Slot } from "../../lib/slot";
 import { ButtonUtility } from "../button/ButtonUtility";
 import { DropdownMenu } from "../dropdown-menu/DropdownMenu";
@@ -22,6 +23,7 @@ import { Skeleton } from "../skeleton/Skeleton";
 
 import { columnInsertionIndex, insertionIndex, toColumnMove, toMove } from "./dnd";
 import { keyIntent } from "./keyboard";
+import { KANBAN_BOARD_LABELS, type KanbanBoardLabels } from "./labels";
 import {
   CARD_BASE,
   CARD_DISABLED,
@@ -29,7 +31,7 @@ import {
   CARD_GRABBED,
   CARD_PLACEHOLDER,
   CARD_REFUSED,
-  CARD_SURFACE,
+  CARD_WELL,
   CELL_BASE,
   CELL_EMPTY,
   HEADER_TRAILING,
@@ -43,7 +45,7 @@ import {
   LANE_TOGGLE,
   COLUMN_BASE,
   COLUMN_DISABLED,
-  COLUMN_SURFACE,
+  COLUMN_WELL,
   DROP_INDICATOR,
   CARD_GRIP,
   CARD_GRIP_ROW,
@@ -61,7 +63,7 @@ import {
 import type { KanbanCell, KanbanColumn, KanbanMove, KanbanPosition } from "./columns";
 import type { CardRect, ColumnRect } from "./dnd";
 import type { KanbanCursor, KanbanKeyState } from "./keyboard";
-import type { KanbanCardSurface, KanbanHandle, KanbanHeight, KanbanSize, KanbanSurface } from "./shared";
+import type { KanbanHandle, KanbanHeight, KanbanSize } from "./shared";
 import type { KanbanDraft, UseKanbanResult } from "./use-kanban";
 import type { DragHandlers, Point } from "../../lib/drag";
 
@@ -85,7 +87,7 @@ import type { DragHandlers, Point } from "../../lib/drag";
  * card can be picked up, walked and dropped without a pointer. So it may claim the roles it claims.
  * ──────────────────────────────────────────────────────────────────────────── */
 
-export type { KanbanCardSurface, KanbanHandle, KanbanHeight, KanbanSize, KanbanSurface } from "./shared";
+export type { KanbanHandle, KanbanHeight, KanbanSize } from "./shared";
 
 export interface KanbanBoardProps<Item, Col extends string = string, Lane extends string = string> {
   /**
@@ -97,46 +99,24 @@ export interface KanbanBoardProps<Item, Col extends string = string, Lane extend
   /** Density — and the column WIDTH with it. There is no `columnWidth`. @default "md" */
   size?: KanbanSize;
   /**
-   * The column's surface — **`<Card>`'s variant union, derived from it**, plus a `plain` member.
+   * Whether a column draws a box. `false` gives it **no edge and no fill** — for a board already
+   * inside a framed region, where a box per column is a box inside a box.
    *
-   * `elevated` is a raised panel · `outlined` sits flush with the page · `subtle` is a sunken well the
-   * cards sit inside · `plain` draws nothing, for a board already inside a framed region where a box
-   * per column is a box inside a box. `outlined` is the default rather than Card's own `elevated`
-   * because a column is a named region holding objects, not a panel that lifts off the page. The
-   * CARDS default to the same member, so an untouched board is flat throughout — see `cardSurface`.
+   * It governs the COLUMNS only. A card always draws its own box: the card is the drag item, the drop
+   * target and the tab stop, and one with no box would be a `cursor-grab` on a shape nothing paints.
    *
-   * It changes the surface and **nothing else** — same widths, same padding, same cards. The prop
-   * NAMES what it sets, so it may not also move the geometry (AGENTS §4), and a board keeps its grid
-   * when you toggle it.
+   * One exception, and it is the rail: a **COLLAPSED** column keeps its well even at `false`, because
+   * a rail holds no cards and its box is the only thing saying a column is folded there.
    *
-   * One exception, and it is the rail: a COLLAPSED column keeps the `outlined` well under every
-   * member, because a rail holds no cards and its box is the only thing saying a column is folded
-   * there.
-   * @default "outlined"
+   * A boolean rather than a union because it is an independent SWITCH, not a choice between answers
+   * (AGENTS §4): there is no second way to not-draw a box. _It replaces a `surface` prop over
+   * `elevated | outlined | subtle | plain`. Three of those members were an elevation control on a
+   * whole strip of columns — a statement about the PAGE the board sits on, not about the board — so a
+   * board that wants lifted columns lifts what owns the page instead (`<Card shadow="sm">` around it).
+   * `plain` was the only member answering a structural question, and this is that question._
+   * @default true
    */
-  surface?: KanbanSurface;
-  /**
-   * The CARD's surface — the same `<Card>` union as {@link KanbanBoardProps.surface}, **minus
-   * `plain`**. A card is the drag object, the drop target and the tab stop, so it always draws a box;
-   * a `plain` one would be a `cursor-grab` on a shape nothing paints.
-   *
-   * `outlined` (default) is flat — the same fill as the column, separated by its hairline alone ·
-   * `elevated` lifts off its host (`shadow-sm` in light, one stop up in dark) · `subtle` recedes,
-   * which is the pairing for an `elevated` column.
-   *
-   * **The default deliberately MATCHES `surface`'s**, so an untouched board is flat throughout: two
-   * hairlines, no shadow anywhere. That is a taste call, and it is the one pairing where a card
-   * carries no fill step of its own — in light both boxes are `#FFF`, and in dark both are gray-950,
-   * so the card's 1px edge is the whole separation. For a card that reads as an OBJECT above its
-   * column, set `cardSurface="elevated"` (or sink the column to `subtle` and leave the cards flat).
-   *
-   * Like `surface`, it changes the surface and **nothing else** — same widths, same padding, same
-   * geometry. Two things deliberately do not follow it: the drag GHOST (a held object is elevated by
-   * definition, and it floats over other columns, so it stays opaque) and the dashed placeholder the
-   * carried card leaves behind (it has no fill to vary).
-   * @default "outlined"
-   */
-  cardSurface?: KanbanCardSurface;
+  bordered?: boolean;
   /**
    * Where a card's POINTER drag starts — the whole card, or a grip the card draws.
    *
@@ -170,6 +150,11 @@ export interface KanbanBoardProps<Item, Col extends string = string, Lane extend
   /** The board region's accessible name, by reference. */
   "aria-labelledby"?: string;
   /** Layout/spacing only, merged via `cn()`. */
+  /** Override the component's own copy — the column expand/collapse controls, the actions menu
+   *  tooltip, the paging row, an empty column's fallback line, and every sentence the keyboard
+   *  drag announces. Merges under `<JenosizeUIProvider labels={{ kanbanBoard }}>`; see
+   *  `docs/i18n-policy.md`. */
+  labels?: KanbanBoardLabels;
   className?: string;
 }
 
@@ -178,8 +163,6 @@ const LOADING_CARDS = 3;
 
 /** How long a held arrow key may go unannounced. Calendar's rule — a flooded buffer is unreadable. */
 const ANNOUNCE_MS = 300;
-
-const GRAB_HINT = "Press space or enter to pick this card up, then use the arrow keys to move it.";
 
 /** The keys the board OWNS. Held down at a bound they must still not scroll the page. */
 const OWNED_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"]);
@@ -244,7 +227,11 @@ const columnLabel = <Col extends string>(column: KanbanColumn<Col> | undefined):
   column === undefined ? "" : typeof column.title === "string" ? column.title : column.id;
 
 export function KanbanBoard<Item, Col extends string = string, Lane extends string = string>(props: KanbanBoardProps<Item, Col, Lane>) {
-  const { board, size = "md", height = "auto", handle = "card", surface = "outlined", cardSurface = "outlined", loading = false, className } = props;
+  const { board, size = "md", height = "auto", handle = "card", bordered = true, loading = false, labels, className } = props;
+  const t = useLabels("kanbanBoard", KANBAN_BOARD_LABELS, labels);
+  // Five internal components four levels down read the same table. Threading a prop through every
+  // one of them to say "Expand column" is the shape `usePublishedLabels` exists to avoid.
+  const publishedLabels = usePublishedLabels("kanbanBoard", labels);
   const ariaLabel = props["aria-label"];
   const ariaLabelledBy = props["aria-labelledby"];
 
@@ -343,10 +330,16 @@ export function KanbanBoard<Item, Col extends string = string, Lane extends stri
       const cell = board.layout[cursor.lane]?.cells[cursor.column];
       const total = cell === undefined ? 0 : cell.items.length;
       const laneTitle = board.layout[cursor.lane]?.lane;
-      const lanePart = laneTitle == null ? "" : `${columnLabel({ id: laneTitle.id, title: laneTitle.title })}, `;
-      return `${lanePart}${columnLabel(board.columns[cursor.column])}, position ${cursor.index + 1} of ${Math.max(total, cursor.index + 1)}`;
+      // The ctx carries resolved DISPLAY titles, never board internals — so a translation reorders
+      // words and never learns what a lane is.
+      return t.positionText({
+        lane: laneTitle == null ? undefined : columnLabel({ id: laneTitle.id, title: laneTitle.title }),
+        column: columnLabel(board.columns[cursor.column]),
+        index: cursor.index + 1,
+        total: Math.max(total, cursor.index + 1),
+      });
     },
-    [board.columns, board.layout]
+    [board.columns, board.layout, t]
   );
 
   /* ── the pointer drag ───────────────────────────────────────────────────
@@ -584,15 +577,18 @@ export function KanbanBoard<Item, Col extends string = string, Lane extends stri
   );
 
   /** `Alt`＋`←`/`→` on a focused header. Announced through the board's one status region. */
-  const moveColumnBy = React.useCallback((id: Col, delta: -1 | 1) => {
-    const live = boardRef.current;
-    const at = live.columns.findIndex((c) => c.id === id);
-    if (at === -1) return;
-    const candidate = { id, index: at + delta };
-    if (!live.canMoveColumn(candidate)) return;
-    live.moveColumn(candidate);
-    announceRef.current(`${columnLabel(live.columns[at])} moved to position ${candidate.index + 1} of ${live.columns.length}.`);
-  }, []);
+  const moveColumnBy = React.useCallback(
+    (id: Col, delta: -1 | 1) => {
+      const live = boardRef.current;
+      const at = live.columns.findIndex((c) => c.id === id);
+      if (at === -1) return;
+      const candidate = { id, index: at + delta };
+      if (!live.canMoveColumn(candidate)) return;
+      live.moveColumn(candidate);
+      announceRef.current(t.columnMoved({ column: columnLabel(live.columns[at]), index: candidate.index + 1, total: live.columns.length }));
+    },
+    [t]
+  );
 
   /* The hook's draft is the single source the ghost, the placeholder, the indicator AND keyboard grab
    * mode all render from — Calendar's model rather than Tree's, because a board has four consumers of
@@ -672,7 +668,7 @@ export function KanbanBoard<Item, Col extends string = string, Lane extends stri
           point: null,
           kind: "keyboard",
         });
-        announce(`${label} grabbed. Use arrow keys to move, space to drop, escape to cancel.`);
+        announce(t.grabbed({ label }));
         return;
       }
       case "draft": {
@@ -688,7 +684,7 @@ export function KanbanBoard<Item, Col extends string = string, Lane extends stri
         const backHome = cell.column === draft.from.column && cell.lane === draft.from.lane && intent.cursor.index === draft.from.index;
         if (!backHome && !board.canMove(candidate)) return;
         board.setDraft({ ...draft, target: cell, index: intent.cursor.index });
-        announce(`${draft.label}, ${positionText(intent.cursor)}.`);
+        announce(t.position({ label: draft.label, position: positionText(intent.cursor) }));
         return;
       }
       case "drop": {
@@ -697,11 +693,9 @@ export function KanbanBoard<Item, Col extends string = string, Lane extends stri
         const candidate: KanbanMove<Col, Lane> = { id: draft.id, from: draft.from, to: { ...draft.target, index: draft.index } };
         const committed = board.canMove(candidate);
         if (committed) board.move(candidate);
-        announce(
-          committed
-            ? `${draft.label} dropped in ${positionText({ lane: laneIndexOf(board, draft.target.lane), column: columnIndexOf(board, draft.target.column), index: draft.index })}.`
-            : `Move cancelled. ${draft.label} returned to ${columnLabel(board.columns[columnIndexOf(board, draft.from.column)])}.`
-        );
+        const landing = { lane: laneIndexOf(board, draft.target.lane), column: columnIndexOf(board, draft.target.column), index: draft.index };
+        const origin = columnLabel(board.columns[columnIndexOf(board, draft.from.column)]);
+        announce(committed ? t.dropped({ label: draft.label, position: positionText(landing) }) : t.cancelled({ label: draft.label, column: origin }));
         board.setGrabbed(null);
         board.setDraft(null);
         pendingFocus.current = draft.id;
@@ -711,7 +705,8 @@ export function KanbanBoard<Item, Col extends string = string, Lane extends stri
       case "cancel": {
         event.preventDefault();
         if (grabbing) {
-          announce(`Move cancelled. ${draft.label} returned to ${columnLabel(board.columns[columnIndexOf(board, draft.from.column)])}.`);
+          const origin = columnLabel(board.columns[columnIndexOf(board, draft.from.column)]);
+          announce(t.cancelled({ label: draft.label, column: origin }));
           pendingFocus.current = draft.id;
           setFocusedId(draft.id);
         }
@@ -729,120 +724,120 @@ export function KanbanBoard<Item, Col extends string = string, Lane extends stri
   };
 
   return (
-    <section
-      ref={rootRef}
-      // Not a `role="group"` and not a bare `<div>`: the board IS a region a reader navigates to, and
-      // `aria-roledescription` is what makes a screen reader say "board" instead of "region".
-      aria-label={ariaLabel}
-      aria-labelledby={ariaLabelledBy}
-      aria-roledescription="board"
-      className={cn(
-        // The board is a SCROLLER, not a surface — no fill of its own, or it fights whatever page
-        // hosts it.
-        //
-        // `items-stretch` at BOTH heights, and that is the design: a board's columns are drop
-        // targets, and a column holding one card would otherwise be a third of the height of its
-        // neighbour and correspondingly harder to aim at. `auto` and `fill` differ in where the
-        // board gets its own height — from the tallest column, or from its parent — never in
-        // whether the columns agree with each other.
-        "flex w-full items-stretch overflow-x-auto",
-        geometry.strip,
-        height === "fill" && "min-h-0 flex-1",
-        className
-      )}
-      onFocus={onFocus}
-      onKeyDown={onKeyDown}
-      // With no card anywhere there is no roving tab stop, so the REGION takes the tab stop instead —
-      // an empty board must still be reachable, or a reader cannot discover it exists.
-      tabIndex={tabStopId === null ? 0 : undefined}
-    >
-      {board.hasLanes ? (
-        <LanedBoard
-          board={board}
-          cardSurface={cardSurface}
-          columnDraft={columnDraft}
-          columnHandlersFor={columnHandlersFor}
-          draft={draft}
-          dragHandlers={dragHandlers}
-          geometry={geometry}
-          handle={handle}
-          hintId={`${scope}-hint`}
-          loading={loading}
-          onMoveColumn={moveColumnBy}
-          rootMargin={rootMargin}
-          scope={scope}
-          surface={surface}
-          tabStopId={tabStopId}
-        />
-      ) : (
-        board.layout.map((laneView) =>
-          laneView.cells.map((cell, columnIndex) => {
-            const column = board.columns.find((c) => c.id === cell.column);
-            if (column === undefined) return null;
-            /* The same inverse as the cards' indicator: the source column stays on screen as a
-             placeholder, so the RENDERED position is one past `index` once the insertion point is
-             at or beyond the column's own slot. */
-            const rawColumnIndex =
-              columnDraft === null || columnDraft.index === null
-                ? null
-                : columnDraft.index >= columnDraft.fromIndex
-                  ? columnDraft.index + 1
-                  : columnDraft.index;
-            return (
-              <React.Fragment key={`${laneView.lane === null ? "" : laneView.lane.id}-${cell.column}`}>
-                {rawColumnIndex === columnIndex ? <div aria-hidden="true" className={COLUMN_INDICATOR} /> : null}
-                <BoardColumn
-                  board={board}
-                  cardSurface={cardSurface}
-                  cell={cell}
-                  column={column}
-                  columnDragging={columnDraft?.id === cell.column}
-                  columnHandlers={board.reorderColumns ? columnHandlersFor(cell.column) : null}
-                  draft={draft}
-                  dragHandlers={dragHandlers}
-                  geometry={geometry}
-                  handle={handle}
-                  headerId={`${scope}-${cell.column}`}
-                  height={height}
-                  hintId={`${scope}-hint`}
-                  loading={loading}
-                  onMoveColumn={moveColumnBy}
-                  rootMargin={rootMargin}
-                  surface={surface}
-                  tabStopId={tabStopId}
-                />
-                {/* Tail only — see `CellList`'s trailing indicator. */}
-                {rawColumnIndex === columnIndex + 1 && columnIndex === laneView.cells.length - 1 ? (
-                  <div aria-hidden="true" className={COLUMN_INDICATOR} />
-                ) : null}
-              </React.Fragment>
-            );
-          })
-        )
-      )}
+    <LabelsContext.Provider value={publishedLabels}>
+      <section
+        ref={rootRef}
+        // Not a `role="group"` and not a bare `<div>`: the board IS a region a reader navigates to, and
+        // `aria-roledescription` is what makes a screen reader say "board" instead of "region".
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        aria-roledescription={t.roleBoard}
+        className={cn(
+          // The board is a SCROLLER, not a surface — no fill of its own, or it fights whatever page
+          // hosts it.
+          //
+          // `items-stretch` at BOTH heights, and that is the design: a board's columns are drop
+          // targets, and a column holding one card would otherwise be a third of the height of its
+          // neighbour and correspondingly harder to aim at. `auto` and `fill` differ in where the
+          // board gets its own height — from the tallest column, or from its parent — never in
+          // whether the columns agree with each other.
+          "flex w-full items-stretch overflow-x-auto",
+          geometry.strip,
+          height === "fill" && "min-h-0 flex-1",
+          className
+        )}
+        onFocus={onFocus}
+        onKeyDown={onKeyDown}
+        // With no card anywhere there is no roving tab stop, so the REGION takes the tab stop instead —
+        // an empty board must still be reachable, or a reader cannot discover it exists.
+        tabIndex={tabStopId === null ? 0 : undefined}
+      >
+        {board.hasLanes ? (
+          <LanedBoard
+            board={board}
+            bordered={bordered}
+            columnDraft={columnDraft}
+            columnHandlersFor={columnHandlersFor}
+            draft={draft}
+            dragHandlers={dragHandlers}
+            geometry={geometry}
+            handle={handle}
+            hintId={`${scope}-hint`}
+            loading={loading}
+            onMoveColumn={moveColumnBy}
+            rootMargin={rootMargin}
+            scope={scope}
+            tabStopId={tabStopId}
+          />
+        ) : (
+          board.layout.map((laneView) =>
+            laneView.cells.map((cell, columnIndex) => {
+              const column = board.columns.find((c) => c.id === cell.column);
+              if (column === undefined) return null;
+              /* The same inverse as the cards' indicator: the source column stays on screen as a
+               placeholder, so the RENDERED position is one past `index` once the insertion point is
+               at or beyond the column's own slot. */
+              const rawColumnIndex =
+                columnDraft === null || columnDraft.index === null
+                  ? null
+                  : columnDraft.index >= columnDraft.fromIndex
+                    ? columnDraft.index + 1
+                    : columnDraft.index;
+              return (
+                <React.Fragment key={`${laneView.lane === null ? "" : laneView.lane.id}-${cell.column}`}>
+                  {rawColumnIndex === columnIndex ? <div aria-hidden="true" className={COLUMN_INDICATOR} /> : null}
+                  <BoardColumn
+                    board={board}
+                    bordered={bordered}
+                    cell={cell}
+                    column={column}
+                    columnDragging={columnDraft?.id === cell.column}
+                    columnHandlers={board.reorderColumns ? columnHandlersFor(cell.column) : null}
+                    draft={draft}
+                    dragHandlers={dragHandlers}
+                    geometry={geometry}
+                    handle={handle}
+                    headerId={`${scope}-${cell.column}`}
+                    height={height}
+                    hintId={`${scope}-hint`}
+                    loading={loading}
+                    onMoveColumn={moveColumnBy}
+                    rootMargin={rootMargin}
+                    tabStopId={tabStopId}
+                  />
+                  {/* Tail only — see `CellList`'s trailing indicator. */}
+                  {rawColumnIndex === columnIndex + 1 && columnIndex === laneView.cells.length - 1 ? (
+                    <div aria-hidden="true" className={COLUMN_INDICATOR} />
+                  ) : null}
+                </React.Fragment>
+              );
+            })
+          )
+        )}
 
-      {/* The ghost lives at the BOARD root, outside every column's overflow box, and is `fixed` so
-          no ancestor's `overflow` can clip it. `aria-hidden` because the live region already carries
-          what it says — announcing the label twice is worse than not drawing it. */}
-      {draft !== null && draft.point !== null ? (
-        <div {...dragGhostProps} className={cn(CARD_GHOST, geometry.column, geometry.cardPad)} style={ghostPosition(draft.point, geometry.columnPx)}>
-          <p className="truncate text-sm font-medium text-primary">{draft.label}</p>
+        {/* The ghost lives at the BOARD root, outside every column's overflow box, and is `fixed` so
+            no ancestor's `overflow` can clip it. `aria-hidden` because the live region already carries
+            what it says — announcing the label twice is worse than not drawing it. */}
+        {draft !== null && draft.point !== null ? (
+          <div {...dragGhostProps} className={cn(CARD_GHOST, geometry.column, geometry.cardPad)} style={ghostPosition(draft.point, geometry.columnPx)}>
+            <p className="truncate text-sm font-medium text-primary">{draft.label}</p>
+          </div>
+        ) : null}
+
+        {columnDraft === null ? null : (
+          <div {...dragGhostProps} className={cn(COLUMN_GHOST, geometry.column, geometry.header)} style={ghostPosition(columnDraft.point, geometry.columnPx)}>
+            <p className={cn(HEADER_TITLE, geometry.title)}>{columnLabel(board.columns.find((c) => c.id === columnDraft.id))}</p>
+          </div>
+        )}
+
+        <div className="sr-only" id={`${scope}-hint`}>
+          {t.grabHint}
         </div>
-      ) : null}
-
-      {columnDraft === null ? null : (
-        <div {...dragGhostProps} className={cn(COLUMN_GHOST, geometry.column, geometry.header)} style={ghostPosition(columnDraft.point, geometry.columnPx)}>
-          <p className={cn(HEADER_TITLE, geometry.title)}>{columnLabel(board.columns.find((c) => c.id === columnDraft.id))}</p>
+        <div aria-live="polite" className="sr-only" role="status">
+          {status}
         </div>
-      )}
-
-      <div className="sr-only" id={`${scope}-hint`}>
-        {GRAB_HINT}
-      </div>
-      <div aria-live="polite" className="sr-only" role="status">
-        {status}
-      </div>
-    </section>
+      </section>
+    </LabelsContext.Provider>
   );
 }
 
@@ -872,7 +867,7 @@ function cardElement(root: HTMLElement | null, id: string): HTMLElement | null {
 
 interface BoardColumnProps<Item, Col extends string, Lane extends string> {
   board: UseKanbanResult<Item, Col, Lane>;
-  cardSurface: KanbanCardSurface;
+  bordered: boolean;
   cell: { column: Col; lane: Lane | null; items: readonly Item[] };
   column: KanbanColumn<Col>;
   /** This column is the one being carried — it stays in place as a dashed well. */
@@ -889,13 +884,12 @@ interface BoardColumnProps<Item, Col extends string, Lane extends string> {
   loading: boolean;
   onMoveColumn: (id: Col, delta: -1 | 1) => void;
   rootMargin: number;
-  surface: KanbanSurface;
   tabStopId: string | null;
 }
 
 function BoardColumn<Item, Col extends string, Lane extends string>({
   board,
-  cardSurface,
+  bordered,
   cell,
   column,
   columnDragging,
@@ -910,25 +904,19 @@ function BoardColumn<Item, Col extends string, Lane extends string>({
   loading,
   onMoveColumn,
   rootMargin,
-  surface,
   tabStopId,
 }: BoardColumnProps<Item, Col, Lane>) {
+  const t = useLabels("kanbanBoard", KANBAN_BOARD_LABELS, undefined);
   const isCollapsed = board.collapsedColumns.has(cell.column);
 
   if (isCollapsed) {
     return (
       <section
         aria-labelledby={headerId}
-        /* `COLUMN_SURFACE.outlined`, not the `surface` member: a rail keeps its well on a `plain`
-           board, because the box is the only thing saying a column is folded here (see RAIL_BASE). */
-        className={cn(
-          COLUMN_BASE,
-          COLUMN_SURFACE.outlined,
-          geometry.rail,
-          column.disabled === true && COLUMN_DISABLED,
-          height === "fill" && "h-full",
-          column.className
-        )}
+        /* {@link COLUMN_WELL} unconditionally, never gated on `bordered`: a rail keeps its well even
+           on an unbordered board, because the box is the only thing saying a column is folded here
+           (a rail holds no cards — see RAIL_BASE). */
+        className={cn(COLUMN_BASE, COLUMN_WELL, geometry.rail, column.disabled === true && COLUMN_DISABLED, height === "fill" && "h-full", column.className)}
         data-kanban-column={cell.column}
       >
         {/* The SAME section, a different body. A rail is still a drop target, so it carries the cell
@@ -944,7 +932,7 @@ function BoardColumn<Item, Col extends string, Lane extends string>({
             type="button"
           >
             <ChevronsRightIcon aria-hidden="true" className="size-4" />
-            <span className="sr-only">Expand column</span>
+            <span className="sr-only">{t.expandColumn}</span>
           </button>
           <h3 className={RAIL_TITLE} id={headerId}>
             {column.title}
@@ -963,7 +951,7 @@ function BoardColumn<Item, Col extends string, Lane extends string>({
       aria-labelledby={headerId}
       className={cn(
         COLUMN_BASE,
-        COLUMN_SURFACE[surface],
+        bordered && COLUMN_WELL,
         geometry.column,
         column.disabled === true && COLUMN_DISABLED,
         height === "fill" && "h-full",
@@ -986,7 +974,6 @@ function BoardColumn<Item, Col extends string, Lane extends string>({
 
       <CellList
         board={board}
-        cardSurface={cardSurface}
         cell={cell}
         column={column}
         draft={draft}
@@ -1006,7 +993,7 @@ function BoardColumn<Item, Col extends string, Lane extends string>({
 
 interface LanedBoardProps<Item, Col extends string, Lane extends string> {
   board: UseKanbanResult<Item, Col, Lane>;
-  cardSurface: KanbanCardSurface;
+  bordered: boolean;
   columnDraft: ColumnDraft<Col> | null;
   columnHandlersFor: (id: Col) => DragHandlers;
   draft: KanbanDraft<Col, Lane> | null;
@@ -1018,7 +1005,6 @@ interface LanedBoardProps<Item, Col extends string, Lane extends string> {
   onMoveColumn: (id: Col, delta: -1 | 1) => void;
   rootMargin: number;
   scope: string;
-  surface: KanbanSurface;
   tabStopId: string | null;
 }
 
@@ -1036,7 +1022,7 @@ interface LanedBoardProps<Item, Col extends string, Lane extends string> {
  */
 function LanedBoard<Item, Col extends string, Lane extends string>({
   board,
-  cardSurface,
+  bordered,
   columnDraft,
   columnHandlersFor,
   draft,
@@ -1048,9 +1034,9 @@ function LanedBoard<Item, Col extends string, Lane extends string>({
   onMoveColumn,
   rootMargin,
   scope,
-  surface,
   tabStopId,
 }: LanedBoardProps<Item, Col, Lane>) {
+  const t = useLabels("kanbanBoard", KANBAN_BOARD_LABELS, undefined);
   /* The same inverse the cards use, on the column axis — see `CellList`'s `indicatorAt`. */
   const rawColumnIndex =
     columnDraft === null || columnDraft.index === null ? null : columnDraft.index >= columnDraft.fromIndex ? columnDraft.index + 1 : columnDraft.index;
@@ -1070,7 +1056,7 @@ function LanedBoard<Item, Col extends string, Lane extends string>({
                 className={cn(
                   COLUMN_BASE,
                   /* A collapsed column is a rail, and a rail keeps its well under either member. */
-                  isCollapsed ? COLUMN_SURFACE.outlined : COLUMN_SURFACE[surface],
+                  isCollapsed || bordered ? COLUMN_WELL : undefined,
                   isCollapsed ? geometry.rail : geometry.column,
                   column.disabled === true && COLUMN_DISABLED,
                   columnDraft?.id === column.id && COLUMN_PLACEHOLDER,
@@ -1088,7 +1074,7 @@ function LanedBoard<Item, Col extends string, Lane extends string>({
                       type="button"
                     >
                       <ChevronsRightIcon aria-hidden="true" className="size-4" />
-                      <span className="sr-only">Expand column</span>
+                      <span className="sr-only">{t.expandColumn}</span>
                     </button>
                     <h3 className={RAIL_TITLE} id={`${scope}-${column.id}`}>
                       {column.title}
@@ -1169,7 +1155,7 @@ function LanedBoard<Item, Col extends string, Lane extends string>({
                     COLUMN_BASE,
                     /* The cells UNDER a collapsed column's rail follow the rail, so the folded column
                        reads as one continuous strip rather than a boxed head over naked stubs. */
-                    isCollapsed ? COLUMN_SURFACE.outlined : COLUMN_SURFACE[surface],
+                    isCollapsed || bordered ? COLUMN_WELL : undefined,
                     isCollapsed ? geometry.rail : geometry.column,
                     laneCollapsed ? LANE_CELL_COLLAPSED : LANE_CELL_MIN,
                     column.disabled === true && COLUMN_DISABLED,
@@ -1190,7 +1176,6 @@ function LanedBoard<Item, Col extends string, Lane extends string>({
                   ) : (
                     <CellList
                       board={board}
-                      cardSurface={cardSurface}
                       cell={cell}
                       column={column}
                       draft={draft}
@@ -1241,6 +1226,7 @@ function ColumnHeader<Item, Col extends string, Lane extends string>({
   headerId,
   onMoveColumn,
 }: ColumnHeaderProps<Item, Col, Lane>) {
+  const t = useLabels("kanbanBoard", KANBAN_BOARD_LABELS, undefined);
   const collapsible = column.collapsible === true;
   /* The column axis follows the card axis, because `handle` is a statement about the BOARD's gesture
      model and a board that drags its cards from a grip but its columns from anywhere would answer the
@@ -1249,7 +1235,7 @@ function ColumnHeader<Item, Col extends string, Lane extends string>({
   const grip = handle === "grip" && columnHandlers !== null;
   return (
     <header
-      aria-roledescription={columnHandlers === null ? undefined : "draggable column"}
+      aria-roledescription={columnHandlers === null ? undefined : t.roleColumn}
       className={cn(HEADER_BASE, geometry.header, columnHandlers !== null && (grip ? HEADER_GRIPPED : HEADER_DRAGGABLE))}
       onKeyDown={
         columnHandlers === null
@@ -1294,7 +1280,7 @@ function ColumnHeader<Item, Col extends string, Lane extends string>({
           type="button"
         >
           <ChevronsLeftIcon aria-hidden="true" className="size-4" />
-          <span className="sr-only">Collapse column</span>
+          <span className="sr-only">{t.collapseColumn}</span>
         </button>
       ) : null}
 
@@ -1316,7 +1302,7 @@ function ColumnHeader<Item, Col extends string, Lane extends string>({
       {column.trailing == null ? null : <Slot className={HEADER_TRAILING}>{column.trailing}</Slot>}
 
       {column.actions?.menu === undefined ? null : (
-        <DropdownMenu items={column.actions.menu} trigger={<ButtonUtility icon={<EllipsisIcon />} size="xs" tooltip="Column actions" variant="tertiary" />} />
+        <DropdownMenu items={column.actions.menu} trigger={<ButtonUtility icon={<EllipsisIcon />} size="xs" tooltip={t.columnActions} variant="tertiary" />} />
       )}
 
       {/* The `+` is always rightmost — that is why it is a named field on `actions` rather than an
@@ -1338,7 +1324,6 @@ function ColumnHeader<Item, Col extends string, Lane extends string>({
 
 interface CellListProps<Item, Col extends string, Lane extends string> {
   board: UseKanbanResult<Item, Col, Lane>;
-  cardSurface: KanbanCardSurface;
   cell: { column: Col; lane: Lane | null; items: readonly Item[] };
   column: KanbanColumn<Col>;
   draft: KanbanDraft<Col, Lane> | null;
@@ -1360,7 +1345,6 @@ interface CellListProps<Item, Col extends string, Lane extends string> {
  */
 function CellList<Item, Col extends string, Lane extends string>({
   board,
-  cardSurface,
   cell,
   column,
   draft,
@@ -1372,6 +1356,7 @@ function CellList<Item, Col extends string, Lane extends string>({
   rootMargin,
   tabStopId,
 }: CellListProps<Item, Col, Lane>) {
+  const t = useLabels("kanbanBoard", KANBAN_BOARD_LABELS, undefined);
   /* Where the indicator goes, in RENDERED positions rather than in the `arrayMove` convention.
    *
    * The source card stays on screen as a placeholder, so the DOM list still contains it — while
@@ -1395,13 +1380,13 @@ function CellList<Item, Col extends string, Lane extends string>({
       role="list"
     >
       {loading ? (
-        <LoadingCards cardSurface={cardSurface} geometry={geometry} />
+        <LoadingCards geometry={geometry} />
       ) : cell.items.length === 0 ? (
         <>
           {/* Inside the `<ul>`, never replacing it: the list has to stay in the DOM at zero cards
                 or an empty column stops being a drop target. */}
           {indicatorAt === 0 ? <li aria-hidden="true" className={cn(DROP_INDICATOR, geometry.cardIndicator)} /> : null}
-          <li className={CELL_EMPTY}>{column.emptyMessage ?? "Nothing here yet"}</li>
+          <li className={CELL_EMPTY}>{column.emptyMessage ?? t.emptyColumn}</li>
         </>
       ) : (
         cell.items.map((item, index) => {
@@ -1411,7 +1396,6 @@ function CellList<Item, Col extends string, Lane extends string>({
               {indicatorAt === index ? <li aria-hidden="true" className={cn(DROP_INDICATOR, geometry.cardIndicator)} /> : null}
               <BoardCard
                 board={board}
-                cardSurface={cardSurface}
                 disabled={column.disabled === true || board.isDisabled(item)}
                 dragHandlers={dragHandlers}
                 dragging={draft !== null && draft.kind === "pointer" && draft.id === id}
@@ -1447,7 +1431,6 @@ function CellList<Item, Col extends string, Lane extends string>({
 
 interface BoardCardProps<Item, Col extends string, Lane extends string> {
   board: UseKanbanResult<Item, Col, Lane>;
-  cardSurface: KanbanCardSurface;
   disabled: boolean;
   dragHandlers: DragHandlers;
   /** This card is the one the POINTER is carrying — it stays in place as a dashed well. */
@@ -1464,7 +1447,6 @@ interface BoardCardProps<Item, Col extends string, Lane extends string> {
 
 function BoardCard<Item, Col extends string, Lane extends string>({
   board,
-  cardSurface,
   disabled,
   dragHandlers,
   dragging,
@@ -1476,6 +1458,7 @@ function BoardCard<Item, Col extends string, Lane extends string>({
   item,
   refused,
 }: BoardCardProps<Item, Col, Lane>) {
+  const t = useLabels("kanbanBoard", KANBAN_BOARD_LABELS, undefined);
   const grabbed = board.grabbed === id;
   /* A disabled card drags from nowhere, so under `grip` it draws no grip either — the mark is the
      gesture, and one that answers nothing is the hover-revealed-signage mistake in another spelling. */
@@ -1487,10 +1470,10 @@ function BoardCard<Item, Col extends string, Lane extends string>({
       // plain `<li>` with a roving `tabIndex` gives the board one tab stop while the caller's own
       // controls stay independently tabbable, exactly as in a composite toolbar.
       aria-describedby={isTabStop && !disabled ? hintId : undefined}
-      aria-roledescription="draggable card"
+      aria-roledescription={t.roleCard}
       className={cn(
         CARD_BASE,
-        CARD_SURFACE[cardSurface],
+        CARD_WELL,
         geometry.cardPad,
         // The gap is the grip's gutter and nothing else's — a `card`-mode shell must not add one
         // between a caller's own children, which is what a blanket `gap` on the flex box would do.
@@ -1547,6 +1530,7 @@ interface CellLoaderProps<Item, Col extends string, Lane extends string> {
 }
 
 function CellLoader<Item, Col extends string, Lane extends string>({ board, cell, dragging, rootMargin }: CellLoaderProps<Item, Col, Lane>) {
+  const t = useLabels("kanbanBoard", KANBAN_BOARD_LABELS, undefined);
   const key = board.cellKey(cell);
   const isPending = board.pending.has(key);
   const isFailed = board.failed.has(key);
@@ -1596,15 +1580,15 @@ function CellLoader<Item, Col extends string, Lane extends string>({ board, cell
         {isPending ? (
           <>
             <LoaderCircleIcon aria-hidden="true" className="size-4 animate-spin" />
-            Loading…
+            {t.loading}
           </>
         ) : isFailed ? (
           <>
             <RotateCwIcon aria-hidden="true" className="size-4" />
-            Couldn&apos;t load — retry
+            {t.loadFailed}
           </>
         ) : (
-          "Load more"
+          t.loadMore
         )}
       </button>
     </li>
@@ -1612,11 +1596,11 @@ function CellLoader<Item, Col extends string, Lane extends string>({ board, cell
 }
 
 /** The skeletons take the SAME surface as the real cards — a loading board must not change shape when it fills. */
-function LoadingCards({ cardSurface, geometry }: { cardSurface: KanbanCardSurface; geometry: (typeof KANBAN_GEOMETRY)[KanbanSize] }) {
+function LoadingCards({ geometry }: { geometry: (typeof KANBAN_GEOMETRY)[KanbanSize] }) {
   return (
     <>
       {Array.from({ length: LOADING_CARDS }, (_, i) => (
-        <li key={i} aria-hidden="true" className={cn(CARD_BASE, CARD_SURFACE[cardSurface], geometry.cardPad, "cursor-default gap-2")}>
+        <li key={i} aria-hidden="true" className={cn(CARD_BASE, CARD_WELL, geometry.cardPad, "cursor-default gap-2")}>
           <Skeleton className="h-4 w-3/4" />
           <Skeleton className="h-3 w-1/2" />
         </li>

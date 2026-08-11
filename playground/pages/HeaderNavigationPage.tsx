@@ -22,6 +22,7 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground } from "../ui/StoryPlayground";
 
@@ -431,6 +432,21 @@ const MATRIX: ReadonlyArray<{ label: string; secondary: HeaderNavigationSecondar
 /*  page                                                                        */
 /* ============================================================================ */
 
+const HEADER_NAVIGATION_LABELS_NOTE =
+  "Two strings: the mobile hamburger's accessible name, and the brand lockup's — the most-clicked control on the page, and until recently a hand-written anchor that neither this seam nor the router provider reached.";
+
+const HEADER_NAVIGATION_LABELS_CODE = `import { HeaderNavigation, JenosizeUIProvider } from "jenosize-ui";
+
+<JenosizeUIProvider labels={{ headerNavigation: { openNavigation: "เปิดเมนู", homepage: "หน้าแรก" } }}>
+  {children}
+</JenosizeUIProvider>
+
+{/* Set \`link\` on the same provider: the brand lockup and every row render an href, so in a
+    client-routed app a bare anchor there is a FULL document navigation. */}
+<JenosizeUIProvider link={Link} labels={{ headerNavigation: { homepage: "หน้าแรก" } }}>
+  <HeaderNavigation items={items} brand={{ logo, name: "Acme", href: "/" }} />
+</JenosizeUIProvider>`;
+
 export function HeaderNavigationPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -652,6 +668,7 @@ export function HeaderNavigationPage() {
           <HeaderNavigation items={SLOT_ITEMS} activeHref="/members" logo={<Logo />} logoHref="/" />
         </Stage>
       </ExampleBlock>
+      <LabelsBlock note={HEADER_NAVIGATION_LABELS_NOTE} code={HEADER_NAVIGATION_LABELS_CODE} />
     </div>
   );
 }

@@ -47,6 +47,7 @@ import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlTextInput } from "../ui/controls/ControlTextInput";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
@@ -477,6 +478,48 @@ const PROVIDER_ITEMS: NavItem[] = [
   },
   { label: "Reports", href: "/reports", leading: <BarChartIcon /> },
 ];
+
+const ROUTING_CODE = `// Once, at the app root — every jenosize-ui component that renders an href follows it:
+// SidebarNavigation, HeaderNavigation, Breadcrumb, DropdownMenu, Toast, Callout, Table.
+import { JenosizeUIProvider } from "jenosize-ui/provider";
+import Link from "next/link";
+
+// \`link\` takes the COMPONENT — next/link and react-router's Link are both forwardRef
+// objects, so the library renders yours with createElement rather than calling it.
+// React Router names the destination \`to\`, and its wrapper must forward the rest:
+//   link={({ href, ...rest }) => <Link to={href} {...rest} />}
+<JenosizeUIProvider link={Link}>
+  <SidebarNavigation
+    aria-label="Main"
+    activeHref={pathname}
+    items={[
+      { label: "Inbox", href: "/inbox" },
+      { label: "Members", href: "/members" },
+      // Per row, when one destination needs different treatment. Wins over the provider.
+      { label: "Docs", href: "/docs", render: <Link href="/docs" prefetch={false} /> },
+      // NOT routed, provider or not: a new tab is a fresh document, and a scheme is not a route.
+      { label: "Status", href: "https://status.example.com", trailing: <ExternalLinkIcon /> },
+    ]}
+  />
+</JenosizeUIProvider>;`;
+
+/** The one story with nothing to look at: routing is invisible until it is wrong. */
+function RoutingStory() {
+  return (
+    <ExampleBlock
+      title="Routing — one line, or every click is a full page load"
+      description="Rows are real <a href> elements, so in a client-routed app every click re-downloads the bundle, re-mounts React and resets the shell — including this rail's own scroll position, which is why a 34-row menu snaps back to the top on every navigation. Tell the library what a link is and the whole library follows, not just this component. A row's own `render` wins over the provider; a new tab or a scheme (https:, mailto:, tel:) stays a plain <a>, because React Router would resolve those as a PATH."
+      code={ROUTING_CODE}
+    >
+      <Card variant="subtle" className="w-full">
+        <p className="text-sm text-tertiary">
+          Nothing to preview — the DOM element changes, not the pixels. Flip to <code className="text-primary">Code</code>. Full rules:{" "}
+          <code className="text-primary">docs/link-policy.md</code>.
+        </p>
+      </Card>
+    </ExampleBlock>
+  );
+}
 
 function ProviderStory() {
   const { route, onNavigate } = useDemoRoute("/inbox");
@@ -1155,6 +1198,21 @@ const STRUCTURE_CODE = `{/* separator — an unlabelled break between clusters *
   { group: "Account", items: [{ label: "Settings", href: "/settings", leading: <SettingsIcon /> }] },
 ]} />`;
 
+const SIDEBAR_NAVIGATION_LABELS_NOTE =
+  "Two strings — the expand and collapse names on every disclosure row and on the rail toggle. A nav with fourteen collapsible sections is fourteen buttons whose only spoken name comes from these two keys.";
+
+const SIDEBAR_NAVIGATION_LABELS_CODE = `import { JenosizeUIProvider, SidebarNavigation } from "jenosize-ui";
+
+<JenosizeUIProvider labels={{ sidebarNavigation: { expand: "ขยาย", collapse: "ย่อ" } }}>
+  {children}
+</JenosizeUIProvider>
+
+{/* Set \`link\` on the same provider — a nav row IS the case the router seam exists for: a bare
+    anchor resets the whole shell, and a 34-row rail's scroll position snaps to 0 on every click. */}
+<JenosizeUIProvider link={Link} labels={{ sidebarNavigation: { expand: "ขยาย" } }}>
+  <SidebarNavigation items={items} activeHref="/members" />
+</JenosizeUIProvider>`;
+
 export function SidebarNavigationPage() {
   // The appendix columns are one- and two-row demos, but their rows are still real
   // links — they get the same demo router so a click stays on this page.
@@ -1181,6 +1239,7 @@ export function SidebarNavigationPage() {
           </p>
         </div>
         <ShellStory />
+        <RoutingStory />
         <ProviderStory />
         <NestedStory />
         <ActionsStory />
@@ -1291,6 +1350,7 @@ export function SidebarNavigationPage() {
           </div>
         </ExampleBlock>
       </section>
+      <LabelsBlock note={SIDEBAR_NAVIGATION_LABELS_NOTE} code={SIDEBAR_NAVIGATION_LABELS_CODE} />
     </div>
   );
 }

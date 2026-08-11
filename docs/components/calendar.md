@@ -122,6 +122,7 @@ const cal = useCalendar<Booking>({
 | `instance`    | `UseCalendarResult<E>` | —       | **Required and exclusive.** The `useCalendar()` instance. There is no `events` / `view` / `timeZone` prop beside it — see [One state owner](#one-state-owner).            |
 | `size`        | `"sm" \| "md" \| "lg"` | `"md"`  | The house ladder — slot height, month-cell height, chip type scale. See [Variants](#variants).                                                                            |
 | `showNowLine` | `boolean`              | `true`  | Draw the current-time rule in week and day view, and **open the grid on it**. Absent automatically when `now` is outside the visible range or outside the `hours` window. |
+| `labels`      | `CalendarLabels`       | —       | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`.                       |
 | `className`   | `string`               | —       | Layout/spacing only, merged via `cn()`. Cannot restyle a chip or a grid line. Lands on the `@container` wrapper, so a height/flex bound belongs here.                     |
 | `aria-label`  | `string`               | —       | Accessible name for the grid landmark. Defaults to `` `Calendar, ${periodLabel}` ``.                                                                                      |
 

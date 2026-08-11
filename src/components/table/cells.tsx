@@ -1,13 +1,16 @@
 import * as React from "react";
 
+import { useLinkResolver, type LinkResolver } from "../../lib/link";
 import { Button } from "../button/Button";
 import { ButtonUtility } from "../button/ButtonUtility";
 import { Callout } from "../callout/Callout";
 import { AlertDialog } from "../dialog/AlertDialog";
 import { DropdownMenu, type DropdownMenuItem } from "../dropdown-menu/DropdownMenu";
 import { CircleAlertIcon, EllipsisVerticalIcon, InboxIcon } from "../icons/core";
+import { Tooltip } from "../tooltip/Tooltip";
 
 import type { RowAction, RowActions, RowMenuItem, TableColumn } from "./columns";
+import type { TableLabelReader } from "./labels";
 import type { TableSize } from "./shared";
 
 /**
@@ -20,8 +23,10 @@ import type { TableSize } from "./shared";
  */
 export interface PendingConfirm {
   label: string;
-  tone?: RowAction["tone"];
+  color?: RowAction["color"];
   confirm?: RowAction["confirm"];
+  /** Only meaningful when the action is disabled — carried so the dialog can name what it stops. */
+  disabledReason?: string;
   run: () => void;
 }
 
@@ -75,18 +80,39 @@ function toMenuItems(items: readonly RowMenuItem[], run: (action: RowAction) => 
       const { icon, items: children, ...rest } = item;
       return { ...rest, leading: icon, items: toMenuItems(children, run) };
     }
+    const reason = item.disabled ? item.disabledReason : undefined;
     return {
-      label: item.label,
+      /* A disabled MENU row states its reason as supporting text rather than a tooltip. Two reasons,
+         both structural: a popover anchored inside an open popover is its own problem, and a menu row
+         already has a second line to give. It rides in the `label` node — `DropdownMenuActionItem`
+         types `label` as a `ReactNode` — so it lands in the row's accessible NAME too, and is read
+         out without anyone hovering. */
+      /* The VISIBLE two lines are hidden from the name, and the name is spelled out once beside them.
+         Name computation concatenates descendant text with no regard for the box model and trims each
+         node, so the lines ran together as "DeleteNo permission to manage" — and neither a ", "
+         separator node nor a NBSP survives the trim. Composing the string is the only spelling that
+         says what a screen reader will actually read, instead of hoping the layout leaks a space. */
+      label: reason ? (
+        <>
+          <span aria-hidden="true" className="flex flex-col items-start gap-0.5">
+            <span>{item.label}</span>
+            <span className="text-xs font-normal text-tertiary">{reason}</span>
+          </span>
+          <span className="sr-only">{`${item.label}, ${reason}`}</span>
+        </>
+      ) : (
+        item.label
+      ),
       leading: item.icon,
       disabled: item.disabled,
       // The one lossy part of the map, and deliberately so: a menu row has `default | destructive`,
       // not the library's six-tone colour axis, because a menu is a stack of text rows and five
-      // tints of text in one popup is noise. `error` is the tone that MEANS something here.
+      // tints of text in one popup is noise. `error` is the one colour that MEANS something here.
       //
-      // It was previously dropped entirely, so the same `tone: "error"` Delete rendered red under
+      // It was previously dropped entirely, so the same `color: "error"` Delete rendered red under
       // `icons`/`links` and plain under `menu` — the destructive action was the one action the
       // variants disagreed about.
-      variant: item.tone === "error" ? ("destructive" as const) : undefined,
+      variant: item.color === "error" ? ("destructive" as const) : undefined,
       // A disabled action is never a link — `<a>` has no disabled state, and dropping the href is
       // what actually makes it inert (`DropdownMenu` still marks it `aria-disabled`).
       href: item.disabled ? undefined : item.href,
@@ -96,18 +122,61 @@ function toMenuItems(items: readonly RowMenuItem[], run: (action: RowAction) => 
 }
 
 /**
- * The `render` element that turns a control into a real `<a>`, or `undefined` to leave it a button.
+ * The `render` element that turns a control into a real link, or `undefined` to leave it a button.
  *
- * Same idiom as `DropdownMenu`'s row (`render={href ? <a href={href} /> : undefined}`) so the three
- * row-action variants cannot disagree about what `href` means.
+ * Same idiom as `DropdownMenu`'s row, through the shared `useLinkResolver` — so the three
+ * row-action variants cannot disagree about what `href` means, and all three follow the app's
+ * router when one is configured.
+ *
+ * A DISABLED action never becomes a link: an `<a>` has no disabled state, so it would stay
+ * clickable and navigate.
  */
-function linkRender(action: RowAction): React.ReactElement | undefined {
-  return action.href && !action.disabled ? <a href={action.href} /> : undefined;
+function linkRender(action: RowAction, resolveLink: LinkResolver): React.ReactElement | undefined {
+  return action.disabled ? undefined : resolveLink(action.href);
 }
 
 /** Table sizes map 1:1 onto Button's for now. A `Record` rather than `size={size}` so adding a
  *  `TableSize` member is a compile error here, not a silent `md`. */
 const LINK_SIZE: Record<TableSize, "sm" | "md"> = { sm: "sm", md: "md" };
+
+/** The reason, only while the action is actually disabled — one place, so the wrapper, the
+ *  accessible name and the menu row can never disagree about whether there is one. */
+function reasonOf(action: RowAction): string | undefined {
+  return action.disabled ? action.disabledReason : undefined;
+}
+
+/** The reason folded into the control's accessible NAME, or nothing at all — spread, so a control
+ *  without one keeps whatever name it derives for itself. */
+function reasonLabel(action: RowAction): { "aria-label"?: string } {
+  const reason = reasonOf(action);
+  return reason ? { "aria-label": `${action.label} — ${reason}` } : {};
+}
+
+/**
+ * The focusable wrapper that lets a DISABLED control explain itself.
+ *
+ * Two facts force it, and neither is fixable from a page. A disabled control emits no pointer
+ * events, so a tooltip anchored on it never opens — `ButtonUtility` is explicit about this and
+ * passes `disabled` straight into `Tooltip`. And a disabled control leaves the tab order, taking its
+ * explanation with it. So the reason hangs off a wrapper that is NOT disabled: it hovers, and
+ * `tabIndex={0}` puts it back on the keyboard path. (`PermissionGate` in the consuming app reached
+ * the identical conclusion for a plain Button — the difference is that a page owns that element and
+ * cannot own this one, which is the whole reason this lives in the library.)
+ *
+ * `inline-flex` so the wrapper is exactly the control's box and the row's gap is unchanged; the
+ * focus ring is the wrapper's own, because the button inside it can no longer take focus.
+ */
+function withReason(action: RowAction, control: React.ReactElement, key: React.Key): React.ReactElement {
+  const reason = reasonOf(action);
+  if (!reason) return control;
+  return (
+    <Tooltip key={key} content={reason}>
+      <span tabIndex={0} className="inline-flex rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
+        {control}
+      </span>
+    </Tooltip>
+  );
+}
 
 export interface RowActionsCellProps<Row> {
   row: Row;
@@ -116,15 +185,19 @@ export interface RowActionsCellProps<Row> {
   size: TableSize;
   /** Hands a confirm-guarded action up to the table's single shared dialog. */
   onConfirm: (action: PendingConfirm) => void;
+  t: TableLabelReader;
 }
 
-export function RowActionsCell<Row>({ row, actions, size, onConfirm }: RowActionsCellProps<Row>) {
+export function RowActionsCell<Row>({ row, actions, size, onConfirm, t }: RowActionsCellProps<Row>) {
   const run = (action: RowAction) => {
     if (action.disabled) return;
     const fire = () => action.onClick?.();
-    if (action.confirm) onConfirm({ label: action.label, tone: action.tone, confirm: action.confirm, run: fire });
+    if (action.confirm) onConfirm({ label: action.label, color: action.color, confirm: action.confirm, run: fire });
     else fire();
   };
+
+  // ONE hook call for the whole row — the links are built inside a `.map()`.
+  const resolveLink = useLinkResolver();
 
   const slots = actions(row);
   if (slots.length === 0) return null;
@@ -152,7 +225,21 @@ export function RowActionsCell<Row>({ row, actions, size, onConfirm }: RowAction
           // An empty menu renders no slot at all — its siblings are untouched. (`disabled` is the
           // other spelling, and it keeps the trigger in place.)
           if (slot.items.length === 0) return null;
-          const name = slot.label ?? "Row actions";
+          const name = slot.label ?? t.rowActions;
+          const menuReason = slot.disabled ? slot.disabledReason : undefined;
+          /* A disabled trigger opens nothing, so there is no menu to mount — and mounting one would
+             put the Tooltip wrapper between `Menu.Trigger` and the button, which is exactly what the
+             note below says absorbs `aria-haspopup`. Rendering the bare button inside the wrapper
+             sidesteps both: nothing to absorb, and the reason is reachable by pointer and by Tab. */
+          if (menuReason) {
+            return (
+              <Tooltip key={index} content={menuReason}>
+                <span tabIndex={0} className="inline-flex rounded-md outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2">
+                  <ButtonUtility size="sm" variant="tertiary" icon={<EllipsisVerticalIcon />} aria-label={`${name} — ${menuReason}`} disabled />
+                </span>
+              </Tooltip>
+            );
+          }
           return (
             <DropdownMenu
               key={index}
@@ -170,14 +257,16 @@ export function RowActionsCell<Row>({ row, actions, size, onConfirm }: RowAction
         }
 
         if (slot.display === "link") {
-          return (
+          return withReason(
+            slot,
             <Button
               key={index}
-              render={linkRender(slot)}
+              {...reasonLabel(slot)}
+              render={linkRender(slot, resolveLink)}
               variant="link"
               // The `?? "neutral"` is load-bearing: Button's own default `color` is VARIANT-AWARE
-              // and sends `link` to `brand`, so omitting it would tint every untoned row action.
-              color={slot.tone ?? "neutral"}
+              // and sends `link` to `brand`, so omitting it would tint every uncoloured row action.
+              color={slot.color ?? "neutral"}
               size={LINK_SIZE[size]}
               leading={slot.icon}
               disabled={slot.disabled}
@@ -185,27 +274,38 @@ export function RowActionsCell<Row>({ row, actions, size, onConfirm }: RowAction
               onClick={() => run(slot)}
             >
               {slot.label}
-            </Button>
+            </Button>,
+            index
           );
         }
 
-        return (
+        return withReason(
+          slot,
           <ButtonUtility
             key={index}
-            render={linkRender(slot)}
+            render={linkRender(slot, resolveLink)}
             size="sm"
             variant="tertiary"
             icon={slot.icon}
             // `variant` owns the box, `color` the glyph — so a destructive action is a GHOST button
-            // with a red mark, never a red button. Before this axis existed the tone was silently
+            // with a red mark, never a red button. Before this axis existed the colour was silently
             // dropped here while `link` and `menu` both honoured it: one action, three presentations,
             // and the destructive one was the thing they disagreed about.
-            color={slot.tone}
-            // No `aria-label` — `ButtonUtility` already derives one from `tooltip`.
+            color={slot.color}
+            /* Normally no `aria-label` — `ButtonUtility` derives one from `tooltip`. A disabled action
+               with a reason overrides it, because its `tooltip` never opens (`ButtonUtility` passes
+               `disabled` straight into `Tooltip`, which then refuses to show) — so the reason has to
+               reach the accessible NAME or a screen-reader user gets a bare "Delete, dimmed".
+
+               SPREAD, never `aria-label={cond ? x : undefined}`: `mergeProps` lets the caller's props
+               win, and an explicit `undefined` is still the caller having spoken — it wiped the
+               derived name on every action that had no reason. */
+            {...reasonLabel(slot)}
             tooltip={slot.label}
             disabled={slot.disabled}
             onClick={() => run(slot)}
-          />
+          />,
+          index
         );
       })}
     </div>
@@ -218,7 +318,7 @@ export function RowActionsCell<Row>({ row, actions, size, onConfirm }: RowAction
  *  Takes a `PendingConfirm` rather than a `RowAction` so a BULK action can route through the same
  *  dialog. It could not before: `BulkAction.confirm` was declared, documented and published in the
  *  API snapshot while nothing read it, so a bulk Delete carrying a confirm ran immediately. */
-export function ConfirmAction({ action, onClose }: { action: PendingConfirm; onClose: () => void }) {
+export function ConfirmAction({ action, onClose, t }: { action: PendingConfirm; onClose: () => void; t: TableLabelReader }) {
   return (
     <AlertDialog
       open
@@ -229,12 +329,16 @@ export function ConfirmAction({ action, onClose }: { action: PendingConfirm; onC
       description={action.confirm?.description}
       footer={(close) => (
         <>
+          {/* Per-action `cancelLabel` wins over the app-wide `table.cancel` label, which wins over the
+              English default — the same cascade every other string in the library takes. It used to be
+              this literal alone, so a Thai confirmation dialog asked its question, described it and
+              labelled its red button in Thai, then said "Cancel" on the button that means STOP. */}
           <Button variant="secondary" onClick={close}>
-            Cancel
+            {action.confirm?.cancelLabel ?? t.cancel}
           </Button>
           <Button
             variant="primary"
-            color={action.tone ?? "brand"}
+            color={action.color ?? "brand"}
             onClick={() => {
               action.run();
               close();
@@ -258,18 +362,18 @@ export function ConfirmAction({ action, onClose }: { action: PendingConfirm; onC
  * empty state, because both were inline branches of the desktop `<tbody>`. A failed fetch on a phone
  * was a blank region with no message and no way to retry.
  */
-export function TableErrorState({ error, onRetry }: { error: React.ReactNode; onRetry?: () => void }) {
+export function TableErrorState({ error, onRetry, t }: { error: React.ReactNode; onRetry?: () => void; t: TableLabelReader }) {
   // A ReactNode error is the caller's own markup and is rendered as-is. Only a STRING gets framed —
   // and `onRetry` used to be read only inside that branch, so a node error silently killed retry on
   // desktop too.
   if (typeof error !== "string") return <>{error}</>;
   return (
     <Callout
-      tone="error"
+      color="error"
       icon={<CircleAlertIcon />}
       title={error}
-      description="The data could not be loaded."
-      actions={onRetry ? [{ label: "Try again", onClick: onRetry, variant: "primary" }] : undefined}
+      description={t.errorDescription}
+      actions={onRetry ? [{ label: t.errorRetry, onClick: onRetry, variant: "primary" }] : undefined}
     />
   );
 }
@@ -282,20 +386,24 @@ export function TableErrorState({ error, onRetry }: { error: React.ReactNode; on
  * typed query, and quoting an empty string there would read as a bug — so the query is named only
  * when there is one.
  */
-export function TableEmptyState({ isFiltered, query, onClearFilters }: { isFiltered: boolean; query: string; onClearFilters: () => void }) {
+export function TableEmptyState({
+  isFiltered,
+  query,
+  onClearFilters,
+  t,
+}: {
+  isFiltered: boolean;
+  query: string;
+  onClearFilters: () => void;
+  t: TableLabelReader;
+}) {
   const typed = query.trim();
   return (
     <Callout
       icon={<InboxIcon />}
-      title={isFiltered ? "No matching results" : "Nothing here yet"}
-      description={
-        !isFiltered
-          ? "Rows will appear here once there is data."
-          : typed
-            ? `Your search “${typed}” did not match any rows. Try a different search, or clear the filters.`
-            : "Try a different search, or clear the filters to see everything."
-      }
-      actions={isFiltered ? [{ label: "Clear filters", onClick: onClearFilters }] : undefined}
+      title={isFiltered ? t.emptyFilteredTitle : t.emptyTitle}
+      description={!isFiltered ? t.emptyDescription : typed ? t.emptySearch({ query: typed }) : t.emptyFilteredDescription}
+      actions={isFiltered ? [{ label: t.clearFilters, onClick: onClearFilters }] : undefined}
     />
   );
 }

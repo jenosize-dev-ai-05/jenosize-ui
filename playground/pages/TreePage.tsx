@@ -24,10 +24,35 @@ import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlTextInput } from "../ui/controls/ControlTextInput";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground } from "../ui/StoryPlayground";
 
 /* ─────────────────────────────────────────────────────────────────────── page */
+
+const TREE_LABELS_NOTE =
+  "Seven strings, and the two that matter most are drag announcements: `moved` receives the raw `child`/`before`/`after` union rather than an English preposition, so a language that puts the target first can still build a correct sentence.";
+
+const TREE_LABELS_CODE = `import { JenosizeUIProvider, Tree } from "jenosize-ui";
+
+<JenosizeUIProvider
+  labels={{
+    tree: {
+      retry: "ลองใหม่",
+      loadError: "โหลดไม่สำเร็จ",
+      noMatches: (c) => \`ไม่พบ “\${c.query}”\`,
+      // \`position\` is the RAW union ("child" | "before" | "after"), never a preposition —
+      // an English word here would be untranslatable by design.
+      moved: (c) => \`ย้าย \${c.name} ไปที่ \${c.target}\`,
+      movedRoot: (c) => \`ย้าย \${c.name} ไปที่ระดับบนสุด\`,
+    },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+{/* \`emptyMessage\` is a CONTENT prop as well as a key: the prop wins, the key is its default. */}
+<Tree items={items} emptyMessage="ไม่มีรายการ" labels={{ retry: "ลองใหม่" }} />`;
 
 export function TreePage() {
   return (
@@ -68,6 +93,7 @@ export function TreePage() {
         <StatesReference />
         <MatrixReference />
       </section>
+      <LabelsBlock note={TREE_LABELS_NOTE} code={TREE_LABELS_CODE} />
     </div>
   );
 }

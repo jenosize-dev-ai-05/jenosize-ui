@@ -13,6 +13,7 @@ import { Tag } from "../tag/Tag";
 import { type PendingConfirm } from "./cells";
 
 import type { BulkAction, FilterValue, TableColumn, TableToolbar } from "./columns";
+import type { TableLabelReader } from "./labels";
 import type { TableSize } from "./shared";
 import type { UseTableResult } from "./use-table";
 
@@ -30,6 +31,8 @@ import type { UseTableResult } from "./use-table";
  */
 export interface TableToolbarBarProps<Row, K extends string> {
   table: UseTableResult<Row, K>;
+  /** The resolved label reader, threaded from `<Table>` — see `./labels`. */
+  t: TableLabelReader;
   columns: readonly TableColumn<Row, K>[];
   toolbar?: TableToolbar;
   bulkActions?: readonly BulkAction[];
@@ -64,10 +67,10 @@ const BAND = "flex flex-wrap items-center gap-3 px-4 py-3 md:px-6";
  * `previouslyHad` is why clearing can be announced without announcing "no rows selected" on first
  * paint: there is nothing to report until a selection has existed.
  */
-function SelectionAnnouncer({ count }: { count: number }) {
+function SelectionAnnouncer({ count, t }: { count: number; t: TableLabelReader }) {
   const previouslyHad = React.useRef(false);
   if (count > 0) previouslyHad.current = true;
-  const message = count > 0 ? `${count} ${count === 1 ? "row" : "rows"} selected` : previouslyHad.current ? "No rows selected" : "";
+  const message = count > 0 ? t.selectionCount({ count }) : previouslyHad.current ? t.selectionCleared : "";
   return (
     <div aria-live="polite" role="status" className="sr-only">
       {message}
@@ -85,13 +88,14 @@ export function TableToolbarBar<Row, K extends string>({
   disabled,
   onConfirm,
   rootRef,
+  t,
 }: TableToolbarBarProps<Row, K>) {
   const selectedCount = table.selection.size;
   const showBulk = selectedCount > 0 && bulkActions && bulkActions.length > 0;
 
   // Rendered on EVERY path, including the one that used to return `null`, because a live region
   // that appears together with its content is not announced (see `SelectionAnnouncer`).
-  const announcer = <SelectionAnnouncer count={selectedCount} />;
+  const announcer = <SelectionAnnouncer count={selectedCount} t={t} />;
 
   if (showBulk) {
     return (
@@ -116,8 +120,8 @@ export function TableToolbarBar<Row, K extends string>({
             size={size === "sm" ? "sm" : "md"}
             type="text"
             leading={<SearchIcon />}
-            placeholder={(typeof search === "object" && search.placeholder) || "Search"}
-            aria-label={(typeof search === "object" && search.label) || "Search"}
+            placeholder={(typeof search === "object" && search.placeholder) || t.search}
+            aria-label={(typeof search === "object" && search.label) || t.search}
             value={table.query}
             disabled={disabled}
             onChange={(event) => table.setQuery(event.target.value)}
@@ -126,7 +130,7 @@ export function TableToolbarBar<Row, K extends string>({
         ) : null}
 
         {filterable.map((column) => (
-          <ColumnFilterControl key={column.key} column={column} table={table} size={size} disabled={disabled} />
+          <ColumnFilterControl key={column.key} column={column} table={table} size={size} disabled={disabled} t={t} />
         ))}
 
         <div className="ml-auto flex items-center gap-2">
@@ -134,7 +138,7 @@ export function TableToolbarBar<Row, K extends string>({
             <DropdownMenu
               trigger={
                 <Button variant="secondary" size={size === "sm" ? "sm" : "md"} leading={<Columns3Icon />} disabled={disabled}>
-                  Columns
+                  {t.columns}
                 </Button>
               }
               items={hideable.map((column): DropdownMenuItem => ({
@@ -155,7 +159,7 @@ export function TableToolbarBar<Row, K extends string>({
       {table.activeFilters.length > 0 ? (
         <div className={cn(BAND, "gap-2 py-2", ruleEdge(dividers, "bottom"))}>
           {table.activeFilters.map((filter) => (
-            <Tag key={filter.key} size="sm" onRemove={filter.clear} removeLabel={`Remove ${filter.label} filter`}>
+            <Tag key={filter.key} size="sm" onRemove={filter.clear} removeLabel={t.removeFilter({ label: filter.label })}>
               {filter.label}: {filter.display}
             </Tag>
           ))}
@@ -173,9 +177,11 @@ function ColumnFilterControl<Row, K extends string>({
   table,
   size,
   disabled,
+  t,
 }: {
   column: TableColumn<Row, K>;
   table: UseTableResult<Row, K>;
+  t: TableLabelReader;
   size: TableSize;
   disabled?: boolean;
 }) {
@@ -253,8 +259,8 @@ function ColumnFilterControl<Row, K extends string>({
           size={controlSize}
           type="text"
           inputMode="numeric"
-          aria-label={`${label} minimum`}
-          placeholder="Min"
+          aria-label={t.filterMin({ label })}
+          placeholder={t.filterMinPlaceholder}
           disabled={disabled}
           value={min ?? ""}
           onChange={(event) => table.setFilter(column.key, { kind: "number", min: event.target.value === "" ? undefined : Number(event.target.value), max })}
@@ -265,8 +271,8 @@ function ColumnFilterControl<Row, K extends string>({
           size={controlSize}
           type="text"
           inputMode="numeric"
-          aria-label={`${label} maximum`}
-          placeholder="Max"
+          aria-label={t.filterMax({ label })}
+          placeholder={t.filterMaxPlaceholder}
           disabled={disabled}
           value={max ?? ""}
           onChange={(event) => table.setFilter(column.key, { kind: "number", min, max: event.target.value === "" ? undefined : Number(event.target.value) })}
@@ -283,7 +289,7 @@ function ColumnFilterControl<Row, K extends string>({
     <span className="flex items-center gap-1.5">
       <input
         type="date"
-        aria-label={`${label} from`}
+        aria-label={t.filterFrom({ label })}
         disabled={disabled}
         value={from ?? ""}
         onChange={(event) => table.setFilter(column.key, { kind: "dateRange", from: event.target.value || undefined, to })}
@@ -292,7 +298,7 @@ function ColumnFilterControl<Row, K extends string>({
       <span className="text-sm text-fg-quaternary">–</span>
       <input
         type="date"
-        aria-label={`${label} to`}
+        aria-label={t.filterTo({ label })}
         disabled={disabled}
         value={to ?? ""}
         onChange={(event) => table.setFilter(column.key, { kind: "dateRange", from, to: event.target.value || undefined })}
@@ -383,7 +389,7 @@ function BulkBar<Row, K extends string>({
           <Button
             key={`${action.label}-${index}`}
             variant="secondary"
-            color={action.tone ?? "neutral"}
+            color={action.color ?? "neutral"}
             size={size === "sm" ? "sm" : "md"}
             leading={action.icon}
             disabled={disabled}
@@ -392,7 +398,7 @@ function BulkBar<Row, K extends string>({
               // moved on if the user keeps clicking behind it.
               const ids = table.selection;
               const fire = () => action.onClick(ids);
-              if (action.confirm) onConfirm({ label: action.label, tone: action.tone, confirm: action.confirm, run: fire });
+              if (action.confirm) onConfirm({ label: action.label, color: action.color, confirm: action.confirm, run: fire });
               else fire();
             }}
           >

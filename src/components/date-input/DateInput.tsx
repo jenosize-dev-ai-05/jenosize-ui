@@ -2,6 +2,8 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useLabels } from "../../lib/labels";
+import { useLocaleConfig } from "../../lib/locale";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
@@ -20,13 +22,13 @@ import {
   pad,
   parseFormat,
   parsePastedDate,
-  SEG_LABEL,
   type SegName,
   segValueText,
   setDisp,
   toISO,
   wrap,
 } from "./date-utils";
+import { DATE_INPUT_LABELS, type DateInputLabels } from "./labels";
 
 export type DateInputSize = "sm" | "md" | "lg";
 export type { DateOrder, Era, HourCycle, ParsedFormat } from "./date-utils";
@@ -63,6 +65,9 @@ export interface DateInputProps {
   /** Year era shown/typed in the year segment: `"ce"` (ค.ศ.) or `"be"` (พ.ศ. = ค.ศ. + 543).
    *  Not a `format` token — the era is a calendar, not a layout. The emitted value is always CE. @default "ce" */
   era?: Era;
+  /** Override the component's own copy — the seven segment names a screen reader announces. Merges
+   *  under `<JenosizeUIProvider labels={{ dateInput }}>`; see `docs/i18n-policy.md`. */
+  labels?: DateInputLabels;
   /** Start slot: a **node** renders as an icon (e.g. a calendar, `fg-quaternary`); a **string** as a
    *  muted text affix. */
   leading?: React.ReactNode;
@@ -119,7 +124,8 @@ export function DateInput(props: DateInputProps) {
     min,
     max,
     format = DEFAULT_FORMAT,
-    era = "ce",
+    era: eraProp,
+    labels,
     leading,
     trailing,
     leadingAddon,
@@ -138,6 +144,12 @@ export function DateInput(props: DateInputProps) {
     id,
     className,
   } = props;
+
+  /* `prop ?? provider ?? the shipped default` — see the note in `src/lib/locale.ts` on why this is
+   * not a default parameter. */
+  const t = useLabels("dateInput", DATE_INPUT_LABELS, labels);
+  const app = useLocaleConfig();
+  const era = eraProp ?? app.era ?? "ce";
 
   // Long formats (date + time + seconds) exceed a bounded field, so the segment row always
   // scrolls horizontally with an edge fade (the border is on the shell → border-safe). `min-w-0`
@@ -449,7 +461,7 @@ export function DateInput(props: DateInputProps) {
                   role="spinbutton"
                   data-segment={seg}
                   tabIndex={disabled ? -1 : 0}
-                  aria-label={SEG_LABEL[seg]}
+                  aria-label={t[seg]}
                   // A segment is what the user FOCUSES; the hidden `Field.Control` below is what
                   // Base UI registered, so its automatic `aria-describedby` landed on an element no
                   // screen reader ever visits. Tabbing in announced "Month, spinbutton" and NOTHING

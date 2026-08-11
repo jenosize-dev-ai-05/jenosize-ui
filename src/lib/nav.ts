@@ -92,6 +92,16 @@ export interface NavLink {
   disabled?: boolean;
   /** Fires in addition to the nav's `onNavigate`. */
   onClick?: (event: React.MouseEvent<HTMLElement>) => void;
+  /**
+   * Render the row as THIS element instead — the router escape hatch
+   * (`render={<Link href="/members" />}`), per the house `useRender` doctrine (AGENTS §4). Wins
+   * over {@link NavLink.href}, and over the app-wide `link` on `<JenosizeUIProvider>`, which is
+   * the same escape hatch declared once for every row instead of per row.
+   *
+   * Same shape and same name as `BreadcrumbItem.render`, deliberately: a caller who learned it on
+   * one nav surface must not have to learn a second spelling on another.
+   */
+  render?: React.ReactElement;
   /** Layout/spacing overrides for this row only (merged via `cn()`). */
   className?: string;
   /** Nested rows. Recursive — a child may own children of its own. */

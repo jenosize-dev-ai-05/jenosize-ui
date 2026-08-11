@@ -212,6 +212,12 @@ export const ROLES: readonly TokenGroup[] = [
         light: { authored: "color-mix(in oklab, var(--color-neutral-950) 50%, transparent)", hex: "#0a0a0a80", alpha: 0.5, overPage: "#858585" },
         dark: null,
       },
+      {
+        name: "color-bg-overlay-soft",
+        role: "bg-overlay-soft",
+        light: { authored: "color-mix(in oklab, var(--color-neutral-950) 20%, transparent)", hex: "#0a0a0a33", alpha: 0.2, overPage: "#cecece" },
+        dark: null,
+      },
     ],
   },
   {
@@ -429,8 +435,8 @@ export const ROLES: readonly TokenGroup[] = [
       {
         name: "color-border-success",
         role: "border-success",
-        light: { authored: "var(--color-green-300)", hex: "#7bf1a8", alpha: 1, overPage: null },
-        dark: { authored: "var(--color-green-500)", hex: "#00c950", alpha: 1, overPage: null },
+        light: { authored: "#47cd89", hex: "#47cd89", alpha: 1, overPage: null },
+        dark: { authored: "#17b26a", hex: "#17b26a", alpha: 1, overPage: null },
       },
       {
         name: "color-border-warning",
@@ -832,9 +838,9 @@ export const MOTION: readonly { name: string; value: string }[] = [
 /** Every number the pages print. Never type a count into JSX. */
 export const COUNTS = {
   primitives: 11,
-  roles: 116,
-  themeConstant: 15,
+  roles: 117,
+  themeConstant: 16,
   darkOverrides: 101,
   typeSteps: 12,
-  declarations: 243,
+  declarations: 246,
 } as const;

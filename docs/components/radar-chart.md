@@ -7,7 +7,7 @@
 - **Import:** `import { RadarChart } from "jenosize-ui"`
 - **Peer deps:** none. `recharts` is a plain dependency, never a peer.
 
-Part of the [chart family](./chart.md), which owns the shared concepts: the palettes, formatting, the
+Part of the [chart family](./chart.md), which owns the shared concepts: the palette, formatting, the
 accessibility model and the token table.
 
 ## Anatomy
@@ -28,7 +28,7 @@ measured path, and the unit suite only needs it not to crash.
 ## Usage
 
 ```tsx
-import { Card, RadarChart } from "jenosize-ui";
+import { Card, RadarChart, token } from "jenosize-ui";
 
 <Card>
   <p className="text-sm font-medium text-secondary">Capability review</p>
@@ -43,7 +43,7 @@ import { Card, RadarChart } from "jenosize-ui";
       { key: "thisYear", label: "This year" },
       { key: "lastYear", label: "Last year" },
     ]}
-    palette="categorical"
+    palette={[token("utility-brand-600"), token("utility-blue-600")]}
     max={100}
     aria-label="Capability review"
   />
@@ -57,7 +57,7 @@ import { Card, RadarChart } from "jenosize-ui";
 | `data`         | `readonly T[]`                                     | —                           | One row per spoke, with a column per series.                                                                                                                                                                                                                                                                                                                                                             |
 | `angle`        | `keyof T & string`                                 | —                           | The category column — one spoke per row. Named `angle` rather than `x` because there is no x here.                                                                                                                                                                                                                                                                                                       |
 | `series`       | `readonly ChartSeries<NoInfer<T>>[]`               | —                           | `{ key, label, color? }` per plotted column. **Order drives colour order.**                                                                                                                                                                                                                                                                                                                              |
-| `palette`      | `"brand" \| "categorical"`                         | **`"brand"`**               | A multi-series radar usually wants `categorical` — see Variants.                                                                                                                                                                                                                                                                                                                                         |
+| `palette`      | `readonly string[]`                                | **`[]`**                    | An ordered list of CSS colours; `[]` is the house brand ramp. A multi-series radar wants distinct hues — see Variants. `token("utility-blue-600")` spells a house colour as a value. See [the family overview](./chart.md#the-palette).                                                                                                                                                                  |
 | `max`          | `number \| "auto"`                                 | **`"auto"`**                | Radius domain. A fixed value is what makes two radars comparable side by side.                                                                                                                                                                                                                                                                                                                           |
 | `gridRings`    | `number`                                           | `4`                         | Concentric grid rings — **and therefore the pill values**, since a ring IS a labelled tick. A **target, not a guarantee**: the engine rounds the domain into whole steps, so a small one yields fewer (`gridRings={5}` on `[0,5]` renders 4) and anything under 2 floors to 2. Round labels are arithmetic — on `[0,100]`, 3 → `0/50/100` and 5 → `0/25/50/75/100`, while the default 4 → `0/35/70/100`. |
 | `height`       | `number`                                           | `320`                       | Plot height in px.                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -67,11 +67,12 @@ import { Card, RadarChart } from "jenosize-ui";
 | `tooltipTone`  | `"surface" \| "inverse"`                           | `"surface"`                 | The hover tooltip's surface — the SAME union `<Tooltip>` takes. Both members are correct in **both themes** (the light/dark split lives in the tokens); this picks the tooltip's relationship to the page. `surface` is a raised panel, `inverse` the always-dark chip for a dark stage or imagery.                                                                                                      |
 | `emptyMessage` | `string`                                           | `"No data to display"`      | Shown when `data` is empty; the engine is not mounted.                                                                                                                                                                                                                                                                                                                                                   |
 | `aria-label`   | `string`                                           | `undefined`                 | Names the `<figure>` and captions the data table.                                                                                                                                                                                                                                                                                                                                                        |
+| `labels`       | `ChartLabels`                                      | —                           | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`.                                                                                                                                                                                                                                                      |
 | `className`    | `string`                                           | `undefined`                 | **Layout/spacing only**, merged via `cn()`.                                                                                                                                                                                                                                                                                                                                                              |
 
 ## Variants
 
-**`palette`** — radar polygons overlap and are filled at 20%, so two shades of one hue stop being separable exactly where the chart is most interesting. `categorical` is usually right here.
+**`palette`** — radar polygons overlap and are filled at 20%, so two shades of one hue stop being separable exactly where the chart is most interesting. Distinct hues are usually right here; the default `[]` brand ramp is not.
 
 **`max`** — on `"auto"` each chart scales to its own largest value, so two radars of very different magnitudes look identical. A fixed `max` is the only thing that keeps a side-by-side honest, which is the actual use for the prop.
 
@@ -83,7 +84,7 @@ import { Card, RadarChart } from "jenosize-ui";
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **hover**               | The tooltip follows the cursor, and the mark shows an active dot **in the series' own colour** (the reference hardcodes brand on every series — a bug at more than one). |
 | **empty** (`data` `[]`) | `emptyMessage`, centred in the plot box. **The engine is never mounted** — a chart over `[]` renders axes with no domain and looks broken rather than empty.             |
-| **too many series**     | The palette cycles past six and a dev warning names the count, once per mount.                                                                                           |
+| **too many series**     | A series list longer than the palette cycles, and a dev warning names the count, once per mount.                                                                         |
 | **narrow container**    | The container re-measures and the axis thins its ticks (`preserveStartEnd` keeps the first and last).                                                                    |
 | **mount**               | No animation, deliberately.                                                                                                                                              |
 
@@ -115,7 +116,7 @@ no `useChart()` hook, no aggregation. Specific to this component:
 
 **Do** set a fixed `max` whenever two radars will be seen together.
 
-**Do** use `palette="categorical"` for more than one series.
+**Do** pass distinct hues for more than one series.
 
 **Don't** put more than three series on one radar; overlapping filled polygons stop being readable fast.
 

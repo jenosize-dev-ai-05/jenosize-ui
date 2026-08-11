@@ -2,11 +2,13 @@ import * as React from "react";
 
 import { cn } from "../../../lib/cn";
 import { dayKey, formatIn } from "../../../lib/date";
+import { useLabels } from "../../../lib/labels";
 import { Popover } from "../../popover/Popover";
 import { DAY_ATTR, useCalendarDrag } from "../drag";
 import { LaneGhost } from "../DragGhost";
 import { EventChip } from "../EventChip";
 import { useGrabMode } from "../grab";
+import { CALENDAR_LABELS } from "../labels";
 import {
   BAR_GAP_PX,
   BAR_PX,
@@ -70,6 +72,7 @@ const MONTH_CELL_BUDGET = 4;
  * Tab-reachable without a focus trap.
  */
 export function MonthView<E extends CalendarEvent>({ instance, size, focusRef }: ViewProps<E>) {
+  const t = useLabels("calendar", CALENDAR_LABELS, undefined);
   const { config, layout, visibleEvents, onEventClick, onSlotClick, canPlace, draft } = instance;
   const { monthRows, lanes } = layout;
 
@@ -142,7 +145,7 @@ export function MonthView<E extends CalendarEvent>({ instance, size, focusRef }:
                       keyboard-reachable and announces its own date. */}
                   <button
                     type="button"
-                    aria-label={placeable ? dayName : `${dayName} (unavailable)`}
+                    aria-label={placeable ? dayName : t.unavailable({ name: dayName })}
                     disabled={!placeable}
                     onClick={placeable ? () => onSlotClick(wholeDay) : undefined}
                     // A press-and-sweep across cells becomes a multi-day create; a press that never

@@ -11,8 +11,8 @@
 
 ```
 <Callout>
- ├─ icon container   (aria-hidden — one raised rounded square; `tone` tints the glyph inside it)
- │   …or illustration (aria-hidden — the page-scale drawing; `icon` XOR `illustration`, and no `tone`)
+ ├─ icon container   (aria-hidden — one raised rounded square; `color` tints the glyph inside it)
+ │   …or illustration (aria-hidden — the page-scale drawing; `icon` XOR `illustration`, and no `color`)
  ├─ title            (the headline)
  ├─ description      (one line: what would put content here)
  └─ actions[]        (bounded label + onClick/href rows, each with an optional `leading` node)
@@ -48,26 +48,26 @@ import { Callout } from "jenosize-ui";
 
 ### `Callout`
 
-| Prop           | Type                                                                                                                               | Default     | Description                                                                                        |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
-| `title`        | `React.ReactNode`                                                                                                                  | —           | The headline. Say what is true, not what is missing — "No approvals waiting" beats "Empty".        |
-| `description`  | `React.ReactNode`                                                                                                                  | —           | One line explaining what would put content here, or what to do next.                               |
-| `icon`         | `React.ReactNode`                                                                                                                  | —           | A glyph, shown in the icon container. Sized and tinted by the component. Excludes `illustration`.  |
-| `illustration` | `"box" \| "cloud" \| "credit-card" \| "documents"`                                                                                 | —           | A page-scale drawing instead of a glyph. Takes the block's own `size`. Excludes `icon` AND `tone`. |
-| `tone`         | `SemanticColor`                                                                                                                    | `"neutral"` | Tints the icon container's GLYPH. Available only beside `icon`.                                    |
-| `size`         | `"sm" \| "md" \| "lg"`                                                                                                             | `"md"`      | `sm` inside a card, `md` the default, `lg` for a full page. Scales the action buttons too.         |
-| `actions`      | `readonly { label: string; onClick?: () => void; href?: string; leading?: React.ReactNode; variant?: "primary" \| "secondary" }[]` | —           | Bounded action rows. Deliberately not a node slot.                                                 |
-| `className`    | `string`                                                                                                                           | —           | Layout/spacing only, merged via `cn()`. Never restyles internals.                                  |
+| Prop           | Type                                                                                                                               | Default     | Description                                                                                         |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------- |
+| `title`        | `React.ReactNode`                                                                                                                  | —           | The headline. Say what is true, not what is missing — "No approvals waiting" beats "Empty".         |
+| `description`  | `React.ReactNode`                                                                                                                  | —           | One line explaining what would put content here, or what to do next.                                |
+| `icon`         | `React.ReactNode`                                                                                                                  | —           | A glyph, shown in the icon container. Sized and tinted by the component. Excludes `illustration`.   |
+| `illustration` | `"box" \| "cloud" \| "credit-card" \| "documents"`                                                                                 | —           | A page-scale drawing instead of a glyph. Takes the block's own `size`. Excludes `icon` AND `color`. |
+| `color`        | `SemanticColor`                                                                                                                    | `"neutral"` | Tints the icon container's GLYPH. Available only beside `icon`.                                     |
+| `size`         | `"sm" \| "md" \| "lg"`                                                                                                             | `"md"`      | `sm` inside a card, `md` the default, `lg` for a full page. Scales the action buttons too.          |
+| `actions`      | `readonly { label: string; onClick?: () => void; href?: string; leading?: React.ReactNode; variant?: "primary" \| "secondary" }[]` | —           | Bounded action rows. Deliberately not a node slot.                                                  |
+| `className`    | `string`                                                                                                                           | —           | Layout/spacing only, merged via `cn()`. Never restyles internals.                                   |
 
 ## Variants
 
-- **`tone`** — `neutral` (**default**) · `brand` · `success` · `warning` · `error` · `info`.
+- **`color`** — `neutral` (**default**) · `brand` · `success` · `warning` · `error` · `info`.
   Reaches **only** the icon container; the copy stays neutral so the message, not the colour,
   carries the meaning. Inside that container it reaches **only the glyph** — the box itself is
-  **one treatment for every tone**: Untitled UI's `FeaturedIcon` **`modern`**, a raised rounded
+  **one treatment for every colour**: Untitled UI's `FeaturedIcon` **`modern`**, a raised rounded
   square (`bg-primary_alt` + `shadow-skeuomorphic` + a hairline `ring-primary`). The shape is
-  **not** a function of `tone`. It was once — `neutral` took this box and the five colours took a
-  soft tinted circle — and two silhouettes in one six-cell tone grid read as two different kinds of
+  **not** a function of `color`. It was once — `neutral` took this box and the five colours took a
+  soft tinted circle — and two silhouettes in one six-cell colour grid read as two different kinds of
   object. UUI ships no soft-wash-on-square theme (`light` is the circle, `modern` the square), so
   unifying on the square means unifying on `modern`, where colour lands on the glyph.
 
@@ -126,10 +126,10 @@ button hover / focus-visible / active / disabled treatments unchanged.
   They are not collapsible into one prop: `icon` is a caller-supplied NODE, `illustration` a member
   of a closed set we author, and a `ReactNode | IllustrationType` union would swallow the union
   whole (a string is a valid `ReactNode`) and take the autocomplete with it.
-- **`tone` rides in that union too, and only on the icon side.** Its one job is tinting the glyph,
-  and an illustration has no tone axis at all (see `docs/components/illustration.md`: a drawing is
+- **`color` rides in that union too, and only on the icon side.** Its one job is tinting the glyph,
+  and an illustration has no colour axis at all (see `docs/components/illustration.md`: a drawing is
   not a status signal, so a coloured ramp was shipped and then reverted). Under `illustration` there
-  is nothing for it to colour, so `<Callout illustration="cloud" tone="error" />` does not compile —
+  is nothing for it to colour, so `<Callout illustration="cloud" color="error" />` does not compile —
   the same rule, applied to the same union, rather than a prop that sits there doing nothing.
 - No decorative background patterns, avatar rings, marquee grids, or file-type icons (Untitled UI
   ships these alongside the illustration as onboarding flourish; only the illustration is a state

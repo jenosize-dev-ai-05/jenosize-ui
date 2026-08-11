@@ -27,6 +27,7 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { SLOT_OPTIONS, slotCode, slotProps, type SlotChoice } from "../ui/controls/slotControls";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
@@ -2067,6 +2068,29 @@ function ComboboxSlotsStory() {
     </ExampleBlock>
   );
 }
+const COMBOBOX_LABELS_NOTE =
+  "The trigger's “Show options”, the clear button, each selected chip's remove button, and the “Create …” row — all spoken names the caller never supplies. `placeholder` and `emptyMessage` are also keys here, but only as the default a per-instance prop overrides.";
+
+const COMBOBOX_LABELS_CODE = `import { Combobox, JenosizeUIProvider } from "jenosize-ui";
+
+<JenosizeUIProvider
+  labels={{
+    combobox: {
+      showOptions: "แสดงตัวเลือก",
+      clear: "ล้าง",
+      // Each chip's remove button names the value it removes.
+      removeValue: (c) => \`ลบ \${c.label}\`,
+      create: (c) => \`สร้าง “\${c.query}”\`,
+    },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+{/* \`placeholder\` and \`emptyMessage\` are CONTENT props: they win over the table, which only
+    supplies what they fall back to. That is what made this seam non-breaking. */}
+<Combobox options={options} placeholder="ค้นหาพนักงาน" emptyMessage="ไม่พบผลลัพธ์" />`;
+
 export function ComboboxPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -2741,6 +2765,7 @@ const [value, setValue] = useState<string | null>("jp");
         </div>
       </ExampleBlock>
       <ComboboxSlotsStory />
+      <LabelsBlock note={COMBOBOX_LABELS_NOTE} code={COMBOBOX_LABELS_CODE} />
     </div>
   );
 }

@@ -1,6 +1,19 @@
 import * as React from "react";
 
-import { Avatar, Badge, Button, Callout, Card, Indicator, Switch, type CardPadding, type CardVariant, type PanelDividers } from "../../src";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Callout,
+  Card,
+  Indicator,
+  SURFACE_SHADOWS,
+  Switch,
+  type CardPadding,
+  type CardShadow,
+  type CardVariant,
+  type PanelDividers,
+} from "../../src";
 import { AlertTriangleIcon, CreditCardIcon, EllipsisIcon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -11,7 +24,7 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
 
-const VARIANTS: CardVariant[] = ["elevated", "outlined", "subtle"];
+const VARIANTS: CardVariant[] = ["outlined", "subtle"];
 const PADDINGS: CardPadding[] = ["none", "sm", "md", "lg"];
 /** The library-wide rule vocabulary, plus the named off state. */
 const DIVIDERS: PanelDividers[] = ["none", "line", "dot", "dashed"];
@@ -20,6 +33,7 @@ const DIVIDERS: PanelDividers[] = ["none", "line", "dot", "dashed"];
 
 interface Cfg {
   variant: CardVariant;
+  shadow: CardShadow;
   padding: CardPadding;
   dividers: PanelDividers;
   title: string;
@@ -32,7 +46,8 @@ interface Cfg {
 
 function buildCardCode(c: Cfg): string {
   const p: string[] = [];
-  if (c.variant !== "elevated") p.push(`variant="${c.variant}"`);
+  if (c.variant !== "outlined") p.push(`variant="${c.variant}"`);
+  if (c.shadow !== "none") p.push(`shadow="${c.shadow}"`);
   if (c.padding !== "md") p.push(`padding="${c.padding}"`);
   if (c.dividers !== "none") p.push(`dividers="${c.dividers}"`);
   if (c.leading) p.push('leading={<Avatar size="sm" name="Olivia Rhye" />}');
@@ -47,7 +62,8 @@ function buildCardCode(c: Cfg): string {
 
 function CardPlayground() {
   const [cfg, setCfg] = React.useState<Cfg>({
-    variant: "elevated",
+    variant: "outlined",
+    shadow: "sm",
     padding: "md",
     dividers: "none",
     title: "Team plan",
@@ -73,6 +89,7 @@ function CardPlayground() {
         <Card variant="outlined" padding="lg" className="flex min-h-[220px] items-center justify-center">
           <Card
             variant={cfg.variant}
+            shadow={cfg.shadow}
             padding={cfg.padding}
             dividers={cfg.dividers}
             leading={cfg.leading ? <Avatar size="sm" name="Olivia Rhye" /> : undefined}
@@ -88,6 +105,13 @@ function CardPlayground() {
 
         <ControlPanel>
           <ControlSelect label="Variant" value={cfg.variant} options={VARIANTS} onChange={(v) => set("variant", v)} />
+          <ControlSelect
+            label="Shadow"
+            value={cfg.shadow}
+            options={SURFACE_SHADOWS}
+            onChange={(v) => set("shadow", v)}
+            hint={cfg.variant === "subtle" ? "A well takes the shadow but never the lifted fill — so in dark this changes nothing." : undefined}
+          />
           <ControlSelect label="Padding" value={cfg.padding} options={PADDINGS} onChange={(v) => set("padding", v)} />
           <ControlSelect label="Dividers" value={cfg.dividers} options={DIVIDERS} onChange={(v) => set("dividers", v)} />
           <ControlTextInput label="Title" value={cfg.title} onChange={(v) => set("title", v)} />
@@ -317,9 +341,9 @@ export function CardPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Nesting — `subtle` inside `elevated`"
-        description="A well inside a card recedes; an elevated card inside an elevated card just reads as a mistake."
-        code={`<Card title="Deployment" description="main @ 4f2a19c">
+        title="Nesting — a `subtle` well inside a lifted card"
+        description="A well inside a card recedes; a second lifted card inside a lifted one just reads as a mistake. Nest the fill, not the shadow."
+        code={`<Card shadow="sm" title="Deployment" description="main @ 4f2a19c">
   <Card variant="subtle" padding="sm">
     <span className="font-mono text-xs text-tertiary">
       build succeeded in 42s
@@ -327,7 +351,7 @@ export function CardPage() {
   </Card>
 </Card>`}
       >
-        <Card title="Deployment" description="main @ 4f2a19c" className="w-full max-w-md">
+        <Card shadow="sm" title="Deployment" description="main @ 4f2a19c" className="w-full max-w-md">
           <Card variant="subtle" padding="sm">
             <span className="font-mono text-xs text-tertiary">build succeeded in 42s</span>
           </Card>
@@ -335,16 +359,44 @@ export function CardPage() {
       </ExampleBlock>
 
       {/* ── reference ───────────────────────────────────────────────────────── */}
-      <Category title="Reference" description="Every variant and padding, plus the header/footer permutations. Flip each block to dark with the toolbar." />
+      <Category
+        title="Reference"
+        description="Every variant, shadow step and padding, plus the header/footer permutations. Flip each block to dark with the toolbar."
+      />
 
       <ExampleBlock
         title="Variants"
-        description="elevated (default) · outlined · subtle. All three ring the edge, and each has its OWN fill — a variant that differed only by shadow was invisible in dark and out-contrasted by its own hairline in light. Flip to dark: elevated steps up a stop, subtle steps down, because a black shadow cannot render there."
+        description="outlined (default) · subtle. Edge + fill only — the lift is its own prop. Both ring the edge, and each has its OWN fill, so no two cards ever paint the same box. Flip to dark: outlined sits flush with the page, subtle steps down to pure black."
       >
-        <div className="grid w-full gap-4 sm:grid-cols-3">
-          <Card variant="elevated" title="elevated" description="Lifts off the page." />
-          <Card variant="outlined" title="outlined" description="Flush — nested or repeated." />
+        <div className="grid w-full gap-4 sm:grid-cols-2">
+          <Card variant="outlined" title="outlined" description="Flush with the page." />
           <Card variant="subtle" title="subtle" description="A sunken well." />
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Shadow"
+        description="none (default) · xs · sm · md · lg · xl · 2xl — the design system's published scale, straight off theme.css's --shadow-*. Any step but `none` ALSO raises the fill one stop, and flipping to dark is the reason: a black shadow at 3–18% opacity composites to a 1/255 step there, so in dark the fill is the entire lift and every card below draws the identical shadow — nothing."
+      >
+        <div className="grid w-full gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {SURFACE_SHADOWS.map((s) => (
+            <Card key={s} shadow={s}>
+              <span className="text-sm font-medium text-primary">shadow=&quot;{s}&quot;</span>
+            </Card>
+          ))}
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Shadow on a `subtle` well"
+        description="A well takes the box-shadow but keeps its own fill — giving it the lifted one would render it as an `outlined` card, which is the one-box-drawn-twice defect the split exists to prevent. So in dark these are all the same card."
+      >
+        <div className="grid w-full gap-6 sm:grid-cols-3">
+          {(["none", "sm", "lg"] as const).map((s) => (
+            <Card key={s} variant="subtle" shadow={s}>
+              <span className="text-sm font-medium text-primary">subtle · shadow=&quot;{s}&quot;</span>
+            </Card>
+          ))}
         </div>
       </ExampleBlock>
 
@@ -387,7 +439,7 @@ export function CardPage() {
       </ExampleBlock>
 
       <ExampleBlock title="Body-only" description="The bare surface — no chrome, no imposed layout. This is what most callers reach for.">
-        <div className="grid w-full gap-4 sm:grid-cols-3">
+        <div className="grid w-full gap-4 sm:grid-cols-2">
           {VARIANTS.map((v) => (
             <Card key={v} variant={v}>
               <span className="text-sm text-primary">A plain {v} box.</span>

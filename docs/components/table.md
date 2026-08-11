@@ -62,7 +62,7 @@ const table = useTable({
   pagination
   rowActions={(r) => [
     { display: "icon", label: "Edit", icon: <Pencil />, onClick: () => edit(r) },
-    { display: "icon", label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => remove(r), confirm: { title: `Delete ${r.name}?` } },
+    { display: "icon", label: "Delete", icon: <Trash2 />, color: "error", onClick: () => remove(r), confirm: { title: `Delete ${r.name}?` } },
   ]}
 />;
 ```
@@ -102,6 +102,7 @@ Every prop here describes the **view**. Data and behaviour live on the `useTable
 | `stickyHeader`    | `boolean`                                                | `false`             | Freezes the header inside the scroller. Needs `maxHeight` to mean anything.                                                                                                                                                                                                                                                                                                               |
 | `maxHeight`       | `number`                                                 | —                   | Scroller height in CSS pixels.                                                                                                                                                                                                                                                                                                                                                            |
 | `responsive`      | `"scroll" \| "cards"`                                    | `"scroll"`          | `cards` re-renders each row as a stacked label/value card below `md`.                                                                                                                                                                                                                                                                                                                     |
+| `labels`          | `TableLabels`                                            | —                   | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`.                                                                                                                                                                                                                                       |
 | `className`       | `string`                                                 | —                   | Layout/spacing only, merged via `cn()`. Never restyles internals.                                                                                                                                                                                                                                                                                                                         |
 
 ### `useTable` options
@@ -255,7 +256,7 @@ const counts = table.facetCounts("status");
   into the default branch and then complain about a missing `icon` — an error pointing at the wrong
   prop. Under `icon` the glyph IS the button, so `icon` is required there and optional on `link`.
   A `menu` slot takes `RowMenuItem`s (groups, separators and submenus, not just actions) and closes
-  off `onClick`/`href`/`confirm`/`tone`/`icon` with `never`. See [Row actions](#row-actions).
+  off `onClick`/`href`/`confirm`/`color`/`icon` with `never`. See [Row actions](#row-actions).
 
 ## States
 
@@ -333,7 +334,7 @@ single row can mix all three:
       items: [
         { label: "Resend invite", onClick: () => invite(r) },
         { separator: true },
-        { label: "Delete", tone: "error", onClick: () => remove(r), confirm: { title: `Delete ${r.name}?`, confirmLabel: "Delete" } },
+        { label: "Delete", color: "error", onClick: () => remove(r), confirm: { title: `Delete ${r.name}?`, confirmLabel: "Delete" } },
       ],
     },
   ]}
@@ -374,8 +375,8 @@ column rendering invisible.
 
 ```tsx
 // a click — optionally routed through the table's ONE shared confirmation dialog
-{ display: "icon", label: "Delete", icon: <Trash2 />, tone: "error", onClick: () => remove(row),
-  confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" } }
+{ display: "icon", label: "Delete", icon: <Trash2 />, color: "error", onClick: () => remove(row),
+  confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete", cancelLabel: "Keep" } }
 
 // a link — renders a real <a>, so ⌘-click, middle-click and "copy link address" all work.
 // `onClick` may ride along for analytics; it fires and the browser still navigates.
@@ -390,14 +391,48 @@ column rendering invisible.
 `disabled` wins over `href` in both inline presentations: `<a>` has no disabled state, so dropping the
 href is what actually makes the action inert rather than merely grey.
 
-### `tone` tints the glyph, and now in every presentation
+The confirm object is `{ title, description?, confirmLabel?, cancelLabel? }`. **`confirmLabel` is per
+action** — the verb belongs to the deed ("Delete", "Revoke") — while **`cancelLabel` defaults to the
+`table.cancel` label**, because "stop" is one word for a whole app. Declare it once on the provider and
+no action repeats it:
 
-`tone` is the library's six-tone `SemanticColor` axis. On a `link` slot it is the Button's `color`, in
+```tsx
+<JenosizeUIProvider labels={{ table: { cancel: "ยกเลิก" } }}>
+```
+
+### `disabledReason` — why an action is unavailable
+
+`disabled` says an action cannot be used; `disabledReason` says why, and **only the library can render
+it**. A disabled control emits no pointer events, so an explanation has to hang off a focusable
+wrapper — and `Table` builds the trigger itself, so a page never holds an element to wrap. (The same
+page CAN explain a disabled `Button`, because it owns that one. That asymmetry is the whole argument.)
+
+```tsx
+rowActions={(row) => [
+  { display: "icon", label: "Delete", icon: <Trash2 />, disabled: !canManage, disabledReason: t("No permission to manage"), onClick: () => remove(row) },
+]}
+```
+
+It renders per presentation, because a tooltip is not available in all three:
+
+| slot                  | how the reason shows                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `icon` · `link`       | a `<Tooltip>` on a focusable wrapper the cell owns — `tabIndex={0}`, because a disabled control leaves the tab order and would take its reason with it |
+| `menu` (a row)        | supporting text under the row's label; a popover anchored inside an open popover is its own problem                                                    |
+| `menu` (the ⋮ itself) | the trigger's own tooltip + wrapper, and no menu is mounted at all — it could never open                                                               |
+
+In every case the reason joins the control's **accessible name**, so it is announced without a hover.
+Ignored unless `disabled`.
+
+### `color` tints the glyph, and now in every presentation
+
+`color` is the library's six-tone `SemanticColor` axis — the same prop, spelled the same way, that
+`Button`, `Badge` and `Callout` take. On a `link` slot it IS the Button's `color`, in
 a menu it maps to the row's `destructive` variant, and on an `icon` slot it is
 `<ButtonUtility color>` — the **glyph**, while `variant="tertiary"` keeps the box a ghost. A
 destructive row action is therefore a ghost button with a red mark, never a red button.
 
-The icon path used to drop `tone` on the floor (`ButtonUtility` had no colour axis at all), so the one
+The icon path used to drop the colour on the floor (`ButtonUtility` had no colour axis at all), so the one
 action the three presentations disagreed about was the destructive one. Note the token families
 differ and that is correct: an icon is non-text foreground (`text-fg-error-primary`), a menu row is
 type (`text-error-primary`). They carry the same value in light and diverge in dark — house rule §7.
@@ -420,7 +455,7 @@ and reuses the rest:
     ] },
     { type: "checkbox", label: "Pinned", defaultChecked: false },   // a toggle row
     { separator: true },
-    { label: "Delete", tone: "error", onClick: () => remove(r),     // still a row ACTION
+    { label: "Delete", color: "error", onClick: () => remove(r),     // still a row ACTION
       confirm: { title: `Delete ${r.name}?`, confirmLabel: "Delete" } },
   ] }
 ```
@@ -433,7 +468,7 @@ and reuses the rest:
   `RowAction.icon`, so one array is written in one vocabulary.
 - These kinds belong to the **menu only**. A separator is meaningless as a top-level slot, so
   `RowActionSlot` rejects one.
-- **A menu is not an action**, so the slot closes `onClick`, `href`, `confirm`, `tone` and `icon` off
+- **A menu is not an action**, so the slot closes `onClick`, `href`, `confirm`, `color` and `icon` off
   with `never` rather than merely omitting them. A trigger that both opens a menu and does something
   else is two controls; a JavaScript gate on opening a popup gates nothing; a red ⋮ mislabels a menu
   whose rows are mixed; and the ⋮ is the component's own fixed glyph (§4) — in a mixed row it is also
@@ -460,7 +495,7 @@ and the cell renders exactly the slots you wrote. To collapse actions, write the
 The prop this replaces was not merely unused, it was wrong. `max` defaulted to **3** and
 `slice(0, max - 1)` kept the HEAD, so a four-action row rendered its first two inline and swallowed
 everything from index 2 into a ⋮ nobody asked for. The action that vanished was the LAST one — by
-convention the trailing `tone: "error"` Delete. A destructive action silently relocating into a menu
+convention the trailing `color: "error"` Delete. A destructive action silently relocating into a menu
 is the opposite of what a cap is for.
 
 **The icon controls are `<ButtonUtility variant="tertiary">`** — ghosts, and the affordance answers
@@ -674,14 +709,51 @@ Four decisions worth knowing, because each one is a bug if you build this by han
 - Sortable headers are real `<button>`s and the `<th>` carries `aria-sort`.
 - Selection controls are labelled per row; the select-all reports `mixed` for a partial page.
 - A tree stays a plain `<table>` and describes itself with `aria-expanded` + `aria-level`. It
-  deliberately does NOT claim `role="treegrid"`: that role promises two-dimensional arrow-key
-  navigation over a roving tabindex, which this component does not implement, and swapping the role
-  mid-interaction made assistive tech rebuild its table model and lose the user's cursor.
+  deliberately does NOT claim `role="treegrid"`: that role promises **two-dimensional** navigation —
+  cell by cell, across columns — which this component does not implement (row navigation, below, is
+  one-dimensional), and swapping the role mid-interaction made assistive tech rebuild its table model
+  and lose the user's cursor.
 - The disclosure lives in the first cell of a tree, so chevron and label indent together; a table
   with only `detail` panels keeps a leading chevron gutter instead.
 - The bulk-bar count is `aria-live="polite"`, and `Escape` clears the selection from anywhere.
 - The card-stack path emits a real `<ul>`/`<li>` list — a `<table>` cannot become cards without
   `display:block` on `tr`/`td`, which would destroy the accessibility tree.
+
+### Keyboard
+
+Rows are navigable whenever a row is a **control** — that is, whenever `selection` is on or `rowClick`
+is a function. Everything here is `Table`'s to provide: it renders the `<tr>`s, so no page can put a
+tabindex on one, own the focus order, or bind a key to it.
+
+| key             | what it does                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------- |
+| `Tab`           | enters the body — **one** stop for the whole table, not one per row (roving tabindex)                 |
+| `↓` / `↑`       | move between rows. Clamped at both ends, never wrapped                                                |
+| `Home` / `End`  | first / last row                                                                                      |
+| `Space`         | toggle the focused row's selection. Falls through to `Enter`'s action when there is nothing to select |
+| `Enter`         | run a function `rowClick`                                                                             |
+| `Shift`+`↓`/`↑` | extend the selection from the anchor — the row you last landed on deliberately                        |
+| `Shift`+click   | the same range, by pointer. Does **not** also fire `rowClick`                                         |
+| `Escape`        | clear the selection, from anywhere in the table                                                       |
+
+Four things worth knowing, each of which was a decision:
+
+- **The tab stop rovers.** Exactly one row carries `tabIndex={0}` and the rest `-1`. A stop per row
+  would be 50 stops on a 50-row page, each repeating the checkbox already inside it — which is the
+  rule that kept rows unfocusable before this existed. Roving keeps the count at one and still lets the
+  arrows reach every row.
+- **The active row is tracked by ID, not index.** Sorting, filtering and paging all reorder the array
+  underneath it. When that row leaves the view the stop falls back to the first row, so a table can
+  never end up with no way in.
+- **`Shift` extends from a fixed anchor**, so a second `Shift`+`↓` grows one range instead of starting
+  a new one. It is additive: three scattered rows already ticked plus a swept block is four groups, not
+  one — because Shift means extend, not replace.
+- **A disabled row still takes the arrows** but ignores `Space`. Skipping it entirely would make the
+  arrow path depend on data the user cannot see; swallowing the key stops the page scrolling, which
+  would read as the table having lost focus.
+
+The engine call behind the range is `table.selectRange(fromId, toId)` — additive, ordered by what is
+on screen rather than by the source array, and inert outside `selection: "multiple"`.
 
 ## Fixed by design (what we deliberately do NOT expose)
 

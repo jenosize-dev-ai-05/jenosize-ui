@@ -32,7 +32,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 
-import { ROOT, allSemanticClasses, semanticUtilityRe } from "./theme-lib.mjs";
+import { ROOT, allSemanticClasses, readTheme, semanticUtilityRe } from "./theme-lib.mjs";
 
 const SHEET = join(ROOT, "dist/styles.css");
 const SCAN = ["src/components", "src/lib", "src/form", "src/theme"];
@@ -124,7 +124,53 @@ if (used.size === 0) {
 
 const missing = [...used].filter(([cls]) => !sheet.includes(toSelector(cls))).sort(([a], [b]) => a.localeCompare(b));
 
+/* ── The second assertion: every colour token is DECLARED, not just every class EMITTED ──────────
+ *
+ * The check above is about classes. This one is about the custom properties underneath them, and it
+ * exists because the two can now come apart.
+ *
+ * A token read through a class cannot go missing on its own: Tailwind emits the utility and the var
+ * together, or neither. A token read as a VALUE can — `token()` (`src/lib/token.ts`) and the chart
+ * palette (`src/components/chart/palette.ts`) both hand `var(--color-…)` to an inline `style`, and
+ * nothing in that path is a class for Tailwind to key on. A pruned var there is invalid at
+ * computed-value time, so `color` — inherited — silently keeps the ancestor's value and the mark
+ * paints the wrong colour. No warning, no error, and the light/dark asymmetry (`.dark` is a literal
+ * rule and always complete) means it survives a dark screenshot.
+ *
+ * `@theme static` in `theme.css` is what makes this pass; measured before it, 9 of 127 were absent.
+ * This asserts the outcome rather than the mechanism, so it still holds if the mechanism changes.
+ */
+/* `[{};]`, not `[};]`: the sheet is minified and the primitive ramps sit in `@layer theme{:root,
+ * :host{…}}`, so the rule that matters is preceded by an OPENING brace. Omitting it found the
+ * second `:root` block and missed the first — reporting 18 phantom failures. */
+const ROOT_RULE = /(^|[{};])\s*([^{};]*:root[^{}]*)\{/g;
+const rootDeclarations = new Set();
+for (const m of sheet.matchAll(ROOT_RULE)) {
+  const open = m.index + m[0].length - 1;
+  let depth = 0;
+  for (let i = open; i < sheet.length; i++) {
+    if (sheet[i] === "{") depth++;
+    else if (sheet[i] === "}" && --depth === 0) {
+      for (const d of sheet.slice(open + 1, i).matchAll(/(--[a-z0-9_-]+)\s*:/g)) rootDeclarations.add(d[1]);
+      break;
+    }
+  }
+}
+const undeclared = [...readTheme().light.keys()].filter((n) => n.startsWith("--color-") && !rootDeclarations.has(n));
+
 const check = process.argv.includes("--check");
+
+if (undeclared.length) {
+  console.error(`✖ ${undeclared.length} colour token(s) theme.css declares are ABSENT from dist/styles.css's :root:\n`);
+  for (const n of undeclared.slice(0, 12)) console.error(`  ${n}`);
+  if (undeclared.length > 12) console.error(`  … +${undeclared.length - 12} more`);
+  console.error("\n  Tailwind tree-shakes @theme vars nothing references. That is harmless for a token read");
+  console.error("  through a CLASS and silent breakage for one read as a VALUE — `token()` and the chart");
+  console.error("  palette both emit `var(--color-…)` into an inline style, where an undeclared property");
+  console.error("  falls back to the inherited colour with no warning, in LIGHT ONLY.");
+  console.error("  Fix: keep `@theme static` in src/styles/theme.css (see its header).\n");
+  if (check) process.exit(1);
+}
 
 if (missing.length === 0) {
   console.log(`✓ dist/styles.css complete — ${used.size} semantic-token utilities used by src/, every one emitted`);

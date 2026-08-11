@@ -283,19 +283,21 @@ items become `treatment`.
 | `disabled`              | `boolean`                                        | `false` | Blocks click, keyboard AND drop, and reaches `Field.Root`.                                                                                                                           |
 | `fullWidth`             | `boolean`                                        | `true`  | Whether the field column takes `w-full`. Bound the field with a width in `className` instead of turning this off.                                                                    |
 | `render`                | `useRender.RenderProp`                           | —       | House polymorphism for the surface element. There is no `as` prop.                                                                                                                   |
+| `labels`                | `DropzoneLabels`                                 | —       | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`.                                  |
 | `className`             | `string`                                         | —       | Layout/spacing only, merged via `cn()` onto the field column. Never restyles the surface.                                                                                            |
 
 ### `FileList`
 
-| Prop        | Type                                    | Default | Description                                                                                                                                 |
-| ----------- | --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `files`     | `readonly UploadFile[]`                 | —       | **Required.** The rows, and the only data channel — there is no self-managed mode. An empty array renders nothing at all.                   |
-| `treatment` | `"bar" \| "fill"`                       | `"bar"` | `bar` reuses `<Progress valuePosition="right">`; `fill` washes the whole row and reads a bare percentage.                                   |
-| `onRemove`  | `(file: UploadFile) => void`            | —       | Remove the row. Offered on every status EXCEPT `"uploading"`. Omit it and the affordance is absent — never a disabled ghost.                |
-| `onCancel`  | `(file: UploadFile) => void`            | —       | Stop an upload in flight. Offered only while `status === "uploading"`. The `AbortController` stays yours.                                   |
-| `onRetry`   | `(file: UploadFile) => void`            | —       | Retry. Offered only while `status === "failed"`, as a "Try again" link.                                                                     |
-| `fileIcon`  | `(file: UploadFile) => React.ReactNode` | —       | Override the 40px glyph. A function of DATA → NODE — it chooses what a glyph SAYS, never how the row is built. Never `aria-hidden`-wrapped. |
-| `className` | `string`                                | —       | Layout/spacing only, merged via `cn()` onto the `<ul>`. Never reaches a row.                                                                |
+| Prop        | Type                                    | Default | Description                                                                                                                                         |
+| ----------- | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `files`     | `readonly UploadFile[]`                 | —       | **Required.** The rows, and the only data channel — there is no self-managed mode. An empty array renders nothing at all.                           |
+| `treatment` | `"bar" \| "fill"`                       | `"bar"` | `bar` reuses `<Progress valuePosition="right">`; `fill` washes the whole row and reads a bare percentage.                                           |
+| `onRemove`  | `(file: UploadFile) => void`            | —       | Remove the row. Offered on every status EXCEPT `"uploading"`. Omit it and the affordance is absent — never a disabled ghost.                        |
+| `onCancel`  | `(file: UploadFile) => void`            | —       | Stop an upload in flight. Offered only while `status === "uploading"`. The `AbortController` stays yours.                                           |
+| `onRetry`   | `(file: UploadFile) => void`            | —       | Retry. Offered only while `status === "failed"`, as a "Try again" link.                                                                             |
+| `fileIcon`  | `(file: UploadFile) => React.ReactNode` | —       | Override the 40px glyph. A function of DATA → NODE — it chooses what a glyph SAYS, never how the row is built. Never `aria-hidden`-wrapped.         |
+| `labels`    | `FileListLabels`                        | —       | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`. |
+| `className` | `string`                                | —       | Layout/spacing only, merged via `cn()` onto the `<ul>`. Never reaches a row.                                                                        |
 
 ### `useUploads`
 

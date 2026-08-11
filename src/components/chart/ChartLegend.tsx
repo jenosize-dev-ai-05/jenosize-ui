@@ -14,8 +14,10 @@
  * layout with a real `gap` is the same answer for all six charts, and the gap is then OURS rather
  * than a residue of the engine's box arithmetic.
  *
- * The swatch inherits its colour by `bg-current` under the series' own `text-utility-*` class — the
- * same no-context CSS-inheritance mechanism `Badge seamless` uses. No context, no colour threading.
+ * The swatch inherits its colour by `bg-current` under the row's own `color` — the same no-context
+ * CSS-inheritance mechanism `Badge seamless` uses. No context, no colour threading. The row sets it
+ * inline because the series colour is a CSS VALUE now, not a class (see `palette.ts`); the label's
+ * own `text-tertiary` still wins for itself, since a class on the child beats a style on the parent.
  */
 
 import { cn } from "../../lib/cn";
@@ -24,10 +26,10 @@ import { LEGEND } from "./shared";
 
 import type { ChartLegendSide } from "./types";
 
-/** One legend row: the name the caller gave the series, and the class its mark is painted with. */
+/** One legend row: the name the caller gave the series, and the CSS colour its mark is painted with. */
 export interface ChartLegendItem {
   label: string;
-  colorClass: string;
+  color: string;
 }
 
 export interface ChartLegendContentProps {
@@ -54,7 +56,7 @@ export function ChartLegendContent({ items, placement }: ChartLegendContentProps
   return (
     <ul className={cn(LEGEND.list, isVertical ? LEGEND.vertical : LEGEND.horizontal)}>
       {items.map((item, index) => (
-        <li key={`${item.label}-${index}`} className={cn(LEGEND.item, item.colorClass)}>
+        <li key={`${item.label}-${index}`} className={LEGEND.item} style={{ color: item.color }}>
           <span className={LEGEND.swatch} />
           <span className="text-tertiary">{item.label}</span>
         </li>

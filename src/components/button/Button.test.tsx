@@ -85,10 +85,13 @@ describe("Button", () => {
     const btn = screen.getByRole("button", { name: "Learn more" });
     expect(btn.className).toContain("text-tertiary");
     expect(btn.className).not.toContain("h-10");
-    // the label span carries the fade-in underline with the gray-400 decoration hover
+    // The label span carries the fade-in underline. Its hover colour is `currentColor` for EVERY
+    // tone — the line inherits the label, exactly as the glyph does, so it follows the label's own
+    // hover step instead of restating a ramp. UUI pins a lighter decoration for gray and brand; we
+    // deliberately do not, which is the one thing this pair of assertions is guarding.
     const label = screen.getByText("Learn more");
     expect(label.className).toContain("decoration-transparent");
-    expect(label.className).toContain("group-hover:decoration-fg-quaternary");
+    expect(label.className).toContain("group-hover:decoration-current");
   });
 
   it("primary color=success/warning/info fill the AA-safe solids with a white label", () => {
@@ -106,7 +109,11 @@ describe("Button", () => {
     expect(info.className).toContain("text-fg-white");
   });
 
-  it("tints icons lighter than the label per variant (UUI data-icon layer)", () => {
+  /* A glyph INHERITS the label — no icon tint at any variant. This asserts the ABSENCE, because the
+   * thing that regresses is someone re-adding a `[&_svg]:text-*` layer: UUI ships one (an icon one
+   * ramp step lighter than the label, plus `white/60` over a solid fill) and it is the obvious thing
+   * to reach for. The only `[&_svg]` classes a Button may carry are geometry and the transition. */
+  it("gives a glyph no colour of its own — it inherits the label, at every variant", () => {
     render(
       <div>
         <Button variant="secondary">Gray</Button>
@@ -114,9 +121,13 @@ describe("Button", () => {
         <Button variant="link">Brand</Button>
       </div>
     );
-    expect(screen.getByRole("button", { name: "Gray" }).className).toContain("[&_svg]:text-fg-quaternary");
-    expect(screen.getByRole("button", { name: "Solid" }).className).toContain("[&_svg]:text-fg-white/60");
-    expect(screen.getByRole("button", { name: "Brand" }).className).toContain("[&_svg]:text-fg-brand-secondary");
+    for (const name of ["Gray", "Solid", "Brand"]) {
+      const tinted = screen
+        .getByRole("button", { name })
+        .className.split(" ")
+        .filter((c) => /^(hover:)?\[&_svg\]:text-/.test(c));
+      expect(tinted, `${name} button tints its glyph`).toEqual([]);
+    }
   });
 
   it("wraps the box-variant label in a px-0.5 span; noTextPadding drops it; links never get it", () => {

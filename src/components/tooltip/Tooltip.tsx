@@ -204,7 +204,7 @@ interface TooltipContentProps {
    * split lives in the tokens, so this is not a theme switch.
    *
    * - `surface` — a raised panel, the same recipe as the library's other floating readouts
-   *   (`Progress`'s value bubble, the drag ghost, an elevated `Card`).
+   *   (`Progress`'s value bubble, the drag ghost, a lifted `Card`).
    * - `inverse` — the always-dark chip. Reach for it over an image, a video frame, or a
    *   `bg-primary-solid` stage, where a raised light panel competes with the content.
    *
@@ -315,7 +315,7 @@ export interface TooltipProps {
    * split lives in the tokens, so this is not a theme switch.
    *
    * - `surface` — a raised panel, the same recipe as the library's other floating readouts
-   *   (`Progress`'s value bubble, the drag ghost, an elevated `Card`).
+   *   (`Progress`'s value bubble, the drag ghost, a lifted `Card`).
    * - `inverse` — the always-dark chip. Reach for it over an image, a video frame, or a
    *   `bg-primary-solid` stage, where a raised light panel competes with the content.
    *

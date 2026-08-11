@@ -3,7 +3,10 @@ import { useRender } from "@base-ui/react/use-render";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useLabels } from "../../lib/labels";
 import { XIcon } from "../icons/core";
+
+import { CLOSE_BUTTON_LABELS, type CloseButtonLabels } from "./labels";
 
 export type CloseButtonSize = "xs" | "sm" | "md" | "lg";
 export type CloseButtonTheme = "light" | "dark";
@@ -19,6 +22,10 @@ export interface CloseButtonProps extends useRender.ComponentProps<"button"> {
   theme?: CloseButtonTheme;
   /** Accessible name. @default "Close" */
   label?: string;
+  /** Override the component's own copy — what `label` defaults to. This is what Dialog,
+   *  AlertDialog, Drawer and Popover render, so one override names every overlay's close. Merges
+   *  under `<JenosizeUIProvider labels={{ closeButton }}>`; see `docs/i18n-policy.md`. */
+  labels?: CloseButtonLabels;
 }
 
 // Untitled UI CloseButton: a square ghost dismiss well on the 8px corner (`rounded-lg`),
@@ -49,7 +56,8 @@ const THEME: Record<CloseButtonTheme, string> = {
  * affordance for dialogs, banners, and slideouts. The X glyph is built in.
  */
 export function CloseButton(props: CloseButtonProps) {
-  const { render, size = "sm", theme = "light", label = "Close", disabled = false, type = "button", className, ...rest } = props;
+  const { render, size = "sm", theme = "light", label, labels, disabled = false, type = "button", className, ...rest } = props;
+  const t = useLabels("closeButton", CLOSE_BUTTON_LABELS, labels);
 
   return useRender({
     defaultTagName: "button",
@@ -60,7 +68,7 @@ export function CloseButton(props: CloseButtonProps) {
         className: cn(BASE, SIZE[size], THEME[theme], className),
         children: <XIcon />,
         disabled,
-        "aria-label": label,
+        "aria-label": label ?? t.close,
       },
       rest
     ),

@@ -27,8 +27,10 @@
 import * as React from "react";
 
 import { formatIn } from "../../lib/date";
+import { useLabels, type LabelReader } from "../../lib/labels";
 
 import { moveDraft, resizeDraft } from "./geometry";
+import { CALENDAR_LABELS } from "./labels";
 
 import type { CalendarEvent } from "./types";
 import type { UseCalendarResult } from "./use-calendar";
@@ -51,18 +53,27 @@ export interface GrabState<E extends CalendarEvent> {
 }
 
 /** `"Standup moved to Wednesday 10:30"` / `"Standup now ends at 11:30"`. */
-function describe<E extends CalendarEvent>(event: E, range: { start: Date; end: Date }, kind: "move" | "resize", instance: UseCalendarResult<E>): string {
+function describe<E extends CalendarEvent>(
+  event: E,
+  range: { start: Date; end: Date },
+  kind: "move" | "resize",
+  instance: UseCalendarResult<E>,
+  t: LabelReader<typeof CALENDAR_LABELS>
+): string {
   const { timeZone: tz, locale } = instance.config;
+  // The ctx carries an already-FORMATTED time, never a `Date` — `formatIn` owns the locale, the
+  // zone and the era, and a translation only reorders words around the result.
   if (kind === "resize") {
-    return `${event.title} now ends at ${formatIn(range.end, tz, "HH:mm", locale)}`;
+    return t.nowEndsAt({ title: event.title, time: formatIn(range.end, tz, "HH:mm", locale) });
   }
   const when = formatIn(range.start, tz, event.allDay === true ? "EEEE d MMMM" : "EEEE HH:mm", locale);
-  return `${event.title} moved to ${when}`;
+  return t.movedTo({ title: event.title, when });
 }
 
 export function useGrabMode<E extends CalendarEvent>(instance: UseCalendarResult<E>): GrabState<E> {
   const { config, canPlace, setDraft, commit, grabbed, setGrabbed } = instance;
   const [announcement, setAnnouncement] = React.useState("");
+  const t = useLabels("calendar", CALENDAR_LABELS, undefined);
 
   /** The range the grab is currently proposing, before it commits. */
   const range = React.useRef<{ start: Date; end: Date } | null>(null);
@@ -107,7 +118,7 @@ export function useGrabMode<E extends CalendarEvent>(instance: UseCalendarResult
         latest.current.setDraft({ kind: "move", event, start: event.start, end: event.end, allDay: event.allDay === true, valid: true });
         // Immediate, not debounced: this one is a response to a deliberate press, and it has to be
         // heard before the arrows mean anything.
-        setAnnouncement(`Grabbed ${event.title}. Use arrow keys to move, Enter to confirm, Escape to cancel.`);
+        setAnnouncement(t.grabbed({ title: event.title }));
         return;
       }
 
@@ -165,7 +176,7 @@ export function useGrabMode<E extends CalendarEvent>(instance: UseCalendarResult
 
       range.current = next;
       latest.current.setDraft({ kind, event, start: next.start, end: next.end, allDay, valid: true });
-      announce(describe(event, next, kind, latest.current.instance));
+      announce(describe(event, next, kind, latest.current.instance, t));
     },
     [announce, release]
   );

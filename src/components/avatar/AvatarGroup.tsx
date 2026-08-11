@@ -3,10 +3,12 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { devWarn } from "../../lib/dev-warn";
+import { useLabels } from "../../lib/labels";
 import { ScrollView } from "../../lib/scroll-area";
 import { POPUP_MOTION } from "../overlay/motion";
 import { Skeleton } from "../skeleton/Skeleton";
 
+import { AVATAR_LABELS, type AvatarLabels } from "./labels";
 import { AVATAR_SIZE, AVATAR_SHAPE } from "./shared";
 
 import type { AvatarSize, AvatarShape } from "./shared";
@@ -39,6 +41,10 @@ export interface AvatarGroupProps {
   onReveal?: () => void;
   /** Show a loading state inside the reveal popover — e.g. keep it `true` while `onReveal` fetches. */
   revealing?: boolean;
+  /** Override the Avatar family's own copy — the overflow tile, its trigger, the reveal list's
+   *  empty line and the nameless-avatar fallback. Merges under
+   *  `<JenosizeUIProvider labels={{ avatar }}>`; see `docs/i18n-policy.md`. */
+  labels?: AvatarLabels;
   /** Pass `<Avatar>` elements; their `size`/`shape` are injected by the group. */
   children?: React.ReactNode;
   /** **Layout/spacing only** (margins, alignment), merged via `cn()`. Never restyles internals. */
@@ -59,7 +65,20 @@ const OVERLAP: Record<AvatarSize, { normal: string; tight: string }> = {
 type AvatarChild = React.ReactElement<{ size?: AvatarSize; shape?: AvatarShape; name?: string; src?: string }>;
 
 export function AvatarGroup(props: AvatarGroupProps) {
-  const { max, total, size = "md", shape = "circle", spacing = "normal", "aria-label": ariaLabel, onReveal, revealing = false, children, className } = props;
+  const {
+    max,
+    total,
+    size = "md",
+    shape = "circle",
+    spacing = "normal",
+    "aria-label": ariaLabel,
+    onReveal,
+    revealing = false,
+    labels,
+    children,
+    className,
+  } = props;
+  const t = useLabels("avatar", AVATAR_LABELS, labels);
 
   if (!ariaLabel) devWarn("<AvatarGroup> should have an `aria-label` to name the list of avatars.");
 
@@ -118,7 +137,7 @@ export function AvatarGroup(props: AvatarGroupProps) {
           {canReveal ? (
             <Popover.Root onOpenChange={(open) => open && onReveal?.()}>
               <Popover.Trigger
-                aria-label={`Show ${overflow} more`}
+                aria-label={t.showMore({ count: overflow })}
                 className={cn(
                   tile,
                   "cursor-pointer transition-colors duration-100 ease-linear outline-none hover:bg-quaternary focus-visible:ring-2 focus-visible:ring-focus-ring"
@@ -154,11 +173,11 @@ export function AvatarGroup(props: AvatarGroupProps) {
                           hidden.map((child, i) => (
                             <li key={i} className="flex items-center gap-2 rounded-md px-2 py-1.5">
                               {React.cloneElement(child, { size: "sm", shape })}
-                              <span className="truncate text-secondary">{child.props.name ?? "Unknown"}</span>
+                              <span className="truncate text-secondary">{child.props.name ?? t.unknownName}</span>
                             </li>
                           ))
                         ) : (
-                          <li className="px-2 py-1.5 text-tertiary">No one to show</li>
+                          <li className="px-2 py-1.5 text-tertiary">{t.empty}</li>
                         )}
                       </ul>
                     </ScrollView>
@@ -167,7 +186,7 @@ export function AvatarGroup(props: AvatarGroupProps) {
               </Popover.Portal>
             </Popover.Root>
           ) : (
-            <span role="img" aria-label={`${overflow} more`} className={tile}>
+            <span role="img" aria-label={t.overflowCount({ count: overflow })} className={tile}>
               +{overflow}
             </span>
           )}

@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { SOLID, type SemanticColor } from "../../lib/color";
+import { FILL, SOLID, type SemanticColor } from "../../lib/color";
 import { SEAMLESS_DOT } from "../../lib/seamless";
 
 /* -------------------------------------------------------------------------- */
@@ -33,19 +33,23 @@ export type IndicatorSize = "sm" | "md" | "lg";
 // paints it as a `bg` + `rounded-full`, `scalloped` paints the same `bg` behind a
 // flower-shaped CSS mask (below).
 /**
- * The fill for a BARE DOT — a pure status hue, carrying no text.
+ * The fill for a BARE DOT — the shared {@link FILL} with the TWO cells a presence dot must change.
  *
- * `success` is the online green and `info` the verified-seal blue on purpose: a presence dot is
- * recognised by its hue, and swapping it for the darker label-safe stop would change what the dot
- * MEANS. Nothing is printed on top, so there is no text-contrast requirement to satisfy.
+ * `success` is the ONLINE green, not the label-safe solid: a presence dot is recognised by its hue,
+ * and the darker stop would change what the dot MEANS. `neutral` is the OFFLINE gray — a hairline
+ * stop rather than a solid, because "offline" must read as absent; `FILL`'s `bg-secondary-solid`
+ * would render a 6px dot that looks switched ON. `info` needs no override: the seal blue IS `FILL`'s
+ * info, for the same reason (nothing is printed on top, so there is no contrast pair to satisfy).
+ *
+ * Spelled as a spread on purpose. This table and Toast's countdown bar used to be two independent
+ * six-row maps that each claimed to be "a status hue carrying no text" — Toast's comment cited THIS
+ * one — while disagreeing in exactly these two cells, and no gate could see it. Four rows are now
+ * one value; the two that differ say so.
  */
 const DOT_FILL: Record<SemanticColor, string> = {
+  ...FILL,
   neutral: "bg-border-primary",
-  brand: "bg-brand-solid",
   success: "bg-fg-success-secondary",
-  warning: "bg-warning-solid",
-  error: "bg-error-solid",
-  info: "bg-utility-blue-500",
 };
 
 // Standalone box dimensions; a host (Avatar) overrides these via `className`

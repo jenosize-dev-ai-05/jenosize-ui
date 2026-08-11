@@ -25,6 +25,7 @@ import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { SLOT_OPTIONS, slotCode, slotProps, type SlotChoice } from "../ui/controls/slotControls";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground } from "../ui/StoryPlayground";
 
@@ -1131,6 +1132,23 @@ function SlotsStory() {
   );
 }
 
+const PAYMENT_INPUT_LABELS_NOTE =
+  "Two validation sentences the component decides on its own — an unsupported card brand, and a number that fails its Luhn check. They are the only copy here the caller does not already pass in as `error`.";
+
+const PAYMENT_INPUT_LABELS_CODE = `import { JenosizeUIProvider, PaymentInput } from "jenosize-ui";
+
+{/* Validation copy the COMPONENT decides. Your own \`error\` prop is content and still wins. */}
+<JenosizeUIProvider
+  labels={{ paymentInput: { brandError: "ไม่รองรับบัตรนี้", luhnError: "หมายเลขบัตรไม่ถูกต้อง" } }}
+>
+  {children}
+</JenosizeUIProvider>
+
+<PaymentInput label="หมายเลขบัตร" labels={{ luhnError: "หมายเลขบัตรไม่ถูกต้อง" }} />
+
+{/* Form-level validation copy is a DIFFERENT cascade with its own key space (rule names):
+    <FormMessages value={{ required: … }}> from "jenosize-ui/form". */}`;
+
 export function PaymentInputPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -1356,6 +1374,7 @@ export function PaymentInputPage() {
           <PaymentInput label="className (layout only)" defaultValue="4242424242424242" className="max-w-[16rem]" />
         </div>
       </ExampleBlock>
+      <LabelsBlock note={PAYMENT_INPUT_LABELS_NOTE} code={PAYMENT_INPUT_LABELS_CODE} />
     </div>
   );
 }

@@ -48,6 +48,14 @@
       "types": "./dist/theme-script.d.ts",
       "import": "./dist/theme-script.js"
     },
+    "./provider": {
+      "types": "./dist/provider.d.ts",
+      "import": "./dist/provider.js"
+    },
+    "./helper": {
+      "types": "./dist/helper.d.ts",
+      "import": "./dist/helper.js"
+    },
     "./button": {
       "types": "./dist/button.d.ts",
       "import": "./dist/button.js"
@@ -318,6 +326,8 @@
     "slots:check": "node scripts/check-slots.mjs --check",
     "seamless:audit": "node scripts/check-seamless.mjs",
     "seamless:check": "node scripts/check-seamless.mjs --check",
+    "i18n:audit": "node scripts/check-i18n.mjs",
+    "i18n:check": "node scripts/check-i18n.mjs --check",
     "rule:audit": "node scripts/check-rules.mjs",
     "rule:check": "node scripts/check-rules.mjs --check",
     "props:audit": "node scripts/check-prop-types.mjs",

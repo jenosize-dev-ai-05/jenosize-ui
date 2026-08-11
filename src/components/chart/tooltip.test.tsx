@@ -10,12 +10,13 @@
 import { act, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { token } from "../../lib/token";
 import { TOOLTIP_TONE } from "../../lib/tooltip-surface";
 
 import { ChartTooltipContent } from "./ChartTooltip";
 import { TOOLTIP_FOLLOW } from "./shared";
 
-const COLORS = { desktop: "text-utility-brand-700", mobile: "text-utility-brand-600" };
+const COLORS = { desktop: token("utility-brand-700"), mobile: token("utility-brand-600") };
 const LABELS = { desktop: "Desktop", mobile: "Mobile" };
 const money = (v: number) => `$${v}k`;
 
@@ -169,7 +170,7 @@ describe("ChartTooltipContent", () => {
       />
     );
     const rows = [...container.querySelectorAll("p")].slice(1);
-    expect(rows.map((p) => [...p.classList].find((c) => c.startsWith("text-utility-")))).toEqual(["text-utility-brand-700", "text-utility-brand-600"]);
+    expect(rows.map((p) => p.style.color)).toEqual([COLORS.desktop, COLORS.mobile]);
   });
 
   /**
@@ -247,10 +248,11 @@ describe("ChartTooltipContent", () => {
       const title = container.querySelector("p") as HTMLElement;
       for (const cls of recipe.title.split(" ")) expect([...title.classList]).toContain(cls);
 
-      // The row's own `text-*` is the SERIES colour (what the `bg-current` swatch reads), so the
-      // tone's text role has to lose there and win on the inner span, which is the actual type.
+      // The row's own `color` is the SERIES colour (what the `bg-current` swatch reads), so the
+      // tone's text role has to lose there — it is an inline style, so it wins unconditionally — and
+      // win on the inner span, which is the actual type.
       const row = [...container.querySelectorAll("p")][1] as HTMLElement;
-      expect([...row.classList]).toContain("text-utility-brand-700");
+      expect(row.style.color).toBe(COLORS.desktop);
       const span = row.querySelector("span:last-of-type") as HTMLElement;
       for (const cls of recipe.supporting.split(" ")) expect([...span.classList]).toContain(cls);
     });

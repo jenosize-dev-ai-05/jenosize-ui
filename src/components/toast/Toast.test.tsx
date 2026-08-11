@@ -75,7 +75,9 @@ describe("Toast", () => {
     const tint: Record<ToastType, [string, string]> = {
       // `neutral` has no hue to carry — the quiet wash + the muted glyph `FG.neutral` resolves to.
       neutral: ["bg-secondary", "text-tertiary"],
-      info: ["bg-brand-primary", "text-brand-secondary"],
+      // Blue, not brand. Toast used to map `info`→`brand`, which collapsed onto `error` for any
+      // product whose brand sits near red — the two washes measured ΔE 1.0 apart.
+      info: ["bg-utility-blue-50", "text-utility-blue-600"],
       success: ["bg-success-primary", "text-success-primary"],
       warning: ["bg-warning-primary", "text-warning-primary"],
       error: ["bg-error-primary", "text-utility-red-700"],

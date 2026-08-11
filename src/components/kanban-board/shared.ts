@@ -12,19 +12,19 @@
  * | layer | token | why not the neighbour |
  * | --- | --- | --- |
  * | board | transparent | it is a SCROLLER, not a surface — a fill here fights whatever page hosts it |
- * | column well | `SURFACE_VARIANT[surface]` — `outlined` by default, `subtle`, or nothing under `plain` | the library's ONE card recipe, same member `<Table>`'s shell and the `bordered` option row take. `outlined` is the DEFAULT rather than `subtle`/`bg-sunken` because a column is a named region holding objects, not a well that recedes — and in dark `bg-sunken` is pure black, so a strip of them reads as holes cut in the page. That is a taste call the caller can overrule (`surface="subtle"`), and the CARDS have a matching one of their own (`cardSurface`). |
- * | card | `SURFACE_VARIANT[cardSurface]` — `outlined` by default, `elevated`, or `subtle`; **no `plain`** | It defaults to the COLUMN's member, so the shipped board is flat throughout and a card is separated by its 1px edge alone. `elevated` is the step up when a card should read as an object ABOVE its column (`shadow-sm` in light, one stop up in dark, because a black shadow is invisible there). The caller can move it ({@link KanbanCardSurface}), but not to nothing — a card IS the drag object, so it always draws a box. |
+ * | column well | {@link COLUMN_WELL} — `surfaceBox("outlined", "none")`, or nothing under `bordered={false}` | the library's ONE flat in-flow box, the same one `<Table>`'s shell and the `bordered` option row take. Flat rather than `subtle`/`bg-sunken` because a column is a named region holding objects, not a well that recedes — and in dark `bg-sunken` is pure black, so a strip of them reads as holes cut in the page. Not configurable: lifting a whole strip of columns is a statement about the PAGE, so the caller lifts the `<Card>` around the board instead. |
+ * | card | {@link CARD_WELL} — `surfaceBox("outlined", "sm")`, always | The card is the drag object, so it LIFTS off its column (`shadow-sm` in light; `bg-primary_alt` in dark, where a black shadow renders as a 1/255 step) and it always draws a box. `bordered={false}` strips the column, never the card — a card with no box is a `cursor-grab` on a shape nothing paints. |
  * | card hover | none | a card already states its affordance with `cursor-grab` (and the grip mark under `grip`); a wash would repaint the object the reader is about to pick up for no added information |
  * | card edge | `ring-1 ring-inset` | **never `border`** — a border grows the box 2px, the defect that deleted Badge's `modern` |
  *
- * The fills are IMPORTED rather than respelled (`SURFACE_VARIANT`), so a board tracks the card recipe
- * the way `table/shared.ts` does — there is no fourth spelling of the same box.
+ * Both wells come from `surfaceBox()` rather than being respelled here, so a board tracks the card
+ * recipe the way `table/shared.ts` does — there is no fourth spelling of the same box.
  */
 
 import { cn } from "../../lib/cn";
 import { DRAG_GHOST } from "../../lib/drag-ghost";
 import { DROP_LINE, DROP_LINE_X, DROP_LINE_Y } from "../../lib/drop-line";
-import { SURFACE_VARIANT, type SurfaceVariant } from "../../lib/surface";
+import { surfaceBox } from "../../lib/surface";
 
 /**
  * Two densities, and they set the column WIDTH as well as the padding.
@@ -51,58 +51,34 @@ export type KanbanHeight = "auto" | "fill";
 export type KanbanHandle = "card" | "grip";
 
 /**
- * The column's surface — **`<Card>`'s variant union, DERIVED**, plus a `plain` member Card has no
- * need for.
+ * The COLUMN's box — one fixed recipe, drawn when `bordered` (the default) and omitted when not.
  *
- * `SurfaceVariant` is the same type `CardVariant` aliases, so this is not a list that happens to
- * match Card's: it is Card's, and a fourth Card variant lands here (and in {@link COLUMN_SURFACE},
- * which spreads the map) without a second edit. There is one name to learn for both.
+ * `surfaceBox("outlined", "none")`: the library's flat in-flow surface, pixel-identical to
+ * `<Card variant="outlined">` and to `<Table>`'s shell. A column is a named REGION holding objects,
+ * not a panel that lifts off the page — so it is flat, and it is not configurable.
  *
- * - **`elevated`** — a raised panel: `bg-primary_alt` ＋ `shadow-sm` in light, one stop UP in dark.
- *   Legal, but not the default: a column is a named REGION holding objects, not a panel that lifts
- *   off the page. Note what it does to the cards, which default to `outlined` and would then share
- *   its fill exactly — a board that lifts its columns should sink its cards ({@link
- *   KanbanCardSurface}) in the same breath.
- * - **`outlined`** (default) — flush with the page, hairline edge. The shipped board.
- * - **`subtle`** — a sunken well (`bg-sunken`): gray in light, pure black in dark. The column recedes
- *   and the cards read as objects dropped into it. What the board looked like before `outlined`.
- * - **`plain`** — no fill, no edge. For a board already inside a framed region, where a box per
- *   column is a box inside a box.
- *
- * Everything a member does NOT touch is fixed: the geometry, the header, and the cards. Toggling the
- * prop cannot reflow a board.
+ * _This replaces a `surface` prop over `elevated | outlined | subtle | plain`. Three of those four
+ * members were an elevation control on a strip of columns, which is a decision about the PAGE the
+ * board sits on rather than about the board; the fourth (`plain`) is the only one that answered a
+ * structural question — "does this column draw a box at all?" — and that is what `bordered` is. A
+ * board that needs its columns to read as lifted panels lifts the thing that owns the page instead:
+ * `<Card shadow="sm">` around the board._
  */
-export type KanbanSurface = SurfaceVariant | "plain";
+export const COLUMN_WELL = surfaceBox("outlined", "none");
 
 /**
- * The CARD's surface — the same `<Card>` union as {@link KanbanSurface}, **minus `plain`**.
+ * The CARD's box — `surfaceBox("outlined", "sm")`, always, with no prop behind it.
  *
- * A card is the object the reader picks up: it is the drag item, the drop target and the tab stop,
- * and a `plain` one would be a grab handle with no box at all — the cursor promising a gesture on a
- * shape nothing draws. A column may recede to nothing because it is a REGION (its header still names
- * it); a card may not, because it IS the thing. That is why the exclusion is in the type rather than
- * a dev-warn: the state must not be spellable (AGENTS §4).
+ * The card is the object the reader picks up: the drag item, the drop target and the tab stop. So it
+ * lifts (`shadow-sm` in light; `bg-primary_alt`, one stop up, in dark — a black shadow cannot render
+ * there) and it ALWAYS draws a box. `bordered={false}` strips the column, never the card: a card with
+ * no box would be a `cursor-grab` on a shape nothing paints. That exclusion used to live in a type
+ * (`KanbanCardSurface` omitted `plain`); now it needs no type at all, because there is no prop.
  *
- * `outlined` (default) is flat · `elevated` reads as sitting above its column · `subtle` recedes,
- * which is the pairing for an `elevated` column.
- *
- * **The default MATCHES the column's**, which is the one pairing where the two fills are identical:
- * `#FFF` on `#FFF` in light, gray-950 on gray-950 in dark, so the card's 1px `ring-secondary` edge is
- * the entire separation. That is the intended house look — flat, two hairlines, no shadow anywhere —
- * and it is a deliberate departure from the surface table's own advice, which pairs an `elevated`
- * object with an `outlined` host. A board that wants the object reading to come back moves ONE of the
- * two: `cardSurface="elevated"` (cards lift) or `surface="subtle"` (the column sinks under them).
+ * Against a flat `outlined` column this is the intended reading — the column is the well, the cards
+ * are objects in it, separated by a fill step AND a shadow rather than by two identical hairlines.
  */
-export type KanbanCardSurface = SurfaceVariant;
-
-/**
- * The card well, by {@link KanbanCardSurface} member.
- *
- * `SURFACE_VARIANT` itself, not a spread of it: a card's union IS Card's union with nothing added, so
- * a copy would be a second table to keep in step. {@link COLUMN_SURFACE} spreads only because it adds
- * a `plain` member of its own.
- */
-export const CARD_SURFACE: Record<KanbanCardSurface, string> = SURFACE_VARIANT;
+export const CARD_WELL = surfaceBox("outlined", "sm");
 
 export interface KanbanGeometry {
   /** The column's fixed width — a board's columns do not flex, or dragging retargets mid-gesture. */
@@ -212,31 +188,12 @@ export const KANBAN_GEOMETRY: Record<KanbanSize, KanbanGeometry> = {
 };
 
 /**
- * The column's STRUCTURE — box model and corner only. The fill and edge are {@link COLUMN_SURFACE}'s.
+ * The column's STRUCTURE — box model and corner only. The fill and edge are {@link COLUMN_WELL}'s.
  *
- * `rounded-xl` is `SURFACE_BASE`, the one corner for a panel, and it is here rather than in the
- * surface map because a `plain` column still clips its scrolling cards to the same corner.
+ * `rounded-xl` is `SURFACE_BASE`, the one corner for a panel, and it is here rather than in the well
+ * because an UNBORDERED column still clips its scrolling cards to the same corner.
  */
 export const COLUMN_BASE = "flex shrink-0 flex-col overflow-hidden rounded-xl";
-
-/**
- * The column well, by {@link KanbanSurface} member — `SURFACE_VARIANT` verbatim, so a column IS the
- * box `<Card>` draws for the same name and there is no fourth spelling to drift.
- *
- * A `<Card>` element itself cannot be the column: the column is a `<section aria-labelledby>` that
- * also carries a ref, drag handlers, `data-kanban-*`, and a `flex-col` header/scroller split, while
- * `<Card>` is a `<div>` with no polymorphism and a padding model of its own. So the column takes
- * Card's RECIPE — the same constant, not a copy of it — exactly as `<Table>`'s shell does.
- *
- * `plain` is the empty string, not a pile of `-0` overrides: there is nothing to cancel, because the
- * surface is composed rather than subtracted.
- */
-export const COLUMN_SURFACE: Record<KanbanSurface, string> = {
-  /* SPREAD, not three copied lines: every Card variant is a column surface by construction, and a
-     fourth one added to `lib/surface.ts` needs no edit here. */
-  ...SURFACE_VARIANT,
-  plain: "",
-};
 
 /** A disabled column dims its whole body, so a card inside it does not have to say so twice. */
 export const COLUMN_DISABLED = "opacity-60";
@@ -274,7 +231,7 @@ export const CELL_BASE = "flex min-h-0 flex-1 flex-col overflow-y-auto";
 
 /**
  * The card shell's STRUCTURE — box model, corner, cursor and focus. The fill and edge are
- * {@link CARD_SURFACE}'s, exactly as {@link COLUMN_BASE} splits from {@link COLUMN_SURFACE}.
+ * {@link CARD_WELL}'s, exactly as {@link COLUMN_BASE} splits from {@link COLUMN_WELL}.
  *
  * `rounded-lg` (8px) rather than the panel's `rounded-xl`: a card is an object in a list, and the
  * corner is a constant here, not a size step. It stays in the structure for the same reason the
@@ -408,16 +365,24 @@ export const HEADER_DRAGGABLE = "cursor-grab outline-focus-ring focus-visible:ou
  */
 export const HEADER_GRIPPED = "outline-focus-ring focus-visible:outline-2 focus-visible:-outline-offset-2";
 
-/** The column being carried, left in place. Content only — see {@link CARD_PLACEHOLDER}. */
-export const COLUMN_PLACEHOLDER = "border-2 border-secondary border-dashed bg-transparent [&>*]:opacity-40";
+/**
+ * The column being carried, left in place. Content only — see {@link CARD_PLACEHOLDER}.
+ *
+ * `ring-0` is load-bearing and was missing: this class is merged AFTER `COLUMN_WELL`, which is
+ * `surfaceBox("outlined", "none")` — `bg-primary ring-1 ring-secondary ring-inset`. `bg-transparent`
+ * cancelled the fill and nothing cancelled the RING, so a dragging bordered column painted a 1px
+ * solid inset ring underneath its own 2px dashed rim: 3px of doubled edge where the placeholder means
+ * one dashed rim. {@link CARD_PLACEHOLDER} always had it; these two must stay symmetric.
+ */
+export const COLUMN_PLACEHOLDER = "border-2 border-secondary border-dashed bg-transparent ring-0 [&>*]:opacity-40";
 
 /**
  * The column ghost: the HEADER alone, tilted less than a card because it is a wider, heavier object.
  *
- * It carries the column's own fill (`SURFACE_VARIANT.outlined`) so the thing being carried looks
+ * It carries the column's own fill ({@link COLUMN_WELL}) so the thing being carried looks
  * like the thing it came from — and it must be OPAQUE regardless, since it floats over the strip.
  */
-export const COLUMN_GHOST = cn(DRAG_GHOST, "flex rotate-1 items-center gap-2 rounded-xl", SURFACE_VARIANT.outlined);
+export const COLUMN_GHOST = cn(DRAG_GHOST, "flex rotate-1 items-center gap-2 rounded-xl", COLUMN_WELL);
 
 /**
  * The column drop indicator — the card rule turned 90°, and a sibling for the same reason.

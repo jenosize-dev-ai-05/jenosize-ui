@@ -2,7 +2,15 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { PanelChrome, type PanelDividers } from "../../lib/panel";
-import { SURFACE_BASE, SURFACE_EDGE_OVERLAY, SURFACE_PADDING, SURFACE_VARIANT, type SurfacePadding, type SurfaceVariant } from "../../lib/surface";
+import {
+  SURFACE_BASE,
+  SURFACE_EDGE_OVERLAY,
+  SURFACE_PADDING,
+  surfaceBox,
+  type CardSurfaceVariant,
+  type SurfacePadding,
+  type SurfaceShadow,
+} from "../../lib/surface";
 
 /*  Card — the in-flow panel surface.                                          */
 /*                                                                             */
@@ -16,18 +24,27 @@ import { SURFACE_BASE, SURFACE_EDGE_OVERLAY, SURFACE_PADDING, SURFACE_VARIANT, t
 /*  lives in `src/lib/panel.tsx` (shared with Dialog and Drawer). All Card      */
 /*  owns is the pairing of the two — so neither can drift here alone.           */
 
-export type CardVariant = SurfaceVariant;
+export type CardVariant = CardSurfaceVariant;
 export type CardPadding = SurfacePadding;
+export type CardShadow = SurfaceShadow;
 
 /** `title` is a `ReactNode` here, which collides with the DOM's `title?: string` tooltip attribute. */
 export interface CardProps extends Omit<React.ComponentPropsWithoutRef<"div">, "title"> {
   /**
-   * Edge + fill. Every member differs from its neighbours by FILL — `elevated` is a raised surface
-   * (＋ `shadow-sm` in light, where a shadow can be seen) · `outlined` sits flush with the page,
-   * for a card nested in an already-elevated surface or repeated in a dense list · `subtle` is a
-   * sunken well that reads as background rather than as an object. @default "elevated"
+   * Edge + fill — **not** the lift, which is `shadow`. `outlined` sits flush with the page ·
+   * `subtle` is a sunken well that reads as background rather than as an object. The two differ by
+   * FILL, in both themes and at every `shadow` step, so no two combinations paint the same box.
+   * @default "outlined"
    */
   variant?: CardVariant;
+  /**
+   * How far the card lifts, over the design system's published scale — `none` (flat) · `xs` · `sm` ·
+   * `md` · `lg` · `xl` · `2xl`. Any step other than `none` draws `theme.css`'s `--shadow-*` **and**
+   * raises `outlined`'s fill one stop to `bg-primary_alt`, because a black shadow at 3–18% opacity
+   * composites to a 1/255 step on dark: in light the shadow carries the lift, in dark the fill does.
+   * `subtle` is a well, so it takes the shadow but never the lifted fill. @default "none"
+   */
+  shadow?: CardShadow;
   /**
    * Inner gutter. `none` hands ALL spacing to the caller — use it for full-bleed content that must
    * reach the radius (a table, a media header). @default "md"
@@ -60,7 +77,8 @@ export interface CardProps extends Omit<React.ComponentPropsWithoutRef<"div">, "
 }
 
 export function Card({
-  variant = "elevated",
+  variant = "outlined",
+  shadow = "none",
   padding = "md",
   dividers = "none",
   title,
@@ -81,7 +99,10 @@ export function Card({
   // edge was #EAECF0, on hover #F9FAFB — the hairline gone for as long as the pointer was over it.
   // Redraw the edge ABOVE the content there, the same fix Table's SHELL already ships for its
   // full-bleed <thead>. A padded Card cannot hit this, so it does not pay for the pseudo-element.
-  const surface = cn(SURFACE_BASE, SURFACE_VARIANT[variant], padding === "none" && SURFACE_EDGE_OVERLAY, className);
+  // `surfaceBox` composes fill ＋ edge ＋ lift — the SAME call Table's shell, the option row and
+  // KanbanBoard make, so no two of them can drift. It also picks the fill rather than layering it:
+  // `bg-primary` and `bg-primary_alt` are one tailwind-merge group, so exactly one may be emitted.
+  const surface = cn(SURFACE_BASE, surfaceBox(variant, shadow), padding === "none" && SURFACE_EDGE_OVERLAY, className);
 
   // No chrome ⇒ the Card is PURELY a box: it imposes no display or gap, so the caller's own
   // layout className (`grid`, `flex`, …) governs its children directly — which is also why this

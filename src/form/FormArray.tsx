@@ -12,9 +12,11 @@ import { useFieldArray, useFormContext, useFormState } from "react-hook-form";
 import { Button, type ButtonProps } from "../components/button/Button";
 import { FIELD_LABEL_CLASS } from "../components/field/field";
 import { cn } from "../lib/cn";
+import { useLabels } from "../lib/labels";
 
 import { ArrayPrefixProvider, useArrayPrefix, useRegisterField } from "./context";
 import { BOUND_FIELDS, type ScopedFields } from "./fields";
+import { FORM_LABELS } from "./labels";
 import { resolveMessage, useFormMessages } from "./messages";
 import { getPath } from "./rules";
 
@@ -65,6 +67,8 @@ const RowContext = React.createContext<RowContextValue | null>(null);
 /** The per-row remove Button. A module-level component (never re-created inside
  *  the render fn) so a row's button keeps its identity — and its focus. */
 export function FormArrayRemove({ children, ...rest }: Omit<ButtonProps, "onClick" | "type">) {
+  // Before the early return — a hook cannot sit after one.
+  const t = useLabels("form", FORM_LABELS, undefined);
   const row = React.useContext(RowContext);
   if (!row) return null;
   return (
@@ -72,7 +76,7 @@ export function FormArrayRemove({ children, ...rest }: Omit<ButtonProps, "onClic
       type="button"
       variant="tertiary"
       iconOnly={!children}
-      aria-label={children ? undefined : "Remove row"}
+      aria-label={children ? undefined : t.removeRow}
       {...rest}
       disabled={!row.canRemove || rest.disabled}
       onClick={row.remove}
@@ -120,7 +124,8 @@ export function FormArray<
   TFieldValues extends FieldValues,
   TScope extends FieldValues = TFieldValues,
   TName extends FieldArrayPath<TScope> = FieldArrayPath<TScope>,
->({ form, name, label, hint, min, max, unique, empty, addLabel = "Add", messages, className, children }: FormArrayProps<TFieldValues, TScope, TName>) {
+>({ form, name, label, hint, min, max, unique, empty, addLabel, messages, className, children }: FormArrayProps<TFieldValues, TScope, TName>) {
+  const t = useLabels("form", FORM_LABELS, undefined);
   const prefix = useArrayPrefix();
   const path = `${prefix}${name}`;
   // `form` is a type channel; a nested `row.Array` omits it and rides the context.
@@ -258,7 +263,7 @@ export function FormArray<
       {addLabel === null ? null : (
         <div>
           <Button ref={addRef} type="button" variant="secondary" size="sm" disabled={!canAdd} onClick={addRow}>
-            {addLabel}
+            {addLabel ?? t.addRow}
           </Button>
         </div>
       )}

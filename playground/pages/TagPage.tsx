@@ -11,6 +11,7 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground as StoryPlaygroundBase } from "../ui/StoryPlayground";
 
@@ -1078,6 +1079,27 @@ const TAB_ORDER_CODE = `{["skipped", "by", "tab"].map((t) => (
 
 /* ---------------------------------------------------------------- page */
 
+const TAG_LABELS_NOTE =
+  "A removable Tag's ✕ names the tag it removes, so a row of six is six distinct names rather than six identical “Remove”s. `removeGeneric` is the fallback for a tag whose label is a node rather than text.";
+
+const TAG_LABELS_CODE = `import { JenosizeUIProvider, Tag } from "jenosize-ui";
+
+<JenosizeUIProvider
+  labels={{
+    tag: {
+      // The name says WHICH tag — that is the whole point of the ctx.
+      remove: (c) => \`ลบ \${c.label}\`,
+      // The fallback when the label is a node, so there is no text to name it by.
+      removeGeneric: "ลบแท็ก",
+    },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+{/* \`removeLabel\` is per-instance CONTENT and outranks both tiers. */}
+<Tag onRemove={() => {}} removeLabel="ลบแท็ก Design">Design</Tag>`;
+
 export function TagPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -1443,6 +1465,7 @@ export function TagPage() {
           ))}
         </div>
       </ExampleBlock>
+      <LabelsBlock note={TAG_LABELS_NOTE} code={TAG_LABELS_CODE} />
     </div>
   );
 }

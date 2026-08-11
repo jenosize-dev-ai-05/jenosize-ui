@@ -4,11 +4,13 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { devWarn, warnNonNegativeInt } from "../../lib/dev-warn";
+import { useLabels } from "../../lib/labels";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FileTrigger } from "../file-trigger/FileTrigger";
 import { UploadCloudIcon } from "../icons/core";
 
 import { readDropContents, type EntryReader } from "./entries";
+import { DROPZONE_LABELS, type DropzoneLabels } from "./labels";
 import { GLYPH_BOX, bucketFiles, invalidAcceptEntries, type FileRejection } from "./shared";
 
 /* -------------------------------------------------------------------------- */
@@ -90,6 +92,10 @@ export interface DropzoneProps extends Omit<useRender.ComponentProps<"button">, 
    *  the column shrink-to-fit (a flex row / grid cell). Bound it with a width in `className`.
    *  @default true */
   fullWidth?: boolean;
+  /** Override the component's own copy — the upload prompt and the required suffix. `prompt` is the
+   *  whole sentence, for a language that cannot keep the action first. Merges under
+   *  `<JenosizeUIProvider labels={{ dropzone }}>`; see `docs/i18n-policy.md`. */
+  labels?: DropzoneLabels;
   /** Layout/spacing only, merged via `cn()` onto the field column. Never restyles the surface. */
   className?: string;
 }
@@ -149,12 +155,14 @@ export function Dropzone(props: DropzoneProps & InternalProps) {
     error,
     disabled = false,
     fullWidth = true,
+    labels,
     className,
     render,
     _readEntry,
     ...rest
   } = props;
 
+  const t = useLabels("dropzone", DROPZONE_LABELS, labels);
   const { isInvalid, showError } = useFieldValidity(invalid, error);
   const [dragging, setDragging] = React.useState(false);
 
@@ -305,12 +313,12 @@ export function Dropzone(props: DropzoneProps & InternalProps) {
                         {/* NOT a nested `<button>`: the root already is one, and a button inside a
                             button is invalid HTML that axe reports. The underline comes from the
                             root's `group` instead of the link's own `hover:`. */}
-                        <span className="font-semibold text-brand-secondary group-hover:underline">Click to upload</span> or drag and drop
+                        <span className="font-semibold text-brand-secondary group-hover:underline">{t.clickToUpload}</span> {t.dragAndDrop}
                       </span>
                       {/* `aria-required` is ILLEGAL on a `role="button"`, so the requirement has to
                           ride in the accessible NAME — the same technique `FieldGroupFrame` uses for
                           a checkbox group, which has no attribute to carry it either. */}
-                      {required ? <span className="sr-only">, required</span> : null}
+                      {required ? <span className="sr-only">{t.required}</span> : null}
                     </span>
                   </>
                 ),

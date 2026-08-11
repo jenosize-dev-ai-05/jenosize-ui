@@ -19,6 +19,7 @@ import { CodeBlock } from "../ui/CodeBlock";
 import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { SectionNav, type SectionNavItem } from "../ui/SectionNav";
 
@@ -67,6 +68,33 @@ const SECTIONS: readonly SectionNavItem[] = [
   { id: "reference", label: "Reference" },
 ];
 
+const TABLE_LABELS_NOTE =
+  "The largest scope in the library — 28 strings. Every row checkbox is named “Select row”, the header's is “Select all rows on this page”, and the selection count is a live region. None of it is visible in a screenshot, and none of it was reachable before this seam existed.";
+
+const TABLE_LABELS_CODE = `import { JenosizeUIProvider, Table, useTable } from "jenosize-ui";
+
+<JenosizeUIProvider
+  labels={{
+    table: {
+      selectAll: "เลือกทุกแถว",
+      selectRow: "เลือกแถว",
+      search: "ค้นหา",
+      sortBy: "เรียงตาม",
+      emptyTitle: "ยังไม่มีข้อมูล",
+      clearFilters: "ล้างตัวกรอง",
+      // A live region: Thai has no plural form, so one branch replaces English's two.
+      selectionCount: (c) => \`เลือกแล้ว \${c.count} แถว\`,
+      emptySearch: (c) => \`ไม่พบแถวที่ตรงกับ “\${c.query}”\`,
+    },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+{/* Resolved once and threaded into the cells, the toolbar and card mode — one scope for the
+    whole family, so a row's checkbox and its mobile card never disagree. */}
+<Table table={table} labels={{ selectRow: "เลือกแถว" }} toolbar={{ search: true }} />`;
+
 export function TablePage() {
   return (
     <div className="flex flex-col gap-12">
@@ -106,6 +134,7 @@ export function TablePage() {
         />
         <ReferenceGrid />
       </section>
+      <LabelsBlock note={TABLE_LABELS_NOTE} code={TABLE_LABELS_CODE} />
     </div>
   );
 }
@@ -241,14 +270,14 @@ const ROW_ACTION_PRESETS: Record<"icons" | "mixed" | "menu", { actions: RowActio
         display: "icon",
         label: "Delete",
         icon: <TrashIcon />,
-        tone: "error",
+        color: "error",
         onClick: () => {},
         confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" },
       },
     ],
     code: `  rowActions={(r) => [
     { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
-    { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+    { display: "icon", label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r),
       confirm: { title: \`Delete \${r.name}?\`, confirmLabel: "Delete" } },
   ]}`,
   },
@@ -262,7 +291,7 @@ const ROW_ACTION_PRESETS: Record<"icons" | "mixed" | "menu", { actions: RowActio
         items: [
           { label: "Resend invite", onClick: () => {} },
           { separator: true },
-          { label: "Delete", tone: "error", onClick: () => {}, confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" } },
+          { label: "Delete", color: "error", onClick: () => {}, confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" } },
         ],
       },
     ],
@@ -273,7 +302,7 @@ const ROW_ACTION_PRESETS: Record<"icons" | "mixed" | "menu", { actions: RowActio
     { display: "menu", items: [
       { label: "Resend invite", onClick: () => invite(r) },
       { separator: true },
-      { label: "Delete", tone: "error", onClick: () => remove(r),
+      { label: "Delete", color: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, confirmLabel: "Delete" } },
     ] },
   ]}`,
@@ -288,7 +317,7 @@ const ROW_ACTION_PRESETS: Record<"icons" | "mixed" | "menu", { actions: RowActio
           {
             label: "Delete",
             icon: <TrashIcon />,
-            tone: "error",
+            color: "error",
             onClick: () => {},
             confirm: { title: `Delete ${row.name}?`, confirmLabel: "Delete" },
           },
@@ -299,7 +328,7 @@ const ROW_ACTION_PRESETS: Record<"icons" | "mixed" | "menu", { actions: RowActio
     { display: "menu", items: [
       { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
       { separator: true },
-      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r),
+      { label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r),
         confirm: { title: \`Delete \${r.name}?\`, confirmLabel: "Delete" } },
     ] },
   ]}`,
@@ -362,7 +391,7 @@ function buildTableCode(state: SinkState) {
   if (state.bulk) {
     view.push(`  bulkActions={[
     { label: "Archive", onClick: (ids) => archive([...ids]) },
-    { label: "Delete", tone: "error", onClick: (ids) => remove([...ids]),
+    { label: "Delete", color: "error", onClick: (ids) => remove([...ids]),
       confirm: { title: "Delete selected members?", confirmLabel: "Delete" } },
   ]}`);
   }
@@ -484,7 +513,7 @@ function KitchenSink() {
               state.bulk
                 ? [
                     { label: "Archive", onClick: () => {} },
-                    { label: "Delete", tone: "error", onClick: () => {}, confirm: { title: "Delete selected members?", confirmLabel: "Delete" } },
+                    { label: "Delete", color: "error", onClick: () => {}, confirm: { title: "Delete selected members?", confirmLabel: "Delete" } },
                   ]
                 : undefined
             }
@@ -860,7 +889,7 @@ const one = useTable({ rows, columns, getRowId: (r) => r.id, selection: "single"
     { display: "menu", items: [
       { label: "Resend invite", onClick: () => invite(r) },
       { separator: true },
-      { label: "Delete", tone: "error", onClick: () => remove(r) },
+      { label: "Delete", color: "error", onClick: () => remove(r) },
     ] },
   ]}
 />
@@ -870,7 +899,7 @@ const one = useTable({ rows, columns, getRowId: (r) => r.id, selection: "single"
   table={table}
   rowActions={(r) => [
     { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
-    { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r) },
+    { display: "icon", label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r) },
   ]}
 />
 
@@ -881,7 +910,7 @@ const one = useTable({ rows, columns, getRowId: (r) => r.id, selection: "single"
     { display: "menu", label: "Member actions", items: [
       { label: "Edit", icon: <PencilIcon />, onClick: () => edit(r) },
       { separator: true },
-      { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => remove(r) },
+      { label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => remove(r) },
     ] },
   ]}
 />`}
@@ -896,7 +925,7 @@ const one = useTable({ rows, columns, getRowId: (r) => r.id, selection: "single"
               { display: "link", label: "View profile", href: `/members/${row.id}` },
               {
                 display: "menu",
-                items: [{ label: "Resend invite", onClick: () => {} }, { separator: true }, { label: "Delete", tone: "error", onClick: () => {} }],
+                items: [{ label: "Resend invite", onClick: () => {} }, { separator: true }, { label: "Delete", color: "error", onClick: () => {} }],
               },
             ]}
           />
@@ -905,7 +934,7 @@ const one = useTable({ rows, columns, getRowId: (r) => r.id, selection: "single"
             size="sm"
             rowActions={() => [
               { display: "icon", label: "Edit", icon: <PencilIcon />, onClick: () => {} },
-              { display: "icon", label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => {} },
+              { display: "icon", label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => {} },
             ]}
           />
           <RefTable
@@ -918,7 +947,7 @@ const one = useTable({ rows, columns, getRowId: (r) => r.id, selection: "single"
                 items: [
                   { label: "Edit", icon: <PencilIcon />, onClick: () => {} },
                   { separator: true },
-                  { label: "Delete", icon: <TrashIcon />, tone: "error", onClick: () => {} },
+                  { label: "Delete", icon: <TrashIcon />, color: "error", onClick: () => {} },
                 ],
               },
             ]}

@@ -14,14 +14,12 @@
 
 import * as React from "react";
 
-import { cn } from "../../lib/cn";
-
 import { BandTick, toBands } from "./band";
 import { ChartFrame } from "./ChartFrame";
 import { ChartLegendContent } from "./ChartLegend";
 import { ChartTooltipContent } from "./ChartTooltip";
 import { ChartDataTable } from "./DataTable";
-import { useCartesianColors } from "./palette";
+import { DEFAULT_PALETTE, useCartesianColors } from "./palette";
 import {
   Area,
   AreaChart as RechartsAreaChart,
@@ -100,7 +98,7 @@ export function Cartesian<T extends object>({
   series,
   mark,
   component,
-  palette = "brand",
+  palette = DEFAULT_PALETTE,
   height = 240,
   legend = "right",
   grid = true,
@@ -110,7 +108,8 @@ export function Cartesian<T extends object>({
   formatValue = formatNumber,
   tooltip = true,
   tooltipTone = "surface",
-  emptyMessage = "No data to display",
+  emptyMessage,
+  labels,
   className,
   "aria-label": ariaLabel,
 }: CartesianProps<T>) {
@@ -128,7 +127,7 @@ export function Cartesian<T extends object>({
     return { colorMap, labelMap };
   }, [series, colors]);
 
-  const legendItems = React.useMemo(() => series.map((s, i) => ({ label: s.label, colorClass: colors[i] ?? "" })), [series, colors]);
+  const legendItems = React.useMemo(() => series.map((s, i) => ({ label: s.label, color: colors[i] ?? "" })), [series, colors]);
 
   const formatCategory = React.useCallback((value: unknown) => (formatX ? formatX(value as T[keyof T]) : String(value ?? "")), [formatX]);
 
@@ -201,6 +200,7 @@ export function Cartesian<T extends object>({
       height={height}
       isEmpty={data.length === 0}
       emptyMessage={emptyMessage}
+      labels={labels}
       className={className}
       table={table}
       /* `start`, not `center`: a cartesian plot's ink begins at the top grid rule, so a legend
@@ -214,7 +214,7 @@ export function Cartesian<T extends object>({
           {mark.kind === "area" && mark.fill === "gradient" ? (
             <defs>
               {series.map((s, i) => (
-                <linearGradient key={s.key} id={`${gid}-${i}`} x1="0" y1="0" x2="0" y2="1" className={colors[i]}>
+                <linearGradient key={s.key} id={`${gid}-${i}`} x1="0" y1="0" x2="0" y2="1" style={{ color: colors[i] }}>
                   <stop offset={AREA_GRADIENT_STOPS.fromOffset} stopColor="currentColor" stopOpacity={AREA_GRADIENT_STOPS.from} />
                   <stop offset={AREA_GRADIENT_STOPS.toOffset} stopColor="currentColor" stopOpacity={AREA_GRADIENT_STOPS.to} />
                 </linearGradient>
@@ -306,7 +306,8 @@ export function Cartesian<T extends object>({
                 <Area
                   key={s.key}
                   {...NO_ANIMATION}
-                  className={cn(color, AREA_BAND[mark.band])}
+                  className={AREA_BAND[mark.band]}
+                  style={{ color }}
                   dataKey={key}
                   name={s.label}
                   type={mark.curve}
@@ -325,7 +326,7 @@ export function Cartesian<T extends object>({
                 <Line
                   key={s.key}
                   {...NO_ANIMATION}
-                  className={color}
+                  style={{ color }}
                   dataKey={key}
                   name={s.label}
                   type={mark.curve}
@@ -347,7 +348,7 @@ export function Cartesian<T extends object>({
               <Bar
                 key={s.key}
                 {...NO_ANIMATION}
-                className={color}
+                style={{ color }}
                 dataKey={key}
                 name={s.label}
                 fill="currentColor"

@@ -49,18 +49,19 @@ import { Progress } from "jenosize-ui";
 
 ### `Progress`
 
-| Prop              | Type                                                                   | Default             | Description                                                                                                                                                                                                                                                   |
-| ----------------- | ---------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`           | `number`                                                               | — (**required**)    | How far along, in `min`…`max` units. Required — an omitted value would mean _indeterminate_, a different component.                                                                                                                                           |
-| `min`             | `number`                                                               | `0`                 | Low end of the scale.                                                                                                                                                                                                                                         |
-| `max`             | `number`                                                               | `100`               | High end of the scale. Must be greater than `min` (dev-warned).                                                                                                                                                                                               |
-| `overage`         | `boolean`                                                              | `false`             | Renders a value ABOVE `max` instead of reporting it: the scale stretches to the value, the fill goes full, and a notch marks where `max` fell. Also lets the readout pass 100%. For a quota or a budget — not for a task, which cannot be 120% done.          |
-| `valuePosition`   | `"none" \| "right" \| "bottom" \| "top-floating" \| "bottom-floating"` | `"none"`            | Where the value reads. `none` is a real member — for a host that already states the progress in words. Named for the VALUE, not a "label": the printed `75%` is a readout of `aria-valuenow`, while the label is the accessible name.                         |
-| `formatValue`     | `(value: number, percent: number) => string`                           | `` `${percent}%` `` | Turns the numbers into the value's text. Supplying it also sets `aria-valuetext` — so it is worth passing even at `valuePosition="none"`. Verb-first because a bare `format` already means a pattern string (`DateInput`) and an options bag (`NumberInput`). |
-| `size`            | `"sm" \| "md"`                                                         | `"md"`              | Track height — `sm` (6px) for a bar nested in another component's card, `md` (8px) standalone.                                                                                                                                                                |
-| `aria-label`      | `string`                                                               | —                   | The bar's accessible name. One of this or `aria-labelledby` is required (dev-warned).                                                                                                                                                                         |
-| `aria-labelledby` | `string`                                                               | —                   | Names the bar from existing copy — the id of the heading that already says what this measures.                                                                                                                                                                |
-| `className`       | `string`                                                               | —                   | **Layout/spacing only**, merged via `cn()`. Lands on the track when `valuePosition="none"`, on the wrapper otherwise.                                                                                                                                         |
+| Prop              | Type                                                                   | Default             | Description                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`           | `number`                                                               | — (**required**)    | How far along, in `min`…`max` units. Required — an omitted value would mean _indeterminate_, a different component.                                                                                                                                                                                                                                                                               |
+| `min`             | `number`                                                               | `0`                 | Low end of the scale.                                                                                                                                                                                                                                                                                                                                                                             |
+| `max`             | `number`                                                               | `100`               | High end of the scale. Must be greater than `min` (dev-warned).                                                                                                                                                                                                                                                                                                                                   |
+| `overage`         | `boolean`                                                              | `false`             | Renders a value ABOVE `max` instead of reporting it: the scale stretches to the value, the fill goes full, and a notch marks where `max` fell. Also lets the readout pass 100%. For a quota or a budget — not for a task, which cannot be 120% done.                                                                                                                                              |
+| `valuePosition`   | `"none" \| "right" \| "bottom" \| "top-floating" \| "bottom-floating"` | `"none"`            | Where the value reads. `none` is a real member — for a host that already states the progress in words. Named for the VALUE, not a "label": the printed `75%` is a readout of `aria-valuenow`, while the label is the accessible name.                                                                                                                                                             |
+| `formatValue`     | `(value: number, percent: number) => string`                           | `` `${percent}%` `` | Turns the numbers into the value's text. Supplying it also sets `aria-valuetext` — so it is worth passing even at `valuePosition="none"`. Verb-first because a bare `format` already means a pattern string (`DateInput`) and an options bag (`NumberInput`).                                                                                                                                     |
+| `size`            | `"sm" \| "md"`                                                         | `"md"`              | Track height — `sm` (6px) for a bar nested in another component's card, `md` (8px) standalone.                                                                                                                                                                                                                                                                                                    |
+| `color`           | `SemanticColor`                                                        | `"brand"`           | The FILL's tone, on the library's shared 6-tone axis — the same prop `Button`/`Badge`/`Indicator` take. Paints the fill only; the track is always `--color-bg-tertiary`. The CALLER's statement, never derived: a bar cannot know whether 90% is nearly done or nearly out. Drawn from `lib/color.ts`'s `FILL`, so it matches a `Toast` countdown of the same tone. `overage` does not change it. |
+| `aria-label`      | `string`                                                               | —                   | The bar's accessible name. One of this or `aria-labelledby` is required (dev-warned).                                                                                                                                                                                                                                                                                                             |
+| `aria-labelledby` | `string`                                                               | —                   | Names the bar from existing copy — the id of the heading that already says what this measures.                                                                                                                                                                                                                                                                                                    |
+| `className`       | `string`                                                               | —                   | **Layout/spacing only**, merged via `cn()`. Lands on the track when `valuePosition="none"`, on the wrapper otherwise.                                                                                                                                                                                                                                                                             |
 
 ### `ProgressValuePosition`
 
@@ -82,10 +83,22 @@ Two axes, both tight.
   (or below) the bar.
 - **`size`** — `sm` (`h-1.5`) · `**md**` (`h-2`). Height only; the corner stays a pill at both steps.
 
-Neither axis changes the colour: the track is always `--color-bg-tertiary` and the fill always
-`--color-bg-brand-solid`. Progress is not a status — a failed operation is a `Callout` or an error
-`toast`, not a red bar. **`overage` does not change it either** — the fill is brand on both sides of
-the notch, and the notch's position is the whole signal.
+- **`color`** — the library's shared 6-tone axis (`neutral` · **`brand`** · `success` · `warning` ·
+  `error` · `info`), the same prop `Button`, `Badge` and `Indicator` take. It paints the fill only;
+  the track is always `--color-bg-tertiary`.
+
+  The value comes from `src/lib/color.ts`'s `FILL` — the table for a solid fill with **nothing printed
+  on it** — so a bar and a `Toast` countdown of the same tone are the same colour, and neither owes a
+  text-contrast pair. (That is also why `info` here is the `-500` seal blue rather than `SOLID`'s
+  label-safe `-600`.)
+
+  It is the **caller's statement, never derived.** A bar cannot know whether 90% is nearly done or
+  nearly out: 90% of an upload is `brand`, 90% of a storage quota is `warning`. **`overage` does not
+  change it** — the fill is one colour on both sides of the notch and the notch's position is the
+  signal; an over-quota bar may well be `error`, but because the caller said so.
+
+  Progress is still not a status _readout_: a failed operation is a `Callout` or an error `toast`, not
+  a red bar that stopped moving.
 
 ## States
 
@@ -118,7 +131,9 @@ the notch, and the notch's position is the whole signal.
   which is what "the track showing through" would literally mean: that pairing measures **2.96:1**
   against the brand fill in dark (`gray-800` vs `brand-600`), under the 3:1 WCAG 1.4.11 asks of a
   non-text indicator. `--color-bg-primary` clears both themes — 4.96:1 light, 3.80:1 dark.
-- `--color-bg-brand-solid` — the fill, on both sides of the notch.
+- The fill, on both sides of the notch — `color`'s row in `FILL`: `--color-bg-brand-solid` (default),
+  `--color-bg-secondary-solid`, `--color-bg-success-solid`, `--color-bg-warning-solid`,
+  `--color-bg-error-solid`, `--color-utility-blue-500`.
 - `--color-text-tertiary` — the readout text (inline and in the bubble).
 - `--color-bg-primary_alt` — the floating bubble's surface.
 - `--color-border-secondary_alt` — the floating bubble's hairline (the overlay-family edge, per `src/lib/surface.ts`).

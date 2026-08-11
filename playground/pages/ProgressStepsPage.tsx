@@ -512,7 +512,7 @@ function ValidationStory() {
               only), so `setEmail("")` alone would leave the text sitting in the DOM. */}
           <StepPanel key={nonce} steps={steps} />
         </Card>
-        {error == null ? null : <Callout tone="error" title={error} />}
+        {error == null ? null : <Callout color="error" title={error} />}
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={() => steps.back()} disabled={steps.isFirst}>
             Back

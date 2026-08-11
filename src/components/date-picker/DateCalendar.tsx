@@ -22,10 +22,13 @@ import { enUS } from "date-fns/locale";
 import * as React from "react";
 
 import { DEFAULT_WEEK_START } from "../../lib/date";
+import { useLabels } from "../../lib/labels";
+import { useLocaleConfig } from "../../lib/locale";
 import { useControllable } from "../../lib/use-controllable";
 
 import { toCalendarDate } from "./adapter";
 import { DayGrid } from "./day-picker";
+import { DATE_PICKER_LABELS } from "./labels";
 
 import type { DateCommonProps } from "./types";
 
@@ -49,13 +52,28 @@ export function DateCalendar(props: DateCalendarProps) {
     min,
     max,
     disabledDates,
-    locale = enUS,
-    weekStartsOn = DEFAULT_WEEK_START,
-    era = "ce",
+    locale: localeProp,
+    weekStartsOn: weekStartsOnProp,
+    era: eraProp,
+    labels,
     size = "md",
     defaultMonth,
     className,
   } = props;
+
+  /* `prop ?? provider ?? the shipped default`. NOT a default parameter: `= enUS` fires on
+   * `undefined`, which is what an unset prop is, so it would shadow the app-wide setting.
+   *
+   * That applies to ALL FOUR locale fields, `weekStartsOn` included — it shipped as
+   * `weekStartsOn = DEFAULT_WEEK_START` right here, under this comment, and so ignored the provider
+   * entirely while `locale` and `era` obeyed it. Nothing caught it because this file's own
+   * `weekStartsOn` test passed the prop directly; see `src/lib/locale.integration.test.tsx`, which
+   * is keyed on the FIELD for that reason. */
+  const t = useLabels("datePicker", DATE_PICKER_LABELS, labels);
+  const app = useLocaleConfig();
+  const locale = localeProp ?? app.locale ?? enUS;
+  const era = eraProp ?? app.era ?? "ce";
+  const weekStartsOn = weekStartsOnProp ?? app.weekStartsOn ?? DEFAULT_WEEK_START;
 
   const [selected, setSelected] = useControllable<Date | null>(value, defaultValue, onValueChange);
 
@@ -77,7 +95,7 @@ export function DateCalendar(props: DateCalendarProps) {
       era={era}
       size={size}
       defaultMonth={defaultMonth}
-      ariaLabel={props["aria-label"] ?? "Calendar"}
+      ariaLabel={props["aria-label"] ?? t.calendarName}
       className={className}
     />
   );

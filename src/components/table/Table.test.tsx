@@ -263,13 +263,101 @@ const GLYPH = <svg aria-hidden="true" />;
 const linkAction = (display: "icon" | "link") => (row: Member) => [{ display, label: "Open", icon: GLYPH, href: `/members/${row.id}` }] as const;
 
 describe("Table — row actions", () => {
+  /* `disabledReason` — the explanation a PAGE cannot add. A disabled control emits no pointer events
+   * and leaves the tab order, so the reason has to hang off a wrapper; `Table` builds the trigger, so
+   * only `Table` can render that wrapper. These four assertions are the contract. */
+  describe("disabledReason", () => {
+    it("puts a disabled icon action's reason in a focusable wrapper AND its accessible name", async () => {
+      render(
+        <Demo
+          options={base}
+          rowActions={() => [{ display: "icon", label: "Delete", icon: GLYPH, disabled: true, disabledReason: "No permission to manage", onClick: () => {} }]}
+        />
+      );
+      // The name carries it, so it is announced without a hover — a disabled control's tooltip
+      // never opens, which is exactly why the name has to say it.
+      const button = screen.getAllByRole("button", { name: "Delete — No permission to manage" })[0]!;
+      expect(button).toBeDisabled();
+      // …and the reason stays REACHABLE: the button is out of the tab order, the wrapper is not.
+      expect(button.parentElement).toHaveAttribute("tabindex", "0");
+    });
+
+    it("adds no wrapper and no name override when the action is not disabled", () => {
+      render(
+        <Demo
+          options={base}
+          rowActions={() => [{ display: "icon", label: "Delete", icon: GLYPH, disabledReason: "ignored while enabled", onClick: () => {} }]}
+        />
+      );
+      const button = screen.getAllByRole("button", { name: "Delete" })[0]!;
+      expect(button).not.toBeDisabled();
+      expect(button.parentElement).not.toHaveAttribute("tabindex");
+    });
+
+    it("states a disabled MENU row's reason as supporting text, not a tooltip inside a popover", async () => {
+      const user = userEvent.setup();
+      render(
+        <Demo
+          options={base}
+          rowActions={() => [{ display: "menu", items: [{ label: "Delete", disabled: true, disabledReason: "No permission to manage", onClick: () => {} }] }]}
+        />
+      );
+      await user.click(screen.getAllByRole("button", { name: "Row actions" })[0]!);
+      const item = await screen.findByRole("menuitem", { name: /Delete/ });
+      expect(item).toHaveAccessibleName("Delete, No permission to manage");
+      expect(item).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("explains a disabled ⋮ trigger without mounting a menu that can never open", () => {
+      render(
+        <Demo
+          options={base}
+          rowActions={() => [{ display: "menu", disabled: true, disabledReason: "Read-only role", items: [{ label: "Delete", onClick: () => {} }] }]}
+        />
+      );
+      const trigger = screen.getAllByRole("button", { name: "Row actions — Read-only role" })[0]!;
+      expect(trigger).toBeDisabled();
+      expect(trigger.parentElement).toHaveAttribute("tabindex", "0");
+      // No menu was mounted, so there is nothing between the trigger and its wrapper to absorb
+      // `aria-haspopup` — the failure this branch exists to avoid.
+      expect(trigger).not.toHaveAttribute("aria-haspopup");
+    });
+  });
+
+  /* The confirm dialog's CANCEL button. `confirmLabel` has always been per action; its neighbour was
+   * a hard-coded English literal, so a translated app rendered a translated question, a translated
+   * description, a translated red button — and then "Cancel" on the one that means stop. */
+  it("labels the confirm dialog's cancel from the label bundle, and lets the action override it", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <Demo
+        options={base}
+        labels={{ cancel: "ยกเลิก" }}
+        rowActions={() => [{ display: "icon", label: "Delete", icon: GLYPH, onClick: () => {}, confirm: { title: "Delete member?" } }]}
+      />
+    );
+    await user.click(screen.getAllByRole("button", { name: "Delete" })[0]!);
+    expect(await screen.findByRole("button", { name: "ยกเลิก" })).toBeInTheDocument();
+    unmount();
+
+    render(
+      <Demo
+        options={base}
+        labels={{ cancel: "ยกเลิก" }}
+        rowActions={() => [{ display: "icon", label: "Delete", icon: GLYPH, onClick: () => {}, confirm: { title: "Delete member?", cancelLabel: "เก็บไว้" } }]}
+      />
+    );
+    await user.click(screen.getAllByRole("button", { name: "Delete" })[0]!);
+    expect(await screen.findByRole("button", { name: "เก็บไว้" })).toBeInTheDocument();
+  });
+
   it("renders one labelled control per action", () => {
     render(
       <Demo
         options={base}
         rowActions={() => [
           { display: "icon", label: "Edit", icon: GLYPH, onClick: () => {} },
-          { display: "icon", label: "Delete", icon: GLYPH, tone: "error", onClick: () => {} },
+          { display: "icon", label: "Delete", icon: GLYPH, color: "error", onClick: () => {} },
         ]}
       />
     );
@@ -332,7 +420,7 @@ describe("Table — row actions", () => {
       <Demo
         options={base}
         rowActions={() => [
-          { display: "icon", label: "Delete", icon: GLYPH, tone: "error", onClick: () => {} },
+          { display: "icon", label: "Delete", icon: GLYPH, color: "error", onClick: () => {} },
           { display: "icon", label: "Edit", icon: GLYPH, onClick: () => {} },
         ]}
       />
@@ -412,7 +500,7 @@ describe("Table — row actions", () => {
       <Demo
         options={base}
         rowActions={() => [
-          { display: "icon", label: "Delete", icon: GLYPH, tone: "error", onClick, confirm: { title: "Delete member?", confirmLabel: "Delete" } },
+          { display: "icon", label: "Delete", icon: GLYPH, color: "error", onClick, confirm: { title: "Delete member?", confirmLabel: "Delete" } },
         ]}
       />
     );
@@ -495,7 +583,7 @@ describe("Table — row actions", () => {
       <Demo
         options={base}
         rowActions={() => [
-          { display: "menu", items: [{ group: "Danger", items: [{ label: "Delete", tone: "error", onClick, confirm: { title: "Delete member?" } }] }] },
+          { display: "menu", items: [{ group: "Danger", items: [{ label: "Delete", color: "error", onClick, confirm: { title: "Delete member?" } }] }] },
         ]}
       />
     );
@@ -506,10 +594,10 @@ describe("Table — row actions", () => {
     expect(await screen.findByText("Delete member?")).toBeInTheDocument();
   });
 
-  /* `tone` was dropped on the way into the menu, so the SAME `tone: "error"` action rendered red
+  /* `color` was dropped on the way into the menu, so the SAME `color: "error"` action rendered red
    * inline and plain in a menu — the destructive action was the one thing the presentations
    * disagreed about. A menu row is TYPE, so it takes `text-error-primary`; the icon slot above takes
-   * the NON-TEXT `text-fg-error-primary`. Same tone, two token families (AGENTS §7). */
+   * the NON-TEXT `text-fg-error-primary`. Same colour, two token families (AGENTS §7). */
   it("carries tone=error into the menu as a destructive row", async () => {
     const user = userEvent.setup();
     render(
@@ -520,7 +608,7 @@ describe("Table — row actions", () => {
             display: "menu",
             items: [
               { label: "Edit", onClick: () => {} },
-              { label: "Delete", tone: "error", onClick: () => {} },
+              { label: "Delete", color: "error", onClick: () => {} },
             ],
           },
         ]}
@@ -634,7 +722,7 @@ describe("Table — bulk actions", () => {
     // only. A bulk Delete carrying a confirm destroyed the selection on the first click.
     const user = userEvent.setup();
     const onClick = vi.fn();
-    render(<Demo options={multi} bulkActions={[{ label: "Delete", tone: "error", confirm: { title: "Delete 3 members?" }, onClick }]} />);
+    render(<Demo options={multi} bulkActions={[{ label: "Delete", color: "error", confirm: { title: "Delete 3 members?" }, onClick }]} />);
 
     await selectAllRows(user);
     await user.click(screen.getByRole("button", { name: "Delete" }));

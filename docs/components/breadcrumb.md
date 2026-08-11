@@ -60,15 +60,16 @@ Collapse a deep trail behind a `…`, and render crumbs through a router:
 
 ### `<Breadcrumb>`
 
-| Prop         | Type                        | Default         | Description                                                                       |
-| ------------ | --------------------------- | --------------- | --------------------------------------------------------------------------------- |
-| `items`      | `readonly BreadcrumbItem[]` | —               | The trail, root first. The last entry is the current page. Empty renders nothing. |
-| `variant`    | `"text" \| "button"`        | `"text"`        | Emphasis — bare text, or a hover/current chip per crumb.                          |
-| `divider`    | `"chevron" \| "slash"`      | `"chevron"`     | The glyph between crumbs.                                                         |
-| `bordered`   | `boolean`                   | `false`         | Rule above and below the trail (Untitled UI's "text with line").                  |
-| `maxItems`   | `number`                    | — (no collapse) | Keep the first `maxItems - 2` crumbs, a `…` for the rest, and the current.        |
-| `aria-label` | `string`                    | `"Breadcrumb"`  | Accessible name for the `<nav>` landmark.                                         |
-| `className`  | `string`                    | —               | Layout/spacing on the root only, merged via `cn()`. Never restyles internals.     |
+| Prop         | Type                        | Default         | Description                                                                                                                                         |
+| ------------ | --------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`      | `readonly BreadcrumbItem[]` | —               | The trail, root first. The last entry is the current page. Empty renders nothing.                                                                   |
+| `variant`    | `"text" \| "button"`        | `"text"`        | Emphasis — bare text, or a hover/current chip per crumb.                                                                                            |
+| `divider`    | `"chevron" \| "slash"`      | `"chevron"`     | The glyph between crumbs.                                                                                                                           |
+| `bordered`   | `boolean`                   | `false`         | Rule above and below the trail (Untitled UI's "text with line").                                                                                    |
+| `maxItems`   | `number`                    | — (no collapse) | Keep the first `maxItems - 2` crumbs, a `…` for the rest, and the current.                                                                          |
+| `aria-label` | `string`                    | `"Breadcrumb"`  | Accessible name for the `<nav>` landmark.                                                                                                           |
+| `labels`     | `BreadcrumbLabels`          | —               | Override this component's own copy — the i18n seam. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins. See `docs/i18n-policy.md`. |
+| `className`  | `string`                    | —               | Layout/spacing on the root only, merged via `cn()`. Never restyles internals.                                                                       |
 
 ### `BreadcrumbItem`
 

@@ -5,6 +5,7 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
 import { ButtonUtility } from "../button/ButtonUtility";
 import { PanelLeftIcon } from "../icons/core";
 
@@ -67,25 +68,39 @@ const BREAKPOINT_QUERY: Record<SidebarBreakpoint, string> = {
 };
 
 export interface SidebarProviderProps {
-  /** Controlled collapse state. Omit to let the provider own it. */
+  /**
+   * Controlled collapse state. Omit to let the provider own it.
+   *
+   * **The only prop that gives an SSR app a correct first byte.** `localStorage` is invisible to
+   * the server, so under SSR persist the choice in a cookie, read it in the server component, and
+   * pass it here — with `storageKey` left off.
+   */
   collapsed?: boolean;
-  /** Uncontrolled initial state, used when nothing is stored. @default false */
+  /** Uncontrolled initial state. Also what the server renders, and what the client's first render
+   *  matches — the stored value is applied a step later, before paint. @default false */
   defaultCollapsed?: boolean;
-  /** Fires on every change, including the responsive and keyboard ones. */
+  /** Fires on every change, including the responsive and keyboard ones. Not fired for the initial
+   *  restore from `storageKey`, which is the first value arriving rather than a change. */
   onCollapsedChange?: (collapsed: boolean) => void;
-  /** `localStorage` key to remember the user's choice across reloads. Omit for no persistence. */
+  /**
+   * `localStorage` key to remember the user's choice across reloads. Omit for no persistence.
+   *
+   * **Client-only, by nature.** The server cannot read it, so it is applied in a layout effect
+   * (before paint, after hydration) rather than during the first render — which keeps hydration
+   * clean at the cost of the server's HTML always showing `defaultCollapsed`. For a correct first
+   * byte, use {@link SidebarProviderProps.collapsed} with a cookie instead.
+   */
   storageKey?: string;
   /** Bind ⌘B (⌃B off macOS) to the toggle. @default true */
   shortcut?: boolean;
-  /** Collapse automatically below this viewport width. Omit to never auto-collapse. */
+  /** Collapse automatically below this viewport width. Omit to never auto-collapse. Client-only
+   *  for the same reason as `storageKey` — the server cannot measure a viewport — and applied the
+   *  same way, before paint. It wins over the stored choice. */
   collapseBelow?: SidebarBreakpoint;
   children?: React.ReactNode;
 }
 
 function readStored(storageKey: string | undefined, fallback: boolean): boolean {
-  // SSR stays deterministic (matches the server-rendered HTML); on the client we
-  // seed from storage in the SAME commit, so a persisted rail never renders wide
-  // for one frame and then snaps — which would animate the width on every load.
   if (!storageKey || typeof window === "undefined") return fallback;
   try {
     const stored = localStorage.getItem(storageKey);
@@ -104,7 +119,22 @@ function readStored(storageKey: string | undefined, fallback: boolean): boolean 
 export function SidebarProvider(props: SidebarProviderProps) {
   const { collapsed: controlled, defaultCollapsed = false, onCollapsedChange, storageKey, shortcut = true, collapseBelow, children } = props;
 
-  const [uncontrolled, setUncontrolled] = React.useState(() => readStored(storageKey, defaultCollapsed));
+  /* The FIRST render is server-deterministic — `defaultCollapsed`, never storage.
+   *
+   * This used to seed `useState` from `localStorage`, which the server cannot know: for anyone who
+   * had ever collapsed the rail, every load hydrated mismatched, React discarded the subtree and
+   * re-rendered the whole shell, and the console filled up on a page where a real error would then
+   * be missed. It LOOKED fine, which is why it survived a screenshot review.
+   *
+   * The restore moved one step later instead, into a LAYOUT effect — which React flushes before the
+   * browser paints. So the correction is still invisible: hydration matches the server, then the
+   * stored value lands in the same frame. The rail never renders wide and snaps, which is what the
+   * original seed was protecting and why an ordinary `useEffect` is NOT the fix here.
+   *
+   * What no client-side mechanism can do is make the SERVER emit the right rail. That needs a value
+   * the server can read — so an SSR app that wants a correct first byte passes `collapsed` from its
+   * own cookie and leaves `storageKey` off. Documented on the props. */
+  const [uncontrolled, setUncontrolled] = React.useState(defaultCollapsed);
   const collapsed = controlled ?? uncontrolled;
 
   // Latest-value refs so the shortcut and media listeners can stay mounted once
@@ -134,6 +164,21 @@ export function SidebarProvider(props: SidebarProviderProps) {
   const setCollapsed = React.useCallback((next: boolean) => commit(next, true), [commit]);
   const toggle = React.useCallback(() => commit(!collapsedRef.current, true), [commit]);
 
+  /* Restore the persisted choice before the first paint. Declared BEFORE the `collapseBelow`
+   * effect so a narrow viewport still wins: effects run in declaration order, and "this phone is
+   * too narrow for a rail" outranks "last time on a desktop I left it open".
+   *
+   * `setUncontrolled` rather than `commit`: this is not a change, it is the initial value arriving
+   * late, so it must not fire `onCollapsedChange` and must not be written back to the key it was
+   * just read from. */
+  useIsomorphicLayoutEffect(() => {
+    if (controlled !== undefined || !storageKey) return;
+    const stored = readStored(storageKey, defaultCollapsed);
+    setUncontrolled((current) => (current === stored ? current : stored));
+    // `defaultCollapsed` is deliberately not a dependency: it is the fallback for the FIRST read,
+    // and re-running this on a changed default would clobber a choice the user has since made.
+  }, [controlled, storageKey]);
+
   React.useEffect(() => {
     if (!shortcut) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -147,11 +192,12 @@ export function SidebarProvider(props: SidebarProviderProps) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [shortcut, commit]);
 
-  React.useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!collapseBelow || typeof window === "undefined" || !globalThis.matchMedia) return;
     const query = globalThis.matchMedia(BREAKPOINT_QUERY[collapseBelow]);
     // Apply on mount too: the first paint must already match the viewport, or a
-    // phone loads the full-width column and animates it away.
+    // phone loads the full-width column and animates it away. A LAYOUT effect is what
+    // makes that true — a plain `useEffect` runs after the paint it is meant to fix.
     const apply = () => commit(query.matches, false);
     apply();
     query.addEventListener("change", apply);

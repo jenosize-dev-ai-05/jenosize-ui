@@ -47,6 +47,28 @@ export interface TabItem<V extends string = string> {
   trailing?: React.ReactNode;
   /** Disable this single tab (focusable per the ARIA pattern, but never activates). */
   disabled?: boolean;
+  /**
+   * Render this tab as your own element — the router escape hatch. Same shape and same name as
+   * `NavLink.render` and `BreadcrumbItem.render`, deliberately: a caller who learned it on one
+   * uses it here without looking it up (AGENTS §4 `Polymorphism`).
+   *
+   * **Why a strip of tabs needs one at all.** When the "panels" are ROUTES rather than content, each
+   * tab is a destination, and a destination has to be an `<a href>` — otherwise there is no
+   * ⌘-click, no middle-click, no "open in new tab", no status-bar URL, and nothing for the app's
+   * router to intercept. `HeaderNavigation`'s `secondary="tabs"` tier had no way to say that, so it
+   * navigated imperatively with `location.assign` — a full document load, and worse: this list sets
+   * `activateOnFocus`, so ARROW-KEYING THE STRIP fired that navigation on the first keypress and the
+   * tier could not be traversed by keyboard at all.
+   *
+   * Pass an element, never a component: `render={<Link href="/members" />}`. Base UI merges the
+   * tab's own props (role, `aria-selected`, roving `tabIndex`, handlers, className) onto it, so
+   * anything you set — `aria-current="page"`, `target`, `onClick` — survives the swap.
+   *
+   * A tab with `render` still owns `value`: that is what wires it to the strip's selection, and
+   * with a CONTROLLED `value` derived from the route, arrow-key focus moves without moving the
+   * selection — which is exactly right, since "you are here" must not change until you arrive.
+   */
+  render?: React.ReactElement;
   /** Layout/spacing overrides for THIS tab button only (e.g. `flex-1`), merged via `cn()`. */
   className?: string;
   /** Keep THIS panel mounted (hidden) when inactive — overrides the root `keepMounted`. */
@@ -384,6 +406,9 @@ export function Tabs<V extends string = string>(props: TabsProps<V>) {
             value={it.value}
             disabled={it.disabled}
             aria-label={it.ariaLabel}
+            // The router escape hatch (see `TabItem.render`). Undefined leaves Base UI's own
+            // `<button>`, so a strip of content panels renders exactly as it always did.
+            render={it.render}
             // `flex-1` (basis 0) — every tab gets the SAME width, not merely a share of the
             // leftover space, so a long label can't make its tab wider than its neighbours.
             //

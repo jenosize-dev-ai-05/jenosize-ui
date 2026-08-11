@@ -54,44 +54,59 @@ A bare surface, and a full-bleed one:
 Extends `Omit<React.ComponentPropsWithoutRef<"div">, "title">` — the DOM's `title` is a `string`
 tooltip attribute and ours is a `ReactNode`, so it is replaced rather than shadowed.
 
-| Prop          | Type                                    | Default      | Description                                                                                                                                                                              |
-| ------------- | --------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variant`     | `"elevated" \| "outlined" \| "subtle"`  | `"elevated"` | Edge + fill. See [Variants](#variants).                                                                                                                                                  |
-| `padding`     | `"none" \| "sm" \| "md" \| "lg"`        | `"md"`       | Inner gutter. `none` hands ALL spacing to the caller — for full-bleed content that must reach the radius.                                                                                |
-| `dividers`    | `"line" \| "dot" \| "dashed" \| "none"` | `"none"`     | Full-bleed rule between the header and body, and the body and footer, in the library-wide texture vocabulary ([rule-policy](../rule-policy.md)). All three textures draw the same token. |
-| `title`       | `React.ReactNode`                       | —            | The headline. Pass a heading element (`<h3>`) when the card should sit in the document outline.                                                                                          |
-| `description` | `React.ReactNode`                       | —            | One supporting line under the title.                                                                                                                                                     |
-| `leading`     | `React.ReactNode`                       | —            | Leading header node — an `<Avatar>`, an icon. The node keeps its own a11y semantics.                                                                                                     |
-| `trailing`    | `React.ReactNode`                       | —            | Trailing header node — a `<Badge>`, a `<DropdownMenu>` trigger, an action `<Button>`.                                                                                                    |
-| `footer`      | `React.ReactNode`                       | —            | Footer row, below the body.                                                                                                                                                              |
-| `className`   | `string`                                | —            | Layout/spacing only (width, margin, grid/flex), merged via `cn()`. Never restyles the surface.                                                                                           |
-| `children`    | `React.ReactNode`                       | —            | The body.                                                                                                                                                                                |
+| Prop          | Type                                                      | Default      | Description                                                                                                                                                                              |
+| ------------- | --------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`     | `"outlined" \| "subtle"`                                  | `"outlined"` | Edge + fill — **not** the lift. See [Variants](#variants).                                                                                                                               |
+| `shadow`      | `"none" \| "xs" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl"` | `"none"`     | How far the card lifts, over the design system's published scale. Any step but `none` also raises `outlined`'s fill one stop. See [Variants](#variants).                                 |
+| `padding`     | `"none" \| "sm" \| "md" \| "lg"`                          | `"md"`       | Inner gutter. `none` hands ALL spacing to the caller — for full-bleed content that must reach the radius.                                                                                |
+| `dividers`    | `"line" \| "dot" \| "dashed" \| "none"`                   | `"none"`     | Full-bleed rule between the header and body, and the body and footer, in the library-wide texture vocabulary ([rule-policy](../rule-policy.md)). All three textures draw the same token. |
+| `title`       | `React.ReactNode`                                         | —            | The headline. Pass a heading element (`<h3>`) when the card should sit in the document outline.                                                                                          |
+| `description` | `React.ReactNode`                                         | —            | One supporting line under the title.                                                                                                                                                     |
+| `leading`     | `React.ReactNode`                                         | —            | Leading header node — an `<Avatar>`, an icon. The node keeps its own a11y semantics.                                                                                                     |
+| `trailing`    | `React.ReactNode`                                         | —            | Trailing header node — a `<Badge>`, a `<DropdownMenu>` trigger, an action `<Button>`.                                                                                                    |
+| `footer`      | `React.ReactNode`                                         | —            | Footer row, below the body.                                                                                                                                                              |
+| `className`   | `string`                                                  | —            | Layout/spacing only (width, margin, grid/flex), merged via `cn()`. Never restyles the surface.                                                                                           |
+| `children`    | `React.ReactNode`                                         | —            | The body.                                                                                                                                                                                |
 
 ## Variants
 
-- **`variant`** — **`elevated`** (default) · `outlined` · `subtle`. **Each member differs from its
-  neighbours by FILL**, never by shadow alone:
+- **`variant`** — **`outlined`** (default) · `subtle`. Edge + fill, and **the two differ by FILL**,
+  at every `shadow` step and in both themes:
 
-  | Value      | Recipe                                                      | Use it for                                                                                                                                       |
-  | ---------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | `elevated` | `bg-primary_alt shadow-sm ring-1 ring-secondary ring-inset` | the default page card — a surface lifted off its host                                                                                            |
-  | `outlined` | `bg-primary ring-1 ring-secondary ring-inset`               | a card nested in an already-elevated surface, or repeated in a dense list where a shadow per item would be noise (was the `bordered` option row) |
-  | `subtle`   | `bg-sunken ring-1 ring-secondary ring-inset`                | a recessed well that reads as background, not as an object (a control panel, a detail block)                                                     |
+  | Value      | Recipe                                        | Use it for                                                                                             |
+  | ---------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+  | `outlined` | `bg-primary ring-1 ring-secondary ring-inset` | the ordinary card — flush with the page, and the base a `shadow` lifts (was the `bordered` option row) |
+  | `subtle`   | `bg-sunken ring-1 ring-secondary ring-inset`  | a recessed well that reads as background, not as an object (a control panel, a detail block)           |
 
-  Which direction each theme moves is the token layer's job, because the two themes cannot render
-  elevation the same way:
+  |            | light        | dark                          |
+  | ---------- | ------------ | ----------------------------- |
+  | `outlined` | `#FFF`, flat | gray-950, flush with the page |
+  | `subtle`   | neutral-50   | pure black, one stop **down** |
 
-  |            | light                                                       | dark                                                                         |
-  | ---------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
-  | `elevated` | `#FFF` ＋ `shadow-sm` — the shadow carries it against white | neutral-900, one stop **up** — a black shadow is invisible on a dark surface |
-  | `outlined` | `#FFF`, flat                                                | gray-950, flush with the page                                                |
-  | `subtle`   | neutral-50                                                  | pure black, one stop **down**                                                |
+- **`shadow`** — **`none`** (default) · `xs` · `sm` · `md` · `lg` · `xl` · `2xl`. The design system's
+  published scale, read straight off `theme.css`'s `--shadow-*` (which match it 1:1 — this prop
+  imported no new value, it opened an existing scale to callers). `none` is a real member, not an
+  unspellable default: it names the flat state a nested or densely repeated card wants.
 
-  > **Why not `shadow-xs` on an otherwise identical box?** That is what shipped first, and it was
-  > one box drawn twice. `shadow-xs` is `0 1px 2px 0 oklch(0 0 0 / 0.05)`: against white its darkest
-  > pixel is `#F2F2F2`, _lighter_ than the card's own `#EAECF0` hairline sitting 1px above it; against
-  > dark it composites gray-950 `rgb(12,17,29)` to `rgb(11,16,28)`, a 1/255 step, on a host of the
-  > identical color. `elevated` and `outlined` were indistinguishable in both themes.
+  **A step other than `none` also raises `outlined`'s fill one stop, to `bg-primary_alt`** — and that
+  is not decoration, it is the only thing that renders in dark:
+
+  |                        | light                                        | dark                                                                         |
+  | ---------------------- | -------------------------------------------- | ---------------------------------------------------------------------------- |
+  | `outlined` ＋ `none`   | `#FFF`, flat                                 | gray-950, flush with the page                                                |
+  | `outlined` ＋ any step | `#FFF` ＋ the shadow — the shadow carries it | neutral-900, one stop **up** — a black shadow is invisible on a dark surface |
+  | `subtle` ＋ any step   | neutral-50 ＋ the shadow                     | pure black, unchanged — a well does not lift                                 |
+
+  > **Why does a shadow move the fill at all?** Because a shadow alone is one box drawn twice.
+  > `shadow-xs` is `0 1px 2px 0 oklch(0 0 0 / 0.05)`: against white its darkest pixel is `#F2F2F2`,
+  > _lighter_ than the card's own `#EAECF0` hairline sitting 1px above it; against dark it composites
+  > gray-950 `rgb(12,17,29)` to `rgb(11,16,28)`, a 1/255 step, on a host of the identical color. A
+  > lifted and a flat card were indistinguishable in both themes. Every member of the scale is
+  > invisible in dark, so the fill step is what carries the lift there.
+
+  > **`subtle` never takes the lifted fill.** It is a well; `bg-primary_alt` would render it as a
+  > lifted `outlined` card, which is the same defect from the other direction. It still draws the
+  > `box-shadow` (visible in light), so a `subtle` card at any step is the same card in dark.
 
 - **`padding`** — `none` (`p-0`) · `sm` (`p-3`) · **`md`** (`p-4`, default) · `lg` (`p-6`).
   It scales the gutter **only** — never the type ramp, which is why the prop is `padding` and not
@@ -110,9 +125,9 @@ puts in `children` / `footer` keeps its own states unchanged.
 
 ## Tokens used
 
-- `bg-primary_alt` (`elevated`) · `bg-primary` (`outlined`) · `bg-sunken` (`subtle`) — surface fill
+- `bg-primary` (`outlined`) · `bg-primary_alt` (`outlined` once it lifts) · `bg-sunken` (`subtle`) — surface fill
 - `ring-secondary` — the inset hairline, at every variant
-- `shadow-sm` — `elevated` only (and it does the work in light only; dark elevates by fill)
+- `shadow-xs` … `shadow-2xl` — the `shadow` scale (it does the work in light only; dark lifts by fill)
 - `border-secondary` — the `dividers` hairlines
 - `text-primary` (title, body) · `text-tertiary` (description)
 - `rounded-xl` — the corner, constant across variants and paddings
@@ -137,7 +152,10 @@ puts in `children` / `footer` keeps its own states unchanged.
   activation that this component does not ship. Compose one, or open it as its own component.
 - **No `overflow-hidden` by default** — clipping would cut off a child's focus ring or a popup.
   Add it at the call site (`padding="none" className="overflow-hidden"`) when the content needs it.
-- **No radius or shadow props.** The corner is constant and the lift is the `variant`'s.
+- **No radius prop.** The corner is constant across variants, shadow steps and paddings. (There
+  **is** a `shadow` prop — the lift used to be welded into `variant="elevated"`, which could only ever
+  offer one step of a seven-step scale and made that step the default. Fill and lift are now two
+  props, and `shadow` is bounded to the published scale, not an open string.)
 - **No `as` / polymorphism.**
 - **Seamless: no.** A Card is never placed inside another control's slot, so there is no host box to
   take anything from.
@@ -147,7 +165,8 @@ puts in `children` / `footer` keeps its own states unchanged.
 - ✅ Reach for `<Card>` instead of hand-rolling `rounded-xl border border-secondary bg-primary p-6 shadow-xs`
   — that string had drifted into ~14 padding/shadow combinations before this component existed.
 - ✅ Use `padding="none"` for content that must reach the radius, and clip at the call site.
-- ✅ Nest `subtle` inside `elevated` for a well; don't nest `elevated` in `elevated`.
+- ✅ Nest a `subtle` card inside a lifted one for a well; don't lift a card that already sits inside
+  a lifted one — nest the fill, not the shadow.
 - ❌ Don't use it for an overlay. Dialog / Drawer / Toast / popups are a **separate** recipe
   (`ring-secondary_alt` + `shadow-lg`/`xl`) — floating elevation is a different concern.
 - ❌ Don't restyle the surface through `className`. It is layout/spacing only; if a colour is

@@ -34,6 +34,8 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { DEFAULT_WEEK_START } from "../../lib/date";
 import { INTRINSIC_CELL, INTRINSIC_STACK, IntrinsicWidth } from "../../lib/intrinsic-width";
+import { useLabels, LabelsContext, usePublishedLabels } from "../../lib/labels";
+import { useLocaleConfig } from "../../lib/locale";
 import { useControllable } from "../../lib/use-controllable";
 import { DEFAULT_FORMAT } from "../date-input/date-utils";
 import { FieldFrame, useFieldValidity } from "../field/field";
@@ -42,6 +44,7 @@ import { Popover, type PopoverAlign, type PopoverSide } from "../popover/Popover
 
 import { defaultDisplayFormat, hasTimeSegments, toFormValue, warnFormatMismatch } from "./adapter";
 import { DayGrid } from "./day-picker";
+import { DATE_PICKER_LABELS } from "./labels";
 import { ApplyRow, BODY, clampToBounds, normalizeValue, singleLabel, TRIGGER_CLASS, TriggerGlyph, TypedRow, usePickerDraft, withTimeOf } from "./picker-shared";
 
 import type { DateCommonProps } from "./types";
@@ -130,7 +133,7 @@ export function DatePicker(props: DatePickerProps) {
     format: formatProp,
     dateInputFormat = DEFAULT_FORMAT,
     commit = "instant",
-    placeholder = "Select date",
+    placeholder: placeholderProp,
     side = "bottom",
     align = "start",
     label,
@@ -152,13 +155,24 @@ export function DatePicker(props: DatePickerProps) {
     min,
     max,
     disabledDates,
-    locale = enUS,
-    weekStartsOn = DEFAULT_WEEK_START,
-    era = "ce",
+    locale: localeProp,
+    weekStartsOn: weekStartsOnProp,
+    era: eraProp,
+    labels,
     size = "md",
     defaultMonth,
     className,
   } = props;
+
+  /* `prop ?? provider ?? the shipped default`. NOT a default parameter: `= enUS` fires on
+   * `undefined`, which is what an unset prop is, so it would shadow the app-wide setting. */
+  const t = useLabels("datePicker", DATE_PICKER_LABELS, labels);
+  const publishedLabels = usePublishedLabels("datePicker", labels);
+  const placeholder = placeholderProp ?? t.placeholder;
+  const app = useLocaleConfig();
+  const locale = localeProp ?? app.locale ?? enUS;
+  const era = eraProp ?? app.era ?? "ce";
+  const weekStartsOn = weekStartsOnProp ?? app.weekStartsOn ?? DEFAULT_WEEK_START;
 
   const hasTime = hasTimeSegments(dateInputFormat);
   const displayFormat = formatProp ?? defaultDisplayFormat(dateInputFormat);
@@ -279,7 +293,7 @@ export function DatePicker(props: DatePickerProps) {
           carries the real `required` for form validity. */}
       {required && !hideRequiredIndicator ? (
         <span id={requiredId} className="sr-only">
-          required
+          {t.required}
         </span>
       ) : null}
       <TriggerGlyph size={size} />
@@ -287,92 +301,103 @@ export function DatePicker(props: DatePickerProps) {
   );
 
   return (
-    <FieldFrame
-      label={label}
-      labelId={labelId}
-      messageId={{ hint: hintId, error: errorId }}
-      tooltip={tooltip}
-      tooltipDescription={tooltipDescription}
-      hint={hint}
-      error={error}
-      isInvalid={isInvalid}
-      showError={showError}
-      required={required}
-      hideRequiredIndicator={hideRequiredIndicator}
-      size={size}
-      disabled={disabled}
-      fullWidth={fullWidth}
-      className={className}
-    >
-      <FieldShell
+    <LabelsContext.Provider value={publishedLabels}>
+      <FieldFrame
+        label={label}
+        labelId={labelId}
+        messageId={{ hint: hintId, error: errorId }}
+        tooltip={tooltip}
+        tooltipDescription={tooltipDescription}
+        hint={hint}
+        error={error}
+        isInvalid={isInvalid}
+        showError={showError}
+        required={required}
+        hideRequiredIndicator={hideRequiredIndicator}
         size={size}
-        invalid={isInvalid}
         disabled={disabled}
-        leading={leading}
-        trailing={trailing}
-        leadingAddon={leadingAddon}
-        trailingAddon={trailingAddon}
-        className={cn(
-          // The open state lives on the TRIGGER (Base UI puts `data-popup-open` there), so the shell
-          // reads it with `has-*` rather than owning a variant it can never match. `focus-within`
-          // already covers plain focus; this keeps the ring lit while the popover is open.
-          "has-[[data-popup-open]]:outline-2 has-[[data-popup-open]]:-outline-offset-2",
-          isInvalid ? "has-[[data-popup-open]]:outline-focus-ring-error" : "has-[[data-popup-open]]:outline-focus-ring"
-        )}
-        onMouseDown={(event) => {
-          // The trigger fills the shell's CONTENT box, so the h-padding strip is not inside the
-          // button. Forward a press there to the trigger, or the bar would have dead edges.
-          if (event.target !== event.currentTarget) return;
-          event.preventDefault();
-          event.currentTarget.querySelector<HTMLElement>("button")?.click();
-        }}
+        fullWidth={fullWidth}
+        className={className}
       >
-        <Popover
-          open={picker.open}
-          onOpenChange={picker.onOpenChange}
-          trigger={trigger}
-          side={side}
-          align={align}
-          // Both of Popover's own caps are lifted, and for the same reason: they are tuned for a
-          // listbox-shaped surface, and a calendar is neither narrow nor short.
-          //   · `max-w-none` — a 7-column grid at `lg` is 308px plus the panel's gutters, and a
-          //     bounded `min`/`max` span adds a year dropdown beside the caption. The popup is
-          //     `w-max`, so it still hugs its content.
-          //   · `max-h-[var(--available-height)]` — the default `min(--available-height, 24rem)` made
-          //     the BODY scroll, which clipped the month's last week row behind a scroll fade. A week
-          //     you have to scroll to reach is not a calendar. Base UI's own measurement stays as the
-          //     ceiling, so a genuinely short viewport still scrolls rather than overflowing.
-          size="lg"
-          className="max-h-[var(--available-height)] max-w-none"
-          dividers={commit === "confirm" ? "line" : "none"}
-          aria-label={label ?? "Choose a date"}
-          footer={commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} /> : undefined}
+        <FieldShell
+          size={size}
+          invalid={isInvalid}
+          disabled={disabled}
+          leading={leading}
+          trailing={trailing}
+          leadingAddon={leadingAddon}
+          trailingAddon={trailingAddon}
+          className={cn(
+            // The open state lives on the TRIGGER (Base UI puts `data-popup-open` there), so the shell
+            // reads it with `has-*` rather than owning a variant it can never match. `focus-within`
+            // already covers plain focus; this keeps the ring lit while the popover is open.
+            "has-[[data-popup-open]]:outline-2 has-[[data-popup-open]]:-outline-offset-2",
+            isInvalid ? "has-[[data-popup-open]]:outline-focus-ring-error" : "has-[[data-popup-open]]:outline-focus-ring"
+          )}
+          onMouseDown={(event) => {
+            // The trigger fills the shell's CONTENT box, so the h-padding strip is not inside the
+            // button. Forward a press there to the trigger, or the bar would have dead edges.
+            if (event.target !== event.currentTarget) return;
+            event.preventDefault();
+            event.currentTarget.querySelector<HTMLElement>("button")?.click();
+          }}
         >
-          <div className={BODY}>
-            <TypedRow value={picker.draft} onValueChange={onTypedChange} format={dateInputFormat} hasTime={hasTime} era={era} size={size} min={min} max={max} />
-            <DayGrid
-              mode="single"
-              selected={picker.draft}
-              onSelect={(next) => onGridSelect(next as Date | null)}
-              month={month}
-              onMonthChange={setMonth}
-              min={min}
-              max={max}
-              disabledDates={disabledDates}
-              locale={locale}
-              weekStartsOn={weekStartsOn}
-              era={era}
-              size={size}
-              defaultMonth={defaultMonth}
-            />
-          </div>
-        </Popover>
+          <Popover
+            open={picker.open}
+            onOpenChange={picker.onOpenChange}
+            trigger={trigger}
+            side={side}
+            align={align}
+            // Both of Popover's own caps are lifted, and for the same reason: they are tuned for a
+            // listbox-shaped surface, and a calendar is neither narrow nor short.
+            //   · `max-w-none` — a 7-column grid at `lg` is 308px plus the panel's gutters, and a
+            //     bounded `min`/`max` span adds a year dropdown beside the caption. The popup is
+            //     `w-max`, so it still hugs its content.
+            //   · `max-h-[var(--available-height)]` — the default `min(--available-height, 24rem)` made
+            //     the BODY scroll, which clipped the month's last week row behind a scroll fade. A week
+            //     you have to scroll to reach is not a calendar. Base UI's own measurement stays as the
+            //     ceiling, so a genuinely short viewport still scrolls rather than overflowing.
+            size="lg"
+            className="max-h-[var(--available-height)] max-w-none"
+            dividers={commit === "confirm" ? "line" : "none"}
+            aria-label={label ?? t.openCalendar}
+            footer={commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} /> : undefined}
+          >
+            <div className={BODY}>
+              <TypedRow
+                value={picker.draft}
+                onValueChange={onTypedChange}
+                format={dateInputFormat}
+                hasTime={hasTime}
+                era={era}
+                size={size}
+                min={min}
+                max={max}
+              />
+              <DayGrid
+                mode="single"
+                selected={picker.draft}
+                onSelect={(next) => onGridSelect(next as Date | null)}
+                month={month}
+                onMonthChange={setMonth}
+                min={min}
+                max={max}
+                disabledDates={disabledDates}
+                locale={locale}
+                weekStartsOn={weekStartsOn}
+                era={era}
+                size={size}
+                defaultMonth={defaultMonth}
+              />
+            </div>
+          </Popover>
 
-        {/* The form value. LOCAL midnight, never `toISOString()`. Hidden, so `Field` registers it for
-            validity and form submission while the trigger stays the thing a user focuses. */}
-        <Field.Control type="hidden" name={name} required={required} value={toFormValue(committed, hasTime)} readOnly />
-      </FieldShell>
-    </FieldFrame>
+          {/* The form value. LOCAL midnight, never `toISOString()`. Hidden, so `Field` registers it for
+              validity and form submission while the trigger stays the thing a user focuses. */}
+          <Field.Control type="hidden" name={name} required={required} value={toFormValue(committed, hasTime)} readOnly />
+        </FieldShell>
+      </FieldFrame>
+    </LabelsContext.Provider>
   );
 }
 

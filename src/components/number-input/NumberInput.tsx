@@ -3,10 +3,13 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { warnPositiveNumber } from "../../lib/dev-warn";
+import { useLabels } from "../../lib/labels";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
 import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon } from "../icons/core";
+
+import { NUMBER_INPUT_LABELS, type NumberInputLabels } from "./labels";
 
 export type NumberInputSize = "sm" | "md" | "lg";
 export type NumberInputVariant = "horizontal" | "vertical";
@@ -71,6 +74,9 @@ export interface NumberInputProps {
   onValueChange?: NumberInputOnValueChange;
   /** Accessible name when no visible `label` is provided. */
   "aria-label"?: string;
+  /** Override the component's own copy — the two stepper names. Merges under
+   *  `<JenosizeUIProvider labels={{ numberInput }}>`; see `docs/i18n-policy.md`. */
+  labels?: NumberInputLabels;
   /** Start slot: a **node** renders as an icon, a **string** as a muted text affix (`"$"`). Sits
    *  INSIDE the stepper segment, which stays flush at the edge (the ordering rule). */
   leading?: React.ReactNode;
@@ -158,7 +164,10 @@ export function NumberInput(props: NumberInputProps) {
     onValueChange,
     className,
     "aria-label": ariaLabel,
+    labels,
   } = props;
+
+  const t = useLabels("numberInput", NUMBER_INPUT_LABELS, labels);
 
   // Step SIZES, not counts. The integer guard was the wrong one and fired on this component's OWN
   // documented default: `smallStep` is `@default 0.1`, so spelling it explicitly warned, as did
@@ -226,22 +235,22 @@ export function NumberInput(props: NumberInputProps) {
           segmentDivider={variant !== "horizontal"}
           segmentLeading={
             variant === "horizontal" ? (
-              <NumberField.Decrement aria-label="Decrease" className={cn(STEP_BTN, STEP_PX[size])}>
+              <NumberField.Decrement aria-label={t.decrease} className={cn(STEP_BTN, STEP_PX[size])}>
                 <MinusIcon />
               </NumberField.Decrement>
             ) : null
           }
           segmentTrailing={
             variant === "horizontal" ? (
-              <NumberField.Increment aria-label="Increase" className={cn(STEP_BTN, STEP_PX[size])}>
+              <NumberField.Increment aria-label={t.increase} className={cn(STEP_BTN, STEP_PX[size])}>
                 <PlusIcon />
               </NumberField.Increment>
             ) : (
               <div className={cn("flex flex-col self-stretch", size === "lg" ? "w-7.5" : "w-7")}>
-                <NumberField.Increment aria-label="Increase" className={cn(CHEVRON_BTN, CHEVRON_ICON[size])}>
+                <NumberField.Increment aria-label={t.increase} className={cn(CHEVRON_BTN, CHEVRON_ICON[size])}>
                   <ChevronUpIcon />
                 </NumberField.Increment>
-                <NumberField.Decrement aria-label="Decrease" className={cn(CHEVRON_BTN, "border-t border-primary", CHEVRON_ICON[size])}>
+                <NumberField.Decrement aria-label={t.decrease} className={cn(CHEVRON_BTN, "border-t border-primary", CHEVRON_ICON[size])}>
                   <ChevronDownIcon />
                 </NumberField.Decrement>
               </div>

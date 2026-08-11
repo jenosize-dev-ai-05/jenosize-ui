@@ -29,7 +29,17 @@ export default defineConfig({
     viewport: { width: 1280, height: 900 },
   },
   // Reduce animation flake; lock the diff tolerance low.
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: "disabled" } },
+  //
+  // `timeout` is the STABILITY budget, not a delay: before comparing, Playwright screenshots twice
+  // and waits for the two to match. Headroom for the biggest pages (`table` is ~50,500px / 6.4MB), and
+  // it costs nothing on a healthy run because it is a ceiling, not a sleep.
+  //
+  // It is NOT what fixed the `table` flake, and that is worth writing down: the diagnosis here was
+  // "the machine cannot finish two captures in 5s", and raising this to 15s still failed. The real
+  // cause was a DEMO TIMER — a 450ms simulated round trip on the table page growing its section by
+  // 120px right after `networkidle`. The fix is the layout-settle wait in `tests/visual/pages.spec.ts`,
+  // which is where the reasoning lives; this value is only a wider margin around it.
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: "disabled", timeout: 15_000 } },
   webServer: {
     command: "pnpm dev",
     url: "http://localhost:5173",

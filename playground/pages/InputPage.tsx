@@ -10,6 +10,7 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground } from "../ui/StoryPlayground";
 
@@ -1045,6 +1046,26 @@ const REF_SCROLL_FADE_CODE = `{/* default — overflowing text clips hard at the
 {/* scrollFade — the clipped edge softens into a gradient scroll hint */}
 <Input aria-label="With scroll fade" scrollFade defaultValue="A pre-filled value long enough to overflow the field and fade softly at the edge." />`;
 
+const INPUT_LABELS_NOTE =
+  "Two scopes meet here. `input` owns the password eye's two states — the same button means “Show” or “Hide” depending on it. `field` owns the “, required” fragment appended to every required control's accessible name across the whole Field family, so it is one key for a dozen components.";
+
+const INPUT_LABELS_CODE = `import { Input, JenosizeUIProvider } from "jenosize-ui";
+
+{/* TWO scopes: this component's own copy, and the shared Field frame's. */}
+<JenosizeUIProvider
+  labels={{
+    input: { showPassword: "แสดงรหัสผ่าน", hidePassword: "ซ่อนรหัสผ่าน" },
+    // A NAME FRAGMENT, not a sentence — the leading comma is part of it, because it is
+    // appended to a label to build "อีเมล, จำเป็น". One key for every Field control.
+    field: { required: ", จำเป็น" },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+{/* \`label\`, \`hint\`, \`error\` and \`placeholder\` are CONTENT — still props, still winning. */}
+<Input type="password" label="รหัสผ่าน" required labels={{ showPassword: "แสดง" }} />`;
+
 export function InputPage() {
   return (
     <div className="flex flex-col gap-12">
@@ -1270,6 +1291,7 @@ export function InputPage() {
           </div>
         </div>
       </ExampleBlock>
+      <LabelsBlock note={INPUT_LABELS_NOTE} code={INPUT_LABELS_CODE} />
     </div>
   );
 }

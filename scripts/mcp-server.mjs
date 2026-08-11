@@ -161,5 +161,25 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
 });
 
 await server.connect(new StdioServerTransport());
+
+/**
+ * Gallery COVERAGE, reported at startup.
+ *
+ * `screenshot_component` is the one tool whose data is not derived from committed files: `gallery/`
+ * is caught by .gitignore's blanket `*.png`, so a fresh clone has none and no gate can assert its
+ * freshness. That made it the one surface able to rot in total silence — half the library (27 of 55
+ * slugs) had no shot at all, and the only way to find out was to ask for one and be told "not yet".
+ * A per-call error is too late; this line is the standing signal, so a stale gallery is visible
+ * before an agent relies on it.
+ */
+const shot = catalog.components.filter((c) => existsSync(join(GALLERY, `${c.slug}.light.png`)) && existsSync(join(GALLERY, `${c.slug}.dark.png`)));
+const gallery =
+  shot.length === catalog.components.length
+    ? `gallery complete (${shot.length}×2)`
+    : `gallery ${shot.length}/${catalog.components.length} — run \`pnpm gallery\` (missing: ${catalog.components
+        .filter((c) => !shot.includes(c))
+        .map((c) => c.slug)
+        .join(", ")})`;
+
 // stderr so we never corrupt the stdio JSON-RPC stream on stdout.
-console.error(`[jenosize-ui-mcp] ready — ${catalog.components.length} components, ${Object.keys(TOOLS).length} tools.`);
+console.error(`[jenosize-ui-mcp] ready — ${catalog.components.length} components, ${Object.keys(TOOLS).length} tools, ${gallery}.`);

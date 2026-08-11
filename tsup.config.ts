@@ -7,6 +7,8 @@ const CLIENT_ENTRY = {
   index: "src/index.ts",
   form: "src/form/index.ts",
   theme: "src/theme/index.ts",
+  provider: "src/entries/provider.ts",
+  helper: "src/entries/helper.ts",
   button: "src/entries/button.ts",
   input: "src/entries/input.ts",
   "number-input": "src/entries/number-input.ts",

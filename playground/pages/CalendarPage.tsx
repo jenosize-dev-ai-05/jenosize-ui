@@ -26,6 +26,7 @@ import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { LabelsBlock } from "../ui/LabelsBlock";
 import { PageHeader } from "../ui/PageHeader";
 import { SectionNav } from "../ui/SectionNav";
 import { StoryPlayground } from "../ui/StoryPlayground";
@@ -1013,6 +1014,32 @@ const cal = useCalendar({ events });
 /*  PAGE                                                                        */
 /* ============================================================================ */
 
+const CALENDAR_LABELS_NOTE =
+  "The view switcher, the empty agenda line, an unavailable slot — and the four keyboard-drag announcements a screen-reader user hears while moving an event, which no screenshot and no design review can surface.";
+
+const CALENDAR_LABELS_CODE = `import { Calendar, JenosizeUIProvider, useCalendar } from "jenosize-ui";
+
+{/* The live-region keys are the ones worth translating first: they are the only thing a
+    keyboard-drag user hears, and they are invisible to every visual check. */}
+<JenosizeUIProvider
+  labels={{
+    calendar: {
+      agendaEmpty: "ไม่มีกิจกรรม",
+      unavailable: "ไม่ว่าง",
+      // \`when\` arrives ALREADY FORMATTED in the app's locale, zone and era — a translator
+      // must never have to reimplement a date format, only reorder the words around it.
+      movedTo: (c) => \`ย้าย \${c.title} ไปที่ \${c.when}\`,
+      grabbed: (c) => \`จับ \${c.title} แล้ว\`,
+    },
+  }}
+>
+  {children}
+</JenosizeUIProvider>
+
+{/* Per instance. \`labels\` is republished through the portal, so all three views and the
+    grab-mode announcer read the same override. */}
+<Calendar instance={calendar} labels={{ agendaEmpty: "ว่างทั้งวัน" }} />`;
+
 export function CalendarPage() {
   return (
     <div className="flex flex-col gap-10">
@@ -1284,6 +1311,7 @@ export function CalendarPage() {
           </div>
         </ExampleBlock>
       </section>
+      <LabelsBlock note={CALENDAR_LABELS_NOTE} code={CALENDAR_LABELS_CODE} />
     </div>
   );
 }

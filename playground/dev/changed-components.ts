@@ -92,23 +92,48 @@ function parseStatus(out: string): Array<{ code: string; path: string }> {
   return entries;
 }
 
-/** Untracked or added — i.e. this path does not exist in `HEAD`. */
-const isAdded = (code: string) => code === "??" || code[0] === "A" || code[1] === "A";
+/**
+ * Every slug that `HEAD` already knows about — the same two path→slug rules, run over the committed
+ * tree instead of the dirty one.
+ *
+ * This is what makes `new` a statement about the COMPONENT rather than about a FILE. Reading an
+ * untracked path as "new" is only correct when the component has nothing in `HEAD` at all;
+ * otherwise a single added file in a long-shipped folder relabels the whole component — which is
+ * exactly what the i18n pass did, marking 20 shipped components `new` because each gained one
+ * untracked `labels.ts`.
+ */
+function headSlugs(pageFileToSlug: Map<string, string>): Set<string> {
+  const out = execFileSync("git", ["ls-tree", "-r", "--name-only", "-z", "HEAD", "--", "src/components", "playground/pages"], {
+    cwd: ROOT,
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  });
+
+  const known = new Set<string>();
+  for (const file of out.split("\0")) {
+    if (!file) continue;
+    const component = COMPONENT_PATH.exec(file);
+    const page = PAGE_PATH.exec(file);
+    const slug = component ? component[1]! : page ? pageFileToSlug.get(page[1]!) : undefined;
+    if (slug) known.add(slug);
+  }
+  return known;
+}
 
 function computeChanged(): Record<string, ChangeFlag> {
   const { pageFileToSlug, slugs } = readRegistry();
   const out = execFileSync("git", ["status", "--porcelain=v1", "-z", "-uall"], { cwd: ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
+  const known = headSlugs(pageFileToSlug);
 
   const changed: Record<string, ChangeFlag> = {};
-  for (const { code, path } of parseStatus(out)) {
+  for (const { path } of parseStatus(out)) {
     const component = COMPONENT_PATH.exec(path);
     const page = PAGE_PATH.exec(path);
     const slug = component ? component[1]! : page ? pageFileToSlug.get(page[1]!) : undefined;
     if (!slug || !slugs.has(slug)) continue;
-    // `new` wins: one untracked file in an otherwise-tracked folder still reads as "updated", but a
-    // component whose own source is untracked is new even if a tracked doc beside it was edited.
-    if (isAdded(code)) changed[slug] = "new";
-    else changed[slug] ??= "updated";
+    // A component absent from `HEAD` is `new` — and every one of its files is untracked, so the
+    // status code adds nothing. Everything else differs from what was committed: `updated`.
+    changed[slug] = known.has(slug) ? "updated" : "new";
   }
   return changed;
 }

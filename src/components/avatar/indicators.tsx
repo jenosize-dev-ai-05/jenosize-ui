@@ -1,10 +1,11 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useLabels } from "../../lib/labels";
 import { CheckIcon } from "../icons/core";
 import { Indicator } from "../indicator/Indicator";
 
-import { STATUS } from "./shared";
+import { AVATAR_LABELS } from "./labels";
 
 import type { AvatarStatus } from "./shared";
 
@@ -76,11 +77,22 @@ export interface AvatarIndicatorProps {
  *  orthogonal knobs (scalloped shape + info tone + a check glyph). */
 export function AvatarIndicator({ badge, verified, status, count, boxClass, dotClass, positionClass = "right-0 bottom-0" }: AvatarIndicatorProps) {
   const pos = cn("absolute", positionClass);
+  // Read from the app-wide table only: the indicator is drawn from inside `<Avatar>`, whose own
+  // `labels` prop would have to be threaded through two components to say one word.
+  const t = useLabels("avatar", AVATAR_LABELS, undefined);
 
   if (badge != null) return <Indicator icon={badge} color="brand" bordered className={cn(pos, boxClass)} />;
-  if (verified) return <Indicator shape="scalloped" color="info" icon={<CheckIcon />} label="Verified" className={cn(pos, boxClass)} />;
+  if (verified) return <Indicator shape="scalloped" color="info" icon={<CheckIcon />} label={t.verified} className={cn(pos, boxClass)} />;
   if (status != null) {
-    return <Indicator raised bordered color={status === "online" ? "success" : "neutral"} label={STATUS[status].label} className={cn(pos, dotClass)} />;
+    return (
+      <Indicator
+        raised
+        bordered
+        color={status === "online" ? "success" : "neutral"}
+        label={status === "online" ? t.online : t.offline}
+        className={cn(pos, dotClass)}
+      />
+    );
   }
   if (count != null) return <Indicator count={count} bordered className={cn(pos, boxClass)} />;
   return null;

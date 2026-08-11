@@ -27,6 +27,7 @@
  * REQUIRE `toISOString()` — see `src/lib/date.ts`'s header for the full table. Same `Date` type,
  * opposite serializers, decided by what the value means.
  */
+import type { DatePickerLabels } from "./labels";
 import type { WeekStart } from "../../lib/date";
 import type { Era } from "../date-input/date-utils";
 import type { Locale } from "date-fns";
@@ -82,6 +83,11 @@ export interface DateCommonProps {
   size?: DateCalendarSize;
   /** Month shown when nothing is selected. @default today */
   defaultMonth?: Date;
+  /** Override the picker family's own copy — the trigger names, the two typed-row labels, the
+   *  confirm footer's buttons, and what `placeholder` defaults to. ONE scope for `DatePicker`,
+   *  `DateRangePicker` and both standalone calendars. Merges under
+   *  `<JenosizeUIProvider labels={{ datePicker }}>`; see `docs/i18n-policy.md`. */
+  labels?: DatePickerLabels;
   /** Layout/spacing only, merged via `cn()`. Never restyles a cell. */
   className?: string;
 }

@@ -3,7 +3,7 @@ import { useRender } from "@base-ui/react/use-render";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { BOXED_BOX, BOX_RING, SOLID, SOLID_BOX, SOLID_GLOSS, SOLID_HOVER, type SemanticColor } from "../../lib/color";
+import { BOXED_BOX, BOX_RING, FG_HOVER, SOLID, SOLID_BOX, SOLID_GLOSS, SOLID_HOVER, WASH_HOVER, type SemanticColor } from "../../lib/color";
 import { warnNeedsName } from "../../lib/dev-warn";
 import { overflowClasses, type OverflowMode } from "../../lib/overflow";
 import { SEAMLESS_CONTROL, SEAMLESS_FILL_COUPLED_FG, SEAMLESS_INHERIT_FG, useSeamlessSlot } from "../../lib/seamless";
@@ -109,18 +109,27 @@ const FOCUS_INSET = "outline-focus-ring focus-visible:outline-2 focus-visible:-o
 // Untitled UI's white top-gloss on SOLID fills: a 1px white inner border that fades
 // downward via a mask, inset 1px inside the 8px corner (so rounded-[7px]).
 
-// Icon tints (UUI `*:data-icon:text-*`): icons rest one step LIGHTER than the label
-// and darken on hover. Solid fills use a constant white/60→white/70 (fg-on-brand is
-// #fff); the boxed non-solid tiers tint per tone (BOX_ICON).
-const ICON_SOLID = "[&_svg]:text-fg-white/60 hover:[&_svg]:text-fg-white/70";
-const BOX_ICON: Record<SemanticColor, string> = {
-  neutral: "[&_svg]:text-fg-quaternary hover:[&_svg]:text-fg-quaternary_hover",
-  brand: "[&_svg]:text-fg-brand-secondary hover:[&_svg]:text-fg-brand-secondary_hover",
-  success: "[&_svg]:text-utility-green-500 hover:[&_svg]:text-utility-green-700",
-  warning: "[&_svg]:text-utility-amber-500 hover:[&_svg]:text-utility-amber-700",
-  error: "[&_svg]:text-fg-error-secondary hover:[&_svg]:text-error-primary",
-  info: "[&_svg]:text-utility-blue-500 hover:[&_svg]:text-utility-blue-700",
-};
+/* A leading/trailing glyph INHERITS the label — there is no icon tint here at all.
+ *
+ * Untitled UI tints it separately (`*:data-icon:text-*`): one ramp step LIGHTER than the label at
+ * rest, darkening on hover, plus a constant `white/60 → white/70` over a solid fill. We ship the
+ * simpler rule instead, deliberately.
+ *
+ * Three things that bought:
+ *   · TWO tables deleted (`BOX_ICON` per tone, `ICON_SOLID`), and with them the last per-tone map in
+ *     this file that had no sibling in `lib/color.ts` — an icon can no longer disagree with the word
+ *     beside it, because it is not told a colour.
+ *   · Contrast only ever goes UP. The lighter step was the weaker of the two, so an icon that now
+ *     takes the label's own value can only clear WCAG 1.4.11 by more.
+ *   · The hover step comes free. The label already darkens (`FG_HOVER`, `SECONDARY_TEXT`), and
+ *     `currentColor` follows it — where the old tables had to restate the whole ramp per tone to say
+ *     the same thing.
+ *
+ * What it costs, and it is a real cost: UUI's hierarchy, where the glyph recedes so the words lead.
+ * At label weight an icon competes with the text a little. That was judged the smaller price for one
+ * rule with nothing to keep in sync. `ButtonUtility` is untouched and still tints per tone through
+ * `GLYPH` — there the icon IS the control, so it must carry the contrast itself.
+ */
 
 // The `secondary` box ring per tone. Only `error` recolors the focus outline
 // (FOCUS_TONE); every other tone inherits the brand FOCUS_OUTSET.
@@ -128,35 +137,17 @@ const BOX_ICON: Record<SemanticColor, string> = {
 // ProgressSteps marker wears the same control box, and a copy is how two boxes drift.
 const FOCUS_TONE: Partial<Record<SemanticColor, string>> = { error: "outline-focus-ring-error" };
 
-// Label text (rest → hover) for the `secondary` boxed tier — `neutral` is UUI's gray
-// secondary (fg-secondary), NOT the muted ghost text. `hover:text-utility-*-fg` maps
-// UUI `text-*-primary_hover` (the on-wash -700 stop).
-const SECONDARY_TEXT: Record<SemanticColor, string> = {
-  neutral: "text-secondary hover:text-secondary_hover",
-  brand: "text-brand-secondary hover:text-brand-secondary_hover",
-  success: "text-success-primary hover:text-utility-green-700",
-  warning: "text-warning-primary hover:text-utility-amber-700",
-  error: "text-error-primary hover:text-utility-red-700",
-  info: "text-utility-blue-600 hover:text-utility-blue-700",
-};
-// Label text for the ghost `tertiary` + inline `link` tiers — `neutral` is muted→secondary.
-const GHOST_TEXT: Record<SemanticColor, string> = {
-  neutral: "text-tertiary hover:text-secondary",
-  brand: "text-brand-secondary hover:text-brand-secondary_hover",
-  success: "text-success-primary hover:text-utility-green-700",
-  warning: "text-warning-primary hover:text-utility-amber-700",
-  error: "text-error-primary hover:text-utility-red-700",
-  info: "text-utility-blue-600 hover:text-utility-blue-700",
-};
-// The soft hover / data-loading wash for the boxed `secondary` + ghost `tertiary` tiers.
-const SOFT_WASH: Record<SemanticColor, string> = {
-  neutral: "hover:bg-secondary data-[loading]:bg-secondary",
-  brand: "hover:bg-brand-primary data-[loading]:bg-brand-primary",
-  success: "hover:bg-success-primary data-[loading]:bg-success-primary",
-  warning: "hover:bg-warning-primary data-[loading]:bg-warning-primary",
-  error: "hover:bg-error-primary data-[loading]:bg-error-primary",
-  info: "hover:bg-utility-blue-50 data-[loading]:bg-utility-blue-50",
-};
+// Label text (rest → hover) for the `secondary` boxed tier. Exactly the shared `FG_HOVER` with ONE
+// cell replaced: a BOXED control's neutral label is UUI's gray secondary (`text-secondary`), not the
+// muted ghost text the ghost tiers take. The spread is the point — a one-cell difference should read
+// as a one-cell difference, not as a second six-row table that happens to agree five times.
+const SECONDARY_TEXT: Record<SemanticColor, string> = { ...FG_HOVER, neutral: "text-secondary hover:text-secondary_hover" };
+// Label text for the ghost `tertiary` + inline `link` tiers — the shared table unchanged; its
+// `neutral` (muted→secondary) IS the ghost reading.
+const GHOST_TEXT = FG_HOVER;
+// The soft hover / data-loading wash for the boxed `secondary` + ghost `tertiary` tiers — the shared
+// `WASH_HOVER`, whose fills are `WASH`'s (Toast's icon circle) so the two stay in step.
+const SOFT_WASH = WASH_HOVER;
 
 // Link tier takes no box: `group` anchors the label's group-hover underline fade-in
 // (see LINK_LABEL); `rounded-sm` (4px) for the focus outline. The reference spells the same
@@ -180,35 +171,36 @@ const DEFAULT_COLOR: Record<ButtonVariant, SemanticColor> = {
 function variantClasses(variant: ButtonVariant, color: SemanticColor): string {
   switch (variant) {
     case "primary": {
-      return cn(SOLID[color], SOLID_HOVER[color], SOLID_BOX, FOCUS_TONE[color], ICON_SOLID, SOLID_GLOSS);
+      return cn(SOLID[color], SOLID_HOVER[color], SOLID_BOX, FOCUS_TONE[color], SOLID_GLOSS);
     }
     case "secondary": {
-      return cn(BOXED_BOX, BOX_RING[color], SECONDARY_TEXT[color], SOFT_WASH[color], FOCUS_TONE[color], BOX_ICON[color]);
+      return cn(BOXED_BOX, BOX_RING[color], SECONDARY_TEXT[color], SOFT_WASH[color], FOCUS_TONE[color]);
     }
     case "tertiary": {
-      return cn(GHOST_TEXT[color], SOFT_WASH[color], FOCUS_TONE[color], BOX_ICON[color]);
+      return cn(GHOST_TEXT[color], SOFT_WASH[color], FOCUS_TONE[color]);
     }
     case "link": {
-      return cn(LINK_BASE, GHOST_TEXT[color], FOCUS_TONE[color], BOX_ICON[color]);
+      return cn(LINK_BASE, GHOST_TEXT[color], FOCUS_TONE[color]);
     }
   }
 }
 
-// Untitled UI's fade-in underline on link buttons: the text carries a resting
-// underline whose decoration-color is transparent, colored in on hover (so the
-// line appears to fade in). Scoped to the label span so icons stay un-underlined.
+/* Untitled UI's fade-in underline on link buttons: the text carries a resting underline whose
+ * decoration-color is transparent, coloured in on hover so the line appears to fade in. Scoped to
+ * the label span, so icons stay un-underlined.
+ *
+ * ONE value, not a per-tone table. The line fades to `currentColor` for every tone — it INHERITS the
+ * label, exactly as the glyph now does, and so it follows the label's own hover step for free.
+ *
+ * Four of the six rows already said `decoration-current`; only `neutral` and `brand` pinned a
+ * LIGHTER colour of their own (`fg-quaternary`, `fg-brand-secondary`), which is UUI's reading that
+ * the underline is a hint rather than part of the word. Those two are what this drops: a brand link
+ * now underlines at the text's own weight. The `underline-offset-2` those four also carried is kept
+ * for all six, so the line sits in one place regardless of tone. */
 // Decoration hover colors are per-tone (UUI): the brand link fades to brand-500
 // (LIGHTER than the hover text), the gray link to gray-400; the feedback tones fade
 // to currentColor at a fixed 2px offset.
-const LINK_LABEL_BASE = "underline decoration-transparent transition-colors duration-100 ease-linear";
-const LINK_LABEL: Record<SemanticColor, string> = {
-  neutral: cn(LINK_LABEL_BASE, "group-hover:decoration-fg-quaternary"),
-  brand: cn(LINK_LABEL_BASE, "group-hover:decoration-fg-brand-secondary"),
-  success: cn(LINK_LABEL_BASE, "underline-offset-2 group-hover:decoration-current"),
-  warning: cn(LINK_LABEL_BASE, "underline-offset-2 group-hover:decoration-current"),
-  error: cn(LINK_LABEL_BASE, "underline-offset-2 group-hover:decoration-current"),
-  info: cn(LINK_LABEL_BASE, "underline-offset-2 group-hover:decoration-current"),
-};
+const LINK_LABEL = cn("underline decoration-transparent transition-colors duration-100 ease-linear", "underline-offset-2 group-hover:decoration-current");
 
 // Gaps match Untitled UI: xs/sm/md gap-1 (4px), lg/xl gap-1.5 (6px). Icons are a
 // fixed size-5 (20px) at every size EXCEPT xs, which UUI shrinks to size-4 (16px)
@@ -380,7 +372,7 @@ export function Button(props: ButtonProps) {
   const label = iconOnly ? (
     <span className="sr-only">{children}</span>
   ) : isLinkType ? (
-    <span className={cn(LINK_LABEL[effColor], ovf.label, hideContent && "invisible")}>{children}</span>
+    <span className={cn(LINK_LABEL, ovf.label, hideContent && "invisible")}>{children}</span>
   ) : (
     <span className={cn(!noTextPadding && "px-0.5", ovf.label, hideContent && "invisible")}>{children}</span>
   );

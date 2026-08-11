@@ -1,7 +1,9 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { LabelsContext, useLabels, usePublishedLabels } from "../../lib/labels";
 
+import { CALENDAR_LABELS, type CalendarLabels } from "./labels";
 import { CONTAINER, ROOT } from "./shared";
 import { AgendaView } from "./views/AgendaView";
 import { MonthView } from "./views/MonthView";
@@ -34,6 +36,10 @@ export interface CalendarProps<E extends CalendarEvent> {
   size?: CalendarSize;
   /** Draw the current-time rule in week and day view. @default true */
   showNowLine?: boolean;
+  /** Override the component's own copy — the landmark name, the agenda empty line, the
+   *  "(unavailable)" suffix, the week readout and every sentence the keyboard grab announces.
+   *  Merges under `<JenosizeUIProvider labels={{ calendar }}>`; see `docs/i18n-policy.md`. */
+  labels?: CalendarLabels;
   /** Layout/spacing only, merged via `cn()`. Cannot restyle a chip or a grid line. */
   className?: string;
   /** Accessible name for the grid. */
@@ -70,7 +76,11 @@ export interface CalendarProps<E extends CalendarEvent> {
  * visibly jumps to "Day".
  */
 export function Calendar<E extends CalendarEvent>(props: CalendarProps<E>) {
-  const { instance, size = "md", showNowLine = true, className } = props;
+  const { instance, size = "md", showNowLine = true, labels, className } = props;
+  const t = useLabels("calendar", CALENDAR_LABELS, labels);
+  // The three views and `useGrabMode` all read this table from several levels down, so the instance
+  // override is republished rather than threaded through every view prop list.
+  const publishedLabels = usePublishedLabels("calendar", labels);
   const ariaLabel = props["aria-label"];
 
   const rootRef = React.useRef<HTMLDivElement | null>(null);
@@ -87,16 +97,18 @@ export function Calendar<E extends CalendarEvent>(props: CalendarProps<E>) {
     );
 
   return (
-    <div className={cn(CONTAINER, className)}>
-      <section
-        // A landmark with the period in its name, so a screen-reader user can find the grid and knows
-        // which period it is showing without walking into it.
-        aria-label={ariaLabel ?? `Calendar, ${instance.periodLabel}`}
-        className={cn(ROOT, "h-full")}
-      >
-        {body}
-      </section>
-    </div>
+    <LabelsContext.Provider value={publishedLabels}>
+      <div className={cn(CONTAINER, className)}>
+        <section
+          // A landmark with the period in its name, so a screen-reader user can find the grid and knows
+          // which period it is showing without walking into it.
+          aria-label={ariaLabel ?? t.nav({ period: instance.periodLabel })}
+          className={cn(ROOT, "h-full")}
+        >
+          {body}
+        </section>
+      </div>
+    </LabelsContext.Provider>
   );
 }
 

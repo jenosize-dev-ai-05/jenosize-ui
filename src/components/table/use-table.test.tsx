@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 
 import { cellContent } from "./cells";
+import { TABLE_LABELS } from "./labels";
 import { Table } from "./Table";
 import { TableToolbarBar } from "./toolbar";
 import { useTable } from "./use-table";
@@ -12,6 +13,10 @@ import type { UseTableOptions } from "./use-table";
 
 /* `use-table.ts` had no test file of its own — every assertion about it went through `<Table>`,
  * which cannot observe how many times an accessor runs. */
+
+/** Row-navigation queries. Module scope because they close over nothing but `screen`. */
+const leadRow = (name: string) => screen.getByRole("row", { name: new RegExp(name) });
+const checkedRows = () => screen.getAllByRole("checkbox", { name: /select row/i }).filter((b) => b.getAttribute("aria-checked") === "true").length;
 
 /**
  * `<Table>` is a pure view over a `useTable()` instance and a hook can only be called from a
@@ -183,6 +188,9 @@ describe("TableToolbarBar — the selection live region is always mounted", () =
         </button>
         <TableToolbarBar
           table={table}
+          // The internal parts take the RESOLVED label reader as a prop (the copy travels the way
+          // the columns do). The defaults table IS that reader with nothing overridden.
+          t={TABLE_LABELS}
           columns={cols}
           toolbar={{ search: true }}
           bulkActions={bulk ? [{ label: "Delete", onClick: () => {} }] : undefined}
@@ -223,6 +231,115 @@ describe("TableToolbarBar — the selection live region is always mounted", () =
     const { container } = render(<Harness />);
     await user.click(screen.getByRole("button", { name: "toggle" }));
     expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent("1 row selected");
+  });
+});
+
+/* Row navigation — the whole point being the assignment-queue case that reported it: "hand out 30
+ * leads without touching the mouse". None of this could be added by a page, because `Table` renders
+ * the rows. */
+describe("Table — row navigation by keyboard", () => {
+  interface Lead {
+    id: string;
+    name: string;
+  }
+  const leads: Lead[] = [
+    { id: "1", name: "Acme" },
+    { id: "2", name: "Globex" },
+    { id: "3", name: "Initech" },
+    { id: "4", name: "Umbrella" },
+  ];
+  const leadCols = [{ key: "name", header: "Name", value: (l: Lead) => l.name }];
+  const queue = { rows: leads, columns: leadCols, getRowId: (l: Lead) => l.id, selection: "multiple" } as const;
+
+  it("moves down and up with the arrows, and the roving stop follows", async () => {
+    const user = userEvent.setup();
+    render(<Demo options={queue} />);
+    leadRow("Acme").focus();
+
+    await user.keyboard("{ArrowDown}");
+    expect(leadRow("Globex")).toHaveFocus();
+    expect(leadRow("Globex")).toHaveAttribute("tabindex", "0");
+    expect(leadRow("Acme")).toHaveAttribute("tabindex", "-1");
+
+    await user.keyboard("{ArrowUp}");
+    expect(leadRow("Acme")).toHaveFocus();
+  });
+
+  /* Clamped, not wrapped. A wrap teleports you to the other end of a 200-row queue, and the two rows
+   * where it happens are exactly the two where someone is checking whether they have reached the end. */
+  it("stops at both ends instead of wrapping", async () => {
+    const user = userEvent.setup();
+    render(<Demo options={queue} />);
+    leadRow("Acme").focus();
+    await user.keyboard("{ArrowUp}");
+    expect(leadRow("Acme")).toHaveFocus();
+
+    leadRow("Umbrella").focus();
+    await user.keyboard("{ArrowDown}");
+    expect(leadRow("Umbrella")).toHaveFocus();
+  });
+
+  it("jumps to the first and last row with Home and End", async () => {
+    const user = userEvent.setup();
+    render(<Demo options={queue} />);
+    leadRow("Globex").focus();
+    await user.keyboard("{End}");
+    expect(leadRow("Umbrella")).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(leadRow("Acme")).toHaveFocus();
+  });
+
+  it("toggles the focused row with Space — the queue is now mouse-free", async () => {
+    const user = userEvent.setup();
+    render(<Demo options={queue} />);
+    leadRow("Acme").focus();
+    await user.keyboard(" {ArrowDown}{ArrowDown} ");
+    expect(checkedRows()).toBe(2);
+    // …and it is a TOGGLE, not a one-way set.
+    await user.keyboard(" ");
+    expect(checkedRows()).toBe(1);
+  });
+
+  it("extends a range with Shift+arrow, anchored where you started", async () => {
+    const user = userEvent.setup();
+    render(<Demo options={queue} />);
+    leadRow("Acme").focus();
+    await user.keyboard("{Shift>}{ArrowDown}{ArrowDown}{/Shift}");
+    // Anchor stays on Acme, so a second Shift+↓ GROWS the range rather than starting a new one.
+    expect(checkedRows()).toBe(3);
+  });
+
+  it("extends with Shift+click too, and does not also run the row's click action", async () => {
+    const user = userEvent.setup();
+    const rowClick = vi.fn();
+    render(<Demo options={queue} rowClick={rowClick} />);
+    await user.click(screen.getByText("Acme"));
+    await user.keyboard("{Shift>}");
+    await user.click(screen.getByText("Initech"));
+    await user.keyboard("{/Shift}");
+    expect(checkedRows()).toBe(3);
+    // One plain click ran the action; the shift-click swept a range INSTEAD of opening a record.
+    expect(rowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a tabbable row after a sort retires the one that was active", async () => {
+    const user = userEvent.setup();
+    render(<Demo options={{ ...queue, columns: [{ key: "name", header: "Name", sortable: true, value: (l: Lead) => l.name }] }} />);
+    leadRow("Umbrella").focus();
+    await user.click(screen.getByRole("button", { name: /name/i }));
+    // Whatever the order, the body still has exactly one entry point — a table with none is a table
+    // the keyboard cannot get into.
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.filter((r) => r.getAttribute("tabindex") === "0")).toHaveLength(1);
+  });
+
+  it("does not toggle a disabled row, but still swallows the key", async () => {
+    const user = userEvent.setup();
+    // `disabledRows` is ENGINE config — it decides what is selectable, not how a row looks.
+    render(<Demo options={{ ...queue, disabledRows: (l: Lead) => l.id === "2" }} />);
+    leadRow("Globex").focus();
+    await user.keyboard(" ");
+    expect(checkedRows()).toBe(0);
   });
 });
 
@@ -345,18 +462,37 @@ describe("Table — `rowClick` is ONE union, and its members drive the engine", 
     expect(screen.queryByText(/Detail for Invoice/)).toBeNull();
   });
 
-  it("`select`/`expand` add NO second tab stop — their control is already the keyboard path", () => {
-    // A focusable row beside a focusable checkbox is two tab stops per row doing one thing, on
-    // every row of the page. The function member is the one with no control of its own.
-    const { rerender } = render(<Demo options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, selection: "multiple" }} rowClick="select" />);
-    expect(docRow("Invoice")).not.toHaveAttribute("tabindex");
-
-    rerender(
+  /* This assertion used to read "a selectable row has NO tabindex at all", and the rule it was
+   * protecting was never that: it was "a row must not add a tab stop that repeats the control already
+   * inside it" — a focusable row beside a focusable checkbox is two stops per row doing one job, on
+   * every row of a 50-row page.
+   *
+   * Rows are now focusable, by a ROVING tabindex: one `0` for the whole body and `-1` everywhere
+   * else, reached with the arrows. So the count of tab stops the old assertion cared about is
+   * unchanged — one — and that is what this now measures, because measuring the attribute's absence
+   * was measuring the implementation rather than the promise. */
+  it("`select`/`expand` add NO second tab stop — the body rovers, so it stays ONE stop", () => {
+    render(
       <Demo
-        options={{ rows: docs, columns: docCols, getRowId: (d) => d.id, expansion: (d: Doc) => ({ detail: <span>Detail for {d.name}</span> }) }}
-        rowClick="expand"
+        options={{
+          rows: [
+            { id: "1", name: "Invoice" },
+            { id: "2", name: "Receipt" },
+          ],
+          columns: docCols,
+          getRowId: (d) => d.id,
+          selection: "multiple",
+        }}
+        rowClick="select"
       />
     );
+    const rows = [docRow("Invoice"), docRow("Receipt")];
+    expect(rows.filter((r) => r?.getAttribute("tabindex") === "0")).toHaveLength(1);
+    expect(rows.filter((r) => r?.getAttribute("tabindex") === "-1")).toHaveLength(1);
+  });
+
+  it("leaves rows unfocusable entirely when there is nothing to select and no row action", () => {
+    render(<Demo options={{ rows: docs, columns: docCols, getRowId: (d) => d.id }} />);
     expect(docRow("Invoice")).not.toHaveAttribute("tabindex");
   });
 

@@ -2,11 +2,14 @@ import { Field } from "@base-ui/react/field";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { useLabels } from "../../lib/labels";
 import { useSeamlessSlot } from "../../lib/seamless";
 import { FieldFrame, useFieldValidity } from "../field/field";
 import { FieldShell } from "../field/shell";
 import { useControlScrollFade } from "../field/use-control-scroll-fade";
 import { EyeIcon, EyeOffIcon } from "../icons/core";
+
+import { INPUT_LABELS, type InputLabels } from "./labels";
 
 export type InputSize = "sm" | "md" | "lg";
 
@@ -51,6 +54,9 @@ export interface InputProps extends Omit<React.ComponentPropsWithoutRef<"input">
   /** Suppress the visual required `*` while keeping `required` semantics — for forms
    *  where every field is required and the asterisks become noise. @default false */
   hideRequiredIndicator?: boolean;
+  /** Override the component's own copy — the password toggle's two names. Merges under
+   *  `<JenosizeUIProvider labels={{ input }}>`; see `docs/i18n-policy.md`. */
+  labels?: InputLabels;
   value?: string | number;
   defaultValue?: string | number;
 }
@@ -102,8 +108,11 @@ export function Input(props: InputProps) {
     name,
     id,
     className,
+    labels,
     ...rest
   } = props;
+
+  const t = useLabels("input", INPUT_LABELS, labels);
 
   const [revealed, setRevealed] = React.useState(false);
   const isPassword = type === "password";
@@ -157,7 +166,7 @@ export function Input(props: InputProps) {
                 // `cursor-not-allowed` — hence the `disabled:` override in the class list.)
                 disabled={disabled}
                 onClick={() => setRevealed((v) => !v)}
-                aria-label={revealed ? "Hide password" : "Show password"}
+                aria-label={revealed ? t.hidePassword : t.showPassword}
                 // UUI keeps the toggle focusable (AriaButton) with no outline — the focus
                 // affordance is the quaternary→quaternary-hover text recolor. The eye is
                 // pinned to 16px / 2.25 stroke at EVERY size (system trailing icons don't

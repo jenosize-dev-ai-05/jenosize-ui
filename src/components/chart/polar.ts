@@ -2,26 +2,34 @@
  * The two things Pie and Radial genuinely share — **internal, never exported.**
  *
  * **`ChartDatum` never reaches the engine, and the engine's datum never reaches a caller.** Our
- * public shape is `{ label, value, color? }`; recharts wants `{ name, value, className }`. This file
+ * public shape is `{ label, value, color? }`; recharts wants `{ name, value, style }`. This file
  * owns that one mapping, and it is the containment boundary for the polar half exactly as
  * `primitives.ts` is for the imports.
  *
- * `usePolarData` returns the mapped rows AND the resolved colour class per entry from ONE pass, so
+ * `usePolarData` returns the mapped rows AND the resolved colour per entry from ONE pass, so
  * the legend, the tooltip and the marks all read from a single source and cannot disagree.
  */
 
 import * as React from "react";
 
-import { seriesColorClass, useSeriesColors } from "./palette";
+import { paletteLength, seriesColor, useSeriesColors } from "./palette";
 
 import type { ChartLegendItem } from "./ChartLegend";
 import type { ChartDatum, ChartPalette } from "./types";
 
-/** What the engine sees. Never public — recharts' `name` is our `label`, and that is the whole point. */
+/**
+ * What the engine sees. Never public — recharts' `name` is our `label`, and that is the whole point.
+ *
+ * The colour rides as `style`, not `className`, because it is now a CSS VALUE rather than a Tailwind
+ * class (see `palette.ts`). Both travel the same route: `Pie` builds its sector props as
+ * `{...entry}` (`recharts/es6/polar/Pie.js`) and `RadialBar` the same, and `<Sector>` spreads the
+ * filtered SVG props — `style` among them — onto its `<path>`. A per-datum `fill` string would NOT
+ * have worked: `var(--x)` is invalid in an SVG *attribute*, only in a CSS declaration.
+ */
 export interface PolarRow {
   name: string;
   value: number;
-  className: string;
+  style: { color: string };
 }
 
 export interface PolarData {
@@ -33,8 +41,8 @@ export interface PolarData {
 }
 
 export function usePolarData(component: string, data: readonly ChartDatum[], palette: ChartPalette): PolarData {
-  const resolve = React.useCallback((i: number) => seriesColorClass(data[i]?.color, i, palette), [data, palette]);
-  const colors = useSeriesColors(component, data.length, resolve);
+  const resolve = React.useCallback((i: number) => seriesColor(data[i]?.color, i, palette), [data, palette]);
+  const colors = useSeriesColors(component, data.length, resolve, paletteLength(palette));
 
   return React.useMemo(() => {
     const rows: PolarRow[] = [];
@@ -43,10 +51,10 @@ export function usePolarData(component: string, data: readonly ChartDatum[], pal
     const labelMap: Record<string, string> = {};
 
     for (const [i, datum] of data.entries()) {
-      const className = colors[i] ?? "";
-      rows.push({ name: datum.label, value: datum.value, className });
-      legendItems.push({ label: datum.label, colorClass: className });
-      colorMap[datum.label] = className;
+      const color = colors[i] ?? "";
+      rows.push({ name: datum.label, value: datum.value, style: { color } });
+      legendItems.push({ label: datum.label, color });
+      colorMap[datum.label] = color;
       labelMap[datum.label] = datum.label;
     }
 

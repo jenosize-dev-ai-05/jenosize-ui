@@ -28,8 +28,13 @@ const FLAG_STUB = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30
  *
  * Scoped per-slug on purpose. Installing the clock for every page would move every baseline at once,
  * and a 26-baseline rewrite is exactly the accident `test:visual:update` has caused before.
+ *
+ * `provider` is here for a slightly different reason worth writing down: every date it passes IS a
+ * fixed literal (`new Date(2026, 7, 12)`), so nothing on the page is relative — but a day grid still
+ * rings TODAY, and that ring moves on its own each night regardless of the value shown. A page can
+ * only opt out of the wall clock by not drawing a calendar at all.
  */
-const PIN_CLOCK = new Set(["date-picker", "calendar", "date-input"]);
+const PIN_CLOCK = new Set(["date-picker", "calendar", "date-input", "provider"]);
 
 /**
  * The instant every pinned page renders at: **Wed 5 Aug 2026, 12:00 local.**
@@ -63,6 +68,44 @@ for (const item of ready) {
 
       await page.goto(`/#/components/${item.slug}`);
       await page.waitForLoadState("networkidle");
+
+      /* Wait for the LAYOUT to hold still, not just for the network to go quiet.
+       *
+       * `networkidle` means no request is in flight. It says nothing about a demo's own timers, and
+       * one page has a story built on one: `table-scenes.tsx`'s "Server-side" table simulates a round
+       * trip with `setTimeout(…, LATENCY)` where `LATENCY = 450`. It mounts in its pending state and
+       * swaps in rows ~450ms later, which makes its section 120px taller — so the page is 50,411px at
+       * `networkidle` and 50,531px a blink afterwards. `toHaveScreenshot` starting inside that window
+       * captures the short page, the timer fires, its second stability shot sees the tall one, and the
+       * test dies as `Failed to take two consecutive stable screenshots`. It is a TIMING race, never a
+       * pixel difference, which is why it only bit under load and always passed when run alone.
+       *
+       * Two earlier attempts are worth recording because both were wrong, and both looked right:
+       * raising `expect.toHaveScreenshot.timeout` to 15s (more budget for a doomed check — it still
+       * failed), and waiting for two equal heights ONE FRAME apart (the height is genuinely stable for
+       * the ~450ms before the timer fires, so a one-frame test passes immediately and proves nothing).
+       *
+       * What actually holds: the height must be unchanged for a CONTINUOUS window longer than the
+       * longest mount-time demo timer. 700ms clears the 450ms above with room to spare. The floor is
+       * per page and the workers run in parallel, so it costs ~10s of wall clock across all 130 tests.
+       *
+       * The demo stays honest — a server-side story with no latency demonstrates nothing, and freezing
+       * belongs in the SPEC rather than in the demo data (see PIN_CLOCK above, same principle). */
+      await page.waitForFunction(
+        () => {
+          const w = window as unknown as { __h?: number; __since?: number };
+          const h = document.documentElement.scrollHeight;
+          const now = performance.now();
+          if (w.__h !== h) {
+            w.__h = h;
+            w.__since = now;
+            return false;
+          }
+          return now - (w.__since ?? now) >= 700;
+        },
+        undefined,
+        { polling: 100, timeout: 20_000 }
+      );
 
       await expect(page).toHaveScreenshot(`${item.slug}-${theme}.png`, { fullPage: true });
     });
