@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.2 — 2026-08-13
+
+### Bug Fixes
+
+- let collapseBelow and storageKey coexist
+- contain only the axis a viewport can actually scroll
+
 ## v0.2.1 — 2026-08-11
 
 ### Features
