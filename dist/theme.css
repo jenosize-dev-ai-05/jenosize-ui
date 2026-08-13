@@ -1,0 +1,1074 @@
+/* jenosize-ui — theme.css (the @theme token layer: colors + radii + shadows + typography).
+ * Consumed as `jenosize-ui/theme.css`. The consumer imports Tailwind itself:
+ *   @import "tailwindcss";
+ *   @import "jenosize-ui/theme.css";
+ * so this file does NOT import tailwindcss.
+ *
+ * THE CONTRACT. Colour role names and the type scale are held 1:1 to Untitled UI v8 — its names, its
+ * ladder grammar, its base palette, its dark-mode mechanism. A class string read off their source
+ * transfers verbatim. Structure, API, geometry, motion and state treatment stay HOUSE. House
+ * extensions keep a HYPHEN (`bg-ghost-hover`, `bg-selected-hover`, `bg-sunken`) where UUI's state
+ * pairs take an UNDERSCORE (`bg-primary_alt`, `text-secondary_hover`), so the grammar itself says
+ * which roles are ours.
+ *
+ * EVERY VALUE HERE IS a `var()` reference, a hex, an `rgb()`/`oklch()` function, or a `color-mix()`
+ * — never a bare channel list. (The reference ships two of those, `--color-app-store-badge-border`
+ * and `--color-avatar-styles-bg-neutral`, as `166 166 166 1` with no `rgb()` wrapper; they are not
+ * valid `<color>` values and the utilities compiled from them are inert. Do not copy the shape.)
+ *
+ * ── THE ONE VALUE-LEVEL DEVIATION: warning = Tailwind `amber`, NOT the `yellow` UUI v8 wires it to ──
+ *
+ * It is BOTH more accessible and more faithful than the reference:
+ *
+ *   pair                                          yellow    amber   min
+ *   text-warning-primary -600 on bg-primary       2.94 ✖    3.20    3.0
+ *   white label on bg-warning-solid -600          2.94 ✖    3.20    3.0
+ *   dismiss glyph utility-<hue>-600 on -50        2.84 ✖    3.09    3.0
+ *   text-warning-primary -600 on the -50 wash     2.84 ✖    3.09    3.0
+ *   badge label utility-<hue>-700 on -50          4.77      4.85    4.5
+ *   dark text-warning-primary -400 on -950       12.58     11.49    3.0
+ *
+ * yellow fails 4 of 6; amber passes 6 of 6. And in oklch, amber-600 #e17100 (L 66.7% · C .169 ·
+ * H 53.4°) sits 3.2° off Untitled UI's CLASSIC warning stop #dc6803 (64.6% / .170 / 50.2°), where
+ * yellow-600 is 21.3° off AND desaturated (C .146). UUI v8 ships `utility-amber-*` itself, so this
+ * invents no ramp. ONE hue selection stands in for FOUR stop-bumps. Do NOT "restore" yellow in a
+ * fidelity sweep — that reverts four gate pairs AND moves the hue further from the reference.
+ * Enforced by `pnpm contrast`.
+ *
+ * Every other deviation is a NAME we keep or a stop we hold, each commented at its declaration. */
+
+/* Class-based dark mode (so `dark:` utilities track the .dark class, not the OS).
+ * We keep `.dark`, NOT the reference's `.dark-mode`: the class is a runtime API surface, not a
+ * token. It is a string literal in `ThemeProvider`, in the pre-paint no-flash IIFE that consumers
+ * INLINE into their own <head>, and in the visual harness — renaming it would silently break every
+ * consumer who already copied that script, which is the exact failure the script exists to prevent. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * `static`, not a bare `@theme`, and it is load-bearing.
+ *
+ * By default Tailwind tree-shakes every `@theme` custom property no source utility references out
+ * of `:root`. That is invisible while a token is only ever read THROUGH a class — the class and its
+ * var are emitted or pruned together, so they cannot disagree. It stops being invisible the moment
+ * a token is read as a VALUE: `token()` (`src/lib/token.ts`) and the chart palette
+ * (`src/components/chart/palette.ts`) both hand `var(--color-…)` to an inline `style`, and a pruned
+ * var there is invalid at computed-value time — `color` is inherited, so the mark silently paints
+ * whatever its ancestor painted. No warning, no error, no gate.
+ *
+ * MEASURED, not assumed: with a bare `@theme`, 9 of the 127 declared `--color-*` properties were
+ * absent from `:root` — `utility-neutral-400` and the `-300`/`-400` rungs of red/amber/green/blue,
+ * i.e. exactly the "spare rungs" the DECLARE-ALL-EIGHT note below says cost nothing at runtime.
+ * They cost nothing as classes and everything as values. `.dark` is a literal rule and always
+ * emitted all 48, so the hole was LIGHT-ONLY — the shape that survives a dark screenshot.
+ *
+ * Price: 1,691 bytes on `dist/styles.css` (139,270 → 140,961, +1.2%).
+ *
+ * `scripts/theme-lib.mjs`'s `block()` must keep matching an at-rule with options — a parser that
+ * only accepts a bare `@theme {` reads an EMPTY theme here and takes every token gate quiet with it.
+ */
+@theme static {
+  /* ═══════════════════ Primitive: brand — the ONLY ramp we declare ═══════════════════
+   *
+   * It is the REBRANDING SEAM. Untitled UI's own brand-swap workflow is "replace these 11 hexes
+   * and both themes follow", and that works because dark mode never shifts the ramp — it re-points
+   * ROLES at different stops of it. Mode-invariant by construction.
+   *
+   * `neutral`, `red`, `amber`, `green` and `blue` are INHERITED from Tailwind's `@theme default`,
+   * not re-declared — exactly what UUI v8 does (its whole checkout declares one ramp and zero
+   * `:root` blocks). Proven safe: Tailwind's reference-tracking follows a `var()` chain OUT of the
+   * theme block, so a stop reached only from the `.dark` rule still ships, and no unused stop does.
+   *
+   * What it buys: adding a semantic tone later costs EIGHT `var()` lines and ZERO colour decisions,
+   * because the ramp already exists, perceptually tuned and contrast-checked. Before this it cost
+   * eleven hand-picked hexes. What it costs: a Tailwind upgrade moves our palette — so the
+   * dependency is pinned to an EXACT version, and `pnpm contrast` re-resolves every pair from the
+   * compiled values on every run, so a ramp shift surfaces as a failing number, not a silent drift. */
+  --color-brand-50: #f9f5ff;
+  --color-brand-100: #f4ebff;
+  --color-brand-200: #e9d7fe;
+  --color-brand-300: #d6bbfb;
+  --color-brand-400: #b692f6;
+  --color-brand-500: #9e77ed;
+  --color-brand-600: #7f56d9;
+  --color-brand-700: #6941c6;
+  --color-brand-800: #53389e;
+  --color-brand-900: #42307d;
+  --color-brand-950: #2c1c5f;
+
+  /* ─────────────────────────── Semantic roles — LIGHT ─────────────────────────── */
+  /* Surfaces */
+  --color-bg-primary: #ffffff;
+  /* Reads as sitting ABOVE its host when the host is `bg-primary` too. Plain white in light —
+   * there a raised box is carried by its drop shadow — but one stop UP in dark, because a black
+   * shadow is invisible on a dark surface and an equal fill leaves the box merely outlined.
+   * Used by: the Callout's raised neutral icon container, and `SURFACE_FILL.outlined.lifted`. */
+  --color-bg-primary_alt: #ffffff;
+  /* The mirror of `bg-primary_alt`: a surface that reads as sitting BELOW its host — a well, an
+   * inset region. HOUSE EXTENSION: nothing in Untitled UI recedes (its `bg-primary_hover` goes
+   * LIGHTER in dark and `bg-secondary_alt` resolves to `bg-primary` — level, never below).
+   * Not an alias of `bg-secondary`: that role is the hover/highlight wash at ~21 call sites, and a
+   * hover in dark must go LIGHTER while a well must go DARKER. One token cannot do both. */
+  --color-bg-sunken: var(--color-neutral-50);
+  --color-bg-secondary: var(--color-neutral-50);
+  --color-bg-tertiary: var(--color-neutral-100);
+  --color-bg-quaternary: var(--color-neutral-200);
+  /* A GHOST control's hover wash — the one surface role that is deliberately TRANSLUCENT, because
+   * it is the only one whose correct value depends on what it sits on. A ghost rests with no fill,
+   * so its hover must read one step above its HOST, and the host is unknown at authoring time: a
+   * card, a hovered menu/table row, a zebra stripe, a hovered stripe, a selected row. Every fixed
+   * stop collides with one of them — `bg-secondary` matched the plain row hover, then `bg-tertiary`
+   * matched the STRIPED row hover EXACTLY (Δ0/255), so a row-action icon washed to the row's own
+   * colour and appeared dead. An alpha wash composites instead of replacing, so it steps relative
+   * to all five.
+   *
+   * ANCHOR: land on the absolute stop it replaced, `bg-tertiary`. Re-derived for the stock ramp —
+   * ink neutral-900 (23) over white (255) reaching neutral-100 (245) gives 255 − 232a = 245,
+   * a = 4.31% → 4%. It was 6% against the classic ramp; the stock ramp's light end is more
+   * compressed, which is where the ladder note on `bg-selected` below comes from. */
+  --color-bg-ghost-hover: color-mix(in oklab, var(--color-text-primary) 4%, transparent);
+  /* A NEUTRAL selected row and its own hover. Translucent for the ghost wash's reason (it must step
+   * off an unknown host) plus one it cannot avoid: EVERY fixed neutral stop collides with a border
+   * role, and which one differs per theme. Measured on the stock ramp: light `bg-quaternary`
+   * (neutral-200) IS `border-secondary` (neutral-200); dark `bg-tertiary` (neutral-800) IS
+   * `border-secondary` (neutral-800). A row that draws its own guide rules cannot fill itself from
+   * the stop it must not hide. The collision comes from the ROLE MAP, not the ramp, so it survived
+   * the repalette unchanged.
+   *
+   * The WEIGHT is SAMPLED off the reference, not reasoned: its selected band measures #f8f8f8, and
+   * `text-primary @3%` reproduces it exactly on the stock ramp too (255 − 232×0.03 = 248). That is
+   * LIGHTER than the hover wash — a selected row is deliberately NOT the heaviest fill: the state
+   * is carried by the checkbox and by the band existing at all, and a fill heavy enough to
+   * out-shout hover reads as a pressed button.
+   *
+   * LADDER, over a white card: idle #ffffff · selected #f8f8f8 · hover #f6f6f6 · sel+hover #efefef,
+   * with the `border-primary` guide rule clear of all four (1.482 / 1.396 / 1.372 / 1.289 against
+   * RULE_MIN 1.2). ONE STEP IS TIGHT AND IT IS DELIBERATE: selected→hover is 2/255, below the 3/255
+   * bar the other rungs clear, because Tailwind's neutral-100 (#f5f5f5) sits closer to white than
+   * the classic gray-100 did while the sampled band did not move. It is accepted rather than tuned
+   * away because both numbers are ANCHORED (the wash to `bg-tertiary`, the band to the reference)
+   * and because the confusable case is two ADJACENT rows in different states, where the checkbox
+   * and the pointer each disambiguate. Dark has no such compression: 10 · 27 · 39 · 46 per 255. */
+  --color-bg-selected: color-mix(in oklab, var(--color-text-primary) 3%, transparent);
+  --color-bg-selected-hover: color-mix(in oklab, var(--color-text-primary) 7%, transparent);
+  --color-bg-brand-solid: var(--color-brand-600);
+  --color-bg-brand-solid_hover: var(--color-brand-700);
+  /* The brand WASH — a selection band under `text-brand-secondary` text (Table ROW_SELECTED,
+   * DropdownMenu ITEM_ACTIVE, SidebarNavigation, HeaderNavigation, Pagination, Toast, TAG_SELECTED).
+   * Its dark value is brand-950, NOT the brand-500 Untitled UI declares: theirs fills check ICONS,
+   * so nothing sits on it, while brand-300 text on a brand-500 fill measures 1.96:1 — unreadable.
+   * brand-950 measures 8.59:1 and matches the shape the other three washes take (ramp-50/ramp-950),
+   * so all four tones are consistent; UUI's brand-500 is the outlier in their own file. */
+  --color-bg-brand-primary: var(--color-brand-50);
+  --color-bg-primary-solid: var(--color-neutral-950);
+  --color-bg-success-primary: var(--color-green-50);
+  --color-bg-warning-primary: var(--color-amber-50);
+  --color-bg-error-primary: var(--color-red-50);
+  --color-bg-error-solid: var(--color-red-600);
+  --color-bg-error-solid_hover: var(--color-red-700);
+  /* Solid fills. Each carries a WHITE (`fg-white`) label, and each `_hover` steps one stop DARKER
+   * in light and one stop LIGHTER in dark — Untitled UI's own direction. The earlier house rule
+   * darkened in dark too, because under a 4.5 TEXT floor brand-500 measured 3.33:1 and red-500
+   * 3.76:1 beneath that label. Under the re-thresholded gate a solid fill's label is STATUS (3.0 —
+   * a status colour is never the sole carrier of its meaning, and the fill itself is a non-text UI
+   * component where 1.4.11's 3:1 is the requirement), so the lighter stop is admissible and the
+   * deviation retires. `pnpm contrast` carries all six hover pairs, so this is checked, not asserted. */
+  --color-bg-secondary-solid: var(--color-neutral-600);
+  --color-bg-secondary-solid_hover: var(--color-neutral-700);
+  --color-bg-success-solid: var(--color-green-600);
+  --color-bg-success-solid_hover: var(--color-green-700);
+  --color-bg-warning-solid: var(--color-amber-600);
+  --color-bg-warning-solid_hover: var(--color-amber-700);
+  /* Modal scrim — neutral-950 at 50%. The alpha is BAKED IN where Untitled UI applies it at the
+   * call site (`bg-overlay/70`); keeping ours avoids editing 13 sites to add a `/NN`. Theme-constant,
+   * though the COMPOSITED result is not: #868686 over white vs #0a0a0a over the dark page, so a
+   * scrim always reads against content, never against bare page. */
+  --color-bg-overlay: color-mix(in oklab, var(--color-neutral-950) 50%, transparent);
+  /* The `blur` backdrop's wash — 20%, a fifth of the scrim's, because it sits UNDER a blur: at 50%
+     the blurred page reads as mush, at 0% the dialog loses its tonal boundary entirely (light
+     dialog-vs-backdrop measured 1.00:1). Its own role rather than `bg-overlay/20` at the call site,
+     so the pairing lives in the token layer next to the radius it is tuned against. */
+  --color-bg-overlay-soft: color-mix(in oklab, var(--color-neutral-950) 20%, transparent);
+
+  /* Type. `text-*` is TYPE; `fg-*` below is NON-TEXT foreground (icons, dots, bars). The property
+   * prefix does not tell you which — `text-fg-quaternary` is an ICON coloured with the `text`
+   * property. The two families diverge in DARK, so a mis-filed site is invisible in the light
+   * baseline and wrong in the dark one. */
+  --color-text-primary: var(--color-neutral-900);
+  --color-text-secondary: var(--color-neutral-700);
+  --color-text-secondary_hover: var(--color-neutral-800);
+  --color-text-tertiary: var(--color-neutral-600);
+  --color-text-quaternary: var(--color-neutral-500);
+  /* Placeholder text, held at neutral-500 in BOTH themes — Untitled UI's own value, on purpose.
+   * On the dark page that measures 4.18, under the 4.5 TEXT floor, which is why the gate carries a
+   * named PLACEHOLDER = 3.0 category for this ONE role. The defence is structural, not numeric: a
+   * placeholder is supplementary. Every Field control in this library exposes `label` as part of
+   * one frame contract, and the seamless path requires `aria-label`, so a placeholder is never the
+   * accessible name and never the only copy of the field's purpose. It is NOT `text-quaternary`:
+   * that role is supplementary TEXT (calendar weekday headers, menu group labels, DateInput's empty
+   * segments) at ~30 sites, which must stay under the 4.5 floor. */
+  --color-text-placeholder: var(--color-neutral-500);
+  /* Brand text keeps BRAND in dark. Untitled UI grays these to neutral-300/200 there; the house
+   * rule is the opposite (tabs precedent), which is also why none of its de-branding `_alt` family
+   * is declared — those roles mean "identical in light, gray out in dark", so adopting them would
+   * be declaring a contradiction. */
+  --color-text-brand-secondary: var(--color-brand-700);
+  --color-text-brand-secondary_hover: var(--color-brand-800);
+  /* The required-`*` asterisk. This one DOES gray out in dark — but it is UUI's `text-brand-tertiary`,
+   * not an `_alt` role, so the rule above does not apply to it. Exact 1:1. */
+  --color-text-brand-tertiary: var(--color-brand-600);
+  /* Feedback text on a NEUTRAL surface. The -700 bumps these carried are RETIRED: green-600 measures
+   * 3.22 and amber-600 3.20 on white, which clear the STATUS floor. Error text stays -600 and the
+   * on-wash context uses `utility-red-700` instead — see the tripwire in `pnpm contrast`. */
+  --color-text-success-primary: var(--color-green-600);
+  --color-text-warning-primary: var(--color-amber-600);
+  --color-text-error-primary: var(--color-red-600);
+
+  /* Non-text foreground — icons, dots, bars. No mirror by design: these are used on many properties
+   * (`text-fg-*`, `fill-fg-*`, `stroke-fg-*`, `bg-fg-white`), and a single-property mirror would
+   * narrow them. The long spelling IS the idiom. */
+  /* The icon-layer twin of `text-secondary`, same value at the same rank (that is UUI's own
+   * arrangement, not a duplicate). Declared because a non-text site needs it: the generated brand
+   * icons paint mono glyphs with `fill-fg-secondary`, which is Untitled UI's own class string —
+   * declaring the role is what lets it transfer VERBATIM instead of through a crosswalk. */
+  --color-fg-secondary: var(--color-neutral-700);
+  --color-fg-quaternary: var(--color-neutral-400);
+  --color-fg-quaternary_hover: var(--color-neutral-500);
+  /* HOUSE: Untitled UI v8 replaced this with `opacity-50`, but a child's `opacity` EATS the inset
+   * focus outline, so it is not a free substitute here. 13 call sites. */
+  --color-fg-disabled: var(--color-neutral-400);
+  /* Absorbs the former `fg-on-brand` AND `fg-on-inverse` — both were the literal #ffffff in both
+   * themes. (`text-primary_on-brand` is NOT equivalent: its dark value is neutral-50.) */
+  --color-fg-white: #ffffff;
+  /* Primary feedback glyph tints — the -600 stop, one step deeper than the `-secondary` pair below.
+   * NOT interchangeable with `text-success-primary`/`text-warning-primary`/`text-error-primary`:
+   * identical here in LIGHT (both -600) and DIVERGENT in dark (fg -500 vs text -400), which is exactly
+   * the §7 trap — a glyph mis-filed under the `text-*` family passes the light baseline and fails the
+   * dark one. Used by the FileList status glyphs (`CircleCheckIcon` / `CircleXIcon`) and by
+   * `ButtonUtility`'s `color` axis (`GLYPH` in `src/lib/color.ts`). */
+  --color-fg-success-primary: var(--color-green-600);
+  --color-fg-warning-primary: var(--color-amber-600);
+  --color-fg-error-primary: var(--color-red-600);
+  /* The hover step for the three feedback glyphs. Load-bearing, not polish: over `bg-ghost-hover`
+   * — the wash a `tertiary` icon button takes — success and warning at REST measure 2.97 / 2.95,
+   * i.e. BELOW §1.4.11's 3:1 at the exact moment the pointer is on the control. Stepping the glyph,
+   * not merely washing the box, is what keeps every co-occurring pair ≥3:1; it is the same lesson
+   * `DISMISS` records in `src/lib/color.ts`. Dark steps LIGHTER (-400), mirroring
+   * `fg-brand-secondary_hover`, so the transition stays monotonic in both themes. */
+  --color-fg-success-primary_hover: var(--color-green-700);
+  --color-fg-warning-primary_hover: var(--color-amber-700);
+  --color-fg-error-primary_hover: var(--color-red-700);
+  /* Leading-dot / secondary glyph tints — the saturated -500 stop. */
+  --color-fg-brand-secondary: var(--color-brand-500);
+  --color-fg-brand-secondary_hover: var(--color-brand-600);
+  --color-fg-error-secondary: var(--color-red-500);
+  /* Absorbs the former `status-online` (the avatar presence dot), which was theme-constant; UUI's
+   * role is not, and going brighter in dark is correct on a dark surface. */
+  --color-fg-success-secondary: var(--color-green-500);
+
+  /* Borders. THE RANK INVERTS relative to text: `border-primary` is the STRONGEST edge (neutral-300)
+   * and `border-secondary` is the library default (neutral-200) — the ramp number falls as the rank
+   * falls. Reads as backwards in a diff; it is not. */
+  --color-border-secondary: var(--color-neutral-200);
+  --color-border-primary: var(--color-neutral-300);
+  /* The EMPHATIC edge — `<Separator tone="strong">` and the rule vocabulary's `--rule` (src/lib/rule.ts).
+   *
+   * A WEIGHT word, not a fourth ordinal: the tertiary → secondary → primary rank has no name above
+   * `primary`, and `strong` matches the `RuleTone` member 1:1 so the token and the prop read the same.
+   *
+   * Minted because `strong` used to BE `border-primary`, one ramp stop off the default — measured
+   * ΔL 5.2 in light on a 1px line, which is not a weight the eye can resolve, so the prop moved and
+   * nothing happened. neutral-400 / dark neutral-600 puts it at ΔL 21.4 / 17.0: two weights of one
+   * rule, which is the whole point of the tone axis. It is NOT `fg-quaternary` (same light value):
+   * that role is non-text FOREGROUND and a rule is an EDGE — the §7 mis-file, invisible in light and
+   * wrong in dark, where the two diverge. */
+  --color-border-strong: var(--color-neutral-400);
+  /* One stop softer than `border-secondary` — a subordinate rule that must read as beneath the grid
+   * it subdivides. Minted for the calendar's sub-hour slot line: ruling every 30-minute step at full
+   * weight turns a time grid into ruled paper. DARK IS HOUSE (neutral-900): UUI's own value there is
+   * neutral-800, which is IDENTICAL to its own `border-secondary` — the tier collapses. Ours steps
+   * one stop off `border-secondary` on each side, so the hierarchy survives the theme flip. */
+  --color-border-tertiary: var(--color-neutral-100);
+  /* The elevated-surface hairline — a translucent inset ring on menu/listbox popups, softer than the
+   * neutral-200 divider. `rgb()` rather than `oklch()` to match the reference's own notation. */
+  --color-border-secondary_alt: rgb(0 0 0 / 0.1);
+  --color-border-brand: var(--color-brand-500);
+  /* NOTE: no `--color-border-brand-solid`. The seamless checked rim for checkbox/radio must match the
+   * brand-600 solid FILL exactly, and a second role holding the same value is a role that can drift.
+   * The CLASS survives via the mirror layer aliasing `--color-bg-brand-solid` directly. */
+  /* The three semantic edges now share ONE recipe (-300 light / -500 dark) instead of two. `error`
+   * takes UUI's `_subtle` name because that is the stop our edge actually occupies; UUI's plainer
+   * `border-error` (-500/-400) has no call site here and is not declared — an unused token is what
+   * `--shadow-3xl` was. */
+  --color-border-error_subtle: var(--color-red-300);
+  /* `success` is the ONE edge that leaves the shared recipe, and the only ramp value in this file
+   * besides `brand` spelled as a literal.
+   *
+   * Tailwind v4's stock `green` is a NEON ramp — far more chromatic than the classic Untitled UI
+   * success it replaced — and a rim is where that shows worst, because a hairline has no area to
+   * soften it: `green-300` read as a highlighter drawn round the button rather than as an edge.
+   * Stepping down the same ramp does not fix it and makes it worse; that ramp's chroma PEAKS at
+   * -400/-500 (0.209 / 0.219 against -300's 0.150), so a darker rim is a more saturated one.
+   *
+   * This is UUI's own `success-400`, and it is both darker and calmer than either:
+   *   tw green-300  L 87.1  C 0.150      tw green-400  L 79.2  C 0.209
+   *   #47cd89       L 75.8  C 0.153   ← darker than -400, at -300's chroma
+   * Dark takes UUI's `success-500` (#17b26a, L 67.3 C 0.160), keeping the same one-step-down
+   * relationship the mirrored `-300 → -500` rule gives the other two edges.
+   *
+   * SCOPED ON PURPOSE: this role has exactly one consumer, `BOX_RING.success` in `src/lib/color.ts`
+   * (the boxed-control rim — Button `secondary`, ButtonUtility, Pagination's arrows). Every other
+   * green in the library still reads `utility-green-*`, so a Badge chip, a success Callout and the
+   * online dot are all untouched. If the neon ramp turns out to be wrong everywhere and not just on
+   * an edge, the fix is `green`→`emerald` (or a declared ramp) at the layer above, and this literal
+   * should then go away rather than being joined by five more. */
+  --color-border-success: #47cd89;
+  --color-border-warning: var(--color-amber-300);
+
+  /* Component tokens. No mirror: the focus ring is spelled `outline-focus-ring` / `ring-focus-ring`
+   * long, deliberately — a `ring-focus` spelling would sit in the same visual family as
+   * `ring-primary` (an edge) while meaning something categorically different (a state affordance),
+   * and the two would be one careless `cn()` away from cancelling each other. */
+  --color-focus-ring: var(--color-brand-500);
+  --color-focus-ring-error: var(--color-red-500);
+  --color-tooltip-supporting-text: var(--color-neutral-300);
+
+  /* ── Utility — the per-HUE ramp badges/tags/chips consume ──────────────────────────────────
+   *
+   * Six hues × eight stops. This REPLACES a 6-slot-per-tone record (`-soft`/`-soft-hover`/`-border`/
+   * `-accent`/`-accent-muted`/`-fg`) whose slots were six stops of a ramp all along. Light is an
+   * identity map onto the primitive; dark is a mechanical stop mirror, so the layer is GENERATED
+   * rather than hand-tuned.
+   *
+   * DECLARE ALL EIGHT even though components consume six. A hole in a ramp fails SILENTLY: Tailwind
+   * emits NO class for an undeclared token — no warning, no error, no gate — so `bg-utility-red-300`
+   * in six months would simply paint nothing. The spare rungs used to be free because Tailwind
+   * tree-shook them out of `:root`; that pruning is now OFF (`@theme static`, see the header),
+   * because a rung read as a VALUE rather than through a class needs to actually be declared.
+   *
+   * The tone→hue map is NOT identity: `neutral`→neutral, `info`→blue, and success/warning/error→
+   * green/amber/red. `src/lib/color.ts` is tone-indexed and must never derive a token name from its
+   * own key. Nine further UUI hues (orange, indigo, fuchsia, pink, purple, sky, slate, emerald,
+   * yellow) are deliberately NOT declared: five leftover categorical ramps once sat unread here and
+   * were deleted for exactly that reason. */
+  --color-utility-neutral-50: var(--color-neutral-50);
+  --color-utility-neutral-100: var(--color-neutral-100);
+  --color-utility-neutral-200: var(--color-neutral-200);
+  --color-utility-neutral-300: var(--color-neutral-300);
+  --color-utility-neutral-400: var(--color-neutral-400);
+  --color-utility-neutral-500: var(--color-neutral-500);
+  --color-utility-neutral-600: var(--color-neutral-600);
+  --color-utility-neutral-700: var(--color-neutral-700);
+
+  --color-utility-brand-50: var(--color-brand-50);
+  --color-utility-brand-100: var(--color-brand-100);
+  --color-utility-brand-200: var(--color-brand-200);
+  --color-utility-brand-300: var(--color-brand-300);
+  --color-utility-brand-400: var(--color-brand-400);
+  --color-utility-brand-500: var(--color-brand-500);
+  --color-utility-brand-600: var(--color-brand-600);
+  --color-utility-brand-700: var(--color-brand-700);
+
+  --color-utility-red-50: var(--color-red-50);
+  --color-utility-red-100: var(--color-red-100);
+  --color-utility-red-200: var(--color-red-200);
+  --color-utility-red-300: var(--color-red-300);
+  --color-utility-red-400: var(--color-red-400);
+  --color-utility-red-500: var(--color-red-500);
+  --color-utility-red-600: var(--color-red-600);
+  --color-utility-red-700: var(--color-red-700);
+
+  --color-utility-amber-50: var(--color-amber-50);
+  --color-utility-amber-100: var(--color-amber-100);
+  --color-utility-amber-200: var(--color-amber-200);
+  --color-utility-amber-300: var(--color-amber-300);
+  --color-utility-amber-400: var(--color-amber-400);
+  --color-utility-amber-500: var(--color-amber-500);
+  --color-utility-amber-600: var(--color-amber-600);
+  --color-utility-amber-700: var(--color-amber-700);
+
+  --color-utility-green-50: var(--color-green-50);
+  --color-utility-green-100: var(--color-green-100);
+  --color-utility-green-200: var(--color-green-200);
+  --color-utility-green-300: var(--color-green-300);
+  --color-utility-green-400: var(--color-green-400);
+  --color-utility-green-500: var(--color-green-500);
+  --color-utility-green-600: var(--color-green-600);
+  --color-utility-green-700: var(--color-green-700);
+
+  --color-utility-blue-50: var(--color-blue-50);
+  --color-utility-blue-100: var(--color-blue-100);
+  --color-utility-blue-200: var(--color-blue-200);
+  --color-utility-blue-300: var(--color-blue-300);
+  --color-utility-blue-400: var(--color-blue-400);
+  --color-utility-blue-500: var(--color-blue-500);
+  --color-utility-blue-600: var(--color-blue-600);
+  --color-utility-blue-700: var(--color-blue-700);
+
+  /* ── Illustration — 4 OPAQUE fill steps a line-art drawing is painted from ─────────────────
+   *
+   * Steps 1→4: the lit face, the backdrop disc + confetti, the shaded face, the deepest detail.
+   * `Illustration` binds them to `--art-1`…`--art-4`, so the artwork itself names no colour.
+   *
+   * GRAY ONLY, deliberately — a drawing is not a status signal, and the tone belongs to the copy
+   * beside it. Separate from `utility-neutral-*` for two reasons: an illustration's shapes OVERLAP
+   * (a box's front face over its side face over the backdrop disc), so a translucent fill lets the
+   * layer beneath show through and the object stops reading as solid; and it needs a FOURTH step.
+   * Step 4 carries down to neutral-600 rather than repeating -700, which is the one deviation from
+   * the source: UUI's neutral mirror folds BOTH -200 and -300 onto neutral-700, collapsing steps 3
+   * and 4 into one colour (their credit card's two overlapping chip circles vanish into each other). */
+  --color-illustration-neutral-1: var(--color-neutral-50);
+  --color-illustration-neutral-2: var(--color-neutral-100);
+  --color-illustration-neutral-3: var(--color-neutral-200);
+  --color-illustration-neutral-4: var(--color-neutral-300);
+
+  /* Textarea resize grip — an <svg> data-URI (two round-capped diagonals) drawn into the native
+   * ::-webkit-resizer corner, its stroke tracking `border-primary`. THE HEXES ARE BAKED INTO THE
+   * url() AND CANNOT INTERPOLATE A var(), so no rename script, eslint rule or gate will ever touch
+   * them — they are hand-maintained, two per theme. */
+  --textarea-resize-handle: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='18'%20height='18'%20viewBox='0%200%2018%2018'%20fill='none'%3E%3Cpath%20d='M10%202L2%2010'%20stroke='%23d4d4d4'%20stroke-linecap='round'/%3E%3Cpath%20d='M11%207L7%2011'%20stroke='%23d4d4d4'%20stroke-linecap='round'/%3E%3C/svg%3E");
+
+  /* ══════════════════════ MIRRORS — the short spelling, and NOT ONE VALUE ══════════════════════
+   *
+   * Tailwind v4's `--color-*` namespace feeds EVERY colour utility, so `--color-bg-primary` emits
+   * `bg-bg-primary`, `text-bg-primary`, `ring-bg-primary`, … — correct, but the common case reads
+   * badly. Tailwind also honours per-PROPERTY namespaces, and those emit the short name:
+   *
+   *   --color-bg-primary          ->  .bg-bg-primary { background-color: var(--color-bg-primary) }
+   *   --background-color-primary  ->  .bg-primary    { background-color: var(--background-color-primary) }
+   *
+   * Both spellings stay valid; we use the short one where it exists. Three families get a mirror
+   * (surfaces on `bg-`, type on `text-`, edges on `border-`/`ring-`/`outline-`). `fg-*`,
+   * `utility-*` and the component tokens deliberately get NONE — they are used on many properties,
+   * and a single-property mirror would narrow them, so their long spelling IS the idiom.
+   *
+   * TWO THINGS THAT BITE:
+   *
+   * 1. THESE LINES MUST BE REPEATED VERBATIM IN `.dark`, INCLUDING THE THEME-CONSTANT ONES. A custom
+   *    property's computed value is its specified value with `var()`s ALREADY SUBSTITUTED, and it is
+   *    that substituted value which inherits. Declared only at `:root`,
+   *    `--background-color-primary` computes to #ffffff here and INHERITS #ffffff into `.dark` — it
+   *    does not re-substitute there. Omit the repetition and dark mode is SILENTLY HALF-BROKEN:
+   *    every long-form utility flips correctly while every short-form one stays frozen at its light
+   *    value. No build error, no lint error, no gate. Repeat them even where the role is constant
+   *    today — the line in `.dark` is what makes a FUTURE dark override actually take effect.
+   *    `pnpm tokens:check` asserts both blocks carry every alias.
+   *
+   * 2. `ring-primary` (this layer, the EDGE colour) and `ring-bg-primary` (the `--color-*` layer,
+   *    the SURFACE colour) are different values in the SAME tailwind-merge `ring-color` group, so
+   *    `cn("ring-bg-primary", "ring-primary")` silently collapses to the edge colour. We ship 3 such
+   *    sites — the Avatar/Indicator halo, whose whole job is to punch the page colour through an
+   *    overlapping stack. The house rule that `className` is layout-only is what keeps this
+   *    theoretical. Same shape on `outline-`: a caller's `outline-primary` would kill a focus ring.
+   *
+   * `border-brand-solid` is here rather than in the role block on purpose: it aliases
+   * `--color-bg-brand-solid` directly, so the checked rim cannot drift from the fill it must match. */
+  /* ── background-color ── */
+  --background-color-primary: var(--color-bg-primary);
+  --background-color-primary_alt: var(--color-bg-primary_alt);
+  --background-color-sunken: var(--color-bg-sunken);
+  --background-color-secondary: var(--color-bg-secondary);
+  --background-color-tertiary: var(--color-bg-tertiary);
+  --background-color-quaternary: var(--color-bg-quaternary);
+  --background-color-ghost-hover: var(--color-bg-ghost-hover);
+  --background-color-selected: var(--color-bg-selected);
+  --background-color-selected-hover: var(--color-bg-selected-hover);
+  --background-color-brand-solid: var(--color-bg-brand-solid);
+  --background-color-brand-solid_hover: var(--color-bg-brand-solid_hover);
+  --background-color-brand-primary: var(--color-bg-brand-primary);
+  --background-color-primary-solid: var(--color-bg-primary-solid);
+  --background-color-success-primary: var(--color-bg-success-primary);
+  --background-color-warning-primary: var(--color-bg-warning-primary);
+  --background-color-error-primary: var(--color-bg-error-primary);
+  --background-color-error-solid: var(--color-bg-error-solid);
+  --background-color-error-solid_hover: var(--color-bg-error-solid_hover);
+  --background-color-secondary-solid: var(--color-bg-secondary-solid);
+  --background-color-secondary-solid_hover: var(--color-bg-secondary-solid_hover);
+  --background-color-success-solid: var(--color-bg-success-solid);
+  --background-color-success-solid_hover: var(--color-bg-success-solid_hover);
+  --background-color-warning-solid: var(--color-bg-warning-solid);
+  --background-color-warning-solid_hover: var(--color-bg-warning-solid_hover);
+  --background-color-overlay: var(--color-bg-overlay);
+  --background-color-overlay-soft: var(--color-bg-overlay-soft);
+
+  /* ── text-color ── */
+  --text-color-primary: var(--color-text-primary);
+  --text-color-secondary: var(--color-text-secondary);
+  --text-color-secondary_hover: var(--color-text-secondary_hover);
+  --text-color-tertiary: var(--color-text-tertiary);
+  --text-color-quaternary: var(--color-text-quaternary);
+  --text-color-placeholder: var(--color-text-placeholder);
+  --text-color-brand-secondary: var(--color-text-brand-secondary);
+  --text-color-brand-secondary_hover: var(--color-text-brand-secondary_hover);
+  --text-color-brand-tertiary: var(--color-text-brand-tertiary);
+  --text-color-success-primary: var(--color-text-success-primary);
+  --text-color-warning-primary: var(--color-text-warning-primary);
+  --text-color-error-primary: var(--color-text-error-primary);
+
+  /* ── border-color ── */
+  --border-color-secondary: var(--color-border-secondary);
+  --border-color-primary: var(--color-border-primary);
+  --border-color-strong: var(--color-border-strong);
+  --border-color-tertiary: var(--color-border-tertiary);
+  --border-color-secondary_alt: var(--color-border-secondary_alt);
+  --border-color-brand: var(--color-border-brand);
+  --border-color-error_subtle: var(--color-border-error_subtle);
+  --border-color-success: var(--color-border-success);
+  --border-color-warning: var(--color-border-warning);
+  --border-color-brand-solid: var(--color-bg-brand-solid);
+
+  /* ── ring-color ── */
+  --ring-color-secondary: var(--color-border-secondary);
+  --ring-color-primary: var(--color-border-primary);
+  --ring-color-strong: var(--color-border-strong);
+  --ring-color-tertiary: var(--color-border-tertiary);
+  --ring-color-secondary_alt: var(--color-border-secondary_alt);
+  --ring-color-brand: var(--color-border-brand);
+  --ring-color-error_subtle: var(--color-border-error_subtle);
+  --ring-color-success: var(--color-border-success);
+  --ring-color-warning: var(--color-border-warning);
+  --ring-color-brand-solid: var(--color-bg-brand-solid);
+
+  /* ── outline-color ── */
+  --outline-color-secondary: var(--color-border-secondary);
+  --outline-color-primary: var(--color-border-primary);
+  --outline-color-strong: var(--color-border-strong);
+  --outline-color-tertiary: var(--color-border-tertiary);
+  --outline-color-secondary_alt: var(--color-border-secondary_alt);
+  --outline-color-brand: var(--color-border-brand);
+  --outline-color-error_subtle: var(--color-border-error_subtle);
+  --outline-color-success: var(--color-border-success);
+  --outline-color-warning: var(--color-border-warning);
+  --outline-color-brand-solid: var(--color-bg-brand-solid);
+
+  /* ─────────────────────────── Radii ──────────────────────────────────────────── */
+  /* NO `--radius-*` TOKENS. Untitled UI declares none either — every `rounded-*` resolves to
+   * Tailwind's own ladder, and this library now spells its corners the same way.
+   *
+   * Ours used to be Tailwind's ladder shifted one step up (our `md` was 8px where Tailwind's is 6px),
+   * which meant a class string ported from the reference silently re-cornered by 2px. The fix was to
+   * RE-SPELL, not re-value: our 8px control corner is now `rounded-lg` — the reference's actual
+   * spelling AND its actual value — so `Button`'s class string is character-identical to theirs and
+   * 22 "their name = our name" translation comments could be deleted. Zero pixels moved.
+   *
+   * The effective ladder is therefore Tailwind's: sm 4 · md 6 · lg 8 · xl 12 · 2xl 16 · 3xl 24 ·
+   * 4xl 32 · full. (`xs` = 2px is newly reachable and deliberately unused — nothing here has a 2px
+   * corner.) 10px has no rung on that ladder and is written `rounded-[10px]`, which is also how the
+   * reference writes it, ten times — its own tab-pill container included.
+   *
+   * TWO MECHANICS WORTH KNOWING BEFORE RE-ADDING A TOKEN HERE:
+   *   · A radius token needs no `cn.ts` registration ONLY while its name is a t-shirt size.
+   *     tailwind-merge validates the `rounded` group with `isTshirtSize`, so a role-named token
+   *     (`--radius-well`, `--radius-nested`) would NOT conflict with `rounded-none` — both classes
+   *     survive, silently, and a `seamless` control keeps a stray corner. Same failure mode as
+   *     `--ease-drawer`. An arbitrary value has no such problem: it is matched by `isArbitraryValue`.
+   *   · `--radius-full: 9999px` used to OVERRIDE Tailwind's static `calc(infinity * 1px)`, because a
+   *     theme key beats a static value. Deleting it restores the static form; identical below
+   *     ~19998px of box height. */
+
+  /* ─────────────────────────── Blur ────────────────────────────────────────────── */
+  /* The modal scrim's optional backdrop blur (`<Dialog backdrop="blur">`).
+     6px, a DELIBERATE departure from the design system's 16px — reasoned in
+     src/components/overlay/backdrop.ts. It must be a token either way: Tailwind's steps are 4px
+     (`xs`) and 8px (`sm`), so there is no stock utility for 6px at all, and its `backdrop-blur-md`
+     is 12px while the DS token of that same NAME is 16px — the one name that could be mistaken for
+     a match is the one that isn't. Tailwind v4 reads `--blur-*` for both `blur-*` and
+     `backdrop-blur-*`, so this single declaration yields `backdrop-blur-overlay`. */
+  --blur-overlay: 6px;
+
+  /* ─────────────────────────── Shadows (Untitled UI — pure black, low opacity) ──── */
+  --shadow-xs: 0 1px 2px 0 oklch(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 oklch(0 0 0 / 0.1), 0 1px 2px -1px oklch(0 0 0 / 0.1);
+  /* Declared because `shadow-md` SHIPS while the token did not: Tree's drag label was the one shadow
+   * in the library not coming from our own token layer, so it silently ran Tailwind's default — whose
+   * second layer is alpha .10 against the reference's .06, 67% heavier. This is the reference's value.
+   *
+   * (`--shadow-3xl` went the other way and was deleted: ZERO call sites, yet it reached the shipped
+   * dist/styles.css anyway, because `@source "../lib"` let Tailwind's content scanner read the literal
+   * string `shadow-3xl` out of a COMMENT in cn.ts. ~200 bytes of dead CSS sourced from prose.) */
+  --shadow-md: 0 4px 6px -1px oklch(0 0 0 / 0.1), 0 2px 4px -2px oklch(0 0 0 / 0.06);
+  --shadow-lg: 0 12px 16px -4px oklch(0 0 0 / 0.08), 0 4px 6px -2px oklch(0 0 0 / 0.03), 0 2px 2px -1px oklch(0 0 0 / 0.04);
+  --shadow-xl: 0 20px 24px -4px oklch(0 0 0 / 0.08), 0 8px 8px -4px oklch(0 0 0 / 0.03), 0 3px 3px -1.5px oklch(0 0 0 / 0.04);
+  --shadow-2xl: 0 24px 48px -12px oklch(0 0 0 / 0.18), 0 4px 4px -2px oklch(0 0 0 / 0.04);
+  /* Skeuomorphic solid-button elevation — Untitled UI's recipe: shadow-xs + a 1px dark
+   * inset ring + a 2px dark bottom inner line. The white top gloss is a separate
+   * `before:` overlay on the solid Button variants, not baked in here. */
+  --shadow-skeuomorphic: 0 1px 2px 0 oklch(0 0 0 / 0.05), inset 0 0 0 1px oklch(0 0 0 / 0.18), inset 0 -2px 0 0 oklch(0 0 0 / 0.05);
+
+  /* ─────────────────────────── Motion (drawer / slideout) ─────────────────────── */
+  /* The drawer is the one overlay whose motion is worth retuning per app: it travels a whole
+   * panel width, so its timing is the most visible motion the library ships. There is no
+   * per-call `duration` prop — that would be an open `number` on an opinionated component
+   * (AGENTS §1, §4 Typing) — so the knob lives HERE, and an app overrides it by redeclaring
+   * these three in its own `:root` after the library's stylesheet. `src/components/overlay/motion.ts`
+   * is the only consumer.
+   *
+   * `--ease-*` is a Tailwind v4 theme namespace, so the curve is also the `ease-drawer` utility —
+   * and a token added to that namespace must ALSO be registered in `src/lib/cn.ts`, or
+   * tailwind-merge won't see `ease-drawer` as conflicting with `ease-out`, both survive the merge,
+   * and the composed override silently loses to whatever the stylesheet orders last.
+   * Why this curve and not `ease-out`/`ease-in`: both traced badly at panel-width distance — see
+   * the `DRAWER_EASE` doc comment. It front-loads (~50% of the travel in the first ~25% of the
+   * time), which is what lets a longer duration still read as crisp rather than sluggish. It is
+   * also why these durations sit ABOVE Untitled UI's 300ms enter: at the same 300ms this curve
+   * arrives perceptibly sooner than their near-symmetric `ease`, so matching their NUMBER
+   * undershot their FEEL. Out stays below in, per the house rule that the close is snappier. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --drawer-duration-in: 400ms;
+  --drawer-duration-out: 300ms;
+
+  /* ─────────────────────────── Typography ─────────────────────────────────────── */
+  /* Inter has no Thai coverage — "Noto Sans Thai" catches Thai codepoints before the OS default.
+   *
+   * ONE family token, not Untitled UI's `--font-body` + `--font-display` pair. Theirs are
+   * character-for-character IDENTICAL to each other and the split is a Figma-variable artifact:
+   * across their whole component tree `font-body` is used ONCE (on a `<kbd>`, undoing the UA's
+   * monospace) and `font-display` ZERO times. Adopting it would also break something real —
+   * Tailwind's preflight sets `html { font-family: --theme(--default-font-family) }` and
+   * `--default-font-family` resolves through `--font-sans`, so renaming the token silently drops
+   * Inter off `<html>` and leaves it only on elements carrying an explicit `font-sans`. */
+  --font-sans:
+    "Inter", "Inter Variable", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji";
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* NO `--font-weight-*` declarations. We used to declare normal/medium/semibold/bold at
+   * 400/500/600/700 — the exact four values Tailwind already declares, so all four were dead
+   * no-ops. The POLICY they were standing in for is real and lives here instead: this library
+   * uses THREE weights — 400 body, 500 for a label or an emphasised row, 600 for a title or a
+   * control label. 700 is reserved for rare display emphasis and currently has no caller.
+   * Deliberately NOT reset with `--font-weight-*: initial`: that would delete `font-light` /
+   * `font-black` from a CONSUMER's app, since this file ships as their token layer too. */
+
+  /* ── The size ladder ───────────────────────────────────────────────────────────────────────
+   *
+   * Names are Untitled UI v8's: `2xs`…`xl`, then `display-xs`…`display-2xl`. The DISPLAY steps are
+   * a rename, not a re-scale — every size we shipped was already value-exact against a UUI step
+   * (`2xl`=display-xs, `3xl`=display-sm, `4xl`=display-md, `6xl`=display-xl), which is why this
+   * ladder moves letter-spacing and nothing else.
+   *
+   * LITERAL `rem`, deliberately NOT the reference's `calc(var(--spacing) * n)`. `--spacing` is a
+   * SPACING token inherited from Tailwind, so their notation makes the entire type scale parasitic
+   * on it: a consumer who tightens density with `@theme { --spacing: 0.2rem }` — the documented v4
+   * knob — would silently rescale every font size in the library by 0.8x, with no warning. It is
+   * also unreadable (`calc(var(--spacing) * 7.5)` is 30px only if you already know `--spacing`)
+   * and unparseable by the token generator.
+   *
+   * `0em` is written EXPLICITLY on the un-tracked steps rather than omitted. Measured: a step with
+   * no `--text-*--letter-spacing` emits no `letter-spacing` declaration at all, which leaves the
+   * property INHERITABLE at that step — `text-sm` inside a `tracking-tight` ancestor would pick up
+   * -0.025em. One line per step buys a reset.
+   *
+   * Tracking starts at 36px, matching the reference: `display-xs` (24) and `display-sm` (30) are
+   * bare there, and every display value they DO carry is exactly -0.02em (-0.72/36 = -0.96/48 =
+   * -1.2/60 = -1.44/72). Written in `em`, not the reference's px: identical at the token's own
+   * size, but the em form survives a size override on the same element. */
+
+  /* 10px. Minted for a count numeral — `Indicator`'s `sm` count shipped as a raw
+   * `text-[0.625rem]`, the only off-ladder font size in the library, and `Tooltip` recorded the
+   * same wall from the other side ("would need a type token below `--text-xs`, so `sm` is
+   * deliberately unclaimed"). Untitled UI has the identical gap and answers it with an arbitrary
+   * `text-[10px] leading-[13px]`, duplicated inconsistently at a second site — which is the case
+   * for a token rather than a second escape hatch. 14px leading continues the ladder's own
+   * arithmetic (1.4) where their 13px is a one-off. */
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 0.875rem;
+  --text-2xs--letter-spacing: 0em;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-xs--letter-spacing: 0em;
+
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-sm--letter-spacing: 0em;
+
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-md--letter-spacing: 0em;
+
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-lg--letter-spacing: 0em;
+
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.875rem;
+  --text-xl--letter-spacing: 0em;
+
+  --text-display-xs: 1.5rem;
+  --text-display-xs--line-height: 2rem;
+  --text-display-xs--letter-spacing: 0em;
+
+  --text-display-sm: 1.875rem;
+  --text-display-sm--line-height: 2.375rem;
+  --text-display-sm--letter-spacing: 0em;
+
+  --text-display-md: 2.25rem;
+  --text-display-md--line-height: 2.75rem;
+  --text-display-md--letter-spacing: -0.02em;
+
+  /* 48px — the one hole INSIDE the used range: `text-5xl` was never ours, so it resolved to
+   * Tailwind's un-themed 3rem with `line-height: 1` and no tracking, exactly the failure mode the
+   * old `--text-4xl` comment described and fixed one step short of. */
+  --text-display-lg: 3rem;
+  --text-display-lg--line-height: 3.75rem;
+  --text-display-lg--letter-spacing: -0.02em;
+
+  --text-display-xl: 3.75rem;
+  --text-display-xl--line-height: 4.5rem;
+  --text-display-xl--letter-spacing: -0.02em;
+
+  /* Declared though currently unread (it is dead in the reference too) — three lines that complete
+   * the ladder, and the Foundations Typography page is its first real consumer. */
+  --text-display-2xl: 4.5rem;
+  --text-display-2xl--line-height: 5.625rem;
+  --text-display-2xl--letter-spacing: -0.02em;
+}
+
+/* ─────────────────────────── Semantic roles — DARK remap (.dark) ─────────────── */
+.dark {
+  /* Surfaces */
+  --color-bg-primary: var(--color-neutral-950);
+  --color-bg-primary_alt: var(--color-neutral-900);
+  /* Pure black. The classic ramp's own 900→950 delta was 4/6/11, so a "one stop below 950" could be
+   * derived by extending it; the stock ramp's delta is a FLAT 13/13/13, and extending that lands at
+   * (−3,−3,−3) — the method is not available and a decision is required. Black is the honest floor
+   * on an achromatic ramp, and it REPRODUCES the step it replaces: contrast against `bg-primary` is
+   * 1.061 where the old gray-975/gray-950 pair measured 1.044, with `border-secondary` still clear
+   * of the well's edge at 1.388 (RULE_MIN 1.2). It also retires the bespoke `gray-975` primitive. */
+  --color-bg-sunken: #000000;
+  --color-bg-secondary: var(--color-neutral-900);
+  --color-bg-tertiary: var(--color-neutral-800);
+  --color-bg-quaternary: var(--color-neutral-700);
+  /* Re-derived, NOT scaled: ink neutral-50 (250) over neutral-950 (10) reaching neutral-800 (38)
+   * gives 10 + 240a = 38, a = 11.67% → 12%. It was 7% against the classic ramp. Light moved the
+   * OTHER way (6% → 4%) because the stock ramp's light end is compressed while its dark end is
+   * stretched — the two percentages are independent measurements, not one number and its mirror. */
+  --color-bg-ghost-hover: color-mix(in oklab, var(--color-text-primary) 12%, transparent);
+  /* Dark ladder over the page: idle #0a0a0a · selected #1b1b1b · hover #272727 · sel+hover #2e2e2e
+   * — steps of 17/12/7 per 255, with the `border-primary` rule clear of all four (1.909 / 1.661 /
+   * 1.441 / 1.310 against RULE_MIN 1.2). sel+hover is 15% rather than the 17% that would keep the
+   * step even: 17% pushed the rule to 1.219, 0.019 of headroom, and this tripwire exists because
+   * two fills HAVE gone byte-identical to a border role in production. */
+  --color-bg-selected: color-mix(in oklab, var(--color-text-primary) 7%, transparent);
+  --color-bg-selected-hover: color-mix(in oklab, var(--color-text-primary) 15%, transparent);
+  /* The solid fills stay CONSTANT (declared by absence) — a -600 fill under a white label reads the
+   * same on either page. Their `_hover`s do NOT: they step one stop LIGHTER here, Untitled UI's own
+   * direction. See the light block for why the former darken-in-dark deviation retired. */
+  --color-bg-brand-solid_hover: var(--color-brand-500);
+  --color-bg-error-solid_hover: var(--color-red-500);
+  /* `bg-secondary-solid_hover`, `bg-success-solid_hover` and `bg-warning-solid_hover` are absent —
+   * they stay CONSTANT at their darker light-mode stop. Untitled UI ships a `_hover` for the brand
+   * and error solids ONLY; those two are the ones lightened above, and they clear the STATUS floor
+   * when lightened (brand-500 = 3.33, red-500 = 3.81 under the white label). The other three are
+   * HOUSE additions, so there is no reference direction to restore — and measured, lightening them
+   * does not survive: white on green-500 is 2.22 and on amber-500 2.13, both well under 3.0. */
+  /* brand-950, not UUI's brand-500 — see the light block: this role backs TEXT here. */
+  --color-bg-brand-primary: var(--color-brand-950);
+  /* The inverse surface stays LIGHTER than the dark page so it still reads as a raised chip. */
+  --color-bg-primary-solid: var(--color-neutral-900);
+  /* The three status washes go to the ramp's floor — opaque, matching Untitled UI. Their label is
+   * the on-tint `utility-<hue>-700` (mirrored to -300 here), measured 8.15–12.09 on these stops. */
+  --color-bg-success-primary: var(--color-green-950);
+  --color-bg-warning-primary: var(--color-amber-950);
+  --color-bg-error-primary: var(--color-red-950);
+
+  /* Type */
+  --color-text-primary: var(--color-neutral-50);
+  --color-text-secondary: var(--color-neutral-300);
+  --color-text-secondary_hover: var(--color-neutral-200);
+  --color-text-tertiary: var(--color-neutral-400);
+  /* neutral-400, and the former a11y bump that forced it is now 1:1 for free: UUI v8's own
+   * `text-quaternary` is neutral-500 light / neutral-400 dark — the same stop pair we had bumped to
+   * against the classic ramp. Register entry satisfied natively. */
+  --color-text-quaternary: var(--color-neutral-400);
+  /* `text-placeholder` is deliberately ABSENT — neutral-500 in both themes. See the light block. */
+  --color-text-brand-secondary: var(--color-brand-300);
+  --color-text-brand-secondary_hover: var(--color-brand-200);
+  --color-text-brand-tertiary: var(--color-neutral-400);
+  --color-text-success-primary: var(--color-green-400);
+  --color-text-warning-primary: var(--color-amber-400);
+  --color-text-error-primary: var(--color-red-400);
+
+  /* Non-text foreground */
+  /* neutral-600 — Untitled UI's own value, adopted. It measures 2.53 against the dark page, under
+   * WCAG 1.4.11's 3:1 for a non-text UI glyph, and light measures 2.58; BOTH are accepted with the
+   * numbers on the table in `ACCEPTED_NON_TEXT` (`scripts/check-contrast.mjs`). The rescue is the
+   * two-step hover `fg-quaternary_hover` (4.74 light / 4.18 dark) plus the control's own focus ring,
+   * and the gate RE-MEASURES that hover: softening it "to match" the rest state is the failure mode
+   * the entry guards, because that is the whole rescue. */
+  --color-fg-secondary: var(--color-neutral-300);
+  --color-fg-quaternary: var(--color-neutral-600);
+  /* neutral-500 in both themes — constant, so it is declared by absence in this block. Against a
+   * neutral-600 rest it still steps LIGHTER here, which is the direction a dark hover must go. */
+  --color-fg-disabled: var(--color-neutral-600);
+  /* -500 here, while `text-success-primary`/`text-warning-primary`/`text-error-primary` go to -400.
+   * The two families are equal in light and split in dark — see the light block. */
+  --color-fg-success-primary: var(--color-green-500);
+  --color-fg-warning-primary: var(--color-amber-500);
+  --color-fg-error-primary: var(--color-red-500);
+  /* The hover step goes LIGHTER here (-400) where light goes darker (-700) — a dark surface needs the
+   * hovered glyph to step OUT of the page, not into it. Same direction as `fg-brand-secondary_hover`. */
+  --color-fg-success-primary_hover: var(--color-green-400);
+  --color-fg-warning-primary_hover: var(--color-amber-400);
+  --color-fg-error-primary_hover: var(--color-red-400);
+  --color-fg-brand-secondary: var(--color-brand-400);
+  --color-fg-brand-secondary_hover: var(--color-brand-300);
+  --color-fg-error-secondary: var(--color-red-400);
+  --color-fg-success-secondary: var(--color-green-400);
+
+  /* Borders */
+  --color-border-secondary: var(--color-neutral-800);
+  --color-border-primary: var(--color-neutral-700);
+  /* neutral-600, TWO stops past `border-primary` — dark needs the extra step because the emphatic
+   * rule has to climb away from a near-black page, not sink toward it. ΔL 17.0 against the default. */
+  --color-border-strong: var(--color-neutral-600);
+  /* neutral-900 — HOUSE. UUI's own value here is neutral-800, identical to its `border-secondary`. */
+  --color-border-tertiary: var(--color-neutral-900);
+  /* Resolves to a solid gray in dark, not a translucent black — matches `border-secondary`. */
+  --color-border-secondary_alt: var(--color-neutral-800);
+  --color-border-brand: var(--color-brand-400);
+  --color-border-error_subtle: var(--color-red-500);
+  /* UUI `success-500` — the dark half of the literal explained beside the light value. It keeps the
+   * mirrored `-300 → -500` step its two siblings take, on the calmer ramp. */
+  --color-border-success: #17b26a;
+  --color-border-warning: var(--color-amber-500);
+
+  /* Utility — the stop MIRROR. 50↔950 · 100↔900 · 200↔800 · 300↔700 · 400↔600 · 500↔500 (the fixed
+   * point, which is why every `-500` is theme-constant by construction rather than by assertion) ·
+   * 600↔400 · 700↔300.
+   *
+   * `neutral`'s mirror is BESPOKE and is copied as-is, including its defect: -50 folds to neutral-900
+   * rather than -950 (because neutral-950 IS `bg-primary` — a wash cannot be the page), and BOTH
+   * -200 and -300 fold onto neutral-700, so those two rungs are the SAME COLOUR here. That fold is
+   * the documented reason the illustration ramp exists as a separate family. */
+  --color-utility-neutral-50: var(--color-neutral-900);
+  --color-utility-neutral-100: var(--color-neutral-800);
+  --color-utility-neutral-200: var(--color-neutral-700);
+  --color-utility-neutral-300: var(--color-neutral-700);
+  --color-utility-neutral-400: var(--color-neutral-600);
+  --color-utility-neutral-500: var(--color-neutral-500);
+  --color-utility-neutral-600: var(--color-neutral-400);
+  --color-utility-neutral-700: var(--color-neutral-300);
+
+  --color-utility-brand-50: var(--color-brand-950);
+  --color-utility-brand-100: var(--color-brand-900);
+  --color-utility-brand-200: var(--color-brand-800);
+  --color-utility-brand-300: var(--color-brand-700);
+  --color-utility-brand-400: var(--color-brand-600);
+  --color-utility-brand-500: var(--color-brand-500);
+  --color-utility-brand-600: var(--color-brand-400);
+  --color-utility-brand-700: var(--color-brand-300);
+
+  --color-utility-red-50: var(--color-red-950);
+  --color-utility-red-100: var(--color-red-900);
+  --color-utility-red-200: var(--color-red-800);
+  --color-utility-red-300: var(--color-red-700);
+  --color-utility-red-400: var(--color-red-600);
+  --color-utility-red-500: var(--color-red-500);
+  --color-utility-red-600: var(--color-red-400);
+  --color-utility-red-700: var(--color-red-300);
+
+  --color-utility-amber-50: var(--color-amber-950);
+  --color-utility-amber-100: var(--color-amber-900);
+  --color-utility-amber-200: var(--color-amber-800);
+  --color-utility-amber-300: var(--color-amber-700);
+  --color-utility-amber-400: var(--color-amber-600);
+  --color-utility-amber-500: var(--color-amber-500);
+  --color-utility-amber-600: var(--color-amber-400);
+  --color-utility-amber-700: var(--color-amber-300);
+
+  --color-utility-green-50: var(--color-green-950);
+  --color-utility-green-100: var(--color-green-900);
+  --color-utility-green-200: var(--color-green-800);
+  --color-utility-green-300: var(--color-green-700);
+  --color-utility-green-400: var(--color-green-600);
+  --color-utility-green-500: var(--color-green-500);
+  --color-utility-green-600: var(--color-green-400);
+  --color-utility-green-700: var(--color-green-300);
+
+  --color-utility-blue-50: var(--color-blue-950);
+  --color-utility-blue-100: var(--color-blue-900);
+  --color-utility-blue-200: var(--color-blue-800);
+  --color-utility-blue-300: var(--color-blue-700);
+  --color-utility-blue-400: var(--color-blue-600);
+  --color-utility-blue-500: var(--color-blue-500);
+  --color-utility-blue-600: var(--color-blue-400);
+  --color-utility-blue-700: var(--color-blue-300);
+
+  /* Illustration — the inversion that lets ONE drawing read in both themes, straight by ramp stop. */
+  --color-illustration-neutral-1: var(--color-neutral-900);
+  --color-illustration-neutral-2: var(--color-neutral-800);
+  --color-illustration-neutral-3: var(--color-neutral-700);
+  --color-illustration-neutral-4: var(--color-neutral-600);
+
+  /* Textarea resize grip — stroke tracks `border-primary` (neutral-700). Hand-maintained: see light. */
+  --textarea-resize-handle: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='18'%20height='18'%20viewBox='0%200%2018%2018'%20fill='none'%3E%3Cpath%20d='M10%202L2%2010'%20stroke='%23404040'%20stroke-linecap='round'/%3E%3Cpath%20d='M11%207L7%2011'%20stroke='%23404040'%20stroke-linecap='round'/%3E%3C/svg%3E");
+
+  /* ── MIRRORS, repeated. NOT redundant: a custom property inherits its ALREADY-SUBSTITUTED
+   * value, so without these every short-form utility (`bg-primary`, `text-secondary`,
+   * `border-secondary`) would stay frozen at its LIGHT colour in dark, silently. ── */
+  /* ── background-color ── */
+  --background-color-primary: var(--color-bg-primary);
+  --background-color-primary_alt: var(--color-bg-primary_alt);
+  --background-color-sunken: var(--color-bg-sunken);
+  --background-color-secondary: var(--color-bg-secondary);
+  --background-color-tertiary: var(--color-bg-tertiary);
+  --background-color-quaternary: var(--color-bg-quaternary);
+  --background-color-ghost-hover: var(--color-bg-ghost-hover);
+  --background-color-selected: var(--color-bg-selected);
+  --background-color-selected-hover: var(--color-bg-selected-hover);
+  --background-color-brand-solid: var(--color-bg-brand-solid);
+  --background-color-brand-solid_hover: var(--color-bg-brand-solid_hover);
+  --background-color-brand-primary: var(--color-bg-brand-primary);
+  --background-color-primary-solid: var(--color-bg-primary-solid);
+  --background-color-success-primary: var(--color-bg-success-primary);
+  --background-color-warning-primary: var(--color-bg-warning-primary);
+  --background-color-error-primary: var(--color-bg-error-primary);
+  --background-color-error-solid: var(--color-bg-error-solid);
+  --background-color-error-solid_hover: var(--color-bg-error-solid_hover);
+  --background-color-secondary-solid: var(--color-bg-secondary-solid);
+  --background-color-secondary-solid_hover: var(--color-bg-secondary-solid_hover);
+  --background-color-success-solid: var(--color-bg-success-solid);
+  --background-color-success-solid_hover: var(--color-bg-success-solid_hover);
+  --background-color-warning-solid: var(--color-bg-warning-solid);
+  --background-color-warning-solid_hover: var(--color-bg-warning-solid_hover);
+  --background-color-overlay: var(--color-bg-overlay);
+  --background-color-overlay-soft: var(--color-bg-overlay-soft);
+
+  /* ── text-color ── */
+  --text-color-primary: var(--color-text-primary);
+  --text-color-secondary: var(--color-text-secondary);
+  --text-color-secondary_hover: var(--color-text-secondary_hover);
+  --text-color-tertiary: var(--color-text-tertiary);
+  --text-color-quaternary: var(--color-text-quaternary);
+  --text-color-placeholder: var(--color-text-placeholder);
+  --text-color-brand-secondary: var(--color-text-brand-secondary);
+  --text-color-brand-secondary_hover: var(--color-text-brand-secondary_hover);
+  --text-color-brand-tertiary: var(--color-text-brand-tertiary);
+  --text-color-success-primary: var(--color-text-success-primary);
+  --text-color-warning-primary: var(--color-text-warning-primary);
+  --text-color-error-primary: var(--color-text-error-primary);
+
+  /* ── border-color ── */
+  --border-color-secondary: var(--color-border-secondary);
+  --border-color-primary: var(--color-border-primary);
+  --border-color-strong: var(--color-border-strong);
+  --border-color-tertiary: var(--color-border-tertiary);
+  --border-color-secondary_alt: var(--color-border-secondary_alt);
+  --border-color-brand: var(--color-border-brand);
+  --border-color-error_subtle: var(--color-border-error_subtle);
+  --border-color-success: var(--color-border-success);
+  --border-color-warning: var(--color-border-warning);
+  --border-color-brand-solid: var(--color-bg-brand-solid);
+
+  /* ── ring-color ── */
+  --ring-color-secondary: var(--color-border-secondary);
+  --ring-color-primary: var(--color-border-primary);
+  --ring-color-strong: var(--color-border-strong);
+  --ring-color-tertiary: var(--color-border-tertiary);
+  --ring-color-secondary_alt: var(--color-border-secondary_alt);
+  --ring-color-brand: var(--color-border-brand);
+  --ring-color-error_subtle: var(--color-border-error_subtle);
+  --ring-color-success: var(--color-border-success);
+  --ring-color-warning: var(--color-border-warning);
+  --ring-color-brand-solid: var(--color-bg-brand-solid);
+
+  /* ── outline-color ── */
+  --outline-color-secondary: var(--color-border-secondary);
+  --outline-color-primary: var(--color-border-primary);
+  --outline-color-strong: var(--color-border-strong);
+  --outline-color-tertiary: var(--color-border-tertiary);
+  --outline-color-secondary_alt: var(--color-border-secondary_alt);
+  --outline-color-brand: var(--color-border-brand);
+  --outline-color-error_subtle: var(--color-border-error_subtle);
+  --outline-color-success: var(--color-border-success);
+  --outline-color-warning: var(--color-border-warning);
+  --outline-color-brand-solid: var(--color-bg-brand-solid);
+}
+
+/* ─────────────────────────── Utilities ──────────────────────────────────────── */
+
+/* No scrollbar at all — the edge fade (`useScrollFade`) is the entire affordance. For a
+ * scroll region too SHORT to host a bar without eating its own content: the single-line
+ * pill/chip rows inside a field (TagInput · Select tags trigger · Combobox chips), where a
+ * platform bar (always visible off macOS) would cut into a 36–44px control. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Thin, always-visible scrollbar (overrides macOS overlay auto-hide) tinted with the
+ * semantic border-strong role — used by scrollable regions like TagInput's maxRows cap. */
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-primary) transparent;
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-border-primary);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
+/* The RULE readers — the paint half of every divider, separator and connector in the library.
+ * The table that drives them is `src/lib/rule.ts`; the policy is `docs/rule-policy.md`.
+ *
+ * Why the texture arrives as a custom property instead of a class: three consumer shapes need the
+ * same paint — a real element (`<Separator>`), a pseudo-element (a panel header's `::after`) and an
+ * absolutely-positioned connector (ProgressSteps). A variant prefix (`after:`) cannot be
+ * interpolated and Tailwind's JIT scans source TEXT, so no class may be built from fragments. But
+ * custom properties INHERIT into pseudo-elements, so if texture and tone are property SETTERS they
+ * are prefix-free by construction and only this reader ever needs prefixing (`after:rule-y`).
+ *
+ * `background-image` even for the solid case: it is the one property all three textures can express,
+ * so the reader stays texture-agnostic. A 1px `linear-gradient(c,c)` is pixel-identical to a
+ * `background-color` — no edge falls inside the box, so there is nothing to antialias differently.
+ *
+ * The `var()` fallbacks are the chosen failure mode: a rule whose properties never arrived degrades
+ * to the house hairline, never to nothing. `--rule-image: initial` is how the `line` texture opts
+ * back into that fallback — `initial` on a custom property IS the guaranteed-invalid value, so
+ * `var(--rule-image, …)` takes the fallback branch. That keeps the long expression here, once,
+ * instead of in every table cell. */
+@utility rule-y {
+  background-image: var(--rule-image, linear-gradient(var(--rule, var(--color-border-secondary)), var(--rule, var(--color-border-secondary))));
+  background-size: var(--rule-size, auto);
+  background-repeat: repeat-x;
+}
+
+/* The same, for a rule that runs DOWN. Named after `src/lib/drop-line.ts`: the axis a rule
+ * SEPARATES, never the dimension it sets — `rule-x` separates side-by-side columns. */
+@utility rule-x {
+  background-image: var(--rule-image, linear-gradient(var(--rule, var(--color-border-secondary)), var(--rule, var(--color-border-secondary))));
+  background-size: var(--rule-size, auto);
+  background-repeat: repeat-y;
+}
+
+/* Toast's auto-dismiss countdown — the bar pinned to the card's bottom edge that shows how long
+ * is left before the toast leaves on its own.
+ *
+ * A keyframe rather than a transition because there is no state change to transition FROM: the bar
+ * has to run for exactly the toast's own `duration`, which arrives per-card as `--toast-countdown`
+ * (an inline style, since it is a runtime value). `scaleX` on a `transform-origin: left` fill, not a
+ * width, so it composites instead of laying out 60 times a second.
+ *
+ * Pausing is the load-bearing part. Base UI pauses a toast's dismiss timer while the viewport is
+ * hovered or keyboard-focused, and marks that state `data-expanded` on the root — so the animation
+ * is paused off the same signal. Without it the bar would empty while the card sat there waiting,
+ * which reads as broken rather than paused. */
+@keyframes jz-toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
