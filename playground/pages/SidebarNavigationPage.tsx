@@ -429,11 +429,15 @@ function NestedStory() {
 
 /* --------------------------------------------- story: provider + triggers */
 
-const PROVIDER_CODE = `{/* Collapse state lives in the provider, so ANY control can drive it —
-    a header button, the built-in edge handle, or ⌘B. Add a storageKey
-    and the choice survives a reload; collapseBelow="md" collapses the
-    rail on a phone without the sidebar owning a breakpoint. */}
-<SidebarProvider storageKey="app-sidebar" collapseBelow="md">
+const PROVIDER_CODE = `import { readSidebarState } from "jenosize-ui/sidebar-state";
+
+{/* Collapse state lives in the provider, so ANY control can drive it — a header
+    button, the built-in edge handle, or ⌘B. \`state\` is what makes the choice
+    survive a reload: it is a COOKIE, so a server-rendered app reads it in the
+    layout (\`readSidebarState(await cookies(), …)\`) and the very first paint is
+    already the right rail. collapseBelow="md" collapses on a phone without the
+    sidebar owning a breakpoint. */}
+<SidebarProvider state={readSidebarState(document.cookie, { key: "app-sidebar" })} collapseBelow="md">
   <div className="flex h-full">
     {/* toggle — the built-in handle on the sidebar's trailing edge */}
     <SidebarNavigation

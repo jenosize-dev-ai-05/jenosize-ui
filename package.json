@@ -136,6 +136,10 @@
       "types": "./dist/sidebar-navigation.d.ts",
       "import": "./dist/sidebar-navigation.js"
     },
+    "./sidebar-state": {
+      "types": "./dist/sidebar-state.d.ts",
+      "import": "./dist/sidebar-state.js"
+    },
     "./header-navigation": {
       "types": "./dist/header-navigation.d.ts",
       "import": "./dist/header-navigation.js"
@@ -337,6 +341,7 @@
     "styles:audit": "node scripts/check-styles.mjs",
     "styles:check": "node scripts/check-styles.mjs --check",
     "boundary:check": "node scripts/check-client-boundary.mjs",
+    "dist-types:check": "node scripts/check-dist-types.mjs",
     "pack:audit": "node scripts/check-package.mjs",
     "pack:check": "node scripts/check-package.mjs --check",
     "license:audit": "node scripts/check-licenses.mjs",

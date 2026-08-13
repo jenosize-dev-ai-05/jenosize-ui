@@ -5,9 +5,12 @@
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
+import { writeCookie } from "../../lib/cookie";
 import { useIsomorphicLayoutEffect } from "../../lib/use-isomorphic-layout-effect";
 import { ButtonUtility } from "../button/ButtonUtility";
 import { PanelLeftIcon } from "../icons/core";
+
+import type { SidebarState } from "./state";
 
 /* -------------------------------------------------------------------------- */
 /*  SidebarNavigation collapse state — lifted out of the component on purpose.           */
@@ -29,9 +32,9 @@ import { PanelLeftIcon } from "../icons/core";
 export interface SidebarContextValue {
   /** Whether the sidebar is showing its icon rail. */
   collapsed: boolean;
-  /** Set the state directly. Persists when the provider has a `storageKey`. */
+  /** Set the state directly. Persists when the provider was given a `state`. */
   setCollapsed: (collapsed: boolean) => void;
-  /** Flip the state. Persists when the provider has a `storageKey`. */
+  /** Flip the state. Persists when the provider was given a `state`. */
   toggle: () => void;
 }
 
@@ -67,82 +70,101 @@ const BREAKPOINT_QUERY: Record<SidebarBreakpoint, string> = {
   xl: "(max-width: 1279px)",
 };
 
-export interface SidebarProviderProps {
-  /**
-   * Controlled collapse state. Omit to let the provider own it.
-   *
-   * **The only prop that gives an SSR app a correct first byte.** `localStorage` is invisible to
-   * the server, so under SSR persist the choice in a cookie, read it in the server component, and
-   * pass it here — with `storageKey` left off.
-   */
+/* Persistence is ONE prop, and it is the one the server can also produce.
+ *
+ * `state` and `defaultCollapsed` are two answers to "what does the rail start as", so they are a
+ * union rather than two props: with both, the second is silently dead — which is exactly the class
+ * of bug §11's one-state-owner rule exists to stop. `state` already carries a default (it is the
+ * `defaultCollapsed` argument of `readSidebarState`), so nothing is lost by excluding it here. */
+type SidebarPersistence =
+  | {
+      /**
+       * The remembered choice, from `readSidebarState()` — **the only way to persist the rail, and
+       * the only thing that gives a server-rendered app a correct first paint.**
+       *
+       * ```tsx
+       * import { readSidebarState } from "jenosize-ui/sidebar-state";
+       *
+       * // server component — the cookie is readable where the HTML is made
+       * <SidebarProvider state={readSidebarState(await cookies(), { key: "app-sidebar" })}>
+       *
+       * // client-only app — same call, synchronously, before the first render
+       * <SidebarProvider state={readSidebarState(document.cookie, { key: "app-sidebar" })}>
+       * ```
+       *
+       * It is a cookie and not `localStorage` because a server cannot read `localStorage`: a
+       * preference kept there can only be applied AFTER hydration, i.e. after the browser has
+       * already painted a rail the user did not ask for. The key travels inside this value, so the
+       * provider writes back to the same name it was read from — there is no second place to spell
+       * it.
+       */
+      state: SidebarState;
+      defaultCollapsed?: never;
+    }
+  | {
+      state?: never;
+      /** Where an UNPERSISTED rail starts. To remember the choice, pass `state` instead. @default false */
+      defaultCollapsed?: boolean;
+    };
+
+export type SidebarProviderProps = SidebarPersistence & {
+  /** Controlled collapse state — the app owns it entirely. Omit to let the provider own it. */
   collapsed?: boolean;
-  /** Uncontrolled initial state. Also what the server renders, and what the client's first render
-   *  matches — the stored value is applied a step later, before paint. @default false */
-  defaultCollapsed?: boolean;
-  /** Fires on every change, including the responsive and keyboard ones. Not fired for the initial
-   *  restore from `storageKey`, which is the first value arriving rather than a change. */
+  /** Fires on every change, including the responsive and keyboard ones. */
   onCollapsedChange?: (collapsed: boolean) => void;
-  /**
-   * `localStorage` key to remember the user's choice across reloads. Omit for no persistence.
-   *
-   * **Client-only, by nature.** The server cannot read it, so it is applied in a layout effect
-   * (before paint, after hydration) rather than during the first render — which keeps hydration
-   * clean at the cost of the server's HTML always showing `defaultCollapsed`. For a correct first
-   * byte, use {@link SidebarProviderProps.collapsed} with a cookie instead.
-   */
-  storageKey?: string;
   /** Bind ⌘B (⌃B off macOS) to the toggle. @default true */
   shortcut?: boolean;
   /**
-   * Collapse automatically below this viewport width. Omit to never auto-collapse. Client-only for
-   * the same reason as `storageKey` — the server cannot measure a viewport — and applied the same
-   * way, before paint.
+   * Collapse automatically below this viewport width. Omit to never auto-collapse.
    *
-   * **Composes with `storageKey`.** While the viewport is narrower than the breakpoint this wins:
-   * there is no room for a full rail, whatever was chosen on a desktop. Above it the rule has no
-   * opinion at all, so the stored choice stands — and crossing back UP hands back exactly what the
-   * narrow viewport took (the rail it collapsed), never more: a rail the user chose themself is left
+   * **Client-only, and the ONE thing here that a cookie cannot fix.** A server cannot measure a
+   * viewport, so between this breakpoint and the next one up, a visitor whose stored choice is
+   * "expanded" still sees the rail corrected just after hydration. A width cookie does not help —
+   * it is stale on a first visit and on every new device. Everything ABOVE the breakpoint is exact,
+   * because that is where `state` decides.
+   *
+   * **Composes with `state`.** While the viewport is narrower than the breakpoint this wins: there
+   * is no room for a full rail, whatever was chosen on a desktop. Above it the rule has no opinion
+   * at all, so the stored choice stands — and crossing back UP hands back exactly what the narrow
+   * viewport took (the rail it collapsed), never more: a rail the user chose themself is left
    * collapsed, because that is their preference rather than a leftover.
    */
   collapseBelow?: SidebarBreakpoint;
   children?: React.ReactNode;
-}
-
-function readStored(storageKey: string | undefined, fallback: boolean): boolean {
-  if (!storageKey || typeof window === "undefined") return fallback;
-  try {
-    const stored = localStorage.getItem(storageKey);
-    if (stored === "true") return true;
-    if (stored === "false") return false;
-  } catch {
-    /* private mode / disabled storage */
-  }
-  return fallback;
-}
+};
 
 /**
  * Owns collapse state for every `<SidebarNavigation>` and `<SidebarTrigger>` beneath it,
  * with optional persistence, a ⌘B shortcut, and responsive auto-collapse.
  */
 export function SidebarProvider(props: SidebarProviderProps) {
-  const { collapsed: controlled, defaultCollapsed = false, onCollapsedChange, storageKey, shortcut = true, collapseBelow, children } = props;
+  const { collapsed: controlled, state, defaultCollapsed = false, onCollapsedChange, shortcut = true, collapseBelow, children } = props;
+  const storageKey = state?.key;
 
-  /* The FIRST render is server-deterministic — `defaultCollapsed`, never storage.
+  /* THE FIRST RENDER IS ALREADY THE ANSWER — server and client alike. That is the whole design.
    *
-   * This used to seed `useState` from `localStorage`, which the server cannot know: for anyone who
-   * had ever collapsed the rail, every load hydrated mismatched, React discarded the subtree and
-   * re-rendered the whole shell, and the console filled up on a page where a real error would then
-   * be missed. It LOOKED fine, which is why it survived a screenshot review.
+   * Three arrangements were shipped before this one, and the first two were client-side attempts at
+   * a problem that has no client-side solution:
    *
-   * The restore moved one step later instead, into a LAYOUT effect — which React flushes before the
-   * browser paints. So the correction is still invisible: hydration matches the server, then the
-   * stored value lands in the same frame. The rail never renders wide and snaps, which is what the
-   * original seed was protecting and why an ordinary `useEffect` is NOT the fix here.
+   *   1. `useState` seeded from `localStorage`. The server cannot know it, so every returning
+   *      visitor hydrated MISMATCHED: React discarded the subtree, re-rendered the whole shell, and
+   *      filled the console on a page where a real error would then be missed.
+   *   2. The same read, moved into a LAYOUT effect. That fixed the mismatch — a layout effect is
+   *      flushed before the browser paints — and the reasoning was sound for a client-only mount,
+   *      where the first paint IS the React one. Under SSR it is simply false: the browser painted
+   *      the server's HTML while the bundle was still downloading, so the correction arrived
+   *      hundreds of milliseconds late and landed as a visible 240px→64px snap, animated by the
+   *      nav's own `transition-[width]`. Measured on a real Next app: the served HTML said `w-60`
+   *      for every visitor, including the ones who had collapsed the rail months ago.
    *
-   * What no client-side mechanism can do is make the SERVER emit the right rail. That needs a value
-   * the server can read — so an SSR app that wants a correct first byte passes `collapsed` from its
-   * own cookie and leaves `storageKey` off. Documented on the props. */
-  const [uncontrolled, setUncontrolled] = React.useState(defaultCollapsed);
+   * No script and no stylesheet can rescue that, because collapsed is a DIFFERENT TREE (an icon
+   * rail, a tooltip per row, a flyout menu) and not a class — see `state.ts`.
+   *
+   * So the value arrives as a PROP that the server could also compute: `state`, from
+   * `readSidebarState()` reading a cookie. Both renders start from it, there is nothing to restore,
+   * and the restore effect this file used to carry is GONE rather than smarter — which is also what
+   * retired its ordering hazard against `collapseBelow` (the second defect, 0.2.2). */
+  const [uncontrolled, setUncontrolled] = React.useState(state?.collapsed ?? defaultCollapsed);
   const collapsed = controlled ?? uncontrolled;
 
   // Latest-value refs so the shortcut and media listeners can stay mounted once
@@ -164,13 +186,8 @@ export function SidebarProvider(props: SidebarProviderProps) {
       // after a manual expand does not re-fire it.
       if (remember) imposedRef.current = false;
       if (controlled === undefined) setUncontrolled(next);
-      if (remember && storageKey) {
-        try {
-          localStorage.setItem(storageKey, String(next));
-        } catch {
-          /* private mode / disabled storage */
-        }
-      }
+      // The same key it was READ from — `state` carries it, so the two cannot drift.
+      if (remember && storageKey) writeCookie(storageKey, String(next));
       onChangeRef.current?.(next);
     },
     [controlled, storageKey]
@@ -179,26 +196,14 @@ export function SidebarProvider(props: SidebarProviderProps) {
   const setCollapsed = React.useCallback((next: boolean) => commit(next, true), [commit]);
   const toggle = React.useCallback(() => commit(!collapsedRef.current, true), [commit]);
 
-  /* Restore the persisted choice before the first paint. Declared BEFORE the `collapseBelow`
-   * effect so a narrow viewport still wins: effects run in declaration order, and "this phone is
-   * too narrow for a rail" outranks "last time on a desktop I left it open".
+  /* NO RESTORE EFFECT — the stored choice is already in the first render, via `state`.
    *
-   * `setUncontrolled` rather than `commit`: this is not a change, it is the initial value arriving
-   * late, so it must not fire `onCollapsedChange` and must not be written back to the key it was
-   * just read from. */
-  useIsomorphicLayoutEffect(() => {
-    if (controlled !== undefined || !storageKey) return;
-    const stored = readStored(storageKey, defaultCollapsed);
-    setUncontrolled((current) => (current === stored ? current : stored));
-    // Move the latest-value ref NOW, not at the re-render this schedules. Effects run in declaration
-    // order within ONE commit, so the `collapseBelow` effect below runs before React has re-rendered
-    // — and it asks `collapsedRef` whether the rail is already collapsed before it claims to have
-    // collapsed it. Reading a stale `false` there is how the responsive rule "took" a rail the stored
-    // value had already taken, and then handed back an expanded one on the way up.
-    collapsedRef.current = stored;
-    // `defaultCollapsed` is deliberately not a dependency: it is the fallback for the FIRST read,
-    // and re-running this on a changed default would clobber a choice the user has since made.
-  }, [controlled, storageKey]);
+   * This is the deletion the whole change is for. There used to be a layout effect here that read
+   * storage and corrected the state, and both of the sidebar's shipped persistence defects lived in
+   * the seam it opened: the correction was either too EARLY (during render, so it hydrated
+   * mismatched) or too LATE (after the server's paint, so it flashed), and it had to be ordered by
+   * hand against the `collapseBelow` effect below, which is what let the responsive rule overwrite a
+   * stored value for a whole release. None of that has anywhere to live now. */
 
   React.useEffect(() => {
     if (!shortcut) return;
@@ -216,11 +221,11 @@ export function SidebarProvider(props: SidebarProviderProps) {
   /* The responsive rule, and it may hand back exactly what it took — never more.
    *
    * This used to `commit(query.matches, false)` unconditionally on mount, which meant that ABOVE the
-   * breakpoint it committed `false` over whatever the restore effect above had just read out of
-   * `storageKey`. The stored value was still WRITTEN on every toggle and simply never honoured, so
-   * the two props were mutually exclusive in practice and nothing said so — a consuming app dropped
-   * `storageKey` rather than leave a preference in `localStorage` that looks like a setting and
-   * behaves like nothing.
+   * breakpoint it committed `false` over whatever the (then-existing) restore effect had just read
+   * out of storage. The stored value was still WRITTEN on every toggle and simply never honoured, so
+   * persistence and this prop were mutually exclusive in practice and nothing said so — a consuming
+   * app dropped persistence rather than leave a preference that looks like a setting and behaves
+   * like nothing.
    *
    * A media query has something to say when it MATCHES: this viewport is too narrow for a full rail.
    * When it does not match it has no opinion, and committing `false` there is the component inventing

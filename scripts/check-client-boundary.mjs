@@ -16,9 +16,15 @@
 import { readFileSync } from "node:fs";
 import { existsSync } from "node:fs";
 
-/** The one entry that must render in a SERVER component: the no-flash script, which is pointless
- *  unless it runs before first paint. See `src/entries/theme-script.ts`. */
-const SERVER_SAFE = "theme-script";
+/** The entries that must render in a SERVER component, both because something has to be settled
+ *  before the client runs:
+ *
+ *  - `theme-script` — the no-flash script, pointless unless it runs before first paint.
+ *  - `sidebar-state` — the rail's cookie read. Collapsed is a different TREE, not a class, so no
+ *    pre-paint script can correct it afterwards; the SERVER has to render the right one, which means
+ *    the server layout has to be able to import this.
+ */
+const SERVER_SAFE = ["theme-script", "sidebar-state"];
 
 /** The icon catalogue subpaths — `./icons` and `./icons/<family>`. Server-safe, see below. */
 const ICON_SUBPATH = /^\.\/icons(\/|$)/;
@@ -46,7 +52,7 @@ for (const subpath of subpaths) {
   const code = readFileSync(file, "utf8");
   checked += 1;
 
-  if (file === `dist/${SERVER_SAFE}.js`) {
+  if (SERVER_SAFE.some((name) => file === `dist/${name}.js`)) {
     if (declaresBoundary(code)) missing.push(`${file} — the SERVER-safe entry must NOT declare a client boundary`);
     if (code.includes("chunk-")) missing.push(`${file} — imports a shared chunk, which can drag client code into the server graph`);
     const hit = CLIENT_ONLY_REACT.exec(code);
@@ -84,7 +90,7 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-const serverSafe = subpaths.filter((s) => s === `./${SERVER_SAFE}` || ICON_SUBPATH.test(s)).length;
+const serverSafe = subpaths.filter((s) => SERVER_SAFE.includes(s.replace(/^\.\//, "")) || ICON_SUBPATH.test(s)).length;
 console.log(
-  `✓ client boundaries OK — ${checked - serverSafe} client entr(ies) declare \`"use client"\`; ${serverSafe} server-safe (\`${SERVER_SAFE}\` + the icon subpaths)`
+  `✓ client boundaries OK — ${checked - serverSafe} client entr(ies) declare \`"use client"\`; ${serverSafe} server-safe (${SERVER_SAFE.map((n) => `\`${n}\``).join(" + ")} + the icon subpaths)`
 );

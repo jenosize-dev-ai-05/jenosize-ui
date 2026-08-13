@@ -1,5 +1,55 @@
 # Changelog
 
+## Unreleased
+
+### ⚠ BREAKING
+
+- **`SidebarProvider`'s `storageKey` is gone; persistence is `state={readSidebarState(…)}`.** One
+  mechanical change per app:
+
+  ```diff
+  + import { readSidebarState } from "jenosize-ui/sidebar-state";
+  - <SidebarProvider storageKey="app-sidebar">
+  + <SidebarProvider state={readSidebarState(document.cookie, { key: "app-sidebar" })}>
+
+  // …or, in a server component, the version that is the point of the change:
+  + <SidebarProvider state={readSidebarState(await cookies(), { key: "app-sidebar" })}>
+  ```
+
+  The store moves from `localStorage` to a cookie, so a returning user's rail resets **once**. There
+  is deliberately no migration shim: adopting the old value client-side would re-introduce exactly
+  one flash to save re-clicking one toggle.
+
+### Bug Fixes
+
+- **The rail no longer paints expanded and then snaps to 64px on every load.** A server cannot read
+  `localStorage`, so a preference kept there could only be applied _after_ hydration — after the
+  browser had already painted the HTML the server guessed. Measured on a real Next app: the served
+  markup said `w-60` for every visitor, including the ones who collapsed the rail months ago, and the
+  correction then rode the nav's own `transition-[width]` as a visible 240px→64px animation.
+
+  This was the **third** defect on this code path and the first two hid it: 0.2.1 removed the
+  hydration _mismatch_ (the console went quiet) and 0.2.2 stopped `collapseBelow` _overwriting_ the
+  stored value (the settled screenshot went right). Neither touched the paint, and the file's own
+  comment argued the correction was invisible — true for a client-only mount, where the first paint
+  IS the React one, and false under SSR.
+
+  Unlike the theme there is no script that can fix it after the fact: collapsed is a **different
+  tree** (an icon rail, a tooltip per row, a flyout menu), not a class on a wrapper. So the value now
+  arrives as a prop the _server_ can compute, read from a cookie by the new server-safe
+  `jenosize-ui/sidebar-state` entry. Both renders start from it, and the restore layout effect is
+  **deleted** — which is also what puts both earlier defects out of reach rather than merely fixed.
+
+### Features
+
+- **`jenosize-ui/sidebar-state`** — `readSidebarState(source, { key, defaultCollapsed })`, the second
+  entry (with `theme-script`) importable from a React Server Component. Takes a raw cookie string or
+  any jar with `.get()`, so no framework is imported to parse `a=1; b=2`. The returned `SidebarState`
+  is **branded**: it cannot be hand-written, so the name the server reads and the name the client
+  writes back cannot drift apart.
+- `state` and `defaultCollapsed` are mutually exclusive **in the type** — two answers to "what does
+  the rail start as", so one would always be silently dead (AGENTS §11).
+
 ## v0.2.2 — 2026-08-13
 
 ### Bug Fixes

@@ -70,6 +70,7 @@ by the MIT sources and stays; brand positioning does not. Enforced by `pnpm lice
 | `pnpm tokens` / `pnpm tokens:check`                                  | regenerate `docs/theme.md` §1–§2 from `theme.css` (never hand-edit it) + its gate                                                                                                                                                     |
 | `pnpm treeshake:check`                                               | proves one icon imports one icon (FULL-only — reads `dist/`)                                                                                                                                                                          |
 | `pnpm pack:check`                                                    | packaging gate: every `exports` target exists ＋ every dist import is declared (FULL-only)                                                                                                                                            |
+| `pnpm dist-types:check`                                              | cross-entry type interop, against the BUILT `dist/*.d.ts` — what `typecheck` structurally cannot see (FULL-only)                                                                                                                      |
 | `pnpm index:check`                                                   | docs-index gate: every spec is linked from `docs/README.md`; `README.md`'s count is right                                                                                                                                             |
 | `pnpm gates fast` / `pnpm gates full`                                | the suites the git hooks run — the single source of truth for "what must pass"                                                                                                                                                        |
 | `pnpm release <patch\|minor\|major> --push [--npm] [--npm-tag next]` | cut + PUBLISH a version (gates → bump → dist committed on the tag → push → optional `npm publish`). No CI does this. `--npm` is refused with `--skip-checks` or without `--push`; `--npm-tag next` publishes without moving `latest`. |
@@ -280,6 +281,23 @@ size="sm">8</Badge>` is the tab chip, `<Badge seamless size="sm">` the tag one).
   case: a `@default false` on every member, a "mutually exclusive — X wins" sentence in the TSDoc, or
   an `a && b` dev-warn. Booleans stay correct for **independent** switches (`disabled`, `fullWidth`,
   `loading`) — the test is whether setting both is meaningful, not whether both are booleans.
+- **A preference the SERVER must render is a COOKIE, and it arrives as a prop.** `localStorage` is
+  invisible to `renderToString`, so anything read from it can only be applied AFTER hydration — i.e.
+  after the browser has painted whatever the server guessed. Where the difference is a **class on a
+  wrapper**, a pre-paint inline script fixes it and that is what `<ThemeScript>` is for. Where it is a
+  **different TREE**, nothing can: `SidebarNavigation` collapsed is an icon rail with a tooltip per row
+  and a flyout menu, and its slots are FUNCTIONS called with `{ collapsed }`, so no script and no
+  stylesheet can turn one into the other. Those states are read from a cookie **by the server**, through
+  a **server-safe entry** (no `"use client"`, built by tsup's `SERVER` config so it shares no chunk):
+  today `theme-script` ＋ **`sidebar-state`** (`readSidebarState(cookieSource, { key })` →
+  `<SidebarProvider state=…>`). Three things that pass make it hard to get wrong: the **key travels
+  inside the returned value** (so the name read and the name written cannot drift), the value is
+  **branded** (so it cannot be hand-rolled), and the branded marker is a **string key, never a
+  `unique symbol`** — tsup inlines a non-exported type per entry, and two `unique symbol` declarations
+  are two types, so a symbol brand makes the library's own prescribed call not type-check for
+  consumers while every in-repo gate stays green. Full reasoning:
+  `src/components/sidebar-navigation/state.ts`. Enforced by `pnpm boundary:check` ＋
+  **`pnpm dist-types:check`**.
 
 ## 5. Component file pattern
 

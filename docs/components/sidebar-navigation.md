@@ -181,8 +181,9 @@ The toggle almost never lives inside the sidebar: it is a hamburger in the page 
 
 ```tsx
 import { SidebarNavigation, SidebarProvider, SidebarTrigger, useSidebar } from "jenosize-ui";
+import { readSidebarState } from "jenosize-ui/sidebar-state";
 
-<SidebarProvider storageKey="app-sidebar" collapseBelow="md">
+<SidebarProvider state={readSidebarState(document.cookie, { key: "app-sidebar" })} collapseBelow="md">
   <div className="flex h-dvh">
     <SidebarNavigation toggle items={items} activeHref={pathname} />
     <main>
@@ -197,7 +198,32 @@ import { SidebarNavigation, SidebarProvider, SidebarTrigger, useSidebar } from "
 
 Three independent affordances drive one state: the built-in edge handle (`toggle`), the external `<SidebarTrigger />`, and ⌘B. `useSidebar()` exposes `{ collapsed, setCollapsed, toggle }` for anything else — a command palette, a router effect.
 
-**`storageKey` and `collapseBelow` compose, as above.** Below the breakpoint the viewport wins — there is no room for a full rail, whatever was chosen on a desktop, and that collapse is never written to the key. Above it the responsive rule has no opinion at all, so the stored choice stands; crossing back up hands back exactly what the narrow viewport took, which means a rail the user chose themself stays a rail. (Until 0.2.2 the rule committed "expanded" on every mount above the breakpoint, so the stored value was written on every toggle and honoured on none — the two props could not be used together.)
+### Remembering the choice — `state`, and why it is a cookie
+
+`state` is the **only** way to persist the rail, and `readSidebarState()` is the only way to produce one. The key travels inside the value, so the name the read used is the name every later write goes back to — there is no second place to spell it and get it wrong.
+
+**Server-rendered app** — read it where the HTML is made, and the first byte is already right:
+
+```tsx
+// app/(admin)/layout.tsx — a server component
+import { cookies } from "next/headers";
+import { readSidebarState } from "jenosize-ui/sidebar-state";
+
+export default async function Layout({ children }) {
+  const sidebar = readSidebarState(await cookies(), { key: "app-sidebar" });
+  return <SidebarProvider state={sidebar}>{children}</SidebarProvider>;
+}
+```
+
+`jenosize-ui/sidebar-state` carries **no client boundary** on purpose — it is one of two entries (with `theme-script`) importable from a server component. Reading a cookie makes that route segment dynamic, which is the price of the HTML being right for the visitor rather than for nobody.
+
+**Client-only app** (Vite, CRA) — the same call, synchronously, off `document.cookie`. Reading during render rather than in an effect is what keeps the rail from painting wide and snapping.
+
+**Why not `localStorage`?** Because a server cannot read it. A preference kept there can only be applied _after_ hydration — i.e. after the browser has already painted whatever the server guessed. For a returning visitor that is a visible 240px→64px snap, animated by the nav's own width transition. And unlike the theme, no pre-paint script can rescue it: collapsed is a **different tree** (an icon rail, a tooltip per row, a flyout menu), not a class on a wrapper, so there is nothing for a script or a stylesheet to flip. The server has to render the right one, which means the server has to be told. That is the whole reason this prop exists. _(This replaces `storageKey`, removed in 0.3.0 — see the migration note in `CHANGELOG.md`.)_
+
+**`state` and `collapseBelow` compose.** Below the breakpoint the viewport wins — there is no room for a full rail, whatever was chosen on a desktop, and that collapse is never written to the cookie. Above it the responsive rule has no opinion at all, so the stored choice stands; crossing back up hands back exactly what the narrow viewport took, which means a rail the user chose themself stays a rail. (Until 0.2.2 the rule committed "expanded" on every mount above the breakpoint, so the stored value was written on every toggle and honoured on none — the two could not be used together.)
+
+**One honest limit.** `collapseBelow` is measured in the browser, and a server cannot measure a viewport. So between that breakpoint and the next width up, a visitor whose stored choice is _expanded_ still sees the rail corrected just after hydration. A width cookie does not fix it — stale on a first visit, stale on every new device. Everything above the breakpoint, which is where the stored choice actually decides, is exact.
 
 `<SidebarNavigation>` works with **no provider at all**, falling back to its own `collapsed` prop. The provider is opt-in capability, not a requirement. This is a provider in the shape of `ThemeProvider` / `useTheme` / `ThemeToggle` — **not** a compound part namespace, so `SidebarNavigation` stays flat and callable and the `TIER_B` allowlist stays empty (AGENTS §11).
 
@@ -235,15 +261,25 @@ Mobile is **not** SidebarNavigation's job — wrap it in a `Drawer`. Owning a br
 
 ### `SidebarProvider`
 
-| Prop                | Type                           | Default | Description                                                                                                            |
-| ------------------- | ------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `collapsed`         | `boolean`                      | —       | Controlled state. Omit to let the provider own it.                                                                     |
-| `defaultCollapsed`  | `boolean`                      | `false` | Uncontrolled initial state, used when nothing is stored.                                                               |
-| `onCollapsedChange` | `(collapsed: boolean) => void` | —       | Fires on every change, including the responsive and keyboard ones.                                                     |
-| `storageKey`        | `string`                       | —       | `localStorage` key to remember the user's choice. Omit for no persistence.                                             |
-| `shortcut`          | `boolean`                      | `true`  | Bind ⌘B (⌃B off macOS) to the toggle.                                                                                  |
-| `collapseBelow`     | `"sm" \| "md" \| "lg" \| "xl"` | —       | Collapse automatically below this viewport width. Omit to never auto-collapse. Composes with `storageKey` — see below. |
-| `children`          | `ReactNode`                    | —       | The subtree that can read and drive collapse state.                                                                    |
+| Prop                | Type                           | Default | Description                                                                                                                                                  |
+| ------------------- | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `collapsed`         | `boolean`                      | —       | Controlled state. Omit to let the provider own it.                                                                                                           |
+| `state`             | `SidebarState`                 | —       | The remembered choice, from `readSidebarState()`. The only way to persist the rail — and the only correct first byte under SSR. Excludes `defaultCollapsed`. |
+| `defaultCollapsed`  | `boolean`                      | `false` | Where an **unpersisted** rail starts. Excludes `state`, which carries its own default.                                                                       |
+| `onCollapsedChange` | `(collapsed: boolean) => void` | —       | Fires on every change, including the responsive and keyboard ones.                                                                                           |
+| `shortcut`          | `boolean`                      | `true`  | Bind ⌘B (⌃B off macOS) to the toggle.                                                                                                                        |
+| `collapseBelow`     | `"sm" \| "md" \| "lg" \| "xl"` | —       | Collapse automatically below this viewport width. Omit to never auto-collapse. Composes with `state` — see above.                                            |
+| `children`          | `ReactNode`                    | —       | The subtree that can read and drive collapse state.                                                                                                          |
+
+`state` and `defaultCollapsed` are **mutually exclusive** in the type, not by convention: they are two answers to "what does the rail start as", so passing both would make one of them silently dead.
+
+### `readSidebarState` — `jenosize-ui/sidebar-state`
+
+| Argument                   | Type                                                       | Description                                                                                      |
+| -------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `source`                   | `string \| { get(name): { value?: string } \| undefined }` | A raw `Cookie:` header / `document.cookie`, or any jar with `.get()` (Next's `await cookies()`). |
+| `options.key`              | `string`                                                   | Cookie name. Used for the read **and** every later write.                                        |
+| `options.defaultCollapsed` | `boolean` (`false`)                                        | What a first-ever visitor gets, before anything is stored.                                       |
 
 `SidebarTrigger` takes only `className`.
 
@@ -383,7 +419,7 @@ Where a section repeats its own href on a child (`Employee` → `All employees`,
 - ✅ Use `match: "exact"` on a row that must not own its descendants (a dashboard root, or a section whose children are separate top-level rows).
 - ✅ Put a count in `trailing` as `<Badge seamless>` so it tracks the row's color and stays announced; put anything clickable in `action` instead.
 - ✅ Put Support / Settings in `footerItems`, not in a `footer` node — only `footerItems` rows participate in route matching.
-- ✅ Reach for `SidebarProvider` the moment more than one thing can collapse the column; pass `storageKey` so the choice survives a reload.
+- ✅ Reach for `SidebarProvider` the moment more than one thing can collapse the column; pass `state={readSidebarState(…)}` so the choice survives a reload — and, under SSR, so the first paint is already the rail the visitor left behind.
 - ✅ Wrap in `<Drawer side="left">` for mobile, and render the plain `<SidebarNavigation>` at desktop widths.
 - ✅ Give every row a `leading` icon if any row has one — a collapsed rail is unusable otherwise (a missing icon falls back to a dot, which carries no meaning).
 - ✅ Pass `header` / `footer` as a **function** so they swap when you collapse: a search `Input` becomes a `ButtonUtility`, an `AvatarLabelGroup` becomes a bare `Avatar`. A static node sized for a 280px column is clipped rather than allowed to bleed over the page, but clipped chrome is still broken chrome. A logo needs no swap — that is what `brand` is for.

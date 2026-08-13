@@ -72,9 +72,15 @@ export const FAST = [
 // because what it verifies is a `build` post-step.
 // `treeshake:check` bundles `dist/` with esbuild, so it is FULL-only for the same reason as
 // `styles:check`/`boundary:check` — it measures the BUILT artefact, not the source.
+// `dist-types:check` type-checks a fixture against the emitted `dist/*.d.ts`, so FULL-only for the
+// same reason — and it exists because `typecheck` structurally CANNOT catch what it catches: in-repo
+// every import resolves to `src/`, where a type shared by two subpaths is one type, while a consumer
+// holds tsup's per-entry INLINED copy of it. A `unique symbol` brand is identical in source and
+// incompatible across two entries, which is how `readSidebarState()` briefly could not be passed to
+// the `state` prop that requires it, with every other gate green.
 // `pack:check` reads `exports` against the built dist/ + the dist import graph: same FULL-only
 // reason, and it is the LAST gate because it judges the exact artefact a consumer installs.
-export const FULL = [...FAST, "test:run", "test:visual", "build", "styles:check", "boundary:check", "treeshake:check", "pack:check"];
+export const FULL = [...FAST, "test:run", "test:visual", "build", "styles:check", "boundary:check", "treeshake:check", "dist-types:check", "pack:check"];
 
 /**
  * CI: FULL minus the one gate a Linux runner cannot honestly run.

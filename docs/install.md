@@ -415,10 +415,23 @@ For one row rather than the whole app, the per-item escape hatch still wins:
 **It is optional.** Mount nothing and every site renders the plain `<a href>` it always did. Full
 doc: [`./link-policy.md`](./link-policy.md).
 
-> **SSR note for `SidebarProvider`.** `storageKey` is client-only — the server cannot read
-> `localStorage`, so the server always renders `defaultCollapsed` and the stored value is applied
-> before first paint, after hydration. For a correct first byte, persist the choice in a cookie and
-> pass `collapsed` instead.
+> **SSR note for `SidebarProvider`.** Read the remembered rail where the HTML is made, or the first
+> paint is a guess:
+>
+> ```tsx
+> // app/(admin)/layout.tsx — a server component
+> import { cookies } from "next/headers";
+> import { readSidebarState } from "jenosize-ui/sidebar-state";
+>
+> const sidebar = readSidebarState(await cookies(), { key: "app-sidebar" });
+> return <SidebarProvider state={sidebar}>{children}</SidebarProvider>;
+> ```
+>
+> `jenosize-ui/sidebar-state` is one of the **two entries with no client boundary** (the other is
+> `theme-script`), so a server component can import it. It is a cookie and not `localStorage` because
+> the server cannot read `localStorage` — and unlike the theme, no pre-paint script can correct the
+> rail afterwards: collapsed is a different **tree**, not a class. Reading a cookie makes that segment
+> dynamic; that is the price of the HTML being right for the visitor.
 
 ---
 

@@ -1,14 +1,28 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
+import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { axe } from "vitest-axe";
 
+import { readCookie } from "../../lib/cookie";
 import { Badge } from "../badge/Badge";
 import { PlusIcon } from "../icons/core";
 
 import { SidebarNavigation, SidebarProvider, SidebarTrigger, useSidebar, type NavItem, type NavLink } from "./SidebarNavigation";
+import { readSidebarState } from "./state";
+
+/** jsdom has no `cookieStore.clear()`, and a cookie left behind leaks into the next test's first
+ *  render — which is now the render that decides everything. Expire every name we can see. */
+/* eslint-disable unicorn/no-document-cookie -- see the note in `src/lib/cookie.ts`. */
+function clearCookies(): void {
+  for (const part of document.cookie.split(";")) {
+    const name = part.split("=", 1)[0]?.trim();
+    if (name) document.cookie = `${name}=; Path=/; Max-Age=0`;
+  }
+}
+/* eslint-enable unicorn/no-document-cookie */
 
 const BASIC: NavItem[] = [
   { label: "Dashboard", href: "/" },
@@ -722,7 +736,7 @@ function Probe() {
 }
 
 describe("SidebarProvider", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(clearCookies);
 
   it("throws when useSidebar is called outside a provider", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -777,44 +791,100 @@ describe("SidebarProvider", () => {
     expect(screen.getByRole("button", { name: "Employee" })).toHaveAttribute("aria-expanded");
   });
 
-  it("persists the user's choice and reads it back", async () => {
+  it("persists the user's choice to the cookie it was read from, and reads it back", async () => {
     const { unmount } = render(
-      <SidebarProvider storageKey="jz-test-sidebar">
+      <SidebarProvider state={readSidebarState(document.cookie, { key: "jz-test-sidebar" })}>
         <SidebarTrigger />
         <SidebarNavigation items={BASIC} />
       </SidebarProvider>
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-    expect(localStorage.getItem("jz-test-sidebar")).toBe("true");
+    expect(readCookie(document.cookie, "jz-test-sidebar")).toBe("true");
     unmount();
 
+    // The read happens during RENDER, not in an effect — which is what makes the same call work on a
+    // server. Nothing corrects anything afterwards.
     render(
-      <SidebarProvider storageKey="jz-test-sidebar">
+      <SidebarProvider state={readSidebarState(document.cookie, { key: "jz-test-sidebar" })}>
         <SidebarTrigger />
         <SidebarNavigation items={BASIC} />
       </SidebarProvider>
     );
-    // Applied in a LAYOUT effect, which React flushes before the browser paints — so a persisted
-    // rail still never renders wide for a frame and then snaps, and the first render stays
-    // server-deterministic. See the SSR test below for the other half of that contract.
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
   });
 
-  it("renders the SAME rail on the server as on the client's first pass", () => {
-    // The hydration contract, and the whole reason the stored value is not a `useState` seed:
-    // `renderToString` runs no effects and cannot see `localStorage`, so a stored `true` must not
-    // change its output. It used to, and every load for anyone who had ever collapsed the rail
-    // hydrated mismatched — React discarded the subtree and re-rendered the entire shell.
-    localStorage.setItem("jz-test-ssr-sidebar", "true");
+  it("SERVER-RENDERS the collapsed rail for a returning visitor", () => {
+    /* THE ASSERTION THIS WHOLE MECHANISM EXISTS FOR, and the one the previous design could not make.
+     *
+     * `renderToString` runs no effects and cannot see `localStorage` — so while the choice lived
+     * there, a stored `true` could NOT change the server's output, and the served HTML was the wide
+     * rail for every visitor. The correction then landed after hydration, on top of a paint the
+     * browser had already made from that HTML: a visible 240px→64px snap, animated by the nav's own
+     * `transition-[width]`. It read as fixed because the console was clean and the settled screenshot
+     * was right.
+     *
+     * A cookie is readable where the HTML is made, so the server emits the rail the user actually
+     * left behind. This test used to assert the exact opposite (`not.toContain("Expand sidebar")`) —
+     * it was the defect, written down as a contract. */
+    const state = readSidebarState("jz-test-ssr-sidebar=true", { key: "jz-test-ssr-sidebar" });
     const html = renderToString(
-      <SidebarProvider storageKey="jz-test-ssr-sidebar">
+      <SidebarProvider state={state}>
         <SidebarTrigger />
         <SidebarNavigation items={BASIC} />
       </SidebarProvider>
     );
-    expect(html).toContain("Collapse sidebar");
-    expect(html).not.toContain("Expand sidebar");
+    expect(html).toContain("Expand sidebar");
+    expect(html).not.toContain("Collapse sidebar");
+  });
+
+  it("hydrates the server's collapsed rail with no mismatch", () => {
+    /* The other half: being right on the server is worth nothing if the client then disagrees, which
+     * is how the FIRST version of this feature failed (a `useState` seeded from `localStorage`).
+     * React reports a hydration mismatch through `console.error`, so an empty spy IS the assertion. */
+    const state = readSidebarState("jz-test-hydrate=true", { key: "jz-test-hydrate" });
+    const tree = (
+      <SidebarProvider state={state}>
+        <SidebarTrigger />
+        <SidebarNavigation items={BASIC} />
+      </SidebarProvider>
+    );
+
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(tree);
+    document.body.append(host);
+
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    // `hydrateRoot` INSIDE `act`, not merely followed by it: React 19 hydrates concurrently, so a
+    // bare call leaves the root un-hydrated and the first update switches it to client rendering —
+    // which is React silently doing the thing this test is meant to prove it does not have to do.
+    let root!: ReturnType<typeof hydrateRoot>;
+    act(() => {
+      root = hydrateRoot(host, tree);
+    });
+    expect(spy).not.toHaveBeenCalled();
+    // Still collapsed after hydration — no restore effect ran, because there is nothing to restore.
+    expect(within(host).getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+
+    spy.mockRestore();
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it("leaves the cookie alone until the user chooses", async () => {
+    // A rail that merely RENDERS collapsed (because the app defaulted it that way) has had no choice
+    // made about it, and writing one would turn a default into a setting behind the user's back.
+    render(
+      <SidebarProvider state={readSidebarState(document.cookie, { key: "jz-test-untouched", defaultCollapsed: true })}>
+        <SidebarTrigger />
+        <SidebarNavigation items={BASIC} />
+      </SidebarProvider>
+    );
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+    expect(readCookie(document.cookie, "jz-test-untouched")).toBeUndefined();
+
+    await userEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    expect(readCookie(document.cookie, "jz-test-untouched")).toBe("false");
   });
 
   it("reports every change, including ones the user did not make", async () => {
@@ -905,24 +975,25 @@ const mountProvider = (props: Partial<React.ComponentProps<typeof SidebarProvide
     </SidebarProvider>
   );
 
+/** The stored choice, read the way an app reads it — through the same function a server calls. */
+const storedState = (collapsed: boolean) => readSidebarState(`jz-test-below=${collapsed}`, { key: "jz-test-below" });
+
 describe("SidebarProvider — `collapseBelow` composes with the stored choice", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(clearCookies);
   afterEach(() => vi.unstubAllGlobals());
 
   it("honours a STORED collapse above the breakpoint", () => {
     // The defect: `apply()` fired unconditionally on mount, so above the breakpoint the rule
-    // committed `false` straight over the value the restore effect had just read out of storage. The
-    // key was still written on every toggle and simply never honoured, which made the two props
-    // mutually exclusive with nothing saying so.
-    localStorage.setItem("jz-test-below", "true");
+    // committed `false` straight over the stored value. The key was still written on every toggle and
+    // simply never honoured, which made the two props mutually exclusive with nothing saying so.
     stubViewport(false);
-    mountProvider({ storageKey: "jz-test-below", collapseBelow: "xl" });
+    mountProvider({ state: storedState(true), collapseBelow: "xl" });
     expect(isCollapsed()).toBe(true);
   });
 
   it("honours `defaultCollapsed` above the breakpoint, with nothing stored", () => {
-    // Same fault without `localStorage` in the picture at all — the mount commit beat the initial
-    // state too, so `defaultCollapsed` was unreachable whenever `collapseBelow` was set.
+    // Same fault with no persistence in the picture at all — the mount commit beat the initial state
+    // too, so `defaultCollapsed` was unreachable whenever `collapseBelow` was set.
     stubViewport(false);
     mountProvider({ defaultCollapsed: true, collapseBelow: "xl" });
     expect(isCollapsed()).toBe(true);
@@ -937,9 +1008,8 @@ describe("SidebarProvider — `collapseBelow` composes with the stored choice", 
   });
 
   it("gives back only what it TOOK — a rail the user chose survives the way up", () => {
-    localStorage.setItem("jz-test-below", "true");
     const viewport = stubViewport(true);
-    mountProvider({ storageKey: "jz-test-below", collapseBelow: "xl" });
+    mountProvider({ state: storedState(true), collapseBelow: "xl" });
     expect(isCollapsed()).toBe(true); // the stored choice, which the narrow viewport never claimed
     viewport.resize(false);
     expect(isCollapsed()).toBe(true);
@@ -947,9 +1017,11 @@ describe("SidebarProvider — `collapseBelow` composes with the stored choice", 
 
   it("never persists the collapse it imposes", () => {
     stubViewport(true);
-    mountProvider({ storageKey: "jz-test-below", collapseBelow: "xl" });
+    mountProvider({ state: storedState(false), collapseBelow: "xl" });
     expect(isCollapsed()).toBe(true);
-    expect(localStorage.getItem("jz-test-below")).toBeNull();
+    // A viewport that is narrow today must not write "collapsed" onto tomorrow's desktop session —
+    // so the cookie still says what the USER last said.
+    expect(readCookie(document.cookie, "jz-test-below")).toBeUndefined();
   });
 
   it("reports only the changes the viewport actually caused", async () => {

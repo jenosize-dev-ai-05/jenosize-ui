@@ -161,13 +161,21 @@ const CLIENT = {
   },
 } satisfies Options;
 
-/* The no-flash script, built SEPARATELY and without the banner — see `src/entries/theme-script.ts`.
- * A second build rather than a second entry: within one build `splitting` may hoist shared code into
- * a chunk that both this and a client entry import, and that chunk would carry the banner (and,
- * worse, could pull `createContext` into the server graph). Nothing is shared here — the whole entry
- * is a string builder and a `<script>` — so the cost of not sharing is nil. */
+/* The two SERVER-SAFE entries, built SEPARATELY and without the banner — see
+ * `src/entries/theme-script.ts` and `src/entries/sidebar-state.ts`. Both exist because something has
+ * to be right BEFORE the client runs: the theme, in a pre-paint script, and the sidebar's collapsed
+ * state, which cannot be a script at all (it is a different tree, not a class) and so has to be read
+ * from a cookie in the server layout.
+ *
+ * A second build rather than more entries in CLIENT: within one build `splitting` may hoist shared
+ * code into a chunk that both this and a client entry import, and that chunk would carry the banner
+ * (and, worse, could pull `createContext` into the server graph). Nothing is shared here — a string
+ * builder, a `<script>`, and a cookie parse — so the cost of not sharing is nil.
+ *
+ * `splitting: false` also keeps these two from sharing a chunk with EACH OTHER, which is what
+ * `check-client-boundary` asserts when it forbids a `chunk-` import in a server-safe entry. */
 const SERVER = {
-  entry: { "theme-script": "src/entries/theme-script.ts" },
+  entry: { "theme-script": "src/entries/theme-script.ts", "sidebar-state": "src/entries/sidebar-state.ts" },
   format: ["esm"],
   dts: true,
   // NOT `clean`: the three builds run concurrently and share one outDir — see CLIENT.
