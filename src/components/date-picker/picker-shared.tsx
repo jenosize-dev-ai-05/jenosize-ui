@@ -254,62 +254,10 @@ export function PresetRail({ presets, value, onPick }: PresetRailProps) {
 
 /* ── the staged draft ─────────────────────────────────────────────────────────────────────────── */
 
-export interface PickerDraft<T> {
-  open: boolean;
-  /** What the popover edits. Equal to the committed value under `commit="instant"`. */
-  draft: T;
-  /** Write the draft — and commit it immediately under `commit="instant"`. */
-  setDraft: (next: T) => void;
-  /** Hand this to `<Popover onOpenChange>`; it re-seeds the draft on every open. */
-  onOpenChange: (next: boolean) => void;
-  /** Commit the draft and close — the Apply button. */
-  apply: () => void;
-  close: () => void;
-}
-
-/**
- * The staged-draft engine, shared by both pickers.
- *
- * Three things it settles, all of which were bugs waiting to happen:
- *
- * 1. **The draft is seeded from `value` on EVERY open, not once on mount.** Reopening after a Cancel
- *    must show the value, not the abandoned draft.
- * 2. **Cancel is not a callback.** It discards and closes, and the discard is implicit in (1) — so
- *    there is no `onCancel`/`onApply` pair, which would encode one question as two props and make
- *    presence imply UI.
- * 3. **Esc and outside-press behave as Cancel** under `commit="confirm"`. They close without
- *    committing, and (1) throws the draft away. The alternative — silently committing on dismissal —
- *    is a data-loss bug, so it is spelled out here and in the spec rather than left to inference.
- */
-export function usePickerDraft<T>(committed: T, commit: "instant" | "confirm", setCommitted: (next: T) => void, onOpen?: (seeded: T) => void): PickerDraft<T> {
-  const [open, setOpen] = React.useState(false);
-  const [draft, setDraftState] = React.useState<T>(committed);
-
-  const onOpenChange = (next: boolean) => {
-    if (next) {
-      setDraftState(committed);
-      onOpen?.(committed);
-    }
-    setOpen(next);
-  };
-
-  const setDraft = (next: T) => {
-    setDraftState(next);
-    if (commit === "instant") setCommitted(next);
-  };
-
-  return {
-    open,
-    draft,
-    setDraft,
-    onOpenChange,
-    apply: () => {
-      setCommitted(draft);
-      setOpen(false);
-    },
-    close: () => setOpen(false),
-  };
-}
+/* MOVED to `src/lib/picker-draft.ts` — the colour family needs the identical engine, and importing
+ * it from here would drag date-fns, `DateInput` and the preset rail into a colour-only bundle. It is
+ * re-exported so this file stays the date family's one import site. */
+export { usePickerDraft, type CommitMode, type PickerDraft } from "../../lib/picker-draft";
 
 /** The Cancel/Apply row, rendered through `<Popover footer>` — so `Popover` never learns what a date
  *  is; it renders the row and hands back `close()`. */

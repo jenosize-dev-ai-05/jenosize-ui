@@ -22,15 +22,14 @@ import { enUS } from "date-fns/locale";
 import * as React from "react";
 
 import { DEFAULT_WEEK_START } from "../../lib/date";
+import { DATE_PICKER_LABELS } from "../../lib/date-labels";
+import { DayGrid } from "../../lib/day-grid";
+import { toCalendarDate } from "../../lib/day-grid-adapter";
 import { useLabels } from "../../lib/labels";
 import { useLocaleConfig } from "../../lib/locale";
 import { useControllable } from "../../lib/use-controllable";
 
-import { toCalendarDate } from "./adapter";
-import { DayGrid } from "./day-picker";
-import { DATE_PICKER_LABELS } from "./labels";
-
-import type { DateCommonProps } from "./types";
+import type { DateCommonProps } from "../../lib/date-types";
 
 export interface DateCalendarProps extends DateCommonProps {
   /** Controlled selection. `null` = nothing selected. */

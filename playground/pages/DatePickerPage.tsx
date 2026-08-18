@@ -3,7 +3,6 @@ import * as React from "react";
 
 import {
   Badge,
-  Button,
   Callout,
   Card,
   DATE_PRESETS,
@@ -477,48 +476,6 @@ function DatetimeStory() {
   );
 }
 
-const CARD_CODE = `{/* "Calendar only" — the grid draws no box, so the surface is the Card's
-    and the actions are the Card's footer. */}
-<Card
-  title="Pick a delivery day"
-  description="Weekends are unavailable."
-  footer={<Button size="sm" onClick={confirm}>Confirm</Button>}
->
-  <DateCalendar
-    value={day}
-    onValueChange={setDay}
-    disabledDates={(d) => d.getDay() === 0 || d.getDay() === 6}
-  />
-</Card>`;
-
-function CalendarCardStory() {
-  const [day, setDay] = React.useState<Date | null>(null);
-  return (
-    <ExampleBlock
-      title="A calendar card"
-      description={
-        <>
-          The composition the &quot;grid only&quot; rule exists for. The grid has no <code>footer</code>, no <code>commit</code> and no box of its own — whoever
-          places it owns the surface, so one grid serves both a <code>&lt;Card&gt;</code> in flow and a <code>&lt;Popover&gt;</code> in a picker.
-        </>
-      }
-      code={CARD_CODE}
-    >
-      <Card
-        title="Pick a delivery day"
-        description="Weekends are unavailable."
-        footer={
-          <Button size="sm" disabled={day == null}>
-            Confirm
-          </Button>
-        }
-      >
-        <DateCalendar value={day} onValueChange={setDay} disabledDates={(d) => d.getDay() === 0 || d.getDay() === 6} defaultMonth={MONTH_START} />
-      </Card>
-    </ExampleBlock>
-  );
-}
-
 /* ============================================================================ */
 /*  BEHAVIOUR                                                                   */
 /* ============================================================================ */
@@ -537,18 +494,6 @@ const BOUNDED_CODE = `{/* min/max do TWO things: dead days, and navigation that 
   max={${dateLiteral(day(20))}}
   defaultMonth={${dateLiteral(day(1))}}
   hint="The 5th to the 20th only"
-/>`;
-
-const BLACKOUT_CODE = `{/* A rule, not a list: disabledDates takes a predicate too. */}
-<DateCalendar
-  disabledDates={(d) => d.getDay() === 0 || d.getDay() === 6}
-  defaultMonth={${dateLiteral(day(1))}}
-/>
-
-{/* …or specific days. */}
-<DateCalendar
-  disabledDates={[${dateLiteral(day(10))}, ${dateLiteral(day(11))}]}
-  defaultMonth={${dateLiteral(day(1))}}
 />`;
 
 const OVERFLOW_CODE = `{/* A long format in a narrow field TRUNCATES — it never overflows the box. */}
@@ -643,13 +588,6 @@ const COMMIT_CODE = `const [count, setCount] = useState(0);
 /*  THE FAMILY                                                                  */
 /* ============================================================================ */
 
-const CALENDAR_CODE = `{/* Always instant. Clicking the selected day clears it to null. */}
-<DateCalendar value={date} onValueChange={setDate} />`;
-
-const RANGE_CALENDAR_CODE = `{/* Two months by default — that is what a range is for. One pair of
-    arrows spans both; the second wraps below in a narrow container. */}
-<DateRangeCalendar value={range} onValueChange={setRange} />`;
-
 const PICKER_CODE = `{/* A field. The trigger is read-only; typing lives inside the popover. */}
 <DatePicker label="Check in" value={date} onValueChange={setDate} />`;
 
@@ -657,33 +595,11 @@ const RANGE_PICKER_CODE = `{/* Two typed rows, named "Start date" / "End date", 
 <DateRangePicker label="Stay" value={range} onValueChange={setRange} presets={DATE_PRESETS} />`;
 
 function FamilyStories() {
-  const [a, setA] = React.useState<Date | null>(DAY5);
-  const [b, setB] = React.useState<DateRangeValue>({ start: DAY5, end: DAY9 });
   const [c, setC] = React.useState<Date | null>(DAY5);
   const [d, setD] = React.useState<DateRangeValue>({ start: DAY5, end: DAY9 });
 
   return (
     <>
-      <ExampleBlock
-        title="DateCalendar — the single grid"
-        description={
-          <>
-            Content, not a control: no box, no footer, no <code>commit</code>. Clicking the selected day clears it.
-          </>
-        }
-        code={CALENDAR_CODE}
-      >
-        <DateCalendar value={a} onValueChange={setA} defaultMonth={MONTH_START} />
-      </ExampleBlock>
-
-      <ExampleBlock
-        title="DateRangeCalendar — two months, one nav"
-        description={<>The first click leaves the range half-open, the second extends it, a click before the start swaps the ends, and a third starts over.</>}
-        code={RANGE_CALENDAR_CODE}
-      >
-        <DateRangeCalendar value={b} onValueChange={setB} defaultMonth={MONTH_START} />
-      </ExampleBlock>
-
       <ExampleBlock
         title="DatePicker — the field"
         description={
@@ -738,12 +654,6 @@ const FORMATS_CODE = `{/* format — date-fns DISPLAY tokens. The full vocabular
 /*  REFERENCE                                                                   */
 /* ============================================================================ */
 
-const SIZES_CODE = `<DateCalendar size="sm" value={date} onValueChange={setDate} />
-
-<DateCalendar size="md" value={date} onValueChange={setDate} />
-
-<DateCalendar size="lg" value={date} onValueChange={setDate} />`;
-
 const TRIGGER_STATES_CODE = `<DatePicker label="Rest" defaultValue={${dateLiteral(day(5))}} />
 
 <DatePicker label="Empty" placeholder="Select date" />
@@ -753,44 +663,6 @@ const TRIGGER_STATES_CODE = `<DatePicker label="Rest" defaultValue={${dateLitera
 <DatePicker label="Invalid" error="Pick a date" />
 
 <DatePicker label="Disabled" disabled defaultValue={${dateLiteral(day(5))}} />`;
-
-const DAY_STATES_CODE = `{/* Every day state on one grid: selected (the 5th), today's dot,
-    outside-month days, and a disabled window. */}
-<DateCalendar
-  defaultValue={${dateLiteral(day(5))}}
-  min={${dateLiteral(day(3))}}
-  max={${dateLiteral(day(26))}}
-  disabledDates={[${dateLiteral(day(12))}, ${dateLiteral(day(13))}]}
-  defaultMonth={${dateLiteral(day(1))}}
-/>
-
-{/* And the range band: brand ends, soft middle. */}
-<DateRangeCalendar
-  months={1}
-  defaultValue={{ start: ${dateLiteral(day(5))}, end: ${dateLiteral(day(12))} }}
-  defaultMonth={${dateLiteral(day(1))}}
-/>`;
-
-const ERA_MATRIX_CODE = `<DateCalendar era="ce" defaultMonth={${dateLiteral(day(1))}} />
-
-<DateCalendar era="be" defaultMonth={${dateLiteral(day(1))}} />
-
-<DateCalendar locale={th} era="be" defaultMonth={${dateLiteral(day(1))}} />`;
-
-function SizeRow() {
-  return (
-    <div className="flex flex-wrap items-start gap-6">
-      {SIZE_OPTIONS.map((size) => (
-        <div key={size} className="flex flex-col gap-2">
-          <span className="text-xs font-medium text-quaternary">
-            {size} · {CELL_META[size]}
-          </span>
-          <DateCalendar size={size} defaultValue={DAY5} defaultMonth={MONTH_START} />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /* ============================================================================ */
 /*  PAGE                                                                        */
@@ -831,12 +703,13 @@ export function DatePickerPage() {
         title="Date picker"
         description={
           <>
-            Four flat components on one model — two bare grids and two field-plus-popover pickers. Values are local-midnight <code>Date</code>s and
-            react-day-picker is a hidden engine. <strong>To pick a time, put one in the segment format</strong> —{" "}
-            <code>dateInputFormat="dd/MM/yyyy HH:mm"</code> turns either picker into a datetime picker. There is no <code>showTime</code> prop to find.
+            Two field-plus-popover pickers on one model. Values are local-midnight <code>Date</code>s and react-day-picker is a hidden engine.{" "}
+            <strong>To pick a time, put one in the segment format</strong> — <code>dateInputFormat="dd/MM/yyyy HH:mm"</code> turns either picker into a datetime
+            picker. There is no <code>showTime</code> prop to find. <strong>The bare grid these two are built on is its own component:</strong>{" "}
+            <code>DateCalendar</code> / <code>DateRangeCalendar</code>, on the Date calendar page.
           </>
         }
-        importLine={'import { DatePicker, DateRangePicker, DateCalendar, DateRangeCalendar, DATE_PRESETS } from "jenosize-ui"'}
+        importLine={'import { DatePicker, DateRangePicker, DATE_PRESETS } from "jenosize-ui"'}
       />
 
       <SectionNav sections={SECTIONS} />
@@ -846,16 +719,21 @@ export function DatePickerPage() {
       </section>
 
       <section id="stories" className="flex scroll-mt-28 flex-col gap-10">
-        <Category title="Real screens" description="The five jobs this family actually does." />
+        <Category
+          title="Real screens"
+          description="The four jobs a picker actually does. The always-visible-grid job is DateCalendar's — see the Date calendar page."
+        />
         <BookingStory />
         <ToolbarStory />
         <ThaiStory />
         <DatetimeStory />
-        <CalendarCardStory />
       </section>
 
       <section id="behaviour" className="flex scroll-mt-28 flex-col gap-10">
-        <Category title="Behaviour" description="What it does under real conditions — empty, bounded, blacked out, overflowing, wrong." />
+        <Category
+          title="Behaviour"
+          description="What it does under real conditions — empty, bounded, overflowing, wrong. Blackout days, and a grid whose nav arrows go inert, are on the Date calendar page, where the grid is not behind a trigger."
+        />
 
         <ExampleBlock
           title="Empty"
@@ -887,22 +765,6 @@ export function DatePickerPage() {
         </ExampleBlock>
 
         <ExampleBlock
-          title="Blackout days"
-          description={
-            <>
-              <code>disabledDates</code> takes a predicate for a rule, or an array for specific days. Note the name: <code>disabled</code> is already the
-              control-is-inert boolean, and two meanings on one prop is how it becomes unreadable.
-            </>
-          }
-          code={BLACKOUT_CODE}
-        >
-          <div className="flex flex-wrap items-start gap-6">
-            <DateCalendar disabledDates={(d) => d.getDay() === 0 || d.getDay() === 6} defaultMonth={MONTH_START} />
-            <DateCalendar disabledDates={[day(10), day(11)]} defaultMonth={MONTH_START} />
-          </div>
-        </ExampleBlock>
-
-        <ExampleBlock
           title="Overflow"
           description={<>A long display format in a narrow field truncates. The trigger's label is a single clipped line — it never grows the bar.</>}
           code={OVERFLOW_CODE}
@@ -929,12 +791,18 @@ export function DatePickerPage() {
       </section>
 
       <section id="family" className="flex scroll-mt-28 flex-col gap-10">
-        <Category title="The family" description="Each component on its own, doing the one thing it is for." />
+        <Category
+          title="The family"
+          description="The two pickers on their own. The two grids they compose are their own component now — DateCalendar and DateRangeCalendar, on the Date calendar page."
+        />
         <FamilyStories />
       </section>
 
       <section id="why" className="flex scroll-mt-28 flex-col gap-10">
-        <Category title="Why it works like this" description="The three decisions a reader will question." />
+        <Category
+          title="Why it works like this"
+          description="The three decisions a reader will question. A fourth — why a disabled day is not focusable, unlike a disabled tab — is the grid's, and lives on the Date calendar page."
+        />
 
         <Callout
           color="warning"
@@ -961,39 +829,13 @@ export function DatePickerPage() {
             <DatePicker label="Typed with time" dateInputFormat="dd/MM/yyyy HH:mm" defaultValue={day(5, 9, 30)} defaultMonth={MONTH_START} />
           </div>
         </ExampleBlock>
-
-        <ExampleBlock
-          title="A disabled day is not focusable — deliberately unlike Tabs"
-          description={
-            <>
-              <code>Tabs</code> lands arrow keys on a disabled tab, because its roving focus is ours. Here it is the engine's: react-day-picker puts the real{" "}
-              <code>disabled</code> attribute on the button and skips it in navigation. Matching Tabs would mean re-implementing the focus model — fighting the
-              engine rather than configuring it.
-            </>
-          }
-          code={BLACKOUT_CODE}
-        >
-          <DateCalendar disabledDates={[day(12), day(13)]} defaultMonth={MONTH_START} />
-        </ExampleBlock>
       </section>
 
       <section id="reference" className="flex scroll-mt-28 flex-col gap-10">
-        <Category title="Reference" description="The exhaustive matrix — every size, every day state, every era. Flip each block to dark." />
-
-        <ExampleBlock title="Sizes" description={<>32 · 40 · 44px cells. The default is named md, as everywhere in this library.</>} code={SIZES_CODE}>
-          <SizeRow />
-        </ExampleBlock>
-
-        <ExampleBlock
-          title="Every day state"
-          description={<>Selected, today, outside-month, disabled, and the range band's three parts — all on two grids.</>}
-          code={DAY_STATES_CODE}
-        >
-          <div className="flex flex-wrap items-start gap-6">
-            <DateCalendar defaultValue={DAY5} min={day(3)} max={day(26)} disabledDates={[day(12), day(13)]} defaultMonth={MONTH_START} />
-            <DateRangeCalendar months={1} defaultValue={{ start: DAY5, end: day(12) }} defaultMonth={MONTH_START} />
-          </div>
-        </ExampleBlock>
+        <Category
+          title="Reference"
+          description="The trigger's own matrix — every state, and the preset rail. The grid's matrix (sizes, day states, era, week start) is on the Date calendar page. Flip each block to dark."
+        />
 
         <ExampleBlock
           title="Trigger states"
@@ -1006,18 +848,6 @@ export function DatePickerPage() {
             <DatePicker label="Required" required defaultValue={DAY5} defaultMonth={MONTH_START} />
             <DatePicker label="Invalid" error="Pick a date" defaultMonth={MONTH_START} />
             <DatePicker label="Disabled" disabled defaultValue={DAY5} defaultMonth={MONTH_START} />
-          </div>
-        </ExampleBlock>
-
-        <ExampleBlock
-          title="Era and locale"
-          description={<>ค.ศ. · พ.ศ. · พ.ศ. with the Thai locale. The era shifts the printed year and nothing else.</>}
-          code={ERA_MATRIX_CODE}
-        >
-          <div className="flex flex-wrap items-start gap-6">
-            <DateCalendar era="ce" defaultMonth={MONTH_START} />
-            <DateCalendar era="be" defaultMonth={MONTH_START} />
-            <DateCalendar locale={th} era="be" defaultMonth={MONTH_START} />
           </div>
         </ExampleBlock>
 

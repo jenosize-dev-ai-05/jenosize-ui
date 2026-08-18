@@ -1,16 +1,17 @@
 /**
- * The boundary of the date family — every conversion, in one pure, unit-tested file.
+ * The **picker** half of the date family's boundary — every `<DateInput>`-facing conversion, in one
+ * pure, unit-tested file.
  *
- * Four jobs:
+ * Two jobs:
  *
  * 1. **`Date` ⇄ the ISO string `<DateInput>` speaks**, for the picker's typed row.
- * 2. **`DateRangeValue` ⇄ react-day-picker's `{ from, to }`** — the shape adaptation that keeps rdp's
- *    vocabulary inside `day-picker.tsx`.
- * 3. **The Buddhist-era formatters**, which are the WHOLE BE implementation: three of rdp's
- *    `formatters`/`labels` hooks cover the caption, the year dropdown and the accessible day name,
- *    so no component override is needed.
- * 4. **Format derivation** — `format`'s default computed from `dateInputFormat`, plus the dev warning
+ * 2. **Format derivation** — `format`'s default computed from `dateInputFormat`, plus the dev warning
  *    for the one way the two can disagree.
+ *
+ * The GRID half — the rdp shape adaptation, the era formatters and `toCalendarDate` — moved to
+ * `src/lib/day-grid-adapter.ts`; see the stub at the bottom of this file. What stayed is what needs
+ * `date-input/date-utils`' `fromISO` / `parseFormat`, which is the whole reason the split is here and
+ * not elsewhere.
  *
  * ## The `toISOString()` ban
  *
@@ -21,13 +22,12 @@
  * `start`/`end`, which are instants and REQUIRE `toISOString()`; `src/lib/date.ts` holds both as a
  * named pair for exactly this reason.)
  */
-import { format as dfFormat, isValid, startOfDay } from "date-fns";
+import { format as dfFormat, isValid } from "date-fns";
 
 import { toWireDate } from "../../lib/date";
 import { devWarn } from "../../lib/dev-warn";
 import { BE_OFFSET, type Era, fromISO, parseFormat } from "../date-input/date-utils";
 
-import type { DateRangeValue } from "./types";
 import type { Locale } from "date-fns";
 
 /* ── 1. Date ⇄ the DateInput value ─────────────────────────────────────────────────────────────── */
@@ -63,65 +63,7 @@ export function toDateInputBound(d: Date | undefined): string | undefined {
   return d == null || !isValid(d) ? undefined : toWireDate(d);
 }
 
-/* ── 2. DateRangeValue ⇄ rdp's DateRange ───────────────────────────────────────────────────────── */
-
-/** The rdp range shape, spelled STRUCTURALLY so this file never imports react-day-picker (the
- *  containment grep is the point). `day-picker.tsx` passes it straight through to `selected`. */
-export interface RdpRange {
-  from: Date | undefined;
-  to?: Date | undefined;
-}
-
-/** `{ start, end }` → `{ from, to }`. `undefined` when there is no start, which is rdp's "nothing
- *  selected" — our `null` and its `undefined` are the same state spelled differently. */
-export function toRdpRange(v: DateRangeValue | null | undefined): RdpRange | undefined {
-  if (v == null || v.start == null) return undefined;
-  return { from: v.start, to: v.end ?? undefined };
-}
-
-/** `{ from, to }` → `{ start, end }`. Total in both directions: a missing range is `{ start: null,
- *  end: null }`, so a caller's `onValueChange` always receives a `DateRangeValue` and never `null`. */
-export function fromRdpRange(r: { from?: Date | undefined; to?: Date | undefined } | undefined): DateRangeValue {
-  if (r == null) return { start: null, end: null };
-  return { start: r.from ?? null, end: r.to ?? null };
-}
-
-/* ── 3. The era — the whole BE implementation ──────────────────────────────────────────────────── */
-
-/**
- * The rdp `formatters` overrides that print a Buddhist-era year, or `undefined` for `"ce"` (so no
- * override is installed at all and rdp's own locale-aware defaults run).
- *
- * Only the printed glyphs move. Every emitted `Date` stays CE — exactly `DateInput`'s contract.
- *
- * Spelled structurally (a plain object of two functions) rather than as rdp's `Partial<Formatters>`,
- * because this file must not name react-day-picker.
- */
-export function eraFormatters(era: Era, locale: Locale): { formatCaption: (month: Date) => string; formatYearDropdown: (year: Date) => string } | undefined {
-  if (era === "ce") return undefined;
-  return {
-    formatCaption: (month: Date) => `${dfFormat(month, "LLLL", { locale })} ${month.getFullYear() + BE_OFFSET}`,
-    // rdp v10 hands the year as a `Date`, not a number (v9 passed a number) — read it from the date.
-    formatYearDropdown: (year: Date) => String(year.getFullYear() + BE_OFFSET),
-  };
-}
-
-/**
- * The rdp `labels` overrides that put the Buddhist year in a day button's accessible name, plus the
- * month grid's own name. `undefined` for `"ce"`.
- *
- * Without this the caption reads พ.ศ. and the screen reader reads ค.ศ. — the two disagreeing on the
- * same cell, which is worse than either alone.
- */
-export function eraLabels(era: Era, locale: Locale): { labelDayButton: (date: Date) => string; labelGrid: (date: Date) => string } | undefined {
-  if (era === "ce") return undefined;
-  return {
-    labelDayButton: (date: Date) => `${dfFormat(date, "d LLLL", { locale })} ${date.getFullYear() + BE_OFFSET}`,
-    labelGrid: (date: Date) => `${dfFormat(date, "LLLL", { locale })} ${date.getFullYear() + BE_OFFSET}`,
-  };
-}
-
-/* ── 4. Format derivation, and its tripwire ────────────────────────────────────────────────────── */
+/* ── 2. Format derivation, and its tripwire ────────────────────────────────────────────────────── */
 
 /**
  * Does this **segment** format carry a time?
@@ -225,16 +167,17 @@ export function formatDateValue(d: Date, pattern: string, locale: Locale, era: E
   return dfFormat(d, era === "be" ? beYearPattern(pattern, d.getFullYear()) : pattern, { locale });
 }
 
-/** Normalize a caller-supplied `Date` to local midnight — what "a calendar date" means here. Keeps a
- *  `value` that arrived with a clock (a server timestamp) from making `isSameDay` comparisons and the
- *  hidden input disagree with the grid. */
-export function toCalendarDate(d: Date | null | undefined): Date | null {
-  if (d == null || !isValid(d)) return null;
-  return startOfDay(d);
-}
-
 /** The canonical value the picker's hidden form input posts. LOCAL midnight, never `toISOString()`. */
 export function toFormValue(d: Date | null, hasTime: boolean): string {
   if (d == null) return "";
   return toDateInputValue(d, hasTime) ?? "";
 }
+
+/* ── the grid boundary ─────────────────────────────────────────────────────────────────────────── */
+
+/* MOVED to `src/lib/day-grid-adapter.ts` — the rdp shape adaptation, the era formatters and the
+ * local-midnight normalizer belong with `DayGrid` itself, and both `date-calendar/` and this folder
+ * need them without either naming the other. What stayed above is the `<DateInput>` half, the only
+ * half that needs `date-input/date-utils`' `fromISO` / `parseFormat`. Re-exported so this file stays
+ * the picker family's one import site — and so `adapter.test.ts` keeps its single `from "./adapter"`. */
+export { eraFormatters, eraLabels, fromRdpRange, toCalendarDate, toRdpRange, type RdpRange } from "../../lib/day-grid-adapter";

@@ -7,16 +7,28 @@
  *
  * ```bash
  * grep -rn "react-day-picker" src/ --include='*.ts' --include='*.tsx' \
- *   | grep -v "src/components/date-picker/day-picker.tsx"
+ *   | grep -v "src/lib/day-grid.tsx"
  * # must return nothing
  * ```
+ *
+ * **Why `src/lib/` and not a component folder.** Both `date-calendar/` (the two bare grids) and
+ * `date-picker/` (the two field-plus-popover pickers) render this, and `scripts/build-graph.mjs`
+ * walks only `src/components/*` — so a module here lets neither folder name the other. That hides
+ * the edge from `graph.json` rather than removing it; what it genuinely prevents is a bare
+ * `<DateCalendar>` publishing `popover`, `dialog`, `field` and `button` in its transitive set. The
+ * same reasoning `src/lib/scroll-area.tsx` and `src/lib/picker-draft.ts` are written on.
+ *
+ * It leaves one import pointing back into `src/components/` — the chevrons — and that is required
+ * rather than sloppy: a glyph must come from the catalogue (`scripts/check-icons.mjs` fails an inline
+ * `<svg>` anywhere in `src/`), and a fixed chevron is this component's own chrome, never a caller slot
+ * to inject. `src/form/Form.tsx` already reaches for an icon the same way.
  *
  * So `DayPicker`, `DateRange`, `Matcher`, `UI`, `DayFlag`, `SelectionState`, `ClassNames`,
  * `CustomComponents`, `Formatters` and `Labels` all die here. What crosses the boundary is
  * {@link DayGridProps}, spelled in our own words, and `DateRangeValue` (`start`/`end`) rather than
  * rdp's `{ from, to }`.
  *
- * **The stylesheet is never imported.** Every visible class comes from `shared.ts`'s map, and
+ * **The stylesheet is never imported.** Every visible class comes from `day-grid-classes.ts`'s map, and
  * `getDefaultClassNames()` is deliberately not called: an unstyled `UI` key then falls back to rdp's
  * own `rdp-*` class string, which is inert without `style.css`. An unstyled key therefore renders
  * unstyled rather than wrongly styled.
@@ -25,15 +37,15 @@ import { addYears, startOfMonth } from "date-fns";
 import * as React from "react";
 import { DayFlag, DayPicker, type Matcher, SelectionState, UI } from "react-day-picker";
 
-import { cn } from "../../lib/cn";
-import { weekStartIndex, type WeekStart } from "../../lib/date";
-import { warnPositiveInt } from "../../lib/dev-warn";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "../icons/core";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "../components/icons/core";
 
-import { eraFormatters, eraLabels, fromRdpRange, toRdpRange } from "./adapter";
-import { dayGridClasses, type SelectionPaint } from "./shared";
+import { cn } from "./cn";
+import { weekStartIndex, type WeekStart } from "./date";
+import { eraFormatters, eraLabels, fromRdpRange, toRdpRange } from "./day-grid-adapter";
+import { dayGridClasses, type SelectionPaint } from "./day-grid-classes";
+import { warnPositiveInt } from "./dev-warn";
 
-import type { DateCalendarSize, DateRangeValue, Era } from "./types";
+import type { DateCalendarSize, DateRangeValue, Era } from "./date-types";
 import type { Locale } from "date-fns";
 
 /** Our vocabulary, in and out. Internal — the four components resolve their own props down to this. */

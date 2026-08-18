@@ -6,7 +6,7 @@
  * hook, the eslint `no-restricted-syntax` rule, and `pnpm check:component`.
  *
  * The KEYS are plain strings, not rdp's `UI`/`DayFlag`/`SelectionState` enums, so this file does not
- * import react-day-picker (only `day-picker.tsx` may). `day-picker.tsx` assembles them into the
+ * import react-day-picker (only `day-grid.tsx` may). `day-grid.tsx` assembles them into the
  * `classNames` object; a key that stops existing in a future rdp major shows up there, in one place.
  *
  * ## The size ladder
@@ -53,9 +53,9 @@
  *   a disabled button leaves the keyboard user with nothing to announce). A `disabled:` variant here
  *   would simply never match, and the arrow would keep its live hover at the end of the range.
  */
-import { cn } from "../../lib/cn";
+import { cn } from "./cn";
 
-import type { DateCalendarSize } from "./types";
+import type { DateCalendarSize } from "./date-types";
 
 /* ── the ladder ───────────────────────────────────────────────────────────────────────────────── */
 
@@ -232,7 +232,7 @@ export function dayGridClasses(size: DateCalendarSize, months: 1 | 2, selection:
     button_next: cn(NAV_BUTTON, "right-0"),
 
     /* The dropdown caption — mounted only when the min/max span makes a year list useful (see
-       `day-picker.tsx`). rdp overlays a transparent native `<select>` on the label: the label carries
+       `day-grid.tsx`). rdp overlays a transparent native `<select>` on the label: the label carries
        the visible chrome, the select carries the hit area and the keyboard. */
     dropdowns: cn("flex items-center gap-1", CAPTION_TEXT[size]),
     dropdown_root:

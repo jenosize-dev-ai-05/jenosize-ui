@@ -37,7 +37,7 @@ export function Probe() {
       <DateRangePicker value={aug5} />
       {/* @ts-expect-error — a single picker's value is never a range */}
       <DatePicker value={range} />
-      {/* @ts-expect-error — react-day-picker's `{ from, to }` never leaves `day-picker.tsx` */}
+      {/* @ts-expect-error — react-day-picker's `{ from, to }` never leaves `day-grid.tsx` */}
       <DateRangePicker value={{ from: aug5, to: aug9 }} />
     </>
   );

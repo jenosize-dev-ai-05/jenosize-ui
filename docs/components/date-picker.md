@@ -1,13 +1,13 @@
-# DatePicker · DateRangePicker · DateCalendar · DateRangeCalendar
+# DatePicker · DateRangePicker
 
-> Pick a date or a date range — as a bare month grid, or as a field with a popover holding a typed row.
+> Pick a date or a date range as a **field with a popover** holding a typed row above a month grid.
 
 - **Status:** ready
 - **Primitive:** [react-day-picker](https://daypicker.dev) 10 (the grid, its `role="grid"` table and its
   roving focus) ＋ our own `<Popover>` on Base UI, `<DateInput>` for the typed row, and `FieldFrame` /
   `FieldShell` for the field chrome. Base UI ships no date primitive; rdp is the same kind of hidden
   engine `useTable()` is for TanStack — **zero of its vocabulary is public**.
-- **Import:** `import { DatePicker, DateRangePicker, DateCalendar, DateRangeCalendar, DATE_PRESETS } from "jenosize-ui"`
+- **Import:** `import { DatePicker, DateRangePicker, DATE_PRESETS } from "jenosize-ui"` · subpath `jenosize-ui/date-picker`
 - **Peer deps:** `@base-ui/react`, `date-fns` (>=4), `react-day-picker` (>=10) — the last two are real
   dependencies too, so a consumer installs nothing; the optional peer is only there so an app pinning
   its own copy wins and pnpm dedupes to one.
@@ -29,14 +29,17 @@ inconsistency is intentional — a reader who discovers it by surprise will assu
 `DatePicker` **uses** `<DateInput>` for its typed row rather than reimplementing segments, so the two
 are one family in practice: `DateInput` is the field, `DatePicker` is the field plus the grid.
 
+## And the bare grid?
+
+`DateCalendar` / `DateRangeCalendar` are their own component — see
+[`date-calendar.md`](./date-calendar.md). `DatePicker` **is** that grid behind a trigger, and the import
+runs one way only: nothing under `date-calendar/` reaches into this folder.
+
 ## Anatomy
 
-Four components, two layers. The two calendars are **content**; the two pickers are **controls**.
+Two components, one shape: a field that opens a popover around the grid.
 
 ```
-DateCalendar / DateRangeCalendar        ← grid only: no box, no footer, no chrome
- └─ [caption ‹ ›] [weekday row] [6 week rows]
-
 DatePicker / DateRangePicker
  ├─ FieldFrame          label + required * + help tooltip + hint/error
  │   └─ FieldShell      the bar box (edge, focus, invalid, the four caller slots)
@@ -44,18 +47,12 @@ DatePicker / DateRangePicker
  └─ Popover             (portalled)
      ├─ <DateInput>     the typed row — two of them, named, on the range picker
      ├─ [preset rail]   DateRangePicker + `presets` only
-     ├─ the grid        the same DateCalendar / DateRangeCalendar grid
+     ├─ the grid        DateCalendar / DateRangeCalendar — see date-calendar.md
      └─ [Cancel Apply]  `commit="confirm"` only, through Popover's `footer`
 ```
 
-**The grid draws no surface.** Whoever places it owns the box — `<Popover>` inside a picker, `<Card>` in
-flow. That is what lets one grid serve both:
-
-```tsx
-<Card footer={<Button onClick={save}>Save</Button>}>
-  <DateCalendar value={date} onValueChange={setDate} />
-</Card>
-```
+**The grid draws no surface** — this popover owns the box, and a `<Card>` owns it in flow, which is what
+lets one grid serve both. Full argument in [`date-calendar.md`](./date-calendar.md#anatomy).
 
 ## Usage
 
@@ -97,24 +94,15 @@ function Booking() {
 
 ### `DateCalendar`
 
-| Prop            | Type                            | Default      | Description                                                                      |
-| --------------- | ------------------------------- | ------------ | -------------------------------------------------------------------------------- |
-| `value`         | `Date \| null`                  | —            | Controlled selection.                                                            |
-| `defaultValue`  | `Date \| null`                  | `null`       | Uncontrolled initial selection.                                                  |
-| `onValueChange` | `(value: Date \| null) => void` | —            | Every day click. `null` when the selected day is clicked again, which clears it. |
-| `aria-label`    | `string`                        | `"Calendar"` | Names the grid's wrapping `role="group"`.                                        |
+**Moved — see [`date-calendar.md`](./date-calendar.md).** The grid is the primitive this picker
+composes, not a sibling of it: no label, no `commit`, no footer, no error, and the import goes one way
+only. It ships from `src/components/date-calendar/` with its own spec, its own page and its own subpath
+(`jenosize-ui/date-calendar`), the way `DateInput` sits beside this family rather than inside it. Every
+grid prop below is passed straight through to it.
 
 ### `DateRangeCalendar`
 
-| Prop            | Type                              | Default                 | Description                                                          |
-| --------------- | --------------------------------- | ----------------------- | -------------------------------------------------------------------- |
-| `value`         | `DateRangeValue \| null`          | —                       | Controlled selection. `{ start, end: null }` is the half-open state. |
-| `defaultValue`  | `DateRangeValue \| null`          | `null`                  | Uncontrolled initial selection.                                      |
-| `onValueChange` | `(value: DateRangeValue) => void` | —                       | Every day click. **Total** — never `null`.                           |
-| `months`        | `1 \| 2`                          | `2`                     | Months side by side; wraps below at narrow container widths.         |
-| `minNights`     | `number`                          | —                       | Minimum nights a range may span. A closer second click restarts it.  |
-| `maxNights`     | `number`                          | —                       | Maximum nights a range may span.                                     |
-| `aria-label`    | `string`                          | `"Date range calendar"` | Names the grid's wrapping `role="group"`.                            |
+**Moved — see [`date-calendar.md`](./date-calendar.md).**
 
 ### `DatePicker`
 
@@ -248,29 +236,22 @@ corrupt a leap day (2024-02-29 in 2567, which is not a leap year, silently rolls
   `<Select>` beside it. The default is named `md` as everywhere in this library.
 - **`commit`** — `instant` · `confirm`. ONE union, not two booleans: the "neither" state gets a name and
   the default is a real member.
-- **`months`** (range only) — `1` · **`2`**.
+- **`months`** (`DateRangePicker` only) — `1` · **`2`**, passed through to the grid.
 - No colour axis. A date grid has one accent, and it is the brand.
 
 ## States
 
-| State                  | Visual                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| day, rest              | no fill; `text-secondary` (gray-700) ＋ `font-normal` — a grid of values to choose between, not body copy                                                                                                                                                                                                                                                                                                 |
-| day, hover             | `bg-ghost-hover` ＋ `font-medium` — the translucent role, because a day rests on an unknown surface                                                                                                                                                                                                                                                                                                       |
-| day, focus-visible     | `outline-2 -outline-offset-2 outline-focus-ring`                                                                                                                                                                                                                                                                                                                                                          |
-| day, selected          | `bg-brand-solid` ＋ `text-fg-white` ＋ `font-medium`; hover `bg-brand-solid_hover`                                                                                                                                                                                                                                                                                                                        |
-| range start, half-open | the same brand chip, with no band yet — rdp emits no `range_*` class until BOTH ends are set, so `selected` paints this one                                                                                                                                                                                                                                                                               |
-| range start / end      | the same brand chip, over the band                                                                                                                                                                                                                                                                                                                                                                        |
-| range middle           | `bg-ghost-hover` on the CELL ＋ `font-medium`; hover `bg-selected`. **Neutral, not brand** — the accent belongs to the two ends alone, or the days the user actually chose have nothing to stand out against                                                                                                                                                                                              |
-| today                  | `font-medium` ＋ a brand dot, and **no fill of its own** — the grid's two neutral washes are spent on the hover and the range band, and a third static one read as a permanently-hovered cell. The dot travels on a `--dot` custom property: `today` publishes it on the cell, `SELECTED_FILL` republishes it on the button, so it goes white on the chip by CASCADE rather than by a specificity contest |
-| outside month          | `text-quaternary` (gray-500, 4.98:1). Deliberately NOT Untitled UI's `opacity-50`-over-secondary, which measures 2.58:1 — an outside day is clickable, so it owes AA, and gray-500 is the faintest stop that clears it                                                                                                                                                                                    |
-| day, disabled          | `text-fg-disabled` ＋ `pointer-events-none`. **No `opacity-*`** — a child's opacity composites above the parent outline and eats an inset focus ring                                                                                                                                                                                                                                                      |
-| nav arrow, boundary    | `aria-disabled` ＋ `text-fg-disabled` (rdp uses the attribute, never `disabled`)                                                                                                                                                                                                                                                                                                                          |
-| trigger, rest          | the shared bar box: `outline-1 -outline-offset-1 outline-primary`, `shadow-xs`                                                                                                                                                                                                                                                                                                                            |
-| trigger, focus/open    | `outline-2 outline-focus-ring` — the open state is read off the trigger's `data-popup-open` with `has-*`                                                                                                                                                                                                                                                                                                  |
-| trigger, invalid       | `outline-error_subtle`, focus/open ring `outline-focus-ring-error`                                                                                                                                                                                                                                                                                                                                        |
-| trigger, disabled      | `opacity-50` ＋ `cursor-not-allowed`, on the SHELL (never on the button — see above)                                                                                                                                                                                                                                                                                                                      |
-| trigger, empty         | `text-quaternary` placeholder                                                                                                                                                                                                                                                                                                                                                                             |
+| State               | Visual                                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| trigger, rest       | the shared bar box: `outline-1 -outline-offset-1 outline-primary`, `shadow-xs`                           |
+| trigger, focus/open | `outline-2 outline-focus-ring` — the open state is read off the trigger's `data-popup-open` with `has-*` |
+| trigger, invalid    | `outline-error_subtle`, focus/open ring `outline-focus-ring-error`                                       |
+| trigger, disabled   | `opacity-50` ＋ `cursor-not-allowed`, on the SHELL (never on the button — see above)                     |
+| trigger, empty      | `text-quaternary` placeholder                                                                            |
+
+The grid's own day states — rest, hover, selected, the range band's three parts, today, outside-month,
+disabled, and the boundary nav arrow — are in
+[`date-calendar.md`](./date-calendar.md#states), because they belong to the component that draws them.
 
 Every state above exists in light **and** `.dark`, and `pnpm contrast` gates each pair in both.
 
@@ -325,13 +306,12 @@ engine rather than configuring it.
 
 ## Fixed by design (what we deliberately do NOT expose)
 
-- **No compound parts.** All four are flat (`TIER_A`): there is no `DatePicker.Trigger`, no
-  `DateCalendar.Day`, no `children`.
+- **No compound parts.** Both are flat (`TIER_A`): there is no `DatePicker.Trigger` and no `children`.
 - **No react-day-picker vocabulary.** `DayPicker`, `DateRange`, `Matcher`, `UI`, `DayFlag`,
   `SelectionState`, `ClassNames`, `Formatters`, `Labels` — none appear in a type, a prop, an example or a
   snippet. Our range is `{ start, end }`; rdp's `{ from, to }` dies at the adapter. Grep-gated.
-- **No `month`/`onMonthChange` pair** on the calendars. `defaultMonth` seeds the view and the grid owns
-  it after that. Two props to say "I want to drive the view", and nothing needs it yet.
+- **No `month`/`onMonthChange` pair.** `defaultMonth` seeds the view; these pickers drive the grid's
+  month internally so a completed typed date can move it, and nothing needs to drive it from outside.
 - **`weekStartsOn` is a real prop, defaulting to Monday in every locale** — this _reverses_ an earlier
   "the `Locale` already carries one" rule. CLDR puts `enUS`, `ja` **and `th`** on Sunday, so deferring to
   the locale meant Sunday for most callers and split the working week across two rows; and switching a UI
@@ -341,8 +321,8 @@ engine rather than configuring it.
 - **No separate time control**, no `showTime`, no `timeStep` — see _Time has no prop_.
 - **No `presets` on `DatePicker`.** A single date has no "last 7 days", and a lone `Today` is a button,
   not a rail.
-- **No `commit`, `footer` or `presets` on the calendars.** Staging is a picker concern; a footer belongs
-  to the `<Card>`/`<Popover>` that places the grid.
+- **Nothing pushed down to the grid.** `commit`, `footer` and `presets` stop here: staging is a picker
+  concern, and there is nothing to cancel back to in a grid with no popover to dismiss.
 - **No `onCancel`/`onApply` pair.** Cancel is not a callback: it discards the draft and closes. That
   shape would encode one question as two props and make presence imply UI.
 - **No `showWeekNumbers`, `fixedWeeks` or `captionLayout`.** `fixedWeeks` is always on (a six-row grid,
@@ -360,13 +340,13 @@ engine rather than configuring it.
 
 ## Do / Don't
 
-- ✅ `<DateCalendar>` inside a `<Card>` when you want a permanently visible grid; `<DatePicker>` when it
-  belongs in a form row.
+- ✅ `<DatePicker>` when a date belongs in a form row; `<DateCalendar>` — [its own spec](./date-calendar.md) —
+  when you want a permanently visible grid.
 - ✅ Serialize with `format(d, "yyyy-MM-dd")`.
 - ✅ Pass a **thunk** for any preset relative to now.
 - ✅ Reach for `commit="confirm"` when a change is expensive (a report re-query), `instant` otherwise.
 - ❌ Never `toISOString()` on one of these values.
 - ❌ Don't set `format` to print a time `dateInputFormat` cannot type — it warns, and the trigger would
   show a clock nobody can edit.
-- ❌ Don't hand-roll a month grid, or a card around one; compose `<Card>` ＋ `<DateCalendar>`.
+- ❌ Don't hand-roll a month grid, or a card around one; compose `<Card>` ＋ `<DateCalendar>` (see [`date-calendar.md`](./date-calendar.md)).
 - ❌ Don't expect `era` to change the emitted value. It never does.

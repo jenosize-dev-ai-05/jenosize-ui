@@ -1044,11 +1044,13 @@ export function CalendarPage() {
   return (
     <div className="flex flex-col gap-10">
       <PageHeader
-        title="Calendar"
+        title="Event calendar"
         description={
           <>
             An event calendar — month, week, day and agenda — on a required <code>useCalendar()</code> instance. The caller owns the toolbar; the hook gives it
-            everything it needs.
+            everything it needs. The component is exported as <code>&lt;Calendar&gt;</code>; the row is named for what it shows, because this is{" "}
+            <strong>not</strong> the month grid you pick a date from — that is <code>DateCalendar</code>, on the Date calendar page. An event's{" "}
+            <code>start</code> is an <em>instant</em> and needs <code>toISOString()</code>; a picked date is local midnight and must never see it.
           </>
         }
         importLine={'import { Calendar, useCalendar } from "jenosize-ui"'}

@@ -1,11 +1,28 @@
 # Calendar
 
-> An event calendar — **month · week · day · agenda** — on a required `useCalendar()` instance. The caller owns the toolbar; the hook gives it everything it needs.
+> **The event calendar** — **month · week · day · agenda** — on a required `useCalendar()` instance. The caller owns the toolbar; the hook gives it everything it needs. Not the month grid you pick a date from: that is [`DateCalendar`](./date-calendar.md).
 
 - **Status:** ready
 - **Primitive:** **none** — own-built on [date-fns](https://date-fns.org) ＋ `@date-fns/tz`. There is no Base UI date or calendar primitive, and no headless scheduler exists (every option ships a stylesheet and `fc-*`/`rbc-*` classes to override, which breaks the golden rule). The grids are ours; `Popover` supplies the "+N more" surface and `Card` the agenda's edge.
 - **Import:** `import { Calendar, useCalendar, serializeEvent } from "jenosize-ui"`
 - **Peer deps:** `date-fns`, `@date-fns/tz` (both real `dependencies` **and** optional peers, like `@tanstack/react-table` — so a bare `import { Calendar } from "jenosize-ui"` works with nothing installed, while an app pinning its own copy wins)
+
+## Calendar or DateCalendar?
+
+Two calendars ship, and they are different components with **opposite serializers**. A reader who
+discovers that by surprise will assume one of them is broken, so:
+
+|                 | `Calendar` (this one)                        | [`DateCalendar`](./date-calendar.md)                  |
+| --------------- | -------------------------------------------- | ----------------------------------------------------- |
+| **Sidebar row** | Event calendar (Data)                        | Date calendar (Form controls)                         |
+| **Shows**       | events, in month / week / day / agenda views | one month grid of selectable days                     |
+| **Value**       | an event's `start`/`end` — **instants**      | a picked day — **local midnight**                     |
+| **Wire form**   | `toISOString()` **required**                 | `format(d, "yyyy-MM-dd")`; `toISOString()` **banned** |
+| **State**       | a required `useCalendar()` instance          | `value` / `onValueChange`                             |
+| **Best for**    | a schedule someone reads                     | a date someone picks                                  |
+
+Same `Date` type, opposite meaning — `src/lib/date.ts`'s header holds both as a named pair for exactly
+this reason.
 
 ## Anatomy
 

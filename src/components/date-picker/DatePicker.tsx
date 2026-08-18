@@ -33,6 +33,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { DEFAULT_WEEK_START } from "../../lib/date";
+import { DayGrid } from "../../lib/day-grid";
 import { INTRINSIC_CELL, INTRINSIC_STACK, IntrinsicWidth } from "../../lib/intrinsic-width";
 import { useLabels, LabelsContext, usePublishedLabels } from "../../lib/labels";
 import { useLocaleConfig } from "../../lib/locale";
@@ -43,15 +44,18 @@ import { FieldShell } from "../field/shell";
 import { Popover, type PopoverAlign, type PopoverSide } from "../popover/Popover";
 
 import { defaultDisplayFormat, hasTimeSegments, toFormValue, warnFormatMismatch } from "./adapter";
-import { DayGrid } from "./day-picker";
 import { DATE_PICKER_LABELS } from "./labels";
 import { ApplyRow, BODY, clampToBounds, normalizeValue, singleLabel, TRIGGER_CLASS, TriggerGlyph, TypedRow, usePickerDraft, withTimeOf } from "./picker-shared";
 
 import type { DateCommonProps } from "./types";
+import type { CommitMode } from "../../lib/picker-draft";
 
 /** How a change reaches the caller. ONE union rather than two booleans: the "neither" state gets a
- *  name, the default is a real member, and there is no way to spell a contradiction. */
-export type DateCommit = "instant" | "confirm";
+ *  name, the default is a real member, and there is no way to spell a contradiction.
+ *
+ *  An ALIAS of `CommitMode` since the draft engine moved to `src/lib/picker-draft.ts` and the colour
+ *  family started sharing it. The published name stays `DateCommit` so no consumer's import breaks. */
+export type DateCommit = CommitMode;
 
 export interface DatePickerProps extends DateCommonProps {
   /** Controlled selection. `null` = nothing selected. */
@@ -348,17 +352,14 @@ export function DatePicker(props: DatePickerProps) {
             trigger={trigger}
             side={side}
             align={align}
-            // Both of Popover's own caps are lifted, and for the same reason: they are tuned for a
-            // listbox-shaped surface, and a calendar is neither narrow nor short.
-            //   · `max-w-none` — a 7-column grid at `lg` is 308px plus the panel's gutters, and a
-            //     bounded `min`/`max` span adds a year dropdown beside the caption. The popup is
-            //     `w-max`, so it still hugs its content.
-            //   · `max-h-[var(--available-height)]` — the default `min(--available-height, 24rem)` made
-            //     the BODY scroll, which clipped the month's last week row behind a scroll fade. A week
-            //     you have to scroll to reach is not a calendar. Base UI's own measurement stays as the
-            //     ceiling, so a genuinely short viewport still scrolls rather than overflowing.
-            size="lg"
-            className="max-h-[var(--available-height)] max-w-none"
+            // `panel`, not a rung on the `sm`/`md`/`lg` ladder: those cap width at 16–24rem and height
+            // at 24rem, which is tuned for a listbox, and a calendar is neither narrow nor short. A
+            // 7-column grid at `lg` is 308px plus the panel's gutters (and a bounded `min`/`max` span
+            // adds a year dropdown beside the caption), while the height cap made the BODY scroll,
+            // clipping the month's last week row behind a scroll fade — a week you have to scroll to
+            // reach is not a calendar. `panel` bounds both axes by Base UI's real measurement instead,
+            // so a genuinely short viewport still scrolls rather than overflowing.
+            size="panel"
             dividers={commit === "confirm" ? "line" : "none"}
             aria-label={label ?? t.openCalendar}
             footer={commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} /> : undefined}

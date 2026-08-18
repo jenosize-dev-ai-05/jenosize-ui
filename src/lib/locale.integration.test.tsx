@@ -32,9 +32,9 @@ import { describe, expect, it } from "vitest";
 
 import { Calendar } from "../components/calendar/Calendar";
 import { useCalendar } from "../components/calendar/use-calendar";
-import { DateCalendar } from "../components/date-picker/DateCalendar";
+import { DateCalendar } from "../components/date-calendar/DateCalendar";
+import { DateRangeCalendar } from "../components/date-calendar/DateRangeCalendar";
 import { DatePicker } from "../components/date-picker/DatePicker";
-import { DateRangeCalendar } from "../components/date-picker/DateRangeCalendar";
 import { DateRangePicker } from "../components/date-picker/DateRangePicker";
 import { JenosizeUIProvider } from "../provider/Provider";
 

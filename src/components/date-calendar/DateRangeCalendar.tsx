@@ -19,22 +19,21 @@
  * ONE pair of nav arrows spans both (react-day-picker puts the previous arrow in the first month and
  * the next in the last). Below the `@md` container width the second month wraps below the first — a
  * **container** query, not a viewport one, because the grid can sit in a 320px popover on a 2560px
- * screen. The container is declared on the grid root in `day-picker.tsx`; an element cannot
+ * screen. The container is declared on the grid root in `src/lib/day-grid.tsx`; an element cannot
  * container-query itself, so it is read by `months`, which is a descendant.
  */
 import { enUS } from "date-fns/locale";
 import * as React from "react";
 
 import { DEFAULT_WEEK_START } from "../../lib/date";
+import { DATE_PICKER_LABELS } from "../../lib/date-labels";
+import { DayGrid } from "../../lib/day-grid";
+import { toCalendarDate } from "../../lib/day-grid-adapter";
 import { useLabels } from "../../lib/labels";
 import { useLocaleConfig } from "../../lib/locale";
 import { useControllable } from "../../lib/use-controllable";
 
-import { toCalendarDate } from "./adapter";
-import { DayGrid } from "./day-picker";
-import { DATE_PICKER_LABELS } from "./labels";
-
-import type { DateCommonProps, DateRangeValue } from "./types";
+import type { DateCommonProps, DateRangeValue } from "../../lib/date-types";
 
 const EMPTY_RANGE: DateRangeValue = { start: null, end: null };
 

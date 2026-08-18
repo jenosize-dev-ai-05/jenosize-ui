@@ -21,6 +21,7 @@ import * as React from "react";
 
 import { cn } from "../../lib/cn";
 import { DEFAULT_WEEK_START } from "../../lib/date";
+import { DayGrid } from "../../lib/day-grid";
 import { useLabels, LabelsContext, usePublishedLabels } from "../../lib/labels";
 import { useLocaleConfig } from "../../lib/locale";
 import { useControllable } from "../../lib/use-controllable";
@@ -30,7 +31,6 @@ import { FieldShell } from "../field/shell";
 import { Popover } from "../popover/Popover";
 
 import { defaultDisplayFormat, hasTimeSegments, toFormValue, warnFormatMismatch } from "./adapter";
-import { DayGrid } from "./day-picker";
 import { DATE_PICKER_LABELS } from "./labels";
 import {
   ApplyRow,
@@ -263,10 +263,10 @@ export function DateRangePicker(props: DateRangePickerProps) {
             trigger={trigger}
             side={side}
             align={align}
-            size="lg"
-            // Two months plus a rail is well past both of Popover's own caps — see `DatePicker` for why
-            // each is lifted. The popup is `w-max`, so it still hugs exactly what it holds.
-            className="max-h-[var(--available-height)] max-w-none"
+            // Two months plus a rail is well past every rung of the `sm`/`md`/`lg` ladder — see
+            // `DatePicker` for why a calendar is `panel`-shaped. The popup is `w-max`, so it still hugs
+            // exactly what it holds.
+            size="panel"
             dividers={commit === "confirm" ? "line" : "none"}
             aria-label={label ?? t.openRange}
             footer={commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} /> : undefined}

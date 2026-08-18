@@ -296,4 +296,7 @@ export function toWireDate(d: Date): string {
   return dfFormat(d, "yyyy-MM-dd");
 }
 
-export { type Era } from "../components/date-input/date-utils";
+/** Re-exported, not redeclared — the Buddhist-era offset and its type have ONE home (see the header).
+ *  `BE_OFFSET` rides along so `day-grid-adapter.ts` can print a BE year without naming `date-utils`
+ *  itself: this file is already the one place in `src/lib/` that reaches into that folder. */
+export { BE_OFFSET, type Era } from "../components/date-input/date-utils";

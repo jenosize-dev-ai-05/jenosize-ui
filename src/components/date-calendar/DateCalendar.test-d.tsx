@@ -16,7 +16,7 @@
 import { DateCalendar } from "./DateCalendar";
 import { DateRangeCalendar } from "./DateRangeCalendar";
 
-import type { DateRangeValue } from "./types";
+import type { DateRangeValue } from "../../lib/date-types";
 
 const aug5 = new Date(2026, 7, 5);
 const aug9 = new Date(2026, 7, 9);
@@ -45,7 +45,7 @@ export function Probe() {
     <>
       <DateRangeCalendar value={range} onValueChange={(v: DateRangeValue) => v.start?.getDate()} />
       <DateRangeCalendar value={halfOpen} />
-      {/* @ts-expect-error — react-day-picker's `{ from, to }` never leaves `day-picker.tsx` */}
+      {/* @ts-expect-error — react-day-picker's `{ from, to }` never leaves `day-grid.tsx` */}
       <DateRangeCalendar value={{ from: aug5, to: aug9 }} />
       {/* @ts-expect-error — a range picker's value is never a bare Date */}
       <DateRangeCalendar value={aug5} />
