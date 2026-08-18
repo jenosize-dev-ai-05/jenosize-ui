@@ -143,6 +143,73 @@ export function warnNeedsName(component: string, has: boolean, props = "`label`,
   devWarn(`<${component}> needs an accessible name — pass ${props}.`);
 }
 
+/** How far WIDER than declared a mark may render before {@link warnAspectOverflow} fires. */
+const ASPECT_TOLERANCE = 0.15;
+
+/**
+ * Warn that an element renders WIDER than the aspect ratio its caller declared for it.
+ *
+ * The shape of a prop that states a fact the component cannot check for itself. `QrCode`'s centre mark
+ * is the case: the hole is punched out of the module path BEFORE the mark renders, so the geometry has
+ * to be told the mark's proportions rather than measuring them — and measuring them instead was
+ * rejected on purpose (it forces a two-pass paint, disagrees with the server-rendered geometry, and
+ * `getBBox` reports the fill box, which for a stroke-only glyph is a module narrow on every side).
+ *
+ * **Overflow only, and the asymmetry is the whole design.** A measurement of rendered geometry sees
+ * INK, while the declaration is about the drawing BOX — so any artwork with margin inside its own
+ * viewBox measures narrower than it declares. That is not a mistake: a lucide `<LeafIcon>` on the
+ * 24-unit grid renders at **0.80**, and a symmetric check warned on the library's own canonical mark.
+ *
+ * Both directions now cost the same thing — a hole punched the wrong shape wastes area on whichever axis
+ * the fit does not reach — but only one of them is a mistake anybody can act on. A glyph narrower than
+ * its box is every glyph in the catalogue; a mark WIDER than its declared ratio is a caller who meant to
+ * declare a different number. So the report follows the actionable direction, not the symmetry.
+ *
+ * Same measure-and-report-never-act posture as the rest of this file. **All DOM work sits behind the
+ * `isDev()` gate** — a layout flush is not something production should pay for a warning it will never
+ * print. A zero-sized rect is skipped rather than reported: that is jsdom, or an element that has not
+ * been laid out yet, not a mistake anyone made.
+ */
+export function warnAspectOverflow(component: string, prop: string, declared: number, el: Element | null): void {
+  if (!el || !isDev()) return;
+
+  const { width, height } = el.getBoundingClientRect();
+  if (width === 0 || height === 0) return;
+
+  const actual = width / height;
+  if (actual <= declared * (1 + ASPECT_TOLERANCE)) return;
+  devWarn(
+    `<${component}> \`${prop}\` is ${declared}, but the mark renders at ${actual.toFixed(2)} — wider than the box that ratio cleared. The mark is scaled down to fit rather than allowed to spill, so nothing breaks; what it costs is size, because the hole was punched the wrong shape and the height goes unused. Set \`${prop}={${Number(actual.toFixed(2))}}\`.`
+  );
+}
+
+/**
+ * Warn that a panel which draws its OWN row gutters was given a host that also pads.
+ *
+ * `ColorPicker` is a stack of self-padded, full-bleed rows — that is what lets its mode strip and
+ * its seams run edge to edge, and it is the same conclusion `Tree` reached for its rows. The
+ * arrangement only works if the host contributes no gutter of its own: `<Popover padding="none">`,
+ * `<Card padding="none">`. Put it in a padded one and every row is inset twice, the strip's rule
+ * stops short of both edges, and nothing about that is visible in the panel's own markup — the
+ * mistake lives entirely in the caller's JSX, which is why it is measured rather than typed.
+ *
+ * A component must never SNIFF its host and adapt: that would make the gutter have two owners, and
+ * the picker would then disagree with a host that is doing exactly what it was asked. Measure and
+ * report; the fix is one prop at the call site.
+ */
+export function warnHostPadded(component: string, el: HTMLElement | null): void {
+  if (!el?.parentElement || !isDev()) return;
+
+  const cs = getComputedStyle(el.parentElement);
+  const padded = [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].some((v) => Number(v.replace("px", "")) > 0);
+  if (!padded) return;
+  devWarn(
+    `<${component}> draws its own row padding and expects an UNPADDED host, but its parent is padded ` +
+      `(${cs.padding}) — so every row is inset twice and the full-bleed rule stops short of both edges. ` +
+      'Pass `padding="none"` to the enclosing `Popover` or `Card`.'
+  );
+}
+
 /**
  * Warn that a `position: sticky` element can never pin, because the box that captures it is clipped
  * rather than scrollable.

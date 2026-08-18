@@ -4,6 +4,7 @@ import { useFormContext, useFormState, useWatch } from "react-hook-form";
 import { Button, type ButtonProps } from "../components/button/Button";
 import { Checkbox, type CheckboxProps } from "../components/checkbox/Checkbox";
 import { CheckboxGroup, type CheckboxGroupOption, type CheckboxGroupProps } from "../components/checkbox/CheckboxGroup";
+import { ColorInput, type ColorInputProps } from "../components/color-input/ColorInput";
 import { Combobox, type ComboboxOption, type ComboboxProps } from "../components/combobox/Combobox";
 import { DateInput, type DateInputProps } from "../components/date-input/DateInput";
 import { Dropzone, type DropzoneProps } from "../components/dropzone/Dropzone";
@@ -18,6 +19,7 @@ import { Select, type SelectOption, type SelectProps } from "../components/selec
 import { Switch, type SwitchProps } from "../components/switch/Switch";
 import { TagInput, type TagInputProps } from "../components/tag-input/TagInput";
 import { Textarea, type TextareaProps } from "../components/textarea/Textarea";
+import { parseCss, toCss, type ColorPickerValue } from "../lib/color-value";
 import { useLabels } from "../lib/labels";
 
 import { optionValuesOf, useFieldName, useRegisterField } from "./context";
@@ -478,6 +480,55 @@ export function FormDateInput<TFieldValues extends FieldValues = FieldValues>({
   );
 }
 
+/** An empty value — the field's own "nothing picked", which `ColorInput` renders as its placeholder
+ *  rather than as a swatch of black. Frozen so a re-render cannot hand the control a new identity. */
+const EMPTY_COLOR: ColorPickerValue = { kind: "solid", color: "" };
+
+/**
+ * The field holds a **CSS string**, not the union.
+ *
+ * `toCss` / `parseCss` are the boundary the colour entry already documents ("the boundary a caller
+ * crosses to hold the value as a string"), and crossing it here buys three things a `"color"`
+ * `FieldKind` would have had to re-earn: `required` works unchanged (an empty pick serialises to
+ * `""`, which `isEmpty("string")` already reads as empty), every other string rule is available, and
+ * the value serialises straight into a submit payload instead of needing an adapter at the edge.
+ *
+ * The parse is memoised on the string rather than run per render — `parseCss` dev-warns on a value it
+ * cannot read, and a stored bad colour should report itself ONCE, not on every keystroke elsewhere in
+ * the form. An unreadable value falls back to {@link EMPTY_COLOR}, so the field shows its placeholder:
+ * the honest rendering of "we could not read what was saved".
+ */
+export function FormColorInput<TFieldValues extends FieldValues = FieldValues>({
+  name,
+  control,
+  validate,
+  messages,
+  ...rest
+}: BoundProps<ColorInputProps, TFieldValues, FieldPathByValue<TFieldValues, string>, StringValidate<TFieldValues>>) {
+  const { path, required } = useBound<TFieldValues>({ name, kind: "string", validate, label: rest.label, messages, disabled: rest.disabled, control });
+  return (
+    <FormField<TFieldValues>
+      name={path as never}
+      control={control}
+      absolute
+      render={({ field, invalid, error }) => (
+        <BoundColorInput {...rest} required={required} name={field.name} css={field.value} onChange={field.onChange} invalid={invalid} error={error} />
+      )}
+    />
+  );
+}
+
+/** Split out so the memo has a component to live in — `render` is a callback, not a component body. */
+function BoundColorInput({
+  css,
+  onChange,
+  ...rest
+}: { css: unknown; onChange: (value: string) => void } & Omit<ColorInputProps, "value" | "defaultValue" | "onValueChange">) {
+  const text = typeof css === "string" ? css : "";
+  const value = React.useMemo(() => (text === "" ? EMPTY_COLOR : (parseCss(text) ?? EMPTY_COLOR)), [text]);
+  return <ColorInput {...rest} value={value} onValueChange={(next) => onChange(toCss(next))} />;
+}
+
 export function FormTagInput<TFieldValues extends FieldValues = FieldValues>({
   name,
   control,
@@ -916,6 +967,11 @@ export interface ScopedFields<TFieldValues extends FieldValues, TScope extends F
   DateInput: <TName extends PathOf<TScope, string | null>>(
     props: BoundProps<DateInputProps, TFieldValues, TName, DateValidate<TFieldValues>>
   ) => React.ReactElement;
+  /** The field holds the CSS string (`"#7f56d9"`, `"linear-gradient(…)"`), not the colour union —
+   *  `toCss` / `parseCss` are the boundary, so `required` and the string rules apply unchanged. */
+  ColorInput: <TName extends PathOf<TScope, string>>(
+    props: BoundProps<ColorInputProps, TFieldValues, TName, StringValidate<TFieldValues>>
+  ) => React.ReactElement;
   TagInput: <TName extends PathOf<TScope, string[]>>(props: BoundProps<TagInputProps, TFieldValues, TName, ArrayValidate<TFieldValues>>) => React.ReactElement;
   PaymentInput: <TName extends PathOf<TScope, string>>(
     props: BoundProps<PaymentInputProps, TFieldValues, TName, StringValidate<TFieldValues>>
@@ -949,6 +1005,7 @@ export const BOUND_FIELDS = {
   Switch: FormSwitch,
   NumberInput: FormNumberInput,
   DateInput: FormDateInput,
+  ColorInput: FormColorInput,
   TagInput: FormTagInput,
   PaymentInput: FormPaymentInput,
   FileInput: FormFileInput,

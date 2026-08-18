@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/consistent-function-scoping -- each harness owns its own
    useForm() instance, so it belongs inside the test that configures it. */
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, it, expect, vi } from "vitest";
@@ -1123,5 +1123,92 @@ describe("validation timing — `mode` reaches every control, not just text inpu
     screen.getByRole("combobox", { name: /Channel/ }).focus();
     leave();
     await waitFor(() => expect(screen.queryByText("Channel is required")).not.toBeInTheDocument());
+  });
+});
+
+/* ─────────────────────────────────────────────────────────── Form.ColorInput */
+
+/**
+ * The colour field's binding is the one that crosses a value boundary: the FIELD holds a CSS string
+ * while the CONTROL holds the union, with `toCss` / `parseCss` between them. So what these prove is
+ * not "the picker works" (that is `ColorInput.test.tsx`) but that the crossing is lossless in both
+ * directions and that `required` still means what it means everywhere else.
+ */
+describe("Form.ColorInput — the field holds a CSS string", () => {
+  function Brand({ defaultValue = "", onSubmit = vi.fn() }: { defaultValue?: string; onSubmit?: (values: { accent: string }) => void }) {
+    const [, Form] = useForm({ defaultValues: { accent: defaultValue }, onSubmit });
+    return (
+      <Form>
+        <Form.ColorInput name="accent" label="Accent" validate={{ required: true }} />
+        <Form.Submit>Save</Form.Submit>
+      </Form>
+    );
+  }
+
+  it("an empty string is EMPTY, so `required` fires and submit is blocked", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<Brand onSubmit={onSubmit} />);
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Accent is required")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("renders the placeholder for an empty field rather than a swatch of black", () => {
+    render(<Brand />);
+    // The trigger's accessible name is label + VALUE, which is what a user tabbing past it hears.
+    expect(screen.getByRole("button", { name: /Accent/ })).toHaveAccessibleName(/Select color/);
+  });
+
+  it("a stored string reaches the control as the union, and submits back as a string", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<Brand defaultValue="#7f56d9" onSubmit={onSubmit} />);
+
+    // parseCss ran: the trigger prints the parsed colour, not the raw stored text.
+    expect(screen.getByRole("button", { name: /Accent/ })).toHaveAccessibleName(/#7f56d9/i);
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0]![0]).toEqual({ accent: "#7f56d9" });
+  });
+
+  it("an alpha value survives the crossing — the quantisation is what makes it exact", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<Brand defaultValue="#7f56d980" onSubmit={onSubmit} />);
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0]![0]).toEqual({ accent: "#7f56d980" });
+  });
+
+  it("a change made in the PANEL lands in the field as a string, not as the union", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<Brand defaultValue="#7f56d9" onSubmit={onSubmit} />);
+
+    // Open the panel and type a new colour into its value row — the outbound half of the crossing.
+    await user.click(screen.getByRole("button", { name: /Accent/ }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Color value" }), { target: { value: "#12b76a" } });
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    // A string, byte for byte — not `{ kind: "solid", color: … }`, which is what reaches the field
+    // if the binding forwards the union and lets the form serialise an object it cannot store.
+    expect(onSubmit.mock.calls[0]![0]).toEqual({ accent: "#12b76a" });
+    expect(typeof onSubmit.mock.calls[0]![0].accent).toBe("string");
+  });
+
+  it("an UNREADABLE stored value shows the placeholder instead of throwing", () => {
+    // `parseCss` returns null and dev-warns; the field falls back to empty, which is the honest
+    // rendering of "we could not read what was saved". Named CSS colours are deliberately unsupported.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Brand defaultValue="rebeccapurple" />);
+    expect(screen.getByRole("button", { name: /Accent/ })).toHaveAccessibleName(/Select color/);
+    warn.mockRestore();
   });
 });

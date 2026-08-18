@@ -518,6 +518,7 @@ field ที่ `register()` เองด้วยมือจึงไม่เ
 | ----------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `string`                | `Input` `Textarea` `PaymentInput`            | `minLength` `maxLength` `pattern: RegExp` `email` `url` `equals: (v) => string`                              |
 | `string` (enum)         | `Select` `Combobox` `RadioGroup`             | — (ค่าที่ถูกต้อง **derive จาก `options`** ให้ฟรี)                                                            |
+| `string` (CSS colour)   | `ColorInput`                                 | กฎชุด `string` ทั้งหมด — field ถือ **CSS string** ไม่ใช่ union (`toCss`/`parseCss` คือขอบเขต)                |
 | `number \| null`        | `NumberInput`                                | `min` `max` (`number \| ((v) => number \| null)`) `integer` `positive` `negative` `nonNegative` `multipleOf` |
 | `string \| null` (ISO)  | `DateInput`                                  | `min` `max` `after` `before` — รับ ISO, `"today"`, หรือ `(v) => string \| null`                              |
 | `boolean`               | `Checkbox`                                   | `required` = ต้องเป็น `true`                                                                                 |
@@ -525,6 +526,14 @@ field ที่ `register()` เองด้วยมือจึงไม่เ
 | `string[]`              | `TagInput` `Select multiple` `CheckboxGroup` | `minItems` `maxItems` `unique`                                                                               |
 | `string[]` (upload ids) | `Uploads`                                    | `minItems` `maxItems` — ตัวไฟล์คัดที่ prop (`accept`/`maxSize`) เพราะ value เป็น id ไม่ใช่ `File`            |
 | `File[]`                | `FileInput` `Dropzone`                       | `minFiles` `maxFiles` `maxSize` (bytes) `accept`                                                             |
+
+**`Form.ColorInput` ถือ CSS string ไม่ใช่ `ColorPickerValue`.** ค่าที่ field เก็บคือ `"#7f56d9"` /
+`"linear-gradient(…)"` — ตัว control ยังทำงานด้วย union เหมือนเดิม แต่ binding ข้ามขอบเขตให้ด้วย
+`toCss` / `parseCss` ซึ่งเป็นคู่ที่ entry ของ colour family ประกาศไว้อยู่แล้วว่าเป็น "ขอบเขตที่ caller
+ข้ามไปถือเป็น string". ได้สามอย่างที่ `FieldKind` ใหม่ (`"color"`) ต้องไปสร้างเองทั้งหมด: `required`
+ใช้ได้ทันที (ไม่ได้เลือกสี ⇒ serialise เป็น `""` ซึ่ง `isEmpty("string")` อ่านว่าว่างอยู่แล้ว), กฎ
+`string` ตัวอื่นใช้ได้ครบ, และค่า serialise ลง payload ได้ตรง ๆ ไม่ต้องมี adapter ที่ขอบ. ค่าที่อ่าน
+ไม่ออกจะ fallback เป็นว่าง (โชว์ placeholder) พร้อม dev-warn — ไม่ absorb เงียบ ๆ.
 
 **`File[]` มีสอง control และเลือกจาก "ฟอร์มมีที่ว่างแค่ไหน"** — `Form.FileInput` คือ **แถบเลือกไฟล์
 บรรทัดเดียว** (readOnly `Input` + ปุ่ม Upload, ขึ้นว่า "3 files selected"); `Form.Dropzone` คือ
