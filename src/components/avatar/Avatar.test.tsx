@@ -288,6 +288,16 @@ describe("AvatarAddButton", () => {
     expect(btn).toBeDisabled();
   });
 
+  it("lets a caller's own aria-label win over the title default", () => {
+    // `aria-label={title}` used to be written AFTER `{...rest}`, and `title` always has a default,
+    // so a caller who passed `aria-label` had it deleted — the visible tooltip stayed theirs while
+    // the announced name silently reverted to "Add user". An `aria-label` is an OVERRIDE, so the
+    // default now sits ABOVE the spread and the caller beats it.
+    render(<AvatarAddButton title="Add member" aria-label="Invite a teammate to this project" />);
+    expect(screen.getByRole("button", { name: "Invite a teammate to this project" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add member" })).not.toBeInTheDocument();
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(<AvatarAddButton />);
     expect(await axe(container)).toHaveNoViolations();

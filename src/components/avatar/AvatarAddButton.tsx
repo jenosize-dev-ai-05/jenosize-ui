@@ -31,9 +31,14 @@ export function AvatarAddButton(props: AvatarAddButtonProps) {
   return (
     <Tooltip content={title}>
       <button
+        // ABOVE the spread on purpose. `aria-label` is an OVERRIDE — a caller who writes one is
+        // saying the composed name is wrong — so the caller wins outright, and putting the default
+        // first is what lets `{...rest}` beat it. Written AFTER the spread (where it used to sit)
+        // it deleted the caller's value unconditionally, since `title` always has a default.
+        // AGENTS §4: a value written after a spread merges or falls back, never overwrites.
+        aria-label={title}
         {...rest}
         type={type}
-        aria-label={title}
         className={cn(
           // UUI: border-dashed border-primary bg-primary text-fg-quaternary →
           // gray-300 dashed ring-slot border on the page surface, resting-icon gray.

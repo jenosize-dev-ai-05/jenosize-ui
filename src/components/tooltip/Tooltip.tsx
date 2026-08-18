@@ -369,6 +369,13 @@ function Tooltip(props: TooltipProps) {
     onOpenChange,
     disabled = false,
     className,
+    // Named so it can be MERGED rather than overwritten. It used to ride `...rest` onto the
+    // trigger and then be written again, unconditionally, on the same line — and `describedById`
+    // is a `useId()`, so a wrapper's own `aria-describedby` was ALWAYS deleted. AGENTS §4: a value
+    // written after a spread merges or falls back, never overwrites. `aria-describedby` is an
+    // id-REFERENCE LIST, so the correct merge is a join: the trigger keeps whatever it was already
+    // described by AND gains this tooltip.
+    "aria-describedby": callerDescribedBy,
     // Everything else belongs to whoever wrapped this trigger. Without this rest, `<Tooltip>`
     // silently ATE every prop it did not name — so `<DropdownMenu trigger={<Tooltip …><button/>
     // </Tooltip>} />` lost `aria-haspopup`, `id`, `type`, `tabindex`, the ref and every handler,
@@ -385,9 +392,32 @@ function Tooltip(props: TooltipProps) {
 
   if (!React.isValidElement(children)) devWarn("<Tooltip> `children` must be a single focusable React element (the trigger).");
 
+  // A caller can write `aria-describedby` in TWO places and both used to lose. On `<Tooltip>` it
+  // rode `...rest` onto the trigger and was then overwritten on the same line. On the CHILD — the
+  // ordinary way, since the child IS the trigger — Base UI's `render` merge lets the element's own
+  // prop win, so the tooltip's id was the half that vanished and the tooltip described nothing at
+  // all. `aria-describedby` is an id REFERENCE LIST, so neither is a choice: all three join.
+  const childDescribedBy = React.isValidElement(children) ? (children.props as { "aria-describedby"?: unknown })["aria-describedby"] : undefined;
+  const asId = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : undefined);
+  const describedBy = [asId(callerDescribedBy), asId(childDescribedBy), describedById].filter(Boolean).join(" ");
+
+  // Cloned ONLY when the child brought its own value, because `render` would otherwise let that
+  // value win. With no child value the element is passed through untouched and the trigger emits
+  // exactly the one id it always did — byte-identical output for every existing call site, which
+  // is what keeps this off the 122 pixel baselines.
+  const trigger =
+    childDescribedBy && React.isValidElement(children)
+      ? React.cloneElement(children as React.ReactElement<Record<string, unknown>>, { "aria-describedby": describedBy })
+      : children;
+
   return (
     <TooltipRoot defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange} disabled={disabled}>
-      <TooltipTrigger {...rest} delay={delay} closeDelay={closeDelay} aria-describedby={describedById} render={children} />
+      {/* `describedBy` IS the merge — it joins `rest`'s value, the child's own, and this tooltip's
+          id, computed above where all three are in scope. `spread:check` reads one line at a time
+          and cannot see a merge that happened in a const, which is exactly what its escape hatch is
+          for; two tests hold the behaviour this annotation claims. */}
+      {/* post-spread-ok: merged into `describedBy` above — see the note directly above this line. */}
+      <TooltipTrigger {...rest} delay={delay} closeDelay={closeDelay} aria-describedby={describedBy} render={trigger} />
       <TooltipContent
         id={describedById}
         size={size}

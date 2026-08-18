@@ -55,6 +55,13 @@ interface SelectContextValue {
   invalid: boolean;
   /** Id of the field label, so the trigger can point `aria-labelledby` at it. */
   labelId?: string;
+  /** A caller's own accessible name for the trigger, threaded through context because `Select.Root`
+   *  renders no DOM node and would swallow it. The `seamless` path has no `label` chrome, so this is
+   *  the ONLY way such a select can be named — see the destructure note in `Select`. */
+  ariaLabel?: string;
+  /** A caller's own `aria-labelledby`. Wins over {@link labelId}: an explicit reference is a more
+   *  specific statement than the frame's generated one. */
+  ariaLabelledBy?: string;
   multiple: boolean;
   indicator: SelectIndicator;
   /** Which edge the checkbox marker sits on (checkbox mode only). */
@@ -210,6 +217,20 @@ export interface SelectRootProps<Value extends string = string, Multiple extends
    *  field chrome — no `label`/`hint`/`error`; use `aria-label`. See `docs/seamless-policy.md`.
    *  @default false */
   seamless?: boolean;
+  /**
+   * Accessible name for the TRIGGER, when there is no visible `label` to name it.
+   *
+   * Declared explicitly rather than inherited: `Select.Root` renders no DOM node, so an ARIA
+   * attribute left to flow through `...rest` reaches it and is silently dropped — the same trap
+   * `className` is pulled out of `rest` to avoid. This is the ONLY way to name a `seamless` select,
+   * which by design renders no field chrome, and without it the trigger's computed name falls back to
+   * its current VALUE — announcing its state instead of its purpose, with no axe violation to show for
+   * it (a combobox whose content is its value does have *a* name).
+   */
+  "aria-label"?: string;
+  /** Ids of elements naming the trigger. Wins over the generated `label` id — an explicit reference is
+   *  the more specific statement. */
+  "aria-labelledby"?: string;
 }
 
 function SelectRoot<Value extends string = string, Multiple extends boolean | undefined = false>(props: SelectRootProps<Value, Multiple>) {
@@ -236,6 +257,16 @@ function SelectRoot<Value extends string = string, Multiple extends boolean | un
     // `rest` would be silently dropped. It belongs on the Field column like every other Field
     // control (AGENTS §4/§6) — one class hook, no second `triggerClassName`.
     className,
+    // Same trap, same reason, and it had actually bitten: an accessible NAME left in `rest` reaches
+    // `Select.Root`, which renders no DOM node, and vanishes. So `<Select seamless aria-label="…">` —
+    // the exact spelling the `seamless` prop's own TSDoc prescribes, because a seamless select has no
+    // `label` chrome to be named by — produced a trigger with NO accessible name at all. Its computed
+    // name fell back to its VALUE ("Heading 2"), so it announced its state instead of its purpose, and
+    // axe did not flag it: a combobox whose content is its value HAS a name, just the wrong one.
+    // Found in the browser on RichTextEditor's block-type select, which is a seamless Select in a
+    // toolbar and therefore the first caller to depend on this path.
+    "aria-label": ariaLabel,
+    "aria-labelledby": ariaLabelledBy,
     ...rest
   } = props;
 
@@ -263,6 +294,8 @@ function SelectRoot<Value extends string = string, Multiple extends boolean | un
       size,
       invalid: isInvalid,
       labelId,
+      ariaLabel,
+      ariaLabelledBy,
       multiple: isMulti,
       indicator,
       indicatorAlign: selectionIndicatorAlign,
@@ -272,7 +305,7 @@ function SelectRoot<Value extends string = string, Multiple extends boolean | un
       anchorRef,
       closeReasonRef,
     }),
-    [size, isInvalid, labelId, isMulti, indicator, selectionIndicatorAlign, optionMap, seamless, fullWidth]
+    [size, isInvalid, labelId, ariaLabel, ariaLabelledBy, isMulti, indicator, selectionIndicatorAlign, optionMap, seamless, fullWidth]
   );
 
   const tree = (
@@ -447,7 +480,7 @@ function SelectTrigger(props: SelectTriggerProps) {
     trailingAddon,
     ...rest
   } = props;
-  const { size, invalid, labelId, multiple, optionMap, seamless, fullWidth, anchorRef } = useSelectContext();
+  const { size, invalid, labelId, ariaLabel, ariaLabelledBy, multiple, optionMap, seamless, fullWidth, anchorRef } = useSelectContext();
   const slot = useSeamlessSlot();
 
   const useRenderFn = multiple || optionMap.size > 0;
@@ -502,7 +535,13 @@ function SelectTrigger(props: SelectTriggerProps) {
   );
 
   const trigger = (
-    <BaseSelect.Trigger aria-invalid={invalid || undefined} aria-labelledby={labelId} className={triggerClass} {...rest}>
+    <BaseSelect.Trigger
+      aria-invalid={invalid || undefined}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy ?? labelId}
+      className={triggerClass}
+      {...rest}
+    >
       {sized ? (
         <span className={INTRINSIC_STACK}>
           {value}

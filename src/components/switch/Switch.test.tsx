@@ -168,4 +168,30 @@ describe("OptionRow — the hint is a description, never part of the name", () =
     expect(control).toHaveAccessibleName("Dark mode");
     expect(control).toHaveAccessibleDescription("Follows the system by default");
   });
+
+  it("honours a caller's `aria-labelledby` / `aria-describedby` when it renders no label of its own", () => {
+    // Both attributes are set AFTER the `{...rest}` spread, so writing `undefined` there ERASED the
+    // caller's value rather than falling back to it — a standalone switch pointed at a label the
+    // caller already renders had NO accessible name, silently and only in a browser.
+    render(
+      <>
+        <span id="ext-label">Auto-update</span>
+        <span id="ext-desc">Checks nightly</span>
+        <Switch aria-labelledby="ext-label" aria-describedby="ext-desc" />
+      </>
+    );
+    const control = screen.getByRole("switch");
+    expect(control).toHaveAccessibleName("Auto-update");
+    expect(control).toHaveAccessibleDescription("Checks nightly");
+  });
+
+  it("lets its own `label` win over a caller's `aria-labelledby`", () => {
+    render(
+      <>
+        <span id="loser">Ignored</span>
+        <Switch label="Dark mode" aria-labelledby="loser" />
+      </>
+    );
+    expect(screen.getByRole("switch")).toHaveAccessibleName("Dark mode");
+  });
 });

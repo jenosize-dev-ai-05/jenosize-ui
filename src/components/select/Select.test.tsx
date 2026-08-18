@@ -374,6 +374,45 @@ describe("Select", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("<Select seamless> drops the field chrome"));
     warn.mockRestore();
   });
+
+  /* `aria-label` reaching the TRIGGER — a regression guard, not a new feature.
+   *
+   * `Select.Root` renders no DOM node, so an ARIA attribute left to flow through `...rest` reached it
+   * and vanished. That made `<Select seamless aria-label="…">` — the exact spelling the `seamless`
+   * TSDoc prescribes, since a seamless select has no `label` chrome — produce a trigger with no
+   * accessible name, whose computed name fell back to its VALUE. Found in a browser on
+   * RichTextEditor's block-type select; invisible to axe, because a combobox whose content is its
+   * value does have *a* name, just the wrong one. */
+  it("aria-label names the TRIGGER — it must not be swallowed by Select.Root", () => {
+    render(<Select aria-label="Text style" options={ROLES} value="admin" />);
+    const trigger = screen.getByRole("combobox", { name: "Text style" });
+    expect(trigger).toHaveAttribute("aria-label", "Text style");
+  });
+
+  it("aria-label works on the SEAMLESS path, which has no label chrome at all", () => {
+    render(<Select seamless aria-label="Text style" options={ROLES} value="admin" />);
+    expect(screen.getByRole("combobox", { name: "Text style" })).toBeInTheDocument();
+  });
+
+  it("without a name, the trigger falls back to its value — the defect, pinned so the fix stays honest", () => {
+    // Asserting the UNFIXED behaviour on purpose: it documents why `aria-label` is load-bearing here
+    // rather than optional politeness. A seamless select with neither `label` nor `aria-label`
+    // announces its state.
+    render(<Select seamless options={ROLES} value="admin" />);
+    const trigger = screen.getByRole("combobox");
+    expect(trigger).not.toHaveAttribute("aria-label");
+    expect(trigger.textContent).toContain("Admin");
+  });
+
+  it("an explicit aria-labelledby wins over the generated label id", () => {
+    render(
+      <>
+        <span id="external-name">Chosen role</span>
+        <Select label="Role" aria-labelledby="external-name" options={ROLES} value="admin" />
+      </>
+    );
+    expect(screen.getByRole("combobox")).toHaveAttribute("aria-labelledby", "external-name");
+  });
 });
 
 describe("NativeSelect", () => {

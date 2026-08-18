@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { token } from "../../lib/token";
 import { Button } from "../button/Button";
 
 import { Tooltip } from "./Tooltip";
@@ -92,8 +93,8 @@ describe("Tooltip", () => {
       ring: true,
       title: "text-primary",
       supporting: "text-tertiary",
-      arrowFill: "var(--color-bg-primary_alt)",
-      arrowStroke: "var(--color-border-secondary_alt)",
+      arrowFill: token("bg-primary_alt"),
+      arrowStroke: token("border-secondary_alt"),
     },
     {
       tone: "surface" as const,
@@ -103,8 +104,8 @@ describe("Tooltip", () => {
       ring: true,
       title: "text-primary",
       supporting: "text-tertiary",
-      arrowFill: "var(--color-bg-primary_alt)",
-      arrowStroke: "var(--color-border-secondary_alt)",
+      arrowFill: token("bg-primary_alt"),
+      arrowStroke: token("border-secondary_alt"),
     },
     {
       tone: "inverse" as const,
@@ -114,7 +115,7 @@ describe("Tooltip", () => {
       ring: false,
       title: "text-fg-white",
       supporting: "text-tooltip-supporting-text",
-      arrowFill: "var(--color-bg-primary-solid)",
+      arrowFill: token("bg-primary-solid"),
       arrowStroke: null,
     },
   ];
@@ -386,5 +387,59 @@ describe("Tooltip — composition and ARIA", () => {
     expect(tip).toHaveTextContent("Copy to clipboard");
     expect(trigger).toHaveAttribute("aria-describedby", tip.id);
     expect(trigger).toHaveAccessibleDescription("Copy to clipboard");
+  });
+
+  it("KEEPS a caller's own aria-describedby instead of deleting it", async () => {
+    // The tooltip's id used to be written UNCONDITIONALLY on the same line as `{...rest}`, and
+    // `describedById` is a `useId()` — so a wrapper that already described its trigger had that
+    // description erased, silently, in every browser. `aria-describedby` is an id REFERENCE LIST,
+    // so the two ids join; the tooltip adds itself rather than replacing whatever was there.
+    const user = userEvent.setup();
+    render(
+      <>
+        <p id="shortcut-hint">Keyboard shortcut ⌘C</p>
+        <Tooltip content="Copy to clipboard">
+          <button type="button" aria-describedby="shortcut-hint">
+            Copy
+          </button>
+        </Tooltip>
+      </>
+    );
+
+    const trigger = screen.getByRole("button", { name: "Copy" });
+    // Before the tooltip is even open the caller's value must still be the whole of it.
+    expect(trigger.getAttribute("aria-describedby")?.split(" ")).toContain("shortcut-hint");
+
+    await user.hover(trigger);
+    const tip = await screen.findByRole("tooltip");
+
+    const ids = trigger.getAttribute("aria-describedby")?.split(" ") ?? [];
+    expect(ids).toContain("shortcut-hint");
+    expect(ids).toContain(tip.id);
+    expect(trigger).toHaveAccessibleDescription("Keyboard shortcut ⌘C Copy to clipboard");
+  });
+
+  it("KEEPS an aria-describedby passed to <Tooltip> itself", async () => {
+    // The other half of the same defect, and the one `spread:check` was written for: this value
+    // arrives through `...rest`, which lands on the trigger, and the tooltip's own id was then
+    // written over it unconditionally on the same line. A bare overwrite is not a default — it is
+    // a delete.
+    const user = userEvent.setup();
+    render(
+      <>
+        <p id="row-hint">Row 4 of 12</p>
+        <Tooltip content="Copy to clipboard" aria-describedby="row-hint">
+          <button type="button">Copy</button>
+        </Tooltip>
+      </>
+    );
+
+    const trigger = screen.getByRole("button", { name: "Copy" });
+    await user.hover(trigger);
+    const tip = await screen.findByRole("tooltip");
+
+    const ids = trigger.getAttribute("aria-describedby")?.split(" ") ?? [];
+    expect(ids).toContain("row-hint");
+    expect(ids).toContain(tip.id);
   });
 });

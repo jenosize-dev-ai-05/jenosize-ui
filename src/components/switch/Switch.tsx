@@ -14,7 +14,7 @@ export type SwitchSize = "md" | "lg";
 export interface SwitchProps extends Omit<SwitchRoot.Props, "render" | "readOnly" | "uncheckedValue" | "inputRef" | "className" | "onCheckedChange"> {
   /** Track + thumb dimensions (`md` = 36×20, `lg` = 44×24). @default "md" */
   size?: SwitchSize;
-  /** Optional text shown to the right of the track; associated to the switch and clickable to toggle. Omit and pass `aria-label` for a standalone switch. */
+  /** Optional text shown to the right of the track; associated to the switch and clickable to toggle. Omit and pass `aria-label` (or `aria-labelledby`, to point at a label the caller already renders) for a standalone switch. */
   label?: string;
   /** Optional supporting text rendered under the `label`. Clickable as part of the whole-row label (clicking it toggles the switch); not an accessible name — pair it with `label` (or `aria-label`). */
   hint?: React.ReactNode;
@@ -91,8 +91,12 @@ export function Switch(props: SwitchProps) {
           {...rest}
           id={resolvedId}
           disabled={disabled}
-          aria-labelledby={hasLabel ? labelId : undefined}
-          aria-describedby={hasHint ? hintId : undefined}
+          // `?? rest[...]`, NOT a bare ternary: this sits AFTER the spread, so `undefined` here does
+          // not fall back to the spread value — it ERASES it. A standalone `<Switch aria-labelledby>`
+          // (the path the `label` doc prescribes, and one `warnNeedsName` already accepts) was
+          // therefore left with no accessible name at all, silently. Our own `label` still wins.
+          aria-labelledby={hasLabel ? labelId : rest["aria-labelledby"]}
+          aria-describedby={hasHint ? hintId : rest["aria-describedby"]}
           onCheckedChange={onCheckedChange ? (checked: boolean, details: SwitchRoot.ChangeEventDetails) => onCheckedChange(checked, details.event) : undefined}
           className={track}
         >
