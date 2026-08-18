@@ -44,7 +44,7 @@ mode works by re-pointing ROLES at different stops.
 
 ## 2. Semantic roles
 
-117 roles. The **light** / **dark** columns give what the role POINTS AT; the two
+140 roles. The **light** / **dark** columns give what the role POINTS AT; the two
 `resolves to` columns give the composited sRGB value, so a translucent role shows the pixel a
 reader would sample rather than its recipe. A dark cell reading _constant_ means the role has no
 `.dark` override **on purpose** — that is declared by absence plus an allowlist entry in
@@ -101,39 +101,41 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 | `--color-text-warning-primary`       | `amber-600`   | `amber-400`   | `#e17100`         | `#ffb900`        |
 | `--color-text-error-primary`         | `red-600`     | `red-400`     | `#e7000b`         | `#ff6467`        |
 
-### Foreground (icons, dots, bars) (15)
+### Foreground (icons, dots, bars) (16)
 
-| role                               | light         | dark          | light resolves to | dark resolves to |
-| ---------------------------------- | ------------- | ------------- | ----------------- | ---------------- |
-| `--color-fg-secondary`             | `neutral-700` | `neutral-300` | `#404040`         | `#d4d4d4`        |
-| `--color-fg-quaternary`            | `neutral-400` | `neutral-600` | `#a1a1a1`         | `#525252`        |
-| `--color-fg-quaternary_hover`      | `neutral-500` | _constant_    | `#737373`         | `#737373`        |
-| `--color-fg-disabled`              | `neutral-400` | `neutral-600` | `#a1a1a1`         | `#525252`        |
-| `--color-fg-white`                 | `#ffffff`     | _constant_    | `#ffffff`         | `#ffffff`        |
-| `--color-fg-success-primary`       | `green-600`   | `green-500`   | `#00a63e`         | `#00c950`        |
-| `--color-fg-warning-primary`       | `amber-600`   | `amber-500`   | `#e17100`         | `#fe9a00`        |
-| `--color-fg-error-primary`         | `red-600`     | `red-500`     | `#e7000b`         | `#fb2c36`        |
-| `--color-fg-success-primary_hover` | `green-700`   | `green-400`   | `#008236`         | `#05df72`        |
-| `--color-fg-warning-primary_hover` | `amber-700`   | `amber-400`   | `#bb4d00`         | `#ffb900`        |
-| `--color-fg-error-primary_hover`   | `red-700`     | `red-400`     | `#c10007`         | `#ff6467`        |
-| `--color-fg-brand-secondary`       | `brand-500`   | `brand-400`   | `#9e77ed`         | `#b692f6`        |
-| `--color-fg-brand-secondary_hover` | `brand-600`   | `brand-300`   | `#7f56d9`         | `#d6bbfb`        |
-| `--color-fg-error-secondary`       | `red-500`     | `red-400`     | `#fb2c36`         | `#ff6467`        |
-| `--color-fg-success-secondary`     | `green-500`   | `green-400`   | `#00c950`         | `#05df72`        |
+| role                               | light                | dark          | light resolves to | dark resolves to |
+| ---------------------------------- | -------------------- | ------------- | ----------------- | ---------------- |
+| `--color-fg-secondary`             | `neutral-700`        | `neutral-300` | `#404040`         | `#d4d4d4`        |
+| `--color-fg-quaternary`            | `neutral-400`        | `neutral-600` | `#a1a1a1`         | `#525252`        |
+| `--color-fg-quaternary_hover`      | `neutral-500`        | _constant_    | `#737373`         | `#737373`        |
+| `--color-fg-disabled`              | `neutral-400`        | `neutral-600` | `#a1a1a1`         | `#525252`        |
+| `--color-fg-white`                 | `#ffffff`            | _constant_    | `#ffffff`         | `#ffffff`        |
+| `--color-fg-on-color`              | `oklch(1 0 0 / 0.5)` | _constant_    | `#ffffff80`       | `#ffffff80`      |
+| `--color-fg-success-primary`       | `green-600`          | `green-500`   | `#00a63e`         | `#00c950`        |
+| `--color-fg-warning-primary`       | `amber-600`          | `amber-500`   | `#e17100`         | `#fe9a00`        |
+| `--color-fg-error-primary`         | `red-600`            | `red-500`     | `#e7000b`         | `#fb2c36`        |
+| `--color-fg-success-primary_hover` | `green-700`          | `green-400`   | `#008236`         | `#05df72`        |
+| `--color-fg-warning-primary_hover` | `amber-700`          | `amber-400`   | `#bb4d00`         | `#ffb900`        |
+| `--color-fg-error-primary_hover`   | `red-700`            | `red-400`     | `#c10007`         | `#ff6467`        |
+| `--color-fg-brand-secondary`       | `brand-500`          | `brand-400`   | `#9e77ed`         | `#b692f6`        |
+| `--color-fg-brand-secondary_hover` | `brand-600`          | `brand-300`   | `#7f56d9`         | `#d6bbfb`        |
+| `--color-fg-error-secondary`       | `red-500`            | `red-400`     | `#fb2c36`         | `#ff6467`        |
+| `--color-fg-success-secondary`     | `green-500`          | `green-400`   | `#00c950`         | `#05df72`        |
 
-### Borders (9)
+### Borders (10)
 
-| role                           | light              | dark          | light resolves to | dark resolves to |
-| ------------------------------ | ------------------ | ------------- | ----------------- | ---------------- |
-| `--color-border-secondary`     | `neutral-200`      | `neutral-800` | `#e5e5e5`         | `#262626`        |
-| `--color-border-primary`       | `neutral-300`      | `neutral-700` | `#d4d4d4`         | `#404040`        |
-| `--color-border-strong`        | `neutral-400`      | `neutral-600` | `#a1a1a1`         | `#525252`        |
-| `--color-border-tertiary`      | `neutral-100`      | `neutral-900` | `#f5f5f5`         | `#171717`        |
-| `--color-border-secondary_alt` | `rgb(0 0 0 / 0.1)` | `neutral-800` | `#0000001a`       | `#262626`        |
-| `--color-border-brand`         | `brand-500`        | `brand-400`   | `#9e77ed`         | `#b692f6`        |
-| `--color-border-error_subtle`  | `red-300`          | `red-500`     | `#ffa2a2`         | `#fb2c36`        |
-| `--color-border-success`       | `#47cd89`          | `#17b26a`     | `#47cd89`         | `#17b26a`        |
-| `--color-border-warning`       | `amber-300`        | `amber-500`   | `#ffd230`         | `#fe9a00`        |
+| role                           | light                | dark          | light resolves to | dark resolves to |
+| ------------------------------ | -------------------- | ------------- | ----------------- | ---------------- |
+| `--color-border-secondary`     | `neutral-200`        | `neutral-800` | `#e5e5e5`         | `#262626`        |
+| `--color-border-primary`       | `neutral-300`        | `neutral-700` | `#d4d4d4`         | `#404040`        |
+| `--color-border-strong`        | `neutral-400`        | `neutral-600` | `#a1a1a1`         | `#525252`        |
+| `--color-border-tertiary`      | `neutral-100`        | `neutral-900` | `#f5f5f5`         | `#171717`        |
+| `--color-border-secondary_alt` | `rgb(0 0 0 / 0.1)`   | `neutral-800` | `#0000001a`       | `#262626`        |
+| `--color-border-on-color`      | `oklch(0 0 0 / 0.1)` | _constant_    | `#0000001a`       | `#0000001a`      |
+| `--color-border-brand`         | `brand-500`          | `brand-400`   | `#9e77ed`         | `#b692f6`        |
+| `--color-border-error_subtle`  | `red-300`            | `red-500`     | `#ffa2a2`         | `#fb2c36`        |
+| `--color-border-success`       | `#47cd89`            | `#17b26a`     | `#47cd89`         | `#17b26a`        |
+| `--color-border-warning`       | `amber-300`          | `amber-500`   | `#ffd230`         | `#fe9a00`        |
 
 ### Focus ring (2)
 
@@ -194,6 +196,37 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 | `--color-utility-blue-500`    | `blue-500`    | `blue-500`    | `#2b7fff`         | `#2b7fff`        |
 | `--color-utility-blue-600`    | `blue-600`    | `blue-400`    | `#155dfc`         | `#51a2ff`        |
 | `--color-utility-blue-700`    | `blue-700`    | `blue-300`    | `#1447e6`         | `#8ec5ff`        |
+
+### Syntax palette (code block highlighting) (5)
+
+| role                           | light         | dark          | light resolves to | dark resolves to |
+| ------------------------------ | ------------- | ------------- | ----------------- | ---------------- |
+| `--color-prose-syntax-keyword` | `purple-700`  | `purple-300`  | `#8200db`         | `#dab2ff`        |
+| `--color-prose-syntax-string`  | `green-700`   | `green-300`   | `#008236`         | `#7bf1a8`        |
+| `--color-prose-syntax-comment` | `neutral-600` | `neutral-400` | `#525252`         | `#a1a1a1`        |
+| `--color-prose-syntax-name`    | `blue-700`    | `blue-300`    | `#1447e6`         | `#8ec5ff`        |
+| `--color-prose-syntax-value`   | `amber-700`   | `amber-300`   | `#bb4d00`         | `#ffd230`        |
+
+### Prose palette (rich text colours) (16)
+
+| role                         | light         | dark          | light resolves to | dark resolves to |
+| ---------------------------- | ------------- | ------------- | ----------------- | ---------------- |
+| `--color-prose-neutral`      | `neutral-700` | `neutral-300` | `#404040`         | `#d4d4d4`        |
+| `--color-prose-neutral-mark` | `neutral-50`  | `neutral-950` | `#fafafa`         | `#0a0a0a`        |
+| `--color-prose-brand`        | `brand-700`   | `brand-300`   | `#6941c6`         | `#d6bbfb`        |
+| `--color-prose-brand-mark`   | `brand-50`    | `brand-950`   | `#f9f5ff`         | `#2c1c5f`        |
+| `--color-prose-red`          | `red-700`     | `red-300`     | `#c10007`         | `#ffa2a2`        |
+| `--color-prose-red-mark`     | `red-50`      | `red-950`     | `#fef2f2`         | `#460809`        |
+| `--color-prose-amber`        | `amber-700`   | `amber-300`   | `#bb4d00`         | `#ffd230`        |
+| `--color-prose-amber-mark`   | `amber-50`    | `amber-950`   | `#fffbeb`         | `#461901`        |
+| `--color-prose-green`        | `green-700`   | `green-300`   | `#008236`         | `#7bf1a8`        |
+| `--color-prose-green-mark`   | `green-50`    | `green-950`   | `#f0fdf4`         | `#032e15`        |
+| `--color-prose-blue`         | `blue-700`    | `blue-300`    | `#1447e6`         | `#8ec5ff`        |
+| `--color-prose-blue-mark`    | `blue-50`     | `blue-950`    | `#eff6ff`         | `#162456`        |
+| `--color-prose-purple`       | `purple-700`  | `purple-300`  | `#8200db`         | `#dab2ff`        |
+| `--color-prose-purple-mark`  | `purple-50`   | `purple-950`  | `#faf5ff`         | `#3c0366`        |
+| `--color-prose-pink`         | `pink-700`    | `pink-300`    | `#c6005c`         | `#fda5d5`        |
+| `--color-prose-pink-mark`    | `pink-50`     | `pink-950`    | `#fdf2f8`         | `#510424`        |
 
 ### Illustration (4)
 

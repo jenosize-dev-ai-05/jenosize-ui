@@ -326,6 +326,12 @@ export const ROLES: readonly TokenGroup[] = [
       },
       { name: "color-fg-white", role: "fg-white", light: { authored: "#ffffff", hex: "#ffffff", alpha: 1, overPage: null }, dark: null },
       {
+        name: "color-fg-on-color",
+        role: "fg-on-color",
+        light: { authored: "oklch(1 0 0 / 0.5)", hex: "#ffffff80", alpha: 0.5, overPage: "#ffffff" },
+        dark: null,
+      },
+      {
         name: "color-fg-success-primary",
         role: "fg-success-primary",
         light: { authored: "var(--color-green-600)", hex: "#00a63e", alpha: 1, overPage: null },
@@ -419,6 +425,12 @@ export const ROLES: readonly TokenGroup[] = [
         role: "border-secondary_alt",
         light: { authored: "rgb(0 0 0 / 0.1)", hex: "#0000001a", alpha: 0.1, overPage: "#e6e6e6" },
         dark: { authored: "var(--color-neutral-800)", hex: "#262626", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-border-on-color",
+        role: "border-on-color",
+        light: { authored: "oklch(0 0 0 / 0.1)", hex: "#0000001a", alpha: 0.1, overPage: "#e6e6e6" },
+        dark: null,
       },
       {
         name: "color-border-brand",
@@ -752,6 +764,142 @@ export const ROLES: readonly TokenGroup[] = [
     ],
   },
   {
+    label: "Syntax palette (code block highlighting)",
+    rows: [
+      {
+        name: "color-prose-syntax-keyword",
+        role: "prose-syntax-keyword",
+        light: { authored: "var(--color-purple-700)", hex: "#8200db", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-purple-300)", hex: "#dab2ff", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-syntax-string",
+        role: "prose-syntax-string",
+        light: { authored: "var(--color-green-700)", hex: "#008236", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-green-300)", hex: "#7bf1a8", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-syntax-comment",
+        role: "prose-syntax-comment",
+        light: { authored: "var(--color-neutral-600)", hex: "#525252", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-neutral-400)", hex: "#a1a1a1", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-syntax-name",
+        role: "prose-syntax-name",
+        light: { authored: "var(--color-blue-700)", hex: "#1447e6", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-blue-300)", hex: "#8ec5ff", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-syntax-value",
+        role: "prose-syntax-value",
+        light: { authored: "var(--color-amber-700)", hex: "#bb4d00", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-amber-300)", hex: "#ffd230", alpha: 1, overPage: null },
+      },
+    ],
+  },
+  {
+    label: "Prose palette (rich text colours)",
+    rows: [
+      {
+        name: "color-prose-neutral",
+        role: "prose-neutral",
+        light: { authored: "var(--color-neutral-700)", hex: "#404040", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-neutral-300)", hex: "#d4d4d4", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-neutral-mark",
+        role: "prose-neutral-mark",
+        light: { authored: "var(--color-neutral-50)", hex: "#fafafa", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-neutral-950)", hex: "#0a0a0a", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-brand",
+        role: "prose-brand",
+        light: { authored: "var(--color-brand-700)", hex: "#6941c6", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-brand-300)", hex: "#d6bbfb", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-brand-mark",
+        role: "prose-brand-mark",
+        light: { authored: "var(--color-brand-50)", hex: "#f9f5ff", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-brand-950)", hex: "#2c1c5f", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-red",
+        role: "prose-red",
+        light: { authored: "var(--color-red-700)", hex: "#c10007", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-red-300)", hex: "#ffa2a2", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-red-mark",
+        role: "prose-red-mark",
+        light: { authored: "var(--color-red-50)", hex: "#fef2f2", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-red-950)", hex: "#460809", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-amber",
+        role: "prose-amber",
+        light: { authored: "var(--color-amber-700)", hex: "#bb4d00", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-amber-300)", hex: "#ffd230", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-amber-mark",
+        role: "prose-amber-mark",
+        light: { authored: "var(--color-amber-50)", hex: "#fffbeb", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-amber-950)", hex: "#461901", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-green",
+        role: "prose-green",
+        light: { authored: "var(--color-green-700)", hex: "#008236", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-green-300)", hex: "#7bf1a8", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-green-mark",
+        role: "prose-green-mark",
+        light: { authored: "var(--color-green-50)", hex: "#f0fdf4", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-green-950)", hex: "#032e15", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-blue",
+        role: "prose-blue",
+        light: { authored: "var(--color-blue-700)", hex: "#1447e6", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-blue-300)", hex: "#8ec5ff", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-blue-mark",
+        role: "prose-blue-mark",
+        light: { authored: "var(--color-blue-50)", hex: "#eff6ff", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-blue-950)", hex: "#162456", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-purple",
+        role: "prose-purple",
+        light: { authored: "var(--color-purple-700)", hex: "#8200db", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-purple-300)", hex: "#dab2ff", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-purple-mark",
+        role: "prose-purple-mark",
+        light: { authored: "var(--color-purple-50)", hex: "#faf5ff", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-purple-950)", hex: "#3c0366", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-pink",
+        role: "prose-pink",
+        light: { authored: "var(--color-pink-700)", hex: "#c6005c", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-pink-300)", hex: "#fda5d5", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-prose-pink-mark",
+        role: "prose-pink-mark",
+        light: { authored: "var(--color-pink-50)", hex: "#fdf2f8", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-pink-950)", hex: "#510424", alpha: 1, overPage: null },
+      },
+    ],
+  },
+  {
     label: "Illustration",
     rows: [
       {
@@ -838,9 +986,9 @@ export const MOTION: readonly { name: string; value: string }[] = [
 /** Every number the pages print. Never type a count into JSX. */
 export const COUNTS = {
   primitives: 11,
-  roles: 117,
-  themeConstant: 16,
-  darkOverrides: 101,
+  roles: 140,
+  themeConstant: 18,
+  darkOverrides: 122,
   typeSteps: 12,
-  declarations: 246,
+  declarations: 272,
 } as const;

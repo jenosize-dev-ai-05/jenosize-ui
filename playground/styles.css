@@ -10,3 +10,25 @@
 /* Tailwind ignores node_modules / sibling dirs by default — scan the lib source so the
    utility classes used inside jenosize-ui components actually emit CSS. */
 @source "../src";
+
+/* ── A ninth prose colour, exactly as `docs/components/rich-text-editor.md` prescribes ────────────
+ *
+ * This is DEMO CODE that has to be real: the `RichTextEditorPage` story about the escape hatch shows
+ * these four lines and then renders a chip, an edited run and a `<RichTextContent>` painted by them.
+ * Written here rather than inside the page component because that is where a consuming app writes it
+ * — beside the brand tokens it already sets — and a story that faked it with an inline style would be
+ * demonstrating the one thing the whole design forbids.
+ *
+ * The value is stated ONCE; both rules read the role, which is also what the picker's chip reads. */
+:root {
+  --color-prose-teal: #0e7490;
+}
+.dark {
+  --color-prose-teal: #67e8f9;
+}
+.jz-prose .jz-color--teal {
+  --jz-color: var(--color-prose-teal);
+}
+.jz-prose .jz-mark--teal {
+  --jz-mark: var(--color-prose-teal);
+}

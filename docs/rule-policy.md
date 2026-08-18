@@ -194,6 +194,7 @@ there (`-2px`, not `-1px`) because its box is 3px: centred on the same axis a 1p
 | `DropdownMenu` — `dividers`                                   | (b)   | The seams under `header` / above `footer`. Same prop name and type as a panel's, because it is the same band seam.                         |
 | `Table` — `dividers`                                          | (b)   | The CHROME bands: toolbar, header band, pagination footer, and the card stack's own bands. **Not** the body rows — those stay `treatment`. |
 | `HeaderNavigation` — `dividers`                               | (b)   | The bar's bottom seam and the tier-1/tier-2 seam. Was a `divider?: boolean`; now the shared union.                                         |
+| `jz-prose` — the authored `<hr>`                              | (a)   | **Retyped in CSS, and the only member that is.** See below.                                                                                |
 
 ### Deliberately NOT in the system
 
@@ -210,6 +211,36 @@ there (`-2px`, not `-1px`) because its box is 3px: centred on the same axis a 1p
 | **Drop cursors** — `src/lib/drop-line.ts` (Tree, KanbanBoard)                                                                   | A drop line is a **cursor**, not a divider: transient, brand-coloured, solid by construction, and its whole job is to advertise where a dragged thing lands. It shares "thin bar" with `rule.ts` and nothing else.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | **Control-internal segment rules** — `seamlessDivider`, `field/shell.tsx`, `NumberInput`'s stepper, `DatePicker`'s `PresetRail` | Rules inside one control's box, with written placement reasons of their own.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Structural band borders** — `KanbanBoard` only                                                                                | Genuinely `texture: line, tone: default` — already correct, just rendered by the mechanism its host requires. **The unification is of the vocabulary, not the mechanism**; converting a border to a pseudo trades 1px of layout for a capability nobody asked for. **Table's bands/toolbar/cards and `HeaderNavigation` used to be listed here and have since been MIGRATED** — both now draw their seams with `ruleEdge()` (`Table.tsx`, `toolbar.tsx`, `cards.tsx`, `HeaderNavigation.tsx`). Leaving them in this row told a future author that two in-system hosts hand-roll their seams, which licenses a third one that `rule:check` cannot see — the gate matches `h-px` + `bg-border-*`, not a `border-b`. |
+
+### The one member painted in CSS — the authored `<hr>`
+
+`@utility jz-prose` paints a `RichTextEditor` document's `<hr>`, and it is the only rule in the
+library whose paint is **retyped rather than imported**. That is forced, not sloppy:
+
+- **It cannot import `rule.ts`.** That module is a table of Tailwind CLASS strings; `jz-prose` is a
+  stylesheet. There is no expression that reaches one from the other.
+- **It cannot live in React instead.** `jz-prose` IS the deliverable — a stored document paints in
+  Astro, Go, Hugo, an RSC or plain PHP with zero JavaScript, so a texture that existed only as a
+  className would vanish everywhere the editor is not.
+
+So the gradients are written twice, exactly as `sanitize.ts` rewrites `color.ts`'s `CSS_COLOR`, and
+they take the same guard: **`hr.test.ts` reads `theme.css` and compares the declarations to
+`rulePaint()`'s own cells as source text**, plus the box against `ruleBox()`. Retyped and unchecked is
+drift; retyped and compared cannot rot.
+
+Two things this member is allowed that no other rule is, both because it is **authored content**
+rather than chrome:
+
+- **A `weight`.** `thick` is otherwise `<Separator>`-only (see §1). A divider a person put in a
+  document is a Separator in every sense, and offering "solid vs dotted" without "thin vs thick"
+  would be half a vocabulary at the one site where a human is choosing.
+- **An arbitrary colour.** A rule's `--rule` is otherwise a structural `tone`. Here it is handed to
+  the document's own colour cascade (`hr.jz-color { --rule: var(--jz-color) }`), so an authored rule
+  takes the same palette a coloured run does. A **gradient** is still refused — a gradient paints
+  through `background-image`, which on a rule is where the texture lives.
+
+The storage is two closed `data-*` sets plus that class, and the reasoning is in
+`src/components/rich-text-editor/hr.ts`.
 
 ---
 

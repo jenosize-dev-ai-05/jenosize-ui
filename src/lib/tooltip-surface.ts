@@ -1,3 +1,4 @@
+import { token } from "./token";
 /**
  * The tooltip surface — **ONE recipe, two tones**, shared by `<Tooltip>` (the real, triggered one)
  * and by the chart family's internal `ChartTooltipContent`.
@@ -69,14 +70,14 @@ export const TOOLTIP_TONE: Record<TooltipTone, TooltipToneRecipe> = {
     surface: `${TOOLTIP_BOX} bg-primary_alt ring-1 ring-inset ring-secondary_alt`,
     title: "text-xs font-semibold text-primary",
     supporting: "text-xs font-medium text-tertiary",
-    arrowFill: "var(--color-bg-primary_alt)",
-    arrowStroke: "var(--color-border-secondary_alt)",
+    arrowFill: token("bg-primary_alt"),
+    arrowStroke: token("border-secondary_alt"),
   },
   inverse: {
     surface: `${TOOLTIP_BOX} bg-primary-solid`,
     title: "text-xs font-semibold text-fg-white",
     supporting: "text-xs font-medium text-tooltip-supporting-text",
-    arrowFill: "var(--color-bg-primary-solid)",
+    arrowFill: token("bg-primary-solid"),
     arrowStroke: null,
   },
 };

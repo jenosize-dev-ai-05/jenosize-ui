@@ -2,7 +2,7 @@
  * Run `pnpm tokens` to regenerate; `pnpm tokens:check` gates it.
  *
  * Every `--color-*` custom property theme.css declares, without the `color-` prefix. This is the
- * argument type of `token()` — see src/lib/token.ts for why it has to be closed. 128 names. */
+ * argument type of `token()` — see src/lib/token.ts for why it has to be closed. 151 names. */
 
 export type ColorToken =
   | "brand-50"
@@ -59,6 +59,7 @@ export type ColorToken =
   | "fg-quaternary_hover"
   | "fg-disabled"
   | "fg-white"
+  | "fg-on-color"
   | "fg-success-primary"
   | "fg-warning-primary"
   | "fg-error-primary"
@@ -74,6 +75,7 @@ export type ColorToken =
   | "border-strong"
   | "border-tertiary"
   | "border-secondary_alt"
+  | "border-on-color"
   | "border-brand"
   | "border-error_subtle"
   | "border-success"
@@ -129,6 +131,27 @@ export type ColorToken =
   | "utility-blue-500"
   | "utility-blue-600"
   | "utility-blue-700"
+  | "prose-neutral"
+  | "prose-neutral-mark"
+  | "prose-brand"
+  | "prose-brand-mark"
+  | "prose-red"
+  | "prose-red-mark"
+  | "prose-amber"
+  | "prose-amber-mark"
+  | "prose-green"
+  | "prose-green-mark"
+  | "prose-blue"
+  | "prose-blue-mark"
+  | "prose-purple"
+  | "prose-purple-mark"
+  | "prose-pink"
+  | "prose-pink-mark"
+  | "prose-syntax-keyword"
+  | "prose-syntax-string"
+  | "prose-syntax-comment"
+  | "prose-syntax-name"
+  | "prose-syntax-value"
   | "illustration-neutral-1"
   | "illustration-neutral-2"
   | "illustration-neutral-3"

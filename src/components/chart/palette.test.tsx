@@ -33,26 +33,26 @@ afterEach(() => {
 describe("seriesColor", () => {
   it("walks the default brand ramp in order — the monochrome default for ORDINAL series", () => {
     expect([0, 1, 2].map((i) => seriesColor(undefined, i, DEFAULT_PALETTE))).toEqual([
-      "var(--color-utility-brand-700)",
-      "var(--color-utility-brand-600)",
-      "var(--color-utility-brand-500)",
+      token("utility-brand-700"),
+      token("utility-brand-600"),
+      token("utility-brand-500"),
     ]);
   });
 
   it("treats `[]` as the default rather than as an empty palette", () => {
-    expect(seriesColor(undefined, 0, [])).toBe("var(--color-utility-brand-700)");
+    expect(seriesColor(undefined, 0, [])).toBe(token("utility-brand-700"));
     expect(paletteLength([])).toBe(PALETTE_LENGTH);
   });
 
   it("walks the caller's list in order, verbatim", () => {
     const chosen = [token("utility-blue-600"), "#e11d48", "oklch(62% 0.21 25)"];
-    expect([0, 1, 2].map((i) => seriesColor(undefined, i, chosen))).toEqual(["var(--color-utility-blue-600)", "#e11d48", "oklch(62% 0.21 25)"]);
+    expect([0, 1, 2].map((i) => seriesColor(undefined, i, chosen))).toEqual([token("utility-blue-600"), "#e11d48", "oklch(62% 0.21 25)"]);
   });
 
   it("lets an explicit `color` win over the palette, leaving its neighbours alone", () => {
     expect(seriesColor("#e11d48", 1, DEFAULT_PALETTE)).toBe("#e11d48");
-    expect(seriesColor(undefined, 0, DEFAULT_PALETTE)).toBe("var(--color-utility-brand-700)");
-    expect(seriesColor(undefined, 2, DEFAULT_PALETTE)).toBe("var(--color-utility-brand-500)");
+    expect(seriesColor(undefined, 0, DEFAULT_PALETTE)).toBe(token("utility-brand-700"));
+    expect(seriesColor(undefined, 2, DEFAULT_PALETTE)).toBe(token("utility-brand-500"));
   });
 
   it("cycles rather than running off the end of the ramp", () => {

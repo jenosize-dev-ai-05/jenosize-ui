@@ -239,6 +239,12 @@
   /* Absorbs the former `fg-on-brand` AND `fg-on-inverse` — both were the literal #ffffff in both
    * themes. (`text-primary_on-brand` is NOT equivalent: its dark value is neutral-50.) */
   --color-fg-white: #ffffff;
+  /* A FOREGROUND drawn ON an unknown colour — the gradient picker's dashed angle guide. Constant
+   * white at 50%, with NO `.dark` pairing, for the same reason `border-on-color` is a constant
+   * darkening: it sits on the user's gradient, not on the page, so there is no page tone for it to
+   * respond to. The checkerboard's `raw-ramp-ok` escape hatch does not apply here — this one IS a
+   * foreground role, so it gets a role. */
+  --color-fg-on-color: oklch(1 0 0 / 0.5);
   /* Primary feedback glyph tints — the -600 stop, one step deeper than the `-secondary` pair below.
    * NOT interchangeable with `text-success-primary`/`text-warning-primary`/`text-error-primary`:
    * identical here in LIGHT (both -600) and DIVERGENT in dark (fg -500 vs text -400), which is exactly
@@ -291,6 +297,15 @@
   /* The elevated-surface hairline — a translucent inset ring on menu/listbox popups, softer than the
    * neutral-200 divider. `rgb()` rather than `oklch()` to match the reference's own notation. */
   --color-border-secondary_alt: rgb(0 0 0 / 0.1);
+  /* An edge drawn ON an unknown colour — a colour swatch, a hue track, a gradient preview. It reads
+   * against the SWATCH, not the page, and the swatch can be any colour the user picked, so this is a
+   * CONSTANT darkening in both themes with NO `.dark` pairing — the same posture `bg-overlay` holds
+   * for the modal scrim.
+   *
+   * NOT `border-secondary_alt`, which is this exact value in light and then goes OPAQUE `neutral-800`
+   * in dark: that would ring a bright yellow swatch in grey. The two roles look interchangeable in
+   * the light baseline and are not, which is the §7 mis-file this token exists to prevent. */
+  --color-border-on-color: oklch(0 0 0 / 0.1);
   --color-border-brand: var(--color-brand-500);
   /* NOTE: no `--color-border-brand-solid`. The seamless checked rim for checkbox/radio must match the
    * brand-600 solid FILL exactly, and a second role holding the same value is a role that can drift.
@@ -404,6 +419,76 @@
   --color-utility-blue-600: var(--color-blue-600);
   --color-utility-blue-700: var(--color-blue-700);
 
+  /* ══════════════ Prose palette — the NAMES a RichTextEditor document can wear ══════════════
+   *
+   * Eight text colours and their eight highlight washes. **A coloured run in a stored document
+   * stores a NAME, never a value** — `<span class="jz-color jz-color--blue">` — and `jz-prose`
+   * binds that name to the role below (see the `jz-color` / `jz-mark` rules there). That is what
+   * makes a saved document repaint for dark mode, and repaint again when a site overrides a role;
+   * an inline `style="color:#175CD3"` beats every rule in the sheet and could do neither.
+   *
+   * **Its own role family, not a slice of `utility-*`, and the reason is what each family MEANS.**
+   * `utility-<hue>-*` is the badge/tone ramp — eight stops, indexed by `src/lib/color.ts`, with a
+   * `SemanticColor` tone behind every hue. These are two stops of document paint with no tone, no
+   * ramp and no component API behind them, and three of the eight hues (purple, pink, and
+   * neutral read at a different stop) have no badge tone at all. Declaring them as utility stops
+   * would either mint six unread stops per hue — the exact mistake the ramp header above records —
+   * or ship a ragged ramp. So they resolve straight off the stock palette, the same way every
+   * `utility-*` role does one block up.
+   *
+   * **The stops were chosen by measurement, not by symmetry** (`scripts/check-contrast.mjs`,
+   * `prose palette` block). `-700` text on `bg-primary` and `text-primary` on a `-50` wash both
+   * clear 4.5 for all eight, and so does every one of the 64 coloured-text-on-a-highlight
+   * combinations a user can compose — worst case 4.52 in light, 7.61 in dark. The obvious `-100`
+   * wash does NOT: it puts a fifth of those combinations below 4.5 (worst 4.05), which is why the
+   * highlight is one step lighter than the badge wash it looks like.
+   *
+   * **A site recolours a name in one line** — `:root { --color-prose-blue: … }` — and both the
+   * document and the picker's chip follow, because the chip reads this role too. Adding a NINTH
+   * name is one more line here plus one `jz-prose` rule; see `docs/components/rich-text-editor.md`. */
+  --color-prose-neutral: var(--color-neutral-700);
+  --color-prose-neutral-mark: var(--color-neutral-50);
+  --color-prose-brand: var(--color-brand-700);
+  --color-prose-brand-mark: var(--color-brand-50);
+  --color-prose-red: var(--color-red-700);
+  --color-prose-red-mark: var(--color-red-50);
+  --color-prose-amber: var(--color-amber-700);
+  --color-prose-amber-mark: var(--color-amber-50);
+  --color-prose-green: var(--color-green-700);
+  --color-prose-green-mark: var(--color-green-50);
+  --color-prose-blue: var(--color-blue-700);
+  --color-prose-blue-mark: var(--color-blue-50);
+  --color-prose-purple: var(--color-purple-700);
+  --color-prose-purple-mark: var(--color-purple-50);
+  --color-prose-pink: var(--color-pink-700);
+  --color-prose-pink-mark: var(--color-pink-50);
+
+  /* ── Syntax palette — 5 roles the code block's highlighter paints with ─────────────────────
+   *
+   * The `codeLanguage` Select used to write a `language-*` attribute nothing rendered: all eleven
+   * members painted identically. These are what make the pick visible. Same category as the prose
+   * palette above and declared on its terms — document paint, no tone axis, no ramp, no component
+   * API — so they resolve straight off the stock palette at the same two stops (`-700` light,
+   * `-300` dark) and take no `utility-*` slice.
+   *
+   * **Five roles over the ~30 scopes highlight.js emits, grouped hard.** Five colours are what a
+   * reader distinguishes in a snippet; everything unnamed (`punctuation`, `operator`, `params`,
+   * `subst`) deliberately keeps `text-primary`. The mapping from hljs class to role lives with the
+   * rules in `jz-prose` — one table, one place.
+   *
+   * **Measured against `bg-secondary`, not `bg-primary`** (`scripts/check-contrast.mjs`, `syntax
+   * palette` block): the `<pre>` carries the fill, so the prose palette's own numbers do not
+   * transfer. `-700` clears 4.5 for all five (worst 4.74 green, 4.82 amber); `-600` would fail at
+   * ~3.1, which is why the stop is not one step lighter for warmth.
+   *
+   * A site recolours one in one line — `:root { --color-prose-syntax-string: … }` — the same way it
+   * recolours a prose name. */
+  --color-prose-syntax-keyword: var(--color-purple-700);
+  --color-prose-syntax-string: var(--color-green-700);
+  --color-prose-syntax-comment: var(--color-neutral-600);
+  --color-prose-syntax-name: var(--color-blue-700);
+  --color-prose-syntax-value: var(--color-amber-700);
+
   /* ── Illustration — 4 OPAQUE fill steps a line-art drawing is painted from ─────────────────
    *
    * Steps 1→4: the lit face, the backdrop disc + confetti, the shaded face, the deepest detail.
@@ -510,6 +595,7 @@
   --border-color-strong: var(--color-border-strong);
   --border-color-tertiary: var(--color-border-tertiary);
   --border-color-secondary_alt: var(--color-border-secondary_alt);
+  --border-color-on-color: var(--color-border-on-color);
   --border-color-brand: var(--color-border-brand);
   --border-color-error_subtle: var(--color-border-error_subtle);
   --border-color-success: var(--color-border-success);
@@ -522,6 +608,7 @@
   --ring-color-strong: var(--color-border-strong);
   --ring-color-tertiary: var(--color-border-tertiary);
   --ring-color-secondary_alt: var(--color-border-secondary_alt);
+  --ring-color-on-color: var(--color-border-on-color);
   --ring-color-brand: var(--color-border-brand);
   --ring-color-error_subtle: var(--color-border-error_subtle);
   --ring-color-success: var(--color-border-success);
@@ -534,6 +621,7 @@
   --outline-color-strong: var(--color-border-strong);
   --outline-color-tertiary: var(--color-border-tertiary);
   --outline-color-secondary_alt: var(--color-border-secondary_alt);
+  --outline-color-on-color: var(--color-border-on-color);
   --outline-color-brand: var(--color-border-brand);
   --outline-color-error_subtle: var(--color-border-error_subtle);
   --outline-color-success: var(--color-border-success);
@@ -895,6 +983,34 @@
   --color-utility-blue-600: var(--color-blue-400);
   --color-utility-blue-700: var(--color-blue-300);
 
+  /* Prose palette — the same inversion by ramp stop: text 700→300, highlight wash 50→950. A stored
+   * document therefore needs no `.dark` class of its own and no second copy of the name; the run
+   * says `jz-color--blue` in both themes and the ROLE is what moves. */
+  --color-prose-neutral: var(--color-neutral-300);
+  --color-prose-neutral-mark: var(--color-neutral-950);
+  --color-prose-brand: var(--color-brand-300);
+  --color-prose-brand-mark: var(--color-brand-950);
+  --color-prose-red: var(--color-red-300);
+  --color-prose-red-mark: var(--color-red-950);
+  --color-prose-amber: var(--color-amber-300);
+  --color-prose-amber-mark: var(--color-amber-950);
+  --color-prose-green: var(--color-green-300);
+  --color-prose-green-mark: var(--color-green-950);
+  --color-prose-blue: var(--color-blue-300);
+  --color-prose-blue-mark: var(--color-blue-950);
+  --color-prose-purple: var(--color-purple-300);
+  --color-prose-purple-mark: var(--color-purple-950);
+  --color-prose-pink: var(--color-pink-300);
+  --color-prose-pink-mark: var(--color-pink-950);
+
+  /* Syntax palette — the same inversion by ramp stop, 700→300 (comment 600→400, because it is the
+   * one role whose job is to RECEDE and neutral-300 would read as body text). */
+  --color-prose-syntax-keyword: var(--color-purple-300);
+  --color-prose-syntax-string: var(--color-green-300);
+  --color-prose-syntax-comment: var(--color-neutral-400);
+  --color-prose-syntax-name: var(--color-blue-300);
+  --color-prose-syntax-value: var(--color-amber-300);
+
   /* Illustration — the inversion that lets ONE drawing read in both themes, straight by ramp stop. */
   --color-illustration-neutral-1: var(--color-neutral-900);
   --color-illustration-neutral-2: var(--color-neutral-800);
@@ -955,6 +1071,7 @@
   --border-color-strong: var(--color-border-strong);
   --border-color-tertiary: var(--color-border-tertiary);
   --border-color-secondary_alt: var(--color-border-secondary_alt);
+  --border-color-on-color: var(--color-border-on-color);
   --border-color-brand: var(--color-border-brand);
   --border-color-error_subtle: var(--color-border-error_subtle);
   --border-color-success: var(--color-border-success);
@@ -967,6 +1084,7 @@
   --ring-color-strong: var(--color-border-strong);
   --ring-color-tertiary: var(--color-border-tertiary);
   --ring-color-secondary_alt: var(--color-border-secondary_alt);
+  --ring-color-on-color: var(--color-border-on-color);
   --ring-color-brand: var(--color-border-brand);
   --ring-color-error_subtle: var(--color-border-error_subtle);
   --ring-color-success: var(--color-border-success);
@@ -979,6 +1097,7 @@
   --outline-color-strong: var(--color-border-strong);
   --outline-color-tertiary: var(--color-border-tertiary);
   --outline-color-secondary_alt: var(--color-border-secondary_alt);
+  --outline-color-on-color: var(--color-border-on-color);
   --outline-color-brand: var(--color-border-brand);
   --outline-color-error_subtle: var(--color-border-error_subtle);
   --outline-color-success: var(--color-border-success);
@@ -1042,6 +1161,690 @@
   background-image: var(--rule-image, linear-gradient(var(--rule, var(--color-border-secondary)), var(--rule, var(--color-border-secondary))));
   background-size: var(--rule-size, auto);
   background-repeat: repeat-x;
+}
+
+/* ── `jz-prose` — THE RENDERER for a stored RichTextEditor document ────────────────────────────────
+ *
+ * **This class, not a React component, is the deliverable.** A saved document paints in Astro, a Go
+ * template, Hugo, an RSC or plain PHP with ZERO JavaScript:
+ *
+ *   <div class="jz-prose">…storedHtml…</div>
+ *
+ * `<RichTextContent>` is a ~10-line wrapper over it, for React callers who want a component rather
+ * than a magic string. The editor wears the same class, so there is exactly ONE description of what a
+ * document looks like and the editor cannot drift from the renderer.
+ *
+ * **It is the library's first PUBLIC utility class, and no gate covers a class name.** `api-snapshot.md`
+ * reads TypeScript, so `props:check` will never notice this being renamed or dropped. The mitigations
+ * are a section in `docs/components/rich-text-editor.md` and a test asserting the selector survives
+ * into the BUILT `dist/styles.css`.
+ *
+ * ── Why `& :where(…)` and not `& > …` ─────────────────────────────────────────────────────────────
+ *
+ * One class has to serve two different trees. The editor wears `jz-prose` on `<EditorContent>`, whose
+ * content sits inside a `.ProseMirror` CHILD; the renderer's content is its DIRECT subtree. So every
+ * selector must match at ANY depth. `:where()` also pins specificity to zero, which is what keeps a
+ * caller's `className` (layout-only, but still) and any Tailwind utility from losing to prose.
+ *
+ * Scoping is safe because `PROSE` sits on `<EditorContent>` and nothing else: the toolbar, the bubble
+ * strip, the count bar and the hidden form input are all SIBLINGS. Were it on the shell, `:where(a)`
+ * would repaint every link in the toolbar.
+ *
+ * ── Why `@apply` here, when `jz-prose-outline` below is hand-written CSS ──────────────────────────
+ *
+ * They are opposite cases, and the distinction is the rule. `jz-prose-outline` does `counters()` and a
+ * grid — values Tailwind has NO utility for, so hand-written CSS is the only spelling. Everything here
+ * has a utility and used to BE one: this is a MOVE, and the requirement is that the editor's own pixel
+ * baselines come out byte-identical. Re-typing ~60 declarations by hand is ~60 chances to drift from
+ * that; `@apply` carries the same class names across and cannot.
+ *
+ * **The theme-var pruning trap was tested, not assumed** (`docs/theme.md` — 9 vars once vanished from
+ * `:root`, silently and light-theme-only). `@apply mt-4` expands to `calc(var(--spacing) * 4)`, which
+ * is exactly the shape that gets pruned. Measured in the WORST case — a consumer whose only utility in
+ * the whole build is `jz-prose`, scanned from a bare HTML file — and `--spacing`, `--text-lg`,
+ * `--color-text-primary` and `--font-weight-semibold` all survive into `:root`. Re-run that probe if
+ * this ever grows a token nothing else in the library references.
+ *
+ * ── What deliberately did NOT move here ───────────────────────────────────────────────────────────
+ *
+ * Editor CHROME stays in `prose.ts`, engine-prefixed and editor-only: the caret, the placeholder, the
+ * gapcursor, the blurred-selection and find-match decorations, and every `.ProseMirror-selectednode`
+ * state. A selected node is a thing you can only select in an editor; painting it in a renderer would
+ * be describing a state the reader can never reach. The editable BOX (`PROSE_PAD`, `PROSE_MIN_H`) stays
+ * too — that is the control's geometry, not the document's. */
+@utility jz-prose {
+  color: var(--color-text-primary);
+
+  /* paragraphs + the spacing between blocks */
+  & :where(p) {
+    @apply my-2;
+  }
+  & :where(p:first-child) {
+    @apply mt-0;
+  }
+  & :where(p:last-child) {
+    @apply mb-0;
+  }
+
+  /* headings — stepped DOWN from the reference's display scale, because a heading inside a bordered
+   * field competes with the page's own headings rather than replacing them */
+  & :where(h1) {
+    @apply mt-4 mb-2 text-xl font-semibold text-primary;
+  }
+  & :where(h2) {
+    @apply mt-4 mb-2 text-lg font-semibold text-primary;
+  }
+  & :where(h3) {
+    @apply mt-3 mb-1.5 text-md font-semibold text-primary;
+  }
+  & :where(h1:first-child, h2:first-child, h3:first-child) {
+    @apply mt-0;
+  }
+
+  /* lists — `list-outside` plus padding, so a wrapped second line aligns to the text and not the
+   * marker. The `ol` MARKER is not here: it is the one list decision a caller can change, so it lives
+   * in `jz-prose-decimal` / `jz-prose-outline`. The vertical rhythm stays shared, which is what stops
+   * the two numbering modes drifting apart in spacing. */
+  & :where(ul) {
+    @apply my-2 list-outside list-disc pl-5;
+  }
+  & :where(ol) {
+    @apply my-2;
+  }
+  & :where(li) {
+    @apply my-0.5;
+  }
+  & :where(li p) {
+    @apply my-0;
+  }
+  /* nested lists tighten up rather than repeating the outer margin */
+  & :where(ul ul, ol ol, ul ol, ol ul) {
+    @apply my-0.5;
+  }
+
+  /* marks */
+  & :where(strong) {
+    @apply font-semibold text-primary;
+  }
+  & :where(em) {
+    @apply italic;
+  }
+  & :where(s) {
+    @apply line-through;
+  }
+  & :where(u) {
+    @apply underline;
+  }
+
+  /* ── colour + highlight — the run stores a NAME, this binds the paint ───────────────────────────
+   *
+   * `<span class="jz-color jz-color--blue">` and `<mark class="jz-mark jz-mark--amber">`. The base
+   * class reads an inheriting custom property; the modifier is the only thing that names a role. So
+   * a site recolours every blue run ever written with `:root { --color-prose-blue: … }`, and adds a
+   * TENTH colour with one rule of its own —
+   *
+   *   :root { --color-prose-teal: #0e7490 }
+   *   .jz-prose .jz-color--teal { --jz-color: var(--color-prose-teal) }
+   *
+   * — which outranks these (`:where()` pins them to zero specificity) and which the picker's chip
+   * also reads, so the colour is written ONCE. Nothing in a document is ever a literal: there is no
+   * input to type one into, and `sanitize.ts` strips a `style` attribute on write regardless.
+   *
+   * The `mark` reset above the paint is not decoration. A bare `<mark>` — from a foreign document
+   * reaching `<RichTextContent>`, since the editor's own schema parses only `mark.jz-mark` — paints
+   * the user agent's fixed yellow-on-black otherwise, which is unreadable in dark and is not a
+   * colour this palette can name.
+   *
+   * `box-decoration-break: clone` is what makes a highlight that WRAPS look like one highlight: the
+   * default (`slice`) rounds the first fragment's left corner and the last fragment's right, leaving
+   * the broken ends square, so a two-line highlight reads as a rectangle with a bite out of it. No
+   * vertical padding, deliberately — padding on an inline box does not grow the line box, so it
+   * would overlap the line above rather than making room. */
+  & :where(mark) {
+    background-color: transparent;
+    color: inherit;
+  }
+  & :where(.jz-mark) {
+    background-color: var(--jz-mark);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    @apply rounded-xs px-0.5;
+  }
+
+  & :where(.jz-color--neutral) {
+    --jz-color: var(--color-prose-neutral);
+  }
+  & :where(.jz-color--brand) {
+    --jz-color: var(--color-prose-brand);
+  }
+  & :where(.jz-color--red) {
+    --jz-color: var(--color-prose-red);
+  }
+  & :where(.jz-color--amber) {
+    --jz-color: var(--color-prose-amber);
+  }
+  & :where(.jz-color--green) {
+    --jz-color: var(--color-prose-green);
+  }
+  & :where(.jz-color--blue) {
+    --jz-color: var(--color-prose-blue);
+  }
+  & :where(.jz-color--purple) {
+    --jz-color: var(--color-prose-purple);
+  }
+  & :where(.jz-color--pink) {
+    --jz-color: var(--color-prose-pink);
+  }
+
+  & :where(.jz-mark--neutral) {
+    --jz-mark: var(--color-prose-neutral-mark);
+  }
+  & :where(.jz-mark--brand) {
+    --jz-mark: var(--color-prose-brand-mark);
+  }
+  & :where(.jz-mark--red) {
+    --jz-mark: var(--color-prose-red-mark);
+  }
+  & :where(.jz-mark--amber) {
+    --jz-mark: var(--color-prose-amber-mark);
+  }
+  & :where(.jz-mark--green) {
+    --jz-mark: var(--color-prose-green-mark);
+  }
+  & :where(.jz-mark--blue) {
+    --jz-mark: var(--color-prose-blue-mark);
+  }
+  & :where(.jz-mark--purple) {
+    --jz-mark: var(--color-prose-purple-mark);
+  }
+  & :where(.jz-mark--pink) {
+    --jz-mark: var(--color-prose-pink-mark);
+  }
+
+  /* links — the brand role, underlined, because colour alone is not an affordance */
+  & :where(a) {
+    @apply text-brand-secondary underline decoration-1 underline-offset-2;
+  }
+  & :where(a:hover) {
+    @apply text-brand-secondary_hover;
+  }
+
+  /* A LINKED PICTURE is an anchor with nothing to underline. The rule above is written for a run of
+   * text — colour plus an underline, because colour alone is not an affordance — and both are wrong
+   * around an `<img>`: the underline paints a brand-coloured bar under the photograph (there is no
+   * text baseline, so it lands on the image's bottom edge) and the colour applies to nothing.
+   *
+   * `:has()` rather than a class, because the anchor is emitted by the SCHEMA (`extensions.ts`
+   * wraps the image when it carries an `href`) and adding a marker class there would put a second,
+   * silent contract between the node and this stylesheet. The selector asks the question directly:
+   * an anchor whose only child is a picture. An anchor around `<img>text</img>`-style mixed content
+   * still gets the text treatment, which is correct — there IS text to underline. */
+  & :where(a:has(> img:only-child)) {
+    @apply no-underline;
+  }
+
+  /* sup/sub — the browser's own default shrinks these to 83% and shifts the LINE BOX, so a paragraph
+   * containing one is taller than its neighbours. `leading-none` + a relative offset keeps the line. */
+  & :where(sup) {
+    @apply relative -top-1 align-baseline text-xs leading-none;
+  }
+  & :where(sub) {
+    @apply relative -bottom-1 align-baseline text-xs leading-none;
+  }
+
+  /* blockquote — a rail, not a box. `border-l` is the affordance itself here, so it is not the
+   * hand-spelled divider `rule:check` bans; there is nothing being separated. */
+  & :where(blockquote) {
+    @apply my-3 border-l-2 border-secondary pl-4 text-secondary;
+  }
+
+  /* ── horizontal rule — a real `<hr>`, painted from the HOUSE rule vocabulary ───────────────────
+   *
+   * **This is `src/lib/rule.ts`'s paint, retyped in CSS on purpose.** That module is a table of
+   * Tailwind CLASS strings and this is a stylesheet, so it cannot be imported here — and the paint
+   * has to live in `jz-prose`, because that class IS the deliverable: a stored document renders in
+   * Astro, Go, PHP or an RSC with zero JavaScript, and a texture that only existed as a React
+   * className would vanish everywhere the editor is not. Same duplication `sanitize.ts` makes of
+   * `color.ts`'s `CSS_COLOR`, and it takes the same guard: `hr.test.ts` reads this file and asserts
+   * the literals below equal `RULE_TEXTURE` / `RULE_TEXTURE_THICK` as source text.
+   *
+   * **A border could not carry it.** A texture is a `background-image`, and a border has no
+   * background — which is why the box moves from `border-t` to a real 1px of HEIGHT. The two are
+   * pixel-identical at rest (`border-0 border-t` is a 1px box too), which is what leaves every
+   * stored document and every baseline untouched by the migration.
+   *
+   * **The geometry per texture is measured, not chosen** — see `RULE_WEIGHT` in `src/lib/rule.ts`.
+   * A dot needs ONE SPARE PIXEL on the thin axis (2px dot in a 3px box, 4px in 5px): at an exact fit
+   * the browser's device-pixel snapping shaves an edge off every dot at DPR 1, 1.25 and 1.5, and is
+   * correct only at DPR 2 — which is how that bug survived review on a retina display once already.
+   *
+   * All three custom properties are set together in every cell, per that module's invariant: they
+   * INHERIT, so a half-set leaks. An `<hr>` has no descendants to leak into, but the block is
+   * copyable and the next host may.
+   *
+   * Absence is the resting state for both attributes — `hr.ts` says why. Ordering is load-bearing
+   * instead of specificity: every selector is inside `:where()` and therefore weighs zero, so the
+   * combinations must appear AFTER the axes they refine. */
+  & :where(hr) {
+    @apply my-4 h-px border-0 rule-y;
+    --rule-image: initial;
+    --rule-size: auto;
+    --rule: var(--color-border-secondary);
+  }
+  & :where(hr[data-texture="dashed"]) {
+    --rule-image: repeating-linear-gradient(to right, var(--rule, var(--color-border-secondary)) 0 3px, transparent 3px 6px);
+    --rule-size: auto;
+  }
+  & :where(hr[data-texture="dot"]) {
+    @apply h-[3px];
+    --rule-image: radial-gradient(circle, var(--rule, var(--color-border-secondary)) 1px, transparent 1px);
+    --rule-size: 5px 3px;
+  }
+  & :where(hr[data-weight="thick"]) {
+    @apply h-0.5;
+  }
+  /* `line` needs no thick cell: it paints through `rule-y`'s solid-fill fallback, which scales to any
+   * box height. The other two do, and both are a clean 2× — a dash that kept its 3px length in a 2px
+   * box would collapse from 3:1 toward square and read as a coarse dot rule. */
+  & :where(hr[data-weight="thick"][data-texture="dashed"]) {
+    --rule-image: repeating-linear-gradient(to right, var(--rule, var(--color-border-secondary)) 0 6px, transparent 6px 12px);
+  }
+  & :where(hr[data-weight="thick"][data-texture="dot"]) {
+    @apply h-[5px];
+    --rule-image: radial-gradient(circle, var(--rule, var(--color-border-secondary)) 2px, transparent 2px);
+    --rule-size: 10px 5px;
+  }
+  /* **The colour is the document's OWN colour cascade, not a second one.** `jz-color--blue` already
+   * binds a name to `--jz-color` for every coloured run; this hands that value to the channel the
+   * rule paint already reads. So a named rule repaints for dark exactly as a named run does, a
+   * custom literal rides the same `--jz-color` inline property, and no new storage exists.
+   *
+   * `jz-color--gradient` is deliberately unreachable here — a gradient paints through
+   * `background-image`, which on a rule IS the texture. `hr.ts` refuses it at parse time and
+   * `sanitize.ts` refuses it at write time; there is no third place to state it. */
+  & :where(hr.jz-color) {
+    --rule: var(--jz-color);
+  }
+
+  /* inline code — a boxed run, so `rounded-sm` + the subtle fill, never the code-BLOCK padding */
+  & :where(code) {
+    @apply rounded-sm bg-secondary px-1 py-0.5 font-mono text-sm text-primary;
+  }
+  /* code block — the fill belongs to the `<pre>`, and the `<code>` inside it resets the inline recipe
+   * above (otherwise every fenced block draws a second, tighter box around its own text) */
+  & :where(pre) {
+    @apply my-3 overflow-x-auto rounded-lg bg-secondary p-3 font-mono text-sm text-primary;
+  }
+  & :where(pre code) {
+    @apply bg-transparent p-0 text-inherit;
+  }
+
+  /* syntax highlighting — the five `--color-prose-syntax-*` roles over the ~30 scopes highlight.js
+   * emits. This is the table: hljs class → role, in one place.
+   *
+   * **The classes are DECORATIONS the editor's view paints**, never content. `CodeBlockLowlight`
+   * emits them as `Decoration.inline` spans, so they are absent from `editor.getHTML()` and
+   * therefore from `value` — which is why `sanitize.ts` carries no `hljs-` entry and why every
+   * stored document is byte-identical to what it was before highlighting existed. The consequence
+   * to state plainly: a document rendered through `RichTextContent` or a bare `<div class="jz-prose">`
+   * has no view and so shows PLAIN code. The rules live here rather than beside the editor chrome
+   * because a highlight is document paint, and because they are already correct the day a
+   * publish-time highlighter bakes the spans into stored HTML.
+   *
+   * **Order is load-bearing, and specificity cannot rescue it.** Every rule is 0-specificity
+   * (`:where`), and highlight.js CONCATENATES a parent scope's class onto its children — a string
+   * inside a meta run is `class="hljs-meta hljs-string"` — so a span can match two rules and the
+   * LATER one wins. String after keyword is what paints `#include <stdio.h>`'s target as a string.
+   * Do not alphabetise this block.
+   *
+   * Scoped to `pre code`: an `.hljs-*` class anywhere else in a caller's document is not ours to
+   * paint (and the sanitizer strips it). Anything unnamed below — `punctuation`, `operator`,
+   * `params`, `subst` — deliberately keeps the body colour. */
+  & :where(pre code .hljs-comment, pre code .hljs-quote) {
+    color: var(--color-prose-syntax-comment);
+    font-style: italic;
+  }
+  &
+    :where(
+      pre code .hljs-keyword,
+      pre code .hljs-built_in,
+      pre code .hljs-type,
+      pre code .hljs-literal,
+      pre code .hljs-meta,
+      pre code .hljs-doctag,
+      pre code .hljs-selector-tag
+    ) {
+    color: var(--color-prose-syntax-keyword);
+  }
+  &
+    :where(
+      pre code .hljs-title,
+      pre code .hljs-name,
+      pre code .hljs-tag,
+      pre code .hljs-section,
+      pre code .hljs-selector-class,
+      pre code .hljs-selector-id,
+      pre code .hljs-link
+    ) {
+    color: var(--color-prose-syntax-name);
+  }
+  &
+    :where(
+      pre code .hljs-number,
+      pre code .hljs-attr,
+      pre code .hljs-attribute,
+      pre code .hljs-variable,
+      pre code .hljs-property,
+      pre code .hljs-bullet,
+      pre code .hljs-selector-attr,
+      pre code .hljs-selector-pseudo
+    ) {
+    color: var(--color-prose-syntax-value);
+  }
+  &
+    :where(
+      pre code .hljs-string,
+      pre code .hljs-regexp,
+      pre code .hljs-char,
+      pre code .hljs-symbol,
+      pre code .hljs-template-tag,
+      pre code .hljs-template-variable,
+      pre code .hljs-addition
+    ) {
+    color: var(--color-prose-syntax-string);
+  }
+  /* Markdown's two structural marks carry no colour — weight and slope are the whole signal, so they
+   * cost no role. */
+  & :where(pre code .hljs-strong) {
+    font-weight: 600;
+  }
+  & :where(pre code .hljs-emphasis) {
+    font-style: italic;
+  }
+
+  /* task list — the marker is the checkbox, so the native list marker goes and each row lays out as
+   * control + text. `items-start` because a task can wrap to several lines and the box belongs on the
+   * first one. Matched on the `data-type` ATTRIBUTE, which is what the stored HTML carries. */
+  & :where(ul[data-type="taskList"]) {
+    @apply my-2 list-none pl-0;
+  }
+  & :where(ul[data-type="taskList"] li) {
+    @apply flex items-start gap-2;
+  }
+  /* The label is the hit target — a click anywhere on it activates the checkbox it wraps, so this is
+   * the element the switch has to live on and putting `pointer-events-none` on the `<input>` alone
+   * would change nothing. INERT is the DEFAULT here and the editable document opts back in.
+   *
+   * Why it needs a switch at all: `TaskItem` never disables the input (there is no
+   * `checkbox.disabled` anywhere in `@tiptap/extension-list` 3.30.1 — its node view only REVERTS the
+   * box on `change` when the editor is not editable), so a `readOnly` editor flickers, and
+   * `RichTextContent` — `dangerouslySetInnerHTML` with NO JavaScript, which is the path a published
+   * page takes — has nothing to revert with at all: the box sticks ticked while `data-checked` stays
+   * put, so the strikethrough never follows and the checklist lies.
+   *
+   * The hook is `contenteditable`, which ProseMirror writes as `String(view.editable)` onto the
+   * `.ProseMirror` node INSIDE this wrapper. Keying off "editable" rather than "not editable" is what
+   * covers a renderer, which has no such node anywhere — and a hand-written `<div class="jz-prose">`
+   * with it. Both rules carry only `.jz-prose`'s specificity (`:where()` is zero), so source order
+   * decides and the override wins.
+   *
+   * Known residual, deliberately not fixed here: `pointer-events` stops mouse and touch, not
+   * `Tab`+`Space`, and it cannot give the box an accessible name (upstream's STATIC `renderHTML`
+   * emits an empty `<span>` in the label — only the live node view fills it in). Both need an
+   * ATTRIBUTE on the element — `sanitizeRichText` injecting `disabled`/`aria-label`, or a NodeView —
+   * so neither is reachable from here. See `docs/components/rich-text-editor.md` § `taskList`. */
+  & :where(ul[data-type="taskList"] li > label) {
+    @apply pointer-events-none mt-0.5 shrink-0;
+  }
+  & :where([contenteditable="true"] ul[data-type="taskList"] li > label) {
+    @apply pointer-events-auto;
+  }
+  & :where(ul[data-type="taskList"] li > div) {
+    @apply min-w-0 flex-1;
+  }
+  /* the checkbox is the browser's, coloured to the brand via `accent-color` — a native control inside
+   * a contenteditable, so replacing it with our `<Checkbox>` would mean a NodeView and a caret trap.
+   * `accent-*` takes a colour, so this is the one place the ramp is reached through a var. Whether it
+   * can be CLICKED is decided on the `<label>` above, not here. */
+  & :where(ul[data-type="taskList"] input) {
+    @apply size-4 accent-[var(--color-bg-brand-solid)];
+  }
+  & :where(ul[data-type="taskList"] li[data-checked="true"] > div) {
+    @apply text-tertiary line-through;
+  }
+
+  /* table — `border-collapse` plus a hairline per cell. `table-fixed` is what stops one long cell
+   * stretching a column past the field's width. */
+  & :where(table) {
+    @apply my-3 w-full table-fixed border-collapse overflow-hidden;
+  }
+  & :where(table td) {
+    @apply border border-secondary px-2 py-1.5 align-top;
+  }
+  & :where(table th) {
+    @apply border border-secondary bg-secondary px-2 py-1.5 text-left font-semibold text-primary;
+  }
+
+  /* image — a block node, and its selected state is EDITOR chrome, so it stays in `prose.ts` */
+  & :where(img) {
+    @apply my-3 h-auto max-w-full rounded-lg;
+  }
+
+  /* image alignment. `text-align` is NOT the mechanism — it positions a block's inline CONTENT, and an
+   * image IS the block, so the property has nothing to act on; the margins are what move a picture.
+   * That is why an image is absent from `TextAlign`'s `types` and carries `data-align` instead.
+   *
+   * `left` has no rule, because left is what an unaligned block already does. Storing it would mean
+   * writing an attribute onto every image in every document to describe the state they were in
+   * anyway — the same argument that keeps `TextAlign`'s `defaultAlignment` at `null`. */
+  & :where(img[data-align="center"]) {
+    margin-inline: auto;
+  }
+  & :where(img[data-align="right"]) {
+    margin-inline-start: auto;
+    margin-inline-end: 0;
+  }
+
+  /* image width — a CLOSED set of seventeen steps, 20%…100%, mirroring `IMAGE_WIDTHS` in `image.ts`
+   * (asserted equal by `image.test.ts`, so the two cannot drift).
+   *
+   * Enumerated rather than computed because CSS cannot read a `data-*` value into a length, and the
+   * alternative — an inline `style="width:…"` — is exactly what `sanitize.ts` strips from an `<img>`
+   * and what decision 12a rejects on principle. The snap in the resize gesture is therefore
+   * STRUCTURAL: it is what makes the vocabulary something a stylesheet can enumerate, which is what
+   * lets a stored document paint with no JavaScript at all.
+   *
+   * `max-width: 100%` above still caps every one of these, so a resized image stays responsive in a
+   * narrow column without a media query. And `100` is a real member rather than the default: no
+   * attribute means the image's OWN size, while `data-width="100"` forces the column and so upscales
+   * a small picture. Both are wanted; only the first is the resting state. */
+  & :where(img[data-width="20"]) {
+    width: 20%;
+  }
+  & :where(img[data-width="25"]) {
+    width: 25%;
+  }
+  & :where(img[data-width="30"]) {
+    width: 30%;
+  }
+  & :where(img[data-width="35"]) {
+    width: 35%;
+  }
+  & :where(img[data-width="40"]) {
+    width: 40%;
+  }
+  & :where(img[data-width="45"]) {
+    width: 45%;
+  }
+  & :where(img[data-width="50"]) {
+    width: 50%;
+  }
+  & :where(img[data-width="55"]) {
+    width: 55%;
+  }
+  & :where(img[data-width="60"]) {
+    width: 60%;
+  }
+  & :where(img[data-width="65"]) {
+    width: 65%;
+  }
+  & :where(img[data-width="70"]) {
+    width: 70%;
+  }
+  & :where(img[data-width="75"]) {
+    width: 75%;
+  }
+  & :where(img[data-width="80"]) {
+    width: 80%;
+  }
+  & :where(img[data-width="85"]) {
+    width: 85%;
+  }
+  & :where(img[data-width="90"]) {
+    width: 90%;
+  }
+  & :where(img[data-width="95"]) {
+    width: 95%;
+  }
+  & :where(img[data-width="100"]) {
+    width: 100%;
+  }
+
+  /* mention — a chip, matched on the marker ATTRIBUTE rather than a class, because the node writes no
+   * class (see `mention.ts`). The fill is the brand wash and the text `text-brand-secondary`, the same
+   * pairing `<Badge color="brand">` uses — a mention IS a badge inside a paragraph, and the library
+   * having two looks for that is how they drift. */
+  & :where([data-mention]) {
+    @apply rounded-sm bg-brand-primary px-1 py-0.5 font-medium text-brand-secondary;
+  }
+
+  /* ── the colour APPLICATION, and it is deliberately the last rule in this block ────────────────
+   *
+   * The name→`--jz-color` bindings sit up with the other marks, where a reader looks for them. The
+   * `color:` that reads them is here, at the end, for two reasons a shorter rule cannot cover:
+   *
+   * 1. **`.jz-color *`, not `.jz-color` alone.** ProseMirror does not promise a mark NESTING order,
+   *    so a coloured bold run serializes as `<strong><span class="jz-color">` on one day and
+   *    `<span class="jz-color"><strong>` on another. In the second shape the `<strong>` is the
+   *    element being painted, and `:where(strong){text-primary}` would win on it — the same run,
+   *    two colours, decided by markup a user never sees. The descendant arm makes the paint a
+   *    property of the RUN rather than of the tag that happens to be innermost. `--jz-color` is a
+   *    custom property, so it is already inherited down; only the `color` needed following.
+   * 2. **Source order IS the override.** Every rule in this block compiles to specificity 0, so the
+   *    last one wins. `strong`, `a`, `a:hover`, `code` and `blockquote` all set a `color`, and this
+   *    has to beat every one of them: a coloured link keeps its underline and loses the brand
+   *    colour (decision D — what Docs, Word and Notion all do), and colouring a run does not stop
+   *    working the moment someone also marks it as code (decision E).
+   *
+   * `mark` is NOT in the list: a highlight paints a background and inherits its text colour, which
+   * is what lets colour and highlight stack on one run without either resetting the other. */
+  & :where(.jz-color, .jz-color *) {
+    color: var(--jz-color);
+  }
+
+  /* ── the two LITERAL modifiers (2026-08-16) ───────────────────────────────────────────────────
+   *
+   * `custom` needs no rule at all, and that is the whole reason the literal rides a custom property:
+   * `<span class="jz-color jz-color--custom" style="--jz-color:#175cd3">` feeds the SAME
+   * `color: var(--jz-color)` above, so a picked value inherits down the `.jz-color *` arm, survives
+   * `code` and a link, and loses none of the decisions written up there. An inline `color:` would
+   * have beaten every one of them instead.
+   *
+   * `gradient` is the one that needs machinery, and it is here rather than inline for the same
+   * reason: the STYLE attribute carries a value, the stylesheet carries the mechanism. Three
+   * declarations, and the transparent text is why the second rule repeats the descendant arm — a
+   * nested `<strong>` inside a gradient run would otherwise re-inherit `var(--jz-color)` from the
+   * rule above and paint over the clip.
+   *
+   * `background-clip: text` on an inline box clips PER FRAGMENT, so a gradient run that wraps
+   * restarts the ramp on the next line. That is CSS's own behaviour for an inline background and
+   * there is no property that changes it — a gradient is a headline affordance, which is what the
+   * spec says about it. */
+  & :where(.jz-color--gradient) {
+    background-image: var(--jz-color-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  & :where(.jz-color--gradient, .jz-color--gradient *) {
+    color: transparent;
+  }
+  & :where(.jz-mark--gradient) {
+    background-image: var(--jz-mark-gradient);
+  }
+}
+
+/* `numbering="decimal"` — the default. A native `<ol>` marker, which only ever counts its OWN list, so
+ * a nested one restarts at `1.` That is the correct default: it is what every other renderer of the
+ * stored HTML will show. Split out of `jz-prose` rather than living inside it because numbering is the
+ * one list decision a caller can change, and §4 wants ONE table for a closed set — `PROSE_NUMBERING`
+ * in `prose.ts` names both members and nothing re-derives a second answer.
+ *
+ * Declared AFTER `jz-prose`: both compile to specificity 0,1,0, so source order is what lets `pl-5`
+ * here win over the shared rhythm above. */
+@utility jz-prose-decimal {
+  & :where(ol) {
+    @apply list-outside list-decimal pl-5;
+  }
+}
+
+/* `RichTextEditor numbering="outline"` — the multi-level `1.` / `1.1.` / `1.1.1.` marker.
+ *
+ * **A utility rather than arbitrary variants in `prose.ts`, because a CSS COUNTER is not a value
+ * Tailwind has a utility for**, and `[content:counters(jz-ol,'.')_'.']` is a string that has to
+ * survive Tailwind's own bracket parsing to work at all — the exact shape `prose.ts`'s header warns
+ * about, where a class that compiles to nothing fails silently. Same reasoning as `rule-y` above: the
+ * recipe lives here, once, and the component names it.
+ *
+ * **`list-style: none` is what makes it multi-level.** A native `<ol>` marker only ever counts its own
+ * list, so a nested one restarts at 1 — no `list-style-type` can say "1.1". `counters()` (plural) walks
+ * the whole nesting chain, which is the entire mechanism.
+ *
+ * **The `grid` on the row is not decoration.** With an absolutely-positioned `::before` in a fixed
+ * gutter, a third-level `1.1.1.` outgrows the gutter and collides with its own text (measured: the
+ * marker overlaps the first glyph at depth 3). Two auto columns let the marker size to its content at
+ * every depth. `> *` puts every child in column 2 so a nested list lands under the text and not under
+ * the number — grid auto-placement would otherwise drop it into the next row's column 1.
+ *
+ * The rems are literal rather than `calc(var(--spacing) * n)`: `--spacing` is a THEME var, and a theme
+ * var that nothing else references is pruned from `:root` (see `docs/theme.md` — 9 were missing once),
+ * which would silently invalidate every `calc()` here. 1.5rem is the nested step, 0.5rem the gutter.
+ *
+ * Not set: colour and margins. The marker inherits its row's text colour exactly as a native one does,
+ * and the `ol` margins stay in `prose.ts` with the rest of the vertical rhythm — this utility owns the
+ * NUMBERING and nothing else, so the two numbering modes cannot drift in spacing. */
+@utility jz-prose-outline {
+  & :where(ol) {
+    padding-left: 0;
+    list-style: none;
+    counter-reset: jz-ol;
+  }
+  & :where(ol ol) {
+    padding-left: 1.25rem;
+  }
+  & :where(ol > li) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.5rem;
+    counter-increment: jz-ol;
+  }
+  & :where(ol > li) > * {
+    grid-column: 2;
+  }
+  /* A nested list starts a fresh ROW spanning both columns, so its own `padding-left` is the ENTIRE
+   * step — one fixed 1.25rem per level, the same 20px `decimal`'s nested `pl-5` steps by.
+   *
+   * Without this it inherits `grid-column: 2` from the rule above and lands after the PARENT's marker,
+   * so each level paid that marker's width PLUS the padding — and the marker grows with depth, so the
+   * step grew too: measured 82px from level 1→2 and 115px from 2→3, against 20px here. Compounding an
+   * indent by the width of the thing being indented past is the bug; the marker column is `auto` for a
+   * reason, and nothing else may depend on how wide it turned out. */
+  & :where(ol > li > ol, ol > li > ul) {
+    grid-column: 1 / -1;
+  }
+  & :where(ol > li)::before {
+    content: counters(jz-ol, ".") ".";
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 /* The same, for a rule that runs DOWN. Named after `src/lib/drop-line.ts`: the axis a rule

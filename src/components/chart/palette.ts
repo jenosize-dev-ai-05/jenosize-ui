@@ -18,6 +18,7 @@
 import * as React from "react";
 
 import { devWarn } from "../../lib/dev-warn";
+import { token } from "../../lib/token";
 
 import type { ChartColor, ChartPalette, ChartSeries } from "./types";
 
@@ -30,12 +31,14 @@ import type { ChartColor, ChartPalette, ChartSeries } from "./types";
  * 500→500), which is a property of the tokens rather than of this list.
  */
 const BRAND: readonly string[] = [
-  "var(--color-utility-brand-700)",
-  "var(--color-utility-brand-600)",
-  "var(--color-utility-brand-500)",
-  "var(--color-utility-brand-400)",
-  "var(--color-utility-brand-300)",
-  "var(--color-utility-brand-200)",
+  // `token()` rather than the literal it returns: identical string, but the NAME is checked against the
+  // generated union, so a mistyped stop is a compile error instead of a series that paints nothing.
+  token("utility-brand-700"),
+  token("utility-brand-600"),
+  token("utility-brand-500"),
+  token("utility-brand-400"),
+  token("utility-brand-300"),
+  token("utility-brand-200"),
 ];
 
 /** How many distinct steps the DEFAULT ramp offers before it has to cycle. Not a ceiling — a

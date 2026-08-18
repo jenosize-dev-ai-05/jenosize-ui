@@ -158,7 +158,33 @@ for (const m of sheet.matchAll(ROOT_RULE)) {
 }
 const undeclared = [...readTheme().light.keys()].filter((n) => n.startsWith("--color-") && !rootDeclarations.has(n));
 
+/* ── The third assertion: the PUBLIC utility classes still exist ─────────────────────────────────
+ *
+ * `@utility jz-prose` is the library's first public-facing class name — a saved RichTextEditor
+ * document renders as `<div class="jz-prose">…</div>` in Astro, a Go template or plain PHP, with no
+ * JavaScript and no React. That makes the NAME an API, and it is an API no other gate can see:
+ * `api-snapshot.md` is generated from TypeScript, so `props:check`, `docs:check` and `api:check` are
+ * all structurally blind to a class. Rename or delete one and every consumer's stored content renders
+ * as unstyled markup — silently, since a class that matches nothing is not an error anywhere.
+ *
+ * The five internal utilities (`scrollbar-*`, `rule-*`) are deliberately NOT listed: they are named
+ * from a TS const, so `styles:check`'s first assertion above already covers them. Only a class a
+ * CONSUMER types by hand needs to be pinned here, because only that one has no source to scan.
+ */
+const PUBLIC_UTILITIES = ["jz-prose", "jz-prose-decimal", "jz-prose-outline"];
+const missingPublic = PUBLIC_UTILITIES.filter((cls) => !sheet.includes(`.${cls}`));
+
 const check = process.argv.includes("--check");
+
+if (missingPublic.length) {
+  console.error(`✖ ${missingPublic.length} PUBLIC utility class(es) are absent from dist/styles.css:\n`);
+  for (const c of missingPublic) console.error(`  .${c}`);
+  console.error("\n  These are documented for consumers to write by hand, so nothing scans a source file");
+  console.error("  for them and no TypeScript gate can see them. A stored document rendered with a class");
+  console.error("  that no longer exists is unstyled markup — with no error, anywhere.\n");
+  console.error("  If a rename was intended, update this list AND docs/components/rich-text-editor.md.\n");
+  if (check) process.exit(1);
+}
 
 if (undeclared.length) {
   console.error(`✖ ${undeclared.length} colour token(s) theme.css declares are ABSENT from dist/styles.css's :root:\n`);

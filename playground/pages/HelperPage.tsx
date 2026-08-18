@@ -206,7 +206,7 @@ token("utility-blue-600"); // ✓ "var(--color-utility-blue-600)"
 token("utility-pink-600"); // ✗ theme.css declares no pink
 
 // What it cannot catch — which is exactly why it exists:
-"var(--color-utility-pink-600)"; // valid CSS, invalid at computed-value time,
+"var(--color-utility-pink-600)"; /* token-ok: the sample's whole point — this token does not exist */ // valid CSS, invalid at computed-value time,
                                  // so the element silently keeps its inherited colour`;
 
 function Why() {
@@ -216,6 +216,7 @@ function Why() {
 
       <ExampleBlock
         title="The union is generated, not hand-written"
+        /* token-ok: prose about the hazard — `--color-nope` is the canonical name that does NOT exist */
         description="`var(--color-nope)` is perfectly valid CSS. It does not throw, does not warn and fails no gate — the declaration is invalid at computed-value time and the element keeps its INHERITED colour. That is the same silent-failure shape as an undeclared Tailwind class, so it gets the same answer: the vocabulary is ours, so it is a type. `src/lib/token.generated.ts` is emitted from theme.css by `pnpm tokens` and gated by `pnpm tokens:check`."
         code={WHY_CODE}
       >
@@ -224,6 +225,8 @@ function Why() {
             <span className="block h-10 rounded-md ring-1 ring-secondary ring-inset" style={{ background: token("utility-blue-600") }} />
           </Cell>
           <Cell label="undeclared — inherits, silently">
+            {/* token-ok: the demo IS the silent failure — this swatch must render an undeclared token
+                so a reader can see it not paint. `token()` could not express it, which is the lesson. */}
             <span className="block h-10 rounded-md ring-1 ring-secondary ring-inset" style={{ background: "var(--color-utility-pink-600)" }} />
           </Cell>
         </div>

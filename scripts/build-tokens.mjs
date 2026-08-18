@@ -65,6 +65,14 @@ const FAMILIES = [
   ["Borders", (n) => n.startsWith("border-")],
   ["Focus ring", (n) => n.startsWith("focus-ring")],
   ["Utility (per-hue badge/tag ramp)", (n) => n.startsWith("utility-")],
+  // A RichTextEditor document's colour palette. Its own family rather than a slice of `utility-*`
+  // because it is two stops of document paint with no tone, no ramp and no component API behind it —
+  // and because three of its eight hues have no badge tone at all. See the block in `theme.css`.
+  // ABOVE the prose row, because the first matching family wins and `prose-syntax-*` starts with
+  // `prose-`. They are a separate table for the same reason they are a separate block in
+  // `theme.css`: a code block's five scopes are not eight document colours a user picks from.
+  ["Syntax palette (code block highlighting)", (n) => n.startsWith("prose-syntax-")],
+  ["Prose palette (rich text colours)", (n) => n.startsWith("prose-")],
   ["Illustration", (n) => n.startsWith("illustration-")],
   ["Component", (n) => n === "tooltip-supporting-text" || n === "verified"],
 ];

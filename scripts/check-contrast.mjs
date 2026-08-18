@@ -83,6 +83,18 @@ const PLACEHOLDER = 3.0;
  * `utility-blue-fg` `#84d4ff` matched no blue stop at all. */
 const UTIL = ["neutral", "brand", "green", "amber", "red", "blue"];
 
+/* Eight, and deliberately NOT `UTIL`. The prose palette is its own role family (`--color-prose-*`) —
+ * see the block in `theme.css` — so it neither reads the badge ramp's stops nor owes its rows: three
+ * of these hues have no `SemanticColor` tone at all, and adding them to `UTIL` would demand a badge
+ * measurement for a badge that does not exist. Kept in `PROSE_COLOR_NAMES` order (`color.ts`), so the
+ * failure message names the same chip the user pressed. */
+const PROSE = ["neutral", "brand", "red", "amber", "green", "blue", "purple", "pink"];
+
+/* The code block's five syntax roles. Measured against `bg-secondary`, NOT `bg-primary`: the `<pre>`
+ * carries the fill, so the prose rows above measure the wrong ground for these. That is what chose
+ * `-700` over `-600` in light — see the `--color-prose-syntax-*` block in `theme.css`. */
+const SYNTAX = ["keyword", "string", "comment", "name", "value"];
+
 /* ── ACCEPTED_NON_TEXT ────────────────────────────────────────────────────────────────
  * Sub-3:1 NON-TEXT pairs the owner has accepted with the number on the table. This is NOT the old
  * WAIVERS map wearing a new name. WAIVERS was a freeze-at-current-ratio escape hatch for ANY pair,
@@ -157,6 +169,14 @@ const CONSTANT_IN_DARK = new Set([
   // The surface under it is always dark; white is white.
   "tooltip-supporting-text",
   "fg-white",
+  // An edge drawn ON an unknown colour — a colour swatch, a hue track, a gradient preview. It must
+  // read against the SWATCH, not the page, and the swatch can be any colour the user picked, so a
+  // `.dark` pairing would be wrong by construction: `border-secondary_alt` is this exact value in
+  // light and OPAQUE neutral-800 in dark, which would ring a bright yellow swatch in grey.
+  "border-on-color",
+  // Its foreground twin — the gradient picker's dashed angle guide, drawn ON the user's gradient
+  // rather than on the page, so there is no page tone for a `.dark` value to respond to.
+  "fg-on-color",
   // A scrim must stay dark in both themes. (The token is constant; the COMPOSITED result is not.)
   "bg-overlay",
   // Its 20% sibling, worn by `<Dialog backdrop="blur">` — same argument, and in DARK it composites to
@@ -202,6 +222,46 @@ const PAIRS = [
   ["tooltip-supporting-text", "bg-primary-solid", TEXT, "tooltip supporting text"],
   // The badge LABEL on its own wash, every hue, both themes.
   ...UTIL.map((c) => [`utility-${c}-700`, `utility-${c}-50`, TEXT, `badge ${c} label`]),
+  /* ── The prose palette — a RichTextEditor document's nine colours ──────────────────────────────
+   *
+   * Three claims, and the THIRD is the one that chose the stops. A user composes these: colour a run
+   * blue, then highlight the same run amber, and the pixels are a pair nothing else in this file
+   * measures — 64 of them per theme, all reachable from two clicks, none of them a token pairing any
+   * component author decided on. That is exactly the case a contrast gate is for, and leaving it to
+   * a hand check is what "settle by measurement" in the phase plan meant.
+   *
+   * It is also what set the wash. The obvious `-100` (the badge wash's neighbour) puts a fifth of
+   * them below 4.5 in LIGHT, worst 4.05 — green text on a blue highlight — while dark stays clean,
+   * so the defect would have shipped invisible in exactly one theme. At `-50` the worst case is 4.52
+   * light and 7.61 dark and every cell clears AA. The measurement is in `theme.css`'s `--color-prose-*`
+   * block; these rows are what keep it true. */
+  ...PROSE.map((c) => [`prose-${c}`, "bg-primary", TEXT, `${c} prose text`]),
+  ...PROSE.map((c) => ["text-primary", `prose-${c}-mark`, TEXT, `prose text on the ${c} highlight`]),
+  ...PROSE.flatMap((fg) => PROSE.map((bg) => [`prose-${fg}`, `prose-${bg}-mark`, TEXT, `${fg} prose text on the ${bg} highlight`])),
+  /* ── The syntax palette — what the code block's `codeLanguage` Select finally paints ──────────
+   *
+   * Five roles on the `<pre>`'s own fill. The pair is tight in LIGHT by construction (worst 4.74
+   * green, 4.82 amber) and comfortable in dark, so these rows are what turn any future nudge of
+   * `bg-secondary` — or a "one step lighter for warmth" tweak to a role — into a failing number
+   * rather than a silent regression in one theme. */
+  ...SYNTAX.map((r) => [`prose-syntax-${r}`, "bg-secondary", TEXT, `${r} token in a code block`]),
+  /* `InlineBanner` puts NEUTRAL copy on a TONE wash — the rule Callout and Toast both state (the
+   * message, not the colour, carries the meaning). That combination was new when the banner landed:
+   * every wash row above measures a TONE foreground on its own tint, so nothing here had ever proven
+   * that the muted `text-tertiary` survives being tinted. It does, on all five hues in both themes —
+   * worst case 5.65 on the brand wash in dark — which is why the description keeps the muted role
+   * instead of stepping to `text-secondary`. `neutral` needs no row: its wash IS `bg-secondary`, and
+   * both foregrounds on it are already measured above. */
+  ...[
+    ["bg-brand-primary", "brand"],
+    ["bg-success-primary", "success"],
+    ["bg-warning-primary", "warning"],
+    ["bg-error-primary", "error"],
+    ["utility-blue-50", "info"],
+  ].flatMap(([wash, tone]) => [
+    ["text-primary", wash, TEXT, `banner title on the ${tone} wash`],
+    ["text-tertiary", wash, TEXT, `banner description on the ${tone} wash`],
+  ]),
 
   // ── STATUS (3.0) — a reinforcing signal, never the sole carrier ─────────────
   // A WHITE label on a solid status fill, resting and hovered. See the threshold note above for why
@@ -242,6 +302,13 @@ const PAIRS = [
   ["text-success-primary", "bg-primary_alt", UI, "callout success glyph"],
   ["text-warning-primary", "bg-primary_alt", UI, "callout warning glyph"],
   ["text-error-primary", "bg-primary_alt", UI, "callout error glyph"],
+  /* `WASH.brand`'s glyph on its own tint — the one `WASH` row whose foreground had no consumer until
+   * `InlineBanner`, and therefore the one cell of that table this gate had never measured. Its five
+   * siblings already are: neutral is `text-tertiary`/`bg-secondary` above, success and warning are
+   * the STATUS wash rows, and `bg-error-primary` / `bg-utility-blue-50` resolve byte-identically to
+   * `utility-red-50` / `utility-blue-50`, so the badge-label and dismiss-glyph rows cover those two
+   * exactly. Adding the sixth closes the table. */
+  ["text-brand-secondary", "bg-brand-primary", UI, "banner brand glyph on the brand wash"],
   // The badge DISMISS GLYPH on its own wash — an interactive non-text control. Rest is `-600` and
   // hover is `-700`, one table for all six hues with no per-tone exception: `-600` clears 3.0 for
   // every hue in both themes, and the hover step is monotonic BY CONSTRUCTION because the mirror
