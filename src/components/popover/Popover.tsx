@@ -1,14 +1,15 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import * as React from "react";
 
+import { devWarn } from "../../lib/dev-warn";
 import { useControllableOpen } from "../dialog/shared";
 import { EXPLICIT_CLOSE } from "../overlay/close-reasons";
 
-import { PopoverSurface, type PopoverAlign, type PopoverFooter, type PopoverSide, type PopoverSize } from "./shared";
+import { PopoverSurface, type PopoverAlign, type PopoverAnchor, type PopoverFooter, type PopoverSide, type PopoverSize } from "./shared";
 
-import type { PanelDividers } from "../../lib/panel";
+import type { PanelDividers, PanelPadding } from "../../lib/panel";
 
-export type { PopoverSize, PopoverFooter, PopoverSide, PopoverAlign } from "./shared";
+export type { PopoverSize, PopoverFooter, PopoverSide, PopoverAlign, PopoverAnchor } from "./shared";
 
 /* -------------------------------------------------------------------------- */
 /*  Popover — a flat, ANCHORED, non-modal surface on Base UI Popover.         */
@@ -31,6 +32,16 @@ export interface PopoverProps {
   defaultOpen?: boolean;
   /** Fires whenever the popover requests to open or close. */
   onOpenChange?: (open: boolean) => void;
+  /**
+   * What to position against when there is no `trigger` — an element, a ref, a getter, or a virtual
+   * `{ getBoundingClientRect }` element (how you anchor to a text range rather than a control).
+   *
+   * **A trigger-less popover REQUIRES this**, and that is not a style preference: with neither, Base
+   * UI has no rect to measure, parks the positioner at the viewport origin and paints it at
+   * `opacity: 0`. The surface opens, takes focus, and is invisible — so the control that opened it
+   * reads as doing nothing at all. Ignored when `trigger` is set, which already anchors itself.
+   */
+  anchor?: PopoverAnchor;
   /** Side of the trigger to place the surface on. Flips automatically on collision. @default "bottom" */
   side?: PopoverSide;
   /** Alignment along that side. @default "center" */
@@ -39,8 +50,39 @@ export interface PopoverProps {
   sideOffset?: number;
   /** Extra shift along the alignment axis, in px. @default 0 */
   alignOffset?: number;
-  /** Max width of the surface: `sm` 16rem · `md` 20rem · `lg` 24rem. @default "md" */
+  /**
+   * How the surface is BOUNDED — width and height together, because a listbox and a content panel
+   * disagree about both.
+   *
+   * `sm` 16rem · `md` 20rem · `lg` 24rem wide, each capped at `min(--available-height, 24rem)` tall,
+   * with overflow scrolling in the body. That is the listbox-shaped surface: a column of rows.
+   *
+   * **`panel` is content-shaped instead** — no house cap on either axis, bounded only by the real
+   * viewport space Base UI measures (`--available-width` / `--available-height`). The surface is
+   * `w-max`, so it hugs its content. Take it for a surface that is a PANEL rather than a list — a
+   * calendar, a colour picker, anything whose own rows decide its size; the 24rem height cap would
+   * otherwise make the body scroll, which clips a calendar's last week and moves a slider's track
+   * mid-drag. Usually paired with `padding="none"` when the child pads its own rows.
+   * @default "md"
+   */
   size?: PopoverSize;
+  /**
+   * The body gutter — the same `PanelChrome` scale `Card`, `Dialog` and `Drawer` take.
+   *
+   * **`"none"` is what makes a full-bleed child possible AT ALL inside a popover.** The body is a
+   * real scroll container (`scrollBody`, whose viewport carries inline `overflow: scroll`), so no
+   * descendant can bleed past the gutter: a `-mx-4` row grows `scrollWidth` and loses its left half
+   * past the scroll origin, and an outsetting `after:-inset-x-4` is clipped by the same box. Both
+   * hacks are mechanically impossible here — so a panel whose rows must run edge to edge takes the
+   * gutter away instead and pads its own rows (`<ColorPicker>` is built that way). `"none"` also
+   * zeroes the divider bleed and the footer gutter, which is what gives a `dividers` seam no
+   * overhang.
+   *
+   * It does NOT zero the close button's inset, so pair it with `showClose` only deliberately — the
+   * ✕ lands in the corner and a dev warning says so.
+   * @default "md"
+   */
+  padding?: PanelPadding;
   /** Render the top-right close icon button. A popover already dismisses on outside-press
    *  and Esc and sits beside its trigger, so this is off unless you ask for it. @default false */
   showClose?: boolean;
@@ -59,6 +101,25 @@ export interface PopoverProps {
   keepMounted?: boolean;
   /** Allow closing via outside-press and `Esc`. The close icon and footer still close when `false`. @default true */
   dismissible?: boolean;
+  /**
+   * Whether the surface TAKES focus when it opens — and gives it back when it closes.
+   *
+   * On (the default) is what a popover with a field or a button in it needs: focus lands inside, `Tab`
+   * walks the body, and closing returns focus to the trigger. Turn it **off** for a surface that
+   * annotates something the user is still working in — a formatting strip over a text selection, a
+   * suggestion list under a caret. There, focus moving is not a nicety that is lost, it is the feature
+   * breaking: a contenteditable collapses its selection when it blurs, and a list the user filters by
+   * TYPING cannot take the keyboard from what they are typing into.
+   *
+   * It governs both ends deliberately. Skipping only the initial focus would leave the close returning
+   * focus to a trigger the user never left — yanking the caret out of the surface they are actually
+   * in, which is the same yank `NO_RETURN_FOCUS` exists to prevent for outside presses.
+   *
+   * A surface that does not take focus is only reachable by keyboard through whatever opened it, so it
+   * owes its own key handling (↑/↓/Enter/Esc) and an `aria-activedescendant` on the element that DOES
+   * hold focus. @default true
+   */
+  autoFocus?: boolean;
   /** Title text (wired to `aria-labelledby`). Provide this or `aria-label`. */
   title?: React.ReactNode;
   /** Supporting description (wired to `aria-describedby`). */
@@ -83,16 +144,19 @@ export function Popover(props: PopoverProps) {
     open,
     defaultOpen = false,
     onOpenChange,
+    anchor,
     side = "bottom",
     align = "center",
     sideOffset = 8,
     alignOffset = 0,
     size = "md",
+    padding = "md",
     showClose = false,
     dividers = "none",
     modal = false,
     keepMounted = false,
     dismissible = true,
+    autoFocus = true,
     title,
     description,
     leading,
@@ -109,6 +173,15 @@ export function Popover(props: PopoverProps) {
   // The popup's `finalFocus` needs the REASON the popover closed, which only `onOpenChange` sees.
   // Latched on the open→closed edge below and read in `PopoverSurface` — see `NO_RETURN_FOCUS`.
   const closeReasonRef = React.useRef<string | undefined>(undefined);
+
+  // `padding="none"` zeroes the close button's inset along with everything else, so the ✕ lands in
+  // the very corner of the surface, overlapping whatever the caller's first row draws there. The
+  // combination is legal and occasionally wanted; it is just never an accident worth keeping quiet.
+  if (padding === "none" && showClose) {
+    devWarn(
+      '<Popover> has `padding="none"` and `showClose`, which puts the ✕ hard against the corner with no inset — `padding="none"` hands ALL spacing to the caller, that one included. Draw your own close control in a padded row, or use a padded surface.'
+    );
+  }
 
   return (
     <BasePopover.Root
@@ -133,8 +206,13 @@ export function Popover(props: PopoverProps) {
       {trigger ? <BasePopover.Trigger render={trigger} /> : null}
       <PopoverSurface
         size={size}
+        padding={padding}
+        autoFocus={autoFocus}
         side={side}
         align={align}
+        // A `trigger` is already the primitive's anchor, so an `anchor` alongside it would be a
+        // second answer to one question — the trigger wins and this stays undefined.
+        anchor={trigger ? undefined : anchor}
         sideOffset={sideOffset}
         alignOffset={alignOffset}
         showClose={showClose}

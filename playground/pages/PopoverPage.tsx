@@ -50,9 +50,16 @@ const SECTIONS = [
 
 const SIDE_OPTIONS = ["top", "right", "bottom", "left"] as const satisfies readonly PopoverSide[];
 const ALIGN_OPTIONS = ["start", "center", "end"] as const satisfies readonly PopoverAlign[];
-const SIZE_OPTIONS = ["sm", "md", "lg"] as const satisfies readonly PopoverSize[];
+const SIZE_OPTIONS = ["sm", "md", "lg", "panel"] as const satisfies readonly PopoverSize[];
 
-const SIZE_META: Record<PopoverSize, string> = { sm: "16rem", md: "20rem", lg: "24rem" };
+/* What each value BOUNDS the surface to. `panel` is the ladder's off state with a real name: no house
+ * cap on either axis, so the `w-max` surface hugs its content and only the viewport stops it. */
+const SIZE_META: Record<PopoverSize, string> = {
+  sm: "16rem",
+  md: "20rem",
+  lg: "24rem",
+  panel: "content-width, viewport-bounded",
+};
 
 const STATUS_OPTIONS: SelectOption[] = [
   { value: "all", label: "All statuses" },
@@ -193,7 +200,7 @@ function PopoverPlayground() {
               onChange={(v) => set("sideOffset", Number(v))}
             />
           </Field>
-          <Field label="Size" hint={`max-width ${SIZE_META[cfg.size]}`}>
+          <Field label="Size" hint={cfg.size === "panel" ? SIZE_META.panel : `max-width ${SIZE_META[cfg.size]}`}>
             <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
           </Field>
           <ControlToggle label="Description" checked={cfg.description} onChange={(v) => set("description", v)} />
@@ -325,6 +332,11 @@ const SIZE_CODE = `<Popover trigger={<Button variant="secondary">sm</Button>} si
 
 <Popover trigger={<Button variant="secondary">lg</Button>} size="lg" title="24rem">
   <p>A form fragment or a two-column control cluster.</p>
+</Popover>
+
+{/* panel — the ladder's off state: no house cap on either axis */}
+<Popover trigger={<Button variant="secondary">panel</Button>} size="panel" title="content-width, viewport-bounded">
+  <p>A calendar or a colour picker. The 24rem height cap would make their body scroll.</p>
 </Popover>`;
 
 /* ============================================================================ */
@@ -751,8 +763,9 @@ export function PopoverPage() {
           title="size — popover scale, not dialog scale"
           description={
             <>
-              <code>16rem · 20rem · 24rem</code>. Only <code>max-width</code> moves; padding, radius and elevation are fixed. Dialog&apos;s{" "}
-              <code>max-w-sm/lg/2xl</code> ladder is the wrong order of magnitude for a surface anchored beside a button.
+              <code>16rem · 20rem · 24rem</code>, each also capped at <code>min(--available-height, 24rem)</code> tall. Only the bounds move; padding, radius
+              and elevation are fixed. Dialog&apos;s <code>max-w-sm/lg/2xl</code> ladder is the wrong order of magnitude for a surface anchored beside a button.{" "}
+              <code>panel</code> is that ladder&apos;s off state with a real name — no house cap on either axis, for a surface whose own rows decide its size.
             </>
           }
           code={SIZE_CODE}
@@ -766,6 +779,9 @@ export function PopoverPage() {
             </Popover>
             <Popover trigger={<Button variant="secondary">lg</Button>} size="lg" title="24rem">
               <p>A form fragment or a two-column control cluster.</p>
+            </Popover>
+            <Popover trigger={<Button variant="secondary">panel</Button>} size="panel" title="content-width, viewport-bounded">
+              <p>A calendar or a colour picker. The 24rem height cap would make their body scroll.</p>
             </Popover>
           </div>
         </ExampleBlock>
@@ -1000,7 +1016,17 @@ export function PopoverPage() {
             {SIZE_OPTIONS.map((size) => (
               <Popover key={size} trigger={<Button variant="secondary">{size}</Button>} size={size} title={SIZE_META[size]}>
                 <p>
-                  <code>size=&quot;{size}&quot;</code> caps the surface at {SIZE_META[size]}.
+                  {size === "panel" ? (
+                    <>
+                      <code>size=&quot;panel&quot;</code> lifts both house caps: the surface hugs its content and is bounded only by the viewport (&nbsp;
+                      <code>--available-width</code> / <code>--available-height</code>&nbsp;). Take it for a calendar or a colour picker — the 24rem height cap
+                      would make their body scroll.
+                    </>
+                  ) : (
+                    <>
+                      <code>size=&quot;{size}&quot;</code> caps the surface at {SIZE_META[size]}, and its height at <code>min(--available-height, 24rem)</code>.
+                    </>
+                  )}
                 </p>
               </Popover>
             ))}

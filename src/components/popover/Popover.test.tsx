@@ -7,6 +7,7 @@ import { Button } from "../button/Button";
 
 import { Popover } from "./Popover";
 
+import type { PopoverSize } from "./shared";
 import type { PanelDividers } from "../../lib/panel";
 
 /* The header ROW — `PanelChrome` nests the title in a text COLUMN so `leading`/`trailing` have a
@@ -18,7 +19,7 @@ const headerRow = (titleText: string) => screen.getByText(titleText).parentEleme
 const popup = (name?: string) => (name === undefined ? screen.getByRole("dialog") : screen.getByRole("dialog", { name }));
 
 function renderPopover(ui?: {
-  size?: "sm" | "md" | "lg";
+  size?: PopoverSize;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
   showClose?: boolean;
@@ -295,6 +296,24 @@ describe("Popover", () => {
     const body = screen.getByText("Body content").parentElement as HTMLElement;
     // Overflow is set inline by the ScrollView viewport; the class it used to carry is gone.
     expect(body.style.overflow).toBe("scroll");
+  });
+
+  it('size="panel" lifts BOTH house caps, and keeps the viewport bound on each', () => {
+    renderPopover({ size: "panel" });
+    const tokens = popup("Filter results").className.split(/\s+/);
+    // The 24rem rungs are what make a calendar's last week row scroll and a colour slider's track
+    // move mid-drag; a panel is bounded by Base UI's real measurement instead. Both axes are asserted
+    // because the three in-repo panels used to hand-write the pair and the DOCS half-wrote it —
+    // `max-w-none` with no height lift is the exact defect that reads as "the picker scrolls".
+    expect(tokens).toContain("max-h-[var(--available-height)]");
+    expect(tokens).toContain("max-w-[var(--available-width)]");
+    // Not `max-w-none`: an uncapped width can push a wide panel off a narrow viewport, which is what
+    // the hand-written strings this member replaces were missing. And the ladder is genuinely gone.
+    expect(tokens).not.toContain("max-w-none");
+    expect(tokens).not.toContain("max-w-96");
+    expect(tokens).not.toContain("max-h-[min(var(--available-height),24rem)]");
+    // `w-max` is what makes the lifted cap mean "hug the content" rather than "stretch".
+    expect(tokens).toContain("w-max");
   });
 
   it("a11y: axe clean open and closed", async () => {
