@@ -176,13 +176,11 @@ export const FILL: Record<SemanticColor, string> = {
  * `info` row at all, because the type→hue map upstream sent `info` to `brand`. A tone table keyed by
  * TONE cannot express that mistake — every member must be answered.
  *
- * `neutral` is the ONLY row with a ring, and that is the point rather than an inconsistency: the
- * other five delineate themselves by HUE, which this one does not have. Measured on Toast's real
- * card (canvas-normalised, both themes), `bg-secondary` against `bg-primary` is 1.05:1 light /
- * 1.06:1 dark — no visible container at all, so the glyph floated where its siblings sit in a
- * circle. The ring lands at 1.18:1 / 1.28:1 and is not a new value to justify: it is
- * `--color-border-secondary`, the same hairline every outlined `Card` draws, and `SUBTLE.neutral`
- * ships one for the same reason.
+ * **The hairline is NOT in here — it is {@link WASH_RING}, a separate table.** It used to be baked
+ * into the `neutral` cell, which made the edge a property of the TONE and unreachable from a call
+ * site: a consumer cannot subtract a class from a string (the same reason FILL is not SOLID with the
+ * label stripped). Splitting it is what lets `InlineBanner` expose `bordered` while Toast's circle
+ * keeps its ring, and neither can silently change the other's fill.
  *
  * The glyph steps are deliberately NOT uniform. `error` takes `utility-red-700`, not
  * `text-error-primary`, because the -600 step does not clear AA on the soft error wash; the other
@@ -195,12 +193,44 @@ export const FILL: Record<SemanticColor, string> = {
  * meaning rather than a status one, so they are NOT folded in here — but the row is the value they
  * would take, and a future consumer should reach for this rather than retype it. */
 export const WASH: Record<SemanticColor, string> = {
-  neutral: "bg-secondary text-tertiary ring-1 ring-secondary ring-inset",
+  neutral: "bg-secondary text-tertiary",
   brand: "bg-brand-primary text-brand-secondary",
   success: "bg-success-primary text-success-primary",
   warning: "bg-warning-primary text-warning-primary",
   error: "bg-error-primary text-utility-red-700",
   info: "bg-utility-blue-50 text-utility-blue-600",
+};
+
+/* ── WASH_RING — the complete hairline for a {@link WASH} surface, per tone ───────
+ *
+ * One cell is the WHOLE edge (`ring-1 ring-inset` ＋ its colour), so a consumer writes
+ * `WASH_RING[tone]` and never assembles a ring from parts. `ring-*` rather than `border-*` because a
+ * border grows the box by 2px where an inset ring does not — the defect that deleted Badge's
+ * `modern`, and here it would move a strip's text off the grid its ringless siblings sit on.
+ *
+ * `neutral` is the one row a WASH surface needs UNCONDITIONALLY, and that is a measurement rather
+ * than a taste: it is the one tone with no hue to delineate itself, and on Toast's real card
+ * (canvas-normalised, both themes) `bg-secondary` against `bg-primary` is 1.05:1 light / 1.06:1
+ * dark — no visible container at all, so the glyph floats where its five siblings sit in a circle.
+ * The ring lands at 1.18:1 / 1.28:1 and is not a new value to justify: it is
+ * `--color-border-secondary`, the same hairline every outlined `Card` draws.
+ *
+ * The five hues take their `utility-<hue>-200` stop — SUBTLE's edge, verbatim, because SUBTLE is
+ * already "a `-50` tint takes a `-200` hairline" and WASH's fills are those same soft tints. So this
+ * mints NO new role: the alternative (`border-brand` / `border-success` / `border-warning` /
+ * `border-error_subtle` ＋ a blue with no role at all) is four semantic roles and one gap, five
+ * values from three different rank systems that were never measured against each other.
+ *
+ * `neutral` is the one cell that does NOT come from the utility ramp, because its FILL does not
+ * either: `bg-secondary` is a surface role, so its edge is the surface edge. Read as an inconsistency
+ * in a diff; it is the same rule applied to a different fill. */
+export const WASH_RING: Record<SemanticColor, string> = {
+  neutral: "ring-1 ring-secondary ring-inset",
+  brand: "ring-1 ring-utility-brand-200 ring-inset",
+  success: "ring-1 ring-utility-green-200 ring-inset",
+  warning: "ring-1 ring-utility-amber-200 ring-inset",
+  error: "ring-1 ring-utility-red-200 ring-inset",
+  info: "ring-1 ring-utility-blue-200 ring-inset",
 };
 
 /* ── OUTLINE — a card chip: `bg` surface + a 1px INSET RING + tone text, no fill ─
@@ -274,9 +304,11 @@ export const FG_HOVER: Record<SemanticColor, string> = {
  * to be written into the value. (The rule vocabulary hit the same wall and answered it the same way.)
  * The fills are nonetheless the same values — keep them in step.
  *
- * `neutral` differs from `WASH.neutral` on purpose: this is a hover wash on the page surface
- * (`bg-secondary`), where WASH's neutral is a resting container that also needs a hairline to be
- * visible at all. `data-[loading]:` rides along because a loading control holds its hover surface. */
+ * `neutral` carries the same fill as `WASH.neutral` and no ring, and that is not an oversight: a
+ * hover wash is TRANSIENT and its visibility comes from the change, where WASH's neutral is a resting
+ * container that needs {@link WASH_RING} to be seen at all (1.05:1 measured). A ring appearing on
+ * hover would also resize nothing but repaint an edge that is not there at rest — a flicker, not an
+ * affordance. `data-[loading]:` rides along because a loading control holds its hover surface. */
 export const WASH_HOVER: Record<SemanticColor, string> = {
   neutral: "hover:bg-secondary data-[loading]:bg-secondary",
   brand: "hover:bg-brand-primary data-[loading]:bg-brand-primary",

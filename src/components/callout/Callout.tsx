@@ -14,8 +14,10 @@ import { Illustration, type IllustrationType } from "../illustration/Illustratio
  * `color` and a caller-supplied `icon`/copy rather than four components.
  *
  * **Naming.** `Callout` here is the FULL-PANEL block. An inline banner/alert (a form-level notice,
- * a docs admonition) is a different component and must take a different name — `Banner` or
- * `Notice`. Do not overload this one.
+ * a docs admonition) is a different component, and it now exists: **`<InlineBanner>`**. Do not
+ * overload this one. The split is the reason both ship — this one stands IN for content that is
+ * absent, which is why everything in it centres and why it offers a `size` up to page scale; that
+ * one sits BESIDE content that is present, so it is one left-aligned tinted strip.
  *
  * Drop it into a `<Table empty>`, an empty tab, an empty list, a 404 body — anywhere a region
  * would otherwise render nothing and leave the user wondering whether it broke.

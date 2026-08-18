@@ -2,7 +2,7 @@ import { Toast as BaseToast } from "@base-ui/react/toast";
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
-import { FILL, WASH, type SemanticColor } from "../../lib/color";
+import { FILL, WASH, WASH_RING, type SemanticColor } from "../../lib/color";
 import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
 import { LabelsContext, useLabels, usePublishedLabels } from "../../lib/labels";
 import { LinkOrButton, useLinkResolver } from "../../lib/link";
@@ -541,8 +541,15 @@ const TYPE_COLOR: Record<ToastType, SemanticColor> = {
 /* The icon circle's fill + glyph is `lib/color.ts`'s `WASH`, read through `TYPE_COLOR` — the same
  * indirection the countdown bar already used. There is no per-type tint table here any more: this
  * component used to carry one keyed by TOAST TYPE, and a table keyed by type is what allowed `info`
- * to have no row of its own. `neutral`'s hairline (the one row with a ring) and the reasoning behind
- * every glyph step live with the values, in `WASH`.
+ * to have no row of its own. The reasoning behind every glyph step lives with the values, in `WASH`.
+ *
+ * The `neutral` hairline is `WASH_RING`'s, applied HERE and only to that tone. It used to be baked
+ * into `WASH.neutral`; splitting the tables moved the decision to the call site, and this circle's
+ * answer is fixed rather than a prop: a `size-9` glyph container with no hue reads as nothing at all
+ * without it (1.05:1 measured), and Toast exposes no tone axis for a caller to hang a switch on. The
+ * five hued rows deliberately do NOT take a ring — a circle already delineates itself, so a hairline
+ * would be a second edge. `InlineBanner`, whose strip IS the surface, makes the same edge optional
+ * through `bordered`.
  *
  * (The old note here claimed an `info` row would be "an invented value nothing renders" because the
  * library has no `--color-bg-info-soft`. It was circular — `info` rendered nothing only because
@@ -961,7 +968,7 @@ function ToastList({ position, stacked, countdown }: { position: ToastPosition; 
           <BaseToast.Root key={item.id} toast={item} swipeDirection={swipeDirection} data-slot="toast" className={cn("group/toast", rootClassName)}>
             <BaseToast.Content className={cn(CONTENT, compact ? CONTENT_ALIGN.compact : CONTENT_ALIGN.tall, stacked && CONTENT_STACKED)}>
               {leading === undefined ? (
-                <span className={cn(ICON_CIRCLE, WASH[TYPE_COLOR[type]])} aria-hidden="true">
+                <span className={cn(ICON_CIRCLE, WASH[TYPE_COLOR[type]], TYPE_COLOR[type] === "neutral" && WASH_RING.neutral)} aria-hidden="true">
                   <TypeIcon type={type} />
                 </span>
               ) : (

@@ -27,9 +27,12 @@ One shape covers four situations that look identical and read differently:
 | The request failed              | `error`             | Try again            |
 | You are offline                 | `warning`           | Refresh              |
 
-> **Naming.** `Callout` is the **full-panel** block. A future _inline_ banner or alert (a form-level
-> notice, a docs admonition) is a different component and must take a different name — `Banner` or
-> `Notice`. Do not overload this one.
+> **Naming.** `Callout` is the **full-panel** block. The _inline_ banner or alert (a form-level
+> notice, a docs admonition) is a different component, and it exists:
+> [`InlineBanner`](./inline-banner.md). Do not overload this one. Keep the distinction — it is the
+> reason both ship: a `Callout` stands IN for content that is absent, so it centres everything and
+> scales up to a page; an `InlineBanner` sits BESIDE content that is present, so it is one
+> left-aligned tinted strip at one size.
 
 ## Usage
 
@@ -144,5 +147,5 @@ button hover / focus-visible / active / disabled treatments unchanged.
 - ✅ Give a next step when one exists; an empty state with no way forward is a dead end.
 - ✅ Reach for `illustration` at page scale (a first run, a 404, a whole empty tab) and `icon`
   inside a card or a table body, where a drawing out-shouts the surrounding UI.
-- ❌ Don't use it for an inline banner or a form-level error — that is a different component.
+- ❌ Don't use it for an inline banner or a form-level error — that is [`InlineBanner`](./inline-banner.md).
 - ❌ Don't put a form, a table, or arbitrary JSX in it.
