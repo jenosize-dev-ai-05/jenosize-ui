@@ -198,7 +198,7 @@ export function buildCatalog(root) {
       title,
       status,
       import: subpaths[slug] ?? null,
-      playground: `#/components/${slug}`,
+      playground: `/components/${slug}`,
       specPath: hasSpec ? specRel : null,
       spec,
     };

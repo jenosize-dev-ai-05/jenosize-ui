@@ -206,7 +206,7 @@ recourse was to intercept `onNavigate`, `preventDefault`, and re-implement routi
 also means re-implementing the `metaKey || ctrlKey || shiftKey || button !== 0` guard, and that is
 exactly how ⌘-click support gets lost in one app and not another.
 
-## This register: twelve sites
+## This register: thirteen sites
 
 A **site** is one place the library turns an `href` into an element — so `Toast`'s `primary` and
 `secondary` shapes are two (two distinct elements), while `Table`'s row action is one (`display: "link"`
@@ -224,6 +224,7 @@ being read.
 | `DropdownMenu`      | action item                                                |
 | `Toast`             | action row — **both** the `primary` and `secondary` shapes |
 | `Callout`           | action                                                     |
+| `InlineBanner`      | action                                                     |
 | `Table`             | row action (`display: "link"` and `"icon"`)                |
 | `Breadcrumb`        | crumb                                                      |
 

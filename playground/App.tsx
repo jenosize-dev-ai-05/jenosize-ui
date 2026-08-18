@@ -1,12 +1,12 @@
 import * as React from "react";
 
-import { ToastProvider } from "../src";
+import { JenosizeUIProvider, ToastProvider } from "../src";
 
 import { bySlug } from "./components-registry";
 import { Shell } from "./layout/Shell";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OverviewPage } from "./pages/OverviewPage";
-import { useHashRoute } from "./router";
+import { RouterLink, useRoute } from "./router";
 import { ToastConfigProvider } from "./toast-config";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 
@@ -40,21 +40,26 @@ function resolveRoute(route: string): { title: string; slug: string; wide: boole
 }
 
 export function App() {
-  const route = useHashRoute();
+  const route = useRoute();
   const { title, wide, element } = resolveRoute(route);
 
   return (
-    // The single provider, but with its props held in state so the Toast page's
-    // provider playground can drive them live (see ./toast-config).
-    <ToastConfigProvider>
-      {(toastConfig) => (
-        <>
-          <Shell title={title} wide={wide}>
-            {element}
-          </Shell>
-          <ToastProvider {...toastConfig} />
-        </>
-      )}
-    </ToastConfigProvider>
+    /* `link` is what keeps the playground a single-page app now that the URL is a real path: every
+       href the library renders — a nav row, a breadcrumb, a menu item — would otherwise be a full
+       document load. See `RouterLink` and `docs/link-policy.md`. */
+    <JenosizeUIProvider link={RouterLink}>
+      {/* The single provider, but with its props held in state so the Toast page's
+          provider playground can drive them live (see ./toast-config). */}
+      <ToastConfigProvider>
+        {(toastConfig) => (
+          <>
+            <Shell title={title} wide={wide}>
+              {element}
+            </Shell>
+            <ToastProvider {...toastConfig} />
+          </>
+        )}
+      </ToastConfigProvider>
+    </JenosizeUIProvider>
   );
 }

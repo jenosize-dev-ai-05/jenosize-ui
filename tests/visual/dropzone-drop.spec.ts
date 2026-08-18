@@ -25,7 +25,7 @@ import { test, expect, type Page } from "@playwright/test";
  * no screenshots — so it is immune to baseline churn and runs on any platform.
  */
 
-const URL = "/#/components/dropzone";
+const URL = "/components/dropzone";
 
 /** The kitchen-sink playground's zone — the first one on the page, and the only one wired to a list. */
 async function zone(page: Page) {
@@ -199,7 +199,7 @@ test("a dropped FOLDER is refused, not silently swallowed, while `acceptDirector
 });
 
 test("`acceptDirectory` walks the folder, nested levels included", async ({ page }) => {
-  await page.getByRole("switch", { name: "acceptDirectory" }).first().click();
+  await page.getByRole("switch", { name: "Accept directory" }).first().click();
   await chip(page, /^Drop the folder invoices/).click();
 
   // The third one lives in `invoices/archive/`, so its arrival is the whole proof that the walk

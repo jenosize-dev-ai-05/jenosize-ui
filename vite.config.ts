@@ -32,6 +32,16 @@ export default defineConfig({
       "cmdk",
       "lucide-react",
       "react-hook-form",
+      // The Tiptap engine. Not optional politeness — WITHOUT these three the spike page throws
+      // "Invalid hook call … more than one copy of React in the same app" and the editor never
+      // mounts. There is only ONE react on disk (`react@19.2.7`), so it is not a duplicate install:
+      // `@tiptap/react` is discovered mid-session, pre-bundled on the fly into its own dep chunk,
+      // and that chunk ends up holding a SECOND module instance of React while the app keeps using
+      // the already-optimized `.vite/deps/react.js`. Two instances, one null hook dispatcher.
+      // Exactly the failure the comment above predicts, which is why the fix is the same list.
+      "@tiptap/core",
+      "@tiptap/react",
+      "@tiptap/starter-kit",
       // zod is the PLAYGROUND's own dep (FormPage uses it as a `check` predicate),
       // not part of the library contract — src/ never imports it.
       "zod",

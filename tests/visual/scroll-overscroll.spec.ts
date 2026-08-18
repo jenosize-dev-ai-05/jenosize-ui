@@ -30,7 +30,7 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
  * (asserted below), and `Table.test.tsx` holds the other link — that a table's rows really do sit inside
  * `[data-scroll-viewport]`, so what is proven here reaches them.
  */
-const URL = "/#/components/scroll-area";
+const URL = "/components/scroll-area";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {

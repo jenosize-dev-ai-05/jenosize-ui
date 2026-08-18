@@ -34,7 +34,7 @@ const FLAG_STUB = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30
  * rings TODAY, and that ring moves on its own each night regardless of the value shown. A page can
  * only opt out of the wall clock by not drawing a calendar at all.
  */
-const PIN_CLOCK = new Set(["date-picker", "calendar", "date-input", "provider"]);
+const PIN_CLOCK = new Set(["date-picker", "date-calendar", "calendar", "date-input", "provider"]);
 
 /**
  * The instant every pinned page renders at: **Wed 5 Aug 2026, 12:00 local.**
@@ -66,7 +66,7 @@ for (const item of ready) {
       await page.route("**/i.pravatar.cc/**", (route) => route.fulfill({ status: 200, contentType: "image/svg+xml", body: AVATAR_STUB }));
       await page.route("**/flagcdn.com/**", (route) => route.fulfill({ status: 200, contentType: "image/svg+xml", body: FLAG_STUB }));
 
-      await page.goto(`/#/components/${item.slug}`);
+      await page.goto(`/components/${item.slug}`);
       await page.waitForLoadState("networkidle");
 
       /* Wait for the LAYOUT to hold still, not just for the network to go quiet.

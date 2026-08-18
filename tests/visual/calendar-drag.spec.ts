@@ -17,7 +17,7 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
  * platform.
  */
 
-const WEEK_URL = "/#/components/calendar";
+const WEEK_URL = "/components/calendar";
 
 /**
  * The page's demo events are relative to TODAY, so the clock is frozen here rather than in the data.
@@ -90,7 +90,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(PINNED_NOW);
   // Theme pinned through the URL override, never the tab's toggle — a human toggling elsewhere must
   // not be able to change what this measures.
-  await page.goto(`/?theme=light${WEEK_URL}`);
+  await page.goto(`${WEEK_URL}?theme=light`);
   await page.waitForLoadState("networkidle");
 });
 
@@ -308,7 +308,7 @@ test("touch: a long-press drags, and a quick swipe still scrolls the grid", asyn
   const context = await browser.newContext({ hasTouch: true, baseURL: "http://localhost:5173", viewport: { width: 1280, height: 900 } });
   const touchPage = await context.newPage();
   try {
-    await touchPage.goto(`/?theme=light${WEEK_URL}`);
+    await touchPage.goto(`${WEEK_URL}?theme=light`);
     await touchPage.waitForLoadState("networkidle");
 
     const stage = touchPage.locator('[data-scene="reschedule"]');

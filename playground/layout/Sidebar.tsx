@@ -3,7 +3,7 @@ import * as React from "react";
 import { Badge, cn, SidebarNavigation } from "../../src";
 import { REGISTRY } from "../components-registry";
 import { useChangedComponents } from "../dev/useChangedComponents";
-import { useHashRoute } from "../router";
+import { useRoute } from "../router";
 
 import type { NavItem, NavLink } from "../../src";
 import type { ChangeFlag } from "../dev/changed-components";
@@ -34,7 +34,7 @@ function tag(flag: ChangeFlag | undefined, soon: boolean): React.ReactNode {
 }
 
 export function Sidebar({ open, onClose }: SidebarProps) {
-  const route = useHashRoute();
+  const route = useRoute();
   // Dev-only, derived from `git status` — empty (and never fetched) in a build or with
   // `?changed=off`. See `playground/dev/`.
   const changed = useChangedComponents();
@@ -46,7 +46,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     // light only whichever one the walk reached first.
     const linkOf = (slug: string, title: string, todo: boolean): NavLink => ({
       label: title,
-      href: `#/components/${slug}`,
+      href: `/components/${slug}`,
       match: "exact",
       trailing: tag(changed[slug], todo),
     });
@@ -71,7 +71,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       if (links.length > 0) pinned.push({ group: `${label} (${links.length})`, items: links });
     }
 
-    return [{ label: "Overview", href: "#/" }, ...pinned, ...groups.map((group) => ({ group: group.label, items: group.links }))];
+    return [{ label: "Overview", href: "/" }, ...pinned, ...groups.map((group) => ({ group: group.label, items: group.links }))];
   }, [changed]);
 
   return (
@@ -96,7 +96,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           brand={{
             logo: <div className="grid size-8 place-items-center rounded-md bg-brand-solid font-sans text-sm font-semibold text-fg-white">J</div>,
             name: "jenosize-ui",
-            href: "#/",
+            href: "/",
           }}
           className="h-full"
         />
@@ -107,5 +107,5 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
 /** The slug back out of a row's href — the links are built from the registry, so this always hits. */
 function slugOf(link: NavLink): string {
-  return link.href?.replace("#/components/", "") ?? "";
+  return link.href?.replace("/components/", "") ?? "";
 }
