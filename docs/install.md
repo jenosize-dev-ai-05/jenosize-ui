@@ -210,11 +210,44 @@ on **Tailwind v4** (no `tailwind.config.js` needed). In your global stylesheet:
 - `@source` is **required**: Tailwind does not scan `node_modules`, so without it the utility classes
   used inside `jenosize-ui` produce no CSS. Point it at the installed package's `dist` (or `src` if you ship
   source). Adjust the relative path to your CSS file's location.
+- **Point it at the whole `dist` directory — never at a single entry file.** `dist/button.js` is a
+  562-byte **re-export stub**; every class string lives in the shared `chunk-*.js` files beside it, so
+  a "just the components I use" glob emits **nothing** and the failure is silent — a `<Button>` that
+  renders with no fill, no radius and no ring, discovered by eye. Measured: `@source ".../dist"` →
+  158,661 bytes; `@source ".../dist/button.js"` → 30,903 bytes, which is **byte-identical to the
+  tokens-and-preflight floor with no `@source` at all**. There is no supported way to narrow the glob
+  per component; see _CSS weight_ below for why you do not need one.
 - `theme.css` already includes `@custom-variant dark (&:where(.dark, .dark *))`, so **class-based dark
   mode** works: toggle `class="dark"` on `<html>`.
 - If you took the **prebuilt-dist** path and prefer not to let Tailwind regenerate utilities, you may
   instead `@import "jenosize-ui/styles.css";` for the precompiled CSS. Most apps want the `@source`
   approach so lib + app utilities are merged and de-duplicated by one Tailwind pass.
+
+### CSS weight — one number, and why it is not worth splitting
+
+The whole library's CSS is **~25 KB gzipped** (158 KB raw), and both paths land within 1% of each
+other — the precompiled `styles.css` scans `src/`, the `@source` path scans `dist/`, and they emit the
+same set:
+
+| What                                                 | raw     | gzip       |
+| ---------------------------------------------------- | ------- | ---------- |
+| tokens + Tailwind preflight (the floor, unavoidable) | 30,903  | 5,215      |
+| ＋ every utility across all 55 components            | 158,661 | **25,257** |
+| shipped `jenosize-ui/styles.css` (precompiled)       | 157,712 | 24,995     |
+
+Two things that make the real cost lower than the table:
+
+- **On the `@source` path the marginal cost is well under 20 KB**, because Tailwind runs ONE pass over
+  your app and the library together. Every utility your own code already uses (`flex`, `px-3`,
+  `rounded-lg`, …) is emitted once, not twice — only the library's unique utilities are new bytes. The
+  25 KB figure is the worst case: an app that writes no Tailwind of its own.
+- **The 5.2 KB floor is deliberate and not reducible.** `theme.css` opens with `@theme static`, which
+  turns OFF Tailwind's custom-property tree-shaking; with a bare `@theme`, 9 of the 127 declared
+  `--color-*` were pruned out of `:root` and `token()` began returning `var()`s that resolve to
+  nothing. The reasoning is written out at the top of `src/styles/theme.css`.
+
+Splitting the remaining ~20 KB per component would require chunking `dist/` around CSS rather than
+around JS, and would trade away the app-side dedupe above. It is not planned.
 
 ### Fonts — the library ships none, and loading them is your job
 

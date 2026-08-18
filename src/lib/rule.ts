@@ -50,6 +50,14 @@
  *  connector all spell them the same way, so callers never guess. */
 export type RuleTexture = "line" | "dot" | "dashed";
 
+/** The three textures as a VALUE, in the order a picker offers them — plainest first.
+ *
+ *  It exists because a consumer that lets a person CHOOSE a texture has to enumerate them, and a
+ *  hand-typed list at that call site is a fourth texture waiting to be forgotten. The type is
+ *  derived from this rather than the other way round, so the two cannot drift.
+ *  (`RichTextEditor`'s divider strip is the first such consumer.) */
+export const RULE_TEXTURES = ["line", "dashed", "dot"] as const satisfies readonly RuleTexture[];
+
 /** `y` — a HORIZONTAL rule, separating stacked rows. `x` — a VERTICAL one, separating side-by-side
  *  columns. Named after the axis a rule SEPARATES, never the dimension it sets: `h-px` reads as a
  *  height and tells the reader nothing about which way the list runs. Same convention as
@@ -189,6 +197,10 @@ export const RULE_WEIGHT_AFTER: Record<RuleTexture, Record<RuleAxis, string>> = 
 /** The two weight steps. `thick` doubles the ink (1px → 2px) for a deliberate heavy break; the colour
  *  axis for emphasis is {@link RuleTone}, and the two are independent. */
 export type RuleWeight = "hairline" | "thick";
+
+/** The two weight steps as a VALUE, lightest first — {@link RULE_TEXTURES}' reason, applied to the
+ *  other axis a picker has to enumerate. */
+export const RULE_WEIGHTS = ["hairline", "thick"] as const satisfies readonly RuleWeight[];
 
 /*
  * **All three textures take a weight, `dot` included.** An earlier draft excluded it on the grounds
