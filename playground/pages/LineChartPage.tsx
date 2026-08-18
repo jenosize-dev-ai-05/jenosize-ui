@@ -6,7 +6,6 @@ import { CodeBlock } from "../ui/CodeBlock";
 import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlToggle } from "../ui/controls/ControlToggle";
-import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { LabelsBlock } from "../ui/LabelsBlock";
@@ -183,7 +182,7 @@ function KitchenSink() {
         controls={
           <ControlPanel>
             <ControlSelect
-              label="curve"
+              label="Curve"
               value={cfg.curve}
               options={[
                 { value: "monotone", label: "monotone" },
@@ -192,27 +191,24 @@ function KitchenSink() {
               ]}
               onChange={(v) => set("curve", v)}
             />
-            <Field label="palette">
-              <SegmentedControl value={cfg.palette} options={PALETTE_OPTIONS} onChange={(v) => set("palette", v)} />
-            </Field>
-            <Field label="legend">
-              <SegmentedControl
-                value={cfg.legend}
-                options={[
-                  { value: "top", label: "top" },
-                  { value: "right", label: "right" },
-                  { value: "bottom", label: "bottom" },
-                  { value: "left", label: "left" },
-                  { value: "none", label: "none" },
-                ]}
-                onChange={(v) => set("legend", v)}
-              />
-            </Field>
-            <ControlToggle label="dots" checked={cfg.dots} onChange={(v) => set("dots", v)} hint="a marker at every point" />
-            <ControlToggle label="dashed" checked={cfg.dashed} onChange={(v) => set("dashed", v)} hint="a dashed stroke, for a target or a forecast" />
-            <ControlToggle label="grid" checked={cfg.grid} onChange={(v) => set("grid", v)} />
-            <ControlToggle label="tooltip" checked={cfg.tooltip} onChange={(v) => set("tooltip", v)} />
-            <ControlSelect label="tooltipTone" value={cfg.tooltipTone} options={TOOLTIP_TONES} onChange={(v) => set("tooltipTone", v)} />
+            <SegmentedControl label="Palette" value={cfg.palette} options={PALETTE_OPTIONS} onChange={(v) => set("palette", v)} />
+            <SegmentedControl
+              label="Legend"
+              value={cfg.legend}
+              options={[
+                { value: "top", label: "top" },
+                { value: "right", label: "right" },
+                { value: "bottom", label: "bottom" },
+                { value: "left", label: "left" },
+                { value: "none", label: "none" },
+              ]}
+              onChange={(v) => set("legend", v)}
+            />
+            <ControlToggle label="Dots" checked={cfg.dots} onChange={(v) => set("dots", v)} hint="a marker at every point" />
+            <ControlToggle label="Dashed" checked={cfg.dashed} onChange={(v) => set("dashed", v)} hint="a dashed stroke, for a target or a forecast" />
+            <ControlToggle label="Grid" checked={cfg.grid} onChange={(v) => set("grid", v)} />
+            <ControlToggle label="Tooltip" checked={cfg.tooltip} onChange={(v) => set("tooltip", v)} />
+            <ControlSelect label="Tooltip tone" value={cfg.tooltipTone} options={TOOLTIP_TONES} onChange={(v) => set("tooltipTone", v)} />
           </ControlPanel>
         }
         footer={<CodeBlock code={buildSinkCode(cfg)} />}
@@ -360,7 +356,7 @@ function SeriesCountStory() {
       controls={
         <ControlPanel>
           <NumberInput
-            label="series"
+            label="Series"
             value={cfg.count}
             onValueChange={(v) => set("count", clampCount(v))}
             min={1}
@@ -368,16 +364,13 @@ function SeriesCountStory() {
             step={1}
             hint="1–20. The default palette has six steps; `custom` has nine."
           />
-          <Field label="jump to">
-            <SegmentedControl
-              value={String(cfg.count)}
-              options={COUNT_PRESETS.map((n) => ({ value: n, label: n }))}
-              onChange={(v) => set("count", Number(v))}
-            />
-          </Field>
-          <Field label="palette">
-            <SegmentedControl value={cfg.palette} options={PALETTE_OPTIONS} onChange={(v) => set("palette", v)} />
-          </Field>
+          <SegmentedControl
+            label="Jump to"
+            value={String(cfg.count)}
+            options={COUNT_PRESETS.map((n) => ({ value: n, label: n }))}
+            onChange={(v) => set("count", Number(v))}
+          />
+          <SegmentedControl label="Palette" value={cfg.palette} options={PALETTE_OPTIONS} onChange={(v) => set("palette", v)} />
         </ControlPanel>
       }
       footer={<CodeBlock code={buildSeriesCode(cfg)} />}

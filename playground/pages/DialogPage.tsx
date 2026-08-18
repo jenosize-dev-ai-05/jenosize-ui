@@ -257,7 +257,7 @@ function DialogPlayground() {
             value={cfg.backdrop}
             options={OVERLAY_BACKDROPS}
             onChange={(v) => set("backdrop", v)}
-            hint="`blur` trades the 50% curtain for a 20% wash ＋ a 6px frost — open the dialog: layout still reads, content does not."
+            hint="`blur` trades the curtain for a wash ＋ a frost."
           />
           <ControlToggle label="Footer actions" checked={cfg.footer} onChange={(v) => set("footer", v)} />
           <ControlToggle label="Show close icon" checked={cfg.showClose} onChange={(v) => set("showClose", v)} />

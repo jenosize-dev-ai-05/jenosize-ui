@@ -532,24 +532,24 @@ function KitchenSink() {
         }
         controls={
           <>
-            <ControlSelect label="size" value={state.size} options={SIZES} onChange={(v) => set("size", v)} />
-            <ControlSelect label="treatment" value={state.treatment} options={TREATMENTS} onChange={(v) => set("treatment", v)} />
-            <ControlSelect label="dividers (chrome seams)" value={state.dividers} options={TABLE_DIVIDERS} onChange={(v) => set("dividers", v)} />
-            <ControlSelect label="rowHover" value={state.rowHover} options={ROW_HOVERS} onChange={(v) => set("rowHover", v)} />
-            <ControlSelect label="selection" value={state.selection} options={SELECTIONS} onChange={(v) => set("selection", v)} />
-            <ControlSelect label="rowActions" value={state.actions} options={ACTION_PRESETS} onChange={(v) => set("actions", v)} />
-            <ControlSelect label="responsive" value={state.responsive} options={RESPONSIVE} onChange={(v) => set("responsive", v)} />
-            <ControlSelect label="rowClick" value={state.rowClick} options={ROW_CLICKS} onChange={(v) => set("rowClick", v)} />
+            <ControlSelect label="Size" value={state.size} options={SIZES} onChange={(v) => set("size", v)} />
+            <ControlSelect label="Treatment" value={state.treatment} options={TREATMENTS} onChange={(v) => set("treatment", v)} />
+            <ControlSelect label="Dividers (chrome seams)" value={state.dividers} options={TABLE_DIVIDERS} onChange={(v) => set("dividers", v)} />
+            <ControlSelect label="Row hover" value={state.rowHover} options={ROW_HOVERS} onChange={(v) => set("rowHover", v)} />
+            <ControlSelect label="Selection" value={state.selection} options={SELECTIONS} onChange={(v) => set("selection", v)} />
+            <ControlSelect label="Row actions" value={state.actions} options={ACTION_PRESETS} onChange={(v) => set("actions", v)} />
+            <ControlSelect label="Responsive" value={state.responsive} options={RESPONSIVE} onChange={(v) => set("responsive", v)} />
+            <ControlSelect label="Row click" value={state.rowClick} options={ROW_CLICKS} onChange={(v) => set("rowClick", v)} />
             <ControlToggle label="Column filters" checked={state.filters} onChange={(v) => set("filters", v)} />
-            <ControlToggle label="toolbar" checked={state.toolbar} onChange={(v) => set("toolbar", v)} />
+            <ControlToggle label="Toolbar" checked={state.toolbar} onChange={(v) => set("toolbar", v)} />
             <ControlToggle label="Card header" checked={state.header} onChange={(v) => set("header", v)} />
-            <ControlToggle label="bulkActions" checked={state.bulk} onChange={(v) => set("bulk", v)} />
-            <ControlToggle label="disabledRows" checked={state.disabled} onChange={(v) => set("disabled", v)} />
-            <ControlToggle label="pagination" checked={state.pagination} onChange={(v) => set("pagination", v)} />
-            <ControlToggle label="stickyHeader" checked={state.sticky} onChange={(v) => set("sticky", v)} />
-            <ControlToggle label="loading" checked={state.loading} onChange={(v) => set("loading", v)} />
-            <ControlToggle label="empty" checked={state.empty} onChange={(v) => set("empty", v)} />
-            <ControlToggle label="error" checked={state.error} onChange={(v) => set("error", v)} />
+            <ControlToggle label="Bulk actions" checked={state.bulk} onChange={(v) => set("bulk", v)} />
+            <ControlToggle label="Disabled rows" checked={state.disabled} onChange={(v) => set("disabled", v)} />
+            <ControlToggle label="Pagination" checked={state.pagination} onChange={(v) => set("pagination", v)} />
+            <ControlToggle label="Sticky header" checked={state.sticky} onChange={(v) => set("sticky", v)} />
+            <ControlToggle label="Loading" checked={state.loading} onChange={(v) => set("loading", v)} />
+            <ControlToggle label="Empty" checked={state.empty} onChange={(v) => set("empty", v)} />
+            <ControlToggle label="Error" checked={state.error} onChange={(v) => set("error", v)} />
           </>
         }
         footer={<CodeBlock code={buildTableCode(state)} />}

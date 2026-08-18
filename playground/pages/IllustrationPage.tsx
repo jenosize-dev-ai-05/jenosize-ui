@@ -83,7 +83,7 @@ function KitchenSink() {
         description="Every prop, live. Step through the sizes on one type — they are separate drawings, so the confetti and the shadow change, not just the scale."
       />
       <Card variant="outlined" padding="lg" className="flex flex-col gap-6">
-        <ControlPanel className="grid grid-cols-2 items-end gap-4">
+        <ControlPanel columns={2}>
           <ControlSelect label="Type" value={type} options={TYPES} onChange={setType} />
           <ControlSelect label="Size" value={size} options={SIZES} onChange={setSize} />
         </ControlPanel>
@@ -130,7 +130,7 @@ function InCalloutStory() {
       layout="stack"
       stageClassName="min-h-[380px]"
       controls={
-        <ControlPanel className="grid grid-cols-2 items-end gap-4">
+        <ControlPanel columns={2}>
           <ControlSelect label="Type" value={type} options={TYPES} onChange={setType} />
         </ControlPanel>
       }
@@ -184,7 +184,7 @@ function NotFoundStory() {
           <p className="text-md text-tertiary">The link may be broken, or the page may have been moved.</p>
         </div>
 
-        <Button variant="primary" render={<a href="#/components/illustration" />}>
+        <Button variant="primary" render={<a href="/components/illustration" />}>
           Back to dashboard
         </Button>
       </div>

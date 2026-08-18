@@ -1420,7 +1420,7 @@ const showDestructiveUndo = () =>
 const showLinkAction = () =>
   toast.success("Invoice paid", {
     description: "USD 2,400.00 · receipt #8412",
-    actions: [{ label: "View invoice", href: "#/components/toast" }],
+    actions: [{ label: "View invoice", href: "/components/toast" }],
   });
 const showExternalLinkAction = () =>
   toast.info("Base UI released 1.7", {

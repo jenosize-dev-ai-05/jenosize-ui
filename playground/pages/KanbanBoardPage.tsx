@@ -12,6 +12,7 @@ import { Progress } from "../../src/components/progress/Progress";
 import { Switch } from "../../src/components/switch/Switch";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
+import { ControlPanel } from "../ui/controls/ControlPanel";
 import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { ExampleBlock } from "../ui/ExampleBlock";
@@ -780,21 +781,16 @@ function KitchenSink() {
     <StoryPlayground
       bareStage
       controls={
-        <div className="flex flex-col gap-4">
+        <ControlPanel>
           <ControlSelect label="size" onChange={setSize} options={KANBAN_SIZES} value={size} />
-          <ControlToggle
-            checked={bordered}
-            hint="Off drops each column's edge AND fill — for a board already inside a framed region. The cards always keep their box."
-            label="bordered"
-            onChange={setBordered}
-          />
-          <Switch checked={loading} label="loading" onCheckedChange={setLoading} />
-          <Switch checked={glyph} label="column leading glyph" onCheckedChange={setGlyph} />
-          <Switch checked={collapsible} label="collapsible columns" onCheckedChange={setCollapsible} />
-          <Switch checked={lanes} label="swimlanes" onCheckedChange={setLanes} />
-          <Switch checked={reorder} label="column reorder" onCheckedChange={setReorder} />
-          <Switch checked={grip} label={'handle="grip"'} onCheckedChange={setGrip} />
-        </div>
+          <ControlToggle checked={bordered} hint="Off drops each column's edge AND fill." label="bordered" onChange={setBordered} />
+          <ControlToggle checked={loading} label="loading" onChange={setLoading} />
+          <ControlToggle checked={glyph} label="column leading glyph" onChange={setGlyph} />
+          <ControlToggle checked={collapsible} label="collapsible columns" onChange={setCollapsible} />
+          <ControlToggle checked={lanes} label="swimlanes" onChange={setLanes} />
+          <ControlToggle checked={reorder} label="column reorder" onChange={setReorder} />
+          <ControlToggle checked={grip} label={'handle="grip"'} onChange={setGrip} />
+        </ControlPanel>
       }
       description="Every axis at once. Drag a card, walk it with the keyboard, opt a column into collapsing, turn on lanes. Collapse one under `plain` to see the rail keep its well."
       footer={<CodeBlock code={buildBoardCode({ bordered, collapsible, glyph, grip, lanes, loading, reorder, size })} />}
@@ -901,7 +897,7 @@ function TwoCardDesigns() {
   return (
     <StoryPlayground
       bareStage
-      controls={<Switch checked={compact} label="compact card" onCheckedChange={setCompact} />}
+      controls={<ControlToggle checked={compact} label="compact card" onChange={setCompact} />}
       description="The same board, the same slots, two `card()` functions. Nothing else says 'the card is yours' as fast."
       footer={<CodeBlock code={TWO_CARDS_CODE} />}
       layout="stack"

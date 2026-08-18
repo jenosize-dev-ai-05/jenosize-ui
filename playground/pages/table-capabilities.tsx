@@ -608,7 +608,7 @@ function OverflowBlock() {
       preview={<Table table={table} size="sm" />}
       controls={
         <>
-          <ControlSelect label="overflow" value={mode} options={OVERFLOW_MODES} onChange={setMode} />
+          <ControlSelect label="Overflow" value={mode} options={OVERFLOW_MODES} onChange={setMode} />
           <Note className="col-span-full sm:col-span-3">{OVERFLOW_NOTE[mode]}</Note>
         </>
       }
@@ -767,11 +767,11 @@ function ToolbarBandBlock() {
       preview={<Table table={table} size="sm" toolbar={toolbar} />}
       controls={
         <>
-          <ControlToggle label="toolbar prop" checked={band} onChange={setBand} />
-          <ControlToggle label="search" checked={search} onChange={setSearch} />
-          <ControlToggle label="columnVisibility" checked={columnVisibility} onChange={setColumnVisibility} />
-          <ControlToggle label="actions" checked={actions} onChange={setActions} />
-          <ControlToggle label="filter on columns" checked={filters} onChange={setFilters} />
+          <ControlToggle label="Toolbar prop" checked={band} onChange={setBand} />
+          <ControlToggle label="Search" checked={search} onChange={setSearch} />
+          <ControlToggle label="Column visibility" checked={columnVisibility} onChange={setColumnVisibility} />
+          <ControlToggle label="Actions" checked={actions} onChange={setActions} />
+          <ControlToggle label="Filter on columns" checked={filters} onChange={setFilters} />
           <Readout label="Declared filters" value={String(declaredFilters)} />
           <Readout label="Controls shown" value={String(shownFilters)} />
           <Note className="col-span-full">
@@ -1326,10 +1326,10 @@ function HeaderBlock() {
       }
       controls={
         <>
-          <ControlToggle label="title" checked={title} onChange={setTitle} />
-          <ControlToggle label="badge" checked={badge} onChange={setBadge} />
-          <ControlToggle label="description" checked={description} onChange={setDescription} />
-          <ControlToggle label="headerActions" checked={actions} onChange={setActions} />
+          <ControlToggle label="Title" checked={title} onChange={setTitle} />
+          <ControlToggle label="Badge" checked={badge} onChange={setBadge} />
+          <ControlToggle label="Description" checked={description} onChange={setDescription} />
+          <ControlToggle label="Header actions" checked={actions} onChange={setActions} />
         </>
       }
       footer={
@@ -1403,7 +1403,7 @@ function SelectionBlock() {
       preview={<Table table={table} size="sm" pagination pageSizeOptions={[5, 10, 25]} />}
       controls={
         <>
-          <ControlSelect label="selection" value={mode} options={SELECTION_MODES} onChange={setMode} />
+          <ControlSelect label="Selection" value={mode} options={SELECTION_MODES} onChange={setMode} />
           <Readout label="selectionState" value={table.selectionState} />
           <Readout label="Selected" value={`${table.selection.size} of ${table.totalRows}`} />
           <Button size="sm" variant="secondary" className="self-end" disabled={table.selection.size === 0} onClick={table.clearSelection}>
@@ -1551,7 +1551,7 @@ type RowComposition = (typeof ROW_COMPOSITIONS)[number]["value"];
 function compositionSlots(row: Member, composition: RowComposition): readonly RowActionSlot[] {
   // A real anchor, not an onClick that calls the router — so ⌘-click and "copy link address" work.
   // It points at this page, so the demo does not navigate away.
-  const href = `#/components/table?member=${row.id}`;
+  const href = `/components/table?member=${row.id}`;
   const del = {
     label: "Delete",
     color: "error" as const,
@@ -1654,7 +1654,7 @@ function RowActionsBlock() {
       preview={<Table table={table} size="sm" rowActions={(row) => compositionSlots(row, composition)} />}
       controls={
         <>
-          <ControlSelect label="row composition" value={composition} options={ROW_COMPOSITIONS} onChange={setComposition} />
+          <ControlSelect label="Row composition" value={composition} options={ROW_COMPOSITIONS} onChange={setComposition} />
           <Note className="col-span-full sm:col-span-2">
             Every slot you write renders. There is <strong>no {"`max`"} and no auto-overflow</strong> — the row is the table&rsquo;s overflow mechanism, and the
             prop that used to cap this defaulted to <strong>3</strong> while its <C>slice()</C> kept the head, so the fourth action — by convention the
@@ -1879,7 +1879,7 @@ function RowClickBlock() {
       }
       controls={
         <>
-          <ControlSelect label="rowClick" value={mode} options={ROW_CLICK_MODES} onChange={setMode} />
+          <ControlSelect label="Row click" value={mode} options={ROW_CLICK_MODES} onChange={setMode} />
           <Note className="col-span-full sm:col-span-3">{ROW_CLICK_NOTE[mode]}</Note>
           <div className="col-span-full flex flex-wrap gap-3 text-sm">
             <Readout label="Last row opened" value={opened} />
@@ -2133,8 +2133,8 @@ function StickyBlock() {
       preview={<Table table={table} size="sm" stickyHeader={sticky} maxHeight={sticky ? Number(height) : undefined} />}
       controls={
         <>
-          <ControlToggle label="stickyHeader" checked={sticky} onChange={setSticky} />
-          <ControlSelect label="maxHeight" value={height} options={MAX_HEIGHTS} onChange={setHeight} />
+          <ControlToggle label="Sticky header" checked={sticky} onChange={setSticky} />
+          <ControlSelect label="Max height" value={height} options={MAX_HEIGHTS} onChange={setHeight} />
           <Note className="col-span-full sm:col-span-2">
             48 rows with <C>paginate: false</C>, so the scroller has something to do. Turn sticky off and the whole 48 render inline.
           </Note>
@@ -2280,9 +2280,9 @@ function PaginationBlock() {
       controls={
         <>
           <ControlToggle label="Footer" checked={footer} onChange={setFooter} />
-          <ControlSelect label="variant" value={variant} options={PAGINATION_VARIANTS} onChange={setVariant} />
-          <ControlToggle label="pageSizeOptions includes 8" checked={matchOptions} onChange={setMatchOptions} />
-          <ControlToggle label="goto — the object form" checked={gotoField} onChange={setGotoField} />
+          <ControlSelect label="Variant" value={variant} options={PAGINATION_VARIANTS} onChange={setVariant} />
+          <ControlToggle label="Page size options includes 8" checked={matchOptions} onChange={setMatchOptions} />
+          <ControlToggle label="Goto — the object form" checked={gotoField} onChange={setGotoField} />
           <Readout label="Page" value={`${table.page} of ${table.pageCount} · ${pageSize}/page`} />
           <Note className="col-span-full">
             {matchOptions ? (
@@ -2455,7 +2455,7 @@ function StatesBlock() {
                 description="We retried twice and gave up. If this keeps happening, the status page will say why."
                 actions={[
                   { label: "Try again", onClick: () => setPhase("loading"), leading: <RefreshCwIcon />, variant: "primary" },
-                  { label: "Status page", href: "#/components/table", leading: <ExternalLinkIcon /> },
+                  { label: "Status page", href: "/components/table", leading: <ExternalLinkIcon /> },
                 ]}
               />
             ) : undefined
@@ -2490,7 +2490,7 @@ function StatesBlock() {
       controls={
         <>
           <ControlSelect label="Phase" value={phase} options={PHASES} onChange={setPhase} />
-          <ControlSelect label="loadingRows" value={loadingRows} options={LOADING_ROWS} onChange={setLoadingRows} />
+          <ControlSelect label="Loading rows" value={loadingRows} options={LOADING_ROWS} onChange={setLoadingRows} />
           <ControlSelect label="Custom visual" value={customVisual} options={[...CUSTOM_VISUALS]} onChange={setCustomVisual} />
           <Note className="col-span-full sm:col-span-3">{PHASE_NOTE[phase]}</Note>
         </>

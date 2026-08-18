@@ -878,7 +878,7 @@ function KeepMountedPlayground() {
           <Tabs key={String(keep)} aria-label="Draft editor" defaultValue="draft" keepMounted={keep} items={items} className="w-full" />
         </div>
       }
-      controls={<ControlToggle label="keepMounted" checked={keep} onChange={setKeep} />}
+      controls={<ControlToggle label="Keep mounted" checked={keep} onChange={setKeep} />}
       footer={
         <div className="flex flex-col gap-3">
           <p className="text-sm text-tertiary">
@@ -1369,7 +1369,7 @@ function StickyPlayground() {
       }
       controls={
         <>
-          <ControlToggle label="sticky" checked={cfg.sticky} onChange={(v) => set("sticky", v)} />
+          <ControlToggle label="Sticky" checked={cfg.sticky} onChange={(v) => set("sticky", v)} />
           <Field label="Variant">
             <SegmentedControl aria-label="Variant" value={cfg.variant} options={VARIANT_OPTIONS} onChange={(v) => set("variant", v)} />
           </Field>

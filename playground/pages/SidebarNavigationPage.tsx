@@ -323,18 +323,18 @@ function KitchenSink() {
       }
       controls={
         <>
-          <ControlSelect label="activeHref" value={s.activeHref} options={ROUTES} onChange={(v) => set("activeHref", v)} />
-          <ControlSelect label="accent" value={s.accent} options={ACCENTS} onChange={(v) => set("accent", v)} />
-          <ControlSelect label="guide" value={s.guide} options={GUIDES} onChange={(v) => set("guide", v)} />
-          <ControlToggle label="collapsed" checked={s.collapsed} onChange={(v) => set("collapsed", v)} />
-          <ControlToggle label="loading" checked={s.loading} onChange={(v) => set("loading", v)} />
-          <ControlToggle label="groups" checked={s.groups} onChange={(v) => set("groups", v)} />
-          <ControlToggle label="icons" checked={s.icons} onChange={(v) => set("icons", v)} />
-          <ControlToggle label="counts" checked={s.counts} onChange={(v) => set("counts", v)} />
-          <ControlSelect label="action" value={s.action} options={SINK_ACTIONS} onChange={(v) => set("action", v)} />
-          <ControlToggle label="brand" checked={s.brand} onChange={(v) => set("brand", v)} />
-          <ControlToggle label="header" checked={s.header} onChange={(v) => set("header", v)} />
-          <ControlToggle label="footer" checked={s.footer} onChange={(v) => set("footer", v)} />
+          <ControlSelect label="Active href" value={s.activeHref} options={ROUTES} onChange={(v) => set("activeHref", v)} />
+          <ControlSelect label="Accent" value={s.accent} options={ACCENTS} onChange={(v) => set("accent", v)} />
+          <ControlSelect label="Guide" value={s.guide} options={GUIDES} onChange={(v) => set("guide", v)} />
+          <ControlToggle label="Collapsed" checked={s.collapsed} onChange={(v) => set("collapsed", v)} />
+          <ControlToggle label="Loading" checked={s.loading} onChange={(v) => set("loading", v)} />
+          <ControlToggle label="Groups" checked={s.groups} onChange={(v) => set("groups", v)} />
+          <ControlToggle label="Icons" checked={s.icons} onChange={(v) => set("icons", v)} />
+          <ControlToggle label="Counts" checked={s.counts} onChange={(v) => set("counts", v)} />
+          <ControlSelect label="Action" value={s.action} options={SINK_ACTIONS} onChange={(v) => set("action", v)} />
+          <ControlToggle label="Brand" checked={s.brand} onChange={(v) => set("brand", v)} />
+          <ControlToggle label="Header" checked={s.header} onChange={(v) => set("header", v)} />
+          <ControlToggle label="Footer" checked={s.footer} onChange={(v) => set("footer", v)} />
         </>
       }
       footer={<CodeBlock code={buildSinkCode(s)} />}
@@ -419,7 +419,7 @@ function NestedStory() {
       controls={
         <>
           <ControlSelect label="Current route" value={route} options={DEEP_ROUTES} onChange={setRoute} />
-          <ControlSelect label="guide" value={guide} options={GUIDES} onChange={setGuide} />
+          <ControlSelect label="Guide" value={guide} options={GUIDES} onChange={setGuide} />
         </>
       }
       footer={<CodeBlock code={buildDeepCode(guide)} />}
@@ -680,7 +680,7 @@ function ActionsStory() {
           <SidebarNavigation aria-label="Main" activeHref={route} onNavigate={onNavigate} items={actionItems(reveal)} />
         </AppFrame>
       }
-      controls={<ControlSelect label="reveal" value={reveal} options={REVEALS} onChange={setReveal} />}
+      controls={<ControlSelect label="Reveal" value={reveal} options={REVEALS} onChange={setReveal} />}
       footer={<CodeBlock code={buildActionsCode(reveal)} />}
     />
   );
@@ -747,7 +747,7 @@ function PinnedStory() {
           />
         </AppFrame>
       }
-      controls={<ControlToggle label="loading" checked={loading} onChange={setLoading} />}
+      controls={<ControlToggle label="Loading" checked={loading} onChange={setLoading} />}
       footer={<CodeBlock code={PINNED_CODE} />}
     />
   );
@@ -1143,8 +1143,8 @@ function TruncationStory() {
       controls={
         <>
           <ControlTextInput label="Row label" value={label} onChange={setLabel} />
-          <ControlToggle label="trailing count" checked={count} onChange={setCount} />
-          <ControlToggle label="collapsed" checked={collapsed} onChange={setCollapsed} />
+          <ControlToggle label="Trailing count" checked={count} onChange={setCount} />
+          <ControlToggle label="Collapsed" checked={collapsed} onChange={setCollapsed} />
         </>
       }
       footer={<CodeBlock code={buildTruncationCode(label, count, collapsed)} />}

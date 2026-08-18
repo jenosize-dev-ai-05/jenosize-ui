@@ -878,7 +878,7 @@ function AddonPlayground() {
             <SegmentedControl aria-label="Side" value={side} options={ADDON_SIDE_OPTIONS} onChange={(v) => setSide(v)} />
           </Field>
           <Field label="Field size">
-            <SegmentedControl aria-label="Size" value={size} options={SIZE_OPTIONS} onChange={(v) => setSize(v)} />
+            <SegmentedControl aria-label="Field size" value={size} options={SIZE_OPTIONS} onChange={(v) => setSize(v)} />
           </Field>
         </>
       }

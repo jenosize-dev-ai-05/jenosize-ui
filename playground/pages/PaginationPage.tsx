@@ -225,7 +225,7 @@ function KitchenSink() {
     <section className="flex flex-col gap-4">
       <Category divider="bottom" title="Playground" description="Every prop, live. Narrow the container to watch the tiers drop." />
       <Card variant="outlined" padding="lg" className="flex flex-col gap-6">
-        <ControlPanel className="grid grid-cols-2 items-end gap-4 sm:grid-cols-4">
+        <ControlPanel columns={4}>
           <ControlSelect label="Variant" value={variant} options={VARIANTS} onChange={setVariant} />
           <ControlSelect label="Align" value={align} options={ALIGNS} onChange={setAlign} />
           <ControlSelect label="Color" value={color} options={COLORS} onChange={setColor} />
@@ -766,12 +766,5 @@ function StatesReference() {
  * Stacking the controls above a full-width stage keeps the container at ~764px.
  */
 function StoryPlayground({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
-  return (
-    <StoryPlaygroundBase
-      layout="stack"
-      controlsClassName="grid grid-cols-2 items-end gap-4 sm:grid-cols-4"
-      stageClassName={cn("block min-h-0 min-w-0 p-4", stageClassName)}
-      {...props}
-    />
-  );
+  return <StoryPlaygroundBase layout="stack" controlColumns={4} stageClassName={cn("block min-h-0 min-w-0 p-4", stageClassName)} {...props} />;
 }

@@ -304,12 +304,12 @@ function FormPlayground() {
       preview={preview}
       controls={
         <>
-          <ControlSelect<KsMode> label="mode" value={cfg.mode} options={["onSubmit", "onBlur", "onChange"]} onChange={(v) => set("mode", v)} />
-          <ControlToggle label="cross-field bounds" checked={cfg.crossField} onChange={(v) => set("crossField", v)} />
-          <ControlToggle label="conditional required" checked={cfg.conditional} onChange={(v) => set("conditional", v)} />
-          <ControlToggle label="form-level error (banner)" checked={cfg.formError} onChange={(v) => set("formError", v)} />
-          <ControlToggle label="async check" checked={cfg.asyncCheck} onChange={(v) => set("asyncCheck", v)} />
-          <ControlToggle label="errorSummary banner" checked={cfg.errorSummary} onChange={(v) => set("errorSummary", v)} />
+          <ControlSelect<KsMode> label="Mode" value={cfg.mode} options={["onSubmit", "onBlur", "onChange"]} onChange={(v) => set("mode", v)} />
+          <ControlToggle label="Cross-field bounds" checked={cfg.crossField} onChange={(v) => set("crossField", v)} />
+          <ControlToggle label="Conditional required" checked={cfg.conditional} onChange={(v) => set("conditional", v)} />
+          <ControlToggle label="Form-level error (banner)" checked={cfg.formError} onChange={(v) => set("formError", v)} />
+          <ControlToggle label="Async check" checked={cfg.asyncCheck} onChange={(v) => set("asyncCheck", v)} />
+          <ControlToggle label="Error summary banner" checked={cfg.errorSummary} onChange={(v) => set("errorSummary", v)} />
           <ControlToggle label="Thai messages" checked={cfg.thai} onChange={(v) => set("thai", v)} />
         </>
       }
@@ -513,10 +513,10 @@ function LeaveStory() {
       }
       controls={
         <>
-          <ControlToggle label="requireDocument (runtime flag)" checked={requireDocument} onChange={setRequireDocument} />
-          <Field label="leaveType" hint="Hourly makes `date` required — watch the asterisk appear">
+          <ControlToggle label="Require document (runtime flag)" checked={requireDocument} onChange={setRequireDocument} />
+          <Field label="Leave type" hint="Hourly makes `date` required — watch the asterisk appear">
             <SegmentedControl<LeaveType>
-              aria-label="leaveType"
+              aria-label="Leave type"
               value={leaveType}
               options={[
                 { value: "day", label: "day" },
@@ -759,7 +759,7 @@ function DirtyStory() {
           </p>
         </div>
       }
-      controls={<ControlToggle label="disable Save until dirty" checked={guard} onChange={setGuard} />}
+      controls={<ControlToggle label="Disable Save until dirty" checked={guard} onChange={setGuard} />}
       footer={
         <CodeBlock
           code={`interface ProfileValues {
@@ -801,6 +801,8 @@ interface FamilyValues {
   tools: Tool[];
   quantity: number | null;
   startsAt: string | null;
+  /** A colour field holds the CSS string, not the union — `toCss`/`parseCss` are the boundary. */
+  accent: string;
   skills: string[];
   card: string;
   files: File[];
@@ -817,6 +819,7 @@ const FAMILY_CODE = `interface FamilyValues {
   tools: ("figma" | "linear")[];   // a multi-value field checks its ITEM type
   quantity: number | null;
   startsAt: string | null;
+  accent: string;                  // a colour field holds the CSS string, not the union
   skills: string[];
   card: string;
   files: File[];
@@ -878,6 +881,9 @@ const [form, Form] = useForm<FamilyValues>({ defaultValues: { …every key… } 
 
   <Form.DateInput name="startsAt" label="Starts" validate={{ required: true, min: "today" }} />
 
+  {/* the field holds "#7f56d9" — toCss/parseCss are the boundary, so the string rules apply */}
+  <Form.ColorInput name="accent" label="Accent colour" validate={{ required: true }} />
+
   <Form.TagInput name="skills" label="Skills" validate={{ minItems: 1, maxItems: 5, unique: true }} />
 
   <Form.PaymentInput name="card" label="Card number" validate={{ minLength: 15 }} />
@@ -903,6 +909,7 @@ function FamilyForm() {
       tools: [],
       quantity: null,
       startsAt: null,
+      accent: "",
       skills: [],
       card: "",
       files: [],
@@ -942,6 +949,7 @@ function FamilyForm() {
         />
         <Form.NumberInput name="quantity" label="Seats" min={0} validate={{ required: true, integer: true, min: 1 }} />
         <Form.DateInput name="startsAt" label="Starts" validate={{ required: true, min: "today" }} />
+        <Form.ColorInput name="accent" label="Accent colour" validate={{ required: true }} />
         <Form.TagInput name="skills" label="Skills" validate={{ minItems: 1, maxItems: 5, unique: true }} />
         <Form.PaymentInput name="card" label="Card number" validate={{ minLength: 15 }} />
         <Form.FileInput name="files" label="Attachments" multiple validate={{ maxFiles: 2, maxSize: 2 * 1024 * 1024 }} />
@@ -1307,7 +1315,7 @@ export function FormPage() {
       <Category title="The family" description="Every bound control, each with the rule bag its payload supports — the integration check." />
       <ExampleBlock
         title="All of them in one form"
-        description="Thirteen bound controls, one submit. The JSON on the right is the typed payload."
+        description="Fourteen bound controls, one submit. The JSON on the right is the typed payload."
         code={FAMILY_CODE}
       >
         <FamilyForm />

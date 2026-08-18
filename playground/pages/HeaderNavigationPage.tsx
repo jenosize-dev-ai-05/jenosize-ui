@@ -250,7 +250,7 @@ function HeaderPlayground() {
       }
       controls={
         <>
-          <ControlSelect label="activeHref" value={cfg.route} options={ROUTE_OPTIONS} onChange={(v) => set("route", v)} />
+          <ControlSelect label="Active href" value={cfg.route} options={ROUTE_OPTIONS} onChange={(v) => set("route", v)} />
           <Field label="Second tier">
             <SegmentedControl aria-label="Second tier" value={cfg.secondary} options={SECONDARY_OPTIONS} onChange={(v) => set("secondary", v)} />
           </Field>

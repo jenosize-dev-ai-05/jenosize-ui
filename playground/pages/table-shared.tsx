@@ -351,15 +351,7 @@ export const APPROVAL_COLUMNS: TableColumns<Approval, "who" | "kind" | "detail">
  * or a horizontal scroller. Controls above, table full width.
  */
 export function TableStory({ stageClassName, ...props }: React.ComponentProps<typeof StoryPlaygroundBase>) {
-  return (
-    <StoryPlaygroundBase
-      layout="stack"
-      controlsClassName="grid grid-cols-2 items-end gap-4 sm:grid-cols-4"
-      bareStage
-      stageClassName={stageClassName}
-      {...props}
-    />
-  );
+  return <StoryPlaygroundBase layout="stack" controlColumns={4} bareStage stageClassName={stageClassName} {...props} />;
 }
 
 /** A labelled number beside a live demo — "what the engine thinks right now". */

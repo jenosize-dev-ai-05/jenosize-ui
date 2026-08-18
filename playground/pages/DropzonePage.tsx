@@ -280,22 +280,22 @@ function DropzonePlayground() {
         </div>
       }
       controls={
-        <ControlPanel className="sm:grid sm:grid-cols-2 sm:gap-x-6">
-          <Field label="treatment">
+        <ControlPanel columns={2}>
+          <Field label="Treatment">
             <SegmentedControl aria-label="treatment" value={cfg.treatment} options={TREATMENT_OPTIONS} onChange={(v) => set("treatment", v)} />
           </Field>
-          <ControlTextInput label="label" value={cfg.label} onChange={(v) => set("label", v)} />
-          <ControlTextInput label="hint" value={cfg.hint} onChange={(v) => set("hint", v)} />
-          <ControlTextInput label="accept" value={cfg.accept} onChange={(v) => set("accept", v)} placeholder=".pdf,image/*" />
-          <ControlTextInput label="error" value={cfg.error} onChange={(v) => set("error", v)} placeholder="At least one file is required." />
-          <ControlToggle label="multiple" checked={cfg.multiple} onChange={(v) => set("multiple", v)} />
-          <ControlToggle label="maxSize (10 MB)" checked={cfg.maxSize} onChange={(v) => set("maxSize", v)} />
-          <ControlToggle label="maxFiles (5)" hint="Counts the LIST, not one drop" checked={cfg.maxFiles} onChange={(v) => set("maxFiles", v)} />
-          <ControlToggle label="acceptDirectory" hint="Walk a dropped folder" checked={cfg.acceptDirectory} onChange={(v) => set("acceptDirectory", v)} />
-          <ControlToggle label="required" checked={cfg.required} onChange={(v) => set("required", v)} />
-          <ControlToggle label="invalid" checked={cfg.invalid} onChange={(v) => set("invalid", v)} />
-          <ControlToggle label="disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
-          <ControlToggle label="fullWidth" checked={cfg.fullWidth} onChange={(v) => set("fullWidth", v)} />
+          <ControlTextInput label="Label" value={cfg.label} onChange={(v) => set("label", v)} />
+          <ControlTextInput label="Hint" value={cfg.hint} onChange={(v) => set("hint", v)} />
+          <ControlTextInput label="Accept" value={cfg.accept} onChange={(v) => set("accept", v)} placeholder=".pdf,image/*" />
+          <ControlTextInput label="Error" value={cfg.error} onChange={(v) => set("error", v)} placeholder="At least one file is required." />
+          <ControlToggle label="Multiple" checked={cfg.multiple} onChange={(v) => set("multiple", v)} />
+          <ControlToggle label="Max size (10 MB)" checked={cfg.maxSize} onChange={(v) => set("maxSize", v)} />
+          <ControlToggle label="Max files (5)" hint="Counts the LIST, not one drop" checked={cfg.maxFiles} onChange={(v) => set("maxFiles", v)} />
+          <ControlToggle label="Accept directory" hint="Walk a dropped folder" checked={cfg.acceptDirectory} onChange={(v) => set("acceptDirectory", v)} />
+          <ControlToggle label="Required" checked={cfg.required} onChange={(v) => set("required", v)} />
+          <ControlToggle label="Invalid" checked={cfg.invalid} onChange={(v) => set("invalid", v)} />
+          <ControlToggle label="Disabled" checked={cfg.disabled} onChange={(v) => set("disabled", v)} />
+          <ControlToggle label="Full width" checked={cfg.fullWidth} onChange={(v) => set("fullWidth", v)} />
         </ControlPanel>
       }
       footer={<CodeBlock code={buildDropzoneCode(cfg, files.length)} />}
@@ -801,8 +801,8 @@ function QueueStory() {
         </div>
       }
       controls={
-        <ControlPanel className="sm:grid sm:grid-cols-2 sm:gap-x-6">
-          <Field label="concurrency" hint="Requests in flight. Default 3 — above ~6 only queues in the browser.">
+        <ControlPanel columns={2}>
+          <Field label="Concurrency" hint="Requests in flight — above ~6 only queues.">
             <SegmentedControl
               aria-label="concurrency"
               value={String(cfg.concurrency)}
@@ -810,10 +810,10 @@ function QueueStory() {
               onChange={(v) => set("concurrency", Number(v))}
             />
           </Field>
-          <Field label="batchSize" hint="Files per request. Above 1 withholds onCancel.">
-            <SegmentedControl aria-label="batchSize" value={String(cfg.batchSize)} options={BATCH_OPTIONS} onChange={(v) => set("batchSize", Number(v))} />
+          <Field label="Batch size" hint="Files per request. Above 1 withholds onCancel.">
+            <SegmentedControl aria-label="Batch size" value={String(cfg.batchSize)} options={BATCH_OPTIONS} onChange={(v) => set("batchSize", Number(v))} />
           </Field>
-          <ControlToggle label="fail clip-04" hint="Reject its request, to reach Try again" checked={cfg.failing} onChange={(v) => set("failing", v)} />
+          <ControlToggle label="Fail clip-04" hint="Reject its request, to reach Try again" checked={cfg.failing} onChange={(v) => set("failing", v)} />
         </ControlPanel>
       }
       footer={<CodeBlock code={buildQueueCode(cfg)} />}
@@ -1007,7 +1007,7 @@ function GlyphStory() {
       title="`FileList` alone — an attachments panel"
       description="No drop target at all: rows a record page already holds. This is why the two are separate components. The toggle swaps our default 40px glyph (a page silhouette plus a colour-coded extension chip) for the caller's own."
       code={GLYPH_CODE}
-      controls={<ControlToggle label="Custom fileIcon" checked={custom} onChange={setCustom} />}
+      controls={<ControlToggle label="Custom file icon" checked={custom} onChange={setCustom} />}
     >
       <Card variant="outlined" className="w-full max-w-xl">
         <FileList

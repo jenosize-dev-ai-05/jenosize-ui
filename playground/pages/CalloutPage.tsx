@@ -121,7 +121,7 @@ const ACTION_SHAPES = {
     { label: "Add member", onClick: () => {}, leading: <PlusIcon />, variant: "primary" as const },
     { label: "Import a CSV", onClick: () => {} },
   ],
-  link: [{ label: "Read the docs", href: "#/components/callout", leading: <ArrowUpRightIcon /> }],
+  link: [{ label: "Read the docs", href: "/components/callout", leading: <ArrowUpRightIcon /> }],
 } satisfies Record<string, readonly CalloutAction[] | undefined>;
 
 type ActionKey = keyof typeof ACTION_SHAPES;
@@ -168,7 +168,7 @@ function KitchenSink() {
     <section className="flex flex-col gap-4">
       <Category divider="bottom" title="Playground" description="Every prop, live. Narrow the host to see the block stay centred and the copy re-wrap." />
       <Card variant="outlined" padding="lg" className="flex flex-col gap-6">
-        <ControlPanel className="grid grid-cols-2 items-end gap-4 sm:grid-cols-4">
+        <ControlPanel columns={4}>
           <ControlSelect label="Color" value={color} options={SEMANTIC_COLORS} onChange={setColor} />
           <ControlSelect label="Size" value={size} options={SIZES} onChange={setSize} />
           <ControlSelect label="Visual" value={visual} options={[...VISUALS]} onChange={setVisual} />
@@ -285,7 +285,7 @@ function TableEmptyStory() {
           <ControlSelect label="Size" value={size} options={SIZES} onChange={setSize} />
         </>
       }
-      controlsClassName="grid grid-cols-2 items-end gap-4 sm:grid-cols-4"
+      controlColumns={4}
       preview={
         <Table
           table={table}
@@ -399,7 +399,7 @@ function WhichDrawingStory() {
       layout="stack"
       stageClassName="min-h-[420px]"
       controls={
-        <ControlPanel className="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
+        <ControlPanel columns={3}>
           <ControlSelect label="Situation" value={key} options={Object.keys(SCENARIOS) as ScenarioKey[]} onChange={setKey} />
         </ControlPanel>
       }
@@ -598,7 +598,7 @@ function OnboardingStory() {
             description="Projects hold your boards, files and the people you share them with."
             actions={[
               { label: "New project", onClick: () => setCreated(true), leading: <PlusIcon />, variant: "primary" },
-              { label: "Read the docs", href: "#/components/callout", leading: <ArrowUpRightIcon /> },
+              { label: "Read the docs", href: "/components/callout", leading: <ArrowUpRightIcon /> },
             ]}
           />
         )}

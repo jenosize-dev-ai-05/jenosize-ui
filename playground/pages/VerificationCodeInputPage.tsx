@@ -162,7 +162,7 @@ function VerificationCodeInputPlayground() {
             <SegmentedControl aria-label="Size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
           </Field>
           <ControlSelect label="Validation type" value={cfg.validationType} options={VALIDATION_OPTIONS} onChange={(v) => set("validationType", v)} />
-          <Field label="Mask" hint="Hides the characters (type=password) and paints our own glyph over each filled slot.">
+          <Field label="Mask" hint="Hides the characters and paints our own glyph.">
             <SegmentedControl aria-label="Mask" value={cfg.mask} options={MASK_OPTIONS} onChange={(v) => set("mask", v)} />
           </Field>
           <ControlToggle

@@ -18,7 +18,6 @@ import { FunnelIcon, MenuIcon, ShoppingCartIcon, SlidersIcon, TrashIcon } from "
 import { CodeBlock } from "../ui/CodeBlock";
 import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlToggle } from "../ui/controls/ControlToggle";
-import { Field } from "../ui/controls/Field";
 import { SegmentedControl } from "../ui/controls/SegmentedControl";
 import { ExampleBlock } from "../ui/ExampleBlock";
 import { PageHeader } from "../ui/PageHeader";
@@ -105,7 +104,7 @@ function KitchenSink() {
   return (
     <StoryPlayground
       title="Playground"
-      description="Every prop on one panel. Open it, then swipe or drag the panel toward its own edge to dismiss — that gesture is what Base UI's Drawer primitive buys us over a stretched Dialog."
+      description="Every prop on one panel. Open it, then swipe or drag the panel toward its own edge to dismiss — that gesture is what Base UI's Drawer primitive buys us over a stretched Dialog. Switch the backdrop to compare: `blur` trades the 50% curtain for a 20% wash ＋ a 6px frost, so the layout behind still reads while its content does not."
       preview={
         <Drawer
           trigger={<Button variant="secondary">Open drawer</Button>}
@@ -135,24 +134,20 @@ function KitchenSink() {
       }
       controls={
         <>
-          <Field label="side">
-            <SegmentedControl value={s.side} onChange={(v) => set("side", v)} options={SIDES} />
-          </Field>
-          <Field label="size">
-            <SegmentedControl value={s.size} onChange={(v) => set("size", v)} options={SIZES} />
-          </Field>
+          <SegmentedControl label="Side" value={s.side} onChange={(v) => set("side", v)} options={SIDES} />
+          <SegmentedControl label="Size" value={s.size} onChange={(v) => set("size", v)} options={SIZES} />
           <ControlSelect
-            label="backdrop"
+            label="Backdrop"
             value={s.backdrop}
             options={OVERLAY_BACKDROPS}
             onChange={(v) => set("backdrop", v)}
-            hint="`blur` trades the 50% curtain for a 20% wash ＋ a 6px frost — open the drawer to compare."
+            hint="`blur` trades the curtain for a wash ＋ a frost."
           />
-          <ControlToggle label="showClose" checked={s.showClose} onChange={(v) => set("showClose", v)} />
-          <ControlSelect label="dividers" value={s.dividers} options={DIVIDERS} onChange={(v) => set("dividers", v)} />
-          <ControlToggle label="dismissible" checked={s.dismissible} onChange={(v) => set("dismissible", v)} />
-          <ControlToggle label="description" checked={s.description} onChange={(v) => set("description", v)} />
-          <ControlToggle label="footer" checked={s.footer} onChange={(v) => set("footer", v)} />
+          <ControlToggle label="Show close" checked={s.showClose} onChange={(v) => set("showClose", v)} />
+          <ControlSelect label="Dividers" value={s.dividers} options={DIVIDERS} onChange={(v) => set("dividers", v)} />
+          <ControlToggle label="Dismissible" checked={s.dismissible} onChange={(v) => set("dismissible", v)} />
+          <ControlToggle label="Description" checked={s.description} onChange={(v) => set("description", v)} />
+          <ControlToggle label="Footer" checked={s.footer} onChange={(v) => set("footer", v)} />
         </>
       }
       footer={<CodeBlock code={buildSinkCode(s)} />}

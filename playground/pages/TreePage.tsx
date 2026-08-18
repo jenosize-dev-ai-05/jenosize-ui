@@ -234,7 +234,7 @@ function KitchenSink() {
         description="Every presentational prop, live. Rows are composed the way a real tree's are — a `leading` glyph that is a FUNCTION of the row's state on every folder, and a `trailing` count chip on two of them. Switch `guide` and watch the chevrons and labels hold their column; all three share the same 20px indent and the same axis. Turn on multiple selection and select two siblings: the rows are 2px apart and rounded, so a run of selected rows still has visible boundaries. Expand `scratch` for the empty-branch message; `dist` is a branch whose children have not been fetched, so it opens to nothing until the lazy-loading story below."
       />
       <Card variant="outlined" padding="lg" className="flex flex-col gap-6">
-        <ControlPanel className="grid grid-cols-2 items-end gap-4 sm:grid-cols-3">
+        <ControlPanel columns={3}>
           <ControlSelect label="Size" value={size} options={SIZES} onChange={setSize} />
           <ControlSelect label="Guide" value={guide} options={GUIDES} onChange={setGuide} />
           <ControlSelect label="Selection" value={selection} options={SELECTIONS} onChange={setSelection} />

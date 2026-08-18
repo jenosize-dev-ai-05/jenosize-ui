@@ -758,8 +758,8 @@ function ReviewerSearchStory() {
           <Field label="Round-trip latency">
             <SegmentedControl aria-label="Round-trip latency" value={latency} options={LATENCY_OPTIONS} onChange={(v) => setLatency(v)} />
           </Field>
-          <Field label="searchDebounce" hint="Off = one request per keystroke.">
-            <SegmentedControl aria-label="searchDebounce" value={debounce} options={DEBOUNCE_OPTIONS} onChange={(v) => setDebounce(v)} />
+          <Field label="Search debounce" hint="Off = one request per keystroke.">
+            <SegmentedControl aria-label="Search debounce" value={debounce} options={DEBOUNCE_OPTIONS} onChange={(v) => setDebounce(v)} />
           </Field>
           <p className="text-xs text-tertiary">
             <span className="font-medium text-primary tabular-nums">
@@ -1722,7 +1722,7 @@ function CreatablePlayground() {
       controls={
         <>
           <ControlToggle label="Creatable" checked={creatable} onChange={setCreatable} />
-          <ControlToggle label="validateCreate (emails only)" checked={gated} onChange={setGated} />
+          <ControlToggle label="Validate create (emails only)" checked={gated} onChange={setGated} />
           <Button type="button" variant="secondary" size="sm" onClick={reset}>
             Reset directory
           </Button>

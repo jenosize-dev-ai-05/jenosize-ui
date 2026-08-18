@@ -580,7 +580,7 @@ function OverflowPlayground() {
         <>
           <ControlSelect label="Container width" value={width} options={WIDTH_OPTIONS} onChange={(v) => setWidth(v)} />
           <Field label="overflow">
-            <SegmentedControl aria-label="Overflow mode" value={overflow} options={OVERFLOW_OPTIONS} onChange={(v) => setOverflow(v)} />
+            <SegmentedControl aria-label="overflow" value={overflow} options={OVERFLOW_OPTIONS} onChange={(v) => setOverflow(v)} />
           </Field>
           <ControlToggle label="Full width" checked={fullWidth} onChange={setFullWidth} />
           <ControlToggle label="Long label" checked={longLabel} onChange={setLongLabel} />
@@ -1222,13 +1222,13 @@ export function ButtonPage() {
         title="Polymorphic (render)"
         description="Render as an anchor — styling is preserved, no `as` prop."
         code={`{/* box button rendered as an anchor */}
-<Button render={<a href="#/components/button" />}>Link button</Button>
+<Button render={<a href="/components/button" />}>Link button</Button>
 
 {/* link variant rendered as an anchor */}
-<Button variant="link" render={<a href="#/components/button" />} trailing={<ArrowRightIcon />}>Anchor link button</Button>`}
+<Button variant="link" render={<a href="/components/button" />} trailing={<ArrowRightIcon />}>Anchor link button</Button>`}
       >
-        <Button render={<a href="#/components/button" />}>Link button</Button>
-        <Button variant="link" render={<a href="#/components/button" />} trailing={<ArrowRightIcon />}>
+        <Button render={<a href="/components/button" />}>Link button</Button>
+        <Button variant="link" render={<a href="/components/button" />} trailing={<ArrowRightIcon />}>
           Anchor link button
         </Button>
       </ExampleBlock>

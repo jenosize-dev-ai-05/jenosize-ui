@@ -252,16 +252,16 @@ function KitchenSink() {
         }
         controls={
           <>
-            <ControlToggle label="link" checked={cfg.link} onChange={(v) => set("link", v)} hint="Off is the shipped default: a plain <a href>." />
-            <ControlToggle label="labels" checked={cfg.labels} onChange={(v) => set("labels", v)} hint="A key you leave out stays English." />
-            <Field label="locale">
-              <ControlSelect label="locale" value={cfg.locale} options={LOCALE_OPTIONS} onChange={(v) => set("locale", v)} />
+            <ControlToggle label="Link" checked={cfg.link} onChange={(v) => set("link", v)} hint="Off is the shipped default: a plain <a href>." />
+            <ControlToggle label="Labels" checked={cfg.labels} onChange={(v) => set("labels", v)} hint="A key you leave out stays English." />
+            <Field label="Locale">
+              <ControlSelect label="Locale" value={cfg.locale} options={LOCALE_OPTIONS} onChange={(v) => set("locale", v)} />
             </Field>
-            <Field label="era" hint="Display only — every emitted Date stays CE.">
-              <ControlSelect label="era" value={cfg.era} options={ERA_OPTIONS} onChange={(v) => set("era", v)} />
+            <Field label="Era" hint="Display only — every emitted Date stays CE.">
+              <ControlSelect label="Era" value={cfg.era} options={ERA_OPTIONS} onChange={(v) => set("era", v)} />
             </Field>
-            <Field label="weekStartsOn" hint="Monday in every locale — app-wide, never locale-derived.">
-              <ControlSelect label="weekStartsOn" value={cfg.weekStartsOn} options={WEEK_OPTIONS} onChange={(v) => set("weekStartsOn", v)} />
+            <Field label="Week starts on" hint="Monday in every locale — app-wide, never locale-derived.">
+              <ControlSelect label="Week starts on" value={cfg.weekStartsOn} options={WEEK_OPTIONS} onChange={(v) => set("weekStartsOn", v)} />
             </Field>
           </>
         }
@@ -524,8 +524,8 @@ function LadderStory() {
       }
       controls={
         <>
-          <ControlToggle label="provider labels" checked={cfg.provider} onChange={(v) => set("provider", v)} hint="App-wide — this is where i18n plugs in." />
-          <ControlToggle label="instance labels" checked={cfg.instance} onChange={(v) => set("instance", v)} hint="One component. Beats the provider." />
+          <ControlToggle label="Provider labels" checked={cfg.provider} onChange={(v) => set("provider", v)} hint="App-wide — this is where i18n plugs in." />
+          <ControlToggle label="Instance labels" checked={cfg.instance} onChange={(v) => set("instance", v)} hint="One component. Beats the provider." />
           <ControlToggle label="aria-label (content)" checked={cfg.content} onChange={(v) => set("content", v)} hint="Not a label at all — it stays a prop." />
         </>
       }
@@ -638,14 +638,14 @@ function DatesSection() {
         }
         controls={
           <>
-            <Field label="locale">
-              <ControlSelect label="locale" value={cfg.locale} options={LOCALE_OPTIONS} onChange={(v) => set("locale", v)} />
+            <Field label="Locale">
+              <ControlSelect label="Locale" value={cfg.locale} options={LOCALE_OPTIONS} onChange={(v) => set("locale", v)} />
             </Field>
-            <Field label="era" hint="The printed year only. onValueChange still emits CE.">
-              <ControlSelect label="era" value={cfg.era} options={ERA_OPTIONS} onChange={(v) => set("era", v)} />
+            <Field label="Era" hint="The printed year only. onValueChange still emits CE.">
+              <ControlSelect label="Era" value={cfg.era} options={ERA_OPTIONS} onChange={(v) => set("era", v)} />
             </Field>
-            <Field label="weekStartsOn" hint="Try “locale”: enUS and th are Sunday, enGB is Monday.">
-              <ControlSelect label="weekStartsOn" value={cfg.weekStartsOn} options={WEEK_OPTIONS} onChange={(v) => set("weekStartsOn", v)} />
+            <Field label="Week starts on" hint="Try “locale”: enUS and th are Sunday, enGB is Monday.">
+              <ControlSelect label="Week starts on" value={cfg.weekStartsOn} options={WEEK_OPTIONS} onChange={(v) => set("weekStartsOn", v)} />
             </Field>
           </>
         }

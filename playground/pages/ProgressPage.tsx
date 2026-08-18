@@ -104,11 +104,11 @@ function ProgressPlayground() {
       }
       controls={
         <ControlPanel>
-          <NumberInput label="value" value={cfg.value} onValueChange={(v) => set("value", v ?? 0)} step={1} />
-          <NumberInput label="min" value={cfg.min} onValueChange={(v) => set("min", v ?? 0)} step={1} />
-          <NumberInput label="max" value={cfg.max} onValueChange={(v) => set("max", v ?? 0)} step={1} />
-          <ControlToggle label="overage" hint="Renders a value above max instead of reporting it" checked={cfg.overage} onChange={(v) => set("overage", v)} />
-          <ControlSelect label="valuePosition" value={cfg.position} options={POSITION_OPTIONS} onChange={(v) => set("position", v)} />
+          <NumberInput label="Value" value={cfg.value} onValueChange={(v) => set("value", v ?? 0)} step={1} />
+          <NumberInput label="Min" value={cfg.min} onValueChange={(v) => set("min", v ?? 0)} step={1} />
+          <NumberInput label="Max" value={cfg.max} onValueChange={(v) => set("max", v ?? 0)} step={1} />
+          <ControlToggle label="Overage" hint="Renders a value above max instead of reporting it" checked={cfg.overage} onChange={(v) => set("overage", v)} />
+          <ControlSelect label="Value position" value={cfg.position} options={POSITION_OPTIONS} onChange={(v) => set("position", v)} />
           <SegmentedControl aria-label="size" value={cfg.size} options={SIZE_OPTIONS} onChange={(v) => set("size", v)} />
           <ControlToggle label="Custom format" checked={cfg.customFormat} onChange={(v) => set("customFormat", v)} />
         </ControlPanel>
@@ -301,7 +301,7 @@ function QuotaStory() {
       controls={
         <ControlPanel>
           <NumberInput label="GB used" value={cfg.used} onValueChange={(v) => set("used", v ?? 0)} min={0} max={30} smallStep={0.1} />
-          <ControlToggle label="overage" hint="Off, an over-plan value is a reported mistake" checked={cfg.overage} onChange={(v) => set("overage", v)} />
+          <ControlToggle label="Overage" hint="Off, an over-plan value is a reported mistake" checked={cfg.overage} onChange={(v) => set("overage", v)} />
         </ControlPanel>
       }
       footer={<CodeBlock code={buildQuotaCode(cfg)} />}
@@ -388,8 +388,8 @@ function NeighbourStory() {
       }
       controls={
         <ControlPanel>
-          <ControlSelect label="valuePosition" value={cfg.position} options={POSITION_OPTIONS} onChange={(v) => set("position", v)} />
-          <NumberInput label="value" value={cfg.value} onValueChange={(v) => set("value", v ?? 0)} min={0} max={100} step={1} />
+          <ControlSelect label="Value position" value={cfg.position} options={POSITION_OPTIONS} onChange={(v) => set("position", v)} />
+          <NumberInput label="Value" value={cfg.value} onValueChange={(v) => set("value", v ?? 0)} min={0} max={100} step={1} />
           <ControlToggle
             label="Reserve room for the bubble"
             hint={floating ? undefined : "Only a floating position needs it"}

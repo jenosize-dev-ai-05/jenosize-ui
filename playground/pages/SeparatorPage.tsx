@@ -176,13 +176,7 @@ function KitchenSink() {
           <ControlSelect label="orientation" value={cfg.orientation} options={ORIENTATIONS} onChange={(v) => set("orientation", v)} />
           <ControlSelect label="texture" value={cfg.texture} options={TEXTURES} onChange={(v) => set("texture", v)} />
           <ControlSelect label="tone" value={cfg.tone} options={TONES} onChange={(v) => set("tone", v)} />
-          <ControlSelect
-            label="weight"
-            value={cfg.weight}
-            options={WEIGHTS}
-            onChange={(v) => set("weight", v)}
-            hint="how much ink — the whole texture at 2x, dots and dashes included"
-          />
+          <ControlSelect label="weight" value={cfg.weight} options={WEIGHTS} onChange={(v) => set("weight", v)} hint="how much ink — the whole texture at 2x" />
           {/* `length` is the ONE prop here that does not apply in every state — a horizontal rule
               always fills its line, so the component ignores it. Disabled rather than hidden: hiding
               it makes the panel jump and teaches nothing, while a live control that changes nothing
@@ -199,12 +193,7 @@ function KitchenSink() {
                 : "the rule's height; full needs a flex parent to stretch to"
             }
           />
-          <ControlToggle
-            label="decorative"
-            checked={cfg.decorative}
-            onChange={(v) => set("decorative", v)}
-            hint="Hides it from screen readers — for a rule that punctuates one line rather than splitting two regions."
-          />
+          <ControlToggle label="decorative" checked={cfg.decorative} onChange={(v) => set("decorative", v)} hint="Hides it from screen readers." />
         </ControlPanel>
       }
       footer={<CodeBlock code={buildKitchenCode(cfg)} />}

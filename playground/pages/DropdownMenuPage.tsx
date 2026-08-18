@@ -626,7 +626,7 @@ const ROW_TRIGGER_OPTIONS = [
 function rowMenuRows(cfg: RowCfg): Row[] {
   const rows: Row[] = [
     {
-      item: { label: "Open", leading: <ExternalLinkIcon />, href: "#/components/dropdown-menu" },
+      item: { label: "Open", leading: <ExternalLinkIcon />, href: "/components/dropdown-menu" },
       code: [`{ label: "Open", leading: <ExternalLinkIcon />, href: project.url },`],
     },
     { item: { label: "Rename", leading: <PencilIcon /> }, code: [`{ label: "Rename", leading: <PencilIcon /> },`] },
@@ -1269,7 +1269,7 @@ function CheckboxPlayground() {
       }
       controls={
         <>
-          <Field label="selectionIndicator">
+          <Field label="Selection indicator">
             <SegmentedControl aria-label="Selection indicator" value={cfg.indicator} options={INDICATOR_OPTIONS} onChange={(v) => set("indicator", v)} />
           </Field>
           <ControlToggle label="Leading icons (marker moves trailing)" checked={cfg.icons} onChange={(v) => set("icons", v)} />
@@ -1695,16 +1695,16 @@ export function DropdownMenuPage() {
         <DropdownMenu
           trigger={chevron("Employee")}
           items={[
-            { label: "All employees", leading: <UsersIcon />, href: "#/components/dropdown-menu" },
-            { label: "Create", leading: <UserPlusIcon />, href: "#/components/dropdown-menu" },
+            { label: "All employees", leading: <UsersIcon />, href: "/components/dropdown-menu" },
+            { label: "Create", leading: <UserPlusIcon />, href: "/components/dropdown-menu" },
             { separator: true },
             {
               label: "Contracts",
               leading: <FileIcon />,
               active: true,
               items: [
-                { label: "Drafts", leading: <PencilIcon />, href: "#/components/dropdown-menu" },
-                { label: "Signed", leading: <ArchiveIcon />, href: "#/components/dropdown-menu", active: true },
+                { label: "Drafts", leading: <PencilIcon />, href: "/components/dropdown-menu" },
+                { label: "Signed", leading: <ArchiveIcon />, href: "/components/dropdown-menu", active: true },
               ],
             },
           ]}
