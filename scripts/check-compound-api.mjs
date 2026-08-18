@@ -73,6 +73,7 @@ const TIER_A = new Map([
   ],
   ["Pagination", "flat-only: page/pageCount/pageSize + variant enum — not a compound, no public parts"],
   ["Callout", "flat-only: title/description/icon/tone/actions[] — bounded action rows, no public parts"],
+  ["InlineBanner", "flat-only: title/description/icon/tone/announce/actions[] — bounded action rows, no public parts"],
   ["AreaChart", "flat-only: data rows + series[] (key/label/color) + bounded fill/stacked/curve/legend/grid — one hidden recharts engine, no public parts"],
   ["BarChart", "flat-only: data rows + series[] + bounded stacked/layout/legend/grid — no public parts"],
   ["LineChart", "flat-only: data rows + series[] + bounded curve/dashed/dots/legend/grid — no public parts"],

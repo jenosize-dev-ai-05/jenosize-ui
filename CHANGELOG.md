@@ -50,6 +50,89 @@
 - `state` and `defaultCollapsed` are mutually exclusive **in the type** — two answers to "what does
   the rail start as", so one would always be silently dead (AGENTS §11).
 
+#### Six new components — 55 → 61
+
+- **`RichTextEditor` ＋ `RichTextContent`** (`jenosize-ui/rich-text-editor`) — a Field-family editor
+  whose value is an **HTML document**. Tiptap v3 / ProseMirror behaviour, house visuals: three
+  toolbar tiers, markdown input rules, a slash menu, a bubble toolbar, mentions, emoji, a drag
+  handle, find & replace, counts, paste cleanup, tables, images with layout attributes, and colour ＋
+  highlight where a run stores a **name** in a class (`jz-color--blue`) whose paint is late-bound
+  through a custom property, so the stylesheet keeps the declaration and dark mode comes free.
+  `RichTextContent` renders the same document server-side over the new `@utility jz-prose`.
+  Two more server-safe entries ship with it: **`jenosize-ui/rich-text-sanitize`** and
+  **`jenosize-ui/rich-text-highlight`** — the highlighter is owned by `highlighter.ts` rather than
+  `engine.ts` precisely so a publish-time bake can reach it without dragging the editor into a route
+  handler. The engine is **contained to one file** and that containment is now a gate (below);
+  `jenosize-ui/button` is proven to ship no ProseMirror.
+- **`ColorPicker`, `ColorInput`, `GradientPicker`, `ColorSwatchPicker`, `ColorPalettePicker`,
+  `ColorSlider`** (`jenosize-ui/color-picker`, `jenosize-ui/color-input`) — six flat siblings over
+  one hand-written maths module (`src/lib/color-value.ts`; no `colord`, no `culori` — the exact
+  rounding is the feature). The value is a **discriminated union, not a CSS string**, so a gradient's
+  stops survive a reopen; `toCss` / `parseCss` are the opt-in boundary for anyone who wants the
+  string. A swatch may be a `var()` **reference**, so a pick reports which token it came from on
+  `onValueChange`'s second argument while the value stays canonical hex. `ColorInput` lives in its
+  own folder because it is a **Field control first**: the whole eleven-prop frame contract that
+  `pnpm field:check` gates, plus a `Form.ColorInput` binding.
+- **`QrCode` ＋ `qrToSvgString` / `qrToPngBlob`** (`jenosize-ui/qr-code`) — a QR code we **draw**, as
+  an SVG, with an optional centre mark and a PNG/SVG download. `uqr` hands over the module matrix and
+  nothing else, quarantined to `encode.ts` the way recharts is to `chart/primitives.ts`. Two layers
+  because the two call sites need different ones: the component when there is a centre mark (only a
+  node inside our own `<svg>` survives a download), the utils when there is a page of batch codes and
+  no DOM to spare.
+- **`InlineBanner`** (`jenosize-ui/inline-banner`) — the compact in-flow notice, and the other half
+  of the split `Callout`'s own naming note predicted: `Callout` **replaces** a region with no content,
+  `InlineBanner` sits **beside** content that is present. It is the thirteenth link site.
+- **`DateCalendar` ＋ `DateRangeCalendar`** (`jenosize-ui/date-calendar`) — the bare month grid, split
+  out of `date-picker/` into its own component. The grid is the primitive and the picker composes it
+  (`DatePicker` IS this grid behind a trigger); the import always ran one way, and a bare grid has no
+  label, no `commit`, no footer and no error, so the two contracts shared a folder without sharing
+  anything else. The shared engine moves to `src/lib/` (`day-grid.tsx`, `date-types.ts`) so neither
+  folder has to name the other. **No import breaks** — the named exports are unchanged and
+  `jenosize-ui/date-picker` still re-exports them; what is new is the `date-calendar` subpath.
+
+#### The playground is a PATH router, and every block has a permalink
+
+- The route is **`/components/<slug>`** and a deep link to one story is an ordinary fragment,
+  `/components/<slug>#<story-slug>`. `#/components/<slug>` bought refresh-safety with no SPA-fallback
+  config — which Vite's dev server and `vite preview` both do anyway — and it cost a URL no human
+  could paste: several clients percent-encode the fragment, so `…-editor#story` arrived as
+  `…-editor%23story`, one unmatched segment and a Not found.
+- Every `ExampleBlock` / `StoryPlayground` / `Category` now carries an anchor **derived from its
+  title**, which is what puts a permalink on all ~1,115 blocks without anyone authoring an id — and
+  is why they can collide, hence the gate below.
+
+#### Five new gates (all FAST — see `scripts/run-gates.mjs`)
+
+- **`pnpm token:check`** — a house colour used as a **value** must come from `token()`, and every
+  `--color-*` we name must exist. `var(--color-nope)` is valid CSS: it throws nothing, warns nothing
+  and the element simply keeps its inherited colour, so the one thing `src/lib/token.ts` was built to
+  prevent was unenforced and 23 hand-written values had accumulated.
+- **`pnpm spread:check`** — no attribute written after `{...rest}` may DISCARD the caller's value.
+  Three rules, each with its own canary. It found `Switch` erasing a standalone `aria-labelledby`
+  (the exact call its own dev-warn tells you to make), and the accessible-name rule then found two
+  more: **`Tooltip`** overwrote a caller's `aria-describedby` on its trigger with its own `useId()`,
+  and **`AvatarAddButton`** overwrote a caller's `aria-label` with the `title` default. All three are
+  fixed — the tooltip's answer is a **join**, since `aria-describedby` is an id list.
+- **`pnpm anchor:check`** — an anchor id is unique per page, including the shared blocks a page
+  renders but never typed (`LabelsBlock` ships one to 28 pages).
+- **`pnpm engine:check`** — `@tiptap/*` / `prosemirror-*` may be named only in
+  `rich-text-editor/engine.ts`, and `lowlight` / `highlight.js` only in `highlighter.ts`. The rule
+  had been written as a grep inside a TSDoc block, where nothing ran it.
+- **`pnpm teardown:check`** — a test that builds a ProseMirror view tears it down in a **hook**. An
+  inline `destroy()` is skipped whenever an assertion above it throws, and the leaked `DOMObserver`
+  timer then fires after vitest tears jsdom down, failing the run while every test reports passed and
+  blaming whichever file ran next.
+
+#### Also
+
+- **New theme roles:** `fg-on-color` / `border-on-color`, a 16-strong `prose-*` family and a
+  5-strong `prose-syntax-*` one, plus the `@utility jz-prose` renderer — 128 → 151 tokens.
+- **`Popover` gains `size="panel"`, `anchor` and `padding`** (including `"none"`), which is what the
+  colour panel and the editor's five popovers are placed with.
+- **The playground's control panel is one cell shape**, with the hint moved from under the control to
+  a help tooltip on its label, and `ControlToggle`/`ControlSelect` now genuinely named. That is what
+  moved 110 of the 122 pixel baselines.
+
 ## v0.2.2 — 2026-08-13
 
 ### Bug Fixes

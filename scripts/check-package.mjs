@@ -130,7 +130,27 @@ if (!pkg.packageManager) fail("`packageManager` is missing — without it corepa
 const packageOf = (spec) => (spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0]);
 
 // ─── walk each entry's import graph ──────────────────────────────────────────
-const SPEC_RE = /(?:\bfrom\s*|\bimport\s*)["']([^"']+)["']/g;
+/**
+ * An `import`/`from` specifier in a built chunk.
+ *
+ * **The capture rejects whitespace, and that is the whole precision of this scan.** The regex reads
+ * raw text, so it also fires inside STRINGS and COMMENTS — and a user-facing label ending in the word
+ * "from" (`"No colors to choose from"`) puts `from"` in the source, after which a naive `[^"']+`
+ * swallows everything up to the next quote and reports a paragraph of English as a missing
+ * dependency. A module specifier is a path or a package name and never contains a space or a
+ * newline, so excluding both keeps every real import and drops every prose accident.
+ *
+ * **The trailing `;` is the second half, and it was added because the first half is not enough.** A
+ * ONE-WORD quotation right after the word "from" is shaped exactly like a specifier — a comment
+ * reading ``narrowed from "everything" to "everything except a colour"`` reported `everything` as an
+ * undeclared dependency, and the package it named does not exist, so the failure read as a real
+ * packaging break. Every import esbuild emits is a STATEMENT and therefore semicolon-terminated
+ * (`import … from "x";` · `export … from "x";`), while prose is not. Measured before changing it:
+ * across `dist/index.js` and its largest chunk the old pattern found 127 specifiers and this one
+ * finds 126 — the difference is exactly the sentence above. Dynamic `import("…")` was never matched
+ * by either (the paren stops `\bimport\s*["']`), so nothing regressed there.
+ */
+const SPEC_RE = /(?:\bfrom\s*|\bimport\s*)["']([^"'\s]+)["']\s*;/g;
 
 /** Bare specifiers reachable from `file`, following relative imports (the tsup chunks). */
 function reachableBareSpecs(file, seen = new Set()) {

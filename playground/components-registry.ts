@@ -21,6 +21,7 @@ const ButtonPage = page(() => import("./pages/ButtonPage"), "ButtonPage");
 const CheckboxPage = page(() => import("./pages/CheckboxPage"), "CheckboxPage");
 const ComboboxPage = page(() => import("./pages/ComboboxPage"), "ComboboxPage");
 const DateInputPage = page(() => import("./pages/DateInputPage"), "DateInputPage");
+const DateCalendarPage = page(() => import("./pages/DateCalendarPage"), "DateCalendarPage");
 const DatePickerPage = page(() => import("./pages/DatePickerPage"), "DatePickerPage");
 const DialogPage = page(() => import("./pages/DialogPage"), "DialogPage");
 const PopoverPage = page(() => import("./pages/PopoverPage"), "PopoverPage");
@@ -50,6 +51,10 @@ const TagPage = page(() => import("./pages/TagPage"), "TagPage");
 const TextareaPage = page(() => import("./pages/TextareaPage"), "TextareaPage");
 const VerificationCodeInputPage = page(() => import("./pages/VerificationCodeInputPage"), "VerificationCodeInputPage");
 const ToastPage = page(() => import("./pages/ToastPage"), "ToastPage");
+const InlineBannerPage = page(() => import("./pages/InlineBannerPage"), "InlineBannerPage");
+const QrCodePage = page(() => import("./pages/QrCodePage"), "QrCodePage");
+const ColorPickerPage = page(() => import("./pages/ColorPickerPage"), "ColorPickerPage");
+const ColorInputPage = page(() => import("./pages/ColorInputPage"), "ColorInputPage");
 const TablePage = page(() => import("./pages/TablePage"), "TablePage");
 const TreePage = page(() => import("./pages/TreePage"), "TreePage");
 const CalendarPage = page(() => import("./pages/CalendarPage"), "CalendarPage");
@@ -67,11 +72,12 @@ const RadarChartPage = page(() => import("./pages/RadarChartPage"), "RadarChartP
 const RadialChartPage = page(() => import("./pages/RadialChartPage"), "RadialChartPage");
 const KanbanBoardPage = page(() => import("./pages/KanbanBoardPage"), "KanbanBoardPage");
 const TooltipPage = page(() => import("./pages/TooltipPage"), "TooltipPage");
+const RichTextEditorPage = page(() => import("./pages/RichTextEditorPage"), "RichTextEditorPage");
 
 export type ComponentStatus = "ready" | "todo";
 
 export interface RegistryEntry {
-  /** URL slug → `#/components/<slug>`. */
+  /** URL slug → `/components/<slug>`. */
   slug: string;
   title: string;
   page: LazyExoticComponent<ComponentType>;
@@ -102,10 +108,21 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "file-trigger", title: "File trigger", page: FileTriggerPage, status: "ready" },
       { slug: "dropzone", title: "Dropzone", page: DropzonePage, status: "ready" },
       { slug: "date-input", title: "Date input", page: DateInputPage, status: "ready" },
+      // The two bare month grids. They sit HERE rather than under Data because the job is picking a
+      // value for a form — `DatePicker` IS this grid behind a trigger — and a reader after "a calendar
+      // in a Card" looks beside `date-picker`, not beside the event scheduler. That scheduler is the
+      // `Event calendar` row under Data: different value (an instant), opposite serializer.
+      { slug: "date-calendar", title: "Date calendar", page: DateCalendarPage, status: "ready" },
       { slug: "date-picker", title: "Date picker", page: DatePickerPage, status: "ready" },
+      // Both colour entries live HERE rather than under Display & feedback: `ColorInput` is a Field
+      // control (the whole `FieldFrame` contract, gated by `pnpm field:check`, plus a
+      // `Form.ColorInput` binding), and the panel it stages belongs beside it.
+      { slug: "color-input", title: "Color input", page: ColorInputPage, status: "ready" },
+      { slug: "color-picker", title: "Color picker", page: ColorPickerPage, status: "ready" },
       { slug: "tag-input", title: "Tag input", page: TagInputPage, status: "ready" },
       { slug: "verification-code-input", title: "Verification code", page: VerificationCodeInputPage, status: "ready" },
       { slug: "textarea", title: "Textarea", page: TextareaPage, status: "ready" },
+      { slug: "rich-text-editor", title: "Rich text editor", page: RichTextEditorPage, status: "ready", wide: true },
       { slug: "select", title: "Select", page: SelectPage, status: "ready" },
       { slug: "combobox", title: "Combobox", page: ComboboxPage, status: "ready" },
       { slug: "checkbox", title: "Checkbox", page: CheckboxPage, status: "ready" },
@@ -137,6 +154,8 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "progress", title: "Progress", page: ProgressPage, status: "ready" },
       { slug: "progress-steps", title: "ProgressSteps", page: ProgressStepsPage, status: "ready" },
       { slug: "toast", title: "Toast", page: ToastPage, status: "ready" },
+      { slug: "inline-banner", title: "Inline banner", page: InlineBannerPage, status: "ready" },
+      { slug: "qr-code", title: "QR code", page: QrCodePage, status: "ready" },
     ],
   },
   {
@@ -144,7 +163,12 @@ export const REGISTRY: RegistryGroup[] = [
     items: [
       { slug: "table", title: "Table", page: TablePage, status: "ready", wide: true },
       { slug: "tree", title: "Tree", page: TreePage, status: "ready" },
-      { slug: "calendar", title: "Calendar", page: CalendarPage, status: "ready", wide: true },
+      // Retitled for the SIDEBAR only. The slug, the export (`Calendar`), `src/components/calendar/`,
+      // the `jenosize-ui/calendar` subpath and the `calendar-*-darwin.png` baselines are all unchanged —
+      // this is a display string, not an identity. Two calendars ship and the nav could not tell them
+      // apart: this one owns EVENTS (instants, `toISOString()` required); `date-calendar` owns a DATE
+      // (local midnight, `toISOString()` banned).
+      { slug: "calendar", title: "Event calendar", page: CalendarPage, status: "ready", wide: true },
       { slug: "pagination", title: "Pagination", page: PaginationPage, status: "ready" },
       { slug: "callout", title: "Callout", page: CalloutPage, status: "ready" },
       { slug: "kanban-board", title: "Kanban board", page: KanbanBoardPage, status: "ready", wide: true },

@@ -72,6 +72,10 @@
       "types": "./dist/textarea.d.ts",
       "import": "./dist/textarea.js"
     },
+    "./rich-text-editor": {
+      "types": "./dist/rich-text-editor.d.ts",
+      "import": "./dist/rich-text-editor.js"
+    },
     "./select": {
       "types": "./dist/select.d.ts",
       "import": "./dist/select.js"
@@ -108,6 +112,10 @@
       "types": "./dist/date-input.d.ts",
       "import": "./dist/date-input.js"
     },
+    "./color-input": {
+      "types": "./dist/color-input.d.ts",
+      "import": "./dist/color-input.js"
+    },
     "./tag-input": {
       "types": "./dist/tag-input.d.ts",
       "import": "./dist/tag-input.js"
@@ -135,6 +143,14 @@
     "./sidebar-navigation": {
       "types": "./dist/sidebar-navigation.d.ts",
       "import": "./dist/sidebar-navigation.js"
+    },
+    "./rich-text-highlight": {
+      "types": "./dist/rich-text-highlight.d.ts",
+      "import": "./dist/rich-text-highlight.js"
+    },
+    "./rich-text-sanitize": {
+      "types": "./dist/rich-text-sanitize.d.ts",
+      "import": "./dist/rich-text-sanitize.js"
     },
     "./sidebar-state": {
       "types": "./dist/sidebar-state.d.ts",
@@ -184,6 +200,18 @@
       "types": "./dist/toast.d.ts",
       "import": "./dist/toast.js"
     },
+    "./inline-banner": {
+      "types": "./dist/inline-banner.d.ts",
+      "import": "./dist/inline-banner.js"
+    },
+    "./qr-code": {
+      "types": "./dist/qr-code.d.ts",
+      "import": "./dist/qr-code.js"
+    },
+    "./color-picker": {
+      "types": "./dist/color-picker.d.ts",
+      "import": "./dist/color-picker.js"
+    },
     "./table": {
       "types": "./dist/table.d.ts",
       "import": "./dist/table.js"
@@ -199,6 +227,10 @@
     "./calendar": {
       "types": "./dist/calendar.d.ts",
       "import": "./dist/calendar.js"
+    },
+    "./date-calendar": {
+      "types": "./dist/date-calendar.d.ts",
+      "import": "./dist/date-calendar.js"
     },
     "./date-picker": {
       "types": "./dist/date-picker.d.ts",
@@ -289,8 +321,8 @@
     "test": "vitest",
     "test:run": "vitest run",
     "coverage": "vitest run --coverage",
-    "test:visual": "playwright test",
-    "test:visual:update": "playwright test --update-snapshots",
+    "test:visual": "playwright test --workers=2",
+    "test:visual:update": "playwright test --update-snapshots --workers=2",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -307,9 +339,12 @@
     "api:check": "node scripts/api-snapshot.mjs --check",
     "contrast": "node scripts/check-contrast.mjs",
     "tokens": "node scripts/build-tokens.mjs",
+    "token:check": "node scripts/check-color-tokens.mjs --check",
     "tokens:check": "node scripts/build-tokens.mjs --check",
     "typography:audit": "node scripts/check-type-steps.mjs",
     "typography:check": "node scripts/check-type-steps.mjs --check",
+    "spread:audit": "node scripts/check-post-spread.mjs",
+    "spread:check": "node scripts/check-post-spread.mjs --check",
     "graph": "node scripts/build-graph.mjs",
     "graph:check": "node scripts/build-graph.mjs --check",
     "docs:props": "node scripts/check-docs-props.mjs",
@@ -324,6 +359,7 @@
     "snippet:check": "node scripts/check-playground-snippets.mjs --check",
     "surface:audit": "node scripts/check-playground-surfaces.mjs",
     "surface:check": "node scripts/check-playground-surfaces.mjs --check",
+    "anchor:check": "node scripts/check-anchors.mjs",
     "compound:audit": "node scripts/check-compound-api.mjs",
     "compound:check": "node scripts/check-compound-api.mjs --check",
     "slots:audit": "node scripts/check-slots.mjs",
@@ -340,6 +376,8 @@
     "state:check": "node scripts/check-state-owner.mjs --check",
     "styles:audit": "node scripts/check-styles.mjs",
     "styles:check": "node scripts/check-styles.mjs --check",
+    "engine:check": "node scripts/check-engine-containment.mjs",
+    "teardown:check": "node scripts/check-editor-teardown.mjs",
     "boundary:check": "node scripts/check-client-boundary.mjs",
     "dist-types:check": "node scripts/check-dist-types.mjs",
     "pack:audit": "node scripts/check-package.mjs",
@@ -360,13 +398,31 @@
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
     "@tanstack/react-table": "^8.21.3",
+    "@tiptap/core": "3.30.1",
+    "@tiptap/extension-code": "3.30.1",
+    "@tiptap/extension-code-block": "3.30.1",
+    "@tiptap/extension-code-block-lowlight": "3.30.1",
+    "@tiptap/extension-image": "3.30.1",
+    "@tiptap/extension-list": "3.30.1",
+    "@tiptap/extension-subscript": "3.30.1",
+    "@tiptap/extension-superscript": "3.30.1",
+    "@tiptap/extension-table": "3.30.1",
+    "@tiptap/extension-text-align": "3.30.1",
+    "@tiptap/extensions": "3.30.1",
+    "@tiptap/pm": "3.30.1",
+    "@tiptap/react": "3.30.1",
+    "@tiptap/starter-kit": "3.30.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
+    "highlight.js": "~11.11.0",
+    "lowlight": "^3.3.0",
     "lucide-react": "^1.29.0",
     "react-day-picker": "^10.0.1",
     "react-hook-form": "^7.80.0",
     "recharts": "^3.10.1",
-    "tailwind-merge": "^3.0.0"
+    "sanitize-html": "2.17.7",
+    "tailwind-merge": "^3.0.0",
+    "uqr": "^0.1.3"
   },
   "peerDependencies": {
     "@base-ui/react": ">=1",
@@ -387,6 +443,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/sanitize-html": "^2.16.1",
     "@vitejs/plugin-react": "^4.3.0",
     "@vitest/coverage-v8": "^4.1.10",
     "axe-core": "^4.12.1",
@@ -413,6 +470,7 @@
     "vite": "^6.0.0",
     "vitest": "^4.1.10",
     "vitest-axe": "^0.1.0",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "zxing-wasm": "^3.1.2"
   }
 }

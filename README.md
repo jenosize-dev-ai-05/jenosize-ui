@@ -16,14 +16,15 @@ resolves nothing.
 - **Implementation plan:** [`docs/IMPLEMENTATION-PLAN.md`](./docs/IMPLEMENTATION-PLAN.md).
 - **Install guide:** [`docs/install.md`](./docs/install.md).
 
-## Components (49)
+## Components (55)
 
 `AreaChart` · `Avatar` · `Badge` · `BarChart` · `Breadcrumb` · `Button` · `Calendar` · `Callout` ·
-`Card` · `Checkbox` · `Combobox` · `DateInput` · `DatePicker` · `Dialog` · `Drawer` ·
-`DropdownMenu` · `Dropzone` · `FileList` · `FileTrigger` · `HeaderNavigation` · `Illustration` · `Indicator` · `Input` ·
+`Card` · `Checkbox` · `ColorInput` · `ColorPicker` · `Combobox` · `DateCalendar` · `DateInput` · `DatePicker` · `Dialog` · `Drawer` ·
+`DropdownMenu` · `Dropzone` · `FileList` · `FileTrigger` · `HeaderNavigation` · `Illustration` · `Indicator` ·
+`InlineBanner` · `Input` ·
 `KanbanBoard` · `LineChart` · `NumberInput` · `Pagination` · `PaymentInput` · `PieChart` ·
-`Popover` · `Progress` · `ProgressSteps` ·
-`RadarChart` · `RadialChart` · `RadioGroup` · `ScrollArea` · `Select` · `Separator` · `SidebarNavigation` · `Skeleton` ·
+`Popover` · `Progress` · `ProgressSteps` · `QrCode` ·
+`RadarChart` · `RadialChart` · `RadioGroup` · `RichTextEditor` · `ScrollArea` · `Select` · `Separator` · `SidebarNavigation` · `Skeleton` ·
 `Switch` · `Table` · `Tabs` · `Tag` · `TagInput` · `Textarea` · `Toast` · `Tooltip` · `Tree` ·
 `VerificationCodeInput`
 

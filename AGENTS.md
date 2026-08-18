@@ -48,15 +48,16 @@ by the MIT sources and stays; brand positioning does not. Enforced by `pnpm lice
 | `pnpm build`                                                         | `tsup` + `build:css` → `dist/`                                                                                                                                                                                                        |
 | `pnpm lint` / `pnpm format:check`                                    | eslint / prettier gates                                                                                                                                                                                                               |
 | `pnpm test:run`                                                      | Vitest (unit + a11y — an axe assertion per component is gated, see §10)                                                                                                                                                               |
-| `pnpm test:visual`                                                   | Playwright pixel gate: 55 ready pages × 2 themes (FULL-only — boots Vite, ~53s)                                                                                                                                                       |
+| `pnpm test:visual`                                                   | Playwright pixel gate: 61 ready pages × 2 themes (FULL-only — boots Vite, ~1m). `--workers=2` is IN the script: uncapped, the `table` pair flakes every time while passing alone, so the gate failed for harness reasons              |
 | `pnpm coverage`                                                      | coverage report, deliberately NOT gated (no threshold — see §10)                                                                                                                                                                      |
 | `pnpm gen:component <name> --primitive <x>`                          | scaffold a component (see the `new-component` skill)                                                                                                                                                                                  |
 | `pnpm check:component <name>`                                        | the deterministic component gate                                                                                                                                                                                                      |
 | `pnpm docs:check`                                                    | docs↔source prop-drift gate (bespoke props documented)                                                                                                                                                                                |
 | `pnpm play:check`                                                    | playground "always show the code" gate                                                                                                                                                                                                |
 | `pnpm snippet:check`                                                 | playground "code is self-contained" gate (no opaque refs shown)                                                                                                                                                                       |
-| `pnpm changed:check`                                                 | change-tag gate: the sidebar's dev-only `new`/`updated` chips stay DERIVED from `git status` (never written down, so never committable) and stay out of the 110 pixel baselines                                                       |
+| `pnpm changed:check`                                                 | change-tag gate: the sidebar's dev-only `new`/`updated` chips stay DERIVED from `git status` (never written down, so never committable) and stay out of the 122 pixel baselines                                                       |
 | `pnpm surface:check`                                                 | playground "no hand-rolled card surface" gate (every in-flow panel is `<Card>`)                                                                                                                                                       |
+| `pnpm anchor:check`                                                  | permalink gate: every anchored block's `#` id (DERIVED from its title) is unique per page — including the shared blocks a page renders but never typed                                                                                |
 | `pnpm compound:check`                                                | opinionated-compound-API gate (flat default + dotted displayName)                                                                                                                                                                     |
 | `pnpm slots:check`                                                   | slot-naming gate (`leading`/`trailing`, never `*Icon`)                                                                                                                                                                                |
 | `pnpm seamless:check`                                                | seamless-affordance gate (boxless `seamless` prop; bans the hack)                                                                                                                                                                     |
@@ -65,10 +66,14 @@ by the MIT sources and stays; brand positioning does not. Enforced by `pnpm lice
 | `pnpm field:check`                                                   | Field-family parity gate (every Field control ships the whole frame chrome)                                                                                                                                                           |
 | `pnpm props:check`                                                   | prop type-safety gate (no open `string`/`number` prop without a written reason)                                                                                                                                                       |
 | `pnpm state:check`                                                   | one-state-owner gate (a `Use*Result` prop is required, and excludes its options)                                                                                                                                                      |
+| `pnpm spread:check`                                                  | post-spread-overwrite gate (no attribute written after `{...rest}` may DISCARD the caller's value)                                                                                                                                    |
 | `pnpm gen:icons`                                                     | regenerate the Tier-2 icon catalogue (see the `icons` rule below)                                                                                                                                                                     |
 | `pnpm icons:check`                                                   | icon naming + generation-freshness + no-stray-glyph gate                                                                                                                                                                              |
+| `pnpm token:check`                                                   | house-colour-as-a-VALUE gate: a `var(--color-…)` used as a value must come from `token()`, and every `--color-*` we name must exist                                                                                                   |
 | `pnpm tokens` / `pnpm tokens:check`                                  | regenerate `docs/theme.md` §1–§2 from `theme.css` (never hand-edit it) + its gate                                                                                                                                                     |
-| `pnpm treeshake:check`                                               | proves one icon imports one icon (FULL-only — reads `dist/`)                                                                                                                                                                          |
+| `pnpm treeshake:check`                                               | proves one icon imports one icon, ＋ that `jenosize-ui/button` ships no ProseMirror (FULL-only — reads `dist/`)                                                                                                                       |
+| `pnpm engine:check`                                                  | engine-containment gate: `@tiptap/*` / `prosemirror-*` only in `rich-text-editor/engine.ts`; `lowlight` / `highlight.js` only in `rich-text-editor/highlighter.ts`                                                                    |
+| `pnpm teardown:check`                                                | editor-teardown gate: a test that builds a ProseMirror view tears it down in an `afterEach` hook (an inline `destroy()` is skipped when an assertion throws, and a leaked view's error is blamed on the NEXT file)                    |
 | `pnpm pack:check`                                                    | packaging gate: every `exports` target exists ＋ every dist import is declared (FULL-only)                                                                                                                                            |
 | `pnpm dist-types:check`                                              | cross-entry type interop, against the BUILT `dist/*.d.ts` — what `typecheck` structurally cannot see (FULL-only)                                                                                                                      |
 | `pnpm index:check`                                                   | docs-index gate: every spec is linked from `docs/README.md`; `README.md`'s count is right                                                                                                                                             |
@@ -95,11 +100,11 @@ Every component follows these — do not deviate:
   **optional and changes nothing by default**. This is not a preference: in a client-routed app a
   bare anchor is a FULL DOCUMENT navigation, so a nav row resets the whole shell (measured: a
   34-row rail's scroll position snaps to 0 on every click), and a page cannot fix it from outside
-  because the library builds the `<a>`. **Twelve sites, seven components** — SidebarNavigation (row ·
+  because the library builds the `<a>`. **Thirteen sites, eight components** — SidebarNavigation (row ·
   rail row · brand), HeaderNavigation (row · **brand lockup**, the site the first rollout missed —
   it stayed a hand-written `<a href>`, so a header's wordmark, the most-clicked control on the page,
   was a full document load in every client-routed app), DropdownMenu, Toast (**both** its `primary`
-  Button and its `secondary` text link), Callout, Table's row actions, Breadcrumb — all through
+  Button and its `secondary` text link), Callout, **InlineBanner**, Table's row actions, Breadcrumb — all through
   **`src/lib/link.tsx`** (`useLinkElement` for one link, `useLinkResolver` for links built in a
   `.map()`, `LinkOrButton` for a nav row). Never hand-write `<a href={x}>` in a component again.
   Three invariants a change must keep: **`aria-current` survives the swap** (colour says "you are
@@ -120,7 +125,7 @@ Every component follows these — do not deviate:
   compose** as `link`: an app-wide **`<JenosizeUIProvider labels={{ table: {…} }}>`** and a
   **per-instance `labels` prop**, which wins because it is the more specific statement. With
   neither, every site renders the exact English it always did — **every default is byte-identical to
-  the literal it replaced**, which is what left all 110 pixel baselines untouched by a 22-component
+  the literal it replaced**, which is what left all 116 pixel baselines untouched by a 22-component
   change, and it is why _a diff that changes an English string is a bug in this pass_. This is not a
   new mechanism: **`src/form/messages.tsx` already shipped it** for validation copy ("app-level IS
   i18n, field-level IS the one-off"); this generalises that cascade from 24 rule names to the whole
@@ -267,6 +272,31 @@ size="sm">8</Badge>` is the tab chip, `<Badge seamless size="sm">` the tag one).
   applies its own `style` must **merge** (`{...rest} style={{ ...rest.style, ...ours }}`), never let
   either side silently replace the other. Full doc: **`docs/type-safety-policy.md`**. Enforced by
   `pnpm props:check` ＋ the `*.test-d.tsx` files (`pnpm typecheck`).
+- **A value written AFTER a spread must merge or fall back — never overwrite.** The `style` rule
+  above is one instance of a general one, and stating it only for `style` is what let the same bug
+  ship elsewhere: `Switch` wrote `aria-labelledby={hasLabel ? labelId : undefined}` after `{...rest}`,
+  so a standalone `<Switch aria-labelledby="…">` — the exact call `warnNeedsName` tells you to make —
+  had its value **ERASED** rather than kept, leaving no accessible name at all. Silent, and
+  browser-only: jsdom tests passed because none of them passed the prop. **The fix is always the
+  same shape** — the ternary's else branch reads the spread instead of `undefined`
+  (`aria-labelledby={hasLabel ? labelId : rest["aria-labelledby"]}`), or the write moves ABOVE the
+  spread so the caller wins outright. Which one is a real decision: **ours-wins-with-fallback** where
+  the component genuinely owns the value when it has one (a rendered `label` beats a caller's id),
+  **caller-wins** where the prop is an override. What is never right is a bare `: undefined`, because
+  that is not a default — it is a delete. Applies to every attribute a component both accepts and
+  emits: `aria-*`, `id`, `role`, `tabIndex`, `className` (which is why `cn()` takes `className`
+  LAST). **And for the three ACCESSIBLE-NAME attributes — `aria-label`, `aria-labelledby`,
+  `aria-describedby` — an UNCONDITIONAL write after the spread is wrong too**, which is the one place
+  this rule is stricter than "only the conditional delete counts". For most attributes a component
+  that always owns the value is making a real claim; those three exist ONLY so a caller can say what
+  an element is called, so overwriting one is not ownership — it is deleting the single thing the
+  attribute is for. Two shipped that way and neither was conditional: `Tooltip` wrote
+  `aria-describedby={describedById}` — a `useId()`, so always truthy — onto its trigger, and
+  `AvatarAddButton` wrote `aria-label={title}` where `title` has a default, so a caller's own name
+  reverted to "Add user" while the visible tooltip stayed theirs. `aria-describedby` is an id
+  **LIST**, so its answer is a JOIN rather than a choice. Enforced by `pnpm spread:check` — three
+  rules, each with its own canary, and the escape hatch is `/* post-spread-ok: <reason> */` on the
+  line or the one above (what a merge computed in a `const` needs, since the scan reads one line).
 - **Mutually exclusive ⇒ ONE union, never N booleans.** The closed-set rule above applies to
   **behaviours that override each other**, not just to strings. When two-or-more boolean props answer
   the **same question** and only one can win, they are a union spelled wrong: the boolean form can
@@ -321,7 +351,7 @@ Canonical exemplars — read these instead of guessing:
 ## 6. Field / validity contract
 
 `Field`-based controls (Input, Textarea, Select, Combobox, Checkbox, Radio, NumberInput,
-DateInput, PaymentInput, TagInput — plus the **RadioGroup / CheckboxGroup** groups) wire
+DateInput, PaymentInput, TagInput, **ColorInput** — plus the **RadioGroup / CheckboxGroup** groups) wire
 validity through Base UI `Field`: `invalid?: boolean`; a **non-empty** `error?: string` **implies**
 `invalid`; the error message renders via `Field.Error` and the hint (`Field.Description`) is hidden
 while an error shows. (**Switch** is the one form control with **no** validity — it is a setting
@@ -437,6 +467,22 @@ which roles are ours. The full generated table is `docs/theme.md` §2.
 > edge. The 3 live `ring-bg-primary` sites are the Avatar/Indicator halo; `className` being
 > layout-only is what keeps this theoretical.
 
+**A colour as a VALUE comes from `token()`, never a hand-written `var(--color-…)`.** Almost everything
+is coloured by a class over a semantic role, and that is still the answer wherever a class reaches. A
+few places take a colour as a _value_ — a chart `palette`, an SVG `fill`/`stroke`, a ProseMirror option,
+a `<ColorPicker>` swatch, a caller's own `style` — and there `token("brand-600")` returns the identical
+string from a **generated closed union** (`src/lib/token.ts`, emitted by `pnpm tokens`). The difference is
+the whole point: **`var(--color-nope)` is valid CSS.** It throws nothing, warns nothing, fails no gate —
+the declaration is invalid at computed-value time and the element keeps its INHERITED colour, so the
+mistake ships silently. Hand-written, nothing checks the name; through `token()`, a typo is a compile
+error. A **class** is the exception and is not asked to change: Tailwind v4 finds candidates by scanning
+source text, so an interpolated class name is invisible to it and the literal
+(`[--rule-image:…var(--color-border-secondary)…]`) is the only thing that works. Enforced by
+`pnpm token:check`, whose second rule checks that every `--color-*` we name is actually declared —
+including inside those classes, where `token()` cannot reach and nothing else would catch a typo. Escape
+hatch, same shape as the others: `/* token-ok: <reason> */` (the three live waivers are all on
+`HelperPage`, which RENDERS an undeclared token on purpose so a reader can watch it not paint).
+
 **Forbidden in `src/components/**`:** raw ramp stops (`bg-gray-600`, `text-brand-500`, …), hex/oklch
 literals, and a `tailwind.config.js`. If a needed color has no semantic role, **add the role to
 `theme.css`** (with a `.dark` pairing if it isn't a constant scrim) — never reach past the token layer.
@@ -546,10 +592,37 @@ only blank-line-separates top-level siblings.
 
 **Dev server + screenshots (avoid the theme/port traps):** the dev server is pinned to
 **`:5173`** (`strictPort` — a second `pnpm dev` errors instead of hopping to 5174/5176; reuse the
-running one). The route is **`/#/components/<slug>`** (not `/#/<slug>`). Theme is a **global**
-`.dark` class + `localStorage["jz-theme"]`, so for ANY visual screenshot (MCP/manual) **pin the
-theme via the `?theme=light|dark` URL override** and full-reload — e.g.
-`http://localhost:5173/?theme=dark#/components/switch` — and **capture both**; never trust the
+running one). **The playground is a PATH router** (`playground/router.tsx`) — the route is
+**`/components/<slug>`** and a deep link to one story is an ordinary fragment,
+`/components/<slug>#<story-slug>` (`playground/ui/anchor.tsx`; the slug is derived from the title).
+_(This REPLACES the hash router. `#/components/<slug>` bought refresh-safety with no SPA-fallback
+config, which Vite's dev server and `vite preview` both do anyway — and it cost a URL no human could
+paste: several clients percent-encode the fragment, so `…-editor#story` arrives as
+`…-editor%23story`, one unmatched path segment and a Not found. `repairEncodedFragment()` puts it
+back, so a mangled link still lands — but the path is what stops it being mangled.)_
+
+> **A LINK FOR THE READER IS `http://localhost:5173/components/<slug>`, PLUS THE STORY'S FRAGMENT
+> WHENEVER THERE IS ONE TO NAME.** Never the bare `/components/<slug>`, never a naked
+> `http://localhost:5173`, and **never a query string**: `?theme=` and `?changed=` are the SCREENSHOT
+> harness's, they override what the person already chose in the app, and a terminal, a chat client
+> and Slack all stop linkifying at the `?` — so the reader gets half a URL and a theme they did not
+> ask for. Pin the theme in the agent's own `navigate` call and leave it out of the sentence. A link
+> that has to be hand-edited before it works is a link nobody clicks.
+>
+> **Link the DEEPEST thing you changed.** _(This clause exists because the sentence above used to end
+> "AND NOTHING ELSE", which contradicted the deep-link form two paragraphs up and read as "never
+> append a fragment" — so a report on one new story handed over the bare page link.)_ These pages run
+> to tens of thousands of pixels, so a page link where a story link exists asks the reader to go
+> hunting for the very thing being reported: the divider-strip story sits at **y = 15,958px**, about
+> sixteen screens down. One story built or changed ⇒
+> `http://localhost:5173/components/<slug>#<story-slug>`, where the slug is `slugify(title)` from
+> `playground/ui/anchor.tsx`. A page rebuilt ⇒ the page. **Nothing gates this and nothing can** —
+> `pnpm anchor:check` proves an anchor id is unique and resolvable, i.e. it guards the link's TARGET;
+> no gate can read the prose an agent writes, so this rule is the only thing standing behind it.
+
+Theme itself is a **global** `.dark` class + `localStorage["jz-theme"]`, so for ANY visual screenshot
+(MCP/manual) **pin the theme via the `?theme=light|dark` URL override** and full-reload — e.g.
+`http://localhost:5173/components/switch?theme=dark` — and **capture both**; never trust the
 tab's current toggle state. The `test:visual` harness already pins theme in an isolated headless
 context, so a human toggling elsewhere can't corrupt its baselines.
 
@@ -565,15 +638,21 @@ tag**; there is no flag in the registry to remember to delete, and adding one fa
 mid-feature and they go quiet — that is the contract, not a bug), and **any screenshot must pin
 `?changed=off`** the same way it pins `?theme=` (`playground/index.html` reads both). `test:visual`
 already sets `localStorage["jz-changed"] = "off"` before first paint, because the sidebar sits inside
-all 110 `fullPage` baselines and a dirty tree would otherwise fail every one of them.
+all 122 `fullPage` baselines and a dirty tree would otherwise fail every one of them.
 
-**Every ready page is pixel-gated (`pnpm test:visual`, in the FULL suite).** 55 pages × 2 themes = 110
-baselines, plus the calendar-drag and dropzone-drop specs (10 tests each) — 130 tests, run by
-`pre-push` and by `pnpm release`.
+**Every ready page is pixel-gated (`pnpm test:visual`, in the FULL suite).** 61 pages × 2 themes = 122
+baselines, plus the calendar-drag, dropzone-drop, QR decode/download, scroll-overscroll,
+RTE-popover-overflow and RTE-read-only-task specs — **170 tests across 8 spec files**, run by
+`pre-push` and by `pnpm release`. Derive these numbers rather than trusting
+them (`ls tests/visual/__screenshots__ | wc -l`, `pnpm exec playwright test --list | tail -1`); they
+go stale on every page that ships — they were written as 58/116/151 and were three pages behind
+within days.
 Flipping a page to `ready` enrolls it automatically, and its first run FAILS (a missing baseline is
 never quietly created): generate that one page's pair with
-`pnpm exec playwright test -g "<slug>" --update-snapshots`. **Never** bare `test:visual:update` —
-it rewrites all 110. Only the macOS `*-darwin.png` set exists; there is no Linux set and no container
+`pnpm exec playwright test -g "<slug> —" --update-snapshots=all` (`=all`, because a bare
+`--update-snapshots` only writes on FAILURE and therefore no-ops under the 1% tolerance; the trailing
+em-dash scopes to the two `pages.spec.ts` tests). **Never** bare `test:visual:update` —
+it rewrites all 122. Only the macOS `*-darwin.png` set exists; there is no Linux set and no container
 to make one.
 
 ## 10. Guardrails
@@ -623,8 +702,9 @@ annotated decision rather than a silent one:
 
 **a11y is a gate, not a habit.** `pnpm check:component` requires every component to CALL
 `toHaveNoViolations` in some `*.test.tsx` in its folder (both the `vitest-axe` import and the call —
-matched by regex, because `includes()` accepts `toHaveNoViolationsXX`). 55 of 55 registry entries
-pass; `icons` is waived with the rest of its entry. Adding the component and its axe test is one step, not two.
+matched by regex, because `includes()` accepts `toHaveNoViolationsXX`). 61 of 61 registry entries
+pass; `icons` is waived with the rest of its entry. Derive that count (`pnpm check:components` prints
+it) rather than trusting it — it read 55 for six components after it stopped being true. Adding the component and its axe test is one step, not two.
 
 **Coverage is measured and deliberately NOT gated.** `pnpm coverage` prints the map (currently ~91%
 statements / ~94% lines); `vitest.config.ts` sets **no `thresholds`** and coverage is in no suite. A
@@ -711,7 +791,7 @@ form that is still fully expressive. A component may ship a raw parts-namespace 
 which is **empty today** (nothing in the library has earned it; Tabs, its last member, is now flat).
 Everything else is **flat with no public parts**: the Tier-A list controls (**`TIER_A`** allowlist —
 Select/Combobox/RadioGroup/CheckboxGroup/TagGroup/**DropdownMenu**/**Tabs**/**Breadcrumb**/**Table**/
-**Pagination**/**Callout**), **`Tooltip`**
+**Pagination**/**Callout**/**InlineBanner**), **`Tooltip`**
 (`<Tooltip content=… side=…>{trigger}</Tooltip>`, only `Tooltip.Provider` is a sub-export), and
 **`Dialog`/`AlertDialog`** (flat `trigger`/`title`/`description`/`footer` props + a `close()` render-fn).
 `DropdownMenu` and `Tabs` are flat too (a `trigger`/strip + an `items` array — recursive action union for

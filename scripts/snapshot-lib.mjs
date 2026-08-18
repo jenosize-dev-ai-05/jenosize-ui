@@ -17,7 +17,18 @@ export const SNAPSHOT = join(dirname(fileURLToPath(import.meta.url)), "..", "api
 /** One `- \`interface\` **Name** — { a?: string; … }` line from the snapshot. */
 const DECL = /^- `(interface|type)` \*\*(\w+)\*\* — (.*)$/;
 
-const MEMBER = /^"?([\w-]+)"?(\?)?:\s*(.+)$/;
+/**
+ * `name: Type`, with the two decorations a real member is allowed to carry.
+ *
+ * **`readonly`** — a read-only prop is still a prop, and `SidebarState` is three of them. Without this
+ * the whole interface read as unparseable, which the callers correctly refuse to pass on: an unread
+ * member is an unchecked prop.
+ *
+ * **A quoted name may hold anything but a quote.** `[\w-]+` could not read
+ * `"~jenosize.sidebarState"` — a brand key, where the `~` and the `.` are the point. The unquoted branch
+ * stays narrow, because an unquoted member genuinely cannot contain either.
+ */
+const MEMBER = /^(?:readonly\s+)?(?:"([^"]+)"|([\w-]+))(\?)?:\s*(.+)$/;
 
 /**
  * Members that legitimately are not `name: Type` — an index signature, a call/construct signature.
@@ -83,7 +94,7 @@ export function parseSnapshotInterfaces(src = readFileSync(SNAPSHOT, "utf8")) {
         if (!NOT_A_PROP.test(text)) unreadable.push({ iface: name, text });
         continue;
       }
-      props.push({ name: pm[1], optional: pm[2] === "?", type: pm[3].trim() });
+      props.push({ name: pm[1] ?? pm[2], optional: pm[3] === "?", type: pm[4].trim() });
     }
     interfaces.set(name, { props, raw: rhs });
   }

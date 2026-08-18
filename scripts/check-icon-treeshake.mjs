@@ -14,7 +14,7 @@
  * The comparison, not the absolute number, is the test. A bundler version bump can move byte counts
  * a few percent; what must never change is that ONE icon is a tiny fraction of ALL icons.
  */
-import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -132,3 +132,95 @@ if (errors.length > 0) {
 }
 
 console.log("\n✓ icon tree-shaking OK — one icon ships one icon");
+
+/* ── The engine half: importing a component must not ship an EDITOR ───────────────────────────────
+ *
+ * Same claim, different family, and the stake is larger. `dist/rich-text-editor.js` sits on Tiptap +
+ * ProseMirror — ~300 kB of engine. That is a fair price for an editor and no price at all for a
+ * `Badge`, so what must be true is that the subpaths do not share a chunk with it.
+ *
+ * Nothing about that is guaranteed by the imports alone: tsup emits SHARED chunks across entries, so
+ * one helper hoisted out of the editor and into a chunk `button.js` already imports would drag the
+ * whole engine graph behind it — invisibly, because every source file still type-checks, the
+ * containment gate still passes (no source file names `@tiptap`), and the editor still works. The
+ * only thing that reveals it is following the built graph.
+ *
+ * Measured by BUNDLING rather than grepping. `@tiptap/*` is external in `dist/` (tsup keeps the
+ * import), so a grep would have to chase every chunk edge by hand; esbuild does exactly that walk
+ * already. Bundled with the engine NOT external, a leak resolves out of node_modules and leaves a
+ * `node_modules/@tiptap/…` module path in the output.
+ *
+ * ── Two entries, because a negative alone proves nothing ──────────────────────────────────────────
+ *
+ * "button contains no `prosemirror`" is exactly the shape of probe this repo has been burned by: a
+ * substring test that can only ever pass says nothing about whether it CAN fail. So the editor entry
+ * is bundled the same way as a POSITIVE control — it must match. If a future tsup config marked the
+ * engine external in a way esbuild also honoured, or the entry name changed, both bundles would come
+ * back clean and the negative would silently become vacuous. The control is what makes the negative
+ * mean something.
+ *
+ * A size RATIO was tried here first and removed: button measured 8.7% of the editor against a 10%
+ * cap, so the gate would fail the first time either number moved for an ordinary reason (Tiptap
+ * shrinking is enough), and it was measuring shared-chunk weight rather than the engine. Sizes are
+ * still PRINTED — they are the thing a reader wants — but nothing is asserted about them.
+ */
+const CONTROL = join(ROOT, "dist/button.js");
+const EDITOR = join(ROOT, "dist/rich-text-editor.js");
+
+if (existsSync(CONTROL) && existsSync(EDITOR)) {
+  /* `node_modules/` scopes the match to a real dependency edge. Our own sources say "prosemirror" in
+   * sixteen COMMENTS — esbuild preserves legal comments and can preserve others — so an unscoped
+   * match would fail on prose. A path through node_modules cannot be prose.
+   *
+   * Not minified, and that is the point: minification renames identifiers but not module PATHS, and
+   * the string being looked for is a path. `sizeOf` above minifies, so this is its own build. */
+  const ENGINE_PATH = /node_modules[/\\](?:@tiptap[/\\]|prosemirror-|lowlight[/\\]|highlight\.js[/\\])/;
+
+  const engineOf = (key, entry, name) => {
+    const src = join(TMP, `${key}.js`);
+    const out = join(TMP, `${key}.bundle.js`);
+    writeFileSync(src, `import { ${name} } from ${JSON.stringify(entry)};\nglobalThis.x = ${name};\n`);
+    buildSync({
+      entryPoints: [src],
+      bundle: true,
+      minify: false,
+      format: "esm",
+      platform: "browser",
+      external: ["react", "react-dom", "react/jsx-runtime", "@base-ui/react", "@base-ui/react/*"],
+      outfile: out,
+      logLevel: "error",
+      absWorkingDir: ROOT,
+    });
+    return { size: statSync(out).size, engine: ENGINE_PATH.test(readFileSync(out, "utf8")) };
+  };
+
+  const control = engineOf("engine-control", CONTROL, "Button");
+  const editor = engineOf("engine-reference", EDITOR, "RichTextEditor");
+
+  console.log("\n  engine isolation, measured on real bundles:");
+  console.log(`    jenosize-ui/button           ${kb(control.size).padStart(9)}   engine: ${control.engine ? "YES" : "no"}`);
+  console.log(`    jenosize-ui/rich-text-editor ${kb(editor.size).padStart(9)}   engine: ${editor.engine ? "YES" : "no"}  ← positive control`);
+
+  const engineErrors = [];
+  if (control.engine) engineErrors.push("dist/button.js reaches @tiptap/* or prosemirror-* through the built chunk graph");
+  if (!editor.engine) {
+    engineErrors.push("dist/rich-text-editor.js does NOT reach the engine — the probe cannot fail, so the button result above proves nothing");
+  }
+
+  if (engineErrors.length > 0) {
+    console.error("\n✖ the editor engine is not contained:");
+    for (const e of engineErrors) console.error(`  ${e}`);
+    console.error("\n  A component subpath must not pull ProseMirror. Look for a helper that moved out of");
+    console.error("  `src/components/rich-text-editor/` into shared code (`src/lib/`, a barrel), which puts");
+    console.error("  it in a tsup chunk both entries import. `pnpm engine:check` covers the source-level");
+    console.error("  half of this rule; this is the built-artefact half, and only this one sees chunks.");
+    process.exit(1);
+  }
+
+  console.log("✓ engine isolation OK — a component subpath ships no editor");
+} else {
+  /* Not silently skipped: a gate that quietly passes when its input is missing is the "passing check
+   * on the wrong artifact" failure this repo has paid for more than once. */
+  console.error("\n✖ dist/button.js or dist/rich-text-editor.js is missing — run `pnpm build` first");
+  process.exit(1);
+}

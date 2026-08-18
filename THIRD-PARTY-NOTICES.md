@@ -22,6 +22,21 @@ nothing from those packages is present in `dist`. A consumer who installs them i
 UI's own licence terms (<https://www.untitledui.com/license>), which are **not** MIT despite that
 package's npm metadata. See `docs/icon-policy.md` § Licensing.
 
+**Engines are not redistributed either, and that is measured rather than assumed.** Every engine this
+library sits on — `@tiptap/*` ＋ ProseMirror (RichTextEditor), `lowlight` (MIT) ＋ `highlight.js`
+(BSD-3-Clause), which paint that editor's code blocks, recharts, `@tanstack/react-table`,
+react-day-picker, date-fns, react-hook-form — is **externalised** by `tsup.config.ts`, so `dist/`
+imports it and contains none of it. No entry is owed here for any of them. The highlighter is the one
+where the distinction has teeth rather than being merely tidy: BSD-3-Clause §2 requires the copyright
+notice and disclaimer be reproduced **in a redistribution**, so inlining those nine grammar tables
+(76 kB minified, 25 kB gzip — measured) into `dist/rich-text-editor.js` is precisely what would oblige us to carry them here. `pnpm treeshake:check`
+is what keeps that true for the largest of them: it bundles `dist/rich-text-editor.js` and asserts a
+`node_modules/@tiptap/…` edge is still there to follow (an inlined engine would leave nothing to
+follow, which would make the check pass for the wrong reason **and** silently reverse this
+paragraph), and bundles `dist/button.js` to assert no other subpath reaches it. Its probe covers
+`lowlight/` and `highlight.js/` too, which is what keeps the sentence above true rather than
+aspirational.
+
 **Trademarks.** The payment, app and integration marks (Visa, Mastercard, American Express, JCB,
 UnionPay, Figma, GitHub, Claude, ChatGPT, and others) and the national flags are trademarks or
 state emblems of their respective owners. The MIT and ISC licences below grant **copyright**

@@ -8,7 +8,15 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    /* The library's own tests, plus the gate scripts' self-tests.
+     *
+     * `scripts/` is here because of one gate that could not prove itself: `run-gates.mjs` exports
+     * FAST/FULL/CI and asserts the list is CLOSED (`assertGateListIsComplete`), but that assertion
+     * runs only as a side effect of actually running a suite — nothing imported the lists, so the
+     * property could not fail in isolation, and it is the property that stops a gate from existing
+     * outside the one list that makes it happen. A test cannot live beside its script unless the
+     * runner looks there, so the runner looks there. `.mjs` only: `scripts/` is plain Node ESM. */
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
     css: false,
     globals: false,
 

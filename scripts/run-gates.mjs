@@ -32,6 +32,10 @@ export const FAST = [
   "changed:check",
   "snippet:check",
   "surface:check",
+  // Every block's `#` permalink is unique per page. The id is DERIVED from the title (nobody
+  // authors one, which is what puts a link on all ~1,100 blocks), so two blocks titled the same
+  // silently share a URL and a link to either scrolls to whichever mounted last.
+  "anchor:check",
   "compound:check",
   "slots:check",
   "seamless:check",
@@ -39,6 +43,11 @@ export const FAST = [
   // theme.css still declares both reader utilities, since a class naming a missing one emits
   // NOTHING and would blank every divider in the library without failing anything else.
   "rule:check",
+  // A house colour written as a VALUE must come from `token()`, and every `--color-*` we name must
+  // exist. `var(--color-nope)` is valid CSS — it throws nothing, warns nothing and the element just
+  // keeps its inherited colour — so before this gate the ONE thing `src/lib/token.ts` was built to
+  // prevent was unenforced, and 23 hand-written values had accumulated.
+  "token:check",
   // No hard-coded user-facing copy: every string a person reads or HEARS comes from a component's
   // `labels.ts` through `useLabels`, so an app can translate the library. `sr-only` text and live
   // regions are invisible to `test:visual` and to every screenshot, so this gate is their only
@@ -57,6 +66,27 @@ export const FAST = [
   "tokens:check",
   // Same profile: reads theme.css + Tailwind's own theme, and greps sources.
   "typography:check",
+  // No attribute written after `{...rest}` may DISCARD what the caller passed. `Switch` wrote
+  // `aria-labelledby={hasLabel ? labelId : undefined}`, so the standalone call `warnNeedsName` tells
+  // you to make rendered with no accessible name — silently, and only in a browser, because jsdom
+  // tests passed by never passing the prop. Type-checks, lints clean, invisible to every other gate.
+  "spread:check",
+  // A vendored ENGINE is named in ONE file. `rich-text-editor/engine.ts` declares itself the only
+  // file in `src/` allowed to say `@tiptap/*` or `prosemirror-*` and PRINTS the grep that proves it
+  // — but a grep inside a TSDoc block runs nowhere, so until now the rule held only as long as
+  // whoever was editing remembered it. Source-only, so FAST: it fails on the cause (an import that
+  // would let tsup's `/^@tiptap\//` external miss a leak, inlining ~300 kB of ProseMirror into an
+  // unrelated entry) before `build` + `treeshake:check` measure the effect.
+  "engine:check",
+  // A test that builds a ProseMirror view TEARS IT DOWN, in a hook. An undestroyed view leaves a
+  // `DOMObserver` timer that fires after vitest tears jsdom down and throws
+  // `ReferenceError: document is not defined` — an UNHANDLED error, so the run exits non-zero while
+  // every test reports passed, and vitest blames whichever file was running rather than the leaker.
+  // Nine of fourteen files had drifted from the registry `image.test.ts` documents, the error was
+  // chased against three innocent files over several hours, and a comment was what had been asked to
+  // hold the rule. Source-only, so FAST — and it runs BEFORE `test:run`, because the failure it
+  // prevents is one that makes `test:run`'s own output untrustworthy.
+  "teardown:check",
 ];
 // Full: the fast set plus the heavier proofs.
 // `test:visual` boots Vite and screenshots every ready page in both themes — 130 tests. It sits
@@ -66,6 +96,11 @@ export const FAST = [
 // baselines were compared by nothing — v1.0.0 shipped without a single pixel check. Pre-push and the
 // release ritual are now the only layers that exist, so a proof that is not in this list is a proof
 // that does not happen.
+// The `--workers=2` in the `test:visual` SCRIPT is load-bearing, not a speed knob. Uncapped,
+// Playwright takes a worker per core and the `table` pair flakes EVERY time here while passing
+// alone and at 2 — so `gates full` failed for a harness reason rather than a code one. A pre-push
+// gate that cries wolf is worse than a slow one: `--no-verify` is this repo's entire bypass surface
+// (§10), and a gate nobody trusts is what teaches people to reach for it.
 // `styles:check` reads the BUILT dist/styles.css, so it can only run after `build` — which is why
 // it is a FULL-only gate rather than part of the fast set.
 // `boundary:check` reads dist too — same reason it is FULL-only. It has to run AFTER `build`

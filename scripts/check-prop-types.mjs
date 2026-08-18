@@ -63,24 +63,59 @@ const OPEN_BY_DESIGN = {
   shortcut: "free-text: a display hint (⌘K), not a key binding we interpret",
   meta: "free-text: a supporting status line the caller writes (a relative timestamp, a channel) — no vocabulary we own, and nothing derives from its shape",
   addonText: "free-text",
+  fileName: "free-text: a download basename the caller writes, no extension — the format supplies it",
   // a11y
   ariaLabel: "a11y: an accessible name",
   "aria-label": "a11y: an accessible name",
   "aria-labelledby": "identifier: an element id",
   // caller-data — the values themselves. Their SHAPE is checked by the value↔options generic
   // (rule 2 below); the strings inside are the caller's own domain.
-  value: "caller-data",
-  defaultValue: "caller-data",
+  //
+  // `RichTextEditor` is the one member of this pair the generic does NOT cover, and it is worth
+  // naming rather than letting the entry above imply otherwise: it exposes no `options`/`items`, so
+  // rule 2 never fires on it, and its `value` is an HTML DOCUMENT — a grammar, not a vocabulary we
+  // own, and not a member of any enumerable set. There is no union that could describe it. What
+  // makes it safe is not the type but the SCHEMA: ProseMirror drops any node or mark it does not
+  // know at parse time, so an unknown tag cannot survive into the document. See
+  // `docs/components/rich-text-editor.md` § Fixed by design for why Markdown and ProseMirror-JSON
+  // were both rejected as narrower alternatives.
+  value: "caller-data — or, for RichTextEditor, an HTML document string: a grammar, sanitized by the schema rather than by the type",
+  defaultValue: "caller-data — or, for RichTextEditor, an HTML document string (see `value`)",
   query: "caller-data",
+  // `GradientStop.color` and `ColorSwatch.color` are the two `color`s in the library that are a VALUE
+  // rather than a tone: each is a CSS colour (or a `var()` reference to one) the caller supplied, and
+  // there is no union that could describe it. Entered here knowing the allowlist is keyed by NAME
+  // globally — which is exactly why every OTHER colour prop in this family is called `baseColor` or
+  // `swatches` instead.
+  color:
+    "caller-data: a gradient stop's or a swatch's CSS colour — a VALUE the caller supplied, possibly a `var()` reference, not the semantic `color` tone axis (that one is a named union and is not in this list)",
+  // The one entry here that is an OUTPUT rather than an input: `ColorPickMeta.token` is the caller's
+  // own `swatches` string handed straight back, so it is exactly as open as `swatches` is and no
+  // narrower type is available to us. The tripwire the policy asks for exists and fires on the way IN,
+  // not out — `useResolvedColors` warns when a `var()` resolves to nothing real, which is the only way
+  // a bad value could otherwise be absorbed silently.
+  token: "caller-data: the `var()` reference a swatch was declared with, echoed back — a custom property in the APP's namespace, which we cannot enumerate",
+  // `swatches` no longer needs an entry and deliberately does not have one: it is
+  // `readonly (string | ColorSwatch)[]`, which is not a bare open type, so the gate stopped flagging it
+  // the moment the object form landed. What IS open is the colour inside it, and that is the `color`
+  // entry above. A dead allowlist entry excuses a future regression, so it is pruned rather than kept
+  // "for documentation" — the reasoning it held is now on `color`. (The value is still NOT narrowed to
+  // the swatch set: the value row types any CSS colour, so a `NoInfer<S[number]>` generic here would
+  // make the component's own documented behaviour a type error.)
+  baseColor:
+    "caller-data: the colour an alpha ramp fades. Named `baseColor` rather than `color` on purpose — this allowlist is keyed by prop NAME globally, so a `color` entry would excuse every future `color` prop in the library",
+  offset: "caller-data: a gradient stop's 0–1 position along the ramp — a continuous range, not an enumerable set",
+  angle:
+    "caller-data: a gradient's direction in degrees — a continuous range, not an enumerable set. Wrapped into [0, 360) rather than clamped (359° and 361° are both meaningful), and `warnRange` reports a non-finite one",
+
   appliedQuery: "caller-data: `useTable`'s query once `searchDebounce` has elapsed — the same free text `query` holds, read back out",
-  name: "caller-data: a form field name",
+  name: "caller-data: a form field name — and a `ProseColorSlot`'s colour name, which is a CSS class fragment plus a custom-property suffix that only the consuming app's own stylesheet defines, so nothing here could enumerate it. Both owe the dev-warn this allowlist requires: `resolveProseColors` refuses a name no rule could match rather than rendering a chip that paints nothing",
   // identifier
   id: "identifier: a DOM id, or a list row's own identity — a `DropdownMenu` item's `id` is its React key, and there is nothing to derive one from (`label` is a ReactNode)",
   storageKey: "identifier: a localStorage key",
   nonce: "identifier: a CSP nonce",
   // url
   src: "url",
-  imageSrc: "url",
   href: "url",
   // SidebarNavigation's current route. Deliberately NOT narrowed to the hrefs in `items`
   // the way every list control's `value` is narrowed to its `options` — the whole
@@ -89,8 +124,12 @@ const OPEN_BY_DESIGN = {
   // primary case. Longest-prefix matching, not equality, is the guarantee here.
   activeHref: "url: a live route, matched by prefix against `items` — see docs/components/sidebar-navigation.md",
   logoHref: "url: HeaderNavigation's home destination — an app route we cannot enumerate",
+  /* `imageSrc` (url) and `imageAlt` (free-text) used to sit beside these two. They are PRUNED, not
+   * kept for documentation: both died with Badge's collapse to one node-typed `leading` slot, and
+   * this file already states the rule on `swatches` — a dead allowlist entry excuses a future
+   * regression. A new `imageSrc` tomorrow should have to argue for itself. The gate reports a stale
+   * entry on every run, which is how these two were found. */
   alt: "free-text: alternative text",
-  imageAlt: "free-text: alternative text",
   // class-hook (AGENTS §4 — layout/spacing only, by convention not by type)
   className: "class-hook",
   // platform-grammar / dsl — open by necessity, and each owes a dev-mode tripwire
@@ -133,6 +172,8 @@ const OPEN_BY_DESIGN = {
   maxNights: "scalar (warnPositiveInt; a NIGHT count, same absorption)",
   smallStep: "scalar (warnPositiveNumber; a step SIZE — its own default is 0.1)",
   largeStep: "scalar (warnPositiveNumber; a step SIZE)",
+  pixelSize:
+    "scalar (warnPositiveInt): the raster edge in px for a downloaded QR — a print resolution with no ladder to enumerate (1024px is ~87mm at 300dpi), snapped DOWN to a whole number of pixels per module at the call site because a fractional module edge is what a scanner misreads",
   maxLength: "scalar: a character count",
   count: "scalar: a display count",
   total: "scalar: a display count",

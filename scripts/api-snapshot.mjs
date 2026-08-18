@@ -47,9 +47,15 @@ const checker = program.getTypeChecker();
 
 const norm = (s) =>
   s
-    .replace(/\/\*\*[\s\S]*?\*\//g, "") // strip JSDoc blocks
+    .replace(/\/\*[\s\S]*?\*\//g, "") // strip block comments, JSDoc included
+    // Line comments, and this MUST run before the whitespace collapse below: once the newlines are
+    // gone a `//` swallows the rest of the declaration, so a union annotated section-by-section
+    // (`RichTextTool`'s `// phase 3 · Tier 2`) published the comment as part of its public type.
+    .replace(/\/\/[^\n]*/g, "")
     .replace(/import\("[^"]*"\)\./g, "") // strip absolute import() path noise
     .replace(/\s+/g, " ")
+    .replace(/\s+\|/g, " |") // a stripped comment can leave a gap before the next union member
+    .replace(/\|\s*\|/g, "|") // …or between two of them
     .replace(/^\|\s*/, "") // leading union pipe from multiline sources
     .trim();
 

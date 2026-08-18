@@ -52,6 +52,12 @@ const NOT_A_GLYPH = new Set([
   "src/components/tooltip/Tooltip.tsx", // the 100×100 arrow wedge
   "src/components/indicator/Indicator.tsx", // the scalloped seal mark
   "src/components/payment-input/card-icons.tsx", // brand marks — Tier 2 `payment` absorbs these
+  "src/components/qr-code/QrCode.tsx", // the module matrix — data geometry, sized only against its own grid
+  // The gradient picker's dashed ANGLE GUIDE: one <line> from the value's angle. It is geometry the
+  // component computes, not a drawing — and `docs/rule-policy.md` is explicit that a background-image
+  // gradient cannot follow an arbitrary angle, so an SVG stroke is the only form the rule vocabulary
+  // leaves available for it.
+  "src/components/color-picker/GradientPicker.tsx",
 ]);
 
 const errors = [];
@@ -123,6 +129,20 @@ function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, (m) => "\n".repeat((m.match(/\n/g) ?? []).length)).replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
+/**
+ * Blank every string / template-literal BODY, keeping the quotes and the line count.
+ *
+ * The same precision fix as {@link stripComments}, for the same reason one line down: a `<svg` inside a
+ * QUOTED string is markup being generated, never a glyph being drawn. JSX cannot quote its own tag, so
+ * nothing real is lost — while `qr-code/to-file.ts` builds a standalone `<svg>` document as a string and
+ * `lib/download.ts` repairs a serialized one with `.replace("<svg", …)`, and neither draws anything.
+ * Without this they are two false positives that NOT_A_GLYPH would have to launder, which is the wrong
+ * end to fix: that hatch is for component GEOMETRY, and a file-format string is not geometry.
+ */
+function stripStrings(src) {
+  return src.replace(/(['"`])(?:\\.|(?!\1)[\s\S])*\1/g, (m, q) => q + "\n".repeat((m.match(/\n/g) ?? []).length) + q);
+}
+
 /** A `<svg>` inside a file that is not the icons module: a glyph that escaped. */
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -149,10 +169,18 @@ for (const file of walk(SRC)) {
    * far more often than in JSX — six of the first run's hits were comments (`Bare-\`<svg>\` cap for
    * the leading slot…`). Blanking comments while PRESERVING line count is what makes the reported
    * line number still point at the real thing. A per-line `//` strip was not enough: most of the
-   * prose lives in block comments and `{/* … *\/}` JSX comments. */
-  const lines = stripComments(src).split("\n");
+   * prose lives in block comments and `{/* … *\/}` JSX comments.
+   *
+   * String bodies go the same way, and for the same reason — see `stripStrings`. */
+  const lines = stripStrings(stripComments(src)).split("\n");
   for (const [i, line] of lines.entries()) {
-    if (!/<svg[\s>]/.test(line)) continue;
+    /* `|$` matters, and it was missing: the scan is per LINE, so a prettier-wrapped opening tag whose
+     * first attribute sits on the NEXT line ends the line at `<svg` with no following character, and
+     * `[\s>]` could never match it. Every multi-line inline glyph in `src/` was therefore invisible to
+     * a BLOCKING gate — including the one this run was added to cover, whose NOT_A_GLYPH entry was
+     * consequently dead text that read as coverage. (Same shape as the line-scoped regex that could
+     * not see a prettier-wrapped span.) */
+    if (!/<svg([\s>]|$)/.test(line)) continue;
     errors.push(
       `${rel}:${i + 1}: an inline \`<svg>\` glyph — every fixed glyph comes from the catalogue (\`../icons/core\`).\n` +
         `    If it is component GEOMETRY rather than an icon (an arrow wedge, a seal mark), add the file to NOT_A_GLYPH in this gate with a reason.`

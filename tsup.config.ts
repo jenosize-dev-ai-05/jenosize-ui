@@ -13,6 +13,7 @@ const CLIENT_ENTRY = {
   input: "src/entries/input.ts",
   "number-input": "src/entries/number-input.ts",
   textarea: "src/entries/textarea.ts",
+  "rich-text-editor": "src/entries/rich-text-editor.ts",
   select: "src/entries/select.ts",
   combobox: "src/entries/combobox.ts",
   checkbox: "src/entries/checkbox.ts",
@@ -22,6 +23,7 @@ const CLIENT_ENTRY = {
   dropzone: "src/entries/dropzone.ts",
   "payment-input": "src/entries/payment-input.ts",
   "date-input": "src/entries/date-input.ts",
+  "color-input": "src/entries/color-input.ts",
   "tag-input": "src/entries/tag-input.ts",
   "verification-code-input": "src/entries/verification-code-input.ts",
   breadcrumb: "src/entries/breadcrumb.ts",
@@ -40,10 +42,14 @@ const CLIENT_ENTRY = {
   progress: "src/entries/progress.ts",
   "progress-steps": "src/entries/progress-steps.ts",
   toast: "src/entries/toast.ts",
+  "inline-banner": "src/entries/inline-banner.ts",
+  "qr-code": "src/entries/qr-code.ts",
+  "color-picker": "src/entries/color-picker.ts",
   table: "src/entries/table.ts",
   tree: "src/entries/tree.ts",
   "kanban-board": "src/entries/kanban-board.ts",
   calendar: "src/entries/calendar.ts",
+  "date-calendar": "src/entries/date-calendar.ts",
   "date-picker": "src/entries/date-picker.ts",
   pagination: "src/entries/pagination.ts",
   callout: "src/entries/callout.ts",
@@ -148,9 +154,41 @@ const CLIENT = {
   // what actually happens is that pnpm resolves a name listed in both AS THE PEER, and an unmet
   // optional peer installs nothing. So `import { Button } from "jenosize-ui"` threw
   // `Cannot find package 'date-fns'` on a clean consumer install. Declare it once, as a dep.
+  //
+  // The `@tiptap/*` family is here for the usual reason plus a sharper one: ProseMirror is ~300 kB, and
+  // an un-externalized engine gets INLINED into `dist/rich-text-editor.js`. That would make
+  // `pack:check` pass for the wrong reason (no dist import left to follow) AND flip the
+  // `THIRD-PARTY-NOTICES.md` answer, since redistributing a body of someone else's code inside `dist/`
+  // is exactly what that file is scoped to. It is matched by PATTERN rather than by name: the family
+  // grew from five packages to eleven in one phase, an exact-name list does not cover
+  // `@tiptap/pm/state`-style subpaths, and the failure mode of a missing name is silent inlining
+  // rather than a build error.
   // No schema library on purpose: `src/` never imports zod or a resolver package —
   // every rule is a `validate={{…}}` bag evaluated by our own resolver (src/form/rules.ts).
-  external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz", "recharts"],
+  external: [
+    "react",
+    "react-dom",
+    "@base-ui/react",
+    "react-hook-form",
+    "@tanstack/react-table",
+    "react-day-picker",
+    "date-fns",
+    "@date-fns/tz",
+    "recharts",
+    // One pattern rather than eleven exact names. Phase 3 added six more `@tiptap/extension-*`
+    // packages, and an exact-name list is a thing to forget the next time — a forgotten name here
+    // does not fail a build, it silently INLINES an engine. The regex also covers `@tiptap/pm/*`
+    // subpaths, which the exact names never did (see the note above).
+    /^@tiptap\//,
+    // The highlighter behind the code block's `codeLanguage` Select, externalized for the SAME
+    // two reasons as `@tiptap/*` — lowlight ＋ nine highlight.js grammars measure 76 kB minified
+    // (25 kB gzip) bundled, and inlining them
+    // would both hide the import from `pack:check` and flip the `THIRD-PARTY-NOTICES.md`
+    // answer (highlight.js is BSD-3-Clause: redistributing it inside `dist/` would oblige us to
+    // reproduce its notice and disclaimer). Externalized, we redistribute nothing.
+    "lowlight",
+    /^highlight\.js(\/|$)/,
+  ],
   // Ship the @theme token layer next to the JS, per install.md (jenosize-ui/theme.css), and stamp the
   // client boundary onto every entry in THIS build.
   onSuccess: async () => {
@@ -161,8 +199,9 @@ const CLIENT = {
   },
 } satisfies Options;
 
-/* The two SERVER-SAFE entries, built SEPARATELY and without the banner — see
- * `src/entries/theme-script.ts` and `src/entries/sidebar-state.ts`. Both exist because something has
+/* The three SERVER-SAFE entries, built SEPARATELY and without the banner — see
+ * `src/entries/theme-script.ts`, `src/entries/sidebar-state.ts` and `src/entries/rich-text-sanitize.ts`.
+ * The first two exist because something has
  * to be right BEFORE the client runs: the theme, in a pre-paint script, and the sidebar's collapsed
  * state, which cannot be a script at all (it is a different tree, not a class) and so has to be read
  * from a cookie in the server layout.
@@ -175,7 +214,18 @@ const CLIENT = {
  * `splitting: false` also keeps these two from sharing a chunk with EACH OTHER, which is what
  * `check-client-boundary` asserts when it forbids a `chunk-` import in a server-safe entry. */
 const SERVER = {
-  entry: { "theme-script": "src/entries/theme-script.ts", "sidebar-state": "src/entries/sidebar-state.ts" },
+  entry: {
+    "theme-script": "src/entries/theme-script.ts",
+    "sidebar-state": "src/entries/sidebar-state.ts",
+    // Sanitizing a stored document happens once, on WRITE, in a route handler — a place where pulling
+    // React or `@tiptap/*` in would be absurd. `sanitize-html` is externalized like every other
+    // dependency, so this entry is a few hundred bytes of options plus one call.
+    "rich-text-sanitize": "src/entries/rich-text-sanitize.ts",
+    // Baking a document's syntax highlighting is the same category as sanitizing it: once, on the
+    // server, at publish. It pulls `lowlight` + nine grammars, which are externalized above, so this
+    // entry is a regex, a flatten and an escape.
+    "rich-text-highlight": "src/entries/rich-text-highlight.ts",
+  },
   format: ["esm"],
   dts: true,
   // NOT `clean`: the three builds run concurrently and share one outDir — see CLIENT.
@@ -183,7 +233,30 @@ const SERVER = {
   treeshake: true,
   splitting: false,
   sourcemap: true,
-  external: ["react", "react-dom", "@base-ui/react", "react-hook-form", "@tanstack/react-table", "react-day-picker", "date-fns", "@date-fns/tz", "recharts"],
+  external: [
+    "react",
+    "react-dom",
+    "@base-ui/react",
+    "react-hook-form",
+    "@tanstack/react-table",
+    "react-day-picker",
+    "date-fns",
+    "@date-fns/tz",
+    "recharts",
+    // One pattern rather than eleven exact names. Phase 3 added six more `@tiptap/extension-*`
+    // packages, and an exact-name list is a thing to forget the next time — a forgotten name here
+    // does not fail a build, it silently INLINES an engine. The regex also covers `@tiptap/pm/*`
+    // subpaths, which the exact names never did (see the note above).
+    /^@tiptap\//,
+    // The highlighter behind the code block's `codeLanguage` Select, externalized for the SAME
+    // two reasons as `@tiptap/*` — lowlight ＋ nine highlight.js grammars measure 76 kB minified
+    // (25 kB gzip) bundled, and inlining them
+    // would both hide the import from `pack:check` and flip the `THIRD-PARTY-NOTICES.md`
+    // answer (highlight.js is BSD-3-Clause: redistributing it inside `dist/` would oblige us to
+    // reproduce its notice and disclaimer). Externalized, we redistribute nothing.
+    "lowlight",
+    /^highlight\.js(\/|$)/,
+  ],
 } satisfies Options;
 
 /* The icon catalogue — six subpaths, built SEPARATELY and WITHOUT the client boundary.

@@ -5,14 +5,14 @@
     "package.json#exports",
     "docs/components/*.md"
   ],
-  "componentCount": 55,
+  "componentCount": 61,
   "components": [
     {
       "slug": "button",
       "title": "Button",
       "status": "ready",
       "import": "jenosize-ui/button",
-      "playground": "#/components/button",
+      "playground": "/components/button",
       "specPath": "docs/components/button.md",
       "spec": {
         "summary": "The single, opinionated action trigger: fixed variants/sizes on a native `<button>`, with icon, loading, and full-width modifiers — plus the compact `ButtonUtility` and the `CloseButton` dismiss well.",
@@ -250,7 +250,7 @@
       "title": "Input",
       "status": "ready",
       "import": "jenosize-ui/input",
-      "playground": "#/components/input",
+      "playground": "/components/input",
       "specPath": "docs/components/input.md",
       "spec": {
         "summary": "Single-line text field with label, hint, and error wiring, plus optional icon/text affixes. Built on Base UI Field.",
@@ -459,7 +459,7 @@
       "title": "Number input",
       "status": "ready",
       "import": "jenosize-ui/number-input",
-      "playground": "#/components/number-input",
+      "playground": "/components/number-input",
       "specPath": "docs/components/number-input.md",
       "spec": {
         "summary": "Numeric field with custom stepper buttons — vertical (a stacked chevron column, the default) or horizontal (Minus/Plus flanking). Built on Base UI NumberField inside Field.",
@@ -686,7 +686,7 @@
       "title": "Payment input",
       "status": "ready",
       "import": "jenosize-ui/payment-input",
-      "playground": "#/components/payment-input",
+      "playground": "/components/payment-input",
       "specPath": "docs/components/payment-input.md",
       "spec": {
         "summary": "A card-number field that auto-detects the brand from the digits, shows its logo as a leading mark, and groups the number the way that brand prints it — with the caret staying put on mid-number edits and a Luhn check that catches a mistyped digit. Built on Base UI Field.",
@@ -895,7 +895,7 @@
       "title": "File trigger",
       "status": "ready",
       "import": "jenosize-ui/file-trigger",
-      "playground": "#/components/file-trigger",
+      "playground": "/components/file-trigger",
       "specPath": "docs/components/file-trigger.md",
       "spec": {
         "summary": "The headless file-dialog opener: wrap ANY element and pressing it opens the OS file picker. No visuals of its own — `accept` / `multiple` / folder / camera stay native. The field-styled picker (a filename field with an \"Upload\" button) is a **composition** of `Input` + a seamless add-on `Button`, not a component.",
@@ -985,7 +985,7 @@
       "title": "Dropzone",
       "status": "ready",
       "import": "jenosize-ui/dropzone",
-      "playground": "#/components/dropzone",
+      "playground": "/components/dropzone",
       "specPath": "docs/components/dropzone.md",
       "spec": {
         "summary": "The drag-and-drop upload surface plus the progress rows it feeds: `Dropzone` takes files (drag, click, folder) and reports what passed and what did not; `FileList` renders one row per file with its status, its progress and its affordance.",
@@ -1422,7 +1422,7 @@
       "title": "Date input",
       "status": "ready",
       "import": "jenosize-ui/date-input",
-      "playground": "#/components/date-input",
+      "playground": "/components/date-input",
       "specPath": "docs/components/date-input.md",
       "spec": {
         "summary": "A segmented date/time field whose whole shape is ONE prop — `format` (`\"dd/MM/yyyy HH:mm\"`, date-fns tokens): which segments exist, their order, their separators, and the hour cycle. Drop the date tokens and it is a **time-only** field. Type digits with auto-advance, step with ↑/↓ (clamp + rollover), plus a **Buddhist/Christian year era** (`era` — ค.ศ. / พ.ศ.). The emitted value is always canonical. Own-built on Base UI Field (Base UI has no date primitive).",
@@ -1605,15 +1605,15 @@
       }
     },
     {
-      "slug": "date-picker",
-      "title": "Date picker",
+      "slug": "date-calendar",
+      "title": "Date calendar",
       "status": "ready",
-      "import": "jenosize-ui/date-picker",
-      "playground": "#/components/date-picker",
-      "specPath": "docs/components/date-picker.md",
+      "import": "jenosize-ui/date-calendar",
+      "playground": "/components/date-calendar",
+      "specPath": "docs/components/date-calendar.md",
       "spec": {
-        "summary": "Pick a date or a date range — as a bare month grid, or as a field with a popover holding a typed row.",
-        "import": "import { DatePicker, DateRangePicker, DateCalendar, DateRangeCalendar, DATE_PRESETS } from \"jenosize-ui\"",
+        "summary": "The bare month grid — one date, or a range. No box, no label, no footer, no `commit`: whoever places it owns the surface.",
+        "import": "import { DateCalendar, DateRangeCalendar } from \"jenosize-ui\"",
         "props": [
           {
             "for": "DateCommonProps",
@@ -1658,7 +1658,7 @@
                 "prop": "era",
                 "type": "\"ce\" | \"be\"",
                 "default": "\"ce\"",
-                "description": "Year era shown in the caption, the year dropdown and the typed row. **Display only** — values stay CE."
+                "description": "Year era shown in the caption and the year dropdown. **Display only** — emitted values stay CE."
               },
               {
                 "prop": "size",
@@ -1671,6 +1671,12 @@
                 "type": "Date",
                 "default": "today",
                 "description": "Month shown when nothing is selected."
+              },
+              {
+                "prop": "labels",
+                "type": "DatePickerLabels",
+                "default": "—",
+                "description": "Per-instance copy override. ONE datePicker scope for both grids and both pickers — see docs/i18n-policy.md."
               },
               {
                 "prop": "className",
@@ -1765,6 +1771,104 @@
                 "type": "string",
                 "default": "\"Date range calendar\"",
                 "description": "Names the grid's wrapping role=\"group\"."
+              }
+            ]
+          }
+        ],
+        "usage": "import { useState } from \"react\";\nimport { DateCalendar, DateRangeCalendar, type DateRangeValue } from \"jenosize-ui\";\n\nfunction Scheduling() {\n  const [day, setDay] = useState<Date | null>(null);\n  const [stay, setStay] = useState<DateRangeValue>({ start: null, end: null });\n\n  return (\n    <>\n      {/* Always instant. Clicking the selected day clears it to null. */}\n      <DateCalendar value={day} onValueChange={setDay} disabledDates={(d) => d.getDay() === 0 || d.getDay() === 6} />\n\n      {/* Two months, one pair of nav arrows. onValueChange is TOTAL — never null. */}\n      <DateRangeCalendar value={stay} onValueChange={setStay} minNights={2} />\n    </>\n  );\n}",
+        "variants": "- **`size`** — `sm` (32px cells) · **`md` (40px, default)** · `lg` (44px). The default is named `md`, as\n  everywhere in this library.\n- **`months`** (`DateRangeCalendar` only) — `1` · **`2`**. Two months share ONE pair of nav arrows, and\n  the second wraps below in a narrow container (plain `flex-wrap`, deliberately not a container query —\n  a contained root would collapse the `w-max` popup a picker places it in).\n- No colour axis, no surface axis. See Anatomy.",
+        "states": "| State                  | Visual                                                                                                                                                                                                                                                                                                                                                                                                    |\n| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| day, rest              | no fill; `text-secondary` (gray-700) ＋ `font-normal` — a grid of values to choose between, not body copy                                                                                                                                                                                                                                                                                                 |\n| day, hover             | `bg-ghost-hover` ＋ `font-medium` — the translucent role, because a day rests on an unknown surface                                                                                                                                                                                                                                                                                                       |\n| day, focus-visible     | `outline-2 -outline-offset-2 outline-focus-ring`                                                                                                                                                                                                                                                                                                                                                          |\n| day, selected          | `bg-brand-solid` ＋ `text-fg-white` ＋ `font-medium`; hover `bg-brand-solid_hover`                                                                                                                                                                                                                                                                                                                        |\n| range start, half-open | the same brand chip, with no band yet — rdp emits no `range_*` class until BOTH ends are set, so `selected` paints this one                                                                                                                                                                                                                                                                               |\n| range start / end      | the same brand chip, over the band                                                                                                                                                                                                                                                                                                                                                                        |\n| range middle           | `bg-ghost-hover` on the CELL ＋ `font-medium`; hover `bg-selected`. **Neutral, not brand** — the accent belongs to the two ends alone, or the days the user actually chose have nothing to stand out against                                                                                                                                                                                              |\n| today                  | `font-medium` ＋ a brand dot, and **no fill of its own** — the grid's two neutral washes are spent on the hover and the range band, and a third static one read as a permanently-hovered cell. The dot travels on a `--dot` custom property: `today` publishes it on the cell, `SELECTED_FILL` republishes it on the button, so it goes white on the chip by CASCADE rather than by a specificity contest |\n| outside month          | `text-quaternary` (gray-500, 4.98:1). Deliberately NOT Untitled UI's `opacity-50`-over-secondary, which measures 2.58:1 — an outside day is clickable, so it owes AA, and gray-500 is the faintest stop that clears it                                                                                                                                                                                    |\n| day, disabled          | `text-fg-disabled` ＋ `pointer-events-none`. **No `opacity-*`** — a child's opacity composites above the parent outline and eats an inset focus ring                                                                                                                                                                                                                                                      |\n| nav arrow, boundary    | `aria-disabled` ＋ `text-fg-disabled` (rdp uses the attribute, never `disabled`, so a keyboard user can still hear where the range ends)                                                                                                                                                                                                                                                                  |\n\nEvery state above exists in light **and** `.dark`, and `pnpm contrast` gates each pair in both.",
+        "accessibility": "**From the engine, free:** the grid is a real `<table role=\"grid\">` — `<th scope=\"col\">` weekday\nheaders, `<td role=\"gridcell\">` days, roving `tabIndex`, arrows by day/week, Home/End to week bounds,\nPageUp/PageDown by month, Shift+PageUp/PageDown by year, Enter/Space to select. Every day button\ncarries a full date as its accessible name (\"Wednesday, August 5th, 2026\", era-shifted under `\"be\"`).\n\n**Ours on top:**\n\n- The root is given `role=\"group\"` before an `aria-label` lands on it. rdp puts `aria-label` on a\n  generic `<div>`, and `aria-label` on a roleless element is _prohibited_ (axe's\n  `aria-prohibited-attr`) — it would fail the a11y gate and be dropped by the AT reading it. The group\n  is only mounted when the caller actually names it, since the month grid inside already names itself.\n- Under `era=\"be\"` the accessible name is era-shifted too, via rdp's `labels` hooks. Without that the\n  caption reads พ.ศ. and the screen reader reads ค.ศ. — the two disagreeing about the same cell, which\n  is worse than either alone.\n- **A disabled day is not focusable**, deliberately unlike `Tabs`. Tabs' roving focus is ours and lands\n  on disabled tabs; here the focus model is the engine's, and it puts the real `disabled` attribute on\n  the button and skips it. Matching Tabs would mean re-implementing rdp's focus model — fighting the\n  engine rather than configuring it.",
+        "fixedByDesign": "- **No `month` / `onMonthChange`.** The displayed month is rdp's own state, seeded by `defaultMonth`.\n  The pickers drive it internally so a completed typed date can move the grid; a standalone grid has\n  nothing to sync with, and exposing it would invite a controlled-month bug for no capability.\n- **No `commit`, `footer` or `presets`.** Staging is a PICKER concern — there is nothing to cancel back\n  to when the grid has no popover to dismiss. `DATE_PRESETS` needs a rail, which needs a footer.\n- **No surface props.** See Anatomy: the box belongs to whoever places the grid.\n- **No parts.** `DateCalendar.Day` does not exist, and there is no `children`. The grid renders from\n  props; a per-day render override would leak rdp's day model into the public API.\n- **No `showTime`.** A grid picks a date. To pick a time, use `DatePicker` with a time segment in\n  `dateInputFormat`.\n- **No rdp vocabulary.** `DateRange`, `Matcher`, `UI`, `DayFlag`, `ClassNames`, `Formatters` all die in\n  `src/lib/day-grid.tsx`. A range is `{ start, end }`, matching every other range in the library.",
+        "doDont": "- ✅ `<DateCalendar>` inside a `<Card>` when you want a permanently visible grid; `<DatePicker>` when it\n  belongs in a form row.\n- ✅ `disabledDates` as a predicate for a rule (weekends, holidays), as an array for specific days.\n- ✅ Both halves of a bound — `min` and `max` disable days _and_ stop navigation, and one without the\n  other lets a user reach a month where every day is dead.\n- ❌ Never `toISOString()` a value. `format(d, \"yyyy-MM-dd\")`.\n- ❌ Don't reach for `disabled` to grey out days — that name is the control-is-inert boolean everywhere\n  else in the library, and these grids do not have it. It is `disabledDates`.\n- ❌ Don't hand-roll a box around the grid with `rounded-lg border …`. That is `<Card>`.\n- ❌ Don't add `minNights={1}` expecting \"at least one day selected\" — it is a NIGHT count, so `1` means\n  check-out is the day after check-in.",
+        "sections": [
+          "Why this is its own component, not a `DatePicker` sibling",
+          "DateCalendar or DatePicker?",
+          "Anatomy",
+          "Usage",
+          "Props",
+          "Variants",
+          "States",
+          "Tokens used",
+          "Accessibility",
+          "Fixed by design (what we deliberately do NOT expose)",
+          "Do / Don't"
+        ]
+      }
+    },
+    {
+      "slug": "date-picker",
+      "title": "Date picker",
+      "status": "ready",
+      "import": "jenosize-ui/date-picker",
+      "playground": "/components/date-picker",
+      "specPath": "docs/components/date-picker.md",
+      "spec": {
+        "summary": "Pick a date or a date range as a **field with a popover** holding a typed row above a month grid.",
+        "import": "import { DatePicker, DateRangePicker, DATE_PRESETS } from \"jenosize-ui\"",
+        "props": [
+          {
+            "for": "DateCommonProps",
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "min",
+                "type": "Date",
+                "default": "—",
+                "description": "Earliest selectable date (inclusive). Disables earlier days **and** stops navigation at its month."
+              },
+              {
+                "prop": "max",
+                "type": "Date",
+                "default": "—",
+                "description": "Latest selectable date (inclusive). Same pair of effects."
+              },
+              {
+                "prop": "disabledDates",
+                "type": "readonly Date[] | ((date: Date) => boolean)",
+                "default": "—",
+                "description": "Blackout days beyond min/max — an array, or a predicate for a rule (weekends, holidays)."
+              },
+              {
+                "prop": "locale",
+                "type": "Locale (date-fns)",
+                "default": "enUS",
+                "description": "Weekday names, the month caption and printed formats — **not** the week start. import { th } from \"date-fns/locale\"."
+              },
+              {
+                "prop": "weekStartsOn",
+                "type": "\"locale\" | \"sunday\" | … | \"saturday\"",
+                "default": "\"monday\"",
+                "description": "Which day the grid's first column is. \"locale\" defers to the date-fns locale's own week start."
+              },
+              {
+                "prop": "era",
+                "type": "\"ce\" | \"be\"",
+                "default": "\"ce\"",
+                "description": "Year era shown in the caption, the year dropdown and the typed row. **Display only** — values stay CE."
+              },
+              {
+                "prop": "size",
+                "type": "\"sm\" | \"md\" | \"lg\"",
+                "default": "\"md\"",
+                "description": "Cell size / type scale: 32 · **40** · 44px."
+              },
+              {
+                "prop": "defaultMonth",
+                "type": "Date",
+                "default": "today",
+                "description": "Month shown when nothing is selected."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "description": "Layout/spacing only, merged via cn(). Never restyles a cell."
               }
             ]
           },
@@ -1978,13 +2082,14 @@
           }
         ],
         "usage": "import { useState } from \"react\";\nimport { DatePicker, DateRangePicker, DATE_PRESETS, type DateRangeValue } from \"jenosize-ui\";\n\nfunction Booking() {\n  const [checkIn, setCheckIn] = useState<Date | null>(null);\n  const [period, setPeriod] = useState<DateRangeValue>({ start: null, end: null });\n\n  return (\n    <>\n      {/* A field. Commits on click, closes, done. */}\n      <DatePicker label=\"Check in\" value={checkIn} onValueChange={setCheckIn} min={new Date()} hint=\"Today or later\" />\n\n      {/* A staged range with a quick-range rail — the analytics-toolbar shape. */}\n      <DateRangePicker label=\"Reporting period\" value={period} onValueChange={setPeriod} presets={DATE_PRESETS} commit=\"confirm\" />\n    </>\n  );\n}",
-        "variants": "- **`size`** — `sm` (32px cells, `text-xs`) · **`md`** (40px, `text-sm`) · `lg` (44px, `text-md`). The\n  pickers' trigger takes the matching bar height from `control-size.ts`, so it is pixel-identical to a\n  `<Select>` beside it. The default is named `md` as everywhere in this library.\n- **`commit`** — `instant` · `confirm`. ONE union, not two booleans: the \"neither\" state gets a name and\n  the default is a real member.\n- **`months`** (range only) — `1` · **`2`**.\n- No colour axis. A date grid has one accent, and it is the brand.",
-        "states": "| State                  | Visual                                                                                                                                                                                                                                                                                                                                                                                                    |\n| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| day, rest              | no fill; `text-secondary` (gray-700) ＋ `font-normal` — a grid of values to choose between, not body copy                                                                                                                                                                                                                                                                                                 |\n| day, hover             | `bg-ghost-hover` ＋ `font-medium` — the translucent role, because a day rests on an unknown surface                                                                                                                                                                                                                                                                                                       |\n| day, focus-visible     | `outline-2 -outline-offset-2 outline-focus-ring`                                                                                                                                                                                                                                                                                                                                                          |\n| day, selected          | `bg-brand-solid` ＋ `text-fg-white` ＋ `font-medium`; hover `bg-brand-solid_hover`                                                                                                                                                                                                                                                                                                                        |\n| range start, half-open | the same brand chip, with no band yet — rdp emits no `range_*` class until BOTH ends are set, so `selected` paints this one                                                                                                                                                                                                                                                                               |\n| range start / end      | the same brand chip, over the band                                                                                                                                                                                                                                                                                                                                                                        |\n| range middle           | `bg-ghost-hover` on the CELL ＋ `font-medium`; hover `bg-selected`. **Neutral, not brand** — the accent belongs to the two ends alone, or the days the user actually chose have nothing to stand out against                                                                                                                                                                                              |\n| today                  | `font-medium` ＋ a brand dot, and **no fill of its own** — the grid's two neutral washes are spent on the hover and the range band, and a third static one read as a permanently-hovered cell. The dot travels on a `--dot` custom property: `today` publishes it on the cell, `SELECTED_FILL` republishes it on the button, so it goes white on the chip by CASCADE rather than by a specificity contest |\n| outside month          | `text-quaternary` (gray-500, 4.98:1). Deliberately NOT Untitled UI's `opacity-50`-over-secondary, which measures 2.58:1 — an outside day is clickable, so it owes AA, and gray-500 is the faintest stop that clears it                                                                                                                                                                                    |\n| day, disabled          | `text-fg-disabled` ＋ `pointer-events-none`. **No `opacity-*`** — a child's opacity composites above the parent outline and eats an inset focus ring                                                                                                                                                                                                                                                      |\n| nav arrow, boundary    | `aria-disabled` ＋ `text-fg-disabled` (rdp uses the attribute, never `disabled`)                                                                                                                                                                                                                                                                                                                          |\n| trigger, rest          | the shared bar box: `outline-1 -outline-offset-1 outline-primary`, `shadow-xs`                                                                                                                                                                                                                                                                                                                            |\n| trigger, focus/open    | `outline-2 outline-focus-ring` — the open state is read off the trigger's `data-popup-open` with `has-*`                                                                                                                                                                                                                                                                                                  |\n| trigger, invalid       | `outline-error_subtle`, focus/open ring `outline-focus-ring-error`                                                                                                                                                                                                                                                                                                                                        |\n| trigger, disabled      | `opacity-50` ＋ `cursor-not-allowed`, on the SHELL (never on the button — see above)                                                                                                                                                                                                                                                                                                                      |\n| trigger, empty         | `text-quaternary` placeholder                                                                                                                                                                                                                                                                                                                                                                             |\n\nEvery state above exists in light **and** `.dark`, and `pnpm contrast` gates each pair in both.",
+        "variants": "- **`size`** — `sm` (32px cells, `text-xs`) · **`md`** (40px, `text-sm`) · `lg` (44px, `text-md`). The\n  pickers' trigger takes the matching bar height from `control-size.ts`, so it is pixel-identical to a\n  `<Select>` beside it. The default is named `md` as everywhere in this library.\n- **`commit`** — `instant` · `confirm`. ONE union, not two booleans: the \"neither\" state gets a name and\n  the default is a real member.\n- **`months`** (`DateRangePicker` only) — `1` · **`2`**, passed through to the grid.\n- No colour axis. A date grid has one accent, and it is the brand.",
+        "states": "| State               | Visual                                                                                                   |\n| ------------------- | -------------------------------------------------------------------------------------------------------- |\n| trigger, rest       | the shared bar box: `outline-1 -outline-offset-1 outline-primary`, `shadow-xs`                           |\n| trigger, focus/open | `outline-2 outline-focus-ring` — the open state is read off the trigger's `data-popup-open` with `has-*` |\n| trigger, invalid    | `outline-error_subtle`, focus/open ring `outline-focus-ring-error`                                       |\n| trigger, disabled   | `opacity-50` ＋ `cursor-not-allowed`, on the SHELL (never on the button — see above)                     |\n| trigger, empty      | `text-quaternary` placeholder                                                                            |\n\nThe grid's own day states — rest, hover, selected, the range band's three parts, today, outside-month,\ndisabled, and the boundary nav arrow — are in\n[`date-calendar.md`](./date-calendar.md#states), because they belong to the component that draws them.\n\nEvery state above exists in light **and** `.dark`, and `pnpm contrast` gates each pair in both.",
         "accessibility": "**From the engine, free:** the grid is a real `<table role=\"grid\">` — `<th scope=\"col\">` weekday\nheaders, `<td role=\"gridcell\">` days, roving `tabIndex`, arrows by day/week, Home/End to week bounds,\nPageUp/PageDown by month, Shift+PageUp/PageDown by year, Enter/Space to select. Every day button\ncarries a full date as its accessible name (\"Wednesday, August 5th, 2026\", era-shifted under `\"be\"`).\n\n**What we add:**\n\n- The trigger is `aria-haspopup=\"dialog\"` ＋ `aria-expanded` (Base UI), and its accessible name is the\n  **label ＋ the current value** (＋ \"required\"). `aria-labelledby` _replaces_ a button's text, so\n  pointing it at the label alone would announce \"Check in, button, collapsed\" and never say what is\n  selected.\n- `required` rides in that name rather than in `aria-required`: **that attribute is not allowed on\n  `role=\"button\"`** (axe `aria-allowed-attr`), exactly as it is not allowed on a CheckboxGroup's\n  `role=\"group\"`. The hidden input carries the real `required` for form validity.\n- The hint/error are wired to the **trigger** via explicit `messageId`s. Base UI's automatic\n  `aria-describedby` lands on the control it registered — here a hidden input no screen reader ever\n  visits — so without this the field turned red and said why to sighted users only.\n- A caller `aria-label` on a calendar mounts a `role=\"group\"` around the grid. `aria-label` on a\n  generic `<div>` is _prohibited_ and dropped by AT, so naming it requires giving it a role.\n- The range picker's two typed rows sit in named `role=\"group\"`s (\"Start date\" / \"End date\") — two\n  identical \"Month, Day, Year\" triples are otherwise indistinguishable.\n- `commit=\"confirm\"` renders a real Cancel/Apply action row through `Popover`'s `footer`, and the\n  popover is **non-modal**, so Tab reaches the rail and the footer without a focus trap.\n\n**One deliberate divergence from `Tabs`:** a **disabled day is not focusable**, and arrow keys skip it.\n`Tabs` deliberately lands on a disabled tab, but there the roving focus is ours; here it is the engine's\n— rdp puts the real `disabled` attribute on the button and its `getNextFocus` recursion skips it.\nMatching Tabs would mean overriding `DayButton` _and_ re-implementing the focus model, i.e. fighting the\nengine rather than configuring it.",
-        "fixedByDesign": "- **No compound parts.** All four are flat (`TIER_A`): there is no `DatePicker.Trigger`, no\n  `DateCalendar.Day`, no `children`.\n- **No react-day-picker vocabulary.** `DayPicker`, `DateRange`, `Matcher`, `UI`, `DayFlag`,\n  `SelectionState`, `ClassNames`, `Formatters`, `Labels` — none appear in a type, a prop, an example or a\n  snippet. Our range is `{ start, end }`; rdp's `{ from, to }` dies at the adapter. Grep-gated.\n- **No `month`/`onMonthChange` pair** on the calendars. `defaultMonth` seeds the view and the grid owns\n  it after that. Two props to say \"I want to drive the view\", and nothing needs it yet.\n- **`weekStartsOn` is a real prop, defaulting to Monday in every locale** — this _reverses_ an earlier\n  \"the `Locale` already carries one\" rule. CLDR puts `enUS`, `ja` **and `th`** on Sunday, so deferring to\n  the locale meant Sunday for most callers and split the working week across two rows; and switching a UI\n  to Thai should change the weekday NAMES, not reflow the grid. `weekStartsOn=\"locale\"` hands the decision\n  back. Shared with [`Calendar`](./calendar.md) through `WeekStart` in `src/lib/date.ts`, so the two\n  families cannot drift. `DATE_PRESETS`' week entries use the same default.\n- **No separate time control**, no `showTime`, no `timeStep` — see _Time has no prop_.\n- **No `presets` on `DatePicker`.** A single date has no \"last 7 days\", and a lone `Today` is a button,\n  not a rail.\n- **No `commit`, `footer` or `presets` on the calendars.** Staging is a picker concern; a footer belongs\n  to the `<Card>`/`<Popover>` that places the grid.\n- **No `onCancel`/`onApply` pair.** Cancel is not a callback: it discards the draft and closes. That\n  shape would encode one question as two props and make presence imply UI.\n- **No `showWeekNumbers`, `fixedWeeks` or `captionLayout`.** `fixedWeeks` is always on (a six-row grid,\n  so a 5-row month next to a 6-row one does not jump the popover's height) and `captionLayout` is derived\n  — a year dropdown appears exactly when `min`/`max` span more than two years, because over an unbounded\n  range it would be a 100-item list.\n- **No `arrow` on the popover.** No house floating surface has ever drawn one.\n- **Seamless: no.** These are field-scale controls with their own popover, not something that embeds\n  flush inside another control's add-on slot. There is no host box to defer to, and a grid inside an\n  `<Input>` add-on is not a shape this library has.\n- **A known limitation we route around, not one we inherit:** `<DateInput>`'s `min`/`max` clamp the\n  **year segment only** (see `docs/components/date-input.md`). Real bounds enforcement here is the grid's\n  disabled matcher **plus** a draft-level guard that refuses an out-of-range typed date. Do not \"fix\"\n  this by trusting the field.",
-        "doDont": "- ✅ `<DateCalendar>` inside a `<Card>` when you want a permanently visible grid; `<DatePicker>` when it\n  belongs in a form row.\n- ✅ Serialize with `format(d, \"yyyy-MM-dd\")`.\n- ✅ Pass a **thunk** for any preset relative to now.\n- ✅ Reach for `commit=\"confirm\"` when a change is expensive (a report re-query), `instant` otherwise.\n- ❌ Never `toISOString()` on one of these values.\n- ❌ Don't set `format` to print a time `dateInputFormat` cannot type — it warns, and the trigger would\n  show a clock nobody can edit.\n- ❌ Don't hand-roll a month grid, or a card around one; compose `<Card>` ＋ `<DateCalendar>`.\n- ❌ Don't expect `era` to change the emitted value. It never does.",
+        "fixedByDesign": "- **No compound parts.** Both are flat (`TIER_A`): there is no `DatePicker.Trigger` and no `children`.\n- **No react-day-picker vocabulary.** `DayPicker`, `DateRange`, `Matcher`, `UI`, `DayFlag`,\n  `SelectionState`, `ClassNames`, `Formatters`, `Labels` — none appear in a type, a prop, an example or a\n  snippet. Our range is `{ start, end }`; rdp's `{ from, to }` dies at the adapter. Grep-gated.\n- **No `month`/`onMonthChange` pair.** `defaultMonth` seeds the view; these pickers drive the grid's\n  month internally so a completed typed date can move it, and nothing needs to drive it from outside.\n- **`weekStartsOn` is a real prop, defaulting to Monday in every locale** — this _reverses_ an earlier\n  \"the `Locale` already carries one\" rule. CLDR puts `enUS`, `ja` **and `th`** on Sunday, so deferring to\n  the locale meant Sunday for most callers and split the working week across two rows; and switching a UI\n  to Thai should change the weekday NAMES, not reflow the grid. `weekStartsOn=\"locale\"` hands the decision\n  back. Shared with [`Calendar`](./calendar.md) through `WeekStart` in `src/lib/date.ts`, so the two\n  families cannot drift. `DATE_PRESETS`' week entries use the same default.\n- **No separate time control**, no `showTime`, no `timeStep` — see _Time has no prop_.\n- **No `presets` on `DatePicker`.** A single date has no \"last 7 days\", and a lone `Today` is a button,\n  not a rail.\n- **Nothing pushed down to the grid.** `commit`, `footer` and `presets` stop here: staging is a picker\n  concern, and there is nothing to cancel back to in a grid with no popover to dismiss.\n- **No `onCancel`/`onApply` pair.** Cancel is not a callback: it discards the draft and closes. That\n  shape would encode one question as two props and make presence imply UI.\n- **No `showWeekNumbers`, `fixedWeeks` or `captionLayout`.** `fixedWeeks` is always on (a six-row grid,\n  so a 5-row month next to a 6-row one does not jump the popover's height) and `captionLayout` is derived\n  — a year dropdown appears exactly when `min`/`max` span more than two years, because over an unbounded\n  range it would be a 100-item list.\n- **No `arrow` on the popover.** No house floating surface has ever drawn one.\n- **Seamless: no.** These are field-scale controls with their own popover, not something that embeds\n  flush inside another control's add-on slot. There is no host box to defer to, and a grid inside an\n  `<Input>` add-on is not a shape this library has.\n- **A known limitation we route around, not one we inherit:** `<DateInput>`'s `min`/`max` clamp the\n  **year segment only** (see `docs/components/date-input.md`). Real bounds enforcement here is the grid's\n  disabled matcher **plus** a draft-level guard that refuses an out-of-range typed date. Do not \"fix\"\n  this by trusting the field.",
+        "doDont": "- ✅ `<DatePicker>` when a date belongs in a form row; `<DateCalendar>` — [its own spec](./date-calendar.md) —\n  when you want a permanently visible grid.\n- ✅ Serialize with `format(d, \"yyyy-MM-dd\")`.\n- ✅ Pass a **thunk** for any preset relative to now.\n- ✅ Reach for `commit=\"confirm\"` when a change is expensive (a report re-query), `instant` otherwise.\n- ❌ Never `toISOString()` on one of these values.\n- ❌ Don't set `format` to print a time `dateInputFormat` cannot type — it warns, and the trigger would\n  show a clock nobody can edit.\n- ❌ Don't hand-roll a month grid, or a card around one; compose `<Card>` ＋ `<DateCalendar>` (see [`date-calendar.md`](./date-calendar.md)).\n- ❌ Don't expect `era` to change the emitted value. It never does.",
         "sections": [
           "DateInput or DatePicker?",
+          "And the bare grid?",
           "Anatomy",
           "Usage",
           "Props",
@@ -2002,11 +2107,658 @@
       }
     },
     {
+      "slug": "color-input",
+      "title": "Color input",
+      "status": "ready",
+      "import": "jenosize-ui/color-input",
+      "playground": "/components/color-input",
+      "specPath": "docs/components/color-input.md",
+      "spec": {
+        "summary": "The colour field: a Field-family bar whose trigger is a swatch and the value, with `ColorPicker`'s panel in a Popover behind it.",
+        "import": "import { ColorInput } from \"jenosize-ui\"",
+        "props": [
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Notes"
+            ],
+            "rows": [
+              {
+                "prop": "value",
+                "type": "ColorPickerValue",
+                "default": "—",
+                "notes": "The committed value. Controlled when set."
+              },
+              {
+                "prop": "defaultValue",
+                "type": "ColorPickerValue",
+                "default": "#000000 solid",
+                "notes": "Uncontrolled initial value, read once."
+              },
+              {
+                "prop": "onValueChange",
+                "type": "(value: ColorPickerValue) => void",
+                "default": "—",
+                "notes": "Fires when the value COMMITS — live under \"instant\", on Apply under \"confirm\"."
+              },
+              {
+                "prop": "commit",
+                "type": "\"instant\" | \"confirm\"",
+                "default": "\"instant\"",
+                "notes": "\"confirm\" stages a draft and renders Cancel/Apply; Esc and outside-press then behave as Cancel."
+              },
+              {
+                "prop": "placeholder",
+                "type": "string",
+                "default": "\"Select color\"",
+                "notes": "Shown when the value carries no colour. CONTENT, not a label — a caller's own always wins."
+              },
+              {
+                "prop": "side",
+                "type": "PopoverSide",
+                "default": "\"bottom\"",
+                "notes": "Side of the trigger the panel opens on."
+              },
+              {
+                "prop": "align",
+                "type": "PopoverAlign",
+                "default": "\"start\"",
+                "notes": "Alignment along that side."
+              },
+              {
+                "prop": "formats",
+                "type": "readonly ColorFormat[]",
+                "default": "all five",
+                "notes": "As ColorPicker."
+              },
+              {
+                "prop": "alpha",
+                "type": "boolean",
+                "default": "true",
+                "notes": "As ColorPicker."
+              },
+              {
+                "prop": "modes",
+                "type": "readonly ColorKind[]",
+                "default": "[\"solid\"]",
+                "notes": "As ColorPicker."
+              },
+              {
+                "prop": "eyedropper",
+                "type": "boolean",
+                "default": "true",
+                "notes": "As ColorPicker."
+              },
+              {
+                "prop": "swatches",
+                "type": "readonly (string | ColorSwatch)[]",
+                "default": "—",
+                "notes": "As ColorPicker — a { color, label } may name a var() token. **No pick meta here**, see below."
+              },
+              {
+                "prop": "onAddSwatch",
+                "type": "(color: string) => void",
+                "default": "—",
+                "notes": "As ColorPicker."
+              },
+              {
+                "prop": "gradientSwatches",
+                "type": "readonly (GradientValue | GradientSwatch)[]",
+                "default": "—",
+                "notes": "Saved GRADIENTS, on the Gradient tab — a whole value, or a { gradient, label }. See [Saved gradients](./color-picker.md#saved-gradients)."
+              },
+              {
+                "prop": "onAddGradientSwatch",
+                "type": "(gradient: GradientValue) => void",
+                "default": "—",
+                "notes": "As ColorPicker."
+              },
+              {
+                "prop": "size",
+                "type": "\"sm\" | \"md\" | \"lg\"",
+                "default": "\"md\"",
+                "notes": "The bar ladder every Field control shares — h-9 / h-10 / h-11."
+              },
+              {
+                "prop": "label",
+                "type": "string",
+                "default": "—",
+                "notes": "Visible label; also half the trigger's accessible name."
+              },
+              {
+                "prop": "tooltip",
+                "type": "string",
+                "default": "—",
+                "notes": "Help-circle tooltip after the label."
+              },
+              {
+                "prop": "tooltipDescription",
+                "type": "string",
+                "default": "—",
+                "notes": "Secondary line inside that tooltip."
+              },
+              {
+                "prop": "hint",
+                "type": "ReactNode",
+                "default": "—",
+                "notes": "Helper text under the field. Hidden while an error shows."
+              },
+              {
+                "prop": "required",
+                "type": "boolean",
+                "default": "false",
+                "notes": "The requirement travels in the accessible **name** — aria-required is illegal on a button role."
+              },
+              {
+                "prop": "hideRequiredIndicator",
+                "type": "boolean",
+                "default": "false",
+                "notes": "Drops the visible * while keeping the semantics."
+              },
+              {
+                "prop": "invalid",
+                "type": "boolean",
+                "default": "false",
+                "notes": "Error edge + aria-invalid."
+              },
+              {
+                "prop": "error",
+                "type": "string",
+                "default": "—",
+                "notes": "A non-empty message also implies invalid, and hides the hint."
+              },
+              {
+                "prop": "disabled",
+                "type": "boolean",
+                "default": "false",
+                "notes": "The trigger cannot open."
+              },
+              {
+                "prop": "fullWidth",
+                "type": "boolean",
+                "default": "true",
+                "notes": "Bound the field with a width in className; this is not a hug switch."
+              },
+              {
+                "prop": "leading",
+                "type": "ReactNode",
+                "default": "—",
+                "notes": "Start slot — a node renders as an icon, a string as a muted affix."
+              },
+              {
+                "prop": "trailing",
+                "type": "ReactNode",
+                "default": "—",
+                "notes": "End slot."
+              },
+              {
+                "prop": "leadingAddon",
+                "type": "ReactNode",
+                "default": "—",
+                "notes": "Bordered/interactive segment flush to the start edge."
+              },
+              {
+                "prop": "trailingAddon",
+                "type": "ReactNode",
+                "default": "—",
+                "notes": "Bordered/interactive segment flush to the end edge."
+              },
+              {
+                "prop": "name",
+                "type": "string",
+                "default": "—",
+                "notes": "Submits the value **as CSS** through a hidden input."
+              },
+              {
+                "prop": "id",
+                "type": "string",
+                "default": "—",
+                "notes": "Id of the field group."
+              },
+              {
+                "prop": "labels",
+                "type": "ColorPickerLabels",
+                "default": "—",
+                "notes": "Per-instance copy override; wins over <JenosizeUIProvider labels>. Scope: colorPicker."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "notes": "Layout and spacing only, merged via cn()."
+              }
+            ]
+          }
+        ],
+        "usage": "import { ColorInput } from \"jenosize-ui\";\n\n// The common case.\n<ColorInput label=\"Brand color\" value={value} onValueChange={setValue} />;",
+        "variants": "There is no `variant` axis — it is a field, and the house has one field box.\n\n| Axis     | Members                         | Default       |\n| -------- | ------------------------------- | ------------- |\n| `size`   | `sm` (h-9) · `md` · `lg` (h-11) | **`md`**      |\n| `commit` | `instant` · `confirm`           | **`instant`** |",
+        "states": "| State         | Treatment                                                                                               |\n| ------------- | ------------------------------------------------------------------------------------------------------- |\n| rest          | The shared bar box — `ring-1 ring-primary ring-inset`, `shadow-xs`, `rounded-lg`; swatch at `size-4`.   |\n| hover         | `cursor-pointer` on the trigger; the bar is unchanged (a field is not a button).                        |\n| focus-visible | The frame's offset `focus-ring` outline on the shell, not on the inner button.                          |\n| open          | The Popover is placed by `side` / `align`; the trigger keeps focus semantics.                           |\n| invalid       | `ring-focus-ring-error` + `aria-invalid`, and the `error` message replaces the hint.                    |\n| disabled      | `cursor-not-allowed`, the popover cannot open, and the hidden input goes disabled with it.              |\n| empty         | `{ kind: \"solid\", color: \"\" }` renders the placeholder in `text-quaternary`, with a transparent swatch. |",
+        "accessibility": "- The trigger's `aria-labelledby` points at **the label AND the current value**, in that order.\n  Pointing it at the label alone would announce the field and never say which colour is selected —\n  the one thing a user tabbing past a picker needs.\n- **`required` travels in the accessible NAME**, because `aria-required` is illegal on\n  `role=\"button\"`. The hidden input still carries the real `required` for form validity.\n- `aria-describedby` is wired **by hand to frame-minted ids**, because the control Base UI's `Field`\n  registered is the HIDDEN input — its automatic `aria-describedby` lands there, which no screen\n  reader ever visits.\n- Everything inside the panel (the 2-D plane's two-axis announcement, roving focus in the swatch\n  grids, Escape cancelling a drag without closing the popover) is `ColorPicker`'s — see its spec.",
+        "fixedByDesign": "- **No `trigger` prop.** Staging is this component's concern; the trigger is yours. A custom trigger\n  is `<Popover trigger>` + `<ColorPicker>`, which is what this component itself is.\n  (`DatePicker` / `DateCalendar` set the precedent.)\n- **No `onValueCommit`** — see `commit` above.\n- **No `open` / `defaultOpen` / `onOpenChange`.** The popover's open state is `usePickerDraft`'s,\n  because the draft's lifecycle IS the popover's; a second owner could open it without re-seeding.\n- **No `format` prop.** The selected notation is display-only state inside the panel; exposing it\n  would be a second channel for the output shape, which is always canonical hex.\n- **No `variant`, no bespoke colours.** §4 — the bar box is the house's.\n- **Seamless: no.** A colour field is not something you embed in another control's add-on slot; it\n  has a label, a hint and an error of its own, and a `seamless` bar would drop the box that carries\n  them. The seamless-capable set stays Button / Select / NativeSelect (box-strip) and Badge\n  (colour-inherit).",
+        "doDont": "- **Do** hold the value as the union and call `toCss` at the paint or storage boundary. **Don't**\n  store `toCss(v)` and read it back through `{ kind: \"solid\", color }` — that narrows the union, so a\n  gradient is committed into the solid member and the tab snaps back on reopen.\n- **Do** bound the field with a width in `className`. **Don't** reach for `fullWidth={false}` as a\n  hug switch, and never add a flat `min-w-*`.\n- **Do** use `commit=\"confirm\"` where a change is expensive to undo. **Don't** add your own Apply\n  button around `commit=\"instant\"` — that is two owners of one decision.\n- **Do** pass `swatches` from your own persistence (a cookie, a row in a table). **Don't** expect the\n  component to remember them; `localStorage` is invisible to `renderToString`.\n- **Do** compose a `<Popover>` when the bar is the wrong shape. **Don't** ask for a `trigger` prop.",
+        "sections": [
+          "Why this is its own component, not a `ColorPicker` sibling",
+          "Anatomy",
+          "Usage",
+          "Props",
+          "Variants",
+          "States",
+          "Tokens used",
+          "Accessibility",
+          "Fixed by design (what we deliberately do NOT expose)",
+          "Do / Don't"
+        ]
+      }
+    },
+    {
+      "slug": "color-picker",
+      "title": "Color picker",
+      "status": "ready",
+      "import": "jenosize-ui/color-picker",
+      "playground": "/components/color-picker",
+      "specPath": "docs/components/color-picker.md",
+      "spec": {
+        "summary": "Six flat siblings over one hand-written maths module: the panel, the field control, the gradient body, two grid bodies and a standalone track.",
+        "import": "import { ColorPicker, ColorInput, GradientPicker, ColorSwatchPicker, ColorPalettePicker, ColorSlider } from \"jenosize-ui\"",
+        "props": [
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Notes"
+            ],
+            "rows": [
+              {
+                "prop": "value",
+                "type": "ColorPickerValue",
+                "default": "— _(required)_",
+                "notes": "The staged value. The active tab is value.kind."
+              },
+              {
+                "prop": "onValueChange",
+                "type": "(value: ColorPickerValue, meta?: ColorPickMeta) => void",
+                "default": "— _(required)_",
+                "notes": "Fires on every drag frame. There is no onValueCommit — see [Fixed by design](#fixed-by-design-what-we-deliberately-do-not-expose). meta is present **only** on a swatch pick — see [Token swatches](#token-swatches)."
+              },
+              {
+                "prop": "formats",
+                "type": "readonly ColorFormat[]",
+                "default": "all five",
+                "notes": "Which notations the value row offers, in order. **One entry renders a static label, not a dropdown** — one option is not a choice — and pins the row's shape."
+              },
+              {
+                "prop": "alpha",
+                "type": "boolean",
+                "default": "true",
+                "notes": "The alpha track **and** the opacity segment, together. false pins a = 1, so the picker can never emit a translucent value even from a typed one."
+              },
+              {
+                "prop": "modes",
+                "type": "readonly ColorKind[]",
+                "default": "[\"solid\"]",
+                "notes": "Which tabs EXIST — a **capability** list, never a selection. Fewer than two renders no strip at all."
+              },
+              {
+                "prop": "eyedropper",
+                "type": "boolean",
+                "default": "true",
+                "notes": "Render the screen-sampling button **where the browser supports it**. Chromium-only today; absent elsewhere, never disabled."
+              },
+              {
+                "prop": "swatches",
+                "type": "readonly (string | ColorSwatch)[]",
+                "default": "—",
+                "notes": "Saved-colour shortcuts. undefined drops the whole section; [] renders its empty message. Persistence is the caller's — a preference the server must render is a cookie. A { color, label } may name a **var()** — a theme token or the app's own; see [Token swatches](#token-swatches)."
+              },
+              {
+                "prop": "onAddSwatch",
+                "type": "(color: string) => void",
+                "default": "—",
+                "notes": "Adds the \"Add\" affordance. Without it the grid stays selectable, it just cannot grow."
+              },
+              {
+                "prop": "addingSwatch",
+                "type": "boolean",
+                "default": "false",
+                "notes": "A save is in flight: Add spins and stops taking presses. swatches is controlled and onAddSwatch only reports the press, so the ORDER (optimistic or after the round trip) is yours — this is only the affordance, which the caller cannot express by withholding a handler that would vanish."
+              },
+              {
+                "prop": "gradientSwatches",
+                "type": "readonly (GradientValue | GradientSwatch)[]",
+                "default": "—",
+                "notes": "Saved GRADIENTS, on the Gradient tab. A **second list**, not a wider swatches — see [Saved gradients](#saved-gradients)."
+              },
+              {
+                "prop": "onAddGradientSwatch",
+                "type": "(gradient: GradientValue) => void",
+                "default": "—",
+                "notes": "Adds \"Add\" to that section, reporting the gradient in force."
+              },
+              {
+                "prop": "addingGradientSwatch",
+                "type": "boolean",
+                "default": "false",
+                "notes": "That save is in flight. Same contract as addingSwatch."
+              },
+              {
+                "prop": "labels",
+                "type": "ColorPickerLabels",
+                "default": "—",
+                "notes": "Per-instance copy override; wins over <JenosizeUIProvider labels>."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "notes": "Layout and spacing only, merged via cn()."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Notes"
+            ],
+            "rows": [
+              {
+                "prop": "value",
+                "type": "GradientValue",
+                "default": "— _(required)_",
+                "notes": "The gradient half of the union — { kind, type, angle, stops }. This component never edits a solid."
+              },
+              {
+                "prop": "onValueChange",
+                "type": "(value: GradientValue, meta?: ColorPickMeta) => void",
+                "default": "— _(required)_",
+                "notes": "Fires on every drag frame, exactly as the solid body does. meta is present **only** on a saved-gradient pick, and carries only its label."
+              },
+              {
+                "prop": "alpha",
+                "type": "boolean",
+                "default": "true",
+                "notes": "Each stop's opacity segment."
+              },
+              {
+                "prop": "swatches",
+                "type": "readonly (GradientValue | GradientSwatch)[]",
+                "default": "—",
+                "notes": "Saved-gradient shortcuts. undefined drops the section; [] renders its empty message. See [Saved gradients](#saved-gradients)."
+              },
+              {
+                "prop": "onAddSwatch",
+                "type": "(gradient: GradientValue) => void",
+                "default": "—",
+                "notes": "Adds the \"Add\" affordance, reporting the gradient in force."
+              },
+              {
+                "prop": "addingSwatch",
+                "type": "boolean",
+                "default": "false",
+                "notes": "A save is in flight: Add spins and stops taking presses. As ColorPicker."
+              },
+              {
+                "prop": "labels",
+                "type": "ColorPickerLabels",
+                "default": "—",
+                "notes": "Per-instance copy override — the same scope the whole family reads."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "notes": "Layout and spacing only, merged via cn()."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Notes"
+            ],
+            "rows": [
+              {
+                "prop": "swatches",
+                "type": "readonly (string | ColorSwatch)[]",
+                "default": "— _(required)_",
+                "notes": "The colours on offer. The grid IS the component. A { color, label } may name a **var()** — a theme token or the app's own; see [Token swatches](#token-swatches)."
+              },
+              {
+                "prop": "value",
+                "type": "string",
+                "default": "—",
+                "notes": "Any CSS colour, not only one of swatches. A var() is accepted here too and is displayed **resolved**."
+              },
+              {
+                "prop": "defaultValue",
+                "type": "string",
+                "default": "swatches[0]",
+                "notes": "Read once. A var-backed first swatch works: the value is resolved on the way IN, never rewritten after mount."
+              },
+              {
+                "prop": "onValueChange",
+                "type": "(color: string, meta?: ColorPickMeta) => void",
+                "default": "—",
+                "notes": "Fires in both controlled and uncontrolled modes. meta only on a swatch pick."
+              },
+              {
+                "prop": "preview",
+                "type": "boolean",
+                "default": "true",
+                "notes": "The 128px colour preview with the hex overlaid."
+              },
+              {
+                "prop": "swatchSize",
+                "type": "\"sm\" | \"md\"",
+                "default": "\"md\"",
+                "notes": "Chip diameter — 16px / 20px."
+              },
+              {
+                "prop": "formats",
+                "type": "readonly ColorFormat[]",
+                "default": "all five",
+                "notes": "As ColorPicker."
+              },
+              {
+                "prop": "alpha",
+                "type": "boolean",
+                "default": "true",
+                "notes": "The opacity segment in the value row."
+              },
+              {
+                "prop": "labels",
+                "type": "ColorPickerLabels",
+                "default": "—",
+                "notes": "Per-instance copy override."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "notes": "Layout and spacing only, merged via cn()."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Notes"
+            ],
+            "rows": [
+              {
+                "prop": "palette",
+                "type": "readonly (readonly string[])[]",
+                "default": "[]",
+                "notes": "Rows of colours as one clipped block. **The library ships the renderer, never the colour data.** Plain strings only — see [Token swatches](#token-swatches)."
+              },
+              {
+                "prop": "value",
+                "type": "string",
+                "default": "—",
+                "notes": "Any CSS colour, not only a cell."
+              },
+              {
+                "prop": "defaultValue",
+                "type": "string",
+                "default": "#000000",
+                "notes": "Read once."
+              },
+              {
+                "prop": "onValueChange",
+                "type": "(color: string, meta?: ColorPickMeta) => void",
+                "default": "—",
+                "notes": "Fires in both controlled and uncontrolled modes. meta only on a swatch pick."
+              },
+              {
+                "prop": "formats",
+                "type": "readonly ColorFormat[]",
+                "default": "all five",
+                "notes": "As ColorPicker."
+              },
+              {
+                "prop": "alpha",
+                "type": "boolean",
+                "default": "true",
+                "notes": "The labelled **Opacity** track and the value row's segment, together."
+              },
+              {
+                "prop": "swatches",
+                "type": "readonly (string | ColorSwatch)[]",
+                "default": "—",
+                "notes": "The saved section under the grid. A { color, label } may name a **var()** — a theme token or the app's own; see [Token swatches](#token-swatches)."
+              },
+              {
+                "prop": "onAddSwatch",
+                "type": "(color: string) => void",
+                "default": "—",
+                "notes": "Adds the \"Add\" affordance to that section."
+              },
+              {
+                "prop": "addingSwatch",
+                "type": "boolean",
+                "default": "false",
+                "notes": "As ColorPicker: Add spins and stops taking presses while the caller's save is out."
+              },
+              {
+                "prop": "labels",
+                "type": "ColorPickerLabels",
+                "default": "—",
+                "notes": "Per-instance copy override."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "notes": "Layout and spacing only, merged via cn()."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Notes"
+            ],
+            "rows": [
+              {
+                "prop": "channel",
+                "type": "\"hue\" | \"alpha\"",
+                "default": "— _(required)_",
+                "notes": "hue runs 0–360 degrees; alpha runs 0–1."
+              },
+              {
+                "prop": "value / defaultValue",
+                "type": "number",
+                "default": "0 / 1",
+                "notes": "Hue rests at red, alpha rests opaque."
+              },
+              {
+                "prop": "onValueChange",
+                "type": "(value: number) => void",
+                "default": "—",
+                "notes": ""
+              },
+              {
+                "prop": "baseColor",
+                "type": "string",
+                "default": "—",
+                "notes": "The colour the alpha ramp fades. **Required for channel=\"alpha\"** (dev-warns without it)."
+              },
+              {
+                "prop": "swatch",
+                "type": "boolean",
+                "default": "true",
+                "notes": "The leading colour chip."
+              },
+              {
+                "prop": "readout",
+                "type": "boolean",
+                "default": "true",
+                "notes": "The trailing 259° / 100% value. Independent of swatch — both on is meaningful, so they are not a union."
+              },
+              {
+                "prop": "disabled",
+                "type": "boolean",
+                "default": "false",
+                "notes": "Refuses pointer and key input, and drops to 50%."
+              },
+              {
+                "prop": "labels",
+                "type": "ColorPickerLabels",
+                "default": "—",
+                "notes": "Per-instance copy override."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "notes": "Layout and spacing only, merged via cn()."
+              }
+            ]
+          }
+        ],
+        "usage": "import { ColorInput } from \"jenosize-ui\";\n\n// The common case: a field, a swatch-and-value trigger, the panel behind it.\n<ColorInput label=\"Brand color\" value={value} onValueChange={setValue} />;",
+        "variants": "There is no `variant` and no `size` on the panel — it is a panel, not a bar control, and `className`\nbounds it. The axes that do vary:\n\n| Axis         | Members                       | Where                                   |\n| ------------ | ----------------------------- | --------------------------------------- |\n| `format`     | hex · rgb · css · hsl · hsb   | the value row, display only             |\n| `commit`     | instant · confirm             | `ColorInput`                            |\n| `size`       | sm · md · lg                  | `ColorInput`'s bar                      |\n| `swatchSize` | sm (16px) · md (20px)         | `ColorSwatchPicker`, and the saved grid |\n| `channel`    | hue · alpha                   | `ColorSlider`                           |\n| `modes`      | solid _(· gradient, phase 2)_ | the strip                               |",
+        "states": "| State           | Treatment                                                                                                           |\n| --------------- | ------------------------------------------------------------------------------------------------------------------- |\n| rest            | 20px thumb, 3px white border, `shadow-md`; the plane and both tracks carry a 0.5px `border-on-color` inset ring.    |\n| hover           | `cursor-grab` on a thumb, `cursor-pointer` on a track.                                                              |\n| dragging        | `cursor-grabbing` via `data-dragging`. **Escape cancels the drag without closing an enclosing Popover.**            |\n| focus-visible   | a 2px offset `focus-ring` **outline** on the thumb, so it sits outside the circle rather than eating the well.      |\n| selected swatch | `outline-2 outline-offset-2` in **the swatch's own colour** — which is why the colour travels as a custom property. |\n| invalid value   | the value segment's edge goes `error_subtle` and the input reports `aria-invalid`; the thumbs do not move.          |\n| disabled        | `ColorInput`'s trigger cannot open; `ColorSlider` drops to 50% and refuses pointer and key input.                   |\n| empty           | `palette={[]}` and `swatches={[]}` both render \"No colors to choose from\" rather than an empty box.                 |\n\n### Three defects designed out, not patched\n\n1. **The black corner keeps the hue.** `rgb→hsv` is undefined at `s = 0` and at `v = 0` — which is why\n   a naive picker snaps to red in the black corner and cannot get back. HSVA is the master while the\n   panel is mounted, so dragging `v → 0` changes `v` and nothing else; the sticky lives inside `hsva`\n   itself rather than in a second ref that could disagree with the rendered rail.\n2. **Typing does not move the thumbs.** The re-derive is gated on 8-bit-RGBA **inequality**, so a value\n   the panel just emitted coming back around is a numeric no-op — and the value row keeps a local text\n   buffer, so `#f0` stays `#f0` instead of being rewritten mid-word.\n3. **No rounding drift.** `hsva` holds floats and is never reconstructed from its own 8-bit projection,\n   so `hsv → rgb → hsv` is never evaluated per render. A free consequence: a slow controlled parent\n   cannot make a thumb stutter — the echo guard is also the performance story.\n\n### The gradient body\n\n- **The angle has ONE owner: `value.angle`.** The two endpoint handles are a VIEW of it — their\n  positions are derived — and a way to set it: a drag reports a point, which becomes an angle. Storing\n  the points as well would let the two disagree about a gradient that is 45° in one of them.\n- **Switching Solid → Gradient seeds TWO opaque colours** — the solid the user had, plus the same\n  colour one **60° hue turn** round at the same saturation, value and **alpha** (`convertKind`,\n  `src/lib/color-value.ts`). A colour with no hue to turn — a grey, or a near-black where a turned hue\n  cannot be seen for want of light — steps **value** away from whichever end it sits at instead\n  (`#808080 → #151515`, `#000000 → #6b6b6b`). The far stop used to be that same colour at alpha `00`,\n  which meant the first gradient anyone ever saw read as one colour dissolving rather than as a ramp;\n  fading out is now something a caller asks for by writing an 8-digit hex stop. 60° is deliberate:\n  it is analogous, so the second colour still visibly comes from the first, where the complement\n  (180°) reads as a colour the user never chose. The conversion is one-way — the picker STASHES the\n  tab it leaves, so coming back never re-seeds.\n- **The stop list is kept SORTED in state**, because a stop's offset is its identity on the rail. A\n  thumb dragged past its neighbour has genuinely become the later stop; any other model carries a\n  second ordering the rail then contradicts.\n- **A press on empty rail adds a stop in the colour the ramp ALREADY shows there** (`sampleStops`\n  interpolates between the neighbours). Taking the nearest stop's colour instead adds a red stop in the\n  middle of a red→blue ramp, where the eye is looking at purple — so the click visibly changes the\n  gradient it was supposed to leave alone.\n- **The rail paints at `90deg` regardless of the real angle.** It shows the ramp, not the direction;\n  the area above it is what the direction is for, and turning the rail with the gradient would run a\n  180° gradient's stops right-to-left against their own offsets.\n- **Reverse flips the ramp and leaves the angle alone** — rotating 180° instead is a different edit,\n  and the direction area already offers it.\n- **Two stops is the minimum, and the remove control is ABSENT there rather than disabled.** The type\n  cannot express \"≥ 2 after a removal\", so `AtLeastOne` has nothing to enforce; Delete/Backspace on a\n  focused stop is a no-op at the minimum, and a caller who passes fewer than two gets a dev warning.\n- **The angle guide is an SVG stroke, not a rule.** `docs/rule-policy.md` is explicit that a\n  `background-image` gradient cannot follow an arbitrary angle, so a dashed guide at 37° is one of the\n  permanently-out cases rather than an oversight.\n- **`diamond` has no CSS primitive.** `toCss` emits a `radial-gradient` with a `closest-side` shape —\n  the standard approximation, and the shape a design tool exports it as. `parseCss` reads that\n  `closest-side` back as `diamond`, which is the only reason the two are distinguishable on the way in.",
+        "accessibility": "- The plane and both tracks are `role=\"group\"` wrapping a `role=\"slider\"` thumb with\n  `aria-valuemin` / `-max` / `-now` / `-valuetext` and an `aria-label` from the label layer. The plane\n  announces **both axes** (`\"Saturation 60%, brightness 85%\"`), because one number cannot say where a\n  2-D thumb is.\n- **Keyboard:** ←/→ (and ↑/↓ on a 1-D track) step by 1; Page Up/Down by 10; Home/End jump to the ends.\n  Hue **clamps rather than wraps**, so `aria-valuenow` stays monotonic. The handler calls\n  `preventDefault()` — without it an arrow would scroll the Popover body out from under the thumb.\n- **A grid is ONE tab stop.** Both swatch grids are `role=\"listbox\"` with `role=\"option\"` cells and\n  roving focus; the palette's is 2-D, so ↑/↓ move a whole row.\n- **Escape while dragging cancels the drag only.** The guard listens on the document in the **capture**\n  phase and stops propagation, because Base UI's dismiss listens in the bubble phase — without it, Esc\n  mid-drag would cancel the drag _and_ close the picker. Only while a gesture is live.\n- `ColorInput`'s trigger announces the label **and** the current colour; `required` travels in the\n  accessible **name**, because `aria-required` is illegal on `role=\"button\"`. The hidden input carries\n  the real `required` for form validity.\n- **The preview readout picks its tone from the swatch's WCAG luminance**, at the crossover of the two\n  contrast ratios. The reference hard-codes white there, which fails on anything pale — and because the\n  background is runtime data rather than a token pair, `pnpm contrast` cannot catch it. A deliberate\n  departure, not a fidelity slip.\n- **The eyedropper is omitted where unsupported, never disabled.** A disabled control with no\n  explanation is worse than no control. Cancelling a sample rejects, and that rejection is swallowed —\n  an unhandled rejection in a picker is a console error the consumer cannot fix.",
+        "fixedByDesign": "- **No `trigger` prop on the picker.** A custom trigger is the caller composing `<Popover trigger>` +\n  the panel. Staging is a picker concern; the trigger is yours. (`DatePicker` / `DateCalendar` set the\n  precedent.)\n- **No `tab` / `mode` / `defaultTab` / `onTabChange`.** The active tab is `value.kind`. A `mode` prop\n  beside `value` is two channels answering one question, and they can contradict — `mode=\"solid\"` with\n  a gradient value has no right resolution. What the picker takes is `modes`, a **capability** list.\n- **No `onValueCommit`.** It would be dead under `commit=\"confirm\"`, where Apply _is_ the commit.\n  `commit` already answers \"when does a change reach me\". Throttling a live drag is the app's.\n- **`value` is NOT generic over `swatches` / `palette`.** The value row can type any CSS colour, so\n  those arrays are shortcuts rather than the value's domain — threading `NoInfer<S[number]>` would make\n  the component's own documented behaviour a type error. Nothing selected is a normal state.\n- **No built-in palette.** `palette` defaults to `[]`. Shipping 187 literal hexes inside\n  `src/components/**` is an opinion this library does not hold.\n- **No `size` on the panel.** It is a panel, not a bar control; `className` bounds it.\n- **No Image tab, no colour-blindness simulation, no `oklch`/`lab` formats.** Out of scope.\n- **A gradient value with `modes={[\"solid\"]}`** dev-warns, renders `stops[0]` as a solid, and **emits\n  nothing** until the user edits. It cannot silently edit the first stop (that rewrites the caller's\n  value shape on the first change) and it cannot render a tab that does not exist.",
+        "doDont": "- **Do** place the panel with `padding=\"none\"`. **Don't** pad the host and expect the rows to line up.\n- **Do** hold the value as the union and cross to a string with `toCss` at your storage boundary.\n  **Don't** store the display notation — `format` is display only.\n- **Do** pass `swatches` from your own persistence (a cookie, a row in a table). **Don't** expect the\n  component to remember them; `localStorage` is invisible to `renderToString`.\n- **Do** use `commit=\"confirm\"` where a change is expensive to undo. **Don't** add your own Apply\n  button around `commit=\"instant\"` — that is two owners of one decision.\n- **Do** name the alpha base `baseColor`. **Don't** reach for `<ColorSlider channel=\"alpha\">` without\n  it: an alpha ramp with no colour to fade is a checkerboard under black, which reads as a bug.",
+        "sections": [
+          "Anatomy",
+          "Usage",
+          "Props",
+          "Token swatches",
+          "Variants",
+          "States",
+          "Tokens used",
+          "Accessibility",
+          "Fixed by design (what we deliberately do NOT expose)",
+          "Deviations from the reference, on the record",
+          "Do / Don't"
+        ]
+      }
+    },
+    {
       "slug": "tag-input",
       "title": "Tag input",
       "status": "ready",
       "import": "jenosize-ui/tag-input",
-      "playground": "#/components/tag-input",
+      "playground": "/components/tag-input",
       "specPath": "docs/components/tag-input.md",
       "spec": {
         "summary": "A controlled multi-value field: type + Enter/comma to add removable pills; Backspace/ArrowLeft on an empty draft focuses the last pill (Untitled UI roving model) — Delete/Backspace then removes it. Two layouts — pills INSIDE the field (`TagInput`) or in a block BELOW it (`TagInputOuter`). Built on Base UI Field.",
@@ -2209,7 +2961,7 @@
       "title": "Verification code",
       "status": "ready",
       "import": "jenosize-ui/verification-code-input",
-      "playground": "#/components/verification-code-input",
+      "playground": "/components/verification-code-input",
       "specPath": "docs/components/verification-code-input.md",
       "spec": {
         "summary": "A one-time-code field: N square slots that behave as ONE control (one Tab stop, auto-advance, paste-fills-all), wearing the whole Field frame. Slot count and grouping are a single prop — `length={6}` or `length={[3, 3]}`.",
@@ -2389,7 +3141,7 @@
       "title": "Textarea",
       "status": "ready",
       "import": "jenosize-ui/textarea",
-      "playground": "#/components/textarea",
+      "playground": "/components/textarea",
       "specPath": "docs/components/textarea.md",
       "spec": {
         "summary": "Multi-line text field with fixed Untitled-UI styling, built on Base UI Field for labels, hints, errors, and a11y wiring.",
@@ -2548,11 +3300,309 @@
       }
     },
     {
+      "slug": "rich-text-editor",
+      "title": "Rich text editor",
+      "status": "ready",
+      "import": "jenosize-ui/rich-text-editor",
+      "playground": "/components/rich-text-editor",
+      "specPath": "docs/components/rich-text-editor.md",
+      "spec": {
+        "summary": "A Field-family rich text editor whose value is an HTML document — Tiptap behaviour, house visuals, one hardened caret.",
+        "import": "import { RichTextEditor } from \"jenosize-ui\"",
+        "props": [
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "value",
+                "type": "string",
+                "default": "—",
+                "description": "The document, as HTML. Controlled. Open by design — an HTML document is a grammar, not a vocabulary we own."
+              },
+              {
+                "prop": "defaultValue",
+                "type": "string",
+                "default": "—",
+                "description": "Initial document for the uncontrolled shape. Read on the first render only."
+              },
+              {
+                "prop": "onChange",
+                "type": "(html: string) => void",
+                "default": "—",
+                "description": "Fires with the serialized document on every edit. Never fires merely from mounting with a value."
+              },
+              {
+                "prop": "placeholder",
+                "type": "string",
+                "default": "—",
+                "description": "Hint shown while the document is empty. Per-instance content, so a prop rather than a label."
+              },
+              {
+                "prop": "toolbar",
+                "type": "\"basic\" | \"full\" | \"none\" | readonly (readonly RichTextTool[])[]",
+                "default": "\"basic\"",
+                "description": "Which tools the strip carries. A nested array is the visual grouping — each inner array is one group."
+              },
+              {
+                "prop": "bubbleToolbar",
+                "type": "\"basic\" | \"full\" | \"none\" | readonly (readonly RichTextTool[])[]",
+                "default": "\"none\"",
+                "description": "A compact strip floating over a text selection — same vocabulary as toolbar. Off by default."
+              },
+              {
+                "prop": "slashMenu",
+                "type": "boolean",
+                "default": "true",
+                "description": "Whether / at the start of a word opens the insert menu at the caret. Its contents are not configurable."
+              },
+              {
+                "prop": "markdownInput",
+                "type": "boolean",
+                "default": "true",
+                "description": "Markdown shortcuts as you type (# , - , > , , **bold**). **Read when the editor is created** — see below."
+              },
+              {
+                "prop": "mentions",
+                "type": "(query: string) => Promise<readonly MentionItem[]>",
+                "default": "—",
+                "description": "Where the @ menu's people come from — and its presence IS the switch. Debounce inside it if it hits the network."
+              },
+              {
+                "prop": "emoji",
+                "type": "boolean",
+                "default": "true",
+                "description": "Whether : plus at least two characters opens the emoji menu. Inserts the Unicode character, not a node."
+              },
+              {
+                "prop": "dragHandle",
+                "type": "boolean",
+                "default": "false",
+                "description": "A grip in the gutter that drags top-level blocks. Indents the document by a gutter's width, which is why it is opt-in."
+              },
+              {
+                "prop": "findReplace",
+                "type": "boolean",
+                "default": "false",
+                "description": "Whether ⌘F / Ctrl+F inside the editor opens a find & replace band instead of the browser's find. Searching never edits."
+              },
+              {
+                "prop": "pasteCleanup",
+                "type": "boolean",
+                "default": "true",
+                "description": "Clean pasted HTML from Word / Google Docs — drop the theme, keep the marks it was carrying. A cleanup, never a sanitizer."
+              },
+              {
+                "prop": "pasteImageUrl",
+                "type": "\"image\" | \"link\"",
+                "default": "\"image\"",
+                "description": "What a pasted or dropped URL pointing at an image becomes. An extension-less URL is loaded to find out — see below."
+              },
+              {
+                "prop": "count",
+                "type": "\"none\" | \"characters\" | \"words\" | \"both\"",
+                "default": "\"none\"",
+                "description": "Which readout the strip under the document shows."
+              },
+              {
+                "prop": "maxLength",
+                "type": "number",
+                "default": "—",
+                "description": "Hard character cap. A keystroke past it is rejected, never trimmed. Open by design; read when the editor is created."
+              },
+              {
+                "prop": "colors",
+                "type": "readonly RichTextColor[]",
+                "default": "the eight",
+                "description": "The palette grid the textColor / highlight surfaces lead with — **names, so they repaint for dark**. See below."
+              },
+              {
+                "prop": "customColors",
+                "type": "readonly ColorKind[]",
+                "default": "both",
+                "description": "Which custom modes the full <ColorPicker> under that grid offers. [] drops the picker entirely — the names-only editor. A custom pick stores a VALUE and cannot repaint for dark; see below."
+              },
+              {
+                "prop": "savedColors",
+                "type": "readonly ProseColorValue[]",
+                "default": "[]",
+                "description": "Extra chips for the **Custom** group. Additive — the session's own colours and the document's are merged in beside them. Persistence is the caller's."
+              },
+              {
+                "prop": "onAddColor",
+                "type": "(value: ProseColorValue) => void",
+                "default": "—",
+                "description": "A colour was authored in the picker and applied. Reported so a caller can persist it; the chip does not wait for that."
+              },
+              {
+                "prop": "size",
+                "type": "\"sm\" | \"md\" | \"lg\"",
+                "default": "\"md\"",
+                "description": "Padding, text step and minimum height. Box-control steps, like Textarea."
+              },
+              {
+                "prop": "numbering",
+                "type": "\"decimal\" | \"outline\"",
+                "default": "\"decimal\"",
+                "description": "How an ordered list counts. outline is the multi-level 1. / 1.1. / 1.1.1. form. Paint only — value is identical either way."
+              },
+              {
+                "prop": "readOnly",
+                "type": "boolean",
+                "default": "false",
+                "description": "Render the document without editing it, and without a toolbar. For a document a user might start editing — a PUBLISHED page wants <RichTextContent>, which server-renders."
+              },
+              {
+                "prop": "labels",
+                "type": "RichTextEditorLabels",
+                "default": "—",
+                "description": "Override this component's copy. Merges under <JenosizeUIProvider labels>; a per-instance key wins."
+              },
+              {
+                "prop": "label",
+                "type": "string",
+                "default": "—",
+                "description": "Visible label."
+              },
+              {
+                "prop": "tooltip",
+                "type": "string",
+                "default": "—",
+                "description": "Help-circle tooltip after the label (title line)."
+              },
+              {
+                "prop": "tooltipDescription",
+                "type": "string",
+                "default": "—",
+                "description": "Secondary line under tooltip."
+              },
+              {
+                "prop": "hint",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "Helper text under the field. Hidden while an error shows."
+              },
+              {
+                "prop": "required",
+                "type": "boolean",
+                "default": "false",
+                "description": "Visible * after the label ＋ aria-required on the region."
+              },
+              {
+                "prop": "hideRequiredIndicator",
+                "type": "boolean",
+                "default": "false",
+                "description": "Keep required semantics without the visible *."
+              },
+              {
+                "prop": "invalid",
+                "type": "boolean",
+                "default": "false",
+                "description": "Error edge ＋ aria-invalid."
+              },
+              {
+                "prop": "error",
+                "type": "string",
+                "default": "—",
+                "description": "Error message. A non-empty error also implies invalid."
+              },
+              {
+                "prop": "disabled",
+                "type": "boolean",
+                "default": "false",
+                "description": "Faded, non-editable, no toolbar."
+              },
+              {
+                "prop": "fullWidth",
+                "type": "boolean",
+                "default": "true",
+                "description": "Whether the field column takes w-full. To bound the field, put a width in className."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "description": "Layout/spacing only, merged via cn(). Never restyles internals."
+              },
+              {
+                "prop": "aria-label",
+                "type": "string",
+                "default": "—",
+                "description": "Accessible name for the editable region when there is no visible label. Required for the readOnly renderer."
+              },
+              {
+                "prop": "aria-labelledby",
+                "type": "string",
+                "default": "—",
+                "description": "Ids of elements naming the editable region, when the name already exists elsewhere on the page."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Notes"
+            ],
+            "rows": [
+              {
+                "prop": "value",
+                "type": "string",
+                "default": "— _(req.)_",
+                "notes": "The stored document, as HTML. **Written into the DOM as markup** — sanitize on write with sanitizeRichText. Open by design: an HTML document is a grammar, not a vocabulary we own."
+              },
+              {
+                "prop": "size",
+                "type": "\"sm\" | \"md\" | \"lg\"",
+                "default": "\"md\"",
+                "notes": "Base type size. Matches RichTextEditor's, so an editor and its published page read at the same scale."
+              },
+              {
+                "prop": "numbering",
+                "type": "\"decimal\" | \"outline\"",
+                "default": "\"decimal\"",
+                "notes": "The same closed union and the same one table the editor uses."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "notes": "Layout/spacing only, merged via cn(). Never restyles the prose — that is jz-prose's."
+              }
+            ]
+          }
+        ],
+        "usage": "import { RichTextEditor } from \"jenosize-ui\";\n\nfunction ArticleBody() {\n  const [html, setHtml] = React.useState(\"<p>Tell the story.</p>\");\n\n  return <RichTextEditor label=\"Article body\" hint=\"Markdown shortcuts work — try `## `\" toolbar=\"full\" value={html} onChange={setHtml} />;\n}",
+        "variants": "- **`toolbar`** — **`basic`** (bold/italic/underline · lists · link) · `full` (all twenty-seven, in eight groups: text style · marks · scripts · alignment · lists · blocks · insertions · history) · `none` · or an explicit grouped array. `basic` is a strict subset of `full`, so stepping up never loses a tool — and `basic` is deliberately **frozen** as later phases grow `full`, because a preset that grew every phase would eventually put a table button in a comment box. One prop with a `\"none\"` member rather than `showToolbar` ＋ `toolbarItems`, which could express a contradiction the type would then need a dev-warn to police.\n- **`size`** — `sm` · **`md`** · `lg`. Padding `px-3 py-3` / `px-3.5 py-3` / `px-4 py-3` and minimum heights `min-h-20` / `min-h-28` / `min-h-36`. These are `Textarea`'s box steps, not a bar control's, because the editor is a box.\n- **`numbering`** — **`decimal`** · `outline`. A native `<ol>` marker only counts its OWN list, so a nested one restarts at `1.` — no `list-style-type` can express `1.1`. `outline` swaps the marker for a CSS counter (`counters()`, which walks the whole nesting chain) drawn as a `::before` in a two-column grid row, so a third-level `1.1.1.` sizes its own gutter instead of colliding with the text. The recipe is `@utility jz-prose-outline` in `theme.css`, because a counter is not a value Tailwind has a utility for.\n\n  Three things it is not: it is **not a document change** (both members paint the same `<ol><li>` tree, so `value`, copy and paste are byte-identical, and a reader that does not ship this CSS shows plain restarting decimals); it is **not per list** (Word can number one list differently from its neighbour — that needs an attribute on the list node, a different feature); and it **cannot honour `<ol start>`**, since a CSS counter cannot read an attribute. Pass `decimal` where a document relies on `start`.\n\n- **`bubbleToolbar`** — the same four spellings as `toolbar`, defaulting to **`none`**. The pairing it exists for is `toolbar=\"none\" bubbleToolbar=\"basic\"`: no band at all, and the tools arrive where the work is. It is opt-in because a strip that appears uninvited over every selection is the behaviour people turn off first in every editor that ships it on.\n\n- **`readOnly`** — an independent boolean, not a variant axis: it is orthogonal to both of the above. It also turns both Tier 3 surfaces off: a read-only document has nothing to insert into and no selection to format.",
+        "states": "| State             | Visual                                                                                                 | Token                                                   |\n| ----------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |\n| resting           | inset 1px ring, no border underneath                                                                   | `ring-primary`, `bg-primary`, `shadow-xs`               |\n| focus-within      | ring widens to 2px and recolours to brand                                                              | `ring-focus-ring`                                       |\n| invalid           | error ring; focus ring recolours to the error variant                                                  | `ring-error_subtle`, `ring-focus-ring-error`            |\n| disabled          | 50% opacity, `cursor-not-allowed`, non-editable, toolbar removed                                       | opacity only — the ring colour clause stays independent |\n| empty             | placeholder text on the first line, `pointer-events-none` so it cannot swallow the caret-placing click | `text-quaternary`                                       |\n| toolbar hover     | translucent ghost wash                                                                                 | `bg-ghost-hover`, `text-fg-quaternary_hover`            |\n| toolbar active/on | brand wash ＋ brand foreground, with `aria-pressed=\"true\"`                                             | `bg-brand-primary`, `text-fg-brand-secondary`           |\n| toolbar disabled  | faded glyph, not focusable-out (Base UI keeps it focusable)                                            | `text-fg-disabled`                                      |\n| blurred selection | the selection stays visible while a popover holds focus                                                | `bg-brand-primary` on `.jz-rte-selection`               |\n| gap cursor        | a 2px brand bar beside a block node                                                                    | `text-fg-brand-secondary`                               |\n| slash row         | resting is transparent; the active row takes the neutral menu highlight                                | `bg-secondary`, `text-secondary_hover`                  |\n| slash glyph       | muted, non-text foreground                                                                             | `text-fg-quaternary`                                    |",
+        "accessibility": "**From the primitives, for free:** Base UI `Toolbar` gives `role=\"toolbar\"`, roving arrow-key focus, `loopFocus`, and disabled-item semantics that keep a disabled control focusable (so it is discoverable rather than skipped). ProseMirror gives the editing model and the selection.\n\n**What we add:**\n\n- **`role=\"textbox\"` ＋ `aria-multiline=\"true\"` on the editable region, explicitly.** A `contenteditable` div carries no _implicit_ ARIA role, so without the role `aria-required` / `aria-invalid` are **prohibited attributes** — axe flags `aria-allowed-attr` and assistive tech drops them. This was a real axe failure during phase 2, not a precaution.\n- An accessible name on the region from `label` / `aria-label` / `aria-labelledby`, because a contenteditable `<div>` cannot be labelled by `<label for>`.\n- `aria-pressed` on toggles **only**. Actions (undo, redo, indent, outdent, clear formatting) carry none — `aria-pressed=\"false\"` on an action would claim to be a toggle that is currently off.\n- Every toolbar control prevents its own `mousedown` default, so pressing it does not blur the editor and collapse the selection before the command runs.\n- The `Selection` extension keeps the selection **visibly** decorated while a popover holds focus, so a keyboard or screen-magnifier user can still see what they are formatting.\n- Shortcut hints appear in the **tooltip only**, never folded into `aria-label` — the platform already announces key bindings, so doing both makes every button announce its shortcut twice.\n- **The slash menu is the combobox pattern, spelled out.** Focus never leaves the document, so the list is a `role=\"listbox\"` of non-focusable `role=\"option\"` rows and the editable region carries `aria-controls` ＋ `aria-activedescendant` while it is open — both removed on close, because an `aria-controls` pointing at an id that no longer exists is an axe failure and closed is the state this surface spends its life in.\n- **A bubble strip is a SECOND `role=\"toolbar\"` on the page, so it gets its own name** (\"Selection formatting\", translatable). Two regions both called \"Text formatting\" is a landmark list nobody can navigate. The image strip (\"Image layout\"), the link strip (\"Link actions\") and the table strip (\"Table controls\") follow the same rule, which is why there are five names for five regions.\n- **The link strip's destination is text, not a button's name.** A truncated URL read out as the label of _Open link_ would be a name that changes with the viewport, and \"what does this button do\" and \"where does this go\" are different questions. So the href is plain text inside the toolbar and the control keeps a stable name.\n\n**Not covered by the pixel gate:** the link popover, the slash menu, the bubble strip and the link strip are all popups, and `test:visual` shoots pages at rest, so no open state appears in any baseline. Their geometry — anchoring, following a scroll, flipping on collision — is verified in the browser instead, and both surfaces additionally get an axe pass while OPEN in the unit tests (the default pass cannot reach them).",
+        "fixedByDesign": "- **No compound parts.** No `RichTextEditor.Toolbar`, no `.Content`, not even internally exported — Tier A · data-first, flat-only.\n- **No `useRichText()` hook.** The document lives in the editor and `value`/`onChange` is the whole state channel. An imperative handle is not a `Use*Result` prop, so there is nothing for `state:check` to check — and a hook owning the doc would diverge from every other Field control for no capability gain.\n- **No Tiptap vocabulary in the public API.** No `extensions` prop, no `editorProps`, no `Editor` instance handed out. `src/components/rich-text-editor/engine.ts` is the only file in `src/` allowed to name `@tiptap/*` or `prosemirror-*`.\n- **No polymorphic `as` prop** — `render`/`useRender` is the house mechanism, and an editor has no meaningful element to swap.\n- **No \\_un_bounded colours.** The picker's output is narrowed to a hex / `rgb()` / `hsl()` colour or a `linear-`/`radial-`/`conic-gradient()`, on four custom properties, enforced at the schema AND at the sanitizer — a raw `color:`, a `url()` or any other property is refused at both. _(This REPLACES \"no arbitrary colours\", the 2026-08-14 rule: a full `<ColorPicker>` was requested on 2026-08-16 and the palette became the default half rather than the only one. What survives that reversal is the reason the old rule existed — the paint mechanism stays in `jz-prose`, so a literal is a value fed to our declaration and never a declaration of its own.)_\n- **No editor-side sanitization on read.** `<RichTextContent>` does not clean `value`. Sanitizing is a property of the data, not of the paint — cleaned on write it is clean for every reader forever; cleaned on read it is only as safe as the last renderer somebody added, and it costs a parse per request. `sanitizeRichText` is the layer.\n- **No `@tiptap/html` schema round-trip in the sanitizer.** It would be the most faithful possible allowlist — literally the schema — but at the pinned 3.30.1 it peer-depends on `happy-dom` (8.58 MB unpacked, itself depending on `ws`). A component library cannot make a full DOM implementation a condition of sanitizing a paragraph, so the allowlist is transcribed from the schema instead and tested against it.\n- **No Markdown or ProseMirror-JSON `value`.** Markdown cannot express what Tier 2 ships (colours, highlights, colspan); JSON renders only through the engine's own serializer, which is exactly the lock-in the containment rule exists to prevent.\n- **Seamless (required decision — see `docs/seamless-policy.md`): NOT applicable.** `seamless` means \"take the box from the host\", and it exists for controls that get placed inside another control's slot — a `<Button>` in an `<Input>` add-on, a `<Badge>` in a tab. A rich text editor is a multi-line box that owns a toolbar; it is never an add-on inside another control's bar, so there is no host whose box it could inherit. Its own internal `<Select>` **is** `seamless`, which is the affordance being used correctly one level down.",
+        "doDont": null,
+        "sections": [
+          "Anatomy",
+          "Usage",
+          "Props",
+          "Variants",
+          "States",
+          "Tokens used",
+          "Accessibility",
+          "Fixed by design (what we deliberately do NOT expose)"
+        ]
+      }
+    },
+    {
       "slug": "select",
       "title": "Select",
       "status": "ready",
       "import": "jenosize-ui/select",
-      "playground": "#/components/select",
+      "playground": "/components/select",
       "specPath": "docs/components/select.md",
       "spec": {
         "summary": "Single- or multi-select dropdown (Base UI Select): fixed trigger + listbox popup, rich options — icon, avatar, status dot, supporting text.",
@@ -2887,7 +3937,7 @@
       "title": "Combobox",
       "status": "ready",
       "import": "jenosize-ui/combobox",
-      "playground": "#/components/combobox",
+      "playground": "/components/combobox",
       "specPath": "docs/components/combobox.md",
       "spec": {
         "summary": "Searchable select / autocomplete: a fixed-styled field that filters a listbox popup as you type, with async loading and empty states.",
@@ -3229,7 +4279,7 @@
       "title": "Checkbox",
       "status": "ready",
       "import": "jenosize-ui/checkbox",
-      "playground": "#/components/checkbox",
+      "playground": "/components/checkbox",
       "specPath": "docs/components/checkbox.md",
       "spec": {
         "summary": "A single boolean/tri-state checkbox with fixed brand styling, optional label and supporting hint — plus `CheckboxGroup` for value-array state and a one-liner tri-state “select all”.",
@@ -3516,7 +4566,7 @@
       "title": "Radio",
       "status": "ready",
       "import": "jenosize-ui/radio",
-      "playground": "#/components/radio",
+      "playground": "/components/radio",
       "specPath": "docs/components/radio.md",
       "spec": {
         "summary": "Single-select group of radio options with fixed brand styling, two sizes, and optional per-item hints.",
@@ -3672,7 +4722,7 @@
       "title": "Switch",
       "status": "ready",
       "import": "jenosize-ui/switch",
-      "playground": "#/components/switch",
+      "playground": "/components/switch",
       "specPath": "docs/components/switch.md",
       "spec": {
         "summary": "A binary on/off toggle with a sliding thumb, fixed brand styling, and an optional label + supporting-text hint.",
@@ -3792,7 +4842,7 @@
       "title": "Breadcrumb",
       "status": "ready",
       "import": "jenosize-ui/breadcrumb",
-      "playground": "#/components/breadcrumb",
+      "playground": "/components/breadcrumb",
       "specPath": "docs/components/breadcrumb.md",
       "spec": {
         "summary": "A navigation trail: where the current page sits in the hierarchy, and one click back to any ancestor.",
@@ -3941,7 +4991,7 @@
       "title": "Dialog",
       "status": "ready",
       "import": "jenosize-ui/dialog",
-      "playground": "#/components/dialog",
+      "playground": "/components/dialog",
       "specPath": "docs/components/dialog.md",
       "spec": {
         "summary": "A modal, focus-trapping dialog with a flat, prop-driven API on Base UI Dialog — plus a flat `AlertDialog` (`role=\"alertdialog\"`, non-dismissible) for blocking confirmations.",
@@ -4204,7 +5254,7 @@
       "title": "Popover",
       "status": "ready",
       "import": "jenosize-ui/popover",
-      "playground": "#/components/popover",
+      "playground": "/components/popover",
       "specPath": "docs/components/popover.md",
       "spec": {
         "summary": "An **anchored, non-modal** surface with a flat, prop-driven API on Base UI Popover — Dialog's shape plus positioning, minus the modality.",
@@ -4244,6 +5294,12 @@
                 "description": "Fires whenever the popover requests to open or close."
               },
               {
+                "prop": "anchor",
+                "type": "Element | RefObject | VirtualElement | (() => …)",
+                "default": "—",
+                "description": "What to position against when there is no trigger — an element, a ref, a getter, or a virtual { getBoundingClientRect } element (how you anchor to a text range). **A trigger-less popover requires it:** with neither, Base UI has no rect to measure, parks the positioner at the viewport origin and paints it at opacity: 0, so the surface opens invisible. Ignored when trigger is set."
+              },
+              {
                 "prop": "side",
                 "type": "\"top\" | \"right\" | \"bottom\" | \"left\"",
                 "default": "\"bottom\"",
@@ -4269,9 +5325,15 @@
               },
               {
                 "prop": "size",
-                "type": "\"sm\" | \"md\" | \"lg\"",
+                "type": "\"sm\" | \"md\" | \"lg\" | \"panel\"",
                 "default": "\"md\"",
-                "description": "Max width of the surface. See [Variants](#variants)."
+                "description": "How the surface is bounded — width **and** height. See [Variants](#variants)."
+              },
+              {
+                "prop": "padding",
+                "type": "\"none\" | \"sm\" | \"md\" | \"lg\"",
+                "default": "\"md\"",
+                "description": "The body gutter, on the shared PanelChrome scale. **\"none\" is what makes a full-bleed child possible at all here:** the body is a real scroll container, so a -mx-4 row grows scrollWidth and loses its left half past the scroll origin, and an outsetting after:-inset-x-4 is clipped by the same box — both bleed hacks are mechanically impossible, so a panel whose rows must run edge to edge takes the gutter away and pads its own rows (<ColorPicker> is built that way). It also zeroes the divider bleed and the footer gutter, giving a dividers seam no overhang. It does **not** zero the close button's inset, so padding=\"none\" with showClose puts the ✕ in the corner and dev-warns."
               },
               {
                 "prop": "showClose",
@@ -4302,6 +5364,12 @@
                 "type": "boolean",
                 "default": "true",
                 "description": "Allow closing by dismissal **gesture**: outside press, Esc, Android's back gesture, focus-out. Vetoed by close REASON with an allowlist of explicit closes (src/components/overlay/close-reasons.ts, shared with Dialog and Drawer), so a gesture Base UI adds later fails closed. The close icon, the footer's close(), and driving open yourself still work."
+              },
+              {
+                "prop": "autoFocus",
+                "type": "boolean",
+                "default": "true",
+                "description": "Whether the surface **takes focus** when it opens and **returns it** when it closes. Turn it off for a surface that annotates something the user is still working in — a formatting strip over a text selection, a suggestion list under a caret. There, focus moving is not a nicety that is lost but the feature breaking: a contenteditable collapses its selection when it blurs, and a list filtered by TYPING cannot take the keyboard from what is being typed into. It governs both ends deliberately — skipping only the initial focus would still yank the caret back on close. A surface that does not take focus owes its own key handling (↑/↓/Enter/Esc) and an aria-activedescendant on the element that does hold it."
               },
               {
                 "prop": "title",
@@ -4355,10 +5423,10 @@
           }
         ],
         "usage": "import { Popover, Button } from \"jenosize-ui\";\n\n// Uncontrolled — a trigger opens it, the footer's close() dismisses it.\nexport function FilterPopover() {\n  return (\n    <Popover\n      trigger={<Button variant=\"secondary\">Filter</Button>}\n      side=\"bottom\"\n      align=\"start\"\n      title=\"Filter results\"\n      description=\"Narrow the list down.\"\n      footer={(close) => (\n        <>\n          <Button variant=\"secondary\" onClick={close}>\n            Reset\n          </Button>\n          <Button onClick={close}>Apply</Button>\n        </>\n      )}\n    >\n      <p>Filter controls go here.</p>\n    </Popover>\n  );\n}",
-        "variants": "**`size`** — the only variant axis. Drives only the surface's `max-width`; padding (`p-4`), radius (`rounded-lg` (8px)), and elevation (`--shadow-lg`) are fixed across all sizes.\n\n| Value              | Max width          | Use                                              |\n| ------------------ | ------------------ | ------------------------------------------------ |\n| `sm`               | `max-w-64` (16rem) | A short list, a single stat, an info blurb.      |\n| **`md`** (default) | `max-w-80` (20rem) | Standard filter / share / detail panel.          |\n| `lg`               | `max-w-96` (24rem) | A form fragment or a two-column control cluster. |\n\nThe ladder is deliberately **popover scale, not dialog scale** — `Dialog`'s `max-w-sm/lg/2xl` is the wrong order of magnitude for a surface anchored beside its trigger.\n\n### The four defaults that differ from Dialog\n\n1. **`showClose: false`.** A modal traps focus and blanks the page, so it owes a visible exit. A popover dismisses on outside-press and Esc and sits next to the thing that opened it; an always-on ✕ on a 200px surface is noise.\n2. **`dividers: \"none\"`.** Dialog's hairlines read as _sectioning_ a tall scrolling body. A popover's body is usually one block, and two rules across 200px read as a fence rather than a section.\n3. **`modal: false`.** The structural difference from `Dialog`, which is modal fixed-by-design. Non-modal means no scrim, no scroll lock, no inert background — and **Tab leaves the popup**, which is what makes a footer or a preset rail reachable without a trap. `modal` is exposed rather than fixed because a confirm-in-a-popover genuinely wants the trap.\n4. **`size`** caps at popover scale (see the table above).\n\n### Vertical rhythm\n\nThe chrome is `PanelChrome` at `padding=\"md\"` / `titleScale=\"md\"` — the same call `Card` makes, not `Dialog`'s `lg`. A popover is an in-flow-scale surface. The gutter between rows stays deliberately wider than a row's own gutter to its hairline (16:10 at this step); see the rhythm note in [`dialog.md`](./dialog.md#vertical-rhythm--the-chrome-owns-its-hairline) for why that ratio is load-bearing.",
-        "states": "- **open** — Fade + a 2px directional slide toward the trigger, 150ms ease-out in / 100ms ease-in out (`POPUP_MOTION` from `src/components/overlay/motion.ts` — the same recipe the Select / Combobox / DropdownMenu popups use, growth origin at the trigger anchor, **no zoom**). Driven by Base UI `data-[starting-style]` / `data-[ending-style]`. Surface = `--color-bg-primary`, edge = 1px inset ring in `--color-border-secondary_alt` (the locked floating-surface recipe).\n- **collision** — The positioner flips `side` and shifts `align` to stay inside the viewport; `data-side` / `data-align` on the popup report where it actually landed, so the slide direction follows.\n- **body — scroll** — The surface is capped at `min(--available-height, 24rem)`. Overflowing content scrolls inside the body with a scroll-fade mask, while header and footer stay pinned. The mask sits on the **body**, never on the popup, so the ring and the enter/exit translate are never faded.\n- **close icon — hover / focus-visible** — the shared `<CloseButton>` treatment: icon `--color-fg-quaternary` → `--color-fg-quaternary_hover` over a `--color-bg-secondary` wash, and the locked outset 2px `--color-focus-ring` outline at 2px offset. No pressed restyle.\n- **non-modal background** — stays visible, scrollable and interactive. Under `modal` it goes inert and `aria-hidden` behind a transparent fixed layer — still with no scrim.",
+        "variants": "**`size`** — the only variant axis. Drives how the surface is **bounded** on both axes; padding (`p-4`), radius (`rounded-lg` (8px)), and elevation (`--shadow-lg`) are fixed across all values.\n\n| Value              | Max width                | Max height                       | Use                                              |\n| ------------------ | ------------------------ | -------------------------------- | ------------------------------------------------ |\n| `sm`               | `max-w-64` (16rem)       | `min(--available-height, 24rem)` | A short list, a single stat, an info blurb.      |\n| **`md`** (default) | `max-w-80` (20rem)       | `min(--available-height, 24rem)` | Standard filter / share / detail panel.          |\n| `lg`               | `max-w-96` (24rem)       | `min(--available-height, 24rem)` | A form fragment or a two-column control cluster. |\n| `panel`            | `var(--available-width)` | `var(--available-height)`        | A content panel — a calendar, a colour picker.   |\n\n`sm`/`md`/`lg` are deliberately **popover scale, not dialog scale** — `Dialog`'s `max-w-sm/lg/2xl` is the wrong order of magnitude for a surface anchored beside its trigger.\n\n**`panel` is that ladder's OFF state, with a real name.** Every rung is tuned for a **listbox-shaped**\nsurface — a column of rows, capped at 24rem and scrolling past it. A **content panel** is neither\nnarrow nor short, and both caps are actively wrong for one, in two measured ways: the height cap\nclipped a calendar's last week row behind the scroll fade (a week you have to scroll to reach is not a\ncalendar), and a scrolling body under a live drag moves a slider track's rect **mid-gesture**, so a\ncolour thumb jumps. The surface is `w-max`, so a lifted width cap means _hug the content_, not\n_stretch_ — and each axis keeps Base UI's real measurement as its ceiling, so a genuinely short\nviewport still scrolls instead of overflowing off-screen.\n\nIt is a **member of `size`** rather than a second prop because the rung is genuinely meaningless once\nthe caps are lifted: `size=\"lg\" className=\"max-w-none\"` overwrote the value one line after setting it,\nwhich is a silently dead prop. `DatePicker`, `DateRangePicker` and `ColorInput` all take `size=\"panel\"`,\nusually with `padding=\"none\"` because the child pads its own rows.\n\n### The four defaults that differ from Dialog\n\n1. **`showClose: false`.** A modal traps focus and blanks the page, so it owes a visible exit. A popover dismisses on outside-press and Esc and sits next to the thing that opened it; an always-on ✕ on a 200px surface is noise.\n2. **`dividers: \"none\"`.** Dialog's hairlines read as _sectioning_ a tall scrolling body. A popover's body is usually one block, and two rules across 200px read as a fence rather than a section.\n3. **`modal: false`.** The structural difference from `Dialog`, which is modal fixed-by-design. Non-modal means no scrim, no scroll lock, no inert background — and **Tab leaves the popup**, which is what makes a footer or a preset rail reachable without a trap. `modal` is exposed rather than fixed because a confirm-in-a-popover genuinely wants the trap.\n4. **`size`** caps at popover scale, and bounds the height too (see the table above).\n\n### Vertical rhythm\n\nThe chrome is `PanelChrome` at `padding=\"md\"` / `titleScale=\"md\"` — the same call `Card` makes, not `Dialog`'s `lg`. A popover is an in-flow-scale surface. The gutter between rows stays deliberately wider than a row's own gutter to its hairline (16:10 at this step); see the rhythm note in [`dialog.md`](./dialog.md#vertical-rhythm--the-chrome-owns-its-hairline) for why that ratio is load-bearing.",
+        "states": "- **open** — Fade + a 2px directional slide toward the trigger, 150ms ease-out in / 100ms ease-in out (`POPUP_MOTION` from `src/components/overlay/motion.ts` — the same recipe the Select / Combobox / DropdownMenu popups use, growth origin at the trigger anchor, **no zoom**). Driven by Base UI `data-[starting-style]` / `data-[ending-style]`. Surface = `--color-bg-primary`, edge = 1px inset ring in `--color-border-secondary_alt` (the locked floating-surface recipe).\n- **collision** — The positioner flips `side` and shifts `align` to stay inside the viewport; `data-side` / `data-align` on the popup report where it actually landed, so the slide direction follows.\n- **body — scroll** — The surface is capped at `min(--available-height, 24rem)` (`var(--available-height)` under `size=\"panel\"`). Overflowing content scrolls inside the body with a scroll-fade mask, while header and footer stay pinned. The mask sits on the **body**, never on the popup, so the ring and the enter/exit translate are never faded.\n- **close icon — hover / focus-visible** — the shared `<CloseButton>` treatment: icon `--color-fg-quaternary` → `--color-fg-quaternary_hover` over a `--color-bg-secondary` wash, and the locked outset 2px `--color-focus-ring` outline at 2px offset. No pressed restyle.\n- **non-modal background** — stays visible, scrollable and interactive. Under `modal` it goes inert and `aria-hidden` behind a transparent fixed layer — still with no scrim.",
         "accessibility": "Provided for free by Base UI Popover:\n\n- `role=\"dialog\"` on the popup, `aria-labelledby` auto-wired to `title` and `aria-describedby` to `description` (omitting the description simply omits the attribute).\n- The trigger gets `aria-haspopup` / `aria-expanded` and the popup's id, so a screen reader announces the relationship.\n- Focus moves into the popup on open and is **restored to the trigger** on close.\n- `Esc` closes and outside press closes (when `dismissible`).\n- Collision-aware positioning, so the surface never opens off-screen.\n- Under `modal`, focus is trapped and the background goes inert + `aria-hidden`.\n\nWhat we add:\n\n- `aria-label=\"Close\"` on the auto close icon button (it is icon-only), plus the visible `focus-visible` ring.\n- Always give the popover an accessible name: a `title`, or `aria-label` for a chromeless one.\n- **Non-modal is the default on purpose.** Tab leaves the popup and continues through the page, which is what a filter panel or an overflow list wants; nothing is trapped behind a surface the size of a business card.",
-        "fixedByDesign": "- **No compound parts** — the API is flat (`title` / `description` / `footer` / `children` props); there is no `Popover.Root` / `Popover.Title` / `Popover.Close` namespace. Closing is `onOpenChange(false)`, the close icon, Esc / outside-press, or the `close()` handed to a `footer` render-fn.\n- **No `anchor` prop** — a popover with no `trigger` and a manually supplied anchor element. Base UI supports it, but nothing needs it yet and it would be the one prop that leaks a DOM ref into a flat API. Add it when a consumer exists.\n- **No `arrow`** — the house floating surfaces (Select, Combobox, DropdownMenu) have never drawn one; adding it here would make `Popover` the only pointed surface in the library.\n- **No `collisionPadding` / `sticky` / `flip` props** — Base UI's defaults are correct, and these would be four props to express one behaviour nobody has asked to change.\n- **No hover-open mode** — a hover-triggered surface with a delay is a [`Tooltip`](./tooltip.md); a popover opens on press.\n- **No scrim, ever** — not even under `modal`. A page-blanking overlay is what `Dialog` is for.\n- **`seamless`: no** — a popover is a floating surface, never a control placed inside another control's slot, so it has nothing of its own that would fight a host (`docs/seamless-policy.md`).\n- **No polymorphic `as` prop** — `trigger` composes onto your element via Base UI `render` internally.\n- **`className` is layout/spacing only** — cannot recolor the surface, title, or close icon.",
+        "fixedByDesign": "- **No compound parts** — the API is flat (`title` / `description` / `footer` / `children` props); there is no `Popover.Root` / `Popover.Title` / `Popover.Close` namespace. Closing is `onOpenChange(false)`, the close icon, Esc / outside-press, or the `close()` handed to a `footer` render-fn.\n- ~~**No `anchor` prop**~~ — **shipped**, once a consumer existed: `<RichTextEditor>`'s link popover hangs under a toolbar button the surface does not own, and its slash menu and bubble strip hang off a text RANGE, which is not an element at all. The \"leaks a DOM ref into a flat API\" objection was answered by the type — the prop takes an element, a ref, a getter **or** a virtual `{ getBoundingClientRect }`, so the flat API never has to be handed a node.\n- **No `arrow`** — the house floating surfaces (Select, Combobox, DropdownMenu) have never drawn one; adding it here would make `Popover` the only pointed surface in the library.\n- **No `collisionPadding` / `sticky` / `flip` props** — Base UI's defaults are correct, and these would be four props to express one behaviour nobody has asked to change.\n- **No hover-open mode** — a hover-triggered surface with a delay is a [`Tooltip`](./tooltip.md); a popover opens on press.\n- **No scrim, ever** — not even under `modal`. A page-blanking overlay is what `Dialog` is for.\n- **`seamless`: no** — a popover is a floating surface, never a control placed inside another control's slot, so it has nothing of its own that would fight a host (`docs/seamless-policy.md`).\n- **No polymorphic `as` prop** — `trigger` composes onto your element via Base UI `render` internally.\n- **`className` is layout/spacing only** — cannot recolor the surface, title, or close icon.",
         "doDont": "- ✅ Always give the popover an accessible name (`title`, or `aria-label`).\n- ✅ Anchor it with `side` / `align` and let collision handling do the rest — the value is a preference, not a promise.\n- ✅ Put actions in `footer`, using the `(close) => …` render-fn so buttons dismiss in any mode.\n- ✅ Leave it non-modal for panels whose contents should be tab-reachable alongside the page.\n- ✅ Pair `modal` with `showClose` — Base UI arms the focus trap only when a close control renders inside the popup.\n- ❌ Don't use a `Popover` for a task that must be finished or abandoned — that is a [`Dialog`](./dialog.md).\n- ❌ Don't use one for a short hover hint — that is a [`Tooltip`](./tooltip.md).\n- ❌ Don't hand-roll `rounded-lg border shadow-lg` for a floating surface — a `border` grows the box where the house `ring-1 ring-inset` does not.\n- ❌ Don't restyle the surface via `className` (layout/spacing only).",
         "sections": [
           "Anatomy",
@@ -4378,7 +5446,7 @@
       "title": "Drawer",
       "status": "ready",
       "import": "jenosize-ui/drawer",
-      "playground": "#/components/drawer",
+      "playground": "/components/drawer",
       "specPath": "docs/components/drawer.md",
       "spec": {
         "summary": "An edge-anchored, focus-trapping modal panel with the same flat, prop-driven API as `Dialog` — for navigation, filters, and detail views that should keep the page in frame.",
@@ -4540,7 +5608,7 @@
       "title": "Dropdown menu",
       "status": "ready",
       "import": "jenosize-ui/dropdown-menu",
-      "playground": "#/components/dropdown-menu",
+      "playground": "/components/dropdown-menu",
       "specPath": "docs/components/dropdown-menu.md",
       "spec": {
         "summary": "Action menu triggered by a button, expressed as flat data: a `trigger` element + a recursive `items` array (actions, separators, groups, submenus, checkbox items, radio clusters) with leading icons, trailing shortcuts, and pinned header/footer node slots.",
@@ -4660,7 +5728,7 @@
       "title": "Tooltip",
       "status": "ready",
       "import": "jenosize-ui/tooltip",
-      "playground": "#/components/tooltip",
+      "playground": "/components/tooltip",
       "specPath": "docs/components/tooltip.md",
       "spec": {
         "summary": "Small, text-only hint shown on hover/focus of a trigger; styled-on-headless over Base UI Tooltip.",
@@ -4839,7 +5907,7 @@
       "title": "Tabs",
       "status": "ready",
       "import": "jenosize-ui/tabs",
-      "playground": "#/components/tabs",
+      "playground": "/components/tabs",
       "specPath": "docs/components/tabs.md",
       "spec": {
         "summary": "Flat, data-driven tab navigation with fixed Untitled-UI styling — underline or pill, three sizes, horizontal/vertical, optional leading icon + trailing node (count `<Badge>`, status dot, glyph).",
@@ -4960,7 +6028,7 @@
       "title": "SidebarNavigation",
       "status": "ready",
       "import": "jenosize-ui/sidebar-navigation",
-      "playground": "#/components/sidebar-navigation",
+      "playground": "/components/sidebar-navigation",
       "specPath": "docs/components/sidebar-navigation.md",
       "spec": {
         "summary": "The app's primary navigation column — a data-driven tree of destinations with one current row, titled groups, recursive nesting, hover-revealed row actions, and an icon-rail collapsed mode.",
@@ -5083,22 +6151,22 @@
                 "description": "Controlled state. Omit to let the provider own it."
               },
               {
+                "prop": "state",
+                "type": "SidebarState",
+                "default": "—",
+                "description": "The remembered choice, from readSidebarState(). The only way to persist the rail — and the only correct first byte under SSR. Excludes defaultCollapsed."
+              },
+              {
                 "prop": "defaultCollapsed",
                 "type": "boolean",
                 "default": "false",
-                "description": "Uncontrolled initial state, used when nothing is stored."
+                "description": "Where an **unpersisted** rail starts. Excludes state, which carries its own default."
               },
               {
                 "prop": "onCollapsedChange",
                 "type": "(collapsed: boolean) => void",
                 "default": "—",
                 "description": "Fires on every change, including the responsive and keyboard ones."
-              },
-              {
-                "prop": "storageKey",
-                "type": "string",
-                "default": "—",
-                "description": "localStorage key to remember the user's choice. Omit for no persistence."
               },
               {
                 "prop": "shortcut",
@@ -5110,7 +6178,7 @@
                 "prop": "collapseBelow",
                 "type": "\"sm\" | \"md\" | \"lg\" | \"xl\"",
                 "default": "—",
-                "description": "Collapse automatically below this viewport width. Omit to never auto-collapse. Composes with storageKey — see below."
+                "description": "Collapse automatically below this viewport width. Omit to never auto-collapse. Composes with state — see above."
               },
               {
                 "prop": "children",
@@ -5126,7 +6194,7 @@
         "states": "### Active row — longest-prefix matching\n\nThis is the whole reason `SidebarNavigation` isn't a styled `<ul>`. **A nav menu lists sections, but a router reports the exact route** — different granularities. A menu with `/employee` on it must still light up that row at `/employee/create`, a URL it has never heard of.\n\nThe rule, applied over every row at every depth (including `footerItems`):\n\n1. Query, hash, and a trailing slash are stripped from both sides.\n2. A row matches when `activeHref === href`, or — unless `match: \"exact\"` — when it starts with `href + \"/\"`.\n3. Among all matches, **the longest `href` wins**. That single row gets `aria-current=\"page\"`.\n4. Every **ancestor** of the winner takes a _trail_ state: auto-expanded and **accent-coloured but unfilled**, so the whole path down to the current row is legible — but **not** `aria-current` (only one element on a page may carry it).\n\nTwo consequences worth knowing:\n\n- The boundary is `href + \"/\"`, never a bare `startsWith` — that is what stops `/employee` from swallowing `/employees-archive`.\n- Adding a more specific row later takes over automatically. Put `/employee/create` in the menu and it wins; `/employee` quietly demotes to trail state. No config change.\n\nA bare `/` row is **exact-only by construction**, with no special case: `normalize(\"/\")` is `\"/\"`, so the prefix test becomes `startsWith(\"//\")`, which nothing matches. (Deriving a second behaviour from a string's _shape_ is exactly what AGENTS §4 `Typing` forbids — hence `match` is an explicit union rather than a hidden `href === \"/\"` branch.)\n\nWhere a section repeats its own href on a child (`Employee` → `All employees`, exactly how Untitled UI's sidebars are authored), the **child wins the tie**: a parent with children renders as a disclosure, which is not a destination and cannot carry `aria-current`.\n\n### Visual states\n\n- **rest → hover → current → current+hover** — transparent, then `--color-bg-secondary` on hover; the current row takes the accent fill (`--color-bg-brand-primary`, or `--color-bg-secondary` under `accent=\"neutral\"`) and one step up on hover.\n- **label** — `--color-text-secondary` → `--color-text-secondary_hover`; the current row takes `--color-text-brand-secondary`. Always `font-semibold`: no weight reflow between states.\n- **icon (and the caret, and the `dot` guide's bullet)** — `--color-fg-quaternary` → `--color-fg-quaternary_hover`, on the same trigger as the label, and the accent colour when current. Deliberately **not** the `line` guide's `--color-border-primary`, which Tree _does_ spend on its chevron and dot: a nav row's leading icon is often the only way to tell two rows apart at a glance, and it is the sole content of a collapsed rail row, so it is closer to content than to furniture. At `border-strong` (1.47:1 on white) the column washed out.\n- **trailing slot** — inherits the **row's** text colour, not the page's. A `<Badge seamless>` derives its fill from inherited colour, so this is what makes a count chip track hover and the current state the way the same chip does in Tabs and Tag.\n- **trailing placement** — the chip sits **directly after the label**, one `gap-2` (the row's own icon gap) away — it is **not** pushed to the row's far edge. Label + `trailing` are one run inside a `flex-1` wrapper (`ROW_MAIN`), and that wrapper eats the slack, so the **caret** still sits at the trailing edge. A count belongs to the thing it counts; right-aligned across a variable-width column it reads as a second, unrelated column (this is a deliberate deviation from Untitled UI's `nav-item.tsx`, which puts `flex-1` on the label). The label is still the only thing that gives way: it keeps `min-w-0 truncate` while the chip stays `shrink-0`.\n- **trail (an ancestor of the current row)** — the **accent colour on label and icon**, but **no fill** while the section is open; the fill returns the moment the section is collapsed, since the header is then the only thing that can say \"you are in here\". The two signals are split on purpose: the **fill is exclusive** (one row is current), the **colour is not** (the whole path down to it is active). A trail row carries no `aria-current` — only one element on a page may.\n- **focus-visible** — the locked outset outline: 2px `--color-focus-ring` at 2px offset, plus `focus-visible:z-10` so the ring is never clipped by the next row.\n- **disabled** — `opacity-50` and `cursor-not-allowed`; the row renders as a `<span aria-disabled=\"true\">`, so it is not a link and not focusable. A disabled row drops its `action`.\n- **row action** — `opacity-0` until the row is hovered; always shown while focused or while its menu is open. Under `reveal: \"always\"` the fade is dropped entirely (the row reserves the slot either way, so nothing moves), and the control keeps its own hover: `--color-bg-tertiary` fill + `--color-text-secondary` glyph.\n\n### Motion\n\n- **collapse** — the column's width transitions over 200ms `ease-out`. It is the only animated dimension: everything inside swaps structure at the same moment (a rail row is a tooltip'd icon, not a squeezed row), so the width carries the motion and the content lands where it settles.\n- **disclosure** — `grid-template-rows: 0fr → 1fr` over 200ms `ease-out`, with `visibility` on the same transition so collapsed content leaves the tab order **after** the rows have finished sliding, not on the first frame. This is why the disclosure is hand-wired rather than a native `<details>`, which cannot animate its height — Untitled UI's own sidebar snaps open for exactly that reason.\n- **chevron** — flips 180° (`-scale-y-100`) on open **with no transition**: the caret snaps to the new state on click rather than trailing the disclosure. Only its colour animates (200ms, with the row's tone).",
         "accessibility": "- Renders a `<nav>` landmark named by `aria-label` (default `\"Main\"`). Give each nav on a page a distinct name.\n- Exactly **one** element carries `aria-current=\"page\"` — the deepest matching row. Ancestors highlighted because a descendant is current do not also claim it.\n- A row with children is a `<button aria-expanded aria-controls>` paired with its content region, so expanded/collapsed state is announced. Each disclosure gets its own `useId`, so nested sections never collide.\n- Collapsed content carries `visibility: hidden`, which removes it from both the accessibility tree and the tab order — a CSS-only height collapse would leave invisible focusable links behind.\n- Collapsed rows are icon-only but keep `aria-label={label}`, so the rail never ships a nameless control. The same label is the visible `Tooltip`.\n- A collapsed row with children is a `DropdownMenu` trigger and gets `aria-haspopup=\"menu\"` / `aria-expanded` from the primitive. It is passed as a **raw `<button>` element** — a wrapping component or `Tooltip` would absorb those cloned props and silently ship an unannounced trigger. The same rule applies to a row `action` with `items`.\n- A row `action` is a sibling of the row, so both are independently reachable; it stays visible while focused so its ring is never invisible.\n- A caller's `leading` / `trailing` node is **never** `aria-hidden` by the slot, so a `<Badge seamless>8</Badge>` count is announced as part of the row's name (`\"Inbox 8\"`). See `docs/slot-policy.md`.\n- Disabled rows are `<span aria-disabled=\"true\">` — out of the tab order, with no link semantics to mislead.\n- `loading` sets `aria-busy` on the landmark and marks the placeholder bars `aria-hidden`.",
         "fixedByDesign": "- **No compound parts** — the API is flat; there is no `SidebarNavigation.Item` / `SidebarNavigation.Group` namespace. `SidebarProvider` / `SidebarTrigger` / `useSidebar` are separate top-level exports (the `ThemeProvider` pattern), not a parts namespace. Untitled UI factors out `nav-item` / `nav-list` / `nav-button` / `nav-account-card` because it ships **five copy-paste sidebar files** that all need the same row; one component with props collapses that factoring, and two of the five already exist here as `ButtonUtility` and `AvatarLabelGroup`.\n- **No `seamless`** — a sidebar is a layout region that hosts other controls; it is never placed inside another control's slot, so there is nothing to inherit. (Required consideration per `docs/seamless-policy.md`.)\n- **No `leading`/`trailing` on the component** — those belong to each row. The column's own chrome is `header` / `footer`. (Required consideration per `docs/slot-policy.md`.)\n- **No `size` prop** — one row geometry, matching Untitled UI.\n- **No configurable skeleton count** — `loading` renders a fixed six bars. A `rows` number is a knob nobody tunes.\n- **No built-in breakpoint that hides the column** — `collapseBelow` narrows to the rail; going off-canvas is `<Drawer side=\"left\"><SidebarNavigation/></Drawer>`. A component that hides itself at a width can't be reused inside anything else.\n- **No hover-expanding secondary panel** (Untitled UI's `dual-tier` / `slim` two-column mode) — it needs spring width animation; we have no animation dependency and a CSS-only re-derivation is its own component.\n- **No internal routing** — rows are plain `<a href>`. Intercept via `onNavigate` for a client-side router; we never call `preventDefault` for you.\n- **No drag-to-resize** — the edge handle toggles; it does not set an arbitrary width. Two widths is the opinionated answer.\n- **`activeHref` is not narrowed to the hrefs in `items`** — every list control's `value` is checked against its own `options`, but this one deliberately isn't: the primary case is a live route that appears in no row. Recorded in `OPEN_BY_DESIGN` (`scripts/check-prop-types.mjs`) so a type-safety sweep doesn't \"fix\" it.\n- **`className` is layout/spacing only** — it reaches the `<nav>`, never a row. Per-row overrides are `item.className`.",
-        "doDont": "- ✅ Feed `activeHref` straight from your router's pathname — deep routes resolve on their own.\n- ✅ Use `match: \"exact\"` on a row that must not own its descendants (a dashboard root, or a section whose children are separate top-level rows).\n- ✅ Put a count in `trailing` as `<Badge seamless>` so it tracks the row's color and stays announced; put anything clickable in `action` instead.\n- ✅ Put Support / Settings in `footerItems`, not in a `footer` node — only `footerItems` rows participate in route matching.\n- ✅ Reach for `SidebarProvider` the moment more than one thing can collapse the column; pass `storageKey` so the choice survives a reload.\n- ✅ Wrap in `<Drawer side=\"left\">` for mobile, and render the plain `<SidebarNavigation>` at desktop widths.\n- ✅ Give every row a `leading` icon if any row has one — a collapsed rail is unusable otherwise (a missing icon falls back to a dot, which carries no meaning).\n- ✅ Pass `header` / `footer` as a **function** so they swap when you collapse: a search `Input` becomes a `ButtonUtility`, an `AvatarLabelGroup` becomes a bare `Avatar`. A static node sized for a 280px column is clipped rather than allowed to bleed over the page, but clipped chrome is still broken chrome. A logo needs no swap — that is what `brand` is for.\n- ❌ Don't nest deeper than the app's actual hierarchy just because the type allows it — every level costs 26px of indent, and the collapsed rail flattens to submenus that get unwieldy fast.\n- ❌ Don't use `Tabs orientation=\"vertical\"` for page navigation: tabs swap panels within a view, and carry `role=\"tab\"`, not `<nav>` + `aria-current`.\n- ❌ Don't restyle rows through `className` — it lands on the `<nav>`.\n- ❌ Don't hand-roll a hamburger inside the sidebar; that is the `Drawer`'s `trigger`.",
+        "doDont": "- ✅ Feed `activeHref` straight from your router's pathname — deep routes resolve on their own.\n- ✅ Use `match: \"exact\"` on a row that must not own its descendants (a dashboard root, or a section whose children are separate top-level rows).\n- ✅ Put a count in `trailing` as `<Badge seamless>` so it tracks the row's color and stays announced; put anything clickable in `action` instead.\n- ✅ Put Support / Settings in `footerItems`, not in a `footer` node — only `footerItems` rows participate in route matching.\n- ✅ Reach for `SidebarProvider` the moment more than one thing can collapse the column; pass `state={readSidebarState(…)}` so the choice survives a reload — and, under SSR, so the first paint is already the rail the visitor left behind.\n- ✅ Wrap in `<Drawer side=\"left\">` for mobile, and render the plain `<SidebarNavigation>` at desktop widths.\n- ✅ Give every row a `leading` icon if any row has one — a collapsed rail is unusable otherwise (a missing icon falls back to a dot, which carries no meaning).\n- ✅ Pass `header` / `footer` as a **function** so they swap when you collapse: a search `Input` becomes a `ButtonUtility`, an `AvatarLabelGroup` becomes a bare `Avatar`. A static node sized for a 280px column is clipped rather than allowed to bleed over the page, but clipped chrome is still broken chrome. A logo needs no swap — that is what `brand` is for.\n- ❌ Don't nest deeper than the app's actual hierarchy just because the type allows it — every level costs 26px of indent, and the collapsed rail flattens to submenus that get unwieldy fast.\n- ❌ Don't use `Tabs orientation=\"vertical\"` for page navigation: tabs swap panels within a view, and carry `role=\"tab\"`, not `<nav>` + `aria-current`.\n- ❌ Don't restyle rows through `className` — it lands on the `<nav>`.\n- ❌ Don't hand-roll a hamburger inside the sidebar; that is the `Drawer`'s `trigger`.",
         "sections": [
           "Migration — renamed from `Sidebar`",
           "Anatomy",
@@ -5146,7 +6214,7 @@
       "title": "HeaderNavigation",
       "status": "ready",
       "import": "jenosize-ui/header-navigation",
-      "playground": "#/components/header-navigation",
+      "playground": "/components/header-navigation",
       "specPath": "docs/components/header-navigation.md",
       "spec": {
         "summary": "The app's primary navigation **bar** — the horizontal sibling of `SidebarNavigation`, sharing its item model and its longest-prefix active matching. One `items` tree renders the bar, the second tier, and the mobile sheet.",
@@ -5286,7 +6354,7 @@
       "title": "Tag",
       "status": "ready",
       "import": "jenosize-ui/tag",
-      "playground": "#/components/tag",
+      "playground": "/components/tag",
       "specPath": "docs/components/tag.md",
       "spec": {
         "summary": "A neutral pill for labels, keywords, and filters — display, removable, or selectable.",
@@ -5478,7 +6546,7 @@
       "title": "Badge",
       "status": "ready",
       "import": "jenosize-ui/badge",
-      "playground": "#/components/badge",
+      "playground": "/components/badge",
       "specPath": "docs/components/badge.md",
       "spec": {
         "summary": "Small non-interactive status/label chip: 6 semantic tones (neutral / brand / success / warning / error / info), three fill styles (subtle / solid / outline), two shapes (chip / pill), three sizes, optional dot, leading icon or 16px image, trailing icon, icon-only mode, and dismiss button. `BadgeGroup` adds Untitled UI's badge-in-badge announcement pill.",
@@ -5657,7 +6725,7 @@
       "title": "Indicator",
       "status": "ready",
       "import": "jenosize-ui/indicator",
-      "playground": "#/components/indicator",
+      "playground": "/components/indicator",
       "specPath": "docs/components/indicator.md",
       "spec": {
         "summary": "The small status/marker family in one primitive — content (a status dot, an icon, or a numeric count) × shape (round or scalloped) × color. A verified seal is just a scalloped, info-colored icon. Composes into any corner or trailing slot; `Avatar` uses it under the hood.",
@@ -5771,7 +6839,7 @@
       "title": "Avatar",
       "status": "ready",
       "import": "jenosize-ui/avatar",
-      "playground": "#/components/avatar",
+      "playground": "/components/avatar",
       "specPath": "docs/components/avatar.md",
       "spec": {
         "summary": "Displays a user image with automatic initials/icon fallback, seven fixed sizes, two shapes, and a single bottom-right indicator slot (presence dot · verified seal · custom badge · numeric count). Ships with `AvatarGroup` (stacked, with \"+N\" overflow), `AvatarLabelGroup` (avatar + title + subtitle), `AvatarProfilePhoto` (the larger 72 / 96 / 160px framed profile treatment), and `AvatarAddButton` (the dashed \"add user\" circle).",
@@ -6139,7 +7207,7 @@
       "title": "Progress",
       "status": "ready",
       "import": "jenosize-ui/progress",
-      "playground": "#/components/progress",
+      "playground": "/components/progress",
       "specPath": "docs/components/progress.md",
       "spec": {
         "summary": "A determinate progress bar — how far along a known-length operation is.",
@@ -6247,7 +7315,7 @@
       "title": "ProgressSteps",
       "status": "ready",
       "import": "jenosize-ui/progress-steps",
-      "playground": "#/components/progress-steps",
+      "playground": "/components/progress-steps",
       "specPath": "docs/components/progress-steps.md",
       "spec": {
         "summary": "Guides a user through an ordered, gated sequence of steps and shows how far along they are.",
@@ -6591,7 +7659,7 @@
       "title": "Toast",
       "status": "ready",
       "import": "jenosize-ui/toast",
-      "playground": "#/components/toast",
+      "playground": "/components/toast",
       "specPath": "docs/components/toast.md",
       "spec": {
         "summary": "Imperative, auto-dismissing notifications — five types, a card with leading/trailing slots, a timestamp, one open body slot and an action row, and a single viewport you anchor once (six positions, stacked or a plain list).",
@@ -6861,11 +7929,244 @@
       }
     },
     {
+      "slug": "inline-banner",
+      "title": "Inline banner",
+      "status": "ready",
+      "import": "jenosize-ui/inline-banner",
+      "playground": "/components/inline-banner",
+      "specPath": "docs/components/inline-banner.md",
+      "spec": {
+        "summary": "The compact in-flow notice — a message ABOUT the content beside it, where `Callout` replaces content that isn't there.",
+        "import": "import { InlineBanner } from \"jenosize-ui\"",
+        "props": [
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "title",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "The message. Say what is true, then what to do about it."
+              },
+              {
+                "prop": "description",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "One line. Longer than that and it wants to be a panel, not a strip."
+              },
+              {
+                "prop": "icon",
+                "type": "React.ReactNode",
+                "default": "the tone's glyph",
+                "description": "Replaces the tone's default glyph. Sized by the component, so a bare <Icon /> needs no class."
+              },
+              {
+                "prop": "tone",
+                "type": "SemanticColor",
+                "default": "\"info\"",
+                "description": "Tints the whole strip and its glyph; the copy stays neutral. Also picks the default glyph and the live-region politeness."
+              },
+              {
+                "prop": "announce",
+                "type": "\"polite\" | \"assertive\" | \"off\"",
+                "default": "from tone",
+                "description": "Overrides the derived live-region politeness. off renders no role at all."
+              },
+              {
+                "prop": "bordered",
+                "type": "boolean",
+                "default": "false",
+                "description": "Draws the tone's 1px inset hairline around the strip. Off in every tone, neutral included."
+              },
+              {
+                "prop": "actions",
+                "type": "readonly { label: string; onClick?: () => void; href?: string; leading?: React.ReactNode; variant?: \"primary\" | \"secondary\" | \"tertiary\" }[]",
+                "default": "—",
+                "description": "Bounded action rows. Deliberately not a node slot."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "description": "Layout/spacing only, merged via cn(). Never restyles internals."
+              }
+            ]
+          }
+        ],
+        "usage": "import { InlineBanner } from \"jenosize-ui\";\n\n<InlineBanner\n  tone=\"warning\"\n  title=\"Possible duplicate found\"\n  description=\"A customer with this phone number already exists.\"\n  actions={[{ label: \"Review and merge\", href: \"/customers/812/merge\" }]}\n/>;",
+        "variants": "- **`tone`** — `neutral` · `brand` · `success` · `warning` · **`info`** · `error`. It drives three\n  things from ONE lookup and nothing else: the strip's fill, the glyph's colour (by plain CSS\n  inheritance — the fill and the foreground are one `WASH` cell), and the default glyph.\n  The copy does **not** take the tone: `title` stays `text-primary` and `description` stays\n  `text-tertiary`, the rule `Callout` and `Toast` both state — the message, not the colour, carries\n  the meaning.\n\n  **The surface is `WASH` from `src/lib/color.ts`, not a table of this component's own.** That table\n  exists for exactly this: \"a soft status FILL carrying a non-interactive glyph, no ring … when the\n  container's own shape already delineates it, a hairline would be a second edge.\"\n\n- **`bordered`** — `false` (default) · `true`. Draws the tone's hairline, one complete cell of\n  `WASH_RING` (`src/lib/color.ts`), the table that used to be baked into `WASH.neutral`.\n\n  **It is an inset `ring-*`, never a `border-*`.** A border grows the box by 2px — the defect that\n  deleted Badge's `modern` — which here would push the copy off the grid a ringless sibling in the\n  same column sits on.\n\n  **The edge follows the fill, so it mints no new role.** The five hues take their\n  `utility-<hue>-200` stop: that is `SUBTLE`'s edge verbatim, and `SUBTLE` already says \"a `-50` tint\n  takes a `-200` hairline\" over the same soft tints. `neutral` is the one cell that is not from the\n  utility ramp because its fill is not either — `bg-secondary` is a surface role, so its edge is\n  `border-secondary`, the hairline every outlined `Card` draws. The alternative (`border-brand` /\n  `border-success` / `border-warning` / `border-error_subtle`, plus a blue with no role at all) is\n  five values from three rank systems and one gap.\n\n  **Off in every tone, `neutral` included.** The tint carries the tone and `rounded-xl` carries the\n  bounds. `neutral` shipped with a forced ring — it is the one tone with no hue, at 1.05:1 against\n  `bg-primary` — but that made the edge a property of the TONE and unreachable from a call site, in\n  the tone where it is most often unwanted: an FYI inside an already-outlined `Card` drew two\n  hairlines 16px apart. So reach for `bordered` where the strip sits on a surface its fill barely\n  clears, and expect a plain `neutral` strip to read as a tint rather than a box.\n\n- **`announce`** — `polite` (`role=\"status\"`) · `assertive` (`role=\"alert\"`) · `off` (no role, no\n  live region). Unset, it is **derived from `tone`**: `error` is assertive, every other tone is\n  polite. The prop wins when set, resolved as `announce ?? ROLE[tone]` — never a default parameter,\n  which would fire on `undefined` and shadow the table.\n\n- **No `size`.** A banner that can be page-scale is a `Callout`.",
+        "states": "The strip has no interactive state of its own. Its `actions` are `Button`s and carry the button\nhover / focus-visible / active / disabled treatments unchanged.",
+        "accessibility": "- The glyph is `aria-hidden` — it is the component's **own** chrome, not a caller slot, so it does\n  not go through `<Slot>` and the title carries the message. A tone icon that announces itself makes\n  a screen reader say \"warning\" twice.\n- The strip is a live region: `role=\"status\"` by default, `role=\"alert\"` at `tone=\"error\"`, and\n  nothing at all under `announce=\"off\"`. Content present at first paint is read in document order\n  regardless; the role matters for a banner that appears later, which is the duplicate-warning case.\n- Actions are real `<button>` / `<a>` elements, reachable and labelled by their text. An action with\n  an `href` renders through the app's configured `link` component (`docs/link-policy.md`), so a nav\n  inside a client-routed app is not a full document load.",
+        "fixedByDesign": "- **No `children`.** The content is `title` / `description` / `icon` / `actions` — a notice is not a\n  layout surface.\n- **No `size`.** One geometry. A page-scale block is a `Callout`; `size=\"sm\"` on a banner was the\n  tell that the wrong component was in use.\n- **No `illustration`.** Same reason.\n- **`actions` is a bounded array, not a node slot** — same reasoning as `Callout`'s and `Select`'s.\n  It is what lets an `href` reach `useLinkResolver`, which a caller-supplied node cannot be made to do.\n  Its `leading` field is a bounded node **inside** that array, handed straight to the `Button`'s own\n  slot; this component never renders it, so the caller keeps its size and its a11y semantics.\n- **No dismiss ✕.** A banner states a condition that is still true; when the condition ends, the\n  caller unmounts it. A ✕ would also be the first string this component authors, which is a\n  `labels.ts` and an i18n surface for a capability nothing asks for yet.\n- **No new `border-*` role for the hairline.** `bordered` reaches the existing `utility-<hue>-200`\n  stops through `WASH_RING`; `border-error` / `border-info` still do not exist and are still not being\n  minted. See _Variants_.\n- No `as` / polymorphism.\n- **Seamless: no.** A notice is never placed inside another control's slot, so there is no host box\n  to take a box or a colour from.",
+        "doDont": "- ✅ Reach for it when the message is ABOUT content that is present — a form-level failure, a\n  validation summary above a table, a \"this is still a proposal\" strip.\n- ✅ Let `tone` pick the glyph. Pass `icon` only when a specific one says more than the tone's\n  (`<CopyIcon />` on a duplicate warning, `<MailIcon />` on \"we sent you a link\").\n- ✅ Keep `description` to one line. Join a list with `·` rather than wrapping to a paragraph.\n- ✅ Use `announce=\"off\"` for a strip that is page furniture rather than news.\n- ✅ Add `bordered` when the fill alone doesn't hold the strip together — a `neutral` FYI on a plain\n  page, or a column of banners whose extents need to read separately. Leave it off inside a `<Card>`,\n  where the panel's own edge is 16px away.\n- ❌ Don't reach for `Callout` for this — that is the mistake this component exists to end.\n- ❌ Don't use it for a message that should leave on its own; that is a `toast`.\n- ❌ Don't restyle the tint through `className`; if a tone is wrong for the message, the tone is wrong.",
+        "sections": [
+          "Anatomy",
+          "Usage",
+          "Props",
+          "Variants",
+          "States",
+          "Tokens used",
+          "Accessibility",
+          "Fixed by design (what we deliberately do NOT expose)",
+          "Do / Don't"
+        ]
+      }
+    },
+    {
+      "slug": "qr-code",
+      "title": "QR code",
+      "status": "ready",
+      "import": "jenosize-ui/qr-code",
+      "playground": "/components/qr-code",
+      "specPath": "docs/components/qr-code.md",
+      "spec": {
+        "summary": "A QR code drawn as an SVG at print-grade error correction, with an optional centre mark, downloadable as PNG or SVG.",
+        "import": "import { QrCode, qrToSvgString, qrToPngBlob } from \"jenosize-ui\"",
+        "props": [
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "value",
+                "type": "string",
+                "default": "—",
+                "description": "The encoded string. Required. Empty, or past the level's capacity (1,273 bytes at H), renders an empty plate and warns in development rather than throwing."
+              },
+              {
+                "prop": "ecc",
+                "type": "\"L\" | \"M\" | \"Q\" | \"H\"",
+                "default": "\"H\"",
+                "description": "Error correction level. See above — this is the print/screen decision. **\"L\" and \"M\" cannot be combined with a logo** (QrLogoLimit): the pair does not compile, and a mark that reaches the geometry anyway is dropped."
+              },
+              {
+                "prop": "logo",
+                "type": "React.ReactNode | { node, aspect?, size?, shape? }",
+                "default": "—",
+                "description": "A centre mark, drawn inside the SVG on a 24×24 grid. Self-contained nodes only. aspect re-shapes the hole, size resizes it, shape (\"square\" | \"circle\") curves it; see _The centre mark_. Requires ecc \"Q\" or \"H\" (the default)."
+              },
+              {
+                "prop": "color",
+                "type": "#${string}",
+                "default": "\"#000000\"",
+                "description": "The dark colour, as a 3- or 6-digit hex. The plate is always #ffffff. Dev-warns below 45% symbol contrast; see _Colour_."
+              },
+              {
+                "prop": "eyeColor",
+                "type": "#${string}",
+                "default": "color",
+                "description": "The three finder **rings** — the 7×7 squares at the corners. Same contrast floor as color; see _Colour_."
+              },
+              {
+                "prop": "pupilColor",
+                "type": "#${string}",
+                "default": "eyeColor",
+                "description": "The finders' 3×3 centres."
+              },
+              {
+                "prop": "modules",
+                "type": "\"square\" | \"rounded\" | \"dot\"",
+                "default": "\"square\"",
+                "description": "The shape every dark module is drawn as."
+              },
+              {
+                "prop": "eyes",
+                "type": "\"square\" | \"rounded\" | \"circle\"",
+                "default": "\"square\"",
+                "description": "The **corner** of the three finder patterns — never whether they are drawn. See _Shapes_."
+              },
+              {
+                "prop": "download",
+                "type": "false | AtLeastOne<QrDownloadOptions>",
+                "default": "false",
+                "description": "Render download controls. See QrDownloadOptions."
+              },
+              {
+                "prop": "aria-label",
+                "type": "string",
+                "default": "derived from value",
+                "description": "Overrides the generated accessible name, and removes the sr-only copy of the value."
+              },
+              {
+                "prop": "labels",
+                "type": "QrCodeLabels",
+                "default": "—",
+                "description": "Per-instance copy override. Cascades under <JenosizeUIProvider labels={{ qrCode }}>; see docs/i18n-policy.md."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "description": "Layout/spacing only. Bound the **width**."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "formats",
+                "type": "readonly (\"png\" | \"svg\")[]",
+                "default": "[\"png\"]",
+                "description": "One button per entry, in the order given."
+              },
+              {
+                "prop": "fileName",
+                "type": "string",
+                "default": "\"qr-code\"",
+                "description": "Basename, no extension — the format supplies it."
+              },
+              {
+                "prop": "pixelSize",
+                "type": "number",
+                "default": "1024",
+                "description": "The PNG raster's edge in px, snapped **down** to a whole number of pixels per module. On an svg it sets the file's intrinsic display size only. 1024px is ~87mm at 300dpi."
+              }
+            ]
+          }
+        ],
+        "usage": "import { QrCode } from \"jenosize-ui\";\n\n// The minimum. Level H, a 4-module quiet zone, fills its container.\n<QrCode value=\"https://liff.line.me/ajt-loyalty/survey/SV-01\" className=\"max-w-56\" />;",
+        "variants": "**`ecc`** — `\"L\"` · `\"M\"` · `\"Q\"` · **`\"H\"` (default)**. Changes the module _count_, not the paint: a\nhigher level is a denser grid at the same width.\n\n**`modules`** — `\"square\"` (default) · `\"rounded\"` · `\"dot\"`. **`eyes`** — `\"square\"` (default) ·\n`\"rounded\"` · `\"circle\"`. Two independent unions; all nine combinations are valid.\n\n**`logo.size`** — `\"sm\"` · **`\"md\"` (default)** · `\"lg\"`. The mark's footprint. Not distinct at every\nversion — see _The centre mark_.\n\nNone of the four drives a token. There is deliberately **no** `variant` or component-level `size` axis,\nand the colours are hexes rather than tones — see _Colour_ and _Fixed by design_.",
+        "states": "| State                                         | What changes                                                                                                                                                                                                                                                                                               |\n| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| **default**                                   | Black square modules on a white plate, in both themes.                                                                                                                                                                                                                                                     |\n| **unencodable `value`**                       | The value is empty, or exceeds the level's capacity. The plate renders with no modules; the accessible name falls back to the labels table's `unavailable` sentence; the download buttons are `disabled`; `devWarn` reports it. No visual error treatment — this is a caller bug, not a user-facing state. |\n| **`logo` over a locator pattern**             | Nothing visual. `devWarn` in development only.                                                                                                                                                                                                                                                             |\n| **any colour below the contrast floor**       | Nothing visual — the colour is used exactly as passed. `devWarn` names the measured percentage and the prop that carried it (`color`, `eyeColor` or `pupilColor`). Reported, never clamped.                                                                                                                |\n| **`logo` over the recovery budget**           | Nothing visual. `devWarn` names the three fixes. Suppressed when the locator warning is already firing — one mistake, one message. Unlike the contrast floor, this one marks a real decode cliff.                                                                                                          |\n| **`logo.aspect` outside 0.5–2**               | Clamped to the band, and the warning says so. The mark still renders, re-centred in whatever box the clamp produced.                                                                                                                                                                                       |\n| **download in progress**                      | The PNG button is `loading` (and therefore disabled) while the raster runs — typically under 100 ms, but a 2048px raster on a slow machine is noticeable. The SVG button never busies; it is a synchronous serialize.                                                                                      |\n| **hover / focus-visible / active / disabled** | The download buttons' own, unchanged, from `<Button variant=\"secondary\" size=\"sm\">`. The code itself has no interactive state — it is not a control.                                                                                                                                                       |\n\n**Dark mode changes nothing about the code.** The plate stays white and the modules stay black. A camera\nneeds the contrast; a themed QR does not scan. Only the download row follows the theme, because it is a\n`<Button>`.",
+        "accessibility": "- The `<svg>` is `role=\"img\"` with `aria-labelledby` pointing at a `sr-only` sibling holding the encoded\n  value as text. The name is a `Label<Ctx>` — `` ({ value }) => `QR code for ${value}` `` — so a\n  translator reorders the words without reimplementing anything.\n- **An `aria-label` alone would not be enough**, and that is a deliberate stance rather than a\n  simplification. `ChartFrame` already argues it: an SVG is unreadable to a screen reader no matter how\n  many ARIA attributes it carries, so the honest version is to ship the real content. Here the real\n  content is the destination, as selectable, copyable text.\n- **Render the destination visibly too, next to the code.** A sighted user who cannot scan (no phone, a\n  desktop screen) has no other way in. The component does not draw it — that is page copy, and the page\n  owns its truncation and its `title`.\n- `logo` is the caller's node and the caller's semantics. `QrCode` does **not** `aria-hidden` it (that is\n  a one-way door — AGENTS §Slots) and does not name it. A decorative mark should hide itself.\n- The download controls are real `<Button>`s: focusable, named from the labels table, in the tab order\n  after the code.\n- No keyboard interaction of its own. It is an image, not a widget.",
+        "fixedByDesign": "> This list used to include colour, module shape, eye styling and logo shape, on the grounds that \"a QR's\n> geometry is a spec, not a canvas\". Those four are now exposed, deliberately and with the scan cost\n> measured for each (see _Shapes_, _Colour_, _The centre mark_). **Per-eye colour and logo size followed,\n> after a re-evaluation against Untitled UI's QR component** — the only two things its `options`\n> passthrough could do that this component refused. Both were taken with the scan cost measured the same\n> way, and `logo.size`'s top step was cut from 30% to 28% because a decoder rejected the larger one.\n>\n> That same review declined UUI's two visual features outright: the four brand-coloured **corner\n> brackets** and the **`GradientScan`** overlay. Both are page decoration around a code rather than\n> anything the code does, both are trivially composable by a caller, and neither survives a download —\n> UUI draws them as sibling `<div>`s. They are not deferred; they are refused.\n>\n> What survives below is what is still refused, and why.\n\n- **No `size` prop.** Width is layout, and layout is `className`'s. The vector has no natural size; the\n  PNG's resolution is a separate, differently-named decision.\n- **No colour but the dark one.** The plate is always `#ffffff`; there is no `plate`/`background` prop\n  and no inversion. An inverted code fails on a large share of scanners, and the plate is functional\n  geometry rather than chrome. No gradients either — a gradient has no single symbol contrast to measure.\n- **No PER-CORNER styling.** `eyeColor` / `pupilColor` / `eyes` each apply to all three finders at once.\n  Colouring the ring apart from the pupil is supported; giving the top-left corner a different treatment\n  from the bottom-left is not. A detector searches for three matching patterns, and nothing asks for it.\n- **No frame, brackets or scan overlay.** See the note above. A `<Card>`, or four positioned elements at\n  the call site, and neither belongs in the saved file.\n- **No `quietZone` / `margin`.** Fixed at 4 modules. It is the difference between scanning and not.\n- **No logo position, and no free-number size.** The mark is always centred, and `size` is three measured\n  steps rather than a fraction — the value that decides whether a code survives moves with version, level\n  and aspect at once, so it is not a number a caller can aim. See _The centre mark_.\n- **No `version` / `maskPattern` passthrough.** The encoder picks both; a caller who needs to pin them\n  needs `uqr`, not this.\n- **No compound parts, no `children`.** Flat, like every other non-list component here.\n- **No `useQrCode()` hook.** There is no state — encoding is synchronous and pure, so a hook would own\n  nothing (AGENTS §11's one-state-owner rule needs a state owner to exist).\n- **No `onError` / `error` prop.** An unencodable value is a caller bug. It warns in development and\n  renders an empty plate; it does not model a user-facing failure.\n- **No prop spread.** `QrCodeProps` does not extend `ComponentPropsWithoutRef<\"div\">`, so there is no\n  `style` and no `data-*` passthrough. Same posture as the chart family.\n- **Seamless (required decision — see `docs/seamless-policy.md`): no.** A QR code is never placed inside\n  another control's slot. It has no box, ring, radius or fill to strip — the white plate is functional\n  geometry, not chrome — and it is not interactive, so there is no focus to defer to a host.",
+        "doDont": "- ✅ Bound the **width**: `className=\"max-w-56\"`, `className=\"w-40\"`.\n- ❌ `className=\"size-56\"` — that constrains the whole stack, download row included.\n- ✅ Leave `ecc` alone for anything printed. It already defaults to `H`.\n- ❌ `ecc=\"L\"` with a `logo`. It does not compile, and at runtime the mark is dropped: L recovers less than\n  the mark erases, and the code would render perfectly and silently stop scanning.\n- ✅ Render the destination as text beside the code.\n- ❌ Rely on the `sr-only` name to serve a sighted user who cannot scan.\n- ✅ Pass a self-contained, **solid, low-detail** node to `logo` — a filled icon, or a `data:` URI.\n- ❌ `logo={<img src=\"https://cdn.example.com/mark.png\" />}`. It renders, then breaks both downloads.\n- ✅ Use `color` for a brand code, and check the number the warning prints if it fires.\n- ❌ `color=\"#FFD700\"` on anything that will be printed. It renders, it decodes on screen, and it grades F.\n- ✅ Tint the finders with `eyeColor` when the brand mark wants to read at the corners.\n- ❌ `eyeColor=\"#CCCCCC\"` \"because it is only the frame\". A finder is located before error correction\n  exists, so a washed-out ring costs the whole scan rather than a recoverable erasure.\n- ✅ Reach for `logo={{ node, size: \"lg\" }}` on a long value — a denser code has room to spare.\n- ❌ `size: \"lg\"` with an off-square `aspect` on a short value at `ecc=\"Q\"`. 25 characters at `aspect: 0.5`\n  measures 129% of budget and measurably stops scanning; the warning that fires is not advisory. (`H` has\n  the headroom to absorb the same mark — level and length buy far more margin than the aspect costs.)\n- ✅ Let `eyes` follow `modules` when you want a styled code — the finders are drawn solid either way.\n- ❌ Read `eyes=\"square\"` as \"leave the finders alone\". It sets their corner; a shaped `modules` still draws them.\n- ✅ Convert a `<text>` centre mark to paths before print — a standalone `.svg` carries no font.\n- ✅ Wrap it in a `<Card>` when it needs an edge or a surface.\n- ❌ Hand-roll `rounded-xl border bg-primary p-3` around it, or add padding that eats into the quiet zone.\n- ✅ Use `qrToPngBlob` for a page of codes.\n- ❌ Mount a hundred `<QrCode>` components to build a zip.",
+        "sections": [
+          "Anatomy",
+          "Usage",
+          "Props",
+          "Variants",
+          "States",
+          "Tokens used",
+          "Accessibility",
+          "Fixed by design (what we deliberately do NOT expose)",
+          "Do / Don't"
+        ]
+      }
+    },
+    {
       "slug": "table",
       "title": "Table",
       "status": "ready",
       "import": "jenosize-ui/table",
-      "playground": "#/components/table",
+      "playground": "/components/table",
       "specPath": "docs/components/table.md",
       "spec": {
         "summary": "A data table: `columns` describe the shape, `rows` are your own objects — with the state invariants everyone gets wrong handled once.",
@@ -7068,7 +8369,7 @@
       "title": "Tree",
       "status": "ready",
       "import": "jenosize-ui/tree",
-      "playground": "#/components/tree",
+      "playground": "/components/tree",
       "specPath": "docs/components/tree.md",
       "spec": {
         "summary": "A content hierarchy — file browsers, org charts, nested category pickers, permission trees.",
@@ -7150,13 +8451,13 @@
     },
     {
       "slug": "calendar",
-      "title": "Calendar",
+      "title": "Event calendar",
       "status": "ready",
       "import": "jenosize-ui/calendar",
-      "playground": "#/components/calendar",
+      "playground": "/components/calendar",
       "specPath": "docs/components/calendar.md",
       "spec": {
-        "summary": "An event calendar — **month · week · day · agenda** — on a required `useCalendar()` instance. The caller owns the toolbar; the hook gives it everything it needs.",
+        "summary": "**The event calendar** — **month · week · day · agenda** — on a required `useCalendar()` instance. The caller owns the toolbar; the hook gives it everything it needs. Not the month grid you pick a date from: that is [`DateCalendar`](./date-calendar.md).",
         "import": "import { Calendar, useCalendar, serializeEvent } from \"jenosize-ui\"",
         "props": [
           {
@@ -7214,6 +8515,7 @@
         "fixedByDesign": "- **No `renderEvent` / any render prop.** The chip is `title` ＋ `color` ＋ `leading`/`trailing`, and that is the whole surface. A render prop would be a data→node carve-out to argue about; the slots express every case that has come up.\n- **No compound parts.** `Calendar.Month` / `.Grid` / `.Cell` / `.Event` do not exist; `TIER_B` is empty and nothing here earns it.\n- **No second data channel on `<Calendar>`** — see [One state owner](#one-state-owner).\n- **No resources / multi-calendar lanes**, and **no event multi-select or bulk actions.** FullCalendar-Premium territory, and not asked for.\n- **No `businessHours` tinting.** `canPlace` already owns the _rules_; the grey band is cosmetic and adds later without a breaking change.\n- **No focusable resize HANDLES.** The two edge zones are `aria-hidden`; the keyboard path is\n  `Shift`+arrow in grab mode. A third tab stop per event would swamp the grid.\n- **Week and day open ON the now-line**, parked a third of the way down the scrollport so the next couple of hours are in view; with no line they open at `hours[0]`, or at 08:00 on the default window. **Mount only** — re-scrolling on navigation would yank the reader back every time they moved a week. This _reverses_ an earlier \"no scroll-to-now\" decision that was taken for baseline determinism: `now` is a config value that a story, test or SSR render is required to pin anyway, so the scroll is deterministic, while the old rule left the rule ~200px below the fold of a bounded grid where nobody ever saw it. The arithmetic is pure (`initialScrollTop` in `geometry.ts`); the view's only DOM read is `clientHeight`.\n- **`seamless`: no.** A calendar is a full surface, never a control placed inside another control's slot, so it has nothing of its own that would fight a host (`docs/seamless-policy.md`).\n- **No box of its own.** The surface is the caller's — usually a [`Card`](./card.md) — because a calendar is dropped into a page shell whose edge and elevation are already decided.\n- **`className` is layout/spacing only** — it cannot restyle a chip or a grid line.",
         "doDont": "- ✅ Build the toolbar from `cal.periodLabel` / `prev` / `next` / `today` / `view` — that is what the hook is for.\n- ✅ Pin `now` in every story, test and SSR render — for two reasons. It places the now-line and the opening scroll deterministically, and **an unpinned `now` advances every minute** (a caller-supplied one never does), so an unpinned baseline breaks daily _and_ drifts within a run.\n- ✅ Use `serializeEvent` at the wire boundary. Never hand-pick between `toISOString()` and a date string.\n- ✅ Set `hours` to the window that actually matters (`[8, 18]` for a work calendar) — a full-day grid opens on empty night.\n- ✅ Give week and day a height (`min-h-0 flex-1`, `h-[640px]`); let month and agenda size themselves.\n- ✅ Extend `CalendarEvent` with your own payload and read it back in the callbacks.\n- ✅ Use `canPlace` for the rules rather than validating in `onEventChange` — a refused drop never\n  happens, so there is nothing to undo and no flicker.\n- ✅ Test the keyboard path. `Enter`, arrows, `Enter` is the whole feature for anyone not using a\n  pointer.\n- ❌ Don't call `toISOString()` on an all-day event's `start` — that is the wrong day everywhere east of UTC.\n- ❌ Don't advance a date with `+86_400_000`; a DST day is 23 or 25 hours.\n- ❌ Don't pass `events` or `view` to `<Calendar>` — they belong to the hook, and the type rejects them.\n- ❌ Don't put the scroller on the `Card` itself in week view; a full-bleed Card that _is_ the scroller slides its `::after` hairline across the content.\n- ❌ Don't reach for a `Dialog` for the \"+N more\" list — it traps focus and blanks the page to show three rows.\n- ❌ Don't put `touch-action: none` on anything inside the grid — it kills scroll-by-touch over the\n  whole surface, which is why the drag layer waits for a long-press instead.",
         "sections": [
+          "Calendar or DateCalendar?",
           "Anatomy",
           "Usage",
           "Props",
@@ -7239,7 +8541,7 @@
       "title": "Pagination",
       "status": "ready",
       "import": "jenosize-ui/pagination",
-      "playground": "#/components/pagination",
+      "playground": "/components/pagination",
       "specPath": "docs/components/pagination.md",
       "spec": {
         "summary": "Page navigation for a table, a card grid, or any paged list — responsive to its container, not the viewport.",
@@ -7371,7 +8673,7 @@
       "title": "Callout",
       "status": "ready",
       "import": "jenosize-ui/callout",
-      "playground": "#/components/callout",
+      "playground": "/components/callout",
       "specPath": "docs/components/callout.md",
       "spec": {
         "summary": "The full-panel state block — the final, intended UI for a region that has no content.",
@@ -7442,7 +8744,7 @@
         "states": "The component has no interactive state of its own. Its `actions` are `Button`s and carry the\nbutton hover / focus-visible / active / disabled treatments unchanged.",
         "accessibility": "- The icon container is `aria-hidden` — it is the component's **own** chrome, not a caller slot, so\n  it does not go through `<Slot>` and the title carries the accessible message.\n- `title` and `description` are plain text; the block is not a landmark and announces in document\n  order. Inside a `<Table>` it renders in a `colSpan` cell so the table structure stays valid.\n- Actions are real `<button>` / `<a>` elements, reachable and labelled by their text.",
         "fixedByDesign": "- **No `children`.** The content is `title` / `description` / `icon` / `actions` — a state panel is\n  not a layout surface.\n- **`actions` is a bounded array, not a node slot** — same reasoning as `Select`'s `actions`. Its\n  `leading` field is a bounded node **inside** that array, handed straight to the `Button`'s own\n  slot; `Callout` never renders it, so the caller keeps its size and its a11y semantics.\n- **No `iconTreatment` prop.** There is exactly **one** container treatment, so there is nothing for\n  a prop to pick. (Untitled UI's `FeaturedIcon` ships the axis as a `theme` prop with six members —\n  `light` · `gradient` · `dark` · `modern` · `modern-neue` · `outline`. We take `modern` and stop:\n  an empty state is not a place to spend a styling choice, and six themes × six tones is thirty-six\n  cells nobody audits. Note `modern` carries real per-colour classes for all five of its colours;\n  only `modern-neue` leaves them empty.)\n- **`icon` and `illustration` are ONE choice, spelled as an exclusive union.** There is one slot\n  above the title and only one thing can occupy it, so `<Callout icon={…} illustration=\"cloud\" />`\n  does not compile (each prop is `never` in the other's branch — same move as `AtLeastOne` in\n  `src/lib/at-least-one.ts`). A component that can be handed a contradiction ends up shipping a\n  dev-warn to police a state the TYPE invented (AGENTS §4); here there is nothing to warn about.\n  They are not collapsible into one prop: `icon` is a caller-supplied NODE, `illustration` a member\n  of a closed set we author, and a `ReactNode | IllustrationType` union would swallow the union\n  whole (a string is a valid `ReactNode`) and take the autocomplete with it.\n- **`color` rides in that union too, and only on the icon side.** Its one job is tinting the glyph,\n  and an illustration has no colour axis at all (see `docs/components/illustration.md`: a drawing is\n  not a status signal, so a coloured ramp was shipped and then reverted). Under `illustration` there\n  is nothing for it to colour, so `<Callout illustration=\"cloud\" color=\"error\" />` does not compile —\n  the same rule, applied to the same union, rather than a prop that sits there doing nothing.\n- No decorative background patterns, avatar rings, marquee grids, or file-type icons (Untitled UI\n  ships these alongside the illustration as onboarding flourish; only the illustration is a state\n  primitive). See `docs/components/illustration.md` for what the drawing does and does not offer.\n- No `as` / polymorphism.\n- **Seamless: no.** A full-panel block is never placed inside another control's slot, so there is\n  no host box to take anything from.",
-        "doDont": "- ✅ Distinguish \"no data\" from \"nothing matched\" — only the second can offer \"Clear filters\".\n- ✅ Give a next step when one exists; an empty state with no way forward is a dead end.\n- ✅ Reach for `illustration` at page scale (a first run, a 404, a whole empty tab) and `icon`\n  inside a card or a table body, where a drawing out-shouts the surrounding UI.\n- ❌ Don't use it for an inline banner or a form-level error — that is a different component.\n- ❌ Don't put a form, a table, or arbitrary JSX in it.",
+        "doDont": "- ✅ Distinguish \"no data\" from \"nothing matched\" — only the second can offer \"Clear filters\".\n- ✅ Give a next step when one exists; an empty state with no way forward is a dead end.\n- ✅ Reach for `illustration` at page scale (a first run, a 404, a whole empty tab) and `icon`\n  inside a card or a table body, where a drawing out-shouts the surrounding UI.\n- ❌ Don't use it for an inline banner or a form-level error — that is [`InlineBanner`](./inline-banner.md).\n- ❌ Don't put a form, a table, or arbitrary JSX in it.",
         "sections": [
           "Anatomy",
           "Usage",
@@ -7461,7 +8763,7 @@
       "title": "Kanban board",
       "status": "ready",
       "import": "jenosize-ui/kanban-board",
-      "playground": "#/components/kanban-board",
+      "playground": "/components/kanban-board",
       "specPath": "docs/components/kanban-board.md",
       "spec": {
         "summary": "Work in flight across named stages — the library dictates the slot, the caller owns what a card says.",
@@ -7564,7 +8866,7 @@
       "title": "Area chart",
       "status": "ready",
       "import": "jenosize-ui/area-chart",
-      "playground": "#/components/area-chart",
+      "playground": "/components/area-chart",
       "specPath": "docs/components/area-chart.md",
       "spec": {
         "summary": "A filled trend over a category axis. Wide-row `data` plus an ordered `series[]`; the band under each line is a gradient, a flat wash, or nothing at all.",
@@ -7732,7 +9034,7 @@
       "title": "Bar chart",
       "status": "ready",
       "import": "jenosize-ui/bar-chart",
-      "playground": "#/components/bar-chart",
+      "playground": "/components/bar-chart",
       "specPath": "docs/components/bar-chart.md",
       "spec": {
         "summary": "Discrete quantities over a category axis — grouped, stacked, horizontal, or banded under a second tier. Bar width and the rounded cap are geometry, not caller choice.",
@@ -7888,7 +9190,7 @@
       "title": "Line chart",
       "status": "ready",
       "import": "jenosize-ui/line-chart",
-      "playground": "#/components/line-chart",
+      "playground": "/components/line-chart",
       "specPath": "docs/components/line-chart.md",
       "spec": {
         "summary": "An unfilled trend over a category axis. Renders a real `<Line>`, so it never carries an area's clip hack — and its stroke treatments say what a line IS: measured, sampled, or projected.",
@@ -8050,7 +9352,7 @@
       "title": "Pie chart",
       "status": "ready",
       "import": "jenosize-ui/pie-chart",
-      "playground": "#/components/pie-chart",
+      "playground": "/components/pie-chart",
       "specPath": "docs/components/pie-chart.md",
       "spec": {
         "summary": "A part-to-whole breakdown from a flat `ChartDatum[]`. Slices sweep clockwise from twelve in data order, and `size` sets the height because a donut's box is its diameter.",
@@ -8164,7 +9466,7 @@
       "title": "Radar chart",
       "status": "ready",
       "import": "jenosize-ui/radar-chart",
-      "playground": "#/components/radar-chart",
+      "playground": "/components/radar-chart",
       "specPath": "docs/components/radar-chart.md",
       "spec": {
         "summary": "A multi-series comparison over a shared set of spokes. Wide rows plus `series[]`, exactly like the cartesian trio — only the projection differs, and the category column is called `angle` because there is no x.",
@@ -8296,7 +9598,7 @@
       "title": "Radial chart",
       "status": "ready",
       "import": "jenosize-ui/radial-chart",
-      "playground": "#/components/radial-chart",
+      "playground": "/components/radial-chart",
       "specPath": "docs/components/radial-chart.md",
       "spec": {
         "summary": "A progress ring, or a concentric activity gauge — the same tree at a different data length. `data[0]` is the innermost ring, and the centre readout is the one exception to this family's plot-only chrome.",
@@ -8428,7 +9730,7 @@
       "title": "Colors",
       "status": "ready",
       "import": null,
-      "playground": "#/components/colors",
+      "playground": "/components/colors",
       "specPath": null,
       "spec": null
     },
@@ -8437,7 +9739,7 @@
       "title": "Typography",
       "status": "ready",
       "import": null,
-      "playground": "#/components/typography",
+      "playground": "/components/typography",
       "specPath": null,
       "spec": null
     },
@@ -8446,7 +9748,7 @@
       "title": "Icons",
       "status": "ready",
       "import": "jenosize-ui/icons",
-      "playground": "#/components/icons",
+      "playground": "/components/icons",
       "specPath": "docs/components/icons.md",
       "spec": {
         "summary": "~2,600 icons across five families, each on its own subpath. Import one, ship one.",
@@ -8504,7 +9806,7 @@
       "title": "Helpers",
       "status": "ready",
       "import": "jenosize-ui/helper",
-      "playground": "#/components/helper",
+      "playground": "/components/helper",
       "specPath": "docs/components/helper.md",
       "spec": {
         "summary": "The small non-component utilities the library exports. Today: `token()`, a house colour as a CSS **value**.",
@@ -8555,7 +9857,7 @@
       "title": "Illustration",
       "status": "ready",
       "import": "jenosize-ui/illustration",
-      "playground": "#/components/illustration",
+      "playground": "/components/illustration",
       "specPath": "docs/components/illustration.md",
       "spec": {
         "summary": "The large, wordless drawing at the top of a state block — the page-scale alternative to a glyph.",
@@ -8615,7 +9917,7 @@
       "title": "Provider",
       "status": "ready",
       "import": "jenosize-ui/provider",
-      "playground": "#/components/provider",
+      "playground": "/components/provider",
       "specPath": "docs/components/provider.md",
       "spec": {
         "summary": "App-level configuration — what an `href` renders as, what the library's own copy says, and the date defaults. Every prop is optional.",
@@ -8699,7 +10001,7 @@
       "title": "Card",
       "status": "ready",
       "import": "jenosize-ui/card",
-      "playground": "#/components/card",
+      "playground": "/components/card",
       "specPath": "docs/components/card.md",
       "spec": {
         "summary": "The in-flow panel surface — one recipe for every bordered/rounded box that sits in the document flow.",
@@ -8807,7 +10109,7 @@
       "title": "Scroll area",
       "status": "ready",
       "import": "jenosize-ui/scroll-area",
-      "playground": "#/components/scroll-area",
+      "playground": "/components/scroll-area",
       "specPath": "docs/components/scroll-area.md",
       "spec": {
         "summary": "One scrollbar on every platform — an overlay bar that takes zero layout width and sits flush with the box you capped.",
@@ -8892,7 +10194,7 @@
       "title": "Separator",
       "status": "ready",
       "import": "jenosize-ui/separator",
-      "playground": "#/components/separator",
+      "playground": "/components/separator",
       "specPath": "docs/components/separator.md",
       "spec": {
         "summary": "The visible rule between two peer contents — horizontal or vertical, in one of three textures (`line` · `dot` · `dashed`). The public face of the shared paint every divider, nav separator and step connector in the library already draws with.",
@@ -8982,7 +10284,7 @@
       "title": "Skeleton",
       "status": "ready",
       "import": "jenosize-ui/skeleton",
-      "playground": "#/components/skeleton",
+      "playground": "/components/skeleton",
       "specPath": "docs/components/skeleton.md",
       "spec": {
         "summary": "The loading placeholder. The library owns the rhythm (pulse, corner, fill, staggered widths); the caller owns the box.",
@@ -9066,7 +10368,7 @@
       "title": "Form",
       "status": "ready",
       "import": "jenosize-ui/form",
-      "playground": "#/components/form",
+      "playground": "/components/form",
       "specPath": null,
       "spec": null
     }

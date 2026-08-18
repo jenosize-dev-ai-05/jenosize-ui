@@ -148,7 +148,7 @@ silently absorbs a bad value **owes a dev-mode warning** via `src/lib/dev-warn.t
 | ------------------ | ---------------------------------------------------- | ------------------------------------------- |
 | `free-text`        | `label`, `hint`, `error`, `placeholder`, `tooltip`   | none needed — any string is valid           |
 | `caller-data`      | `value`, `defaultValue`, `name`, `id`                | none — it is the caller's own data          |
-| `url`              | `src`, `href`, `imageSrc`                            | none                                        |
+| `url`              | `src`, `href`                                        | none                                        |
 | `class-hook`       | `className`, `style`                                 | none — an escape hatch by decision (see §4) |
 | `platform-grammar` | `accept` (the HTML accept attribute)                 | **warn** on an entry that matches nothing   |
 | `dsl`              | `DateInput.format` (date-fns tokens)                 | **warn** on an unparseable format           |

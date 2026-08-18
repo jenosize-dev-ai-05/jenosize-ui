@@ -20,11 +20,21 @@ import { existsSync } from "node:fs";
  *  before the client runs:
  *
  *  - `theme-script` — the no-flash script, pointless unless it runs before first paint.
+ *  - `rich-text-sanitize` — cleans a stored document ON WRITE, in a route handler or server action.
+ *    Sanitizing on read runs per paint and protects only the callers who used our renderer; on write
+ *    it is once per document, forever. Nothing in that path should pull React or `@tiptap/*` in, and
+ *    this gate is what says so if it ever does.
  *  - `sidebar-state` — the rail's cookie read. Collapsed is a different TREE, not a class, so no
  *    pre-paint script can correct it afterwards; the SERVER has to render the right one, which means
  *    the server layout has to be able to import this.
+ *  - `rich-text-highlight` — bakes a code block's syntax spans into a stored document at PUBLISH.
+ *    The editor's highlighting is a ProseMirror decoration, i.e. a view artefact, so a published page
+ *    rendered with no editor paints flat; a stylesheet cannot fix that, because highlighting means
+ *    parsing the code. It reaches lowlight through `highlighter.ts`, which deliberately names no
+ *    `@tiptap/*` and no DOM — this gate is what says so if that ever stops being true and the whole
+ *    editor starts arriving in a route handler.
  */
-const SERVER_SAFE = ["theme-script", "sidebar-state"];
+const SERVER_SAFE = ["theme-script", "sidebar-state", "rich-text-sanitize", "rich-text-highlight"];
 
 /** The icon catalogue subpaths — `./icons` and `./icons/<family>`. Server-safe, see below. */
 const ICON_SUBPATH = /^\.\/icons(\/|$)/;

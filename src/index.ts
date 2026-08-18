@@ -38,6 +38,10 @@ export * from "./components/input/Input";
 // Phase 2 — form controls
 export * from "./components/number-input/NumberInput";
 export * from "./components/textarea/Textarea";
+export * from "./components/rich-text-editor/RichTextEditor";
+export * from "./components/rich-text-editor/RichTextContent";
+export type { RichTextTool, RichTextToolbar, RichTextBlockType } from "./components/rich-text-editor/tools";
+export type { RichTextEditorLabels } from "./components/rich-text-editor/labels";
 export * from "./components/select/Select";
 export * from "./components/combobox/Combobox";
 export * from "./components/checkbox/Checkbox";
@@ -102,6 +106,55 @@ export * from "./components/progress-steps/use-steps";
 // component, so there is one pulse timing and one corner in the whole library.
 export * from "./components/skeleton/Skeleton";
 export * from "./components/toast/Toast";
+// The compact in-flow notice, and the other half of the split `Callout`'s own naming note predicted:
+// that one REPLACES a region with no content, this one sits BESIDE content that is present.
+export * from "./components/inline-banner/InlineBanner";
+// A QR code we DRAW: `uqr` hands over a module matrix and nothing else, the way `useTable` hides
+// TanStack. Two layers, because the two known call sites need different ones — the component when
+// there is a centre mark (only a node inside our own `<svg>` survives a download), and the two utils
+// when there is a page of batch codes and no DOM to spare. The `useUploads` / `reduceUpload` shape.
+export * from "./components/qr-code/QrCode";
+export * from "./components/qr-code/to-file";
+
+// The colour family — six flat siblings over one hand-written maths module. `ColorPicker` is the
+// panel (no surface, no draft), and `ColorSwatchPicker` / `ColorPalettePicker` / `ColorSlider` /
+// `GradientPicker` are the bodies worth having alone. The value is a discriminated union rather than
+// a CSS string, so a gradient's stops survive a reopen — `toCss` / `parseCss` are the opt-in boundary
+// for anyone who does want the string.
+//
+// `ColorInput` lives in its OWN folder (`components/color-input/`) rather than here, because it is a
+// Field-family bar first and a colour thing second: it owes the whole `FieldFrame` contract that
+// `pnpm field:check` gates, and it is the only member with a `Form.ColorInput` binding. The panel it
+// stages is imported across the folder boundary, one direction only.
+export * from "./components/color-picker/ColorPicker";
+export * from "./components/color-input/ColorInput";
+export * from "./components/color-picker/ColorSwatchPicker";
+export * from "./components/color-picker/ColorPalettePicker";
+export * from "./components/color-picker/ColorSlider";
+export * from "./components/color-picker/GradientPicker";
+// A swatch may be a `var()` reference — a house token or the app's own — so a chip carries a NAME and
+// a pick reports which reference it came from. The VALUE stays canonical hex; the reference rides
+// `onValueChange`'s second argument, so a caller who wants to store the name (and get dark mode for
+// free) can, and one who does not sees no change. Spell a house colour with `token()` above, not a
+// hand-written `var(--color-…)`: same string, but one of them is checked.
+export type { ColorPickMeta, ColorSwatch, GradientSwatch } from "./components/color-picker/swatches";
+export {
+  COLOR_FORMATS,
+  convertKind,
+  formatColor,
+  parseColor,
+  parseCss,
+  reverseStops,
+  sampleStops,
+  sortStops,
+  toCss,
+  toHex,
+  type ColorFormat,
+  type ColorKind,
+  type ColorPickerValue,
+  type GradientStop,
+  type GradientType,
+} from "./lib/color-value";
 
 // Data — the table family. `Table` is flat/data-first (`columns` + `rows`, no public parts);
 // `useTable` is OURS and hides @tanstack/react-table completely, the way `useForm` hides
@@ -161,8 +214,15 @@ export * from "./components/calendar/Calendar";
 // `useTable` contains TanStack; every value is a LOCAL-MIDNIGHT `Date` (never `toISOString()` — see
 // docs/components/date-picker.md § Values). `DATE_PRESETS` is exported because a quick-range rail is
 // data a caller extends, not a concept they re-invent.
-export * from "./components/date-picker/DateCalendar";
-export * from "./components/date-picker/DateRangeCalendar";
+//
+// The two GRIDS live in their own folder (`components/date-calendar/`) rather than beside the pickers,
+// because the grid is the primitive and the picker composes it: `DatePicker` IS this grid behind a
+// trigger, and the import has always run one way (no picker ever imported a calendar). A bare grid has
+// no label, no `commit`, no footer and no error, so the two contracts shared a folder without sharing
+// anything else. Their shared engine sits in `src/lib/` (`day-grid.tsx`, `date-types.ts`) so neither
+// component folder has to name the other.
+export * from "./components/date-calendar/DateCalendar";
+export * from "./components/date-calendar/DateRangeCalendar";
 export * from "./components/date-picker/DatePicker";
 export * from "./components/date-picker/DateRangePicker";
 export * from "./components/date-picker/presets";
@@ -218,6 +278,8 @@ export type { KanbanBoardLabels } from "./components/kanban-board/labels";
 export type { NumberInputLabels } from "./components/number-input/labels";
 export type { PaginationLabels } from "./components/pagination/labels";
 export type { PaymentInputLabels } from "./components/payment-input/labels";
+export type { ColorPickerLabels } from "./components/color-picker/labels";
+export type { QrCodeLabels } from "./components/qr-code/labels";
 export type { SidebarNavigationLabels } from "./components/sidebar-navigation/labels";
 export type { TableLabels } from "./components/table/labels";
 export type { TagLabels } from "./components/tag/labels";

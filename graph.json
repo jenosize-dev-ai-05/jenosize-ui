@@ -145,6 +145,50 @@
       ]
     },
     {
+      "name": "color-input",
+      "layer": "control",
+      "dependsOn": [
+        "button",
+        "color-picker",
+        "field",
+        "popover"
+      ],
+      "transitive": [
+        "button",
+        "color-picker",
+        "dialog",
+        "field",
+        "icons",
+        "overlay",
+        "popover",
+        "select",
+        "tabs",
+        "tag",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "color-picker",
+      "layer": "control",
+      "dependsOn": [
+        "button",
+        "field",
+        "icons",
+        "select",
+        "tabs"
+      ],
+      "transitive": [
+        "button",
+        "field",
+        "icons",
+        "overlay",
+        "select",
+        "tabs",
+        "tag",
+        "tooltip"
+      ]
+    },
+    {
       "name": "combobox",
       "layer": "control",
       "dependsOn": [
@@ -160,6 +204,12 @@
         "tag",
         "tooltip"
       ]
+    },
+    {
+      "name": "date-calendar",
+      "layer": "control",
+      "dependsOn": [],
+      "transitive": []
     },
     {
       "name": "date-input",
@@ -321,6 +371,20 @@
       "transitive": []
     },
     {
+      "name": "inline-banner",
+      "layer": "control",
+      "dependsOn": [
+        "button",
+        "icons"
+      ],
+      "transitive": [
+        "button",
+        "icons",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
       "name": "input",
       "layer": "control",
       "dependsOn": [
@@ -459,6 +523,20 @@
       ]
     },
     {
+      "name": "qr-code",
+      "layer": "control",
+      "dependsOn": [
+        "button",
+        "icons"
+      ],
+      "transitive": [
+        "button",
+        "icons",
+        "overlay",
+        "tooltip"
+      ]
+    },
+    {
       "name": "radar-chart",
       "layer": "control",
       "dependsOn": [
@@ -488,6 +566,40 @@
         "field",
         "icons",
         "overlay",
+        "tooltip"
+      ]
+    },
+    {
+      "name": "rich-text-editor",
+      "layer": "control",
+      "dependsOn": [
+        "button",
+        "checkbox",
+        "color-picker",
+        "field",
+        "icons",
+        "input",
+        "number-input",
+        "popover",
+        "select",
+        "separator",
+        "tooltip"
+      ],
+      "transitive": [
+        "button",
+        "checkbox",
+        "color-picker",
+        "dialog",
+        "field",
+        "icons",
+        "input",
+        "number-input",
+        "overlay",
+        "popover",
+        "select",
+        "separator",
+        "tabs",
+        "tag",
         "tooltip"
       ]
     },
@@ -697,5 +809,5 @@
       ]
     }
   ],
-  "mermaid": "graph TD\n  button[button]:::foundation\n  tooltip[tooltip]:::foundation\n  tag[tag]:::foundation\n  avatar[avatar]:::foundation\n  badge[badge]:::foundation\n  indicator[indicator]:::foundation\n  skeleton[skeleton]:::foundation\n  field[field]:::foundation\n  overlay[overlay]:::foundation\n  icons[icons]:::foundation\n  area-chart --> chart\n  avatar --> icons\n  avatar --> indicator\n  avatar --> overlay\n  avatar --> skeleton\n  avatar --> tooltip\n  badge --> icons\n  bar-chart --> chart\n  breadcrumb --> icons\n  button --> icons\n  button --> tooltip\n  calendar --> card\n  calendar --> icons\n  calendar --> popover\n  callout --> button\n  callout --> illustration\n  checkbox --> field\n  checkbox --> icons\n  combobox --> field\n  combobox --> icons\n  combobox --> overlay\n  combobox --> tag\n  date-input --> field\n  date-picker --> button\n  date-picker --> date-input\n  date-picker --> field\n  date-picker --> icons\n  date-picker --> popover\n  dialog --> button\n  dialog --> overlay\n  drawer --> button\n  drawer --> dialog\n  drawer --> overlay\n  dropdown-menu --> icons\n  dropdown-menu --> overlay\n  dropzone --> button\n  dropzone --> field\n  dropzone --> file-trigger\n  dropzone --> icons\n  dropzone --> progress\n  dropzone --> separator\n  field --> icons\n  field --> tooltip\n  header-navigation --> button\n  header-navigation --> drawer\n  header-navigation --> icons\n  header-navigation --> sidebar-navigation\n  header-navigation --> tabs\n  input --> field\n  input --> icons\n  kanban-board --> button\n  kanban-board --> dropdown-menu\n  kanban-board --> icons\n  kanban-board --> skeleton\n  line-chart --> chart\n  number-input --> field\n  number-input --> icons\n  pagination --> icons\n  pagination --> input\n  pagination --> select\n  pagination --> separator\n  pagination --> tooltip\n  payment-input --> field\n  pie-chart --> chart\n  popover --> button\n  popover --> dialog\n  popover --> overlay\n  progress-steps --> icons\n  radar-chart --> chart\n  radial-chart --> chart\n  radio --> field\n  select --> field\n  select --> icons\n  select --> overlay\n  select --> tag\n  sidebar-navigation --> button\n  sidebar-navigation --> dropdown-menu\n  sidebar-navigation --> icons\n  sidebar-navigation --> separator\n  sidebar-navigation --> skeleton\n  sidebar-navigation --> tooltip\n  switch --> field\n  table --> badge\n  table --> button\n  table --> callout\n  table --> checkbox\n  table --> dialog\n  table --> dropdown-menu\n  table --> icons\n  table --> input\n  table --> pagination\n  table --> select\n  table --> skeleton\n  table --> tag\n  table --> tooltip\n  tag --> field\n  tag --> icons\n  tag-input --> field\n  tag-input --> tag\n  textarea --> field\n  toast --> button\n  toast --> icons\n  tooltip --> overlay\n  tree --> icons\n  tree --> skeleton\n  verification-code-input --> field\n  verification-code-input --> icons\n  classDef foundation fill:#f4ebff,stroke:#7f56d9;"
+  "mermaid": "graph TD\n  button[button]:::foundation\n  tooltip[tooltip]:::foundation\n  tag[tag]:::foundation\n  avatar[avatar]:::foundation\n  badge[badge]:::foundation\n  indicator[indicator]:::foundation\n  skeleton[skeleton]:::foundation\n  field[field]:::foundation\n  overlay[overlay]:::foundation\n  icons[icons]:::foundation\n  area-chart --> chart\n  avatar --> icons\n  avatar --> indicator\n  avatar --> overlay\n  avatar --> skeleton\n  avatar --> tooltip\n  badge --> icons\n  bar-chart --> chart\n  breadcrumb --> icons\n  button --> icons\n  button --> tooltip\n  calendar --> card\n  calendar --> icons\n  calendar --> popover\n  callout --> button\n  callout --> illustration\n  checkbox --> field\n  checkbox --> icons\n  color-input --> button\n  color-input --> color-picker\n  color-input --> field\n  color-input --> popover\n  color-picker --> button\n  color-picker --> field\n  color-picker --> icons\n  color-picker --> select\n  color-picker --> tabs\n  combobox --> field\n  combobox --> icons\n  combobox --> overlay\n  combobox --> tag\n  date-input --> field\n  date-picker --> button\n  date-picker --> date-input\n  date-picker --> field\n  date-picker --> icons\n  date-picker --> popover\n  dialog --> button\n  dialog --> overlay\n  drawer --> button\n  drawer --> dialog\n  drawer --> overlay\n  dropdown-menu --> icons\n  dropdown-menu --> overlay\n  dropzone --> button\n  dropzone --> field\n  dropzone --> file-trigger\n  dropzone --> icons\n  dropzone --> progress\n  dropzone --> separator\n  field --> icons\n  field --> tooltip\n  header-navigation --> button\n  header-navigation --> drawer\n  header-navigation --> icons\n  header-navigation --> sidebar-navigation\n  header-navigation --> tabs\n  inline-banner --> button\n  inline-banner --> icons\n  input --> field\n  input --> icons\n  kanban-board --> button\n  kanban-board --> dropdown-menu\n  kanban-board --> icons\n  kanban-board --> skeleton\n  line-chart --> chart\n  number-input --> field\n  number-input --> icons\n  pagination --> icons\n  pagination --> input\n  pagination --> select\n  pagination --> separator\n  pagination --> tooltip\n  payment-input --> field\n  pie-chart --> chart\n  popover --> button\n  popover --> dialog\n  popover --> overlay\n  progress-steps --> icons\n  qr-code --> button\n  qr-code --> icons\n  radar-chart --> chart\n  radial-chart --> chart\n  radio --> field\n  rich-text-editor --> button\n  rich-text-editor --> checkbox\n  rich-text-editor --> color-picker\n  rich-text-editor --> field\n  rich-text-editor --> icons\n  rich-text-editor --> input\n  rich-text-editor --> number-input\n  rich-text-editor --> popover\n  rich-text-editor --> select\n  rich-text-editor --> separator\n  rich-text-editor --> tooltip\n  select --> field\n  select --> icons\n  select --> overlay\n  select --> tag\n  sidebar-navigation --> button\n  sidebar-navigation --> dropdown-menu\n  sidebar-navigation --> icons\n  sidebar-navigation --> separator\n  sidebar-navigation --> skeleton\n  sidebar-navigation --> tooltip\n  switch --> field\n  table --> badge\n  table --> button\n  table --> callout\n  table --> checkbox\n  table --> dialog\n  table --> dropdown-menu\n  table --> icons\n  table --> input\n  table --> pagination\n  table --> select\n  table --> skeleton\n  table --> tag\n  table --> tooltip\n  tag --> field\n  tag --> icons\n  tag-input --> field\n  tag-input --> tag\n  textarea --> field\n  toast --> button\n  toast --> icons\n  tooltip --> overlay\n  tree --> icons\n  tree --> skeleton\n  verification-code-input --> field\n  verification-code-input --> icons\n  classDef foundation fill:#f4ebff,stroke:#7f56d9;"
 }
