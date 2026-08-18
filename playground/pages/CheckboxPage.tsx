@@ -1289,7 +1289,7 @@ export function CheckboxPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="Disabled"
+        title="Every disabled state"
         description="Non-interactive: only the box fades to opacity-50. A disabled + checked box keeps its brand fill (simply dimmed) — it does NOT swap to gray — and the label and hint keep their full resting color (matching Untitled UI)."
         code={`<Checkbox disabled label="Disabled · unchecked" />
 

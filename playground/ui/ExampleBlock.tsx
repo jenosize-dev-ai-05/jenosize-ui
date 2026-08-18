@@ -3,7 +3,9 @@ import * as React from "react";
 import { Button, Card, cn } from "../../src";
 import { CheckIcon, CopyIcon, MoonIcon, SunIcon } from "../../src/entries/icons";
 
+import { BlockAnchor, slugify } from "./anchor";
 import { renderChildrenToCode } from "./childrenToCode";
+import { PROSE } from "./prose";
 
 export interface ExampleBlockProps {
   title: string;
@@ -75,11 +77,12 @@ export function ExampleBlock({ title, description, code, align = "start", classN
   }, [copied]);
 
   return (
-    <section className={cn("flex flex-col gap-3", className)}>
+    <section id={slugify(title)} className={cn("flex scroll-mt-28 flex-col gap-3", className)}>
       <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
+        <div className="group/anchor relative flex flex-col gap-1">
+          <BlockAnchor id={slugify(title)} title={title} />
           <h3 className="text-lg font-semibold text-primary">{title}</h3>
-          {description ? <p className="text-sm text-tertiary">{description}</p> : null}
+          {description ? <p className={cn(PROSE, "text-sm text-tertiary")}>{description}</p> : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button

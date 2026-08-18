@@ -1,5 +1,8 @@
 import { cn } from "../../src";
 
+import { BlockAnchor, slugify } from "./anchor";
+import { PROSE } from "./prose";
+
 import type * as React from "react";
 
 /** Where the section rule sits, and the spacing that goes with it. ONE table, because the two
@@ -33,9 +36,15 @@ export interface CategoryProps {
  */
 export function Category({ title, description, divider = "top" }: CategoryProps) {
   return (
-    <div className={cn("flex flex-col gap-1", DIVIDER[divider])}>
-      <h2 className="text-xl font-semibold text-primary">{title}</h2>
-      {description ? <p className="text-sm text-tertiary">{description}</p> : null}
+    <div id={slugify(title)} className={cn("group/anchor flex scroll-mt-28 flex-col gap-1", DIVIDER[divider])}>
+      {/* The marker is positioned against the HEADING's own box, not this one: `divider="top"` puts
+          `pt-10` on the outer box, and a marker anchored there would float ten spare units above the
+          text it names. The group stays on the outer box so hovering the sub-line reveals it too. */}
+      <div className="relative">
+        <BlockAnchor id={slugify(title)} title={title} />
+        <h2 className="text-xl font-semibold text-primary">{title}</h2>
+      </div>
+      {description ? <p className={cn(PROSE, "text-sm text-tertiary")}>{description}</p> : null}
     </div>
   );
 }

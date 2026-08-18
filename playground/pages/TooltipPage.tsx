@@ -821,7 +821,7 @@ function InteractionStory() {
       }
       controls={
         <Field label="Try it via">
-          <SegmentedControl aria-label="Interaction mode" value={mode} options={INTERACTION_OPTIONS} onChange={setMode} />
+          <SegmentedControl aria-label="Try it via" value={mode} options={INTERACTION_OPTIONS} onChange={setMode} />
         </Field>
       }
       footer={

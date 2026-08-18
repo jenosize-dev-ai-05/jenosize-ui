@@ -2,7 +2,11 @@ import * as React from "react";
 
 import { Card, cn } from "../../src";
 
+import { BlockAnchor, slugify } from "./anchor";
 import { ControlPanel } from "./controls/ControlPanel";
+import { PROSE } from "./prose";
+
+import type { ControlColumns } from "./controls/ControlPanel";
 
 /**
  * A titled story block: copy, then a live preview beside its controls.
@@ -29,6 +33,8 @@ export interface StoryPlaygroundProps {
   bareStage?: boolean;
   /** Layout-only classes for the control column. */
   controlsClassName?: string;
+  /** How many columns the control panel lays out — see `ControlPanel.columns`. @default 1 */
+  controlColumns?: ControlColumns;
 }
 
 /* Spelled out, never interpolated — Tailwind v4 scans source text, so a built-up
@@ -49,6 +55,7 @@ export function StoryPlayground({
   stageClassName,
   bareStage = false,
   controlsClassName,
+  controlColumns,
 }: StoryPlaygroundProps) {
   const stage = bareStage ? (
     <div className={cn("min-w-0", stageClassName)}>{preview}</div>
@@ -59,10 +66,11 @@ export function StoryPlayground({
   );
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
+    <section id={slugify(title)} className="flex scroll-mt-28 flex-col gap-4">
+      <div className="group/anchor relative flex flex-col gap-1">
+        <BlockAnchor id={slugify(title)} title={title} />
         <h3 className="text-lg font-semibold text-primary">{title}</h3>
-        <p className="text-sm text-tertiary">{description}</p>
+        <p className={cn(PROSE, "text-sm text-tertiary")}>{description}</p>
       </div>
 
       {/* `outlined`, not `subtle`: the panel reads as the page's own surface rather than as a well.
@@ -71,13 +79,17 @@ export function StoryPlayground({
       <Card variant="outlined" padding="lg" className={layout === "stack" ? "flex flex-col gap-6" : cn("grid gap-6", SPLIT[splitAt])}>
         {layout === "stack" ? (
           <>
-            <ControlPanel className={controlsClassName}>{controls}</ControlPanel>
+            <ControlPanel columns={controlColumns} className={controlsClassName}>
+              {controls}
+            </ControlPanel>
             {stage}
           </>
         ) : (
           <>
             {stage}
-            <ControlPanel className={controlsClassName}>{controls}</ControlPanel>
+            <ControlPanel columns={controlColumns} className={controlsClassName}>
+              {controls}
+            </ControlPanel>
           </>
         )}
       </Card>
