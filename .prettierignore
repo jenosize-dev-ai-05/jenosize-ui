@@ -5,6 +5,7 @@ catalog.json
 api-snapshot.md
 graph.json
 playground/dist/
+playground/public/geo/
 pnpm-lock.yaml
 *.png
 tests/visual/__screenshots__/
