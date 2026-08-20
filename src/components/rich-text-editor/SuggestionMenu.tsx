@@ -1,10 +1,10 @@
 /**
- * **The suggestion surface — one menu, three triggers.**
+ * **The suggestion surface — one menu, two triggers.**
  *
- * `/` (commands), `@` (mentions) and `:` (emoji) are the same object to a user: a list that appears at
- * the caret while they keep typing, walks with ↑/↓, commits with Enter and leaves with Escape. Phase 4
- * built that once for `/`; phase 5 needed it twice more, so the behaviour lives here and each surface
- * supplies only what is genuinely its own — the rows, and what choosing one does.
+ * `/` (commands) and `@` (mentions) are the same object to a user: a list that appears at the caret
+ * while they keep typing, walks with ↑/↓, commits with Enter and leaves with Escape. Phase 4 built that
+ * once for `/`; phase 5 needed it again, so the behaviour lives here and each surface supplies only
+ * what is genuinely its own — the rows, and what choosing one does.
  *
  * **Focus never moves.** That is the constraint the whole design falls out of: the user is typing, the
  * caret must stay in the document, and the query is typed INTO the document rather than into a field
@@ -51,10 +51,10 @@ const MENU_KEYS = new Set(["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"]);
 /**
  * One row, already resolved to what it renders.
  *
- * Deliberately **node-typed on the left** and string-typed on the text: the three surfaces put
- * different things in that slot (a tool's glyph, an emoji character, a person's `<Avatar>`), and the
- * house slot rule is that the composer owns the node and its size (AGENTS §4 · Slots). The label and
- * hint stay strings because they are what the filter matches and what a screen reader reads.
+ * Deliberately **node-typed on the left** and string-typed on the text: the two surfaces put different
+ * things in that slot (a tool's glyph, a person's `<Avatar>`), and the house slot rule is that the
+ * composer owns the node and its size (AGENTS §4 · Slots). The label and hint stay strings because they
+ * are what the filter matches and what a screen reader reads.
  */
 export interface SuggestionRow {
   /** Stable across renders and unique in the list — it keys the row AND builds its DOM id, which is
@@ -62,8 +62,8 @@ export interface SuggestionRow {
   id: string;
   leading?: React.ReactNode;
   label: string;
-  /** Muted text after the label — a mention's handle, an emoji's shortcode. Announced as part of the
-   *  row, because it is often what distinguishes two rows with the same name. */
+  /** Muted text after the label — a mention's handle. Announced as part of the row, because it is often
+   *  what distinguishes two rows with the same name. */
   hint?: string;
 }
 
@@ -327,10 +327,9 @@ const ROW_ACTIVE = "bg-secondary text-secondary_hover";
 /** The status row (loading / empty). Not an `option` and not selectable, so it is quieter than a row
  *  and carries no hover fill — it is a sentence, not a choice. */
 const STATUS_ROW = "px-2 py-1.5 text-sm text-tertiary";
-/** The left slot's own box: a fixed square so a tool's glyph, an emoji character and a person's avatar
- *  all leave the labels on one vertical line. Geometry only — the SEMANTICS belong to `<Slot>`, which
- *  is why the caller's node is never `aria-hidden` here: a mention row's avatar carries its own `alt`
- *  and an emoji character IS the row's subject (AGENTS §4 · Slots). */
+/** The left slot's own box: a fixed square so a tool's glyph and a person's avatar both leave the labels
+ *  on one vertical line. Geometry only — the SEMANTICS belong to `<Slot>`, which is why the caller's node
+ *  is never `aria-hidden` here: a mention row's avatar carries its own `alt` (AGENTS §4 · Slots). */
 const ROW_LEADING = "size-4 items-center justify-center";
 /** The hint. Pushed to the right so the labels stay left-aligned when hints vary in length. */
 const ROW_HINT = "ml-auto truncate pl-2 text-xs text-quaternary";

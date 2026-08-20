@@ -1,11 +1,10 @@
 /**
  * **The trigger-query read — the half of a suggestion surface that is a pure function.**
  *
- * Phase 4 shipped this logic once, inside `slash.ts`, for `/`. Phase 5 needs it three times (`/`
- * commands, `@` mentions, `:` emoji) and the rules are identical in every one of them: a trigger
- * character only counts at a word boundary, never inside a code block, never during a composition,
- * never across a selection. So the read moved here and takes the character as a parameter, rather
- * than being copied twice with two chances to drift.
+ * Phase 4 shipped this logic once, inside `slash.ts`, for `/`. Phase 5 needs it twice (`/` commands,
+ * `@` mentions) and the rules are identical in both: a trigger character only counts at a word
+ * boundary, never inside code, never during a composition, never across a selection. So the read moved
+ * here and takes the character as a parameter, rather than being copied with two chances to drift.
  *
  * Same posture as `sync.ts` and the file this was lifted from: *an invariant that lives inside a
  * `useEffect` is hopeful; an invariant that is a pure function is assertable.* Every rule below is a
@@ -16,7 +15,7 @@ import type { Editor } from "./engine";
 /** The characters a suggestion surface may open on. A closed set, not a `string`: each member owns a
  *  compiled pattern in {@link TRIGGER_PATTERN} and a surface that reads it, so an open type would let
  *  a caller name a trigger nothing answers to (AGENTS §4). */
-export type SuggestionTrigger = "/" | "@" | ":";
+export type SuggestionTrigger = "/" | "@";
 
 /** A live `<trigger>query` in the document. */
 export interface TriggerQuery {
@@ -49,35 +48,20 @@ const MAX_QUERY = 24;
  *
  * Each one says the same three things: the trigger opens a token (start of block or after whitespace),
  * the query runs to the caret, and the query may not contain the trigger again. That last clause is
- * what keeps `and/or`, `user@host.com` and `12:30` out of the menu.
+ * what keeps `and/or` and `user@host.com` out of the menu.
  *
- * **`:` is the one that admits a single interior SPACE, and that is a fix rather than a looseness.**
- * Every emoji in the curated set is NAMED in two or three words — "party popper", "thinking face",
- * "red heart" — and the menu shows those names, so refusing a space meant the surface advertised a
- * search term it could not accept: typing `:smiling face` closed the menu on the space bar and no
- * amount of continuing brought it back. One space, and the query must still OPEN with a non-space, so
- * `foo : bar` (a colon with nothing attached) still matches nothing and `12:30` still cannot match at
- * all — the colon there is not at a word boundary. Two spaces end it, which is what stops a menu
- * hanging over a sentence.
- *
- * The `+` on that first group is load-bearing with it: a bare `:` no longer produces an EMPTY query,
- * so "the user typed a colon" and "the user is searching" are different states — see
- * `EmojiMenu`, whose empty-result row must appear for the second and never for the first.
+ * **Neither query may hold a space.** A command and a handle are both single tokens, so a space is the
+ * end of the query rather than part of it — which is what stops a menu hanging over a sentence.
  */
 const TRIGGER_PATTERN: Record<SuggestionTrigger, RegExp> = {
   "/": /(?:^|\s)\/([^\s/]*)$/,
   "@": /(?:^|\s)@([^\s@]*)$/,
-  // The second word may be EMPTY (`[^\s:]*`, not `+`), so the space bar itself does not close the
-  // surface for one keystroke and then reopen it on the next letter — a one-frame blink is the same
-  // complaint as the vanishing this whole change is about. A SECOND space still ends the query,
-  // because the group runs once and cannot hold one.
-  ":": /(?:^|\s):([^\s:]+(?: [^\s:]*)?)$/,
 };
 
 /**
  * The `<trigger>query` under the caret, or `null`.
  *
- * Six reasons it is `null`, each one a case in the tests:
+ * Seven reasons it is `null`, each one a case in the tests:
  *
  * 1. **A selection.** A suggestion surface replaces text at a caret; with a range selected the same
  *    keystroke is a replacement, and there is nothing to filter against.
@@ -87,9 +71,12 @@ const TRIGGER_PATTERN: Record<SuggestionTrigger, RegExp> = {
  *    the same rule, applied to a second family of surfaces.
  * 3. **A code block.** Every one of these characters is punctuation there, not a command — and it is
  *    the one place a user is most likely to type paths, decorators and time literals.
- * 4. **The block cannot hold text** (an image, a horizontal rule).
- * 5. **No trigger at a word boundary before the caret** — see {@link TRIGGER_PATTERN}.
- * 6. **The query got too long** — see {@link MAX_QUERY}.
+ * 4. **An inline `code` run** — the same argument as 3, at mark scope rather than block scope. A
+ *    `<code>` span lives inside an ordinary paragraph, so `parent.type.spec.code` is false there and
+ *    the block rule alone let a menu open over `` `/usr` `` and `` `@decorator` ``.
+ * 5. **The block cannot hold text** (an image, a horizontal rule).
+ * 6. **No trigger at a word boundary before the caret** — see {@link TRIGGER_PATTERN}.
+ * 7. **The query got too long** — see {@link MAX_QUERY}.
  */
 export function readTriggerQuery(editor: Editor, trigger: SuggestionTrigger): TriggerQuery | null {
   if (editor.isDestroyed) return null;
@@ -104,6 +91,12 @@ export function readTriggerQuery(editor: Editor, trigger: SuggestionTrigger): Tr
   const parent = $from.parent;
   if (!parent.isTextblock) return null;
   if (parent.type.spec.code === true) return null;
+  // **And not inside an inline `code` RUN either.** The block rule above is not enough: a `<code>` span
+  // sits inside an ordinary paragraph, so its parent is not a code block and a menu opened over
+  // `` `/usr` `` and `` `@decorator` `` — the two shapes most likely to be written as inline code in the
+  // first place. The expression is Tiptap's own (`@tiptap/core`'s `InputRule` enforces the identical one
+  // before running an input rule), so the two cannot disagree about what "inside code" means.
+  if (($from.nodeBefore ?? $from.nodeAfter)?.marks.some((mark) => mark.type.spec.code) === true) return null;
 
   // The block's text up to the caret. `￼` (OBJECT REPLACEMENT CHARACTER) stands in for inline atoms so
   // that an image or a mention counts as one non-space character rather than collapsing to nothing —

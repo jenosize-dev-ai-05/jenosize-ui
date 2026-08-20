@@ -102,55 +102,6 @@ describe("readTriggerQuery — the at sign", () => {
     editor.commands.focus("end");
     expect(readTriggerQuery(editor, "@")).not.toBeNull();
     expect(readTriggerQuery(editor, "/")).toBeNull();
-    expect(readTriggerQuery(editor, ":")).toBeNull();
-  });
-});
-
-describe("readTriggerQuery — the colon", () => {
-  it("opens on a colon at a word boundary", () => {
-    expect(queryAtEnd("<p>nice :par</p>", ":")?.query).toBe("par");
-  });
-
-  it("does NOT open on a label — the colon is glued to the word before it", () => {
-    expect(queryAtEnd("<p>Note: something</p>", ":")).toBeNull();
-  });
-
-  it("does NOT open across a clock time", () => {
-    expect(queryAtEnd("<p>at 12:30</p>", ":")).toBeNull();
-  });
-
-  /* The space rules. Every emoji in the curated set is NAMED in two or three words, so a query that
-   * cannot hold a space advertises a search term it will not accept — which is what made the menu
-   * appear to close mid-word (`EmojiMenu`). One space, and only one. */
-
-  it("takes ONE interior space, so a two-word name is searchable", () => {
-    expect(queryAtEnd("<p>a :smiling face</p>", ":")?.query).toBe("smiling face");
-  });
-
-  it("survives the space bar itself, rather than blinking shut for one keystroke", () => {
-    // Typed rather than parsed: the HTML parser drops a text block's TRAILING space, so a fixture
-    // could not express the state this is about — the frame between the space and the next letter.
-    const editor = makeTestEditor("<p>a :smiling</p>");
-    editor.commands.focus("end");
-    editor.commands.insertContent(" ");
-    expect(readTriggerQuery(editor, ":")?.query).toBe("smiling ");
-  });
-
-  it("ends at a SECOND space, which is what stops a menu hanging over a sentence", () => {
-    expect(queryAtEnd("<p>a :smiling face with</p>", ":")).toBeNull();
-  });
-
-  it("still refuses a colon with nothing attached — the space rule did not widen that", () => {
-    // The query must OPEN with a non-space, so a bare `: ` is punctuation and not a search.
-    expect(queryAtEnd("<p>see : here</p>", ":")).toBeNull();
-    expect(queryAtEnd("<p>see :</p>", ":")).toBeNull();
-  });
-
-  it("is null for the other triggers when the query holds a space", () => {
-    const editor = makeTestEditor("<p>a :smiling face</p>");
-    editor.commands.focus("end");
-    expect(readTriggerQuery(editor, "/")).toBeNull();
-    expect(readTriggerQuery(editor, "@")).toBeNull();
   });
 });
 
@@ -163,7 +114,18 @@ describe("readTriggerQuery — the rules every trigger shares", () => {
   it("does NOT open inside a code block, for any trigger", () => {
     expect(queryAtEnd("<pre><code>/usr</code></pre>")).toBeNull();
     expect(queryAtEnd("<pre><code>@decorator</code></pre>", "@")).toBeNull();
-    expect(queryAtEnd("<pre><code>a :b</code></pre>", ":")).toBeNull();
+  });
+
+  /** The MARK, not the block — a separate rule, because a `<code>` run lives inside an ordinary
+   *  paragraph, so `parent.type.spec.code` is false there and the block rule alone let a menu open over
+   *  the two shapes most likely to be written as inline code in the first place. */
+  it("does NOT open inside an inline `code` run, for any trigger", () => {
+    expect(queryAtEnd("<p>run <code>/usr</code></p>")).toBeNull();
+    expect(queryAtEnd("<p>see <code>@decorator</code></p>", "@")).toBeNull();
+  });
+
+  it("still opens on the same text OUTSIDE the code run, so the rule is the mark and not the words", () => {
+    expect(queryAtEnd("<p>run /usr</p>")?.query).toBe("usr");
   });
 
   it("does NOT open with a range selected", () => {
