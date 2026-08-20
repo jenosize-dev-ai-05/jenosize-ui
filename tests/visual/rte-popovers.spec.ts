@@ -35,7 +35,8 @@ const STORY = {
   link: "#link-the-url-popover",
   image: "#image-url-and-alt-text",
   table: "#table-one-tool-two-surfaces",
-  strip: "#the-table-strip-eleven-ops-no-toolbar",
+  strip: "#the-table-strip-six-groups-no-toolbar",
+  styled: "#a-table-that-is-not-bland-fill-stripes-alignment-width",
 } as const;
 
 test.beforeEach(async ({ page }) => {
@@ -93,8 +94,8 @@ function editor(page: Page, section: string) {
 async function openTool(page: Page, section: string, tool: string, popupName: string) {
   await page.locator(section).getByRole("button", { name: tool, exact: true }).click();
   // `exact`, and it is load-bearing: Playwright matches an accessible name as a case-insensitive
-  // SUBSTRING by default, so "Table" also matches the op list's "Edit table" — i.e. a caret that
-  // landed in the wrong place would silently hand back the other state of the same surface.
+  // SUBSTRING by default, so a loose name would match a neighbouring surface — a caret that landed in
+  // the wrong place would silently hand back something else.
   const popup = page.getByRole("dialog", { name: popupName, exact: true });
   await expect(popup).toBeVisible();
   return popup;
@@ -115,16 +116,92 @@ test("the table insert grid fits its popover", async ({ page }) => {
   await expectNoSideScroll(popup);
 });
 
-test("the table op list fits its popover", async ({ page }) => {
+test("the table op MENU fits, at both levels", async ({ page }) => {
+  // Inside a table the tool opens a two-level `DropdownMenu` rather than the popover, and the Table
+  // button IS its trigger — which is what names the popup, and what makes a submenu possible at all
+  // (`TableMenu`'s header: an anchored menu registers no floating node id, so its first submenu reads
+  // as a sibling and closes the whole menu).
   await editor(page, STORY.table).getByText("action", { exact: true }).click();
+  await page.locator(STORY.table).getByRole("button", { name: "Table", exact: true }).click();
 
-  const popup = await openTool(page, STORY.table, "Table", "Edit table");
-  await expectNoSideScroll(popup);
+  /* Located by what it CONTAINS, not by a name — and that is a finding rather than a shortcut: the
+     popup is `aria-labelledby` the Table button, whose own name is an `aria-label` on an icon-only
+     control, and Chrome does not carry that through the reference (the menu is exposed with no name at
+     all). True of every icon-only-triggered `<DropdownMenu>` in the library, not of this menu. */
+  const menu = page.getByRole("menu").filter({ has: page.getByRole("menuitem", { name: "Delete table", exact: true }) });
+  await expectNoSideScroll(menu);
+
+  // Level 2 is a popup of its own, so it is measured on its own: a group whose ops are wider than the
+  // parent gets its own box, and nothing above proves anything about it.
+  //
+  // **Opened from the KEYBOARD, and that is not a style choice.** A pointer press on a submenu row is
+  // raced by Base UI's own hover-intent timing — under the suite's parallel workers the click landed
+  // and no submenu appeared, while the same step passed every time the file ran alone. ArrowRight on a
+  // focused branch is the one deterministic way in.
+  //
+  // **Focused explicitly, rather than arrowed to.** `ArrowDown` assumes the popup already holds focus
+  // AND that the first row is the one it lands on — two things "visible" does not promise. Both were
+  // true often enough to look deterministic and failed the moment this file shared workers with
+  // another spec driving the same dev server: the keypress went to the document, nothing opened, and
+  // the failure pointed at the assertion three lines below. Focusing the row states which branch is
+  // being opened instead of counting rows to it, so adding a group above it cannot silently retarget
+  // this test either — and two groups were added after it was written.
+  const branch = menu.getByRole("menuitem", { name: "Insert row or column", exact: true });
+  await expect(branch).toBeVisible();
+  await branch.focus();
+  await page.keyboard.press("ArrowRight");
+  const submenu = page.getByRole("menu").filter({ has: page.getByRole("menuitem", { name: "Add row above", exact: true }) });
+  await expectNoSideScroll(submenu);
+});
+
+test("the table STYLE submenu fits, and its clusters tick what the document says", async ({ page }) => {
+  // The one level-1 branch not derived from `TABLE_OPS` — three radio clusters and a row that hands
+  // over to another surface, so it is the widest level-2 popup the menu can open.
+  await editor(page, STORY.styled).getByText("One workspace", { exact: false }).click();
+
+  const strip = page.getByRole("dialog", { name: "Table controls", exact: true });
+  await strip.getByRole("button", { name: "Table style", exact: true }).click();
+
+  const menu = page.getByRole("menu").filter({ has: page.getByRole("menuitem", { name: "Cell fill", exact: true }) });
+  await expectNoSideScroll(menu);
+
+  // The ticks are read from the DOCUMENT, so this is also the proof that a stored `data-treatment`
+  // reaches the surface — the story's table is seeded striped.
+  await expect(menu.getByRole("menuitemradio", { name: "Striped", exact: true })).toHaveAttribute("aria-checked", "true");
+  await expect(menu.getByRole("menuitemradio", { name: "Grid", exact: true })).toHaveAttribute("aria-checked", "false");
+
+  // And that the fill row hands over rather than nesting a popover inside the menu — one surface at a
+  // time is the whole reason it is routed through the host.
+  await menu.getByRole("menuitem", { name: "Cell fill", exact: true }).click();
+  const fill = page.getByRole("dialog", { name: "Cell fill", exact: true });
+  await expectNoSideScroll(fill);
+});
+
+test("a style axis writes the document, and the paint follows", async ({ page }) => {
+  // The end-to-end claim, in a real browser: press a member, the attribute lands, the stylesheet
+  // repaints. jsdom can prove the first half and has no layout for the second.
+  const box = editor(page, STORY.styled);
+  await box.getByText("SSO, audit export", { exact: false }).click();
+
+  const strip = page.getByRole("dialog", { name: "Table controls", exact: true });
+  await strip.getByRole("button", { name: "Table style", exact: true }).click();
+  const menu = page.getByRole("menu").filter({ has: page.getByRole("menuitem", { name: "Cell fill", exact: true }) });
+  await menu.getByRole("menuitemradio", { name: "Plain", exact: true }).click();
+
+  const table = box.locator("table").first();
+  await expect(table).toHaveAttribute("data-treatment", "plain");
+  // `plain` drops every cell rule — the axis's whole visible claim, and the half a DOM assertion
+  // alone would miss.
+  const width = await table
+    .locator("td")
+    .first()
+    .evaluate((cell) => globalThis.getComputedStyle(cell).borderTopWidth);
+  expect(width).toBe("0px");
 });
 
 test("the table strip fits its popup", async ({ page }) => {
-  // Eleven ops and no toolbar: the strip is the widest surface the editor puts on screen, which is
-  // why it is the one that already wraps.
+  // Four group triggers plus a delete, and no toolbar. It was the widest surface the editor put on
+  // screen when it was eleven flat buttons, which is why it is the one that wraps.
   await editor(page, STORY.strip).getByText("md", { exact: true }).click();
 
   const popup = page.getByRole("dialog", { name: "Table controls", exact: true });

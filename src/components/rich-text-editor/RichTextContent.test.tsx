@@ -164,6 +164,43 @@ describe("sanitizeRichText", () => {
     expect(clean).toContain('rel="noopener noreferrer nofollow"');
   });
 
+  /* ── The table's own look. Every attribute below is a closed set the STYLESHEET interprets, so what
+     is proven here is that the sanitizer lets the paint through — a stripped `data-treatment` would
+     render a striped table as a plain grid the first time it was saved, which is the silent kind of
+     wrong this file exists to catch. */
+  it("keeps a table's treatment, a cell's vertical alignment and a cell's fill", () => {
+    const html = sanitizeRichText(
+      '<table data-treatment="striped"><tbody><tr><td data-valign="middle" class="jz-cell jz-cell--blue"><p>filled</p></td></tr></tbody></table>'
+    );
+    expect(html).toContain('data-treatment="striped"');
+    expect(html).toContain('data-valign="middle"');
+    expect(html).toContain("jz-cell jz-cell--blue");
+  });
+
+  it("keeps a cell's CUSTOM fill on its custom property, and refuses a url() in it", () => {
+    const kept = sanitizeRichText('<table><tbody><tr><td class="jz-cell jz-cell--custom" style="--jz-cell:#175cd3">x</td></tr></tbody></table>');
+    expect(kept).toContain("--jz-cell:#175cd3");
+
+    const forged = sanitizeRichText(
+      '<table><tbody><tr><td class="jz-cell jz-cell--gradient" style="--jz-cell-gradient:url(https://evil.test/x)">x</td></tr></tbody></table>'
+    );
+    expect(forged).not.toContain("url(");
+  });
+
+  it("drops a class on a cell that is not one of ours", () => {
+    const html = sanitizeRichText('<table><tbody><tr><td class="bg-red-500 jz-cell--blue">x</td></tr></tbody></table>');
+    expect(html).not.toContain("bg-red-500");
+    expect(html).toContain("jz-cell--blue");
+  });
+
+  it("keeps a cell's own text-align, which the schema has always been able to carry", () => {
+    // `@tiptap/extension-table` declares an `align` attribute on both cell types and renders it as an
+    // inline style — how a pasted markdown table carries its column alignment. Before `style` was
+    // allowed here it rendered in the editor and vanished the first time the document was written.
+    const html = sanitizeRichText('<table><tbody><tr><td style="text-align: right">x</td></tr></tbody></table>');
+    expect(html).toContain("text-align:right");
+  });
+
   it("drops a class that is not a code language — a document must not paint itself with host classes", () => {
     const clean = sanitizeRichText('<pre class="language-ts absolute inset-0 z-50"><code>x</code></pre>');
 

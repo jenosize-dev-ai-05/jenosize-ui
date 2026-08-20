@@ -35,6 +35,8 @@ import {
   ListIcon,
   ListOrderedIcon,
   ListTodoIcon,
+  MaximizeIcon,
+  MinimizeIcon,
   MinusIcon,
   PilcrowIcon,
   QuoteIcon,
@@ -95,7 +97,9 @@ export type RichTextTool =
   | "table"
   // phase 9 · colour
   | "textColor"
-  | "highlight";
+  | "highlight"
+  // phase 10 · the view — a tool that changes the CHROME rather than the document
+  | "fullscreen";
 
 /** Which extension a tool's command needs. Drives the dev-warn when a caller lists a tool whose
  *  extension is absent — never a silent no-op button, which is the one outcome worse than an error. */
@@ -133,7 +137,23 @@ export type ExtensionKey =
  * here rather than in a side-set at the render site is AGENTS §4: the member owns every behaviour
  * derived from it, in ONE table.
  */
-export type ToolKind = "toggle" | "action" | "select" | "popover";
+export type ToolKind = "toggle" | "action" | "select" | "popover" | "view";
+
+/**
+ * Which kinds have an ON state — i.e. which buttons carry `aria-pressed`.
+ *
+ * A `Record<ToolKind, …>` rather than a `kind === "toggle" || kind === "view"` at the call site, for
+ * the reason `Toolbar.tsx` already records about the `ACTION_ONLY` set it deleted: a hand-written
+ * membership list is a second table that drifts from the one it describes. Exhaustive, so a kind added
+ * later cannot ship without answering this question — and answering it wrong is an `action` announcing
+ * `aria-pressed="false"`, which is a lie about its role.
+ */
+const PRESSABLE_KIND: Record<ToolKind, boolean> = { toggle: true, view: true, action: false, select: false, popover: false };
+
+/** Whether a tool's button announces `aria-pressed` — see {@link PRESSABLE_KIND}. */
+export function isPressable(id: RichTextTool): boolean {
+  return PRESSABLE_KIND[TOOL_REGISTRY[id].kind];
+}
 
 /**
  * The two tools that render as a `<Select>`, and the three that open a surface.
@@ -150,6 +170,15 @@ export type ToolKind = "toggle" | "action" | "select" | "popover";
  */
 export type SelectTool = Extract<RichTextTool, "blockType" | "codeLanguage">;
 export type PopoverTool = Extract<RichTextTool, "link" | "image" | "table" | "textColor" | "highlight">;
+/**
+ * The tools whose effect is on the CHROME rather than on the document — today just `fullscreen`.
+ *
+ * They are the third kind the host has to dispatch, and they are dispatched for the same reason the
+ * popover tools are: the strip is memoised on a snapshot of the EDITOR, and neither the open surface
+ * nor the size of the box is a fact about the editor. `run` is inert on every one of them, exactly as
+ * it is on `link`.
+ */
+export type ViewTool = Extract<RichTextTool, "fullscreen">;
 
 /* Each membership set is derived from a `Record<Tool, true>` rather than written as an array, because a
  * record is EXHAUSTIVE: a member added to either union above fails to compile until it is listed here,
@@ -158,24 +187,42 @@ export type PopoverTool = Extract<RichTextTool, "link" | "image" | "table" | "te
  * (`unicorn/no-computed-property-existence-check`), and repeated `===` comparisons are too. */
 const SELECT_TOOL_SET: Record<SelectTool, true> = { blockType: true, codeLanguage: true };
 const POPOVER_TOOL_SET: Record<PopoverTool, true> = { link: true, image: true, table: true, textColor: true, highlight: true };
+const VIEW_TOOL_SET: Record<ViewTool, true> = { fullscreen: true };
 
 const SELECT_TOOLS = new Set<string>(Object.keys(SELECT_TOOL_SET));
 const POPOVER_TOOLS = new Set<string>(Object.keys(POPOVER_TOOL_SET));
+const VIEW_TOOLS = new Set<string>(Object.keys(VIEW_TOOL_SET));
 
 export function isSelectTool(id: RichTextTool): id is SelectTool {
   return SELECT_TOOLS.has(id);
 }
 
 /**
+ * The chrome state the view tools read, **keyed by the tool that owns it** — so `view[id]` IS that
+ * tool's on state and nothing anywhere re-derives a behaviour from the id string (AGENTS §4). A second
+ * view tool adds a member here by adding one to {@link ViewTool}, and the type makes the host supply
+ * it.
+ */
+export type RichTextViewState = Record<ViewTool, boolean>;
+
+export function isViewTool(id: RichTextTool): id is ViewTool {
+  return VIEW_TOOLS.has(id);
+}
+
+/**
  * Every surface the one-at-a-time popover channel can show.
  *
- * {@link PopoverTool} is the half that is ALSO a toolbar tool; `hrColor` is a surface with no button
- * on the band at all, because a divider's layout ops are deliberately not tool members — five
- * permanently-greyed buttons in every band toolbar is what `TableToolbar` and `LinkToolbar` already
- * refused, and the same argument covers this one. It still travels on the shared channel, because
- * "which surface is showing" has exactly one answer (`RichTextEditor`'s `popover` state).
+ * {@link PopoverTool} is the half that is ALSO a toolbar tool; `hrColor` and `cellColor` are surfaces
+ * with no button on the band at all, because a divider's layout ops and a table's style axes are
+ * deliberately not tool members — a dozen permanently-greyed buttons in every band toolbar is what
+ * `TableToolbar` and `LinkToolbar` already refused, and the same argument covers both. They still
+ * travel on the shared channel, because "which surface is showing" has exactly one answer
+ * (`RichTextEditor`'s `popover` state).
+ *
+ * `cellColor` is reached from the table menu's *Cell fill* row (both surfaces of it), and it writes
+ * every cell in the current selection — see `ColorPopover`'s `cell` target.
  */
-export type PopoverSurface = PopoverTool | "hrColor";
+export type PopoverSurface = PopoverTool | "hrColor" | "cellColor";
 
 export function isPopoverTool(id: RichTextTool): id is PopoverTool {
   return POPOVER_TOOLS.has(id);
@@ -221,6 +268,18 @@ export interface ToolSpec {
    *  has none: it renders as a `<Select>` showing the current block's name, so a glyph would be
    *  decoration competing with the text that already says it. */
   icon?: IconComponent;
+  /**
+   * The glyph shown while the tool is ON, where the two states are different ACTIONS rather than one
+   * state — `fullscreen` is the only tool with that shape and it is why this exists. Bold looks bold
+   * when it is on and its glyph never changes, because "bold" is what it is either way; a maximise
+   * button in full screen is a MINIMISE button, and drawing the expand arrows there is telling the
+   * user the wrong thing about what pressing it does.
+   *
+   * The accessible NAME does not flip with it. `aria-pressed` already carries the state, and a control
+   * that renames itself on press is a control a screen-reader user cannot find twice — so the tooltip
+   * still reads *Full screen*, exactly as Bold's still reads *Bold*.
+   */
+  iconActive?: IconComponent;
   /** Key into {@link RICH_TEXT_EDITOR_LABELS} — the accessible name AND the tooltip. */
   label: StringLabelKey;
   /**
@@ -252,6 +311,17 @@ export interface ToolSpec {
  * again before a command that moves the caret — otherwise formatting applies and the user's next
  * keystroke lands in the page, not the document. */
 const chain = (editor: Editor) => editor.chain().focus();
+
+/**
+ * The list-item node the caret actually sits in.
+ *
+ * A task list's item is `taskItem`, not `listItem` — two different node types, and `sinkListItem` /
+ * `liftListItem` take the type by NAME. So `indent`/`outdent` hard-coded to `"listItem"` were dead
+ * inside a checklist: `can()` answered `false`, the buttons greyed, and the tools looked broken while
+ * `Tab`/`Shift-Tab` (which `TaskItem` binds to the SAME commands, passing its own name) kept working.
+ * That mismatch is the whole bug — the caret has to choose the name.
+ */
+const itemType = (editor: Editor) => (editor.isActive("taskItem") ? "taskItem" : "listItem");
 
 /**
  * Clear formatting over the selection — or, when there is none, over the **whole block the caret
@@ -424,18 +494,18 @@ export const TOOL_REGISTRY: Record<RichTextTool, ToolSpec> = {
     // Indent in a ProseMirror document is list NESTING, not a margin — there is no indent property
     // to increment on a paragraph. So it sinks the list item, and is unavailable outside a list
     // rather than pretending to do something.
-    run: (e) => chain(e).sinkListItem("listItem").run(),
+    run: (e) => chain(e).sinkListItem(itemType(e)).run(),
     isActive: () => false,
-    isDisabled: (e) => !e.can().sinkListItem("listItem"),
+    isDisabled: (e) => !e.can().sinkListItem(itemType(e)),
   },
   outdent: {
     icon: IndentDecreaseIcon,
     label: "outdent",
     requires: ["listItem"],
     kind: "action",
-    run: (e) => chain(e).liftListItem("listItem").run(),
+    run: (e) => chain(e).liftListItem(itemType(e)).run(),
     isActive: () => false,
-    isDisabled: (e) => !e.can().liftListItem("listItem"),
+    isDisabled: (e) => !e.can().liftListItem(itemType(e)),
   },
 
   link: {
@@ -655,6 +725,28 @@ export const TOOL_REGISTRY: Record<RichTextTool, ToolSpec> = {
     run: () => {},
     isActive: (e) => e.isActive("highlight"),
   },
+  /**
+   * The one tool that formats nothing.
+   *
+   * `requires: []` is honest rather than lazy: full screen is a property of the BOX, so there is no
+   * extension whose absence could make it a no-op — which is also why `warnMissingExtensions` has
+   * nothing to say about it. `run` is inert and `isActive` answers `false` for the same reason
+   * `link`'s do: the editor cannot know either answer. The host dispatches it through
+   * {@link isViewTool} and supplies the on state from {@link RichTextViewState}.
+   *
+   * **No `slash` entry.** The slash menu inserts and converts BLOCKS — every row there changes the
+   * document, and a row that resized the window instead would be the one command in the menu you
+   * cannot undo with ⌘Z.
+   */
+  fullscreen: {
+    icon: MaximizeIcon,
+    iconActive: MinimizeIcon,
+    label: "fullscreen",
+    requires: [],
+    kind: "view",
+    run: () => {},
+    isActive: () => false,
+  },
 };
 
 /**
@@ -835,6 +927,9 @@ export const TOOLBAR_PRESETS: Record<"basic" | "full", readonly (readonly RichTe
     ["blockquote", "codeBlock", "codeLanguage", "hr"],
     ["link", "image", "table", "clearFormat"],
     ["undo", "redo"],
+    // Its own group, at the end, because it is the one button here that does not touch the document —
+    // a view control interleaved with the formatting ones reads as a formatting one.
+    ["fullscreen"],
   ],
 };
 

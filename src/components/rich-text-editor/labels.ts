@@ -38,19 +38,6 @@ export const RICH_TEXT_EDITOR_LABELS = {
    *  directory result is an ANSWER, and a surface that closed instead would read as the feature being
    *  broken. The SLASH menu still has no equivalent — there, no rows means the character was prose. */
   mentionEmpty: "No matches",
-  /** The `:` menu's `role="listbox"`. */
-  emojiMenu: "Insert emoji",
-  /**
-   * The `:` menu's own empty result — and it exists for the reason `mentionEmpty` gives, arrived at
-   * the hard way.
-   *
-   * The emoji menu used to be grouped with the slash menu as "no rows means the character was prose".
-   * That reading only held for a bare colon: past two characters the user is plainly searching, and
-   * closing the surface on a query that happened to match nothing is what made the menu appear to
-   * vanish mid-word (`EmojiMenu` records the keystroke-by-keystroke measurement). Below the floor the
-   * key is not read at all, so a lone `:` still opens nothing.
-   */
-  emojiEmpty: "No emoji found",
 
   /* ------------------------------------------------------------------ marks */
   bold: "Bold",
@@ -138,6 +125,10 @@ export const RICH_TEXT_EDITOR_LABELS = {
   /** The highlight grid's equivalent. Separate from {@link colorSwatch} because the two grids are on
    *  screen at different times and "Highlight blue" is not "Text colour blue". */
   markSwatch: (ctx: { color: string }) => `Highlight ${ctx.color}`,
+  /** The cell grid's equivalent. A third key rather than reusing {@link markSwatch}, even though the
+   *  two grids paint from the SAME `--color-prose-*-mark` roles: what is being coloured is a table
+   *  cell, not a run of text, and "Highlight blue" over a cell would name the wrong object. */
+  cellSwatch: (ctx: { color: string }) => `Cell fill ${ctx.color}`,
 
   /**
    * The two group headings in the colour surface.
@@ -217,14 +208,27 @@ export const RICH_TEXT_EDITOR_LABELS = {
    *  no width at all, so there is no percentage to read out — see `applyImageWidth`. */
   imageNaturalWidth: "Image at its natural size",
 
+  /* ------------------------------------------------------------------ the view */
+  /** The full-screen toggle's name — and it does NOT flip to "Exit full screen" when it is on. The
+   *  button carries `aria-pressed`, which is what states the mode, and a control that renames itself
+   *  on press is one a screen-reader user cannot find twice. The GLYPH flips (see `ToolSpec.iconActive`),
+   *  because sighted users read the arrows as the action rather than the state. */
+  fullscreen: "Full screen",
+
   /* ------------------------------------------------------------------ table */
   table: "Table",
-  /** The popover's heading while the caret is inside a table — the op list rather than the insert grid. */
-  tableEdit: "Edit table",
   tableRows: "Rows",
   tableColumns: "Columns",
   tableHeaderRow: "Header row",
   tableInsert: "Insert table",
+  /** **Level 1 of the table menu — the four group names**, which are also the tooltips on the floating
+   *  strip's four group triggers. Each one names the AXIS PAIR rather than the group's internal key
+   *  ("Insert row or column", not "Insert"): a submenu row and a tooltip are both read on their own,
+   *  with nothing beside them to say what is being inserted. */
+  tableGroupInsert: "Insert row or column",
+  tableGroupDelete: "Delete row or column",
+  tableGroupCells: "Merge or split cells",
+  tableGroupHeader: "Header row or column",
   tableAddRowBefore: "Add row above",
   tableAddRowAfter: "Add row below",
   tableAddColumnBefore: "Add column left",
@@ -240,9 +244,55 @@ export const RICH_TEXT_EDITOR_LABELS = {
   tableToggleHeaderRow: "Toggle header row",
   tableToggleHeaderColumn: "Toggle header column",
   tableDelete: "Delete table",
+  /**
+   * The three grips — a bar per column along the table's top edge, one per row down its left, and the
+   * corner that takes every cell.
+   *
+   * A `Label<Ctx>` for the two that name a band, because the band's NUMBER is the hole in the sentence
+   * and a `{token}` grammar could not express a language that orders it differently. The ctx carries an
+   * already-formatted display string (the component decides that it is 1-based and how it is written),
+   * never an index — same rule the colour swatch labels follow.
+   */
+  tableSelectColumn: (ctx: { index: string }) => `Select column ${ctx.index}`,
+  tableSelectRow: (ctx: { index: string }) => `Select row ${ctx.index}`,
+  /** The corner grip. "All cells" rather than "table": what it selects is every CELL, which is what the
+   *  ops act on — selecting the table as a NODE is a different thing this does not do. */
+  tableSelectAll: "Select all cells",
   /** The floating strip under a table the caret is inside. A SECOND `role="toolbar"` on the page, so it
    *  must not answer to the band's name — two toolbars called "Text formatting" is a list a screen
    *  reader user cannot navigate. Same rule as `bubbleToolbar` / `imageToolbar` / `linkToolbar`. */
+  /** **Level 1 · the two style groups.** They name an axis pair for the reason the four structural
+   *  groups do — a submenu row and a strip tooltip are both read with nothing beside them. */
+  tableGroupMove: "Move row or column",
+  tableGroupStyle: "Table style",
+  tableMoveRowUp: "Move row up",
+  tableMoveRowDown: "Move row down",
+  tableMoveColumnLeft: "Move column left",
+  tableMoveColumnRight: "Move column right",
+  /** The three sub-headings inside the style group. Each names the axis, so the members below it can
+   *  be one word each without losing what they are one word ABOUT. */
+  /** Heading for the treatment cluster. "Table" rather than "Rows": the axis decides how the whole
+   *  grid is ruled — `Grid` is not a statement about rows at all — and the members below it are the
+   *  three looks. */
+  tableTreatment: "Table",
+  tableCellAlign: "Vertical alignment",
+  tableColumnWidth: "Column width",
+  /** The treatment members. "Grid" is the resting state and has a real name for the reason the union
+   *  does (AGENTS §4 — the neither state gets a name), so a reader can choose it back deliberately
+   *  rather than hunting for an off switch. */
+  tableTreatmentGrid: "Grid",
+  tableTreatmentStriped: "Striped",
+  tableTreatmentPlain: "Plain",
+  tableAlignTop: "Top",
+  tableAlignMiddle: "Middle",
+  tableAlignBottom: "Bottom",
+  tableWidthAuto: "Auto",
+  tableWidthNarrow: "Narrow",
+  tableWidthWide: "Wide",
+  /** The colour surface a cell opens — the THIRD target of the one shared grid, after the two text
+   *  marks and the divider. It names what is filled ("Cell"), never how, because the same surface
+   *  offers a palette name, a literal and a gradient. */
+  tableCellFill: "Cell fill",
   tableToolbar: "Table controls",
 
   /* ------------------------------------------------------------------ the divider's own strip */

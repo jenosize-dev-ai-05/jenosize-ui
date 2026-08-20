@@ -88,6 +88,14 @@ function headless(content: string): Editor {
   return editor;
 }
 
+/** The same thing on the REAL extension set — for a case whose fixture uses a node StarterKit does not
+ *  ship (a task list), where `headless()` would silently parse it as something else and pass. */
+function fullEditor(content: string): Editor {
+  const editor = new Editor({ extensions: buildExtensions({ placeholder: undefined, editable: true, maxLength: undefined }), content });
+  live.push(editor);
+  return editor;
+}
+
 /** The classes on the element `PROSE`/`PROSE_NUMBERING` land on — the editable region's PARENT, since
  *  `EditorContent` renders the wrapper and ProseMirror owns the `.ProseMirror` node inside it. */
 function proseClasses(prose: HTMLElement): string[] {
@@ -343,6 +351,45 @@ describe("RichTextEditor — the toolbar", () => {
       expect(readSnapshot(editor, ["indent"]).disabled.indent).toBe(true);
       // Undo with an empty history is the other honest disabled case.
       expect(readSnapshot(editor, ["undo"]).disabled.undo).toBe(true);
+    } finally {
+    }
+  });
+
+  it("indent/outdent reach a TASK list — its item is `taskItem`, not `listItem`", () => {
+    // The reported bug: with the caret in a nested checklist row, "Decrease indent" was greyed out
+    // while `Shift-Tab` unnested it happily. Both commands take the item type BY NAME, and the tools
+    // named `listItem` unconditionally — so inside a task list `can()` answered about a node type the
+    // caret was nowhere near. The tools must read the type from the caret.
+    // NOT `headless()`: that fixture is bare StarterKit, which has no TaskList — the markup below
+    // would parse as an ordinary bullet list and the case would pass against the bug it is here for.
+    const editor = fullEditor(
+      '<ul data-type="taskList">' +
+        '<li data-type="taskItem" data-checked="false"><p>one</p></li>' +
+        '<li data-type="taskItem" data-checked="false"><p>two</p>' +
+        '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>nested</p></li></ul>' +
+        "</li>" +
+        "</ul>"
+    );
+    try {
+      expect(editor.getText()).toContain("nested"); // parsed — the fixture really is a task list
+
+      let pos = -1;
+      editor.state.doc.descendants((node, p) => {
+        if (node.isText && node.text === "nested") pos = p;
+        return true;
+      });
+      editor.commands.setTextSelection(pos + 1);
+
+      const snap = readSnapshot(editor, ["indent", "outdent"]);
+      // Already one level deep, so it can come back up...
+      expect(snap.disabled.outdent).toBe(false);
+      // ...and it is the FIRST child of its sublist, so it cannot sink further. That pair is what
+      // proves the answer is being computed about `taskItem` and not merely defaulting to "enabled".
+      expect(snap.disabled.indent).toBe(true);
+
+      // And the command it reports on actually runs.
+      TOOL_REGISTRY.outdent.run(editor);
+      expect(editor.getHTML()).not.toContain('<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>nested</p>');
     } finally {
     }
   });
@@ -1856,5 +1903,283 @@ describe("RichTextEditor — replacing a picture with a link", () => {
 
     expect(screen.queryByRole("button", { name: RICH_TEXT_EDITOR_LABELS.imageToLink })).toBeNull();
     expect(screen.queryByRole("button", { name: RICH_TEXT_EDITOR_LABELS.imageRemove })).toBeNull();
+  });
+});
+
+/**
+ * **The Table button is TWO controls, and which one it is depends on the caret.**
+ *
+ * Outside a table it opens the insert popover (a `dialog`); inside one it is the TRIGGER of the
+ * two-level op menu. That difference is the whole point of `table` being one tool rather than eleven,
+ * and it is asserted through the accessible surface rather than through internals — `aria-haspopup`
+ * is what a screen reader is told, and it is also the attribute whose absence proved that a `Tooltip`
+ * wrapped inside `ToolButton` was swallowing the trigger's props (see `ToolButtonFace`).
+ */
+describe("RichTextEditor — the table tool's two surfaces", () => {
+  it("outside a table the button opens a popover, and claims no popup menu", async () => {
+    const user = userEvent.setup();
+    render(<RichTextEditor label="Body" toolbar={[["table"]]} value="<p>plain</p>" />);
+    await findProse();
+
+    const button = screen.getByRole("button", { name: "Table" });
+    expect(button).not.toHaveAttribute("aria-haspopup", "menu");
+
+    await user.click(button);
+    expect(await screen.findByRole("dialog", { name: "Table" }, { timeout: 5000 })).toBeInTheDocument();
+  });
+
+  /* The IN-table half of this pair is not here, and cannot be: putting the caret in a cell means
+     clicking one, ProseMirror resolves a click through `posAtCoords`, and jsdom has no geometry. The
+     menu's own structure is pinned in `TableMenu.test.tsx` (selection set programmatically) and the
+     WIRING — the button becoming that menu's trigger — in `tests/visual/rte-popovers.spec.ts`, where a
+     real browser can click a cell. */
+});
+
+/**
+ * **Full screen — a positioned overlay, never the platform's Fullscreen API.**
+ *
+ * jsdom implements neither `requestFullscreen` nor layout, so what is asserted here is the whole of
+ * what this feature IS outside the browser: the tool's pressed state, the state channel (self-driving
+ * vs controlled), the Escape contract, and the body lock. Where the box actually lands on screen is a
+ * geometric claim and belongs to `tests/visual/`, per this file's header.
+ */
+/** The shell while it is in full screen — the box the mode moves. Read through the data hook rather
+ *  than by walking parents, which would pin the component's DOM shape into a test about behaviour. */
+const fullscreenShell = () => document.querySelector("[data-fullscreen]");
+
+describe("RichTextEditor — full screen", () => {
+  it("the tool is a toggle: it announces its state and flips the box", async () => {
+    const user = userEvent.setup();
+    render(<RichTextEditor label="Body" value="<p>x</p>" toolbar={[["fullscreen"]]} />);
+    await findProse();
+
+    const button = screen.getByRole("button", { name: "Full screen" });
+    // `aria-pressed` and not a name change: the mode is state, and a control that renames itself on
+    // press is one a screen-reader user cannot find twice (see `ToolSpec.iconActive`).
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(fullscreenShell()).toBeNull();
+
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(fullscreenShell()).not.toBeNull();
+
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(fullscreenShell()).toBeNull();
+  });
+
+  it("is in the `full` preset and out of `basic`", () => {
+    expect(TOOLBAR_PRESETS.full.flat()).toContain("fullscreen");
+    // `basic` is frozen by design — it is what a comment box needs, and a comment box that can take
+    // over the screen is not one of those things.
+    expect(TOOLBAR_PRESETS.basic.flat()).not.toContain("fullscreen");
+  });
+
+  it("controlled: the prop wins, and every request is reported", async () => {
+    const user = userEvent.setup();
+    const onFullscreenChange = vi.fn();
+    render(<RichTextEditor label="Body" value="<p>x</p>" toolbar={[["fullscreen"]]} fullscreen={false} onFullscreenChange={onFullscreenChange} />);
+    await findProse();
+
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(onFullscreenChange).toHaveBeenCalledWith(true);
+    // The caller said `false` and did not change their mind, so the box did not move — the same
+    // contract a controlled `value` keeps.
+    expect(fullscreenShell()).toBeNull();
+    expect(screen.getByRole("button", { name: "Full screen" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("Escape leaves full screen, and does nothing when it is off", async () => {
+    const user = userEvent.setup();
+    const onFullscreenChange = vi.fn();
+    render(<RichTextEditor label="Body" value="<p>x</p>" toolbar={[["fullscreen"]]} onFullscreenChange={onFullscreenChange} />);
+    // Focus goes to the document first: the listener is a NATIVE one on the shell, so it only ever
+    // sees keys pressed inside the box — which is the whole reason a portalled popover's Escape
+    // cannot reach it. A key pressed at `document.body` is not in the box.
+    const prose = await findProse();
+    prose.focus();
+
+    // Off: the key belongs to whatever else wants it.
+    await user.keyboard("{Escape}");
+    expect(onFullscreenChange).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(fullscreenShell()).not.toBeNull();
+
+    prose.focus();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(fullscreenShell()).toBeNull());
+    expect(onFullscreenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("while the find band is open, Escape belongs to the search", async () => {
+    const user = userEvent.setup();
+    render(<RichTextEditor label="Body" value="<p>x</p>" toolbar={[["fullscreen"]]} findReplace />);
+    const prose = await findProse();
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+
+    // Entering focuses the document, and **ProseMirror's focus lands asynchronously** — measured, not
+    // assumed: an `activeElement` read on the next line still says `body`. So the test waits for it
+    // rather than racing it; a ⌘F sent into that gap opens the band and then has its focus taken back
+    // by the editor a tick later, which is what made this case fail only under the full file's
+    // parallelism.
+    await waitFor(() => expect(prose).toHaveFocus());
+    await user.keyboard("{Meta>}f{/Meta}");
+    const band = await screen.findByRole("search", { name: "Find and replace" }, { timeout: 5000 });
+    // Wait for the band to actually HOLD focus before pressing the key it is about to arbitrate.
+    // Entering full screen focuses the document (see the focus effect), and ProseMirror's focus can
+    // land a tick late — so a press sent the instant the band appears is a race, and one that only
+    // shows up under the full file's parallelism.
+    await waitFor(() => expect(within(band).getByLabelText("Find")).toHaveFocus());
+    await user.keyboard("{Escape}");
+
+    // The band closed; the box did not. Two surfaces answering to one key is what this ordering
+    // avoids — and the band's own Escape is React-handled, so `defaultPrevented` cannot arbitrate it.
+    await waitFor(() => expect(band).not.toBeInTheDocument());
+    expect(fullscreenShell()).not.toBeNull();
+  });
+
+  /**
+   * **The exit has to be reachable from wherever the mode was entered.** All three of these were live
+   * defects, found by driving the real thing rather than by reading it: entering from a caller's own
+   * button left focus on an element the overlay had just covered, Tab walked out of the box into
+   * controls nobody could see, and a controlled `fullscreen` with no handler could not be left at all
+   * (that last one is a compile error now — `RichTextEditor.test-d.tsx`).
+   */
+  it("moves focus into the box when the mode is entered from outside it", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Somewhere else</button>
+        <RichTextEditor label="Body" value="<p>x</p>" toolbar={[["fullscreen"]]} />
+      </>
+    );
+    const prose = await findProse();
+
+    // Focus starts on a control OUTSIDE the editor — the shape of a caller's own "Write in full
+    // screen" button, which the overlay is about to cover.
+    const outside = screen.getByRole("button", { name: "Somewhere else" });
+    outside.focus();
+    expect(outside).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+    // ProseMirror's focus lands asynchronously — see the find-band case.
+    await waitFor(() => expect(prose).toHaveFocus());
+  });
+
+  it("puts focus back where it came from on the way out", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Somewhere else</button>
+        <RichTextEditor label="Body" value="<p>x</p>" toolbar={[["fullscreen"]]} />
+      </>
+    );
+    const prose = await findProse();
+
+    const outside = screen.getByRole("button", { name: "Somewhere else" });
+    outside.focus();
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+    // Let the entering focus land before leaving — ProseMirror's is asynchronous, so an exit inside
+    // that gap has its restore stomped by a focus call that was already in flight.
+    await waitFor(() => expect(prose).toHaveFocus());
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+
+    // Not `body`: dropping focus there restarts a keyboard user at the top of a page they were
+    // halfway down.
+    await waitFor(() => expect(outside).toHaveFocus());
+  });
+
+  it("makes the page behind it inert, and only what it marked", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <>
+        <button type="button">Behind the overlay</button>
+        <RichTextEditor label="Body" value="<p>x</p>" toolbar={[["fullscreen"]]} />
+      </>
+    );
+    await findProse();
+    const behind = screen.getByRole("button", { name: "Behind the overlay" });
+    // A pre-existing `inert` somebody else owns, which must survive the round trip untouched.
+    const theirs = document.createElement("div");
+    theirs.setAttribute("inert", "");
+    container.append(theirs);
+
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(behind).toHaveAttribute("inert");
+    // The editor's own box is never marked — it is the thing that stays reachable.
+    expect(document.querySelector("[data-fullscreen]")).not.toHaveAttribute("inert");
+
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(behind).not.toHaveAttribute("inert");
+    expect(theirs).toHaveAttribute("inert");
+  });
+
+  it("locks the page behind it, and hands the lock back untouched", async () => {
+    const user = userEvent.setup();
+    document.body.style.overflow = "scroll";
+    render(<RichTextEditor label="Body" value="<p>x</p>" toolbar={[["fullscreen"]]} />);
+    await findProse();
+
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(document.body.style.overflow).toBe("hidden");
+
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+    // Restored, not cleared — an editor inside a host that already locked the body must not unlock it.
+    expect(document.body.style.overflow).toBe("scroll");
+    document.body.style.overflow = "";
+  });
+
+  it("a strip with no view channel drops the tool rather than rendering it dead", async () => {
+    const editor = headless("<p>x</p>");
+    render(
+      <ToolbarView
+        editor={editor}
+        groups={[["bold", "fullscreen"]]}
+        size="md"
+        labels={defaultLabels}
+        snapshot={readSnapshot(editor, ["bold", "fullscreen"])}
+        disabled={false}
+        ariaLabel="Text formatting"
+        onOpenPopover={() => {}}
+      />
+    );
+    expect(screen.getByRole("button", { name: "Bold" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
+  });
+});
+
+/** The scroller wearing the measure — the prose is capped INSIDE it, so the padding, the drag gutter
+ *  and the scrollbar stay with the box. */
+const measuredBox = () => document.querySelector<HTMLElement>("[style*='--jz-rte-measure']");
+
+describe("RichTextEditor — maxWidth", () => {
+  it("caps and centres the document column", async () => {
+    render(<RichTextEditor label="Body" value="<p>x</p>" maxWidth={720} />);
+    await findProse();
+    const box = measuredBox();
+    expect(box).not.toBeNull();
+    expect(box?.style.getPropertyValue("--jz-rte-measure")).toBe("720px");
+    // A complete literal, because Tailwind scans source TEXT — an interpolated `max-w-[720px]` would
+    // compile to nothing at all and this assertion is what says the class is the one that ships.
+    expect(box?.className).toContain("[&_.ProseMirror]:max-w-[var(--jz-rte-measure)]");
+    expect(box?.className).toContain("[&_.ProseMirror]:mx-auto");
+  });
+
+  it("is uncapped by default, and `null` is the named way to say so", async () => {
+    const { rerender } = render(<RichTextEditor label="Body" value="<p>x</p>" />);
+    await findProse();
+    expect(measuredBox()).toBeNull();
+
+    rerender(<RichTextEditor label="Body" value="<p>x</p>" maxWidth={null} />);
+    expect(measuredBox()).toBeNull();
+  });
+
+  it("warns on a width that is not a positive integer, rather than clamping it", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<RichTextEditor label="Body" value="<p>x</p>" maxWidth={0} />);
+    await findProse();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("`maxWidth` must be a positive integer"));
+    warn.mockRestore();
   });
 });

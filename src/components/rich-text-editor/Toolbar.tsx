@@ -33,17 +33,23 @@ import { Separator } from "../separator/Separator";
 import { Tooltip } from "../tooltip/Tooltip";
 
 import { preventFocusSteal } from "./range";
+import { TableMenu } from "./TableMenu";
 import {
   BLOCK_TYPES,
   BLOCK_TYPE_ORDER,
   CODE_LANGUAGES,
   CODE_LANGUAGE_ORDER,
   isPopoverTool,
+  isPressable,
   isSelectTool,
+  isViewTool,
   readCodeLanguage,
   TOOL_REGISTRY,
+  type PopoverSurface,
   type PopoverTool,
+  type RichTextViewState,
   type SelectTool,
+  type ViewTool,
   type RichTextBlockType,
   type RichTextCodeLanguage,
   type RichTextTool,
@@ -246,7 +252,20 @@ export const BUTTON_SIZE: Record<ControlSize, string> = {
 
 /* ------------------------------------------------------------------ one control */
 
-interface ToolButtonProps {
+/**
+ * A toolbar button, and — for the one tool that needs it — **something a popup can be rendered
+ * THROUGH.**
+ *
+ * The rest props are what make that possible, and they are not decoration: Base UI's `render` hands a
+ * trigger's props (`aria-haspopup`, `aria-expanded`, `aria-controls`, `id`, `ref`, its own handlers) to
+ * whatever element it is given, and a component that does not forward them absorbs the lot silently.
+ * Measured: with `<TableMenu trigger={<ToolButton …/>}>` and no forwarding, the button rendered with no
+ * `aria-haspopup` at all and clicking it did nothing — the menu was mounted and could never be opened.
+ * They are spread LAST so the caller's handlers win outright rather than being deleted by ours (AGENTS
+ * §4 · post-spread), and Base UI's own `mergeProps` chains the event handlers rather than replacing
+ * them, so `preventFocusSteal` still runs alongside the trigger's `mousedown`.
+ */
+interface ToolButtonProps extends Omit<React.ComponentPropsWithRef<"button">, "id" | "disabled" | "className" | "children"> {
   id: RichTextTool;
   size: ControlSize;
   labels: Labels;
@@ -256,22 +275,40 @@ interface ToolButtonProps {
    * Runs the tool, and hands over **the button that was pressed** — which is what a `popover` tool's
    * surface anchors to.
    *
+   * **Optional, because one button is not a runner:** the Table button, while the caret is inside a
+   * table, is the TRIGGER of the two-level op menu (`TableMenu`), so the click belongs to Base UI's
+   * menu and a handler of ours would fight it.
+   *
    * It arrives as the click's `currentTarget` rather than through a pre-bound ref, and that changed in
    * phase 4 for a concrete reason: a bubble toolbar renders the SAME strip a second time, so one ref
    * per popover tool would have had two elements racing to claim it and the surface would have opened
    * under whichever mounted last. An element passed at press time cannot be ambiguous.
    */
-  onRun: (id: RichTextTool, element: HTMLElement) => void;
+  onRun?: (id: RichTextTool, element: HTMLElement) => void;
 }
 
 /**
+ * The button's FACE — the element itself, with no tooltip around it.
+ *
+ * It is split out because **a Base UI popup trigger has to be handed the ELEMENT, and a `<Tooltip>`
+ * wrapped INSIDE our own component swallows what the popup needs.** Measured, with
+ * `<TableMenu trigger={<ToolButton …/>}>`: the popup opened and was even `aria-labelledby` the button
+ * (that only needs the id, which travels as a plain prop) — but the trigger stayed
+ * `aria-expanded="false"`, i.e. Base UI never got the trigger ELEMENT, so the menu registered no
+ * floating node id and its first submenu read as a SIBLING and closed the whole menu (`TableMenu`'s
+ * header has the full trace). The documented composition is the other order —
+ * `trigger={<Tooltip …><button/></Tooltip>}`, tooltip OUTSIDE, which `<Tooltip>` supports by
+ * forwarding every prop it does not name — and that is what {@link TableMenuTrigger} builds.
+ *
  * `aria-pressed` is set only for tools that HAVE an on state. An action (undo, clear formatting)
- * announcing `aria-pressed="false"` would claim to be a toggle that is currently off, which is a
- * lie about its role — so those get no `aria-pressed` at all rather than a `false`.
+ * announcing `aria-pressed="false"` would claim to be a toggle that is currently off, which is a lie
+ * about its role — so those get no `aria-pressed` at all rather than a `false`.
  */
-function ToolButton({ id, size, labels, active, disabled, onRun }: ToolButtonProps) {
+function ToolButtonFace({ id, size, labels, active, disabled, onRun, onClick, onMouseDown, ...rest }: ToolButtonProps) {
   const spec = TOOL_REGISTRY[id];
-  const Icon = spec.icon;
+  // The ON glyph where the member declares one — the two states are different ACTIONS there, not one
+  // state (see `ToolSpec.iconActive`). `??` and not `||`: a member either declares it or does not.
+  const Icon = (active ? spec.iconActive : undefined) ?? spec.icon;
   if (!Icon) return null;
 
   const name = labels[spec.label];
@@ -279,23 +316,86 @@ function ToolButton({ id, size, labels, active, disabled, onRun }: ToolButtonPro
   // whose comment claimed it was "derived from the registry" — it was not, it was a second list that
   // could drift from the table it described. `action` being a real member of `ToolKind` is what makes
   // this one lookup instead (AGENTS §4: the member owns every behaviour derived from it, in ONE table).
-  const isToggle = spec.kind === "toggle";
+  const isToggle = isPressable(id);
 
   return (
-    <Tooltip content={spec.shortcut ? labels.shortcut({ name, keys: formatShortcut(spec.shortcut, isApplePlatform()) }) : name}>
-      <BaseToolbar.Button
-        // The glyph is the component's OWN fixed mark, not a caller slot, so it keeps `aria-hidden`
-        // and the button carries the name (AGENTS §4 slots).
-        aria-label={name}
-        aria-pressed={isToggle ? active : undefined}
-        disabled={disabled}
-        className={cn(BUTTON, BUTTON_SIZE[size], CONTROL_ICON[size], active && BUTTON_ON)}
-        onClick={(event) => onRun(id, event.currentTarget)}
-        {...preventFocusSteal}
-      >
-        <Icon aria-hidden />
-      </BaseToolbar.Button>
+    <BaseToolbar.Button
+      // The glyph is the component's OWN fixed mark, not a caller slot, so it keeps `aria-hidden`
+      // and the button carries the name (AGENTS §4 slots).
+      aria-label={name}
+      aria-pressed={isToggle ? active : undefined}
+      disabled={disabled}
+      className={cn(BUTTON, BUTTON_SIZE[size], CONTROL_ICON[size], active && BUTTON_ON)}
+      /* **Both handlers run, and they are chained by hand rather than by spread order** — because
+         either order of a bare spread silently deletes one of them, and each deletion is a shipped bug
+         we watched: `{...rest}` AFTER our own `onClick` replaced it, so Bold stopped bolding; before
+         it, the popup's own handler went instead, so the menu stopped opening. `preventFocusSteal` is
+         chained the same way, and it must stay FIRST so the caret survives the press whatever the
+         wrapper does next. */
+      onClick={(event) => {
+        onRun?.(id, event.currentTarget);
+        onClick?.(event);
+      }}
+      onMouseDown={(event) => {
+        preventFocusSteal.onMouseDown(event);
+        onMouseDown?.(event);
+      }}
+      {...rest}
+    >
+      <Icon aria-hidden />
+    </BaseToolbar.Button>
+  );
+}
+
+/** The tooltip a tool wears — its name, plus its shortcut for the platform when it has one. ONE
+ *  spelling, because the face is now wrapped in two places. */
+function toolTooltip(id: RichTextTool, labels: Labels): string {
+  const spec = TOOL_REGISTRY[id];
+  const name = labels[spec.label];
+  return spec.shortcut ? labels.shortcut({ name, keys: formatShortcut(spec.shortcut, isApplePlatform()) }) : name;
+}
+
+/** A tool button, tooltip and all — every tool but one. */
+function ToolButton(props: ToolButtonProps) {
+  return (
+    <Tooltip content={toolTooltip(props.id, props.labels)}>
+      <ToolButtonFace {...props} />
     </Tooltip>
+  );
+}
+
+/**
+ * The **Table** button while the caret is inside a table: the trigger of the two-level op menu.
+ *
+ * The tooltip is on the OUTSIDE here, and that is the load-bearing difference from {@link ToolButton} —
+ * see {@link ToolButtonFace}. `onRun` is deliberately absent: the click belongs to Base UI's menu, and
+ * a handler of ours would fight it.
+ */
+function TableMenuTrigger({
+  editor,
+  size,
+  labels,
+  disabled,
+  onOpenCellColor,
+}: {
+  editor: Editor;
+  size: ControlSize;
+  labels: Labels;
+  disabled: boolean;
+  onOpenCellColor: (() => void) | undefined;
+}) {
+  return (
+    <TableMenu
+      editor={editor}
+      labels={labels}
+      size={size}
+      onOpenCellColor={onOpenCellColor}
+      trigger={
+        <Tooltip content={toolTooltip("table", labels)}>
+          <ToolButtonFace id="table" size={size} labels={labels} active disabled={disabled} />
+        </Tooltip>
+      }
+    />
   );
 }
 
@@ -348,10 +448,35 @@ export interface RichTextToolbarViewProps {
    *  it owns both the open state and the saved range — this strip is memoised on a snapshot and knows
    *  about neither. */
   onOpenPopover: (id: PopoverTool, anchor: HTMLElement) => void;
+  /**
+   * Opens a surface at the CARET rather than at a button — today only the table menu's *Cell fill*
+   * row needs it.
+   *
+   * A second opener rather than a widened first, because the two differ in what they hang from and
+   * both answers are right where they are used: a tool button is a stable element the popup can point
+   * at, while a menu ROW is unmounted by its own press (`closeOnClick`), and a popup anchored to a
+   * detached element lands at the viewport origin — measured once already for this component's
+   * bubble strip. Optional, so a strip rendered without it simply offers no fill row.
+   */
+  onOpenSurface?: (id: PopoverSurface) => void;
+  /**
+   * The chrome state the view tools show — `fullscreen` today. **Not part of {@link ToolbarSnapshot}**,
+   * because a snapshot is what `readSnapshot` derives from the EDITOR, and the size of the box is not a
+   * fact about the document.
+   *
+   * Optional, with {@link RichTextToolbarViewProps.onToggleView}, because the strips whose contents are
+   * FIXED cannot contain a view tool at all — the image strip's groups are a module constant. Where the
+   * pair is absent a view tool is **dropped rather than rendered dead**, which is the same call
+   * `ToolButtonFace` makes for a glyph-less tool and `slash.ts` makes for a menu row: a button that
+   * looks alive and does nothing is the one outcome this component refuses everywhere.
+   */
+  view?: RichTextViewState;
+  /** Toggle a view tool. The host owns the state for the same reason it owns the popovers. */
+  onToggleView?: (id: ViewTool) => void;
 }
 
 function ToolbarViewImpl(props: RichTextToolbarViewProps) {
-  const { editor, groups, size, labels, snapshot, disabled, surface = "band", ariaLabel, onOpenPopover } = props;
+  const { editor, groups, size, labels, snapshot, disabled, surface = "band", ariaLabel, view, onOpenPopover, onOpenSurface, onToggleView } = props;
 
   const run = React.useCallback(
     (id: RichTextTool, element: HTMLElement) => {
@@ -359,9 +484,13 @@ function ToolbarViewImpl(props: RichTextToolbarViewProps) {
         onOpenPopover(id, element);
         return;
       }
+      if (isViewTool(id)) {
+        onToggleView?.(id);
+        return;
+      }
       TOOL_REGISTRY[id].run(editor);
     },
-    [editor, onOpenPopover]
+    [editor, onOpenPopover, onToggleView]
   );
 
   const setBlock = React.useCallback(
@@ -398,46 +527,68 @@ function ToolbarViewImpl(props: RichTextToolbarViewProps) {
             <Separator orientation="vertical" length="full" className="mx-1 self-stretch" />
           ) : null}
           <BaseToolbar.Group className="flex items-center gap-0.5">
-            {group.map((id) =>
-              isSelectTool(id) ? (
-                id === "blockType" ? (
-                  <ToolSelect
+            {/* A view tool with no handler behind it is dropped here rather than rendered inert —
+                see the `view` prop. Nothing is dropped in practice: the only strips without the pair
+                are the ones whose groups are fixed constants. */}
+            {group
+              .filter((id) => onToggleView !== undefined || !isViewTool(id))
+              .map((id) =>
+                isSelectTool(id) ? (
+                  id === "blockType" ? (
+                    <ToolSelect
+                      key={id}
+                      id={id}
+                      size={size}
+                      name={labels.blockType}
+                      value={snapshot.blockType}
+                      options={blockOptions}
+                      onChange={setBlock}
+                      disabled={disabled}
+                      width="w-36"
+                    />
+                  ) : (
+                    <ToolSelect
+                      key={id}
+                      id={id}
+                      size={size}
+                      name={labels.codeLanguage}
+                      value={snapshot.codeLanguage}
+                      options={languageOptions}
+                      onChange={setLanguage}
+                      // The one Select whose availability is a question — greyed outside a code block.
+                      disabled={disabled || (snapshot.disabled[id] ?? false)}
+                      width="w-32"
+                    />
+                  )
+                ) : id === "table" && (snapshot.active[id] ?? false) ? (
+                  /* The ONE tool whose button changes what it IS with the caret. Inside a table it opens
+                   the two-level op menu, as that menu's own TRIGGER rather than by handing an anchor to
+                   the host: a Base UI menu that is positioned by `anchor` registers no floating node id,
+                   so its first submenu reads as a SIBLING and closes the whole menu (measured —
+                   `TableMenu`'s header). Outside a table it is an ordinary popover tool and the insert
+                   grid is anchored to the button as before. */
+                  <TableMenuTrigger
                     key={id}
-                    id={id}
+                    editor={editor}
                     size={size}
-                    name={labels.blockType}
-                    value={snapshot.blockType}
-                    options={blockOptions}
-                    onChange={setBlock}
-                    disabled={disabled}
-                    width="w-36"
+                    labels={labels}
+                    disabled={disabled || (snapshot.disabled[id] ?? false)}
+                    onOpenCellColor={onOpenSurface ? () => onOpenSurface("cellColor") : undefined}
                   />
                 ) : (
-                  <ToolSelect
+                  <ToolButton
                     key={id}
                     id={id}
                     size={size}
-                    name={labels.codeLanguage}
-                    value={snapshot.codeLanguage}
-                    options={languageOptions}
-                    onChange={setLanguage}
-                    // The one Select whose availability is a question — greyed outside a code block.
+                    labels={labels}
+                    // A view tool's on state is the host's, keyed by the tool itself — the snapshot
+                    // answers `false` for it, because the editor cannot know how big its own box is.
+                    active={isViewTool(id) ? (view?.[id] ?? false) : (snapshot.active[id] ?? false)}
                     disabled={disabled || (snapshot.disabled[id] ?? false)}
-                    width="w-32"
+                    onRun={run}
                   />
                 )
-              ) : (
-                <ToolButton
-                  key={id}
-                  id={id}
-                  size={size}
-                  labels={labels}
-                  active={snapshot.active[id] ?? false}
-                  disabled={disabled || (snapshot.disabled[id] ?? false)}
-                  onRun={run}
-                />
-              )
-            )}
+              )}
           </BaseToolbar.Group>
         </React.Fragment>
       ))}

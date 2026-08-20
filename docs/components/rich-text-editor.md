@@ -2,7 +2,7 @@
 
 > A Field-family rich text editor whose value is an HTML document — Tiptap behaviour, house visuals, one hardened caret.
 
-- **Status:** complete. Tier 1 ＋ Tier 2 toolbar; the Tier 3 surfaces (markdown input rules, slash menu, bubble toolbar) and content (mentions, emoji, drag handle, find & replace, counts, paste cleanup); `RichTextContent`, the server-renderable renderer, and `@utility jz-prose` behind it; image layout as attributes; a pasted image URL; and **colour ＋ highlight**, where a run stores a NAME in a class (`jz-color--blue`) whose paint is late-bound through a CSS custom property — with the full `<ColorPicker>` under that grid for a value or a gradient, which travels on the same custom property so the stylesheet keeps the declaration. Deferred, in value order: embeds · details/callout blocks · fullscreen · source view.
+- **Status:** complete. Tier 1 ＋ Tier 2 toolbar; the Tier 3 surfaces (markdown input rules, slash menu, bubble toolbar) and content (mentions, drag handle, find & replace, counts, paste cleanup); `RichTextContent`, the server-renderable renderer, and `@utility jz-prose` behind it; image layout as attributes; a pasted image URL; and **colour ＋ highlight**, where a run stores a NAME in a class (`jz-color--blue`) whose paint is late-bound through a CSS custom property — with the full `<ColorPicker>` under that grid for a value or a gradient, which travels on the same custom property so the stylesheet keeps the declaration. **full screen** ＋ the document measure (`maxWidth`). Deferred, in value order: embeds · details/callout blocks · source view.
 - **Primitive:** **Tiptap v3 / ProseMirror** for the editing surface (`@tiptap/core` · `@tiptap/pm` · `@tiptap/react` · `@tiptap/starter-kit` · `@tiptap/extensions` · `@tiptap/extension-list` · `-text-align` · `-superscript` · `-subscript` · `-image` · `-table` · `-code` · `-code-block` · `-code-block-lowlight`) ＋ **`lowlight` / `highlight.js`** for the code block's syntax paint — _nine grammars registered by hand, never lowlight's `all`: `all` is 192 grammars for a Select that offers eleven members, and nine cover all eleven anyway because `html` and `tsx` are hljs aliases. Measured cost, extension included: **76 kB minified / 25 kB gzip**, on this subpath only_ — ＋ **Base UI `Toolbar`** for the chrome — _ProseMirror is the only engine with a real schema, and a schema is what makes inbound HTML safe without a sanitizer; Base UI keeps `role="toolbar"` and roving focus out of our hands._
 - **Import:** `import { RichTextEditor } from "jenosize-ui"`
 - **Peer deps:** `@base-ui/react` (already a peer). The `@tiptap/*` packages, `lowlight` and `highlight.js` are plain **dependencies**, never peers — an unmet optional peer installs nothing, which would ship a consumer an editor with no engine. `highlight.js` is pinned `~11.11.0` rather than `^11` on purpose: `lowlight@3` depends on `~11.11.0`, and a caret range installs a SECOND copy, so the grammars would be registered into an instance the plugin never reads.
@@ -94,45 +94,47 @@ it, never store it back (see `codeBlock` below for why).
 
 ## Props
 
-| Prop                    | Type                                                                  | Default     | Description                                                                                                                                                                                      |
-| ----------------------- | --------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `value`                 | `string`                                                              | —           | The document, as HTML. Controlled. Open by design — an HTML document is a grammar, not a vocabulary we own.                                                                                      |
-| `defaultValue`          | `string`                                                              | —           | Initial document for the uncontrolled shape. Read on the first render only.                                                                                                                      |
-| `onChange`              | `(html: string) => void`                                              | —           | Fires with the serialized document on every edit. Never fires merely from mounting with a `value`.                                                                                               |
-| `placeholder`           | `string`                                                              | —           | Hint shown while the document is empty. Per-instance content, so a prop rather than a label.                                                                                                     |
-| `toolbar`               | `"basic" \| "full" \| "none" \| readonly (readonly RichTextTool[])[]` | `"basic"`   | Which tools the strip carries. A nested array is the visual grouping — each inner array is one group.                                                                                            |
-| `bubbleToolbar`         | `"basic" \| "full" \| "none" \| readonly (readonly RichTextTool[])[]` | `"none"`    | A compact strip floating over a text selection — same vocabulary as `toolbar`. Off by default.                                                                                                   |
-| `slashMenu`             | `boolean`                                                             | `true`      | Whether `/` at the start of a word opens the insert menu at the caret. Its contents are not configurable.                                                                                        |
-| `markdownInput`         | `boolean`                                                             | `true`      | Markdown shortcuts as you type (`# `, `- `, `> `, ` ``` `, `**bold**`). **Read when the editor is created** — see below.                                                                         |
-| `mentions`              | `(query: string) => Promise<readonly MentionItem[]>`                  | —           | Where the `@` menu's people come from — and its presence IS the switch. Debounce inside it if it hits the network.                                                                               |
-| `emoji`                 | `boolean`                                                             | `true`      | Whether `:` plus at least two characters opens the emoji menu. Inserts the Unicode character, not a node.                                                                                        |
-| `dragHandle`            | `boolean`                                                             | `false`     | A grip in the gutter that drags top-level blocks. Indents the document by a gutter's width, which is why it is opt-in.                                                                           |
-| `findReplace`           | `boolean`                                                             | `false`     | Whether ⌘F / Ctrl+F inside the editor opens a find & replace band instead of the browser's find. Searching never edits.                                                                          |
-| `pasteCleanup`          | `boolean`                                                             | `true`      | Clean pasted HTML from Word / Google Docs — drop the theme, keep the marks it was carrying. A cleanup, never a sanitizer.                                                                        |
-| `pasteImageUrl`         | `"image" \| "link"`                                                   | `"image"`   | What a pasted or dropped URL pointing at an image becomes. An extension-less URL is loaded to find out — see below.                                                                              |
-| `count`                 | `"none" \| "characters" \| "words" \| "both"`                         | `"none"`    | Which readout the strip under the document shows.                                                                                                                                                |
-| `maxLength`             | `number`                                                              | —           | Hard character cap. A keystroke past it is rejected, never trimmed. Open by design; read when the editor is created.                                                                             |
-| `colors`                | `readonly RichTextColor[]`                                            | the eight   | The palette grid the `textColor` / `highlight` surfaces lead with — **names, so they repaint for dark**. See below.                                                                              |
-| `customColors`          | `readonly ColorKind[]`                                                | both        | Which custom modes the full `<ColorPicker>` under that grid offers. `[]` drops the picker entirely — the names-only editor. A custom pick stores a VALUE and cannot repaint for dark; see below. |
-| `savedColors`           | `readonly ProseColorValue[]`                                          | `[]`        | Extra chips for the **Custom** group. Additive — the session's own colours and the document's are merged in beside them. Persistence is the caller's.                                            |
-| `onAddColor`            | `(value: ProseColorValue) => void`                                    | —           | A colour was authored in the picker and applied. Reported so a caller can persist it; the chip does not wait for that.                                                                           |
-| `size`                  | `"sm" \| "md" \| "lg"`                                                | `"md"`      | Padding, text step and minimum height. Box-control steps, like `Textarea`.                                                                                                                       |
-| `numbering`             | `"decimal" \| "outline"`                                              | `"decimal"` | How an ordered list counts. `outline` is the multi-level `1.` / `1.1.` / `1.1.1.` form. Paint only — `value` is identical either way.                                                            |
-| `readOnly`              | `boolean`                                                             | `false`     | Render the document without editing it, and without a toolbar. For a document a user might start editing — a PUBLISHED page wants `<RichTextContent>`, which server-renders.                     |
-| `labels`                | `RichTextEditorLabels`                                                | —           | Override this component's copy. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins.                                                                                             |
-| `label`                 | `string`                                                              | —           | Visible label.                                                                                                                                                                                   |
-| `tooltip`               | `string`                                                              | —           | Help-circle tooltip after the label (title line).                                                                                                                                                |
-| `tooltipDescription`    | `string`                                                              | —           | Secondary line under `tooltip`.                                                                                                                                                                  |
-| `hint`                  | `React.ReactNode`                                                     | —           | Helper text under the field. Hidden while an `error` shows.                                                                                                                                      |
-| `required`              | `boolean`                                                             | `false`     | Visible `*` after the label ＋ `aria-required` on the region.                                                                                                                                    |
-| `hideRequiredIndicator` | `boolean`                                                             | `false`     | Keep `required` semantics without the visible `*`.                                                                                                                                               |
-| `invalid`               | `boolean`                                                             | `false`     | Error edge ＋ `aria-invalid`.                                                                                                                                                                    |
-| `error`                 | `string`                                                              | —           | Error message. A non-empty `error` also implies `invalid`.                                                                                                                                       |
-| `disabled`              | `boolean`                                                             | `false`     | Faded, non-editable, no toolbar.                                                                                                                                                                 |
-| `fullWidth`             | `boolean`                                                             | `true`      | Whether the field column takes `w-full`. To bound the field, put a width in `className`.                                                                                                         |
-| `className`             | `string`                                                              | —           | Layout/spacing only, merged via `cn()`. Never restyles internals.                                                                                                                                |
-| `aria-label`            | `string`                                                              | —           | Accessible name for the editable region when there is no visible `label`. Required for the `readOnly` renderer.                                                                                  |
-| `aria-labelledby`       | `string`                                                              | —           | Ids of elements naming the editable region, when the name already exists elsewhere on the page.                                                                                                  |
+| Prop                    | Type                                                                  | Default     | Description                                                                                                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `value`                 | `string`                                                              | —           | The document, as HTML. Controlled. Open by design — an HTML document is a grammar, not a vocabulary we own.                                                                                                  |
+| `defaultValue`          | `string`                                                              | —           | Initial document for the uncontrolled shape. Read on the first render only.                                                                                                                                  |
+| `onChange`              | `(html: string) => void`                                              | —           | Fires with the serialized document on every edit. Never fires merely from mounting with a `value`.                                                                                                           |
+| `placeholder`           | `string`                                                              | —           | Hint shown while the document is empty. Per-instance content, so a prop rather than a label.                                                                                                                 |
+| `toolbar`               | `"basic" \| "full" \| "none" \| readonly (readonly RichTextTool[])[]` | `"basic"`   | Which tools the strip carries. A nested array is the visual grouping — each inner array is one group.                                                                                                        |
+| `bubbleToolbar`         | `"basic" \| "full" \| "none" \| readonly (readonly RichTextTool[])[]` | `"none"`    | A compact strip floating over a text selection — same vocabulary as `toolbar`. Off by default.                                                                                                               |
+| `slashMenu`             | `boolean`                                                             | `true`      | Whether `/` at the start of a word opens the insert menu at the caret. Its contents are not configurable.                                                                                                    |
+| `markdownInput`         | `boolean`                                                             | `true`      | Markdown shortcuts as you type (`# `, `- `, `> `, ` ``` `, `**bold**`). **Read when the editor is created** — see below.                                                                                     |
+| `mentions`              | `(query: string) => Promise<readonly MentionItem[]>`                  | —           | Where the `@` menu's people come from — and its presence IS the switch. Debounce inside it if it hits the network.                                                                                           |
+| `dragHandle`            | `boolean`                                                             | `false`     | A grip in the gutter that drags top-level blocks. Indents the document by a gutter's width, which is why it is opt-in.                                                                                       |
+| `findReplace`           | `boolean`                                                             | `false`     | Whether ⌘F / Ctrl+F inside the editor opens a find & replace band instead of the browser's find. Searching never edits.                                                                                      |
+| `pasteCleanup`          | `boolean`                                                             | `true`      | Clean pasted HTML from Word / Google Docs — drop the theme, keep the marks it was carrying. A cleanup, never a sanitizer.                                                                                    |
+| `pasteImageUrl`         | `"image" \| "link"`                                                   | `"image"`   | What a pasted or dropped URL pointing at an image becomes. An extension-less URL is loaded to find out — see below.                                                                                          |
+| `count`                 | `"none" \| "characters" \| "words" \| "both"`                         | `"none"`    | Which readout the strip under the document shows.                                                                                                                                                            |
+| `maxLength`             | `number`                                                              | —           | Hard character cap. A keystroke past it is rejected, never trimmed. Open by design; read when the editor is created.                                                                                         |
+| `colors`                | `readonly RichTextColor[]`                                            | the eight   | The palette grid the `textColor` / `highlight` surfaces lead with — **names, so they repaint for dark**. See below.                                                                                          |
+| `customColors`          | `readonly ColorKind[]`                                                | both        | Which custom modes the full `<ColorPicker>` under that grid offers. `[]` drops the picker entirely — the names-only editor. A custom pick stores a VALUE and cannot repaint for dark; see below.             |
+| `savedColors`           | `readonly ProseColorValue[]`                                          | `[]`        | Extra chips for the **Custom** group. Additive — the session's own colours and the document's are merged in beside them. Persistence is the caller's.                                                        |
+| `onAddColor`            | `(value: ProseColorValue) => void`                                    | —           | A colour was authored in the picker and applied. Reported so a caller can persist it; the chip does not wait for that.                                                                                       |
+| `fullscreen`            | `boolean`                                                             | `false`     | Fill the viewport — a positioned overlay, never the platform Fullscreen API (see below). **Requires `onFullscreenChange`**: the two are one union, because a controlled mode with no handler cannot be left. |
+| `onFullscreenChange`    | `(fullscreen: boolean) => void`                                       | —           | Every request to enter or leave full screen — from the toolbar tool, and from Escape. Legal on its own, to observe a mode the editor drives itself.                                                          |
+| `maxWidth`              | `number \| null`                                                      | `null`      | Cap the DOCUMENT's column in px, centred; the chrome stays full-bleed. `null` is uncapped. Open by design; a bad value warns rather than clamping.                                                           |
+| `size`                  | `"sm" \| "md" \| "lg"`                                                | `"md"`      | Padding, text step and minimum height. Box-control steps, like `Textarea`.                                                                                                                                   |
+| `numbering`             | `"decimal" \| "outline"`                                              | `"decimal"` | How an ordered list counts. `outline` is the multi-level `1.` / `1.1.` / `1.1.1.` form. Paint only — `value` is identical either way.                                                                        |
+| `readOnly`              | `boolean`                                                             | `false`     | Render the document without editing it, and without a toolbar. For a document a user might start editing — a PUBLISHED page wants `<RichTextContent>`, which server-renders.                                 |
+| `labels`                | `RichTextEditorLabels`                                                | —           | Override this component's copy. Merges under `<JenosizeUIProvider labels>`; a per-instance key wins.                                                                                                         |
+| `label`                 | `string`                                                              | —           | Visible label.                                                                                                                                                                                               |
+| `tooltip`               | `string`                                                              | —           | Help-circle tooltip after the label (title line).                                                                                                                                                            |
+| `tooltipDescription`    | `string`                                                              | —           | Secondary line under `tooltip`.                                                                                                                                                                              |
+| `hint`                  | `React.ReactNode`                                                     | —           | Helper text under the field. Hidden while an `error` shows.                                                                                                                                                  |
+| `required`              | `boolean`                                                             | `false`     | Visible `*` after the label ＋ `aria-required` on the region.                                                                                                                                                |
+| `hideRequiredIndicator` | `boolean`                                                             | `false`     | Keep `required` semantics without the visible `*`.                                                                                                                                                           |
+| `invalid`               | `boolean`                                                             | `false`     | Error edge ＋ `aria-invalid`.                                                                                                                                                                                |
+| `error`                 | `string`                                                              | —           | Error message. A non-empty `error` also implies `invalid`.                                                                                                                                                   |
+| `disabled`              | `boolean`                                                             | `false`     | Faded, non-editable, no toolbar.                                                                                                                                                                             |
+| `fullWidth`             | `boolean`                                                             | `true`      | Whether the field column takes `w-full`. To bound the field, put a width in `className`.                                                                                                                     |
+| `className`             | `string`                                                              | —           | Layout/spacing only, merged via `cn()`. Never restyles internals.                                                                                                                                            |
+| `aria-label`            | `string`                                                              | —           | Accessible name for the editable region when there is no visible `label`. Required for the `readOnly` renderer.                                                                                              |
+| `aria-labelledby`       | `string`                                                              | —           | Ids of elements naming the editable region, when the name already exists elsewhere on the page.                                                                                                              |
 
 ### `RichTextContent`
 
@@ -231,6 +233,16 @@ A gradient paints through `background-clip: text`, which clips **per line fragme
 that wraps restarts its ramp on the next line. CSS has no property that changes this for an inline box,
 so it is a headline affordance.
 
+**Both colour marks serialize OUTSIDE bold, italic and a link**, so one selection is one element:
+`<span class="jz-color…"><strong>bold and green</strong></span>`, never `<strong><span…>`. That is a
+rank in the schema, not a nesting preference, and the gradients are what make it load-bearing —
+`.jz-color--gradient` and `.jz-mark--gradient` paint with `background-image`, which paints per
+ELEMENT. At the default rank both marks sat INSIDE bold/italic/link, so highlighting one ordinary
+sentence emitted seven `<mark>`s and the ramp restarted at each of them: one highlight read as a row
+of separate blocks. Consequence for a stored document you write by hand (a seed, a fixture, a
+migration): write the colour span or `<mark>` on the OUTSIDE, or the editor parses it and re-emits it
+the other way round.
+
 **Recolour one of the eight — one line, and the picker's chip follows:**
 
 ```css
@@ -299,13 +311,16 @@ schema-parse time; `color.test.ts` fails when the two copies drift.
 
 **Colour** — `"textColor"` · `"highlight"`
 
+**View** — `"fullscreen"`. The one tool that formats nothing: it changes the BOX, not the document. `requires` is empty (there is no extension whose absence could make it a no-op), `run` is inert and `isActive` answers `false` — the editor cannot know how big its own box is, so the host supplies the state through `RichTextViewState`, keyed by the tool itself. It is in the `"full"` preset, in its own trailing group, and deliberately **out of `"basic"`** and **out of the slash menu** (every row there changes the document, and this one would be the only entry ⌘Z could not take back).
+
 Every behaviour derived from a member — glyph, accessible name, command, active state, availability, how it renders — lives in ONE table (`TOOL_REGISTRY`). Nothing re-derives a second behaviour from the id string.
 
 Four members behave differently from the icon buttons around them, and each does so for a stated reason:
 
-- **`blockType` and `codeLanguage` are `<Select>`s**, because each is one question with one answer — never four heading buttons of which only one can win. `codeLanguage` is the one tool that is genuinely unavailable most of the time: outside a code block there is no node to write the attribute onto, so it renders greyed rather than inert.
+- **`blockType` and `codeLanguage` are `<Select>`s**, because each is one question with one answer — never four heading buttons of which only one can win. `codeLanguage` is the one tool that is genuinely unavailable most of the time: outside a code block there is no node to write the attribute onto, so it renders greyed rather than inert. `blockType` offers **three heading levels, not six**: StarterKit allows six, but a document with six heading ranks is an outline nobody can hold.
 - **`link`, `image` and `table` open a popover**, and only one can be open at a time — the open state is a single `PopoverTool | null`, not three booleans.
-- **`table` is ONE tool with two surfaces.** Outside a table its popover is an insert grid (rows × columns × header row); inside one it is the op list — insert/delete row and column, merge, split, turn a row or a column into a header, delete the table. The alternative was a dozen conditional toolbar buttons, eleven of them greyed for everyone not currently editing a table. The ops live in ONE table (`table.ts`), because the floating strip below renders the same eleven and two copies of that list is how the two surfaces come to disagree about which op is available. The op list is **one column** of icon + label rows: at two columns the popover's own `max-w-64` left 85px of text box against labels 105–120px wide, so every op truncated and both row buttons read `Add row …`.
+- **`table` is ONE tool with two surfaces, and they are two different KINDS of surface.** Outside a table it is an insert grid (rows × columns × header row) in a `<Popover>` anchored to the button; inside one the same button **IS the trigger of a two-level `<DropdownMenu>`** — level 1 names the axis pair (**Insert row or column · Delete row or column · Move row or column · Merge or split cells · Header row or column · Table style**) and level 2 holds that group's ops, with **Delete table** as a top-level destructive row after a separator. The alternative was a dozen conditional toolbar buttons, eleven of them greyed for everyone not currently editing a table. The ops live in ONE table (`table.ts`) and the group level is **derived from it** (`TABLE_MENU_GROUPS` walks `TABLE_OPS`), because the floating strip below renders the same ops and two copies of that list is how the two surfaces come to disagree about which op is available. **Table style is the one group NOT derived from `TABLE_OPS`, and the shape is why**: an op is a verb with an availability and no state — "add a row" is never _on_ — while a style axis has a current answer and exactly one member on at a time, which is a `type: "radio"` cluster. Forcing them into the op table would mean giving every op an `active` it never uses and then deciding per op whether to draw a tick, which is the second derivation from one string §4 forbids. They live in `table-style.ts` (`TABLE_STYLE_AXES`) and each MEMBER owns its own command. What the menu replaced: eleven full-width rows in one scrolling column, whose last two ops sat below the fold — and before that a 2×N grid where the popover's own `max-w-64` left 85px of text box against labels 105–120px wide, so both row buttons read `Add row …` and both column buttons `Add colu…`. An op row is `closeOnClick: false` (a structural op is rarely the only one you want); the delete closes.
+  **The button is the menu's TRIGGER and not its anchor, and that is an upstream constraint rather than a preference:** a Base UI menu positioned by `anchor` registers no floating node id (only `Menu.Trigger` writes one), so its first submenu reads as a SIBLING menu and closes the whole thing — measured in Chromium, reason `sibling-open`, identical at `modal={true}`. The same trace explains why the button's tooltip now sits OUTSIDE the button element (`ToolButtonFace`): a `<Tooltip>` wrapped inside our own component swallowed the trigger's props, and the popup opened `aria-expanded="false"` with the same broken submenu.
 - **The four align tools are one question**, so exactly one is lit. An unaligned block carries no `text-align` attribute at all (the extension's `defaultAlignment` is `null`, deliberately — defaulting it to `left` would stamp `style="text-align: left"` onto every paragraph in every document), so `alignLeft` reports the unset state and pressing it **unsets** rather than writing `left` in.
 
 #### `codeBlock` — a language, and the highlighting it paints
@@ -483,19 +498,105 @@ Its three controls are not `RichTextTool` members — _Open link_ on a band tool
 
 #### Table controls — the strip under a table
 
-Put the caret in any cell and a strip appears **below** the table with all eleven ops: insert a row above or below, a column left or right, delete either, merge and split cells, toggle a header row or a header column, and delete the table. Unconditional, on the same terms as the image and link strips — not behind a prop, not behind `bubbleToolbar`, suppressed by `readOnly` and `disabled`.
+Put the caret in any cell and a strip appears **below** the table with **six group triggers plus one button**: Insert row or column · Delete row or column · Move row or column · Merge or split cells · Header row or column · Table style, each opening that group's members as a menu, then a separator and **Delete table**. Unconditional, on the same terms as the image and link strips — not behind a prop, not behind `bubbleToolbar`, suppressed by `readOnly` and `disabled`.
 
 It exists for the same reason the link strip does. `table` is a member of the `full` preset only, so with `toolbar="none"` — the embedded/CMS case this component is built for — a table was something you could **insert** (`/table`) and then never edit: there was no affordance on or near it at all.
 
-Three details worth knowing:
+Four details worth knowing:
 
 - **Below the table, never above it, and that is a collision rule.** The bubble strip floats above a text selection, and a text selection inside a cell is an ordinary thing to have — two surfaces anchored above the same region would sit on top of each other. Below the table they cannot meet, and the row being edited stays uncovered.
 - **It hangs from the table's own box** (`createNodeAnchor`), not from the selection. A caret inside a cell is a zero-width point in the middle of the grid, so a range anchor would park the strip there.
-- **It is icon-only, and the two ops with no unambiguous glyph got a colour instead.** Lucide ships no delete-row or delete-column mark, so those wear the row and column glyphs in the error role: the glyph says which axis, the colour says what happens to it, the tooltip says both.
+- **It is seven controls, not twenty-five, because the ops are grouped.** It shipped flat and icon-only: eleven marks in a wrapping row, of which the four `between-*` insert glyphs are distinguishable from each other but never at a glance, and the two deletes wore the row and column glyphs in the error role because Lucide ships no delete-row mark at all. A group trigger carries the group's glyph plus a caret, and its ops arrive as a menu with names on them — the rows-or-columns question answered once before the four-way one. Delete table keeps its own button: a submenu of one would put a hover delay in front of the most final action here. The delete group's trigger is still red, and that is **derived** — every op behind it is destructive.
+- **A group menu taking focus must not close the strip.** The strip is open while the editor is focused, and a menu popup moves DOM focus into itself: without a second reason to stay open, opening a group would blur the editor, close the strip, unmount the trigger and close the menu with it — one click, nothing on screen. The open group is one piece of state (`null` = neither), so two menus can never be open at once.
 
 `toggleHeaderCell` is deliberately **not** offered, unlike the row and column toggles. It flips a single cell, so it produces a `<th>` in the middle of a body row — a shape `jz-prose` paints, no reader of the stored HTML expects, and no other affordance here can produce.
 
-Its controls are not `RichTextTool` members either — eleven table ops in the public tool union would put eleven permanently-greyed buttons within reach of every band toolbar, which is the arrangement `table`-as-one-tool exists to avoid. They come from the same `table.ts` op list the popover renders, and wear the band's own button recipe.
+Its controls are not `RichTextTool` members either — a table's fifteen ops and nine style members in the public tool union would put two dozen permanently-greyed buttons within reach of every band toolbar, which is the arrangement `table`-as-one-tool exists to avoid. They come from the same `table.ts` op list the band menu renders (through the one item builder in `TableMenu.tsx`), and the triggers wear the band's own button recipe.
+
+#### Table style — treatment, cell fill, vertical alignment, column width
+
+Four axes under one **Table style** group, on both surfaces. Everything else a table can do changes its
+SHAPE; these change how it looks, and nothing here moves a character of content.
+
+| Axis                   | Members                                    | Stored as                                                       | Resting state         |
+| ---------------------- | ------------------------------------------ | --------------------------------------------------------------- | --------------------- |
+| **Table**              | `grid` · `striped` · `plain`               | `data-treatment` on `<table>`                                   | `grid` — no attribute |
+| **Vertical alignment** | `top` · `middle` · `bottom`                | `data-valign` on `<th>`/`<td>`                                  | `top` — no attribute  |
+| **Column width**       | `auto` · `narrow` (120px) · `wide` (320px) | prosemirror-tables' own `colwidth`                              | `auto` — no attribute |
+| **Cell fill**          | the whole colour surface                   | `class="jz-cell jz-cell--<name>"`, or `--jz-cell` for a literal | none — no class       |
+
+**Absence is the resting state on every one of them**, which is what leaves every table in every
+existing document byte-identical: a stamped `data-treatment="grid"` on every table would move every
+stored `value` and every pixel baseline for no visible change. `grid` still has a real NAME rather
+than being an unspellable default (§4), so a reader can choose it back deliberately.
+
+**A cell fill is not a new vocabulary.** It is a `ProseColorValue` written through `color.ts`'s own
+serializer — the same storage a coloured run and a coloured rule use — so it gets the palette, the
+`colors` prop, the `CSS_COLOR` grammar and the dark-awareness of a NAME for free. It opens the **same
+`<ColorPopover>`** the text and highlight tools open, sharing the one session list of custom colours
+that lives on `RichTextEditor`: a colour mixed for text is one click away for a cell. Unlike a rule it
+keeps **gradients** — a rule's `background-image` is where its texture lives, and a cell has no
+texture competing for the channel.
+
+It paints from the `--color-prose-*-**mark**` roles, not the plain ones, and that is a contrast fact
+rather than a preference: a fill sits behind body text exactly as a `<mark>` does, and the wash half of
+the palette is the half already tuned to keep `text-primary` legible on it in both themes. A site
+adding a ninth colour therefore writes a third line beside the two `color.ts` documents:
+
+```css
+.jz-prose .jz-cell--teal {
+  --jz-cell: var(--color-prose-teal-mark);
+}
+```
+
+**Two capabilities refuse a table that carries a merged cell** — column width, and the two move ops.
+Both need to know which COLUMN a cell is in, and with a `colspan`/`rowspan` in play a cell's index
+within its row is not its column index; prosemirror-tables answers that with a `TableMap`, which lives
+behind the `engine.ts` import boundary. Guessing would silently widen the wrong column, so the rows
+grey out instead — the same posture `tableShape` takes about the two deletes `editor.can()` lies
+about.
+
+**Move row / move column is hand-written**, because `@tiptap/extension-table` ships no command for it:
+add, delete, merge, split and the header toggles are all one call, and changing the ORDER of what is
+already there is not offered at all. It is one `replaceWith` of the rebuilt table (one undo step, not
+two) plus an explicit `TextSelection.near` — a whole-node replace maps every position inside it to the
+same place, so without that the caret would stay where it LOOKED while its row travelled.
+
+**A column width is written to every cell in the column, in every row.** `createColGroup` builds the
+`<colgroup>` from the FIRST row only, so a `colwidth` on the caret's own cell changes nothing unless
+the caret happens to be in row 1 — a tool that works on the top row and silently no-ops everywhere
+else.
+
+##### The node view that swallowed the attribute
+
+`TableKit` is configured `resizable: false`, and that does **not** mean "no node view":
+`Table.addNodeView()` bails only on `isResizable || !View`, and `View` defaults to `TableView` — so
+turning resizing off _installs_ one. That class writes the node's attributes onto the `<table>` in its
+**constructor only**, and its `update(node)` re-runs `updateColumns` and returns `true` for any node of
+the same type. An attribute change therefore lands in the document and never reaches the DOM: measured
+against the real page, a treatment toggle left `editor.getHTML()` reading `plain` while the rendered
+`<table>` still said `striped`, permanently, with nothing thrown and every gate green.
+
+`ProseTableView` (`table-style.ts`) is the correction and it is one line — decline the in-place update
+when the table's own markup changed (`node.sameMarkup`) and let ProseMirror rebuild; hand everything
+else to upstream. `View: null` was the other candidate and trades one defect for another: it drops the
+node view, so attributes re-render and the `<colgroup>` — built once by `renderHTML`, outside the
+table's contentDOM — stops tracking `colwidth`, and a column-width change paints nothing.
+
+#### Selecting — the caret's cell, a range, and the grips
+
+Three affordances, and they answer three different questions a table asks that a paragraph does not.
+
+**The caret's cell wears a 1px brand outline.** Every table op is relative to it — _Add row above_ means above THAT row, _Delete column_ deletes THAT one — and before this it had no mark at all, so the menu that runs them pointed at a cell the user could only infer from a blinking caret. Two details are load-bearing. It is an **`outline` pulled back onto the cell's own hairline** (`-outline-offset-1`), not a `ring`: a ring is a `box-shadow`, which can only sit inside or outside the border box, so it painted a 2px bar with the table's grey line still drawn beside it — two borders arguing rather than one cell marked. And it **waits for the view's first focus**, because a fresh editor has a selection before anyone touches it: a document that opens with a table used to ring cell 1,1 on load. It is not gated on live focus — every surface that acts on that cell takes focus to do it (the op menu is a `role="menu"`), so a "focused right now" rule would hide the mark exactly while you are choosing the op.
+
+**A selected rectangle wears one 1px ring around the whole range**, plus a whisper of `bg-selected` inside it — and the ring is the caret cell's trick applied per side: there is no per-side `outline`, so the equivalent is an overlay whose box is EXPANDED by 1px (`-inset-px`) carrying a border only on the sides that are on the range's edge, which puts the line on the table's own hairline rather than beside it. Two layers per cell, because the wash and the ring want opposite boxes: the wash stays at `inset-0`, since two expanded washes overlap by 1px and a translucent wash counted twice would draw the interior grid in the very colour this design removes. Both artefacts of the first version were visible only at zoom — a 2px bar running alongside the grey hairline, and rails INTERRUPTED by a notch at every row boundary. `prosemirror-tables` marks every cell of a `CellSelection` with one flat class, which is enough for a wash and not enough for an outline — a ring drawn per cell draws the interior grid lines too and reads as N boxes rather than one range. So `table-selection.ts` publishes which SIDE of the rectangle each cell is on and the four arms meet as one box. The wash used to be `bg-brand-solid/25`, and both it and the `/10` that followed were the same mistake at two strengths: a brand sheet over a cell whose FILL the author chose shifts that colour's hue (measured: a red cell went `#fef2f2` → `#f1e2ef`). A neutral wash cannot — it moves lightness only, and `bg-selected` is the library's own selected role rather than an alpha spelled at the call site, which is what makes the pair gateable: `check-contrast.mjs` now measures the ring against the wash it encloses (4.67 light / 3.48 dark, where `focus-ring` measured 2.91 and would have failed §1.4.11's 3:1).
+
+**Row and column grips.** A bar per column along the table's top edge, one per row down its left, and a corner that takes every cell — Google Docs' affordance. Before them a whole band could only be selected by dragging across every cell in it, a gesture that gets harder the bigger the band is and that nothing advertises. They appear with the caret (the same trigger as the strip), they are real buttons with names (_Select column 2_), and each reports `aria-pressed` when its band IS the selection — which is only when the selection covers the WHOLE of it, because a grip that lit up for a partial rectangle would claim a state the ops cannot see.
+
+Two facts worth knowing about them:
+
+- **The geometry is the DOM's and the grid is the MAP's.** How wide column 3 is, is rendered; WHICH cells it contains is a document fact, because a merged cell is one `<td>` covering two columns. So bars are measured off `HTMLTableElement` and the selection is built by the engine's own `CellSelection.colSelection` / `.rowSelection` — which also means a band containing a merged cell **widens** to a true rectangle. Assembling the rectangle ourselves with `cellsInRect` produced the other answer and it was wrong in the way that matters: that helper answers cells whose top-left corner is inside the rect, so asking for column 1 of a table whose first row spans both columns skipped the wide cell entirely.
+- **The table element is re-resolved on every measure, never captured.** A table here is rendered by a node view, and a node view may replace its own DOM — after which a captured reference is detached and every rect reads zero. That shipped for one build: every bar rendered at `left: -339px; width: 0`, i.e. the negative of the shell's own offset.
 
 #### Divider options — the strip under a horizontal rule
 
@@ -563,16 +664,6 @@ Input rules are also **composition-safe by construction**: ProseMirror does not 
 
 `hint` and `leading` are menu-only. What reaches the document is `id` and `label`, as `<span data-mention data-mention-id data-mention-label>@Name</span>` — an inline **atom**, so the name cannot be edited into something the id no longer matches, and the `@` is in the text itself so a document read without our stylesheet still says who was mentioned. **A stored mention parses back with no `mentions` function at all**: the node is always in the schema, so a read-only view of a document containing one renders it correctly.
 
-#### `emoji` — the `:` menu
-
-`:` followed by **at least two characters** opens a curated set (a few hundred, with aliases — `:tada`, `:lgtm`, `:+1`). Two rather than one is what keeps it out of ordinary prose: a lone colon after a space is a time, a ratio or a label, and a menu that opened on all of them is one people turn off. Under the floor the menu simply never opens.
-
-**The query takes one space and matches word by word.** Almost every name in the set is two or three words (`party popper`, `red heart`, `smiling face`), and those names are what the menu shows — so a query that could hold neither a space nor a second word advertised a search term it would not accept. `:red heart` and `:heart red` both find it; every typed word has to match something, so the list narrows as you type rather than widening. A **second** space ends the query, which is what stops a menu hanging over a sentence.
-
-**Past the floor, "nothing matched" is an answer.** An empty result shows a row saying so instead of closing the surface. That is the opposite of the slash menu's rule (there, no rows means the `/` was prose) and it is the same rule the mention menu already followed: below two characters the user has typed punctuation, above it they are searching, and a menu that vanishes mid-word reads as broken rather than as empty.
-
-**An emoji is inserted as the Unicode character**, not as a node or a shortcode. Nothing is added to the schema, the stored HTML needs no parser, and a plain-text export still reads correctly. The cost, stated rather than hidden: a rarer glyph is not in the menu, and the answer there is the operating system's own picker.
-
 #### `findReplace` — ⌘F inside the editor
 
 Off by default, because turning it on takes the browser's own find shortcut — something a caller opts into rather than something a component does on their behalf. Enabled, ⌘F / Ctrl+F **inside the editor's box** opens a band with find, replace, ↑/↓, Replace and Replace all; Enter walks the matches, Shift+Enter walks back, Escape closes and hands focus to the document.
@@ -615,6 +706,48 @@ Two consequences to know:
 
 - **With no selection it clears the whole block the caret sits in**, marks included, and puts the caret back at the same offset. (Without that expansion the press would demote the heading and leave every mark in place — `unsetAllMarks` skips an empty selection, `clearNodes` doesn't.)
 - **Selecting the middle of a link splits it**, leaving the two unselected ends linked — which is what a range operation on a mark means, not a bug.
+
+### The view — full screen and the measure
+
+Two props, one job: make a long document readable on a big screen. Neither touches the document — `value` is byte-identical in both modes.
+
+#### `fullscreen` — an overlay, never `requestFullscreen()`
+
+**The platform's Fullscreen API is unusable here, and the reason is structural rather than stylistic.** `element.requestFullscreen()` paints only the DESCENDANTS of the element it was called on. Every surface this component owns is **portalled to `document.body`** — the eight popovers (link · image · table · four colour grids), the three caret menus, the four floating strips, every tooltip. In native fullscreen none of them is inside the fullscreen element, so the entire toolbar becomes buttons that open nothing: `Link` presses and no popover appears, `/` opens a menu you cannot see. Measured constraint, not a guess about one browser.
+
+So full screen is `fixed inset-0` at **`z-40`**, one step below the `z-50` every portalled layer in this library sits at. That gap is load-bearing in the other direction: raise it to `z-50` and stacking falls back to DOM order, which is a link popover painting behind the document it is editing. It also keeps the browser's own chrome — the tab strip, the URL bar, and the ⌘F that `findReplace` may not have taken.
+
+Four things it does, each for a stated reason:
+
+- **The state is the library's; the wire is the caller's.** Omit `fullscreen` and the toolbar tool drives the editor's own state, so the feature works with zero wiring. Pass it and it wins, so the mode can come from a keyboard shortcut, a route, or the caller's own chrome. `onFullscreenChange` fires either way — including for Escape, which is the exit no button reports.
+- **Escape leaves it**, through a NATIVE listener on the shell rather than a React `onKeyDown`. React events bubble through the React tree, so a portalled popover's Escape would arrive here too and dismissing a link surface would collapse the editor with it. A DOM listener sees only what is physically in the box, and a portal is not. **`defaultPrevented` is not the guard**, and that is measured rather than sloppy: `EditorView` handles Escape on the contenteditable and prevents it, so the flag is already `true` by the time the shell sees the event — with nothing open, on every press. jsdom does not reproduce that, so the unit test passed and `tests/visual/rte-fullscreen.spec.ts` is what caught it. What arbitrates instead is whether something INSIDE the box owns the key: the find band, or any trigger there with a popup open (`aria-expanded="true"` — the block-type `<Select>`, the table menu). While a search is open, Escape closes the search.
+- **The body is locked** while it is covered. The shell leaves the flow when it goes `fixed`, so its own column collapses and the page behind reflows — a wheel gesture over the overlay would scroll a page the user cannot see and land them somewhere else on exit. The previous `overflow` is restored rather than cleared, so an editor inside a host that already locked the body (a Dialog) hands it back unchanged.
+- **The edge, the radius and the shadow go.** A ring around the entire viewport is not a focus indicator, and a corner radius flush with four screen edges paints four notches of the page behind.
+
+The tool's glyph flips (Maximize → Minimize) because in full screen the button IS a minimise button; its accessible NAME does not, because `aria-pressed` already carries the state and a control that renames itself on press is one a screen-reader user cannot find twice.
+
+##### Getting out — the part that is an accessibility contract, not a nicety
+
+An overlay covering the whole viewport is only safe if leaving it is guaranteed. Three ways it was not, all found by driving the real thing in a browser rather than by reading the code, and all now closed:
+
+- **A controlled `fullscreen` with no `onFullscreenChange` was a mode with no exit at all.** The tool and Escape both _request_ the change; a prop that keeps answering `true` refuses every one of them, on a page where every other control is now covered. **The type is the fix**: the two props are one union (`{ fullscreen; onFullscreenChange }` | `{ fullscreen?: never; onFullscreenChange? }`), so the third combination does not compile. A dev-warn was the obvious alternative and it is the wrong tool — it is a message in a console nobody has open while a person is stuck. Pinned by `RichTextEditor.test-d.tsx`.
+- **Entering from the caller's own button stranded focus outside the box.** The button is covered the instant the overlay opens, the Escape listener was scoped to the shell, and the controlled story's editor is `toolbar="none"` — so there was no tool, no visible trigger, and no key. Two changes: **focus moves into the box on entry** (the editable region, or the shell itself, which carries `tabIndex={-1}` in this mode because a read-only document is `contenteditable="false"` and cannot take focus), and **the Escape listener is on `document`**, so the key works wherever focus ended up. Leaving **puts focus back** where it came from — dropping it on `<body>` restarts a keyboard user at the top of a page they were halfway down.
+- **Tab walked out of the overlay into the covered page.** Measured: one press landed on a `<button>` behind it — invisible, un-scrollable-to, still operable. The page behind now goes **`inert`** while it is covered, which removes it from the tab order _and_ from the accessibility tree, which is the honest description of content nobody can see.
+
+Two implementation facts worth keeping, because both were bugs first:
+
+- **The `inert` walk stops below `document.body`.** Base UI mounts every portal as a direct child of `body` (verified — a popover arrives as `<div id="_r_…">` beside `#root`), so a body-level sweep would inert the popovers, menus and tooltips this component opens — the native Fullscreen API's failure, reintroduced by hand. Marking only the branches _inside_ the app root leaves every portal live, whether it was open when the mode was entered or opened afterwards.
+- **The `inert` effect is declared before the focus effect**, because React runs cleanups in declaration order and **`focus()` on an inert element is silently refused**. The other way round, leaving full screen restored focus to a control that was still inert and the call did nothing — the user landed on `<body>`. jsdom does not implement that refusal, so the unit test passed; the Playwright spec caught it.
+
+**It is a MODE, not a modal, and nothing announces it beyond the button.** The tool carries `aria-pressed`, so pressing it is announced; entering from elsewhere moves focus into the editable region, which announces the textbox; leaving returns focus to the trigger, which announces it again. A live-region message on top of that would be the same fact said twice.
+
+#### `maxWidth` — the document's measure
+
+A line of text 2,500px wide is not a taste question: the eye loses the start of the next line on the return sweep. `maxWidth={720}` caps the DOCUMENT's column at 720px and centres it; the toolbar, the find band and the count strip stay full-bleed. `720` is a good reading measure at this type scale, `960` leaves tables and code blocks room, and `null` (the default) is uncapped.
+
+**It cannot be `className` and that is why it is a prop.** `className` is layout-only and lands on the FIELD column, so it bounds the whole control — chrome included — and in full screen there is no outer column left to bound. The cap lands on `.ProseMirror` rather than on the scroller around it, because the padding, the drag gutter and the scrollbar belong to the BOX: cap the box and the gutter centres with the text while the scrollbar floats in the middle of the page.
+
+**Open by design.** A length is a genuinely open range, so no union could describe it — which is why it owes a dev-mode warning instead of a silent clamp, the same contract `maxLength` keeps. `maxWidth={4}` warns; it does not quietly become 320.
 
 ## Variants
 

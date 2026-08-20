@@ -32,7 +32,7 @@ import { ToolbarView, type ToolbarSnapshot } from "./Toolbar";
 
 import type { Editor } from "./engine";
 import type { RICH_TEXT_EDITOR_LABELS } from "./labels";
-import type { PopoverTool, RichTextTool } from "./tools";
+import type { PopoverTool, RichTextTool, RichTextViewState, ViewTool } from "./tools";
 import type { LabelReader } from "../../lib/labels";
 import type { ControlSize } from "../field/control-size";
 import type { PopoverAnchor } from "../popover/Popover";
@@ -116,9 +116,14 @@ export interface BubbleToolbarProps {
    * full opacity. A caret anchor cannot be detached, because it is not an element.
    */
   onOpenPopover: (id: PopoverTool) => void;
+  /** The host's chrome state — see `RichTextToolbarViewProps.view`. Threaded rather than defaulted so a
+   *  `fullscreen` tool listed in `bubbleToolbar` is the same live button it is on the band. */
+  view: RichTextViewState;
+  /** Toggle a view tool. The host owns the state. */
+  onToggleView: (id: ViewTool) => void;
 }
 
-export function BubbleToolbar({ editor, groups, size, labels, snapshot, anchor, onOpenPopover }: BubbleToolbarProps) {
+export function BubbleToolbar({ editor, groups, size, labels, snapshot, anchor, view, onOpenPopover, onToggleView }: BubbleToolbarProps) {
   const selection = useEditorState({
     editor,
     selector: ({ editor: instance }) => (instance ? readSelectionState(instance) : NO_SELECTION),
@@ -169,7 +174,9 @@ export function BubbleToolbar({ editor, groups, size, labels, snapshot, anchor, 
         disabled={false}
         surface="bubble"
         ariaLabel={labels.bubbleToolbar}
+        view={view}
         onOpenPopover={onOpenPopover}
+        onToggleView={onToggleView}
       />
     </Popover>
   );

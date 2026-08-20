@@ -39,7 +39,6 @@ import {
 import { ColorPopover } from "./ColorPopover";
 import { CountBar, type RichTextCount } from "./CountBar";
 import { DragHandle, DRAG_GUTTER } from "./DragHandle";
-import { useEmojiMenu } from "./EmojiMenu";
 import { EditorContent, useEditor, useEditorState } from "./engine";
 import { useExtensions } from "./extensions";
 import { FindBar, useFindBar } from "./FindBar";
@@ -56,10 +55,11 @@ import { PROSE, PROSE_MIN_H, PROSE_NUMBERING, PROSE_PAD, type RichTextNumbering 
 import { useSlashMenu } from "./SlashMenu";
 import { SuggestionMenu, useActiveDescendant } from "./SuggestionMenu";
 import { useDocumentSync } from "./sync";
-import { TablePopover } from "./TablePopover";
+import { TableGrips } from "./TableGrips";
+import { TableInsertPopover } from "./TableInsertPopover";
 import { TableToolbar } from "./TableToolbar";
 import { EMPTY_SNAPSHOT, readSnapshot, snapshotsEqual, ToolbarView, warnMissingExtensions } from "./Toolbar";
-import { resolveToolbar, type PopoverSurface, type PopoverTool, type RichTextTool, type RichTextToolbar } from "./tools";
+import { resolveToolbar, type PopoverSurface, type PopoverTool, type RichTextTool, type RichTextToolbar, type RichTextViewState } from "./tools";
 import { usePasteImage, type RichTextPasteImageUrl } from "./use-paste-image";
 
 import type { RichTextEditorLabels } from "./labels";
@@ -124,7 +124,47 @@ const ENABLED_EXTENSIONS: ReadonlySet<string> = new Set([
   "highlight",
 ]);
 
-export interface RichTextEditorProps {
+/**
+ * **Full screen travels as a PAIR, and the type is what enforces it.**
+ *
+ * A controlled `fullscreen` with no `onFullscreenChange` is a mode with no way out: Escape and the
+ * toolbar tool both REQUEST the change, the prop keeps answering `true`, and the user is left in an
+ * overlay covering their whole screen with no exit at all. That is not a mistake worth a dev-warn —
+ * a warning is a note in a console nobody has open while a person is stuck, and this library's own
+ * rule is that a hard limit belongs in the type, with the runtime as the second line rather than the
+ * first.
+ *
+ * So the two spellings are the two REAL states: **controlled** (both, and the handler is what makes
+ * the exit reachable) or **self-driving** (neither, or the handler alone to observe a mode the editor
+ * is running itself). `fullscreen?: never` is what makes the third combination a compile error rather
+ * than a support ticket.
+ *
+ * ---
+ *
+ * **`fullscreen`** — whether the editor fills the viewport, the whole box and toolbar included, lifted
+ * out of the page. Omit it and the `fullscreen` toolbar tool (a member of the `"full"` preset, and
+ * listable in any hand-written `toolbar`) drives the editor's own state; pass it and the editor
+ * renders what you say, so the mode can come from your own chrome, a keyboard shortcut, or a route.
+ * **`onFullscreenChange`** reports every request either way — from the tool, and from **Escape**,
+ * which is the exit no button of yours can tell you about. @default false
+ *
+ * **It is a positioned overlay, not the platform's Fullscreen API, and that is a hard constraint
+ * rather than a preference.** `requestFullscreen()` paints only DESCENDANTS of the element it was
+ * called on, and every surface this component owns — eight popovers, two caret menus, four floating
+ * strips, every tooltip — is PORTALLED to `document.body`. In native fullscreen the entire toolbar's
+ * output would be invisible: buttons that open nothing. So the shell goes `fixed inset-0` under the
+ * portal layer instead, which leaves all of it working and additionally keeps the browser's own
+ * chrome, where ⌘F, the URL bar and the tab strip live.
+ *
+ * **Entering moves focus into the box and leaving puts it back**, and the page behind goes `inert`
+ * for as long as it is covered — see the effects in the component for both, and
+ * `docs/components/rich-text-editor.md` § The view for why a covered page that is still tabbable is
+ * the defect those two exist to close.
+ */
+export type RichTextEditorFullscreenProps =
+  { fullscreen: boolean; onFullscreenChange: (fullscreen: boolean) => void } | { fullscreen?: never; onFullscreenChange?: (fullscreen: boolean) => void };
+
+export interface RichTextEditorBaseProps {
   /**
    * The document, as an HTML string. Controlled.
    *
@@ -206,17 +246,6 @@ export interface RichTextEditorProps {
    * schema, so a read-only view of a document containing one renders it correctly.
    */
   mentions?: MentionSource;
-  /**
-   * Whether typing `:` followed by at least two characters opens the **emoji menu** at the caret.
-   *
-   * Two characters rather than one is what keeps it out of ordinary prose (a time, a ratio, a list
-   * label); at fewer, the menu simply does not open. The chosen emoji is inserted as the Unicode
-   * CHARACTER — there is no node and no shortcode, so it survives a plain-text export and needs no
-   * stylesheet to be legible.
-   *
-   * A plain boolean because it is an independent switch, like {@link slashMenu}. @default true
-   */
-  emoji?: boolean;
   /**
    * Whether pasted HTML is cleaned before the schema parses it.
    *
@@ -375,6 +404,26 @@ export interface RichTextEditorProps {
    * the value exactly as it was stored.
    */
   onAddColor?: (value: ProseColorValue) => void;
+  /**
+   * Cap the DOCUMENT's own column, in pixels — the text is centred at that width while the toolbar,
+   * the find band and the count strip stay full-bleed. `null` (and omitting it) is uncapped.
+   *
+   * **This is not `className`'s job and cannot be**: `className` is layout-only and lands on the FIELD
+   * column, so it bounds the whole control — chrome included — and in {@link fullscreen} there is no
+   * outer column left to bound. The measure is the one geometry a caller cannot reach from outside,
+   * which is why it is a prop.
+   *
+   * **What it is for:** a line of text 2,500px wide is not a design preference, it is unreadable — the
+   * eye loses the start of the next line on the return sweep. Editors cap it for that reason
+   * (Notion ~700px, Medium ~700px), and full screen is exactly where the cap starts to matter. `720`
+   * is a good reading measure at this type scale; `960` leaves tables and code blocks room.
+   *
+   * **Open by design** (`OPEN_BY_DESIGN` in `scripts/check-prop-types.mjs`): a length is a genuinely
+   * open range, so no union could describe it. It therefore owes a dev-mode warning rather than a
+   * silent clamp, the same contract {@link maxLength} keeps — a `Math.max(320, …)` here would absorb
+   * `maxWidth={4}` and leave the caller wondering why their document is one character wide.
+   */
+  maxWidth?: number | null;
   /** Padding / text / minimum height. The editor is a BOX control like `Textarea`, so it takes
    *  Textarea's padding step rather than a bar control's. @default "md" */
   size?: RichTextEditorSize;
@@ -439,11 +488,34 @@ export interface RichTextEditorProps {
   "aria-labelledby"?: string;
 }
 
+/** The component's props: everything above, plus the full-screen pair — see
+ *  {@link RichTextEditorFullscreenProps} for why those two are a union rather than two optionals. */
+export type RichTextEditorProps = RichTextEditorBaseProps & RichTextEditorFullscreenProps;
+
 /** The box. Same recipe as `Textarea`: the resting edge IS an inset ring, focus widens it to 2px and
  *  recolours it to brand — one clean line, no gray border underneath. The ring lives on the WRAPPER
  *  rather than the contenteditable, because the toolbar sits inside the same box and a ring around
  *  only the prose would draw the wrong shape. */
 const SHELL = "relative isolate flex w-full flex-col overflow-hidden bg-primary shadow-xs";
+
+/**
+ * …and what it becomes in full screen.
+ *
+ * **`z-40`, not `z-50`, and the gap is the whole design.** Every portalled surface in this library
+ * sits at `z-50` — popovers, menus, tooltips, toasts, the drag ghost — so one step below is what keeps
+ * the editor's own output painting ABOVE the box it came from. Raise this to `z-50` and the stacking
+ * order falls back to DOM order, which is a link popover appearing behind the document it is editing.
+ *
+ * `rounded-none` because a corner radius on a box that is flush with all four viewport edges paints
+ * four notches of the page behind, and `shadow-none` for the same reason: there is nothing left to
+ * cast a shadow onto. The edge overlay goes with them — see the shell's own `after:` note. A ring
+ * around the entire viewport is not a focus indicator, it is a border on the screen.
+ */
+const SHELL_FULLSCREEN = "fixed inset-0 z-40 rounded-none shadow-none after:hidden";
+
+/** The `maxWidth` cap — see the prop, and the call site for why it lands on the document rather than
+ *  on the scroller around it. One literal class, with the length arriving on a custom property. */
+const MEASURE = "[&_.ProseMirror]:mx-auto [&_.ProseMirror]:max-w-[var(--jz-rte-measure)]";
 
 /**
  * …and the edge is an OVERLAY pseudo, not a ring on the box itself.
@@ -480,7 +552,6 @@ export function RichTextEditor(props: RichTextEditorProps) {
     slashMenu = true,
     markdownInput = true,
     mentions,
-    emoji = true,
     pasteCleanup = true,
     pasteImageUrl = "image",
     dragHandle = false,
@@ -491,6 +562,9 @@ export function RichTextEditor(props: RichTextEditorProps) {
     customColors = DEFAULT_CUSTOM_COLOR_MODES,
     savedColors = EMPTY_COLORS,
     onAddColor,
+    fullscreen: fullscreenProp,
+    onFullscreenChange,
+    maxWidth = null,
     size = "md",
     numbering = "decimal",
     readOnly = false,
@@ -575,6 +649,10 @@ export function RichTextEditor(props: RichTextEditorProps) {
   warnMissingExtensions(flatTools, ENABLED_EXTENSIONS);
   // A cap of 0 or -1 is a document nothing can be typed into, and a clamp would hide it. See the prop.
   warnPositiveInt("RichTextEditor", "maxLength", maxLength);
+  // A length is an open range, so the type cannot reject a bad one — reported rather than clamped, for
+  // the reason `maxLength` records: a clamp hides the mistake, a warning names it. `null` is the
+  // documented "uncapped" and must not warn, which is why the guard reads the resolved value.
+  warnPositiveInt("RichTextEditor", "maxWidth", maxWidth ?? undefined);
 
   // Read through a ref so the handler's IDENTITY never changes. `editorProps` is compared by reference
   // by `useEditor`, and a new function here every render would push a fresh `view.setProps` on every
@@ -786,14 +864,14 @@ export function RichTextEditor(props: RichTextEditorProps) {
   const shellRef = React.useRef<HTMLDivElement | null>(null);
 
   /**
-   * The three caret menus.
+   * The two caret menus.
    *
    * They cannot collide: each one only opens on ITS trigger at a word boundary, and one caret has one
-   * character before it — so `@` and `:` and `/` are mutually exclusive by construction rather than by
+   * character before it — so `@` and `/` are mutually exclusive by construction rather than by
    * arbitration. What they DO share is the editable region's `aria-activedescendant`, and that is
    * written once below rather than by each of them (see `useActiveDescendant`).
    *
-   * All three are gated on `editable`: a read-only document has nothing to insert into, and every one
+   * Both are gated on `editable`: a read-only document has nothing to insert into, and every one
    * of these characters is then just a character.
    */
   const slash = useSlashMenu({
@@ -804,18 +882,183 @@ export function RichTextEditor(props: RichTextEditorProps) {
     onOpenPopover: openPopoverAtCaret,
   });
   const mention = useMentionMenu({ editor, enabled: editable, source: mentions, labels: t, containerRef: shellRef });
-  const emojiMenu = useEmojiMenu({ editor, enabled: emoji && editable, labels: t, containerRef: shellRef });
 
   // First open wins, and only one can be. Written straight onto the view's DOM node, so it must have a
-  // single writer — three effects each clearing the attribute when their own menu is shut would strip
+  // single writer — two effects each clearing the attribute when their own menu is shut would strip
   // what the open one wrote, in whatever order React happened to run them.
-  const openMenu = slash.open ? slash : mention.open ? mention : emojiMenu.open ? emojiMenu : null;
+  const openMenu = slash.open ? slash : mention.open ? mention : null;
   useActiveDescendant(editor, openMenu?.activeId, openMenu?.listId);
 
   // Not one of the caret menus: it is a band with two real fields, so it owns focus rather than
   // refusing it, and it is the one surface here a read-only document still deserves — searching a
   // document you cannot edit is the most ordinary thing to want to do with it.
   const find = useFindBar({ editor, enabled: findReplace && !disabled, containerRef: shellRef });
+
+  /**
+   * Full screen — **the library owns the state, the caller owns the wire.**
+   *
+   * Uncontrolled by default so the toolbar tool works with no wiring at all; `fullscreenProp` wins
+   * whenever it is passed, and every request is reported either way. The uncontrolled copy is still
+   * updated under a controlled parent, deliberately: a caller who passes `fullscreen` for one render
+   * and then stops has a mode that is already where they left it, rather than one that snaps back.
+   */
+  const [selfFullscreen, setSelfFullscreen] = React.useState(false);
+  const fullscreen = fullscreenProp ?? selfFullscreen;
+  const setFullscreen = React.useCallback(
+    (next: boolean) => {
+      setSelfFullscreen(next);
+      onFullscreenChange?.(next);
+    },
+    [onFullscreenChange]
+  );
+  /** What the strips render the view tools from — keyed by the tool, so nothing re-derives it from the
+   *  id (see `RichTextViewState`). Memoised: `ToolbarView` is `React.memo`, and a fresh object per
+   *  render would defeat it on every keystroke. */
+  const view = React.useMemo<RichTextViewState>(() => ({ fullscreen }), [fullscreen]);
+  const onToggleView = React.useCallback(() => setFullscreen(!fullscreen), [fullscreen, setFullscreen]);
+
+  /**
+   * Escape leaves full screen — **from anywhere on the page, not only from inside the box.**
+   *
+   * The listener is on `document` and that placement is the fix for a real trap rather than a
+   * preference. Scoped to the shell (the first version) it never fired when the mode was entered from
+   * a caller's OWN button: focus stays on that button, the button is now COVERED by the overlay, and
+   * with `toolbar="none"` there was then no way out at all — no tool, no visible trigger, no key.
+   * Measured in `tests/visual/rte-fullscreen.spec.ts`.
+   *
+   * **`defaultPrevented` is deliberately NOT the guard either**, and that too is measured:
+   * `EditorView` handles Escape on the contenteditable and prevents it, so the flag is already `true`
+   * by the time the event leaves the editor — every press, with nothing open. jsdom does not reproduce
+   * it, so the unit test passed and only the browser spec caught it.
+   *
+   * What arbitrates instead is whether something currently OWNS the key, asked in the three ways it
+   * can be true: one of the host's own surfaces is open (a popover, one of the caret menus), the find
+   * band is open, or a trigger inside the box has a popup up — the block-type `<Select>`, the table
+   * menu — which Base UI marks `aria-expanded="true"`. Each of those closes on Escape, and a key that
+   * closes two things is a key users stop trusting.
+   */
+  React.useEffect(() => {
+    if (!fullscreen || typeof document === "undefined") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (find.open || popover !== null || openMenu !== null) return;
+      if (shellRef.current?.querySelector('[aria-expanded="true"]')) return;
+      event.preventDefault();
+      setFullscreen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [fullscreen, find.open, popover, openMenu, setFullscreen]);
+
+  /**
+   * The page behind is COVERED, so it stops being reachable — `inert` on every branch that is not an
+   * ancestor of the shell.
+   *
+   * Without it the overlay is a lie for exactly one group of people: Tab walks straight out of the
+   * editor into the buttons and links underneath, which are invisible, un-scrollable-to, and still
+   * operable. Measured — one Tab out of a full-screen editor landed on a `<button>` behind the
+   * overlay. `inert` is the whole fix: it removes those subtrees from the tab order AND from the
+   * accessibility tree, which is the honest description of content nobody can see.
+   *
+   * **The walk stops BELOW `document.body`, and that is what keeps the editor's own surfaces alive.**
+   * Base UI mounts every portal as a direct child of `body` (verified: a popover arrives as
+   * `<div id="_r_…">` beside `#root`), so marking body-level siblings would inert the popovers, menus
+   * and tooltips this component opens — the same failure the native Fullscreen API has, reintroduced
+   * by hand. Marking only the branches INSIDE the app's own root leaves every portal untouched,
+   * whether it existed when the mode was entered or was opened afterwards.
+   *
+   * Elements already `inert` for someone else's reason are left alone on the way out; only the ones
+   * this effect set are cleared, so nesting inside a host that inerts things itself is safe.
+   *
+   * **It is declared BEFORE the focus effect on purpose.** React runs cleanups in declaration order,
+   * and `HTMLElement.focus()` on an inert element is silently refused — so with the two the other way
+   * round, leaving full screen restored focus to a control that was still inert and the call did
+   * nothing at all, dropping the user on `<body>`. jsdom does not implement that refusal, so the unit
+   * test passed; `tests/visual/rte-fullscreen.spec.ts` is what caught it.
+   */
+  React.useEffect(() => {
+    if (!fullscreen || typeof document === "undefined") return;
+    const shell = shellRef.current;
+    if (!shell) return;
+    const marked: Element[] = [];
+    /** One level of the walk: everything beside this node, minus what is already inert for someone
+     *  else's reason. Its own function because extracting it is what UN-nests the loop — inside the
+     *  ancestor walk below, `unicorn/no-break-in-nested-loop` would ban the early `continue` that
+     *  reads best here. Out here, the lint asks for that `continue` instead. */
+    const markSiblings = (node: Element, parent: Element) => {
+      for (const sibling of parent.children) {
+        // Skip the branch the editor is IN, and anything already inert for someone else's reason. An
+        // early `continue` is what the lint wants HERE precisely because this loop is no longer nested —
+        // extracting it into this function is what made the nested-loop ban stop applying.
+        if (sibling === node || sibling.hasAttribute("inert")) continue;
+        sibling.setAttribute("inert", "");
+        marked.push(sibling);
+      }
+    };
+    for (let node: Element | null = shell; node?.parentElement && node.parentElement !== document.body; node = node.parentElement) {
+      markSiblings(node, node.parentElement);
+    }
+    return () => {
+      for (const element of marked) element.removeAttribute("inert");
+    };
+  }, [fullscreen]);
+
+  /**
+   * Focus goes INTO the box on the way in, and back where it came from on the way out.
+   *
+   * Both halves are the ordinary contract for a change of context this size, and both are load-bearing
+   * here rather than polish. Entering from a caller's own button used to leave focus on an element the
+   * overlay had just covered — so the next keystroke went to a control nobody could see. Leaving used
+   * to drop focus on `document.body`, which restarts a keyboard user at the top of the page they were
+   * halfway down.
+   *
+   * **Declared after the `inert` sweep**, so that sweep's cleanup unwinds first and the element this
+   * one focuses is reachable again — see there.
+   *
+   * The editable region is the target where there is one; a read-only or disabled document has
+   * `contenteditable="false"`, which is **not focusable**, so the shell takes it instead — it carries
+   * `tabIndex={-1}` in this mode for exactly that case, and without it a read-only editor in full
+   * screen would have nothing focusable in it at all.
+   */
+  const restoreFocusRef = React.useRef<HTMLElement | null>(null);
+  React.useEffect(() => {
+    if (!fullscreen || typeof document === "undefined") return;
+    const previous = document.activeElement;
+    restoreFocusRef.current = previous instanceof HTMLElement ? previous : null;
+    // Already inside the box (the tool's own button is) — moving focus off it would take the press
+    // away from the control the user just used, and lose `aria-pressed`'s announcement with it.
+    if (!(previous instanceof Node) || !shellRef.current?.contains(previous)) {
+      if (editable && editor) editor.commands.focus();
+      else shellRef.current?.focus();
+    }
+    return () => {
+      const target = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      // Only if it is still in the document and still focusable — a caller that unmounted its own
+      // trigger while the overlay was up gets the default (`body`) rather than a throw.
+      if (target?.isConnected) target.focus();
+    };
+  }, [fullscreen, editable, editor]);
+
+  /**
+   * The page behind cannot scroll while it is covered.
+   *
+   * Not decoration: the shell leaves the flow when it goes `fixed`, so its own column collapses and
+   * the document behind reflows — a wheel gesture over the overlay would then scroll a page the user
+   * cannot see and land them somewhere else on exit. Locking the body preserves `scrollTop` across
+   * both transitions, which is what makes leaving full screen return you to the paragraph you started
+   * from. The previous value is restored rather than cleared, so an editor inside a host that already
+   * locked the body (a Dialog) hands it back unchanged.
+   */
+  React.useEffect(() => {
+    if (!fullscreen || typeof document === "undefined") return;
+    const { body } = document;
+    const previous = body.style.overflow;
+    body.style.overflow = "hidden";
+    return () => {
+      body.style.overflow = previous;
+    };
+  }, [fullscreen]);
 
   // Read at creation and only there — see the prop's own note. Reported rather than absorbed, because
   // a switch that silently does nothing is the one outcome AGENTS §4 singles out as worse than an
@@ -872,8 +1115,18 @@ export function RichTextEditor(props: RichTextEditorProps) {
           // edge in the TEXT colour, near-white in dark. Textarea's own note records that exact bug.
           isInvalid ? "after:ring-error_subtle focus-within:after:ring-focus-ring-error" : "after:ring-primary focus-within:after:ring-focus-ring",
           "focus-within:after:ring-2",
-          disabled && "cursor-not-allowed opacity-50"
+          disabled && "cursor-not-allowed opacity-50",
+          // Last, so every geometry class above it is overridden rather than merged against.
+          fullscreen && SHELL_FULLSCREEN
         )}
+        // A styling and test hook, and nothing more — it announces nothing. The mode is already
+        // spoken by the tool that set it (`aria-pressed`), which is the control the user pressed.
+        data-fullscreen={fullscreen || undefined}
+        // Programmatically focusable in this mode only, and only as the fallback the focus effect
+        // needs: a read-only document is `contenteditable="false"` and cannot take focus, so without
+        // this a read-only editor in full screen has nothing focusable in it — and Escape is a key
+        // pressed somewhere, not nowhere. `-1`, so it never joins the tab order.
+        tabIndex={fullscreen ? -1 : undefined}
       >
         {/* Mounted whenever the feature is on, not only while the band is showing: closing it has to
             CLEAR the highlight, and an unmounted component runs no cleanup. It renders null when shut. */}
@@ -887,7 +1140,12 @@ export function RichTextEditor(props: RichTextEditorProps) {
             snapshot={snapshot}
             disabled={disabled}
             ariaLabel={t.toolbar}
+            view={view}
+            onToggleView={onToggleView}
             onOpenPopover={openPopoverAt}
+            // At the CARET — the table menu's *Cell fill* row unmounts itself on press, and a popup
+            // anchored to a detached element lands at the viewport origin.
+            onOpenSurface={openPopoverAtCaret}
           />
         ) : null}
         {/* The three tool surfaces sit OUTSIDE the toolbar's condition: every one of them is now
@@ -898,9 +1156,13 @@ export function RichTextEditor(props: RichTextEditorProps) {
           <>
             <LinkPopover editor={editor} labels={t} open={popover?.tool === "link"} onOpenChange={closePopover} anchor={popover?.anchor} />
             <ImagePopover editor={editor} labels={t} open={popover?.tool === "image"} onOpenChange={closePopover} anchor={popover?.anchor} />
-            <TablePopover editor={editor} labels={t} open={popover?.tool === "table"} onOpenChange={closePopover} anchor={popover?.anchor} />
-            {/* Three instances of one grid — see `ColorPopover`. They differ in WHAT they write and
-                the role their chips read; everything structural is shared. */}
+            {/* The INSERT grid only. Inside a table the same button is the trigger of a two-level op
+                menu instead (`TableMenu`, rendered by `ToolbarView`) — an anchored menu cannot hold a
+                submenu, which `TableMenu`'s header measures. */}
+            <TableInsertPopover editor={editor} labels={t} open={popover?.tool === "table"} onOpenChange={closePopover} anchor={popover?.anchor} />
+            {/* Four instances of one grid — see `ColorPopover`. They differ in WHAT they write and
+                the role their chips read; everything structural is shared, session colours included,
+                so a colour mixed for text is one click away for a cell. */}
             <ColorPopover
               editor={editor}
               labels={t}
@@ -937,16 +1199,36 @@ export function RichTextEditor(props: RichTextEditorProps) {
               onOpenChange={closePopover}
               anchor={popover?.anchor}
             />
+            {/* The fourth: a table CELL's fill, opened from the *Cell fill* row of the table menu on
+                either surface — the band's Table button or the floating strip's style trigger. It
+                keeps the full `customColorProps`, gradient mode included, because unlike a rule a
+                cell has no texture competing for `background-image`. Its chips paint from the
+                `--color-prose-*-mark` roles (the wash half), which is what keeps `text-primary`
+                legible on every one of them in both themes. */}
+            <ColorPopover
+              editor={editor}
+              labels={t}
+              target={{ kind: "cell" }}
+              colors={paletteColors}
+              {...customColorProps}
+              open={popover?.tool === "cellColor"}
+              onOpenChange={closePopover}
+              anchor={popover?.anchor}
+            />
             {/* One surface per trigger rather than one surface fed by whichever is open: Base UI plays
                 an exit animation, and a single popup whose rows changed identity mid-flight would
                 finish that animation showing the NEXT menu's contents. */}
             <SuggestionMenu state={slash} />
             <SuggestionMenu state={mention} />
-            <SuggestionMenu state={emojiMenu} />
             {/* Inside the shell rather than the scroller, because `EditorContent` renders its own div
                 and there is nowhere to put a sibling inside it. It positions itself against that
                 scroller all the same — see `DragHandle`. */}
             {dragHandle && editable ? <DragHandle editor={editor} containerRef={shellRef} labels={t} /> : null}
+            {/* The table's row/column grips. Chrome, so OUTSIDE the editable element and positioned
+                against the same shell `DragHandle` measures into — and gated on `editable` for the
+                reason every other affordance here is: a read-only document offers no selection to act
+                on. They appear with the caret, beside the strip that acts on what they select. */}
+            {editable ? <TableGrips editor={editor} containerRef={shellRef} labels={t} /> : null}
             {/* Not behind a prop, and not behind `bubbleToolbar` either — see `ImageToolbar`. A
                 selected picture gets its grips and its strip in any configuration; `readOnly` and
                 `disabled` are what suppress them, because both resolve to `editable`. */}
@@ -966,7 +1248,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
                     It cannot collide with the other two — the bubble needs a text selection and floats
                     ABOVE it, the image strip needs a NodeSelection, and this one hangs BELOW the table
                     (see `TableToolbar`). */}
-                <TableToolbar editor={editor} size={size} labels={t} />
+                <TableToolbar editor={editor} size={size} labels={t} onOpenPopover={openPopoverAtCaret} />
                 {/* The fourth floating strip, and ungated for the fourth time and the same reason: a
                     divider could be inserted from the band, from `/divider` and by typing `---`, and
                     then had NO affordance at all — `BubbleToolbar` bails on a `NodeSelection`, so a
@@ -999,6 +1281,8 @@ export function RichTextEditor(props: RichTextEditorProps) {
             labels={t}
             snapshot={snapshot}
             anchor={selectionAnchor}
+            view={view}
+            onToggleView={onToggleView}
             // At the caret, NOT at the button — pressing it blurs the editor, which closes this strip
             // and detaches the element a button anchor would have pointed at. See `BubbleToolbar`.
             onOpenPopover={openPopoverAtCaret}
@@ -1018,8 +1302,15 @@ export function RichTextEditor(props: RichTextEditorProps) {
             // After `PROSE_PAD`, so tailwind-merge lets the gutter win over that step's `px-*`.
             dragHandle && editable && DRAG_GUTTER,
             PROSE_MIN_H[size],
-            CONTROL_TEXT[size]
+            CONTROL_TEXT[size],
+            // The measure caps `.ProseMirror` and not this scroller: the padding, the drag gutter and
+            // the scrollbar belong to the BOX, so capping the box would centre the gutter with the
+            // text and leave the scrollbar floating in the middle of the page. `max-w-*` is read from
+            // a custom property because Tailwind scans source TEXT — an interpolated `max-w-[720px]`
+            // compiles to nothing at all, silently (the trap `prose.ts` opens with).
+            maxWidth !== null && MEASURE
           )}
+          style={maxWidth !== null ? ({ "--jz-rte-measure": `${maxWidth}px` } as React.CSSProperties) : undefined}
         />
         {/* Below the document, and shown in a read-only view too: "how long is this" is a fact about
             the content, not an editing affordance. */}
