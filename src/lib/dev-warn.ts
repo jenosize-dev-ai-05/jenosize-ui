@@ -239,3 +239,82 @@ export function warnStickyNoScrollport(component: string, prop: string, el: HTML
       `Make that box \`overflow-y: auto\` (or drop the clip).`
   );
 }
+
+/** How many steps one pixel of travel may be worth before {@link warnStepFinerThanTrack} fires.
+ *
+ * NOT 1. A grid finer than the display is the literal bound, and it is the wrong one: a 0…1000
+ * scale with `step: 1` puts ~2 steps in a pixel on a `max-w-md` track, and nobody dragging that
+ * one wanted to land on exactly 437 — the control is honest and the warning would be noise. An
+ * order of magnitude past the display's own resolution is where the claim stops being true in any
+ * useful sense: at ten steps per pixel the pointer can address at most one grid value in ten, and
+ * the number the readout prints is one a drag can no longer produce.
+ */
+const STEPS_PER_PIXEL_BUDGET = 10;
+
+/** Grouped for readability — a bare `1000000` in a warning is a number nobody reads correctly. */
+const n = (value: number) => value.toLocaleString("en-US");
+
+/** Round a raw step up to the nearest 1 / 2 / 5 × 10ⁿ, so the suggestion reads like a step a human
+ *  would have written (`5000`, not `2232.142857`). */
+function niceStep(raw: number): number {
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const normalized = raw / magnitude;
+  return (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude;
+}
+
+/**
+ * Warn that a step grid is far finer than the track it is dragged along, so most of it is
+ * unreachable by pointer.
+ *
+ * The third measure-the-DOM tripwire, after {@link warnAspectOverflow} and {@link warnHostPadded},
+ * and like both of them it reports a mistake that lives in the ARITHMETIC BETWEEN two correct
+ * props: `max={1_000_000} step={1}` is a million steps along ~450px of travel, so one pixel is
+ * ~2,200 steps. Nothing is broken — Base UI still snaps to the grid, arrow keys still move by one,
+ * a typed readout still commits an exact number — but the control's own readout prints values a
+ * drag can never produce again, and `docs/components/slider.md` already says in prose that a wide
+ * scale where the exact value matters is a `NumberInput`. This is that sentence, measured.
+ *
+ * **Measured rather than assumed, because the ratio is not knowable from the props.** The same
+ * `min`/`max`/`step` is fine on a 900px desktop track and absurd in a 120px toolbar cell, and a
+ * vertical slider's travel is its HEIGHT — so the bound comes off the rendered element and the
+ * caller passes the axis. A zero-length rect is skipped, not reported: that is jsdom or an
+ * element that has not been laid out, not a mistake anyone made.
+ *
+ * Report-only, same posture as the rest of this file: coarsening the step behind the caller's back
+ * would silently change every value the component emits.
+ */
+export function warnStepFinerThanTrack(
+  component: string,
+  prop: string,
+  el: HTMLElement | null,
+  scale: { min: number; max: number; step: number },
+  axis: "width" | "height",
+  /** One BAND of an uneven scale: the fraction of the control it occupies, and its name for the
+   *  message. A band's grid has to fit the BAND's own travel — measuring the whole control instead
+   *  would divide the density by the band count and miss exactly the case this exists for. */
+  span?: { portion: number; band: string }
+): void {
+  if (!el || !isDev()) return;
+
+  const { min, max, step } = scale;
+  // Both degenerate cases have their own warning already (`warnPositiveNumber`, and the
+  // `max <= min` report at the call site) — firing a second one about reachability adds nothing.
+  if (!Number.isFinite(step) || step <= 0 || !Number.isFinite(max - min) || max <= min) return;
+
+  const travel = el.getBoundingClientRect()[axis] * (span?.portion ?? 1);
+  if (travel === 0) return;
+
+  const steps = (max - min) / step;
+  if (steps <= travel * STEPS_PER_PIXEL_BUDGET) return;
+
+  const px = Math.round(travel);
+  const perPixel = steps / travel;
+  devWarn(
+    `<${component}> \`${prop}\`${span ? ` in the ${span.band} band` : ""} is ${n(step)} across ${n(min)}…${n(max)} — ` +
+      `${n(Math.round(steps))} steps along ${n(px)}px of ` +
+      `travel, so one pixel is ${n(Math.round(perPixel))} steps and a drag can only ever land on about ${n(px)} of them. ` +
+      `The grid is still honoured (arrow keys and a typed readout hit every value); what it is not is reachable by pointer, ` +
+      `and the readout prints numbers a drag cannot reproduce. Use a coarser \`${prop}\` (≈${n(niceStep((max - min) / travel))} here) ` +
+      `with \`format\`, or \`stops\` if the stops are a named set.`
+  );
+}
