@@ -227,6 +227,42 @@ describe("the stacking matrix — assert the paint, not the markup", () => {
   });
 });
 
+describe("one range is ONE element — the schema rank the gradients depend on", () => {
+  /**
+   * The file header says to assert the paint rather than the markup shape, and this block is the one
+   * narrow exception it licenses rather than a contradiction of it. What is pinned here is not the
+   * nesting ORDER (still ProseMirror's, still not asserted) — it is the element COUNT for a single
+   * continuous marked range, and that count IS the paint for the two literal modifiers:
+   * `.jz-color--gradient` and `.jz-mark--gradient` both paint with `background-image`, which is per
+   * ELEMENT, so a range split into seven elements draws the ramp seven times.
+   *
+   * That is what shipped: at the default priority both marks ranked below bold/italic (100) and Link
+   * (1000) and therefore serialized INNERMOST, so highlighting one ordinary sentence produced
+   * `<mark>Some </mark><strong><mark>bold</mark></strong>…` and read as a row of blocks. See
+   * `COLOR_MARK_PRIORITY` in `color.ts`.
+   */
+  const MIXED = '<p>Some <strong>bold</strong> and <em>italic</em> body copy, plus a <a href="https://example.com">link</a>.</p>';
+
+  it("a highlight over bold, italic and a link is ONE `<mark>`, not one per run", () => {
+    const editor = selectAll(makeEditor(MIXED));
+    applyProseColor(editor, HIGHLIGHT_MARK, proseName("amber"));
+    expect(editor.getHTML().match(/<mark\b/g)).toHaveLength(1);
+  });
+
+  it("…and so is a text colour over the same line", () => {
+    const editor = selectAll(makeEditor(MIXED));
+    applyProseColor(editor, TEXT_COLOR_MARK, proseName("blue"));
+    expect(editor.getHTML().match(/<span class="jz-color/g)).toHaveLength(1);
+  });
+
+  it("keeps the pair's own order — `textColor` outside `highlight`, as it always was", () => {
+    const editor = selectAll(makeEditor("<p>hello</p>"));
+    applyProseColor(editor, TEXT_COLOR_MARK, proseName("blue"));
+    applyProseColor(editor, HIGHLIGHT_MARK, proseName("amber"));
+    expect(editor.getHTML()).toContain('<span class="jz-color jz-color--blue"><mark class="jz-mark jz-mark--amber">');
+  });
+});
+
 describe("the active colour", () => {
   it("reads back what was set, and `null` once removed", () => {
     const editor = selectAll(makeEditor("<p>hello</p>"));
@@ -547,7 +583,7 @@ describe("the colours a document already carries", () => {
 
   it("reads a NODE attribute too — that is what the divider surface needs", () => {
     const editor = makeEditor('<hr class="jz-color jz-color--green" /><p>after</p>');
-    expect(documentProseColors(editor, { kind: "node", node: "horizontalRule" })).toEqual([proseName("green")]);
+    expect(documentProseColors(editor, { kind: "node", nodes: ["horizontalRule"], attribute: "color" })).toEqual([proseName("green")]);
   });
 
   it("stops at the cap rather than handing a popover a pasted document's whole palette", () => {

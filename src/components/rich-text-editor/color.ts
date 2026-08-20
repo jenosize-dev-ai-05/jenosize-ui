@@ -243,6 +243,34 @@ export function proseValueAttributes(value: ProseColorValue | null, base: string
 }
 
 /**
+ * **Where the two colour marks sit in the schema — and why it is a PAINT decision, not a tidiness one.**
+ *
+ * ProseMirror nests inline marks in SCHEMA ORDER (Tiptap sorts by `priority`, descending): the
+ * lowest-ranked mark is the OUTERMOST element, and the serializer can only keep one element open
+ * across adjacent text nodes while that mark stays outermost. Left at the default 100 both of these
+ * rank BELOW StarterKit's bold/italic/strike (100) and below Link (1000), so they serialized
+ * innermost — and a highlight dragged over one ordinary sentence came out as SEVEN elements:
+ *
+ *   <mark>Some </mark><strong><mark>bold</mark></strong><mark> and </mark>…<a><mark>link</mark></a>
+ *
+ * A `color:` survives that split because colour INHERITS. **A gradient does not.** Both literal
+ * modifiers paint with `background-image` (`.jz-color--gradient` through `background-clip: text`,
+ * `.jz-mark--gradient` as the highlight's own fill), and a background is painted per ELEMENT — so
+ * the ramp restarted at every bold, every italic and every link, and one highlighted line read as a
+ * row of separate blocks. The `px-0.5` and `rounded-xs` in `theme.css` then drew a seam at each of
+ * those boundaries, which is what made it look deliberate.
+ *
+ * So the two marks are lifted ABOVE Link (1000), keeping their existing relative order — `textColor`
+ * outside `highlight`, unchanged, so a run carrying both serializes as it always did. This is the
+ * clause `extensions.ts` used to wave off as "serialization nesting, which nothing here depends
+ * on"; the gradients depend on it.
+ *
+ * `box-decoration-break: clone` is NOT the fix and could not be: it joins the FRAGMENTS of one
+ * inline box across a line wrap, and these were genuinely different elements.
+ */
+const COLOR_MARK_PRIORITY = 1002;
+
+/**
  * The text-colour mark.
  *
  * `parseHTML` answers `false` for a `<span class="jz-color">` with no modifier, which is what makes
@@ -253,6 +281,7 @@ export function proseValueAttributes(value: ProseColorValue | null, base: string
  */
 export const TextColor = Mark.create({
   name: TEXT_COLOR_MARK,
+  priority: COLOR_MARK_PRIORITY,
 
   addAttributes() {
     return {
@@ -287,6 +316,8 @@ export const TextColor = Mark.create({
  *  meant since HTML5, so a document read without our stylesheet still shows one. */
 export const Highlight = Mark.create({
   name: HIGHLIGHT_MARK,
+  // One below `textColor`, so the pair keeps the nesting it has always had — see COLOR_MARK_PRIORITY.
+  priority: COLOR_MARK_PRIORITY - 1,
 
   addAttributes() {
     return {
@@ -438,7 +469,20 @@ export function sameProseColor(a: ProseColorValue | null, b: ProseColorValue | n
  * store a {@link ProseColorValue} under `color`, which is also what keeps `hr.ts` — the only place
  * that knows the rule's node name — importing this file and never the other way round.
  */
-export type ProseColorSource = { readonly kind: "mark"; readonly mark: string } | { readonly kind: "node"; readonly node: string };
+export type ProseColorSource =
+  | { readonly kind: "mark"; readonly mark: string }
+  /**
+   * One or more NODE types, plus the attribute the colour is stored under.
+   *
+   * **A list rather than one name, and an attribute rather than a fixed `color`** — both because the
+   * table cell arrived as the second node source and neither assumption survived it. A cell fill
+   * lives on `tableCell` AND `tableHeader` (a header cell takes a fill exactly as a body cell does,
+   * and a scan that saw only one would offer half the document's colours back), and it is stored
+   * under `background`, because `color` on a cell would be the text colour to every reader of the
+   * schema. The rule is stated once so a third source does not re-derive it: the node names are the
+   * WHERE, the attribute is the WHAT, and neither is guessable from the other.
+   */
+  | { readonly kind: "node"; readonly nodes: readonly string[]; readonly attribute: string };
 
 /**
  * How many distinct colours one scan reports.
@@ -475,7 +519,7 @@ export function documentProseColors(editor: Editor, source: ProseColorSource): P
     // siblings are still visited, but nothing below them is.
     if (found.length >= PROSE_COLOR_SCAN_LIMIT) return false;
     if (source.kind === "node") {
-      if (node.type.name === source.node) push(node.attrs.color);
+      if (source.nodes.includes(node.type.name)) push(node.attrs[source.attribute]);
       return true;
     }
     for (const mark of node.marks) if (mark.type.name === source.mark) push(mark.attrs.color);
