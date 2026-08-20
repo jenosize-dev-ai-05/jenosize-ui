@@ -18,15 +18,21 @@ import {
   Button,
   Callout,
   Card,
+  cn,
   RichTextContent,
   RichTextEditor,
   type ProseColorValue,
+  type RichTextEditorProps,
   type RichTextEditorSize,
   type RichTextNumbering,
   type RichTextTool,
 } from "../../src";
 import { highlightRichText } from "../../src/components/rich-text-editor/bake";
 import { EditorContent, StarterKit, useEditor } from "../../src/components/rich-text-editor/engine";
+// The editable box's own padding step. Not public API — it is the CONTROL's geometry, not the
+// document's (see `prose.ts`) — but the render tab has to wear it, or a comparison of two paints
+// starts by comparing two gutters.
+import { PROSE_PAD } from "../../src/components/rich-text-editor/prose";
 import { sanitizeRichText } from "../../src/components/rich-text-editor/sanitize";
 import { useDocumentSync } from "../../src/components/rich-text-editor/sync";
 // The language union is not public API — it is a code block's own attribute, not a prop — so the page
@@ -39,8 +45,117 @@ import { ControlSelect } from "../ui/controls/ControlSelect";
 import { ControlToggle } from "../ui/controls/ControlToggle";
 import { Field } from "../ui/controls/Field";
 import { ExampleBlock } from "../ui/ExampleBlock";
+import { formatHtml } from "../ui/formatHtml";
 import { PageHeader } from "../ui/PageHeader";
 import { StoryPlayground } from "../ui/StoryPlayground";
+
+/* ================================================================= the render check
+ *
+ * **Every editor preview on this page goes through `EditorPreview`**, which adds two tabs over the
+ * SAME live document: a `Rendered` one holding `<RichTextContent>`, and an `HTML` one holding the
+ * string the editor emits.
+ *
+ * It is here because the page could not otherwise show the claim the design rests on. The editor
+ * paints its document with `@utility jz-prose` and the renderer paints it with the same class — that
+ * is the whole point of the phase-7 split (`prose.ts`) — but nothing on screen PROVES it unless the
+ * two are one click apart. Type a nested list, colour a run, drop a rule in, then flip the tab: a
+ * rule that only ever paints inside a live `EditorView` shows up here as a difference, which is the
+ * failure the split was made to stop and the one no gate can see.
+ *
+ * **The editor is hidden, never unmounted.** Unmounting destroys the ProseMirror view, and an
+ * uncontrolled story would come back seeded from its original `defaultValue` — so flipping the tab
+ * would silently discard whatever the reader had just typed, i.e. exactly the document they wanted
+ * to compare. `display: contents` on the wrapper keeps the editor a direct flex/grid child of
+ * whatever stage it sits in, so nothing about the page's layout changes when the tab is added.
+ *
+ * The five stories whose SUBJECT is the renderer — the colour pair, the custom palette, the picker,
+ * the code block, and the CMS story — render `<RichTextEditor>` directly and keep their permanent
+ * side-by-side panel: they already show both halves at once, which is strictly more than a tab.
+ */
+
+type PreviewView = "editor" | "rendered" | "html";
+
+const PREVIEW_VIEWS: ReadonlyArray<{ value: PreviewView; label: string }> = [
+  { value: "editor", label: "Editor" },
+  { value: "rendered", label: "Rendered" },
+  // `HTML`, not `Code`: the kitchen sink shows a generated TSX `<CodeBlock>` on the same stage, so
+  // `Code` would name two different things one screen apart.
+  { value: "html", label: "HTML" },
+];
+
+function EditorPreview({ value, defaultValue, onChange, ...rest }: RichTextEditorProps) {
+  const [view, setView] = React.useState<PreviewView>("editor");
+  // Seeded once and then driven by `onChange` — the uncontrolled half. Where the caller IS
+  // controlled its `value` wins outright below, so this is dead state there rather than a second
+  // source of truth that could disagree with the first.
+  const [echo, setEcho] = React.useState(defaultValue ?? value ?? "");
+  const html = value ?? echo;
+  const handleChange = React.useCallback(
+    (next: string) => {
+      setEcho(next);
+      onChange?.(next);
+    },
+    [onChange]
+  );
+  const size = rest.size ?? "md";
+
+  return (
+    // `data-editor-preview` is the handle `tests/visual/rte-prose-parity.spec.ts` addresses one PAIR
+    // by. A section id is not enough: three stories render two editors under one `<ExampleBlock>`,
+    // and the picker story renders two of which only one is wrapped — so a section-scoped locator
+    // would compare one editor's paint against another editor's render and call the page green.
+    <div data-editor-preview="" className="flex w-full min-w-0 flex-col gap-2">
+      <div role="group" aria-label="Editor, rendered or HTML" className="inline-flex w-fit gap-0.5 rounded-lg border border-secondary p-0.5">
+        {PREVIEW_VIEWS.map((v) => {
+          const active = v.value === view;
+          return (
+            <button
+              key={v.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setView(v.value)}
+              className={cn(
+                "cursor-pointer rounded-lg px-2.5 py-1 font-sans text-sm font-medium transition-colors outline-none",
+                "focus-visible:ring-2 focus-visible:ring-focus-ring",
+                active ? "bg-tertiary text-primary shadow-sm" : "text-tertiary hover:text-primary"
+              )}
+            >
+              {v.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className={view === "editor" ? "contents" : "hidden"}>
+        <RichTextEditor {...rest} value={value} defaultValue={defaultValue} onChange={handleChange} />
+      </div>
+
+      {view === "rendered" ? (
+        // `padding="none"` so the gutter is `PROSE_PAD`'s — the editable box's own step. A Card
+        // padding would be a THIRD number beside the two paints under comparison.
+        <Card variant="outlined" padding="none">
+          <RichTextContent value={html} size={size} numbering={rest.numbering} className={PROSE_PAD[size]} />
+        </Card>
+      ) : null}
+
+      {view === "html" ? (
+        // The source view rides the SAME machinery a code block in the document does: escape it,
+        // wrap it as `language-html`, bake the `hljs-` spans in, and render it through
+        // `<RichTextContent>` — because `theme.css` scopes the syntax table INSIDE `@utility
+        // jz-prose`, so the spans paint nowhere else. No `PROSE_PAD` and no `useMemo`: prose's own
+        // `pre` rule brings the gutter and the fill, and the branch only evaluates while the tab is
+        // open — where the editor is `hidden`, so `html` cannot change underneath it.
+        //
+        // `data-html-source` is what keeps `rte-prose-parity.spec.ts` unambiguous: this panel wears
+        // `jz-prose` too, so its `.jz-prose:not(:has(.ProseMirror))` locator would have two answers
+        // the day anything keeps both tabs mounted.
+        <Card data-html-source="" variant="outlined" padding="none">
+          <RichTextContent value={highlightRichText(`<pre><code class="language-html">${escapeHtml(formatHtml(html))}</code></pre>`)} size={size} />
+        </Card>
+      ) : null}
+    </div>
+  );
+}
 
 /* ================================================================= kitchen sink */
 
@@ -61,6 +176,14 @@ const NUMBERINGS = [
   { value: "outline", label: "outline — 1. / 1.1. / 1.1.1." },
 ] as const;
 
+/** The measure, as three named steps — a text field would be a fourth number to type before anything
+ *  happened, and the prop's own point is that only a few values are worth choosing. */
+const MEASURES = [
+  { value: "none", label: "uncapped (default) — the text fills the box" },
+  { value: "720", label: "720px — the reading measure" },
+  { value: "960", label: "960px — room for tables and code" },
+] as const;
+
 interface SinkConfig {
   toolbar: "basic" | "full" | "none";
   size: RichTextEditorSize;
@@ -73,6 +196,7 @@ interface SinkConfig {
   disabled: boolean;
   readOnly: boolean;
   fullWidth: boolean;
+  measure: "none" | "720" | "960";
 }
 
 /** Serialized from the SAME config the preview renders from, so the two cannot drift (AGENTS §9). */
@@ -87,6 +211,7 @@ function buildSinkCode(cfg: SinkConfig): string {
   if (cfg.error) lines.push(`  error="Body is required"`);
   if (cfg.disabled) lines.push("  disabled");
   if (cfg.readOnly) lines.push("  readOnly");
+  if (cfg.measure !== "none") lines.push(`  maxWidth={${cfg.measure}}`);
   if (!cfg.fullWidth) lines.push("  fullWidth={false}");
   lines.push("  value={html}", "  onChange={setHtml}", "/>");
   return lines.join("\n");
@@ -105,9 +230,10 @@ function KitchenSink() {
     disabled: false,
     readOnly: false,
     fullWidth: true,
+    measure: "none",
   });
   const [html, setHtml] = React.useState(
-    '<h2>A short heading</h2><p>Some <strong>bold</strong> and <em>italic</em> body copy, plus a <a href="https://example.com">link</a>.</p><ul><li>a bullet</li><li>another</li></ul>'
+    '<h2>A short heading</h2><p>Some <strong>bold</strong> and <em>italic</em> body copy, plus a <a href="https://example.com">link</a>.</p><ul><li><p>a bullet</p></li><li><p>another</p></li></ul>'
   );
   const set = <K extends keyof SinkConfig>(key: K, value: SinkConfig[K]) => setCfg((c) => ({ ...c, [key]: value }));
 
@@ -117,7 +243,7 @@ function KitchenSink() {
       description="Every prop on one control. The code below serializes from the same config the preview renders from."
       layout="stack"
       preview={
-        <RichTextEditor
+        <EditorPreview
           label={cfg.label}
           toolbar={cfg.toolbar}
           size={cfg.size}
@@ -129,6 +255,7 @@ function KitchenSink() {
           disabled={cfg.disabled}
           readOnly={cfg.readOnly}
           fullWidth={cfg.fullWidth}
+          maxWidth={cfg.measure === "none" ? null : Number(cfg.measure)}
           value={html}
           onChange={setHtml}
         />
@@ -138,6 +265,7 @@ function KitchenSink() {
           <ControlSelect label="Toolbar" value={cfg.toolbar} options={TOOLBARS} onChange={(v) => set("toolbar", v)} />
           <ControlSelect label="Size" value={cfg.size} options={SIZES} onChange={(v) => set("size", v)} />
           <ControlSelect label="Numbering" value={cfg.numbering} options={NUMBERINGS} onChange={(v) => set("numbering", v)} />
+          <ControlSelect label="Document width" value={cfg.measure} options={MEASURES} onChange={(v) => set("measure", v)} />
           <Field label="Label">
             <input
               className="h-10 w-full rounded-lg bg-primary px-3 text-md text-primary ring-1 ring-primary outline-none ring-inset focus-visible:ring-2 focus-visible:ring-focus-ring"
@@ -222,7 +350,7 @@ function ToolStoryBlock({ story }: { story: ToolStory }) {
   // layer — which has its own stages further down the page — between the reader and the tool.
   return (
     <ExampleBlock title={story.title} description={story.description} code={buildToolCode(story)}>
-      <RichTextEditor label={story.label} toolbar={story.tools} defaultValue={story.doc} />
+      <EditorPreview label={story.label} toolbar={story.tools} defaultValue={story.doc} />
     </ExampleBlock>
   );
 }
@@ -234,7 +362,7 @@ const TEXT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "blockType — paragraph and three heading levels",
     description:
-      "One question with one answer, so it is a <Select> and never four heading buttons of which only one can win. Put the caret in a line and the Select reports what that line IS; pick another member and it converts in place. Levels stop at 3 deliberately — StarterKit allows six, but a document with six heading ranks is an outline nobody can hold.",
+      "One question with one answer, so it is a <Select> and never four heading buttons of which only one can win. Put the caret in a line and the Select reports what that line IS. Levels stop at 3.",
     label: "Article",
     tools: [["blockType"]],
     doc: "<h1>Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><p>Body copy. Move the caret between these lines and the Select follows it.</p>",
@@ -242,7 +370,7 @@ const TEXT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "bold · italic · underline · strike — the inline marks",
     description:
-      "Four INDEPENDENT switches, not one question: a single run can carry all four at once, which is why they are four toggles rather than a Select. Each is a mark over the selection, so pressing one with no selection arms it for what you type next. Mod+B · Mod+I · Mod+U · Mod+Shift+S.",
+      "Four INDEPENDENT switches, not one question — a single run can carry all four at once. Pressing one with no selection arms it for what you type next. Mod+B · Mod+I · Mod+U · Mod+Shift+S.",
     label: "Copy",
     tools: [["bold", "italic", "underline", "strike"]],
     doc: "<p>Plain, <strong>bold</strong>, <em>italic</em>, <u>underlined</u>, <s>struck</s> — and <strong><em><u>all three at once</u></em></strong>.</p>",
@@ -250,7 +378,7 @@ const TEXT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "code — a boxed inline run",
     description:
-      "A mark, like bold: it wraps a run INSIDE a paragraph, so it takes the inline recipe (a small radius and the subtle fill) and never the code block's padding. Mod+E. It and codeBlock are different nodes entirely, and the toolbar keeps them apart for that reason.",
+      "A mark, like bold: it wraps a run INSIDE a paragraph, so it takes the inline recipe and never the code block's padding. Mod+E. `code` and `codeBlock` are different nodes entirely.",
     label: "Note",
     tools: [["code"]],
     doc: "<p>Reach the copy layer through <code>useLabels()</code> and the link layer through <code>useLinkElement()</code> — never a hand-written string or anchor.</p>",
@@ -258,15 +386,19 @@ const TEXT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "textColor · highlight — a NAME first, a value on purpose",
     description:
-      "Both open the same surface: a grid of chips over NAMES, and the full `<ColorPicker>` under it. A chip commits on one press and stores a class pair (`jz-color jz-color--blue`) the stylesheet binds late, so the document repaints for dark and follows a rebrand. The picker stages a draft and commits on Apply, storing a value on `--jz-color` — which is the powerful half and the one thing that can never be theme-aware. The two tools stack on one run and neither resets the other; a colour beats a link's brand colour while the underline stays, and it survives being marked as inline code. The first chip is 'None', which removes only its own mark — Clear formatting is what takes bold with it.",
+      "Both open the same surface: a grid of chips over NAMES, and the full `<ColorPicker>` under it. The two stack on one run and neither resets the other. The first chip, None, removes only its own mark.",
     label: "Copy",
     tools: [["textColor", "highlight"], ["bold", "code", "link"], ["clearFormat"]],
+    // The colour marks wrap `<strong>` and `<a>`, never the other way round — that is the order the
+    // editor EMITS (`COLOR_MARK_PRIORITY` in `color.ts`, which is what makes one highlighted line one
+    // `<mark>` instead of one per bold/italic/link run). A seed written the other way parses fine and
+    // then re-emits, which `rte-prose-parity.spec.ts` reads as a structure difference.
     doc: '<p>Select a run and pick a chip. Here is <span class="jz-color jz-color--blue">a coloured run</span>, <mark class="jz-mark jz-mark--amber">a highlighted one</mark>, and <span class="jz-color jz-color--red"><mark class="jz-mark jz-mark--amber">both at once</mark></span>.</p><p>It composes with everything else: <span class="jz-color jz-color--green"><strong>bold and green</strong></span>, <span class="jz-color jz-color--purple"><code>coloured code</code></span>, and <span class="jz-color jz-color--red"><a href="https://example.com">a link that is red and still underlined</a></span>.</p>',
   },
   {
     title: "clearFormat — marks off AND structure off",
     description:
-      "Both halves, deliberately: unsetting the marks alone would leave a heading a heading, and clearing the nodes alone would leave the bold behind. A 'clear formatting' that left one of the two is the button people press twice and still do not trust. The link mark goes with the rest — here a link IS formatting, so the text stays and the href goes (Word and Google Docs keep theirs, which is why this says so out loud). It is an action, not a toggle: there is no 'formatting is currently cleared' state to announce.",
+      "Marks off AND structure off, deliberately — clearing one and not the other is the button people press twice and still do not trust. The link goes with them: the text stays and the href goes.",
     label: "Pasted copy",
     tools: [["bold", "italic", "code"], ["clearFormat"]],
     doc: '<h3>A <strong>bolded</strong> heading</h3><p>Body with <strong>bold</strong>, <em>italic</em>, <code>code</code> and a <a href="https://example.com">link</a>. Select all of it and press the eraser.</p>',
@@ -274,7 +406,7 @@ const TEXT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "superscript · subscript",
     description:
-      "Two toggles that exclude each other — pressing one unsets the other first, because a character cannot be raised and lowered at once. That exclusion is enforced by the COMMAND, not by the schema: neither mark declares `excludes` upstream, so without the unset a character could carry both. Toggles rather than one three-member question because 'neither' is the resting state, reached by pressing the lit button again. Mod+. and Mod+,",
+      "Two toggles that exclude each other — pressing one unsets the other first, because a character cannot be raised and lowered at once. 'Neither' is the resting state. Mod+. and Mod+,",
     label: "Formula",
     tools: [["superscript", "subscript"]],
     doc: "<p>E = mc<sup>2</sup>, the solvent is H<sub>2</sub>O, and this sentence carries a footnote marker<sup>1</sup>.</p>",
@@ -282,15 +414,15 @@ const TEXT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "alignLeft · alignCenter · alignRight · alignJustify — four members of one question",
     description:
-      'Exactly one is ever lit. An unaligned block carries NO text-align attribute at all — the extension\'s default is null deliberately, because defaulting it to left would stamp style="text-align: left" onto every paragraph in every document. So alignLeft reports the unset state, and pressing it UNSETS rather than writing left in. Only headings and paragraphs are alignable: a list item would let the marker and its text disagree about which edge they hang from.',
+      "Exactly one is ever lit, and an unaligned block carries NO text-align attribute at all — so alignLeft reports the unset state and pressing it UNSETS. The first two paragraphs carry the same copy at the same width; only the justified one has a flush right edge.",
     label: "Layout",
     tools: [["alignLeft", "alignCenter", "alignRight", "alignJustify"]],
-    doc: '<p>Left — which is also the unset state, carrying no attribute.</p><p style="text-align: center">Centred.</p><p style="text-align: right">Right.</p><p style="text-align: justify">Justified copy needs enough words to show what it does to the gaps between them, so this line runs on a good deal longer than the three above it.</p>',
+    doc: '<p>Left, which is also the unset state, carrying no attribute at all. Justify stretches the gaps between words so every line except the last ends flush at both margins, which is why it needs a paragraph long enough to wrap several times before it shows anything at all. Compare the right edge of this paragraph with the one below: the same copy at the same width, and only one of them is ragged.</p><p style="text-align: justify">Justified, and the last line is the one that gives it away. Justify stretches the gaps between words so every line except the last ends flush at both margins, which is why it needs a paragraph long enough to wrap several times before it shows anything at all. Compare the right edge of this paragraph with the one above: the same copy at the same width, and only one of them is ragged.</p><p style="text-align: center">Centred.</p><p style="text-align: right">Right.</p>',
   },
   {
     title: "bulletList · orderedList",
     description:
-      "Two block conversions, and each converts the other — an ordered list pressed with bulletList becomes bulleted rather than nesting inside itself. Mod+Shift+7 and Mod+Shift+8. How an ordered list COUNTS is a separate decision (`numbering`, further down) and never a content one: both members paint the same <ol><li> tree.",
+      "Two block conversions, and each converts the other. Mod+Shift+7 and Mod+Shift+8. How an ordered list COUNTS is a separate decision (`numbering`, below) — both members paint the same <ol><li> tree.",
     label: "Steps",
     tools: [["bulletList", "orderedList"]],
     doc: "<ul><li><p>a bullet</p></li><li><p>another</p></li></ul><ol><li><p>first</p></li><li><p>second</p></li></ol>",
@@ -298,15 +430,25 @@ const TEXT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "taskList — checkboxes that live in the document",
     description:
-      "The checked state is an attribute on the item, so it round-trips inside `value`: this is content, not view state, and ticking a box fires onChange like any keystroke. Items nest, because pressing indent inside one already implies it — a schema that refused would leave the button enabled and the command silently doing nothing. Mod+Shift+9.",
+      "The checked state is an attribute on the item, so it round-trips inside `value`: content, not view state, and ticking a box fires onChange like any keystroke. Items nest, and each tick is its OWN — a checked parent neither checks its children nor is checked by them, so a done parent over an open sub-task is a legal state the strike must not paint over. Mod+Shift+9.",
     label: "Checklist",
     tools: [["taskList", "indent", "outdent"]],
-    doc: '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><p>Write the tool table</p></li><li data-type="taskItem" data-checked="false"><p>Give every tool a story</p><ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>…including the nested ones</p></li></ul></li></ul>',
+    // In the SERIALIZED form the editor emits — `<label><input>` and all — not the terse parse-only
+    // one. Both round-trip through the editor identically, because `data-checked` is what the schema
+    // reads; the difference shows up in the Rendered tab, where there is no node view to build a
+    // checkbox and the terse form comes out as two bare lines. A stored document is what the editor
+    // WROTE, so the story seeds that.
+    doc:
+      '<ul data-type="taskList">' +
+      '<li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Write the tool table</p>' +
+      '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>…including the nested ones</p></div></li></ul>' +
+      "</div></li>" +
+      '<li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Give every tool a story</p></div></li></ul>',
   },
   {
     title: "indent · outdent — nesting, and only inside a list",
     description:
-      "Indent in a ProseMirror document is list NESTING, not a margin: there is no indent property to increment on a paragraph. So these sink and lift a list item, and grey out everywhere else rather than pretending. That greying is a real availability question asked of the engine (`can().sinkListItem`), which is why the first item of a list cannot be indented either — it has no sibling to nest under. Tab and Shift+Tab do the same from the keyboard.",
+      "Indent here is list NESTING, not a margin — there is no indent property on a paragraph. So these grey out outside a list, and on a list's first item, which has no sibling to nest under. Tab and Shift+Tab.",
     label: "Outline",
     tools: [["bulletList", "indent", "outdent"]],
     doc: "<ul><li><p>top level</p><ul><li><p>already nested once</p></li></ul></li><li><p>put the caret here and press indent</p></li></ul>",
@@ -314,7 +456,7 @@ const TEXT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "blockquote",
     description:
-      "A block that WRAPS other blocks, so a list or a second paragraph can live inside one — which is why it is a toggle over the selection rather than a conversion of one line. Mod+Shift+B, or type `> ` at the start of a line.",
+      "A block that WRAPS other blocks, so a list or a second paragraph can live inside one — which is why it toggles over the selection rather than converting one line. Mod+Shift+B, or type `> `.",
     label: "Quote",
     tools: [["blockquote", "bulletList"]],
     doc: "<blockquote><p>A quote holds whole blocks, not a line.</p><ul><li><p>including a list</p></li></ul></blockquote><p>Ordinary copy after it.</p>",
@@ -326,7 +468,7 @@ const INSERT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "hr — a horizontal rule",
     description:
-      "An action and a node in one press. A rule has no text position of its own, so the caret lands on the GAPCURSOR beside it — the thin blinking bar between blocks, which the prose styles have to paint themselves. Without that paint this tool reads as 'inserts a line and loses the cursor'. Typing `---` on an empty line does the same when markdownInput is on. Once it is there, SELECT it: a divider carries a texture, a weight and a colour, and the strip that writes them appears under it — see The divider strip below.",
+      "An action and a node in one press. A rule has no text position of its own, so the caret lands on the gapcursor beside it. SELECT the rule to set its texture, weight and colour — see The divider strip below.",
     label: "Section break",
     tools: [["hr"]],
     doc: "<p>Above the rule.</p><hr><p>Below it — click just under the rule to find the gapcursor.</p>",
@@ -334,7 +476,7 @@ const INSERT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "link — the URL popover",
     description:
-      'Mod+K, or the button. Pressed with the caret inside an existing link it EDITS that link rather than making a second one, and clearing the field removes it. Two things are set for you and are not optional: `javascript:` never becomes a live mark (the protocol allowlist is named here rather than inherited, so a future upstream default cannot widen ours), and every link carries rel="noopener noreferrer nofollow" — a new tab without rel leaks the referrer, and this is content a stranger typed. While the editor is editable a click PLACES THE CARET instead of navigating; readOnly flips that, because there the document is being consumed.',
+      'Mod+K, or the button. With the caret inside an existing link it EDITS that link rather than making a second one, and clearing the field removes it. `javascript:` never becomes a live mark, and every link carries rel="noopener noreferrer nofollow".',
     label: "Body",
     tools: [["link", "clearFormat"]],
     doc: '<p>An <a href="https://example.com">existing link</a> — put the caret inside it and press the button to edit it. Typing a bare URL like https://base-ui.com autolinks as you go.</p>',
@@ -342,7 +484,7 @@ const INSERT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "image — URL and alt text",
     description:
-      'A URL field plus an alt field. alt="" is passed through exactly as written: an empty alt is a CLAIM (this is decorative), while a missing one is an unanswered question that assistive tech answers by reading the file name out loud. The image is always its own block (`inline: false`), and the reason is the layout vocabulary rather than the caret: data-width is a percentage of the COLUMN and data-align is margin-inline, both of which are block mechanisms an inline image has no equivalent of. The gapcursor above and below it is a consequence of that choice, not the motive for it — an inline image would need no gapcursor at all. The measured cost is that an image inside a paragraph is lifted out of it, so a sentence with a picture in the middle becomes three blocks. Base64 sources are refused by the schema — a pasted screenshot would otherwise inline a megabyte of data URL into `value`, which onChange then re-emits on every keystroke. There is no upload path yet: the library already owns an upload layer, and progress there is client-side (100% is not acceptance), so it lands as a phase of its own rather than a field here.',
+      "A URL field plus an alt field, passed through exactly as written: an empty alt is a CLAIM, a missing one is an unanswered question. The image is always its own block, and base64 sources are refused by the schema.",
     label: "Article",
     tools: [["image"]],
     doc: '<p>An image sits in its own block:</p><img src="https://picsum.photos/seed/jenosize/640/240" alt="A placeholder photograph"><p>…and the caret can reach the gap on either side of it.</p>',
@@ -350,7 +492,7 @@ const INSERT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "image layout — align, and drag an edge to resize",
     description:
-      'Click a picture and two things appear: a strip with the three alignments, and a grip on whichever edge the layout leaves free — right for a left-hung image, left for a right-hung one, both when it is centred (where one pointer-pixel is two picture-pixels, because both edges travel). Neither is behind a prop: alignment would otherwise be unreachable in a toolbar="none" editor. The width SNAPS to 5% steps, and that is structural rather than cosmetic — it is stored as data-width, which a stylesheet can enumerate, because an inline style is what sanitizeRichText strips from an img and what would beat every rule in the sheet. The drag writes the document ONCE, on release, so one gesture is one undo. Shift+← and Shift+→ do the same from the keyboard: the grips are aria-hidden and take no tab stop, the same call the calendar makes about its event edges. The align buttons are the SAME four tools that align text — an image is not in TextAlign\'s types and cannot be (text-align on an <img> positions nothing, because the image IS the block), so it carries its own attribute; justify is greyed, having no lines to justify.',
+      "Click a picture and two things appear: a strip with the three alignments, and a grip on whichever edge the layout leaves free. The width snaps to 5% steps and is stored as data-width; Shift+← and Shift+→ do the same from the keyboard.",
     label: "Article",
     tools: [["alignLeft", "alignCenter", "alignRight", "alignJustify"], ["image"]],
     doc: '<p>This one is centred at half the column — click it and drag either grip.</p><img src="https://picsum.photos/seed/jenosize/640/240" alt="A placeholder photograph" data-align="center" data-width="50"><p>This one carries no layout attributes at all, so it renders at its own size, capped by the column. That absence is the resting state: a document written before any of this existed comes out byte-identical.</p><img src="https://picsum.photos/seed/jenosize-2/320/200" alt="A smaller placeholder photograph">',
@@ -358,7 +500,7 @@ const INSERT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "image — a linked picture",
     description:
-      'A picture cannot carry the link MARK — marks live on inline content and a block node has none — so an <a> wrapping an <img> used to parse down to a bare image with the destination gone, silently and with no trace in the value. A banner that links, a logo that links, a thumbnail that opens an article: all ordinary. So the destination is an ATTRIBUTE on the image node, set from the popover\'s "Link to" field and rendered as a wrapping anchor. Three deliberate choices: rel is FORCED rather than stored (the value in an inbound document is whatever some other tool wrote, and a missing rel leaks the referrer); there is no target, so a linked picture opens in the same tab like every other link here; and the scheme is allowlisted to http/https/mailto/tel, because this node renders its own anchor and so gets none of the protection Tiptap gives the link mark — a javascript: destination is refused and the picture is inserted without a link rather than the insert failing.',
+      "A picture cannot carry the link MARK, so the destination is an ATTRIBUTE on the image node, set from the popover's “Link to” field. rel is forced, there is no target, and the scheme is allowlisted.",
     label: "Article",
     tools: [["image", "link"]],
     doc: '<p>The banner below links to example.com — select it and open the image popover to see the field.</p><a href="https://example.com"><img src="https://picsum.photos/seed/jenosize-3/640/200" alt="A linked banner" data-width="75"></a><p>An anchor whose only child is a picture wears no underline: the link rule is written for a run of text, and with no baseline the underline would paint a bar across the bottom of the photograph.</p>',
@@ -366,7 +508,7 @@ const INSERT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "table — one tool, two surfaces",
     description:
-      "Outside a table the popover is an insert grid (rows × columns × header row); inside one it is the op list — insert and delete row and column, merge, split, turn a row or column into a header, delete the table. One column of rows rather than a grid of buttons: at two columns every op label was cut, so both row buttons read 'Add row …' and there was no way to tell from the screen which one you were about to press. The same eleven ops also reach the caret directly, as a floating strip under the table — see The table strip below. Columns are deliberately NOT resizable: the resize plugin paints a handle and wraps the table in a view div of its own, and an affordance we do not paint is worse than one we do not offer. Widths still round-trip through the <colgroup>.",
+      "Outside a table the popover is an insert grid; inside one the same button opens a two-level MENU — Insert row or column · Delete row or column · Move row or column · Merge or split cells · Header row or column · Table style, each holding its own members, then Delete table on its own row. Click a cell and three things appear: a 1px ring on the cell every op is relative to, a bar per column along the top edge and per row down the left (click one to select that band, or the corner for every cell), and — once you drag across cells — one ring around the whole selected rectangle. The same menu reaches the caret directly — see The table strip below.",
     label: "Data",
     tools: [["table"]],
     doc: "<table><tbody><tr><th><p>Tool</p></th><th><p>Kind</p></th></tr><tr><td><p>bold</p></td><td><p>toggle</p></td></tr><tr><td><p>hr</p></td><td><p>action</p></td></tr></tbody></table><p>Put the caret in a cell, then press the button.</p>",
@@ -374,7 +516,7 @@ const INSERT_TOOL_STORIES: readonly ToolStory[] = [
   {
     title: "undo · redo",
     description:
-      "Two actions, never toggles: there is no 'currently undone' state, and aria-pressed=\"false\" on one would claim to be a toggle that is off — a lie about its role. Both ask the engine whether there is anything left (`can().undo()`), so they grey out at the ends of the stack rather than sitting enabled and doing nothing. Mod+Z and Mod+Shift+Z.",
+      "Two actions, never toggles: there is no 'currently undone' state to announce. Both ask the engine whether there is anything left, so they grey out at the ends of the stack. Mod+Z and Mod+Shift+Z.",
     label: "Draft",
     tools: [
       ["bold", "italic"],
@@ -722,7 +864,7 @@ function CodeBlockStory() {
   return (
     <StoryPlayground
       title="codeBlock · codeLanguage — every language the Select offers"
-      description="Eleven members, one real BLOCK each — fifteen to twenty-five lines, not a token sample — and each written so the grammar actually fires every role it has. The paint folds ~30 hljs scopes onto five semantic roles (comment · keyword · name · value · string), so nine of the eleven colour all five here: a `bash` function and its `${…}` expansions, a `css` at-rule with a pseudo-class and a `content` string, an `html` doctype with entities and a nested `<pre>`, a `javascript` JSDoc block with a regexp and a template literal, `markdown` headings · bullets · a quote · a footnote · an entity, a `python` docstring with a decorator and a dataclass, a `tsx` component with JSX attributes, a `typescript` union with an `interface` and an `async` function. The three that do not are language facts, not gaps: `json` has no comment syntax and no name scope (a key is an `attr`, which is the VALUE role), hljs's `sql` grammar never names a table or a column (its keywords, types, functions, strings, numbers and `--` comments are the whole of it), and `plain` paints nothing at all — auto-detection is refused outright, so the editor never guesses at a block left plain. Before this, the snippets were two lines each and reached three roles at best; `bash` painted nothing whatsoever, because `pnpm` is not one of the built-ins its grammar knows. The paint is a ProseMirror decoration, which is why `value` is byte-identical to what it was before highlighting existed: the panel on the right is that same string rendered with NO editor view, and it matches the editor exactly because one call at publish time bakes the spans in: `highlightRichText(value)` from `jenosize-ui/rich-text-highlight`, a server-safe entry. Drop that call and the panel paints flat — a stylesheet cannot highlight code, because highlighting means parsing it. Bake AFTER sanitizing, never before, and never store the result back: it is derived, and the unbaked document stays the source of truth. A document arriving with a language the union does not name (language-go) paints nothing, reads as Plain text, and KEEPS its attribute untouched — rewriting it to match the control would edit the caller's document to suit our chrome. Move the caret out of the block and the Select greys: it is the one tool that is genuinely unavailable most of the time, because outside a code block there is no node to write the attribute onto."
+      description="Eleven members, one real BLOCK each — nine paint all five semantic roles, and `json`, `sql` and `plain` paint fewer, which is a language fact rather than a gap. The panel on the right is that same string baked at publish time by `highlightRichText()`. Move the caret out of the block and the Select greys."
       layout="stack"
       preview={
         <div className="grid gap-4 lg:grid-cols-2">
@@ -769,6 +911,91 @@ const LINK_STRIP_CODE = `{/* nothing to configure: put the caret in a link and i
   defaultValue={
     '<p>Read the <a href="https://example.com/changelog/2026-08">full changelog</a> ' +
     'or ask in <a href="mailto:team@example.com">the team inbox</a>.</p>'
+  }
+/>`;
+
+/**
+ * The styled-table story's document — and **every attribute and every mark in it is what the editor
+ * EMITS**, not a shorthand a parser would accept.
+ *
+ * `<td><p>…</p></td>` rather than `<td>…</td>`, `<li><p>…</p></li>` rather than `<li>…`, `colwidth` on
+ * every cell of the pinned column rather than on the first row alone (`createColGroup` reads row 0,
+ * but the whole column is what the tool writes), and a fill as `class="jz-cell jz-cell--brand"` rather
+ * than an inline `background`. A seed written any other way renders in the editor and differs from the
+ * Rendered tab beside it, which is exactly what `tests/visual/rte-prose-parity.spec.ts` fails on — and
+ * the lesson this page teaches everywhere else: a stored document is what the editor WROTE.
+ *
+ * `120` and not some other number, for the same reason: it is `COLUMN_WIDTH_PX.narrow`, so the story
+ * opens on a state the tool can actually reproduce and the *Narrow* row is ticked when the caret is in
+ * that column. An arbitrary width is a legal document — the menu answers it by ticking nothing, which
+ * is deliberate — but a demo showing a state its own control cannot reach teaches the wrong thing.
+ *
+ * **No two marks are nested here, deliberately.** ProseMirror does not promise a mark NESTING order,
+ * so a seed written `<strong><span class="jz-color…">` can be re-emitted the other way round, which
+ * the parity spec reads as a structure difference. Each run carries at most one mark.
+ */
+const STYLED_TABLE_DOC =
+  '<table data-treatment="striped"><tbody>' +
+  "<tr>" +
+  '<th colwidth="120" class="jz-cell jz-cell--brand"><p>Plan</p></th>' +
+  '<th class="jz-cell jz-cell--brand"><p>What it covers</p></th>' +
+  '<th class="jz-cell jz-cell--brand"><p>Status</p></th>' +
+  "</tr>" +
+  "<tr>" +
+  '<td colwidth="120"><p>Starter</p></td>' +
+  "<td><p>One workspace and three seats. Raise <code>maxSeats</code> in the " +
+  '<a href="https://example.com/docs/limits">limits doc</a>' +
+  ".</p></td>" +
+  '<td data-valign="middle" class="jz-cell jz-cell--green"><p>Live</p></td>' +
+  "</tr>" +
+  "<tr>" +
+  '<td colwidth="120"><p>Team</p></td>' +
+  "<td><p>Shared libraries and review. " +
+  '<mark class="jz-mark jz-mark--amber">Rolling out this week</mark>' +
+  " — up to twenty-five seats.</p></td>" +
+  '<td data-valign="middle" class="jz-cell jz-cell--amber"><p>In review</p></td>' +
+  "</tr>" +
+  "<tr>" +
+  '<td colwidth="120"><p>Enterprise</p></td>' +
+  "<td><ul>" +
+  "<li><p>SSO, audit export and a named contact</p></li>" +
+  "<li><p>" +
+  '<span class="jz-color jz-color--red">Legal review</span>' +
+  " pending — " +
+  '<a href="mailto:sales@example.com">sales@example.com</a>' +
+  "</p></li>" +
+  "</ul></td>" +
+  '<td data-valign="middle" class="jz-cell jz-cell--red"><p>Blocked</p></td>' +
+  "</tr>" +
+  "</tbody></table>" +
+  "<p>Put the caret in a cell and open <strong>Table style</strong> — on the button above, or on the strip under the table.</p>";
+
+const STYLED_TABLE_CODE = `{/* A cell holds BLOCKS, not text — so everything the editor can write goes inside one. */}
+<RichTextEditor
+  label="Plans"
+  toolbar={[["textColor", "highlight"], ["link"], ["table"]]}
+  defaultValue={
+    /* striped rows are one attribute on the table */
+    '<table data-treatment="striped"><tbody>' +
+    /* a fill is a NAME, so it repaints for dark; colwidth pins the first column */
+    '<tr><th colwidth="120" class="jz-cell jz-cell--brand"><p>Plan</p></th>' +
+    '<th class="jz-cell jz-cell--brand"><p>What it covers</p></th></tr>' +
+
+    /* a link and inline code, inside a cell */
+    '<tr><td colwidth="120"><p>Starter</p></td>' +
+    "<td><p>Raise <code>maxSeats</code> in the " +
+    '<a href="https://example.com/docs/limits">limits doc</a>.</p></td></tr>' +
+
+    /* a highlight, inside a cell — same jz-mark storage a highlighted run uses anywhere else */
+    '<tr><td colwidth="120"><p>Team</p></td>' +
+    '<td><p><mark class="jz-mark jz-mark--amber">Rolling out this week</mark></p></td></tr>' +
+
+    /* a LIST and a coloured run, inside a cell — a cell's content is block+, not inline */
+    '<tr><td colwidth="120"><p>Enterprise</p></td>' +
+    "<td><ul><li><p>SSO and audit export</p></li>" +
+    '<li><p><span class="jz-color jz-color--red">Legal review</span> pending</p></li></ul></td></tr>' +
+
+    "</tbody></table>"
   }
 />`;
 
@@ -834,8 +1061,8 @@ function NumberingStory() {
   // the thing being demonstrated is the paint, not the sync layer (which has its own stages below).
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <RichTextEditor label="decimal (default)" toolbar={[["orderedList", "indent", "outdent"]]} defaultValue={NUMBERED_DOC} />
-      <RichTextEditor label='numbering="outline"' numbering="outline" toolbar={[["orderedList", "indent", "outdent"]]} defaultValue={NUMBERED_DOC} />
+      <EditorPreview label="decimal (default)" toolbar={[["orderedList", "indent", "outdent"]]} defaultValue={NUMBERED_DOC} />
+      <EditorPreview label='numbering="outline"' numbering="outline" toolbar={[["orderedList", "indent", "outdent"]]} defaultValue={NUMBERED_DOC} />
     </div>
   );
 }
@@ -845,11 +1072,16 @@ function NumberingStory() {
 /** The stored document the `readOnly` story renders, shared with its snippet so the two cannot drift.
  *  It carries a task list because that is the one node whose non-editable behaviour is a real
  *  question: `TaskItem` never disables its checkbox, so the box is held inert by `jz-prose` instead. */
+/** In the SERIALIZED form the editor emits, for the same reason `PUBLISHED_HTML` is: a task item's
+ *  checkbox is built by a node view, so the terse `<li data-checked><p>…` form an editor happily
+ *  PARSES renders as two bare lines anywhere there is no editor. This story's own claim is that
+ *  `readOnly` and `<RichTextContent>` are the same pixels — seeding the parse-only form made that
+ *  false in the Rendered tab, which is the tab's whole job. */
 const STORED_HTML =
   "<h3>Shipped</h3><p>A stored document, rendered.</p>" +
   '<ul data-type="taskList">' +
-  '<li data-type="taskItem" data-checked="true"><p>Ship the release notes</p></li>' +
-  '<li data-type="taskItem" data-checked="false"><p>Backfill the changelog</p></li>' +
+  '<li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Ship the release notes</p></div></li>' +
+  '<li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Backfill the changelog</p></div></li>' +
   "</ul>";
 
 const READONLY_CODE = `{/* the documented safe renderer for stored HTML — it round-trips through the
@@ -857,8 +1089,8 @@ const READONLY_CODE = `{/* the documented safe renderer for stored HTML — it r
 const STORED_HTML =
   "<h3>Shipped</h3><p>A stored document, rendered.</p>" +
   '<ul data-type="taskList">' +
-  '<li data-type="taskItem" data-checked="true"><p>Ship the release notes</p></li>' +
-  '<li data-type="taskItem" data-checked="false"><p>Backfill the changelog</p></li>' +
+  '<li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Ship the release notes</p></div></li>' +
+  '<li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Backfill the changelog</p></div></li>' +
   "</ul>";
 
 <RichTextEditor
@@ -958,7 +1190,7 @@ function FormBoundStory() {
         <Form.Field
           name="body"
           render={({ field }) => (
-            <RichTextEditor label="Body" toolbar="full" hint="Bound through the real Form → Controller path." value={field.value} onChange={field.onChange} />
+            <EditorPreview label="Body" toolbar="full" hint="Bound through the real Form → Controller path." value={field.value} onChange={field.onChange} />
           )}
         />
       </Form>
@@ -1011,7 +1243,7 @@ function ComponentAutosaveStory() {
 
   return (
     <div className="flex flex-col gap-4" data-matrix="component-autosave">
-      <RichTextEditor label="Body" toolbar="full" value={html} onChange={onChange} />
+      <EditorPreview label="Body" toolbar="full" value={html} onChange={onChange} />
       <p className="text-sm text-tertiary">
         Stale commits delivered:{" "}
         <strong data-component-stale-count className="text-primary">
@@ -1177,11 +1409,8 @@ const PEOPLE = [
 
 function MentionStory() {
   const source = React.useCallback(async (query: string) => PEOPLE.filter((person) => person.label.toLowerCase().includes(query.trim().toLowerCase())), []);
-  return <RichTextEditor label="Comment" toolbar="none" defaultValue="<p>Type @ to mention someone.</p>" mentions={source} />;
+  return <EditorPreview label="Comment" toolbar="none" defaultValue="<p>Type @ to mention someone.</p>" mentions={source} />;
 }
-
-const EMOJI_CODE = `{/* \`:\` plus at least TWO characters — a lone colon after a space is a time, not a trigger */}
-<RichTextEditor label="Message" toolbar="none" defaultValue="<p>Try :tada or :lgtm</p>" />`;
 
 const FIND_CODE = `{/* off by default: turning it on takes the browser's own ⌘F inside this box */}
 <RichTextEditor
@@ -1195,7 +1424,7 @@ const DRAG_CODE = `{/* the gutter is the visible cost — a grip floating over t
   label="Outline"
   dragHandle
   toolbar="none"
-  defaultValue="<h3>First</h3><p>Hover a block, then drag its grip.</p><p>Second paragraph.</p><ul><li>A list moves as one block.</li></ul>"
+  defaultValue="<h3>First</h3><p>Hover a block, then drag its grip.</p><p>Second paragraph.</p><ul><li><p>A list moves as one block.</p></li></ul>"
 />`;
 
 const COUNT_CODE = `{/* one prop with four members, never showWordCount + showCharacterCount */}
@@ -1209,6 +1438,62 @@ const PASTE_CODE = `{/* on by default — paste a paragraph out of Google Docs o
 
 {/* off, to take the markup exactly as the schema parses it */}
 <RichTextEditor label="Paste here (raw)" pasteCleanup={false} defaultValue="<p></p>" />`;
+
+const FULLSCREEN_CODE = `{/* the tool is in the "full" preset already; listed here so the strip is short enough to read */}
+<RichTextEditor
+  label="Draft"
+  toolbar={[["bold", "italic"], ["bulletList", "orderedList"], ["fullscreen"]]}
+  maxWidth={720}
+  defaultValue="<h2>Long-form</h2><p>Press the expand button, or Escape to come back.</p>"
+/>`;
+
+const FULLSCREEN_CONTROLLED_CODE = `const [big, setBig] = React.useState(false);
+
+<Button variant="secondary" onClick={() => setBig(true)}>
+  Write in full screen
+</Button>
+
+{/* controlled: the prop wins, so the mode can come from a shortcut, a route, or a button of your own.
+    Escape still reports through onFullscreenChange — it is the exit no button can tell you about. */}
+<RichTextEditor
+  label="Notes"
+  toolbar="none"
+  bubbleToolbar="basic"
+  maxWidth={720}
+  fullscreen={big}
+  onFullscreenChange={setBig}
+  defaultValue="<p>Select some words — the bubble strip is the only chrome here.</p>"
+/>`;
+
+const MEASURE_CODE = `{/* uncapped: the line runs the full width of the box, which on a wide screen is unreadable */}
+<RichTextEditor label="Uncapped" toolbar="none" defaultValue="<p>…</p>" />
+
+{/* capped and centred — the toolbar, the find band and the count strip stay full-bleed */}
+<RichTextEditor label="maxWidth={640}" toolbar="none" maxWidth={640} defaultValue="<p>…</p>" />`;
+
+/** The controlled half of full screen — a button outside the editor driving the mode.
+ *
+ *  Worth a live story rather than a code sample: `onFullscreenChange` is what keeps the caller's own
+ *  state honest when the reader leaves with **Escape**, and that is the one exit no button reports. */
+function FullscreenControlledStory() {
+  const [big, setBig] = React.useState(false);
+  return (
+    <div className="flex flex-col gap-3">
+      <Button variant="secondary" onClick={() => setBig(true)}>
+        Write in full screen
+      </Button>
+      <EditorPreview
+        label="Notes"
+        toolbar="none"
+        bubbleToolbar="basic"
+        maxWidth={720}
+        fullscreen={big}
+        onFullscreenChange={setBig}
+        defaultValue="<p>Select some words — the bubble strip is the only chrome here.</p>"
+      />
+    </div>
+  );
+}
 
 function ValueReadout({ value }: { value: string }) {
   return (
@@ -1375,7 +1660,7 @@ function CustomPickerStory() {
           </Card>
         </div>
       </div>
-      <RichTextEditor
+      <EditorPreview
         label="Names only — customColors={[]}"
         hint="No picker, so no surface accepts a literal: every colour in this document is a name, and every one of them repaints for dark."
         toolbar={[["textColor", "highlight"]]}
@@ -1453,7 +1738,7 @@ export function RichTextEditorPage() {
     <div className="flex flex-col gap-10">
       <PageHeader
         title="RichTextEditor"
-        description="A Field-family rich text editor whose value is an HTML document — Tiptap behaviour, house visuals, and a sync layer built so the caret cannot jump. Complete: the full toolbar, the Tier 3 surfaces and content, a server-renderable renderer, and a colour palette a stored run names rather than carries."
+        description="A Field-family rich text editor whose value is an HTML document — Tiptap behaviour, house visuals, and a sync layer built so the caret cannot jump."
         importLine={'import { RichTextEditor } from "jenosize-ui"'}
       />
 
@@ -1463,15 +1748,15 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="A custom grouped toolbar"
-        description="Nested arrays are the visual grouping — each inner array is one group, separated by a rule from the library's own texture vocabulary. `basic` is a strict subset of `full`, so stepping up never loses a tool."
+        description="Nested arrays are the visual grouping — each inner array is one group, separated by a rule. `basic` is a strict subset of `full`, so stepping up never loses a tool."
         code={CUSTOM_TOOLBAR_CODE}
       >
-        <RichTextEditor label="Comment" placeholder="Say something useful…" toolbar={[["bold", "italic"], ["bulletList"], ["link"]]} />
+        <EditorPreview label="Comment" placeholder="Say something useful…" toolbar={[["bold", "italic"], ["bulletList"], ["link"]]} />
       </ExampleBlock>
 
       <Category
         title="Every tool"
-        description="All twenty-seven, one story each, with the toolbar scoped to the tool under discussion — so a story shows one button doing one thing, and its source is the whole call. The four aligns share a block because they are four members of ONE question, and the four inline marks share one because they are four independent switches over the same run."
+        description="All twenty-seven, one story each, with the toolbar scoped to the tool under discussion. The four aligns share a block because they are one question; the four inline marks share one because they are four switches."
       />
 
       {TEXT_TOOL_STORIES.map((story) => (
@@ -1486,15 +1771,15 @@ export function RichTextEditorPage() {
 
       <Category
         title="Reaching the tools without the toolbar"
-        description="Three surfaces that change how a command is REACHED, not what commands exist: markdown shortcuts as you type, a slash menu at the caret, and a strip that floats over a selection. All three render from the same tool table the toolbar does."
+        description="Three surfaces that change how a command is REACHED, not what commands exist: markdown shortcuts as you type, a slash menu at the caret, and a strip that floats over a selection."
       />
 
       <ExampleBlock
         title="The slash menu and the bubble strip"
-        description="Type `/` at the start of a word to open the insert menu — ↑/↓ to move, Enter to choose, Escape to dismiss; typing filters it, and a query that matches nothing closes it rather than sitting over your prose. Select a few words for the bubble strip. Neither surface takes focus, so the caret and the selection stay exactly where they were. Markdown shortcuts (`# `, `- `, `> `, `**bold**`) are on by default."
+        description="Type `/` at the start of a word to open the insert menu — ↑/↓, Enter, Escape, and typing filters it. Select a few words for the bubble strip. Neither surface takes focus, so the caret stays where it was."
         code={SURFACES_CODE}
       >
-        <RichTextEditor
+        <EditorPreview
           label="Document"
           placeholder="Type / for a block, or # for a heading…"
           toolbar="full"
@@ -1504,10 +1789,10 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="A chrome-less editor — bubble only"
-        description="The pairing `bubbleToolbar` exists for. With no band the document owns the whole box, and the tools arrive where the work is. It is opt-in because a strip that appears uninvited over every selection is the behaviour people turn off first in every editor that ships it on."
+        description="The pairing `bubbleToolbar` exists for: with no band the document owns the whole box and the tools arrive where the work is. Opt-in, because an uninvited strip is what people turn off first."
         code={CHROMELESS_CODE}
       >
-        <RichTextEditor
+        <EditorPreview
           label="Notes"
           placeholder="Select some text…"
           toolbar="none"
@@ -1518,10 +1803,10 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="The link strip — the caret is enough"
-        description="Click into either link. The strip below it shows where the link goes and offers Open · Edit · Remove — no selection, no toolbar trip. It is not behind a prop: a link was otherwise the one thing here you could create and then not reach, because the bubble strip needs a selection and the link popover needs a button. Escape dismisses it; moving to another link brings it back."
+        description="Click into either link. The strip below it shows where the link goes and offers Open · Edit · Remove — no selection, no toolbar trip. Escape dismisses it; moving to another link brings it back."
         code={LINK_STRIP_CODE}
       >
-        <RichTextEditor
+        <EditorPreview
           label="Release note"
           toolbar="basic"
           defaultValue={
@@ -1531,11 +1816,11 @@ export function RichTextEditorPage() {
       </ExampleBlock>
 
       <ExampleBlock
-        title="The table strip — eleven ops, no toolbar"
-        description='Put the caret in any cell. The strip appears UNDER the table with every structural op: insert a row above or below, a column left or right, delete either, merge and split cells, turn a row or a column into a header, and delete the table. Like the image and link strips it is not behind a prop — with toolbar="none" a table was otherwise the one thing here you could insert (/table) and then never edit. Below the table rather than above it on purpose: the bubble strip floats above a selection, and a selection inside a cell is ordinary. Two ops are greyed until they apply — merge needs more than one cell selected, and the last row and column refuse to delete themselves.'
+        title="The table strip — six groups, no toolbar"
+        description="Put the caret in any cell. The strip appears UNDER the table: six group triggers, then Delete table. Each trigger opens its group's members by name, and some are greyed until they apply — merge needs more than one cell selected, the last row and column refuse to delete themselves, and a first row cannot move up."
         code={TABLE_STRIP_CODE}
       >
-        <RichTextEditor
+        <EditorPreview
           label="Spec"
           toolbar="none"
           defaultValue={
@@ -1545,11 +1830,19 @@ export function RichTextEditorPage() {
       </ExampleBlock>
 
       <ExampleBlock
+        title="A table that is not bland — fill, stripes, alignment, width"
+        description="Four axes the editor never used to reach, all under Table style: striped rows on the table, a colour fill on any cell or selection, vertical alignment against a tall neighbour, and a three-step column width. The fill opens the SAME picker the text and highlight tools use, sharing the same custom colours — and a named fill is stored as a name, so it repaints for dark. The cells are the other half: a cell holds BLOCKS, not text, so everything the editor can write goes inside one — a link and inline code in the first row, a highlight in the second, and a bullet list carrying a coloured run and a mailto link in the third. Select inside any cell and the colour and link tools above behave exactly as they do in a paragraph."
+        code={STYLED_TABLE_CODE}
+      >
+        <EditorPreview label="Plans" toolbar={[["textColor", "highlight"], ["link"], ["table"]]} defaultValue={STYLED_TABLE_DOC} />
+      </ExampleBlock>
+
+      <ExampleBlock
         title="The divider strip — a rule is a rule"
-        description="Click any of the five rules. The strip appears UNDER it with Solid · Dashed · Dotted, a Thick toggle and a colour — the last object here that had state worth setting and nowhere to set it, because the bubble strip bails on a node selection. The three words are the LIBRARY's, not the editor's: they are the same textures a Separator, a Card divider and a ProgressSteps connector draw, so a rule authored in a document and one placed in a layout are one paint. Each button's face is the rule it produces rather than a glyph — Lucide ships no dotted-rule mark, and a guessed icon is one the reader has to decode. A gradient is refused on purpose: it paints through background-image, which on a rule is where the texture lives."
+        description="Click any of the five rules. The strip appears UNDER it with Solid · Dashed · Dotted, a Thick toggle and a colour — the same three textures a Separator draws. Each button's face is the rule it produces."
         code={HR_STRIP_CODE}
       >
-        <RichTextEditor
+        <EditorPreview
           label="Article"
           toolbar="none"
           defaultValue={
@@ -1570,10 +1863,10 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="Both switches off"
-        description="A comment box where `/` and `**` are punctuation. `markdownInput` is read when the editor is created — flipping it on a live editor warns in dev rather than silently doing nothing, because the rules are compiled into the document's plugin list."
+        description="A comment box where `/` and `**` are punctuation. `markdownInput` is read when the editor is created — flipping it on a live editor warns in dev rather than silently doing nothing."
         code={PLAIN_CODE}
       >
-        <RichTextEditor label="Comment" placeholder="Plain typing only…" toolbar="basic" slashMenu={false} markdownInput={false} />
+        <EditorPreview label="Comment" placeholder="Plain typing only…" toolbar="basic" slashMenu={false} markdownInput={false} />
       </ExampleBlock>
 
       <Category
@@ -1583,7 +1876,7 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="decimal vs outline — the same document"
-        description="A native `<ol>` marker only ever counts its own list, so nesting restarts it at 1. — no `list-style-type` can say 1.1. `outline` uses a CSS counter, which walks the whole nesting chain. It is per editor, not per list: numbering one list differently from its neighbour would need an attribute on the list itself, which is a document change. `outline` cannot honour an `<ol start>`, because a counter cannot read an attribute."
+        description="A native <ol> marker only ever counts its own list, so nesting restarts it at 1. `outline` uses a CSS counter, which walks the whole chain — per editor, not per list, and it cannot honour an <ol start>."
         code={NUMBERING_CODE}
       >
         <NumberingStory />
@@ -1596,49 +1889,41 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="mentions — the @ menu"
-        description="A FUNCTION, and its presence is the whole switch. We own the query, the pending flag and the out-of-order-response guard; you own the request — which is why there is no built-in debounce. `hint` and `leading` are menu-only; what reaches the document is `id` + `label`, as an inline atom."
+        description="A FUNCTION, and its presence is the whole switch: we own the query, the pending flag and the out-of-order guard, you own the request. What reaches the document is `id` + `label`."
         code={MENTION_CODE}
       >
         <MentionStory />
       </ExampleBlock>
 
       <ExampleBlock
-        title="emoji — the : menu"
-        description="Two characters minimum, because a lone colon after a space is a time or a ratio. The chosen emoji is inserted as the Unicode CHARACTER — no node, no shortcode, nothing for a renderer to understand. The names here are two and three words long, so the query takes ONE space and matches word by word in any order: :red heart and :heart red both find it. Past the floor, a query that matches nothing says so rather than closing — a surface that vanished mid-word read as the menu being broken."
-        code={EMOJI_CODE}
-      >
-        <RichTextEditor label="Message" toolbar="none" defaultValue="<p>Try :tada or :lgtm</p>" />
-      </ExampleBlock>
-
-      <ExampleBlock
         title="findReplace — ⌘F inside the editor"
-        description="Press ⌘F (Ctrl+F) with the caret in the document. Matches are a DECORATION, so a search leaves `value` byte-identical and adds nothing to the undo stack; Replace all is one undo step, not one per match."
+        description="Press ⌘F (Ctrl+F) with the caret in the document. Matches are a DECORATION, so `value` stays byte-identical and nothing enters the undo stack; Replace all is one undo step, not one per match."
         code={FIND_CODE}
       >
-        <RichTextEditor label="Article" findReplace defaultValue="<p>The cat sat on the mat. Another cat walked past the cat.</p>" />
+        <EditorPreview label="Article" findReplace defaultValue="<p>The cat sat on the mat. Another cat walked past the cat.</p>" />
       </ExampleBlock>
 
       <ExampleBlock
         title="dragHandle — reordering blocks"
-        description="Hover a block and its grip appears in the gutter. Top-level blocks only, on both ends of the gesture: a grip on a list item would need drop logic that understands list structure, and the DROP resolves from the pointer's vertical position alone, always to a gap between two top-level blocks. That is not a simplification — a stock drop resolves depth from the pointer's X, and the pointer is out in the gutter, so one horizontal wobble over a nested list offered three different targets on the same line and a paragraph dropped on a list quietly became a list item. What the cursor carries is the block itself, on a card; what lands in another application is real HTML, not the plain text a block used to arrive as."
+        description="Hover a block and its grip appears in the gutter. Top-level blocks only, on both ends of the gesture — the drop resolves from the pointer's vertical position alone, always to a gap between two top-level blocks."
         code={DRAG_CODE}
       >
-        <RichTextEditor
+        <EditorPreview
           label="Outline"
           dragHandle
           toolbar="none"
-          defaultValue="<h3>First</h3><p>Hover a block, then drag its grip.</p><p>Second paragraph.</p><ul><li>A list moves as one block.</li></ul>"
+          defaultValue="<h3>First</h3><p>Hover a block, then drag its grip.</p><p>Second paragraph.</p><ul><li><p>A list moves as one block.</p></li></ul>"
         />
       </ExampleBlock>
 
       <ExampleBlock
         title="count and maxLength"
-        description="`count` is one prop with four members rather than two booleans that could both be off with no name for it. A cap does NOT imply a counter — it can be enforced silently, exactly as <textarea maxlength> is."
+        description="`count` is one prop with four members rather than two booleans that could both be off with no name for it. A cap does NOT imply a counter — it can be enforced silently, as <textarea maxlength> is."
         code={COUNT_CODE}
       >
         <div className="flex flex-col gap-4">
-          <RichTextEditor label="Bio" toolbar="none" count="both" defaultValue="<p>Two hundred and eighty characters is not very many.</p>" />
-          <RichTextEditor label="Summary" toolbar="none" count="characters" maxLength={80} defaultValue="<p>Keep it short.</p>" />
+          <EditorPreview label="Bio" toolbar="none" count="both" defaultValue="<p>Two hundred and eighty characters is not very many.</p>" />
+          <EditorPreview label="Summary" toolbar="none" count="characters" maxLength={80} defaultValue="<p>Keep it short.</p>" />
         </div>
       </ExampleBlock>
 
@@ -1650,19 +1935,65 @@ export function RichTextEditorPage() {
         code={PASTE_CODE}
       >
         <div className="flex flex-col gap-4">
-          <RichTextEditor label="Paste here" defaultValue="<p></p>" />
-          <RichTextEditor label="Paste here (raw)" pasteCleanup={false} defaultValue="<p></p>" />
+          <EditorPreview label="Paste here" defaultValue="<p></p>" />
+          <EditorPreview label="Paste here (raw)" pasteCleanup={false} defaultValue="<p></p>" />
+        </div>
+      </ExampleBlock>
+
+      <Category
+        title="The view"
+        description="Two props that change the BOX and never the document — `value` is byte-identical in both modes. They exist for the same reason: a long document on a wide screen."
+      />
+
+      <ExampleBlock
+        title="Full screen — the editor takes the viewport"
+        description="A positioned overlay at `z-40`, never `requestFullscreen()`: every surface here is portalled to the body, and in native fullscreen none of them would paint — the toolbar would become buttons that open nothing. Escape comes back, and the page behind is locked so it cannot scroll away underneath you."
+        code={FULLSCREEN_CODE}
+      >
+        <EditorPreview
+          label="Draft"
+          toolbar={[["bold", "italic"], ["bulletList", "orderedList"], ["fullscreen"]]}
+          maxWidth={720}
+          defaultValue="<h2>Long-form</h2><p>Press the expand button, or Escape to come back.</p>"
+        />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="Full screen, driven from outside"
+        description="The state is the library's until you pass `fullscreen`, and then it is yours. `onFullscreenChange` reports every request either way — including Escape, which is the exit no button of yours can tell you about."
+        code={FULLSCREEN_CONTROLLED_CODE}
+      >
+        <FullscreenControlledStory />
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="maxWidth — the document's measure"
+        description="A 2,500px line is not a taste question: the eye loses the start of the next line on the return sweep. The cap lands on the DOCUMENT, not the box — so the padding, the drag gutter and the scrollbar stay where they were. `className` cannot express this: it bounds the field, and in full screen there is no field column left to bound."
+        code={MEASURE_CODE}
+      >
+        <div className="flex flex-col gap-4">
+          <EditorPreview
+            label="Uncapped"
+            toolbar="none"
+            defaultValue="<p>The eye reads a line by sweeping back to the start of the next one, and it finds that start by how far it has to travel. Past about ninety characters the return sweep starts missing, and the reader re-reads the line they just finished — which is why every editor that ships a full-screen mode also ships a measure.</p>"
+          />
+          <EditorPreview
+            label="maxWidth={640}"
+            toolbar="none"
+            maxWidth={640}
+            defaultValue="<p>The eye reads a line by sweeping back to the start of the next one, and it finds that start by how far it has to travel. Past about ninety characters the return sweep starts missing, and the reader re-reads the line they just finished — which is why every editor that ships a full-screen mode also ships a measure.</p>"
+          />
         </div>
       </ExampleBlock>
 
       <Category
         title="Colour"
-        description="Two tools, one surface, two halves: a palette of NAMES that repaint for dark and follow a rebrand, and the full `<ColorPicker>` under it for the colour the palette does not have. The name is the default answer and the one-click one; a value is a deliberate second step, and the stories below show what it buys and what it costs."
+        description="Two tools, one surface, two halves: a palette of NAMES that repaints for dark and follows a rebrand, and the full `<ColorPicker>` under it for the colour the palette does not have."
       />
 
       <ExampleBlock
         title="What gets stored"
-        description="Colour a run on the left and watch the string in the middle: a class pair, never a value. The panel on the right paints that string with `jz-prose` and no editor in the bundle — and flipping this page's theme repaints both, because the name resolves to a role that flips by ramp stop. An inline `style='color:#175cd3'` beats every rule in the sheet, so a stored hex is the one thing that could never be made theme-aware. Every chip clears WCAG AA against the page, against every highlight wash, and in all 64 text-on-highlight combinations you can compose here — `pnpm contrast` measures each one."
+        description="Colour a run on the left and watch the string in the middle: a class pair, never a value. The panel on the right paints that string with `jz-prose` and no editor — flip the theme and both repaint."
         code={COLOR_STORAGE_CODE}
       >
         <ColorStorageStory />
@@ -1670,7 +2001,7 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="A ninth colour — four real CSS lines"
-        description="`teal` is not one of the eight the library ships. The rules below are real — they live in `playground/styles.css`, which is where a consuming app writes them, beside the brand tokens it already sets — so the chip in the picker, the run you colour with it and the render underneath are all painted by them. The value is written ONCE: both rules read the role, and so does the chip, which is why there is no second `swatch` prop to keep in step. `colors` REPLACES the default palette rather than extending it, and a name that is not a bare CSS identifier is dropped with a dev warning, because a class no rule can match paints nothing."
+        description="`teal` is not one of the eight the library ships. Its rules are real and live in `playground/styles.css`, where a consuming app writes them. `colors` REPLACES the default palette rather than extending it."
         code={CUSTOM_COLOR_CODE}
       >
         <CustomColorStory />
@@ -1678,7 +2009,7 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="…and the full picker, for the colour the palette does not have"
-        description="Under the grid sits `<ColorPicker>` entire — saturation plane, hue and opacity tracks, five notations, the eyedropper where the browser has one, saved colours, and a Gradient tab. The grid commits on one press because a palette pick is one decision; the picker stages a draft and commits on **Apply**, because a drag has hundreds of intermediate states and each one would be a transaction and an undo entry. What it costs is in the readout: a named run is a class the stylesheet binds late, a custom one carries its value on `--jz-color`, and **a value cannot repaint for dark** — flip this page's theme with a run of each and watch only the name move. Where a colour should be both available and theme-aware, grow `colors` instead. `customColors={[]}` is the editor with no picker at all."
+        description="Under the grid sits `<ColorPicker>` entire. The grid commits on one press; the picker stages a draft and commits on Apply, because a drag has hundreds of intermediate states. A VALUE cannot repaint for dark."
         code={CUSTOM_PICKER_CODE}
       >
         <CustomPickerStory />
@@ -1691,29 +2022,29 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="readOnly — the same document, not editable"
-        description='It round-trips through the same schema that sanitizes inbound content, so `readOnly toolbar="none"` and `<RichTextContent>` are the same pixels. What differs is WHEN those pixels exist: this one is a live ProseMirror instance that renders nothing on the server, so a published page wants the renderer below instead. Try the checkboxes: they take no pointer. Nothing disables them — `TaskItem` never has — so `jz-prose` holds them inert outside an editable document, which is the only place the renderer below could be reached from at all.'
+        description='It round-trips through the same schema that sanitizes inbound content, so `readOnly toolbar="none"` and `<RichTextContent>` are the same pixels — but this one is a live editor that renders nothing on the server. Try the checkboxes: they take no pointer.'
         code={READONLY_CODE}
       >
-        <RichTextEditor readOnly toolbar="none" aria-label="Stored article" value={STORED_HTML} />
+        <EditorPreview readOnly toolbar="none" aria-label="Stored article" value={STORED_HTML} />
       </ExampleBlock>
 
       <ExampleBlock
         title="Pasting a URL that is an image"
-        description="Paste an image address into the first field and it becomes the picture. A `.png` URL is recognised from the string; an extension-less one (Google Images' `…/images?q=…`, a signed S3 link) is pasted as a link and then LOADED to find out — so it appears as a link for a moment and swaps itself, announcing the change. Pasting over a selection stays a link, because that is 'link this text'. One ⌘Z gives the link back — the transformation undoes before the content does, the way a markdown shortcut undoes to its literal characters. Or select the picture, open the image tool and press 'Replace with link', which stays reachable long after the undo stack has moved on. Either way, that is also how you recover from a .png that turned out not to be an image. The second field opts out and sends no request at all."
+        description="Paste an image address into the first field and it becomes the picture. An extension-less URL is pasted as a link and then LOADED to find out, so it swaps itself. One ⌘Z gives the link back."
         code={PASTE_IMAGE_CODE}
       >
         <div className="flex flex-col gap-4">
-          <RichTextEditor label="Paste an image address" toolbar="full" placeholder="Paste an image URL here…" />
-          <RichTextEditor label="Links only" toolbar="full" pasteImageUrl="link" placeholder="Paste the same URL here…" />
+          <EditorPreview label="Paste an image address" toolbar="full" placeholder="Paste an image URL here…" />
+          <EditorPreview label="Links only" toolbar="full" pasteImageUrl="link" placeholder="Paste the same URL here…" />
         </div>
       </ExampleBlock>
 
       <ExampleBlock
         title="Unknown nodes are dropped at parse time"
-        description="ProseMirror discards any node or mark its schema does not know — so the table below loses its structure (no table node is registered yet) and the script never reaches the document. This is why `value` and paste are safe without a sanitizer."
+        description="ProseMirror discards any node or mark its schema does not know — so the table below loses its structure and the script never reaches the document. This is why `value` and paste are safe without a sanitizer."
         code={SANITIZE_CODE}
       >
-        <RichTextEditor
+        <EditorPreview
           label="Pasted from elsewhere"
           value={"<p>kept</p><table><tbody><tr><td>table text kept, table dropped</td></tr></tbody></table><script>alert(1)</script>"}
         />
@@ -1723,20 +2054,20 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="labels — the i18n seam"
-        description="Two layers that compose: an app-wide table on the provider, and a per-instance `labels` prop which wins because it is the more specific statement. With neither, every site renders the exact English it always did."
+        description="Two layers that compose: an app-wide table on the provider, and a per-instance `labels` prop, which wins. With neither, every site renders the exact English it always did."
         code={LABELS_CODE}
       >
-        <RichTextEditor label="เนื้อหา" labels={{ bold: "ตัวหนา", italic: "ตัวเอียง", link: "ลิงก์", toolbar: "การจัดรูปแบบ" }} />
+        <EditorPreview label="เนื้อหา" labels={{ bold: "ตัวหนา", italic: "ตัวเอียง", link: "ลิงก์", toolbar: "การจัดรูปแบบ" }} />
       </ExampleBlock>
 
       <Category
         title="Bound to a form"
-        description="The primary use case, and where the cursor matrix now runs. Every keystroke round-trips through react-hook-form's Controller and comes back as a new `value` — the exact setup that makes a caret bug guaranteed rather than likely."
+        description="The primary use case, and where the cursor matrix runs. Every keystroke round-trips through react-hook-form's Controller and comes back as a new `value` — the setup that makes a caret bug guaranteed."
       />
 
       <ExampleBlock
         title="Form.Field → RichTextEditor, with external writes"
-        description="The two buttons are the external-write cases: a form reset replaces the whole document, and a setValue after a blur must APPLY (the echo ring is cleared on blur, so an incoming value is external by definition)."
+        description="The two buttons are the external-write cases: a form reset replaces the whole document, and a setValue after a blur must APPLY, because the echo ring is cleared on blur."
         code={FORM_BOUND_CODE}
       >
         <FormBoundStory />
@@ -1744,7 +2075,7 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="Autosave with latency — the stale echo, against the component"
-        description="Each keystroke posts the document and the response lands 300ms later carrying the value captured at request time, so while you type the editor is handed documents several keystrokes old. Watch the counter: at 0 this proves nothing, which is what a trailing-edge debounce would have given."
+        description="Each keystroke posts the document and the response lands 300ms later carrying the value captured at request time. Watch the counter: at 0 this proves nothing."
         code={COMPONENT_AUTOSAVE_CODE}
       >
         <ComponentAutosaveStory />
@@ -1758,7 +2089,7 @@ export function RichTextEditorPage() {
       <Callout
         color="warning"
         title="A gate, not a demo"
-        description="7 of 8 matrix rows are verified in Chromium, both themes. Row 4 — Thai IME — is NOT verified: synthetic CompositionEvents do not drive ProseMirror's composition state, so it needs a real IME and a human. Full results in .claude/plans/rich-text-editor/01-cursor-spike.md."
+        description="7 of 8 matrix rows are verified in Chromium, both themes. Row 4 — Thai IME — is NOT: synthetic CompositionEvents do not drive ProseMirror's composition state, so it needs a real IME and a human."
       />
 
       <ExampleBlock
@@ -1775,7 +2106,7 @@ export function RichTextEditorPage() {
 
       <ExampleBlock
         title="Stage 2 — the stale echo (autosave with 300ms latency)"
-        description="Each keystroke posts the document; the response lands 300ms later carrying the value captured at request time. So while you type, the editor is handed documents several keystrokes old — the only case where the echo RING, rather than a one-slot guard, is what keeps the caret still."
+        description="Each keystroke posts the document; the response lands 300ms later carrying a value several keystrokes old. This is the only case where the echo RING, rather than a one-slot guard, keeps the caret still."
         code={`{/* NOT a trailing-edge debounce — that fires once after typing stops, carrying the
      live document, so it can never produce a stale value. Latency is what does. */}
 const latest = React.useRef(committed);
@@ -1807,7 +2138,7 @@ function onChange(html: string) {
 
       <ExampleBlock
         title="Author here, display there"
-        description="The same HTML, live. `<RichTextContent>` server-renders and ships no editor, so a landing page pays for the stylesheet and nothing else. Tick a box on the LEFT and the right follows, because the checked state is `data-checked` on the item and travels inside the value; click one on the RIGHT and nothing happens, because there is no editor there to own the change."
+        description="The same HTML, live. `<RichTextContent>` server-renders and ships no editor. Tick a box on the LEFT and the right follows — the state travels inside the value; click one on the RIGHT and nothing happens."
         code={`{/* the CMS */}
 <RichTextEditor label="Body" value={html} onChange={setHtml} toolbar="basic" />
 
@@ -1838,7 +2169,7 @@ function onChange(html: string) {
 
       <ExampleBlock
         title="Sanitize on write, never on read"
-        description="`value` becomes markup, and neither the component nor the class cleans it. Do it once, when the document is saved — a server-safe entry with no React and no Tiptap in it. Edit the payload and watch the prose survive while the attack does not."
+        description="`value` becomes markup, and neither the component nor the class cleans it. Do it once, when the document is saved. Edit the payload and watch the prose survive while the attack does not."
         code={`// in the CMS route handler / server action
 import { sanitizeRichText } from "jenosize-ui/rich-text-sanitize";
 

@@ -15,8 +15,15 @@ export default defineConfig({
      * runs only as a side effect of actually running a suite — nothing imported the lists, so the
      * property could not fail in isolation, and it is the property that stops a gate from existing
      * outside the one list that makes it happen. A test cannot live beside its script unless the
-     * runner looks there, so the runner looks there. `.mjs` only: `scripts/` is plain Node ESM. */
-    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
+     * runner looks there, so the runner looks there. `.mjs` only: `scripts/` is plain Node ESM.
+     *
+     * `playground/` is here for the same reason, one level down: a playground UTILITY has no paint,
+     * so `pnpm test:visual` cannot see whether it is right. `formatHtml` indents a document's
+     * serialized HTML for the RichTextEditor page's `HTML` tab, and its one load-bearing rule —
+     * leave a `<pre>` byte-identical, because a code block's whitespace is content — fails silently
+     * and only inside one story. Nothing else in `playground/` has a test today, so this widening
+     * pulls in exactly that file. */
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs", "playground/**/*.test.{ts,tsx}"],
     css: false,
     globals: false,
 
