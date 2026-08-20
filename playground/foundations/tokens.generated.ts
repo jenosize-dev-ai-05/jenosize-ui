@@ -218,6 +218,12 @@ export const ROLES: readonly TokenGroup[] = [
         light: { authored: "color-mix(in oklab, var(--color-neutral-950) 20%, transparent)", hex: "#0a0a0a33", alpha: 0.2, overPage: "#cecece" },
         dark: null,
       },
+      {
+        name: "color-bg-on-color",
+        role: "bg-on-color",
+        light: { authored: "oklch(1 0 0 / 0.9)", hex: "#ffffffe6", alpha: 0.9, overPage: "#ffffff" },
+        dark: { authored: "color-mix(in oklab, var(--color-neutral-950) 90%, transparent)", hex: "#0a0a0ae6", alpha: 0.9, overPage: "#0a0a0a" },
+      },
     ],
   },
   {
@@ -307,6 +313,12 @@ export const ROLES: readonly TokenGroup[] = [
         dark: { authored: "var(--color-neutral-300)", hex: "#d4d4d4", alpha: 1, overPage: null },
       },
       {
+        name: "color-fg-secondary_hover",
+        role: "fg-secondary_hover",
+        light: { authored: "var(--color-neutral-800)", hex: "#262626", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-neutral-200)", hex: "#e5e5e5", alpha: 1, overPage: null },
+      },
+      {
         name: "color-fg-quaternary",
         role: "fg-quaternary",
         light: { authored: "var(--color-neutral-400)", hex: "#a1a1a1", alpha: 1, overPage: null },
@@ -366,6 +378,12 @@ export const ROLES: readonly TokenGroup[] = [
         role: "fg-error-primary_hover",
         light: { authored: "var(--color-red-700)", hex: "#c10007", alpha: 1, overPage: null },
         dark: { authored: "var(--color-red-400)", hex: "#ff6467", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-fg-brand-primary_alt",
+        role: "fg-brand-primary_alt",
+        light: { authored: "var(--color-brand-600)", hex: "#7f56d9", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-neutral-300)", hex: "#d4d4d4", alpha: 1, overPage: null },
       },
       {
         name: "color-fg-brand-secondary",
@@ -937,6 +955,18 @@ export const ROLES: readonly TokenGroup[] = [
         light: { authored: "var(--color-neutral-300)", hex: "#d4d4d4", alpha: 1, overPage: null },
         dark: null,
       },
+      {
+        name: "color-slider-handle-bg",
+        role: "slider-handle-bg",
+        light: { authored: "var(--color-bg-primary)", hex: "#ffffff", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-brand-500)", hex: "#9e77ed", alpha: 1, overPage: null },
+      },
+      {
+        name: "color-slider-handle-border",
+        role: "slider-handle-border",
+        light: { authored: "var(--color-bg-brand-solid)", hex: "#7f56d9", alpha: 1, overPage: null },
+        dark: { authored: "var(--color-bg-primary)", hex: "#0a0a0a", alpha: 1, overPage: null },
+      },
     ],
   },
 ];
@@ -986,9 +1016,9 @@ export const MOTION: readonly { name: string; value: string }[] = [
 /** Every number the pages print. Never type a count into JSX. */
 export const COUNTS = {
   primitives: 11,
-  roles: 140,
+  roles: 145,
   themeConstant: 18,
-  darkOverrides: 122,
+  darkOverrides: 127,
   typeSteps: 12,
-  declarations: 272,
+  declarations: 278,
 } as const;

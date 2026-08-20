@@ -188,6 +188,25 @@
      dialog-vs-backdrop measured 1.00:1). Its own role rather than `bg-overlay/20` at the call site,
      so the pairing lives in the token layer next to the radius it is tuned against. */
   --color-bg-overlay-soft: color-mix(in oklab, var(--color-neutral-950) 20%, transparent);
+  /* A SURFACE drawn ON an unknown colour — the carousel's framed indicator pill and its overlay
+     arrow chips, sitting on the caller's photograph. 90% opaque, so whatever is behind it stays
+     legible as texture without competing with the marks on top.
+
+     IT INVERTS IN DARK, and that reverses this role's first shipped position. The original argument
+     was the one `fg-on-color` and `border-on-color` still carry — it sits on the caller's media, not
+     on the page, so there is no page tone for it to respond to. Untitled UI disagrees, and measuring
+     the component settled it: their `--color-alpha-white` is `rgb(255 255 255)` in light and
+     `rgb(12 14 18)` in dark (`.refs/untitledui-react/styles/theme.css:106,483`), so their pill AND
+     their arrows flip together. Ours did not, and the result was two DIFFERENT on-media surfaces on
+     one photograph — a near-black arrow disc beside a white pill, in dark, on the same image. A
+     surface that hosts the page's own controls is read as belonging to the page even when it floats
+     over media; the two `on-color` roles that stay constant are a HAIRLINE and a GLYPH, which have
+     no such reading. Owner decision, 2026-08-19.
+
+     NOT `bg-overlay-soft`, which was the obvious reach and is wrong: that role is a DIMMING wash
+     designed to push a page BACK behind a modal (neutral-950 at 20%). On a photo it darkens the pill
+     instead of lifting it rather than giving it a surface of its own. */
+  --color-bg-on-color: oklch(1 0 0 / 0.9);
 
   /* Type. `text-*` is TYPE; `fg-*` below is NON-TEXT foreground (icons, dots, bars). The property
    * prefix does not tell you which — `text-fg-quaternary` is an ICON coloured with the `text`
@@ -231,6 +250,10 @@
    * icons paint mono glyphs with `fill-fg-secondary`, which is Untitled UI's own class string —
    * declaring the role is what lets it transfer VERBATIM instead of through a crosswalk. */
   --color-fg-secondary: var(--color-neutral-700);
+  /* Its hover step. Untitled UI's role and its values (neutral-800 / neutral-200); minted here for
+   * the carousel's page-side arrow box, whose glyph rests at `fg-secondary`. Without it the class
+   * would name nothing and the hover would silently not paint. */
+  --color-fg-secondary_hover: var(--color-neutral-800);
   --color-fg-quaternary: var(--color-neutral-400);
   --color-fg-quaternary_hover: var(--color-neutral-500);
   /* HOUSE: Untitled UI v8 replaced this with `opacity-50`, but a child's `opacity` EATS the inset
@@ -263,6 +286,14 @@
   --color-fg-success-primary_hover: var(--color-green-700);
   --color-fg-warning-primary_hover: var(--color-amber-700);
   --color-fg-error-primary_hover: var(--color-red-700);
+  /* The BRAND-OR-NEUTRAL foreground: brand in light, neutral in dark. Untitled UI's own role and
+   * its own values (`--color-fg-brand-primary_alt`, theme.css:327 / :685), documented there as
+   * "switches to gray when in dark mode, such as active horizontal tabs". It exists here for the
+   * carousel's ACTIVE indicator pip, which is drawn on the caller's media as often as on the page —
+   * `bg-brand-solid` held its brand in dark and read as a coloured chip on a dark pill, where UUI's
+   * light neutral reads as "you are here" against faint neutral siblings. Distinct from
+   * `fg-brand-secondary` (a saturated -500 tint that stays brand in both themes). */
+  --color-fg-brand-primary_alt: var(--color-brand-600);
   /* Leading-dot / secondary glyph tints — the saturated -500 stop. */
   --color-fg-brand-secondary: var(--color-brand-500);
   --color-fg-brand-secondary_hover: var(--color-brand-600);
@@ -506,6 +537,19 @@
   --color-illustration-neutral-3: var(--color-neutral-200);
   --color-illustration-neutral-4: var(--color-neutral-300);
 
+  /* ── Slider handle — the one control whose THUMB INVERTS across the themes ────────────────────
+   *
+   * Light: a white disc inside a brand hairline. Dark: a brand disc inside a page-coloured
+   * hairline. No existing surface role does that — `bg-primary_alt` steps one stop UP in dark, not
+   * to brand — so the thumb needs real tokens rather than a pairing that happens to look close.
+   * Values are Untitled UI's own (`.refs/untitledui-react/styles/theme.css:377-378, 732-733`),
+   * re-expressed on our ramp: read a reference for VALUES, never paste its component code.
+   *
+   * COMPONENT tokens, so no property mirror — like `--textarea-resize-handle` below, the long
+   * spelling IS the idiom (`bg-slider-handle-bg`, `ring-slider-handle-border`). */
+  --color-slider-handle-bg: var(--color-bg-primary);
+  --color-slider-handle-border: var(--color-bg-brand-solid);
+
   /* Textarea resize grip — an <svg> data-URI (two round-capped diagonals) drawn into the native
    * ::-webkit-resizer corner, its stroke tracking `border-primary`. THE HEXES ARE BAKED INTO THE
    * url() AND CANNOT INTERPOLATE A var(), so no rename script, eslint rule or gate will ever touch
@@ -574,6 +618,7 @@
   --background-color-warning-solid_hover: var(--color-bg-warning-solid_hover);
   --background-color-overlay: var(--color-bg-overlay);
   --background-color-overlay-soft: var(--color-bg-overlay-soft);
+  --background-color-on-color: var(--color-bg-on-color);
 
   /* ── text-color ── */
   --text-color-primary: var(--color-text-primary);
@@ -850,6 +895,11 @@
    * when lightened (brand-500 = 3.33, red-500 = 3.81 under the white label). The other three are
    * HOUSE additions, so there is no reference direction to restore — and measured, lightening them
    * does not survive: white on green-500 is 2.22 and on amber-500 2.13, both well under 3.0. */
+  /* The on-media surface, inverted — Untitled UI's `alpha-white` goes `rgb(12 14 18)` here and ours
+   * follows. `color-mix` on neutral-950 rather than a literal, so the pill tracks the page's own
+   * near-black; the alpha stays 90%, so a photograph still reads through it as texture. See the
+   * light block for why this role stopped being theme-constant. */
+  --color-bg-on-color: color-mix(in oklab, var(--color-neutral-950) 90%, transparent);
   /* brand-950, not UUI's brand-500 — see the light block: this role backs TEXT here. */
   --color-bg-brand-primary: var(--color-brand-950);
   /* The inverse surface stays LIGHTER than the dark page so it still reads as a raised chip. */
@@ -885,6 +935,8 @@
    * and the gate RE-MEASURES that hover: softening it "to match" the rest state is the failure mode
    * the entry guards, because that is the whole rescue. */
   --color-fg-secondary: var(--color-neutral-300);
+  /* Steps LIGHTER here, as every dark hover must — UUI's neutral-200. */
+  --color-fg-secondary_hover: var(--color-neutral-200);
   --color-fg-quaternary: var(--color-neutral-600);
   /* neutral-500 in both themes — constant, so it is declared by absence in this block. Against a
    * neutral-600 rest it still steps LIGHTER here, which is the direction a dark hover must go. */
@@ -899,6 +951,10 @@
   --color-fg-success-primary_hover: var(--color-green-400);
   --color-fg-warning-primary_hover: var(--color-amber-400);
   --color-fg-error-primary_hover: var(--color-red-400);
+  /* The gray half of the brand-or-neutral role — UUI's `neutral-300` verbatim. This is the whole
+   * point of the `_alt` suffix: the token is brand where a page is light and neutral where it is
+   * dark, so an "active" mark reads by LIGHTNESS against its faint siblings rather than by hue. */
+  --color-fg-brand-primary_alt: var(--color-neutral-300);
   --color-fg-brand-secondary: var(--color-brand-400);
   --color-fg-brand-secondary_hover: var(--color-brand-300);
   --color-fg-error-secondary: var(--color-red-400);
@@ -1017,6 +1073,12 @@
   --color-illustration-neutral-3: var(--color-neutral-700);
   --color-illustration-neutral-4: var(--color-neutral-600);
 
+  /* Slider handle — the inversion: the disc takes the brand and the hairline takes the page.
+   * One stop LIGHTER than the fill it caps (`bg-brand-solid` stays brand-600 in both themes),
+   * which is Untitled UI's own dark value: a -600 disc on a -600 fill would vanish into it. */
+  --color-slider-handle-bg: var(--color-brand-500);
+  --color-slider-handle-border: var(--color-bg-primary);
+
   /* Textarea resize grip — stroke tracks `border-primary` (neutral-700). Hand-maintained: see light. */
   --textarea-resize-handle: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='18'%20height='18'%20viewBox='0%200%2018%2018'%20fill='none'%3E%3Cpath%20d='M10%202L2%2010'%20stroke='%23404040'%20stroke-linecap='round'/%3E%3Cpath%20d='M11%207L7%2011'%20stroke='%23404040'%20stroke-linecap='round'/%3E%3C/svg%3E");
 
@@ -1050,6 +1112,7 @@
   --background-color-warning-solid_hover: var(--color-bg-warning-solid_hover);
   --background-color-overlay: var(--color-bg-overlay);
   --background-color-overlay-soft: var(--color-bg-overlay-soft);
+  --background-color-on-color: var(--color-bg-on-color);
 
   /* ── text-color ── */
   --text-color-primary: var(--color-text-primary);
@@ -1361,6 +1424,49 @@
     --jz-mark: var(--color-prose-pink-mark);
   }
 
+  /* ── A TABLE CELL's fill ────────────────────────────────────────────────────────────────────────
+   *
+   * `<td class="jz-cell jz-cell--blue">`, on exactly the terms the two runs above are stored: the
+   * class is the storage, the modifier binds a NAME to a role, and a custom literal rides an inline
+   * `--jz-cell` that this declaration reads. So a filled cell repaints for dark, follows a site's
+   * `:root` recolour, and needs no second grammar — `table-style.ts` adds no way to spell a colour
+   * that `color.ts` did not already own.
+   *
+   * **It binds to the `-mark` roles, not the plain ones, and that is a contrast fact rather than a
+   * preference.** A cell fill sits BEHIND body text exactly as a `<mark>` does, and the `-mark` half
+   * of the palette is the half already tuned to keep `text-primary` legible on it in both themes.
+   * The text half is a saturated -600: eight names of white-ish body copy on a mid-tone fill, every
+   * one of them below 4.5:1 in light. The picker's chips read these same roles, which is what makes
+   * what you press what you get.
+   *
+   * A site adding a ninth colour therefore writes a THIRD line beside the two `color.ts` documents:
+   *   .jz-prose .jz-cell--teal { --jz-cell: var(--color-prose-teal-mark) }
+   */
+  & :where(.jz-cell--neutral) {
+    --jz-cell: var(--color-prose-neutral-mark);
+  }
+  & :where(.jz-cell--brand) {
+    --jz-cell: var(--color-prose-brand-mark);
+  }
+  & :where(.jz-cell--red) {
+    --jz-cell: var(--color-prose-red-mark);
+  }
+  & :where(.jz-cell--amber) {
+    --jz-cell: var(--color-prose-amber-mark);
+  }
+  & :where(.jz-cell--green) {
+    --jz-cell: var(--color-prose-green-mark);
+  }
+  & :where(.jz-cell--blue) {
+    --jz-cell: var(--color-prose-blue-mark);
+  }
+  & :where(.jz-cell--purple) {
+    --jz-cell: var(--color-prose-purple-mark);
+  }
+  & :where(.jz-cell--pink) {
+    --jz-cell: var(--color-prose-pink-mark);
+  }
+
   /* links — the brand role, underlined, because colour alone is not an affordance */
   & :where(a) {
     @apply text-brand-secondary underline decoration-1 underline-offset-2;
@@ -1609,7 +1715,12 @@
   & :where(ul[data-type="taskList"] input) {
     @apply size-4 accent-[var(--color-bg-brand-solid)];
   }
-  & :where(ul[data-type="taskList"] li[data-checked="true"] > div) {
+  /* the strike lands on the item's own PARAGRAPHS, never on its content div: a nested task list is
+   * a child of that div, and `text-decoration` propagates to descendants and cannot be removed by a
+   * descendant rule — so striking the div struck every sub-task too, whatever ITS own `data-checked`
+   * said. Checking a parent does not check its children (upstream `TaskItem` sets `checked` on the
+   * one node it was clicked on), so the paint must not claim otherwise. */
+  & :where(ul[data-type="taskList"] li[data-checked="true"] > div > p) {
     @apply text-tertiary line-through;
   }
 
@@ -1623,6 +1734,57 @@
   }
   & :where(table th) {
     @apply border border-secondary bg-secondary px-2 py-1.5 text-left font-semibold text-primary;
+  }
+
+  /* ── The table's TREATMENT, and a cell's VERTICAL alignment ─────────────────────────────────────
+   *
+   * Two closed `data-*` sets the stylesheet is the only interpreter of (`table-style.ts`), so a
+   * stored table paints with zero JavaScript — the same contract the divider's `data-texture` holds.
+   * Absence is the resting state on both axes, which is why there is no `[data-treatment="grid"]`
+   * rule and no `[data-valign="top"]`: the two blocks above ALREADY paint them, and a rule restating
+   * a default is a second place for it to drift.
+   *
+   * `striped` washes alternate BODY rows with `bg-secondary` — the same role
+   * `src/components/table/shared.ts` uses for `ROW_STRIPE`, deliberately, so a zebra table in a
+   * document and a zebra `<Table>` beside it are the same grey. The header keeps its own band, so
+   * the stripe starts inside `tbody` and `nth-child(even)` makes the row AFTER the first body row
+   * the first striped one.
+   *
+   * `plain` is the editorial look: no cell rules at all, and one `border-strong` under the header
+   * carrying the whole structure. `bg-transparent` on the header is what stops it reading as a band
+   * with no box around it. */
+  & :where(table[data-treatment="striped"] tbody tr:nth-child(even) td) {
+    @apply bg-secondary;
+  }
+  & :where(table[data-treatment="plain"] td),
+  & :where(table[data-treatment="plain"] th) {
+    @apply border-0;
+  }
+  & :where(table[data-treatment="plain"] th) {
+    @apply border-b border-strong bg-transparent;
+  }
+  & :where(table td[data-valign="middle"], table th[data-valign="middle"]) {
+    @apply align-middle;
+  }
+  & :where(table td[data-valign="bottom"], table th[data-valign="bottom"]) {
+    @apply align-bottom;
+  }
+
+  /* A cell's FILL — the reader for the eight `--jz-cell` bindings above, plus the custom literal the
+   * schema writes inline. Unlike a rule, a cell has no texture competing for `background-image`, so
+   * the gradient arm is reachable here and `sanitize.ts` allows both properties on a `<td>`/`<th>`.
+   *
+   * **It sits AFTER every rule that paints a cell background, and that ordering is load-bearing.**
+   * `:where()` pins all of these to specificity 0,1,0, so source order is the entire tie-break — and
+   * a fill has to beat three of them: the header band (`table th`), the zebra wash
+   * (`[data-treatment="striped"] … td`) and `plain`'s `bg-transparent` header. Written where the
+   * other `jz-*` colour bindings live, a filled HEADER cell painted the band's grey instead and a
+   * filled cell on an even row painted the stripe — silently, and only on those cells. */
+  & :where(.jz-cell) {
+    background-color: var(--jz-cell);
+  }
+  & :where(.jz-cell--gradient) {
+    background-image: var(--jz-cell-gradient);
   }
 
   /* image — a block node, and its selected state is EDITOR chrome, so it stays in `prose.ts` */

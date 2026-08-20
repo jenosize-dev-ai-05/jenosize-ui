@@ -2,7 +2,7 @@
  * Run `pnpm tokens` to regenerate; `pnpm tokens:check` gates it.
  *
  * Every `--color-*` custom property theme.css declares, without the `color-` prefix. This is the
- * argument type of `token()` — see src/lib/token.ts for why it has to be closed. 151 names. */
+ * argument type of `token()` — see src/lib/token.ts for why it has to be closed. 156 names. */
 
 export type ColorToken =
   | "brand-50"
@@ -42,6 +42,7 @@ export type ColorToken =
   | "bg-warning-solid_hover"
   | "bg-overlay"
   | "bg-overlay-soft"
+  | "bg-on-color"
   | "text-primary"
   | "text-secondary"
   | "text-secondary_hover"
@@ -55,6 +56,7 @@ export type ColorToken =
   | "text-warning-primary"
   | "text-error-primary"
   | "fg-secondary"
+  | "fg-secondary_hover"
   | "fg-quaternary"
   | "fg-quaternary_hover"
   | "fg-disabled"
@@ -66,6 +68,7 @@ export type ColorToken =
   | "fg-success-primary_hover"
   | "fg-warning-primary_hover"
   | "fg-error-primary_hover"
+  | "fg-brand-primary_alt"
   | "fg-brand-secondary"
   | "fg-brand-secondary_hover"
   | "fg-error-secondary"
@@ -155,4 +158,6 @@ export type ColorToken =
   | "illustration-neutral-1"
   | "illustration-neutral-2"
   | "illustration-neutral-3"
-  | "illustration-neutral-4";
+  | "illustration-neutral-4"
+  | "slider-handle-bg"
+  | "slider-handle-border";

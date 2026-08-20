@@ -74,7 +74,7 @@ const FAMILIES = [
   ["Syntax palette (code block highlighting)", (n) => n.startsWith("prose-syntax-")],
   ["Prose palette (rich text colours)", (n) => n.startsWith("prose-")],
   ["Illustration", (n) => n.startsWith("illustration-")],
-  ["Component", (n) => n === "tooltip-supporting-text" || n === "verified"],
+  ["Component", (n) => n === "tooltip-supporting-text" || n === "verified" || n.startsWith("slider-handle-")],
 ];
 
 const familyOf = (short) => FAMILIES.find(([, test]) => test(short))?.[0] ?? null;

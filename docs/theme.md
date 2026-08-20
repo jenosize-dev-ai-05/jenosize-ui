@@ -44,7 +44,7 @@ mode works by re-pointing ROLES at different stops.
 
 ## 2. Semantic roles
 
-140 roles. The **light** / **dark** columns give what the role POINTS AT; the two
+145 roles. The **light** / **dark** columns give what the role POINTS AT; the two
 `resolves to` columns give the composited sRGB value, so a translucent role shows the pixel a
 reader would sample rather than its recipe. A dark cell reading _constant_ means the role has no
 `.dark` override **on purpose** — that is declared by absence plus an allowlist entry in
@@ -53,36 +53,37 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 > **Rule for component specs:** consume semantic roles only. If no role fits, ADD one to
 > `theme.css` (with its `.dark` pairing) — never reach past the token layer to a ramp stop.
 
-### Surfaces (26)
+### Surfaces (27)
 
-| role                               | light              | dark                | light resolves to | dark resolves to |
-| ---------------------------------- | ------------------ | ------------------- | ----------------- | ---------------- |
-| `--color-bg-primary`               | `#ffffff`          | `neutral-950`       | `#ffffff`         | `#0a0a0a`        |
-| `--color-bg-primary_alt`           | `#ffffff`          | `neutral-900`       | `#ffffff`         | `#171717`        |
-| `--color-bg-sunken`                | `neutral-50`       | `#000000`           | `#fafafa`         | `#000000`        |
-| `--color-bg-secondary`             | `neutral-50`       | `neutral-900`       | `#fafafa`         | `#171717`        |
-| `--color-bg-tertiary`              | `neutral-100`      | `neutral-800`       | `#f5f5f5`         | `#262626`        |
-| `--color-bg-quaternary`            | `neutral-200`      | `neutral-700`       | `#e5e5e5`         | `#404040`        |
-| `--color-bg-ghost-hover`           | `text-primary` @4% | `text-primary` @12% | `#1717170a`       | `#fafafa1f`      |
-| `--color-bg-selected`              | `text-primary` @3% | `text-primary` @7%  | `#17171708`       | `#fafafa12`      |
-| `--color-bg-selected-hover`        | `text-primary` @7% | `text-primary` @15% | `#17171712`       | `#fafafa26`      |
-| `--color-bg-brand-solid`           | `brand-600`        | _constant_          | `#7f56d9`         | `#7f56d9`        |
-| `--color-bg-brand-solid_hover`     | `brand-700`        | `brand-500`         | `#6941c6`         | `#9e77ed`        |
-| `--color-bg-brand-primary`         | `brand-50`         | `brand-950`         | `#f9f5ff`         | `#2c1c5f`        |
-| `--color-bg-primary-solid`         | `neutral-950`      | `neutral-900`       | `#0a0a0a`         | `#171717`        |
-| `--color-bg-success-primary`       | `green-50`         | `green-950`         | `#f0fdf4`         | `#032e15`        |
-| `--color-bg-warning-primary`       | `amber-50`         | `amber-950`         | `#fffbeb`         | `#461901`        |
-| `--color-bg-error-primary`         | `red-50`           | `red-950`           | `#fef2f2`         | `#460809`        |
-| `--color-bg-error-solid`           | `red-600`          | _constant_          | `#e7000b`         | `#e7000b`        |
-| `--color-bg-error-solid_hover`     | `red-700`          | `red-500`           | `#c10007`         | `#fb2c36`        |
-| `--color-bg-secondary-solid`       | `neutral-600`      | _constant_          | `#525252`         | `#525252`        |
-| `--color-bg-secondary-solid_hover` | `neutral-700`      | _constant_          | `#404040`         | `#404040`        |
-| `--color-bg-success-solid`         | `green-600`        | _constant_          | `#00a63e`         | `#00a63e`        |
-| `--color-bg-success-solid_hover`   | `green-700`        | _constant_          | `#008236`         | `#008236`        |
-| `--color-bg-warning-solid`         | `amber-600`        | _constant_          | `#e17100`         | `#e17100`        |
-| `--color-bg-warning-solid_hover`   | `amber-700`        | _constant_          | `#bb4d00`         | `#bb4d00`        |
-| `--color-bg-overlay`               | `neutral-950` @50% | _constant_          | `#0a0a0a80`       | `#0a0a0a80`      |
-| `--color-bg-overlay-soft`          | `neutral-950` @20% | _constant_          | `#0a0a0a33`       | `#0a0a0a33`      |
+| role                               | light                | dark                | light resolves to | dark resolves to |
+| ---------------------------------- | -------------------- | ------------------- | ----------------- | ---------------- |
+| `--color-bg-primary`               | `#ffffff`            | `neutral-950`       | `#ffffff`         | `#0a0a0a`        |
+| `--color-bg-primary_alt`           | `#ffffff`            | `neutral-900`       | `#ffffff`         | `#171717`        |
+| `--color-bg-sunken`                | `neutral-50`         | `#000000`           | `#fafafa`         | `#000000`        |
+| `--color-bg-secondary`             | `neutral-50`         | `neutral-900`       | `#fafafa`         | `#171717`        |
+| `--color-bg-tertiary`              | `neutral-100`        | `neutral-800`       | `#f5f5f5`         | `#262626`        |
+| `--color-bg-quaternary`            | `neutral-200`        | `neutral-700`       | `#e5e5e5`         | `#404040`        |
+| `--color-bg-ghost-hover`           | `text-primary` @4%   | `text-primary` @12% | `#1717170a`       | `#fafafa1f`      |
+| `--color-bg-selected`              | `text-primary` @3%   | `text-primary` @7%  | `#17171708`       | `#fafafa12`      |
+| `--color-bg-selected-hover`        | `text-primary` @7%   | `text-primary` @15% | `#17171712`       | `#fafafa26`      |
+| `--color-bg-brand-solid`           | `brand-600`          | _constant_          | `#7f56d9`         | `#7f56d9`        |
+| `--color-bg-brand-solid_hover`     | `brand-700`          | `brand-500`         | `#6941c6`         | `#9e77ed`        |
+| `--color-bg-brand-primary`         | `brand-50`           | `brand-950`         | `#f9f5ff`         | `#2c1c5f`        |
+| `--color-bg-primary-solid`         | `neutral-950`        | `neutral-900`       | `#0a0a0a`         | `#171717`        |
+| `--color-bg-success-primary`       | `green-50`           | `green-950`         | `#f0fdf4`         | `#032e15`        |
+| `--color-bg-warning-primary`       | `amber-50`           | `amber-950`         | `#fffbeb`         | `#461901`        |
+| `--color-bg-error-primary`         | `red-50`             | `red-950`           | `#fef2f2`         | `#460809`        |
+| `--color-bg-error-solid`           | `red-600`            | _constant_          | `#e7000b`         | `#e7000b`        |
+| `--color-bg-error-solid_hover`     | `red-700`            | `red-500`           | `#c10007`         | `#fb2c36`        |
+| `--color-bg-secondary-solid`       | `neutral-600`        | _constant_          | `#525252`         | `#525252`        |
+| `--color-bg-secondary-solid_hover` | `neutral-700`        | _constant_          | `#404040`         | `#404040`        |
+| `--color-bg-success-solid`         | `green-600`          | _constant_          | `#00a63e`         | `#00a63e`        |
+| `--color-bg-success-solid_hover`   | `green-700`          | _constant_          | `#008236`         | `#008236`        |
+| `--color-bg-warning-solid`         | `amber-600`          | _constant_          | `#e17100`         | `#e17100`        |
+| `--color-bg-warning-solid_hover`   | `amber-700`          | _constant_          | `#bb4d00`         | `#bb4d00`        |
+| `--color-bg-overlay`               | `neutral-950` @50%   | _constant_          | `#0a0a0a80`       | `#0a0a0a80`      |
+| `--color-bg-overlay-soft`          | `neutral-950` @20%   | _constant_          | `#0a0a0a33`       | `#0a0a0a33`      |
+| `--color-bg-on-color`              | `oklch(1 0 0 / 0.9)` | `neutral-950` @90%  | `#ffffffe6`       | `#0a0a0ae6`      |
 
 ### Text (type) (12)
 
@@ -101,11 +102,12 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 | `--color-text-warning-primary`       | `amber-600`   | `amber-400`   | `#e17100`         | `#ffb900`        |
 | `--color-text-error-primary`         | `red-600`     | `red-400`     | `#e7000b`         | `#ff6467`        |
 
-### Foreground (icons, dots, bars) (16)
+### Foreground (icons, dots, bars) (18)
 
 | role                               | light                | dark          | light resolves to | dark resolves to |
 | ---------------------------------- | -------------------- | ------------- | ----------------- | ---------------- |
 | `--color-fg-secondary`             | `neutral-700`        | `neutral-300` | `#404040`         | `#d4d4d4`        |
+| `--color-fg-secondary_hover`       | `neutral-800`        | `neutral-200` | `#262626`         | `#e5e5e5`        |
 | `--color-fg-quaternary`            | `neutral-400`        | `neutral-600` | `#a1a1a1`         | `#525252`        |
 | `--color-fg-quaternary_hover`      | `neutral-500`        | _constant_    | `#737373`         | `#737373`        |
 | `--color-fg-disabled`              | `neutral-400`        | `neutral-600` | `#a1a1a1`         | `#525252`        |
@@ -117,6 +119,7 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 | `--color-fg-success-primary_hover` | `green-700`          | `green-400`   | `#008236`         | `#05df72`        |
 | `--color-fg-warning-primary_hover` | `amber-700`          | `amber-400`   | `#bb4d00`         | `#ffb900`        |
 | `--color-fg-error-primary_hover`   | `red-700`            | `red-400`     | `#c10007`         | `#ff6467`        |
+| `--color-fg-brand-primary_alt`     | `brand-600`          | `neutral-300` | `#7f56d9`         | `#d4d4d4`        |
 | `--color-fg-brand-secondary`       | `brand-500`          | `brand-400`   | `#9e77ed`         | `#b692f6`        |
 | `--color-fg-brand-secondary_hover` | `brand-600`          | `brand-300`   | `#7f56d9`         | `#d6bbfb`        |
 | `--color-fg-error-secondary`       | `red-500`            | `red-400`     | `#fb2c36`         | `#ff6467`        |
@@ -237,11 +240,13 @@ reader would sample rather than its recipe. A dark cell reading _constant_ means
 | `--color-illustration-neutral-3` | `neutral-200` | `neutral-700` | `#e5e5e5`         | `#404040`        |
 | `--color-illustration-neutral-4` | `neutral-300` | `neutral-600` | `#d4d4d4`         | `#525252`        |
 
-### Component (1)
+### Component (3)
 
-| role                              | light         | dark       | light resolves to | dark resolves to |
-| --------------------------------- | ------------- | ---------- | ----------------- | ---------------- |
-| `--color-tooltip-supporting-text` | `neutral-300` | _constant_ | `#d4d4d4`         | `#d4d4d4`        |
+| role                              | light            | dark         | light resolves to | dark resolves to |
+| --------------------------------- | ---------------- | ------------ | ----------------- | ---------------- |
+| `--color-tooltip-supporting-text` | `neutral-300`    | _constant_   | `#d4d4d4`         | `#d4d4d4`        |
+| `--color-slider-handle-bg`        | `bg-primary`     | `brand-500`  | `#ffffff`         | `#9e77ed`        |
+| `--color-slider-handle-border`    | `bg-brand-solid` | `bg-primary` | `#7f56d9`         | `#0a0a0a`        |
 
 ### Radii · shadows · motion
 
